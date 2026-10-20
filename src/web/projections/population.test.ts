@@ -9,8 +9,9 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type PublicMergeRequest = MergeRequests['publicMergeRequests'][number];
 type PrivateMergeRequest = MergeRequests['privateMergeRequests'][number];
 
-const publicMR = (mrId: string) => ({ mrId, title: `title of ${mrId}` }) as unknown as PublicMergeRequest;
-const privateMR = (mrId: string) => ({ mrId }) as unknown as PrivateMergeRequest;
+const publicMR = (projectId: string) =>
+  ({ projectId, title: `title of ${projectId}` }) as unknown as PublicMergeRequest;
+const privateMR = (projectId: string) => ({ projectId }) as unknown as PrivateMergeRequest;
 
 const mergeRequests = (
   publicMergeRequests: PublicMergeRequest[],
@@ -32,7 +33,7 @@ describe('population', () => {
   });
 
   it('orders the public bucket ahead of the private one', () => {
-    expect(population(mergeRequests([publicMR('1')], [privateMR('2')])).map((mr) => mr.mrId)).toEqual(['1', '2']);
+    expect(population(mergeRequests([publicMR('1')], [privateMR('2')])).map((mr) => mr.projectId)).toEqual(['1', '2']);
   });
 
   it('is empty for a family this run never fetched', () => {
@@ -42,7 +43,7 @@ describe('population', () => {
 
 describe('itemised', () => {
   it('returns the public bucket alone, so no private record can be itemised', () => {
-    expect(itemised(mergeRequests([publicMR('1')], [privateMR('2')])).map((mr) => mr.mrId)).toEqual(['1']);
+    expect(itemised(mergeRequests([publicMR('1')], [privateMR('2')])).map((mr) => mr.projectId)).toEqual(['1']);
   });
 });
 
@@ -52,7 +53,9 @@ describe('withheld', () => {
   });
 
   it('counts only what a reading keeps, for a panel that withholds per role', () => {
-    expect(withheld(mergeRequests([publicMR('1')], [privateMR('2'), privateMR('3')]), (mr) => mr.mrId === '3')).toBe(1);
+    expect(
+      withheld(mergeRequests([publicMR('1')], [privateMR('2'), privateMR('3')]), (mr) => mr.projectId === '3'),
+    ).toBe(1);
   });
 });
 

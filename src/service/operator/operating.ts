@@ -1,6 +1,6 @@
 import { usernameKey } from '~/shared/usernames';
 import { isYear } from '~/shared/years';
-import { setsFor } from '../gather/gathering';
+import { EVERY_SET } from '../gather/gathering';
 import { admits, PASSWORD_FIELD } from '../gating/gate';
 import { log } from '../logging/serviceLog';
 import type { RunQueue } from '../running/queue';
@@ -172,7 +172,7 @@ export const recentBy = async (request: Request, { password, store }: Listing): 
 
   if (sent instanceof Response) return sent;
 
-  return { runs: await store().runs(MOST_RECENT), of: setsFor({}), headers: NOT_KEPT };
+  return { runs: await store().runs(MOST_RECENT), of: EVERY_SET, headers: NOT_KEPT };
 };
 
 const countsIn = <Name extends string>(

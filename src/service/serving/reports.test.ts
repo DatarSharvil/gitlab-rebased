@@ -33,14 +33,6 @@ describe('a report saved', () => {
   });
 });
 
-describe('the page data of a graph saved', () => {
-  it('is refused where the graph carries private work, naming where', async () => {
-    const graph = { gatheredAt: GATHERED.gatheredAt, graph: publishedCorpus.network_graph };
-
-    await expect(pagesOf(held({ graph }))).rejects.toThrow('network_graph.issues');
-  });
-});
-
 describe('the report a URL asks for', () => {
   it('logs a stored report that fails its schemas without naming its subject', async () => {
     const wrong = aStore(held({ report: { ...publicCorpus, user_info: ['a-project-path'] } }));
@@ -99,9 +91,8 @@ describe('the page data of a large report', () => {
 });
 
 describe('the version page data is kept with', () => {
-  it('is what the service computes of a report, with a graph and without', async () => {
-    const { network_graph: _, ...ungraphed } = publicCorpus;
-    const computed = [await pagesOf(held()), await pagesOf(held({ report: ungraphed }))].map(({ byPage }) => byPage);
+  it('is what the service computes of a report', async () => {
+    const computed = (await pagesOf(held())).byPage;
     const digest = createHash('sha256').update(JSON.stringify(computed)).digest('base64url').slice(0, 16);
 
     expect(

@@ -1,7 +1,6 @@
 {
   "publicMergeRequests": [
     {
-      "mrId": "gid://gitlab/MergeRequest/10",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
@@ -25,8 +24,6 @@
       "commentCounts": [],
       "commitCounts": [],
       "iid": "1",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
       "title": "An ordinary merge request title",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/1",
       "projectName": "Open Project",
@@ -43,872 +40,66 @@
       "labels": []
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10000",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-07-06T10:04:00.000Z",
-      "mergedAt": "2026-07-07T01:04:00.000Z",
-      "mergeDurationSeconds": 54000,
-      "totalLinesAdded": 3,
-      "totalLinesDeleted": 11,
-      "commitCount": 5,
-      "pipelineCount": 6,
-      "pipelineDuration": 1519,
-      "jobCount": 57,
-      "failedJobCount": 2,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 4
-        },
-        {
-          "status": "FAILED",
-          "count": 2
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": ".ts",
-          "count": 1
-        },
-        {
-          "extension": ".astro",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "dara-sato",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "gita-sato",
-          "numberOfCommits": 2
-        },
-        {
-          "author": "esme-tran",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "esme-petrov",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "bo-tran",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10000",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10000",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10000",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 1,
-          "deletions": 9,
-          "path": "src/cli/client.ts"
-        },
-        {
-          "additions": 2,
-          "deletions": 2,
-          "path": "src/web/pages/index.astro"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "ada-petrov"
-      ],
-      "labels": [
-        "feature",
-        "documentation",
-        "security"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10001",
-      "projectId": "gid://gitlab/Project/3001",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-04-17T10:22:00.000Z",
-      "mergedAt": "2026-04-18T18:22:00.000Z",
-      "mergeDurationSeconds": 115200,
-      "totalLinesAdded": 145,
-      "totalLinesDeleted": 77,
-      "commitCount": 1,
-      "pipelineCount": 2,
-      "pipelineDuration": 510,
-      "jobCount": 11,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 2
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": ".astro",
-          "count": 1
-        },
-        {
-          "extension": ".md",
-          "count": 1
-        },
-        {
-          "extension": ".yml",
-          "count": 1
-        },
-        {
-          "extension": "",
-          "count": 1
-        },
-        {
-          "extension": ".ts",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "esme-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "bo-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-ulloa",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "bo-rios",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10001",
-      "mrType": "Authored",
-      "projectGroupFullPath": "acme-frontend-1",
-      "title": "An ordinary merge request title 10001",
-      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/merge_requests/10001",
-      "projectName": "web-client-1",
-      "projectFullPath": "acme-frontend-1/web-client-1",
-      "diffStats": [
-        {
-          "additions": 1,
-          "deletions": 25,
-          "path": "src/web/pages/index.astro"
-        },
-        {
-          "additions": 123,
-          "deletions": 18,
-          "path": "doc/CLI.md"
-        },
-        {
-          "additions": 10,
-          "deletions": 0,
-          "path": "spec/fixtures/api.v2/one.yml"
-        },
-        {
-          "additions": 8,
-          "deletions": 23,
-          "path": "Gemfile"
-        },
-        {
-          "additions": 3,
-          "deletions": 11,
-          "path": "src/cli/client.ts"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "esme-quinn",
-        "dara-okoro",
-        "finn-okoro"
-      ],
-      "labels": [
-        "documentation",
-        "security",
-        "tech debt",
-        "ux",
-        "performance",
-        "flaky test",
-        "database",
-        "ci",
-        "dependency",
-        "backend",
-        "frontend",
-        "bug"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10002",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-05-12T00:28:00.000Z",
-      "mergedAt": "2026-05-12T20:28:00.000Z",
-      "mergeDurationSeconds": 72000,
-      "totalLinesAdded": 12,
-      "totalLinesDeleted": 3,
-      "commitCount": 3,
-      "pipelineCount": 1,
-      "pipelineDuration": 12,
-      "jobCount": 9,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 1
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": ".md",
-          "count": 1
-        },
-        {
-          "extension": ".yml",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "hugo-tran",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "hugo-sato",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "gita-petrov",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "finn-petrov",
-          "numberOfCommits": 1
-        }
-      ],
-      "milestone": "17.9",
-      "iid": "10002",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10002",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10002",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 10,
-          "deletions": 3,
-          "path": "doc/CLI.md"
-        },
-        {
-          "additions": 2,
-          "deletions": 0,
-          "path": "spec/fixtures/api.v2/one.yml"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "gita-rios"
-      ],
-      "labels": [
-        "security",
-        "tech debt",
-        "ux",
-        "performance",
-        "flaky test",
-        "database",
-        "ci",
-        "dependency",
-        "backend"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10003",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-04-25T07:15:00.000Z",
-      "mergedAt": "2026-04-26T06:15:00.000Z",
-      "mergeDurationSeconds": 82800,
-      "totalLinesAdded": 23,
-      "totalLinesDeleted": 5,
+      "createdAt": "2026-04-13T05:15:00.000Z",
+      "mergedAt": "2026-04-13T05:15:00.000Z",
+      "mergeDurationSeconds": 0,
+      "totalLinesAdded": 52,
+      "totalLinesDeleted": 35,
       "commitCount": 1,
       "pipelineCount": 5,
-      "pipelineDuration": 14912,
-      "jobCount": 31,
+      "pipelineDuration": 5396,
+      "jobCount": 46,
       "failedJobCount": 0,
       "pipelineStatusCounts": [
         {
           "status": "SUCCESS",
-          "count": 4
-        },
-        {
-          "status": "RUNNING",
-          "count": 1
+          "count": 5
         }
       ],
       "fileTypeCounts": [
         {
-          "extension": ".yml",
+          "extension": ".ts",
           "count": 2
+        },
+        {
+          "extension": ".astro",
+          "count": 1
+        },
+        {
+          "extension": ".md",
+          "count": 1
+        },
+        {
+          "extension": ".yml",
+          "count": 1
         },
         {
           "extension": "",
-          "count": 2
-        },
-        {
-          "extension": ".ts",
-          "count": 1
-        },
-        {
-          "extension": ".astro",
-          "count": 1
-        },
-        {
-          "extension": ".md",
           "count": 1
         }
       ],
-      "commentCounts": [
-        {
-          "author": "cleo-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-ulloa",
-          "numberOfComments": 1
-        },
-        {
-          "author": "test-user",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "ada-tran",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10003",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10003",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10003",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 2,
-          "deletions": 0,
-          "path": "spec/fixtures/api.v2/one.yml"
-        },
-        {
-          "additions": 5,
-          "deletions": 0,
-          "path": "Gemfile"
-        },
-        {
-          "additions": 1,
-          "deletions": 1,
-          "path": "src/cli/client.ts"
-        },
-        {
-          "additions": 4,
-          "deletions": 0,
-          "path": "src/web/pages/index.astro"
-        },
-        {
-          "additions": 6,
-          "deletions": 1,
-          "path": "doc/CLI.md"
-        },
-        {
-          "additions": 4,
-          "deletions": 0,
-          "path": "spec/fixtures/api.v2/one.yml"
-        },
-        {
-          "additions": 1,
-          "deletions": 3,
-          "path": "Gemfile"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "esme-rios"
-      ],
-      "labels": [
-        "tech debt",
-        "ux",
-        "performance",
-        "flaky test"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10004",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-01-18T04:19:00.000Z",
-      "mergedAt": "2026-01-19T02:19:00.000Z",
-      "mergeDurationSeconds": 79200,
-      "totalLinesAdded": 0,
-      "totalLinesDeleted": 0,
-      "commitCount": 16,
-      "pipelineCount": 2,
-      "pipelineDuration": 548,
-      "jobCount": 24,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 2
-        }
-      ],
-      "fileTypeCounts": [],
-      "commentCounts": [
-        {
-          "author": "dara-quinn",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "cleo-rios",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "hugo-rios",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "gita-okoro",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "hugo-okoro",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "dara-rios",
-          "numberOfCommits": 3
-        },
-        {
-          "author": "finn-petrov",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "finn-quinn",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "bo-rios",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "ada-ulloa",
-          "numberOfCommits": 2
-        },
-        {
-          "author": "dara-ulloa",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "test-user",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "esme-quinn",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "dara-sato",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10004",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10004",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10004",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "esme-quinn",
-        "gita-sato"
-      ],
-      "labels": [
-        "ux"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10005",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-12-05T10:32:00.000Z",
-      "mergedAt": "2026-12-05T14:32:00.000Z",
-      "mergeDurationSeconds": 14400,
-      "totalLinesAdded": 1,
-      "totalLinesDeleted": 16,
-      "commitCount": 1,
-      "pipelineCount": 1,
-      "pipelineDuration": 6,
-      "jobCount": 4,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 1
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": ".ts",
-          "count": 1
-        },
-        {
-          "extension": ".astro",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "ada-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-ulloa",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "gita-quinn",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10005",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10005",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10005",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 1,
-          "deletions": 1,
-          "path": "src/cli/client.ts"
-        },
-        {
-          "additions": 0,
-          "deletions": 15,
-          "path": "src/web/pages/index.astro"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "ada-petrov",
-        "bo-quinn",
-        "gita-rios"
-      ],
-      "labels": []
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10006",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-04-09T07:02:00.000Z",
-      "mergedAt": "2026-04-11T00:02:00.000Z",
-      "mergeDurationSeconds": 147600,
-      "totalLinesAdded": 32,
-      "totalLinesDeleted": 0,
-      "commitCount": 0,
-      "pipelineCount": 3,
-      "pipelineDuration": 914,
-      "jobCount": 32,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 3
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": ".astro",
-          "count": 1
-        },
-        {
-          "extension": ".md",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "gita-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-rios",
-          "numberOfComments": 1
-        },
-        {
-          "author": "bo-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-okoro",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [],
-      "iid": "10006",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10006",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10006",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 1,
-          "deletions": 0,
-          "path": "src/web/pages/index.astro"
-        },
-        {
-          "additions": 31,
-          "deletions": 0,
-          "path": "doc/CLI.md"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "esme-ulloa",
-        "cleo-rios",
-        "cleo-rios"
-      ],
-      "labels": [
-        "flaky test",
-        "database",
-        "ci",
-        "dependency"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10007",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-07-22T18:55:00.000Z",
-      "mergedAt": "2026-07-22T22:55:00.000Z",
-      "mergeDurationSeconds": 14400,
-      "totalLinesAdded": 0,
-      "totalLinesDeleted": 0,
-      "commitCount": 1,
-      "pipelineCount": 3,
-      "pipelineDuration": 731,
-      "jobCount": 27,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 3
-        }
-      ],
-      "fileTypeCounts": [],
       "commentCounts": [
         {
           "author": "cleo-okoro",
           "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "esme-quinn",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10007",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10007",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10007",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "cleo-quinn"
-      ],
-      "labels": []
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10008",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-08-07T21:53:00.000Z",
-      "mergedAt": "2026-08-07T22:53:00.000Z",
-      "mergeDurationSeconds": 3600,
-      "totalLinesAdded": 113,
-      "totalLinesDeleted": 3,
-      "commitCount": 5,
-      "pipelineCount": 4,
-      "pipelineDuration": 1348,
-      "jobCount": 29,
-      "failedJobCount": 2,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 3
         },
         {
-          "status": "FAILED",
-          "count": 1
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": ".yml",
-          "count": 1
-        },
-        {
-          "extension": "",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "esme-tran",
+          "author": "bo-sato",
           "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "finn-petrov",
-          "numberOfCommits": 1
         },
         {
-          "author": "cleo-ulloa",
-          "numberOfCommits": 1
+          "author": "dara-petrov",
+          "numberOfComments": 1
         },
         {
-          "author": "esme-tran",
-          "numberOfCommits": 2
+          "author": "dara-quinn",
+          "numberOfComments": 1
         },
         {
-          "author": "hugo-petrov",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10008",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10008",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10008",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 37,
-          "deletions": 3,
-          "path": "spec/fixtures/api.v2/one.yml"
-        },
-        {
-          "additions": 76,
-          "deletions": 0,
-          "path": "Gemfile"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "esme-ulloa"
-      ],
-      "labels": [
-        "ci",
-        "dependency"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10009",
-      "projectId": "gid://gitlab/Project/3004",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-09-23T12:27:00.000Z",
-      "mergedAt": "2026-09-24T05:27:00.000Z",
-      "mergeDurationSeconds": 61200,
-      "totalLinesAdded": 104,
-      "totalLinesDeleted": 216,
-      "commitCount": 1,
-      "pipelineCount": 1,
-      "pipelineDuration": 205,
-      "jobCount": 11,
-      "failedJobCount": 1,
-      "pipelineStatusCounts": [
-        {
-          "status": "FAILED",
-          "count": 1
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": "",
-          "count": 4
-        },
-        {
-          "extension": ".ts",
-          "count": 4
-        },
-        {
-          "extension": ".astro",
-          "count": 3
-        },
-        {
-          "extension": ".md",
-          "count": 3
-        },
-        {
-          "extension": ".yml",
-          "count": 3
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "ada-ulloa",
+          "author": "dara-rios",
           "numberOfComments": 1
         },
         {
@@ -916,389 +107,97 @@
           "numberOfComments": 1
         },
         {
-          "author": "ada-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-rios",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-tran",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "cleo-rios",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10009",
-      "mrType": "Authored",
-      "projectGroupFullPath": "acme-platform-4",
-      "title": "An ordinary merge request title 10009",
-      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/merge_requests/10009",
-      "projectName": "docs-site-4",
-      "projectFullPath": "acme-platform-4/docs-site-4",
-      "diffStats": [
-        {
-          "additions": 31,
-          "deletions": 0,
-          "path": "Gemfile"
-        },
-        {
-          "additions": 12,
-          "deletions": 2,
-          "path": "src/cli/client.ts"
-        },
-        {
-          "additions": 0,
-          "deletions": 25,
-          "path": "src/web/pages/index.astro"
-        },
-        {
-          "additions": 0,
-          "deletions": 135,
-          "path": "doc/CLI.md"
-        },
-        {
-          "additions": 5,
-          "deletions": 3,
-          "path": "spec/fixtures/api.v2/one.yml"
-        },
-        {
-          "additions": 2,
-          "deletions": 0,
-          "path": "Gemfile"
-        },
-        {
-          "additions": 5,
-          "deletions": 11,
-          "path": "src/cli/client.ts"
-        },
-        {
-          "additions": 9,
-          "deletions": 4,
-          "path": "src/web/pages/index.astro"
-        },
-        {
-          "additions": 7,
-          "deletions": 0,
-          "path": "doc/CLI.md"
-        },
-        {
-          "additions": 1,
-          "deletions": 6,
-          "path": "spec/fixtures/api.v2/one.yml"
-        },
-        {
-          "additions": 6,
-          "deletions": 1,
-          "path": "Gemfile"
-        },
-        {
-          "additions": 3,
-          "deletions": 0,
-          "path": "src/cli/client.ts"
-        },
-        {
-          "additions": 9,
-          "deletions": 1,
-          "path": "src/web/pages/index.astro"
-        },
-        {
-          "additions": 1,
-          "deletions": 0,
-          "path": "doc/CLI.md"
-        },
-        {
-          "additions": 11,
-          "deletions": 26,
-          "path": "spec/fixtures/api.v2/one.yml"
-        },
-        {
-          "additions": 1,
-          "deletions": 0,
-          "path": "Gemfile"
-        },
-        {
-          "additions": 1,
-          "deletions": 2,
-          "path": "src/cli/client.ts"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "gita-quinn"
-      ],
-      "labels": [
-        "dependency",
-        "backend",
-        "frontend",
-        "bug"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10010",
-      "projectId": "gid://gitlab/Project/3005",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-09-06T10:48:00.000Z",
-      "mergedAt": "2026-09-07T05:48:00.000Z",
-      "mergeDurationSeconds": 68400,
-      "totalLinesAdded": 2,
-      "totalLinesDeleted": 2,
-      "commitCount": 1,
-      "pipelineCount": 0,
-      "pipelineDuration": 0,
-      "jobCount": 0,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [],
-      "fileTypeCounts": [
-        {
-          "extension": ".ts",
-          "count": 1
-        },
-        {
-          "extension": ".astro",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "esme-ulloa",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "gita-tran",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10010",
-      "mrType": "Authored",
-      "projectGroupFullPath": "acme-frontend-5",
-      "title": "An ordinary merge request title 10010",
-      "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/merge_requests/10010",
-      "projectName": "auth-service-5",
-      "projectFullPath": "acme-frontend-5/auth-service-5",
-      "diffStats": [
-        {
-          "additions": 1,
-          "deletions": 0,
-          "path": "src/cli/client.ts"
-        },
-        {
-          "additions": 1,
-          "deletions": 2,
-          "path": "src/web/pages/index.astro"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "dara-okoro"
-      ],
-      "labels": [
-        "backend",
-        "frontend",
-        "bug"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10011",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-01-13T06:25:00.000Z",
-      "mergedAt": "2026-01-13T13:25:00.000Z",
-      "mergeDurationSeconds": 25200,
-      "totalLinesAdded": 37,
-      "totalLinesDeleted": 43,
-      "commitCount": 1,
-      "pipelineCount": 3,
-      "pipelineDuration": 2721,
-      "jobCount": 21,
-      "failedJobCount": 1,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 2
-        },
-        {
-          "status": "FAILED",
-          "count": 1
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": ".astro",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "gita-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-okoro",
+          "author": "bo-rios",
           "numberOfComments": 1
         },
         {
           "author": "cleo-sato",
           "numberOfComments": 1
+        },
+        {
+          "author": "dara-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-petrov",
+          "numberOfComments": 1
         }
       ],
       "commitCounts": [
         {
-          "author": "hugo-okoro",
+          "author": "finn-tran",
           "numberOfCommits": 1
         }
       ],
-      "iid": "10011",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10011",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10011",
+      "iid": "10000",
+      "title": "An ordinary merge request title 10000",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10000",
       "projectName": "Open Project",
       "projectFullPath": "open-group/open-project",
       "diffStats": [
         {
-          "additions": 37,
-          "deletions": 43,
+          "additions": 4,
+          "deletions": 5,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 5,
+          "deletions": 6,
           "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 32,
+          "deletions": 19,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 7,
+          "deletions": 3,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 4,
+          "deletions": 2,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 0,
+          "deletions": 0,
+          "path": "src/cli/client.ts"
         }
       ],
       "authorUsername": "test-user",
       "reviewerUsernames": [
-        "cleo-okoro"
+        "esme-okoro",
+        "finn-rios"
       ],
       "labels": [
-        "frontend",
-        "bug",
-        "feature",
-        "documentation"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10012",
-      "projectId": "gid://gitlab/Project/3001",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-06-08T02:36:00.000Z",
-      "mergedAt": "2026-06-09T04:36:00.000Z",
-      "mergeDurationSeconds": 93600,
-      "totalLinesAdded": 38,
-      "totalLinesDeleted": 10,
-      "commitCount": 1,
-      "pipelineCount": 6,
-      "pipelineDuration": 2143,
-      "jobCount": 55,
-      "failedJobCount": 1,
-      "pipelineStatusCounts": [
-        {
-          "status": "CANCELED",
-          "count": 1
-        },
-        {
-          "status": "FAILED",
-          "count": 1
-        },
-        {
-          "status": "SUCCESS",
-          "count": 4
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": ".md",
-          "count": 1
-        },
-        {
-          "extension": ".yml",
-          "count": 1
-        },
-        {
-          "extension": "",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "test-user",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-sato",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "finn-quinn",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10012",
-      "mrType": "Authored",
-      "projectGroupFullPath": "acme-frontend-1",
-      "title": "An ordinary merge request title 10012",
-      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/merge_requests/10012",
-      "projectName": "web-client-1",
-      "projectFullPath": "acme-frontend-1/web-client-1",
-      "diffStats": [
-        {
-          "additions": 1,
-          "deletions": 2,
-          "path": "doc/CLI.md"
-        },
-        {
-          "additions": 36,
-          "deletions": 8,
-          "path": "spec/fixtures/api.v2/one.yml"
-        },
-        {
-          "additions": 1,
-          "deletions": 0,
-          "path": "Gemfile"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [],
-      "labels": [
-        "bug",
         "feature",
         "documentation",
-        "security"
+        "security",
+        "tech debt"
       ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10013",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-02-17T14:38:00.000Z",
-      "mergedAt": "2026-02-17T14:38:00.000Z",
-      "mergeDurationSeconds": 0,
-      "totalLinesAdded": 11,
-      "totalLinesDeleted": 83,
-      "commitCount": 5,
+      "createdAt": "2026-07-20T00:47:00.000Z",
+      "mergedAt": "2026-07-20T06:47:00.000Z",
+      "mergeDurationSeconds": 21600,
+      "totalLinesAdded": 39,
+      "totalLinesDeleted": 4,
+      "commitCount": 1,
       "pipelineCount": 3,
-      "pipelineDuration": 582,
+      "pipelineDuration": 784,
       "jobCount": 15,
       "failedJobCount": 0,
       "pipelineStatusCounts": [
@@ -1309,99 +208,186 @@
       ],
       "fileTypeCounts": [
         {
-          "extension": ".yml",
-          "count": 1
-        },
-        {
-          "extension": "",
+          "extension": ".astro",
           "count": 1
         }
       ],
-      "commentCounts": [
-        {
-          "author": "esme-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "bo-ulloa",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-ulloa",
-          "numberOfComments": 1
-        }
-      ],
+      "commentCounts": [],
       "commitCounts": [
         {
-          "author": "esme-okoro",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "gita-tran",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "esme-petrov",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "hugo-rios",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "finn-quinn",
+          "author": "gita-okoro",
           "numberOfCommits": 1
         }
       ],
-      "iid": "10013",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10013",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10013",
+      "iid": "10001",
+      "title": "An ordinary merge request title 10001",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10001",
       "projectName": "Open Project",
       "projectFullPath": "open-group/open-project",
       "diffStats": [
         {
+          "additions": 39,
+          "deletions": 4,
+          "path": "src/web/pages/index.astro"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "finn-rios",
+        "gita-sato"
+      ],
+      "labels": [
+        "documentation",
+        "security",
+        "tech debt",
+        "ux"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-04-08T17:24:00.000Z",
+      "mergedAt": "2026-04-09T15:24:00.000Z",
+      "mergeDurationSeconds": 79200,
+      "totalLinesAdded": 306,
+      "totalLinesDeleted": 15,
+      "commitCount": 0,
+      "pipelineCount": 2,
+      "pipelineDuration": 498,
+      "jobCount": 2,
+      "failedJobCount": 0,
+      "pipelineStatusCounts": [
+        {
+          "status": "SUCCESS",
+          "count": 2
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".md",
+          "count": 3
+        },
+        {
+          "extension": ".yml",
+          "count": 3
+        },
+        {
+          "extension": "",
+          "count": 3
+        },
+        {
+          "extension": ".ts",
+          "count": 2
+        },
+        {
+          "extension": ".astro",
+          "count": 2
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "dara-rios",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [],
+      "iid": "10002",
+      "title": "An ordinary merge request title 10002",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10002",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 83,
+          "deletions": 0,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 2,
+          "deletions": 1,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
           "additions": 10,
-          "deletions": 76,
+          "deletions": 2,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 7,
+          "deletions": 2,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 34,
+          "deletions": 0,
+          "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 1,
+          "deletions": 1,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 1,
+          "deletions": 0,
           "path": "spec/fixtures/api.v2/one.yml"
         },
         {
           "additions": 1,
-          "deletions": 7,
+          "deletions": 0,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 1,
+          "deletions": 5,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 131,
+          "deletions": 0,
+          "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 30,
+          "deletions": 1,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 1,
+          "deletions": 0,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 4,
+          "deletions": 3,
           "path": "Gemfile"
         }
       ],
       "authorUsername": "test-user",
       "reviewerUsernames": [
-        "dara-okoro",
-        "ada-quinn"
+        "esme-rios"
       ],
       "labels": [
-        "feature",
-        "documentation",
         "security",
-        "tech debt"
+        "tech debt",
+        "ux",
+        "performance"
       ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10014",
-      "projectId": "gid://gitlab/Project/1",
+      "projectId": "gid://gitlab/Project/3000",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-07-21T15:18:00.000Z",
-      "mergedAt": "2026-07-21T20:18:00.000Z",
-      "mergeDurationSeconds": 18000,
-      "totalLinesAdded": 7,
-      "totalLinesDeleted": 1,
+      "createdAt": "2026-04-08T19:10:00.000Z",
+      "mergedAt": "2026-04-09T15:10:00.000Z",
+      "mergeDurationSeconds": 72000,
+      "totalLinesAdded": 2,
+      "totalLinesDeleted": 5,
       "commitCount": 1,
       "pipelineCount": 4,
-      "pipelineDuration": 719,
-      "jobCount": 67,
+      "pipelineDuration": 1024,
+      "jobCount": 31,
       "failedJobCount": 1,
       "pipelineStatusCounts": [
         {
@@ -1425,60 +411,1242 @@
       ],
       "commentCounts": [
         {
-          "author": "gita-rios",
+          "author": "bo-okoro",
+          "numberOfComments": 2
+        },
+        {
+          "author": "ada-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-quinn",
+          "numberOfComments": 2
+        },
+        {
+          "author": "bo-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-tran",
+          "numberOfComments": 2
+        },
+        {
+          "author": "dara-okoro",
+          "numberOfComments": 2
+        },
+        {
+          "author": "bo-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-rios",
+          "numberOfComments": 2
+        },
+        {
+          "author": "esme-quinn",
+          "numberOfComments": 2
+        },
+        {
+          "author": "esme-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-sato",
+          "numberOfComments": 2
+        },
+        {
+          "author": "finn-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-sato",
+          "numberOfComments": 3
+        },
+        {
+          "author": "ada-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-quinn",
+          "numberOfComments": 2
+        },
+        {
+          "author": "esme-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-sato",
+          "numberOfComments": 2
+        },
+        {
+          "author": "bo-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-petrov",
+          "numberOfComments": 2
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "cleo-tran",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10004",
+      "title": "An ordinary merge request title 10004",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/merge_requests/10004",
+      "projectName": "api-gateway-0",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "diffStats": [
+        {
+          "additions": 1,
+          "deletions": 0,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 1,
+          "deletions": 5,
+          "path": "src/cli/client.ts"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "gita-tran",
+        "hugo-quinn"
+      ],
+      "labels": [
+        "ux",
+        "performance",
+        "flaky test",
+        "database"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-05-13T02:19:00.000Z",
+      "mergedAt": "2026-05-22T16:19:00.000Z",
+      "mergeDurationSeconds": 828000,
+      "totalLinesAdded": 61,
+      "totalLinesDeleted": 98,
+      "commitCount": 1,
+      "pipelineCount": 1,
+      "pipelineDuration": 205,
+      "jobCount": 12,
+      "failedJobCount": 0,
+      "pipelineStatusCounts": [
+        {
+          "status": "SUCCESS",
+          "count": 1
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".ts",
+          "count": 1
+        },
+        {
+          "extension": ".astro",
+          "count": 1
+        },
+        {
+          "extension": ".md",
+          "count": 1
+        },
+        {
+          "extension": ".yml",
+          "count": 1
+        },
+        {
+          "extension": "",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "gita-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-sato",
+          "numberOfComments": 2
+        },
+        {
+          "author": "finn-okoro",
           "numberOfComments": 1
         }
       ],
       "commitCounts": [
         {
-          "author": "ada-rios",
+          "author": "gita-sato",
           "numberOfCommits": 1
         }
       ],
       "milestone": "17.9",
-      "iid": "10014",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10014",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10014",
+      "iid": "10005",
+      "title": "An ordinary merge request title 10005",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10005",
       "projectName": "Open Project",
       "projectFullPath": "open-group/open-project",
       "diffStats": [
         {
-          "additions": 4,
+          "additions": 5,
+          "deletions": 6,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 1,
           "deletions": 1,
+          "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 45,
+          "deletions": 1,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 3,
+          "deletions": 0,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 7,
+          "deletions": 90,
+          "path": "Gemfile"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "gita-tran",
+        "gita-okoro"
+      ],
+      "labels": []
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-12-21T11:44:00.000Z",
+      "mergedAt": "2026-12-22T16:44:00.000Z",
+      "mergeDurationSeconds": 104400,
+      "totalLinesAdded": 0,
+      "totalLinesDeleted": 0,
+      "commitCount": 1,
+      "pipelineCount": 3,
+      "pipelineDuration": 533,
+      "jobCount": 28,
+      "failedJobCount": 0,
+      "pipelineStatusCounts": [
+        {
+          "status": "SUCCESS",
+          "count": 3
+        }
+      ],
+      "fileTypeCounts": [],
+      "commentCounts": [
+        {
+          "author": "bo-sato",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "bo-petrov",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10006",
+      "title": "An ordinary merge request title 10006",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10006",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "cleo-tran"
+      ],
+      "labels": [
+        "flaky test",
+        "database",
+        "ci",
+        "dependency"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-01-18T11:42:00.000Z",
+      "mergedAt": "2026-01-18T12:42:00.000Z",
+      "mergeDurationSeconds": 3600,
+      "totalLinesAdded": 76,
+      "totalLinesDeleted": 19,
+      "commitCount": 1,
+      "pipelineCount": 2,
+      "pipelineDuration": 515,
+      "jobCount": 22,
+      "failedJobCount": 0,
+      "pipelineStatusCounts": [
+        {
+          "status": "SUCCESS",
+          "count": 2
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".md",
+          "count": 1
+        },
+        {
+          "extension": ".yml",
+          "count": 1
+        },
+        {
+          "extension": "",
+          "count": 1
+        },
+        {
+          "extension": ".ts",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "gita-tran",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "esme-petrov",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10007",
+      "title": "An ordinary merge request title 10007",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10007",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 33,
+          "deletions": 10,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 16,
+          "deletions": 0,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 1,
+          "deletions": 1,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 26,
+          "deletions": 8,
+          "path": "src/cli/client.ts"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "esme-petrov",
+        "bo-rios"
+      ],
+      "labels": []
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-01-15T03:23:00.000Z",
+      "mergedAt": "2026-01-15T23:23:00.000Z",
+      "mergeDurationSeconds": 72000,
+      "totalLinesAdded": 4,
+      "totalLinesDeleted": 13,
+      "commitCount": 1,
+      "pipelineCount": 6,
+      "pipelineDuration": 6579,
+      "jobCount": 49,
+      "failedJobCount": 6,
+      "pipelineStatusCounts": [
+        {
+          "status": "FAILED",
+          "count": 4
+        },
+        {
+          "status": "SUCCESS",
+          "count": 2
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".yml",
+          "count": 1
+        },
+        {
+          "extension": "",
+          "count": 1
+        },
+        {
+          "extension": ".ts",
+          "count": 1
+        },
+        {
+          "extension": ".astro",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "gita-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-okoro",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "test-user",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10008",
+      "title": "An ordinary merge request title 10008",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10008",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 1,
+          "deletions": 10,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 0,
+          "deletions": 0,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 2,
+          "deletions": 0,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 1,
+          "deletions": 3,
+          "path": "src/web/pages/index.astro"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "ada-sato"
+      ],
+      "labels": [
+        "ci"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-12-05T07:28:00.000Z",
+      "mergedAt": "2026-12-05T12:28:00.000Z",
+      "mergeDurationSeconds": 18000,
+      "totalLinesAdded": 7,
+      "totalLinesDeleted": 1,
+      "commitCount": 4,
+      "pipelineCount": 4,
+      "pipelineDuration": 715,
+      "jobCount": 44,
+      "failedJobCount": 3,
+      "pipelineStatusCounts": [
+        {
+          "status": "FAILED",
+          "count": 3
+        },
+        {
+          "status": "SUCCESS",
+          "count": 1
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": "",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "gita-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-okoro",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "cleo-petrov",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "dara-rios",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "esme-quinn",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "test-user",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10009",
+      "title": "An ordinary merge request title 10009",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10009",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 7,
+          "deletions": 1,
+          "path": "Gemfile"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "hugo-rios",
+        "esme-quinn",
+        "bo-rios",
+        "dara-rios",
+        "bo-sato"
+      ],
+      "labels": [
+        "dependency",
+        "backend"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-12-21T14:56:00.000Z",
+      "mergedAt": "2026-12-21T14:56:00.000Z",
+      "mergeDurationSeconds": 0,
+      "totalLinesAdded": 3,
+      "totalLinesDeleted": 4,
+      "commitCount": 1,
+      "pipelineCount": 25,
+      "pipelineDuration": 5973,
+      "jobCount": 331,
+      "failedJobCount": 16,
+      "pipelineStatusCounts": [
+        {
+          "status": "SUCCESS",
+          "count": 15
+        },
+        {
+          "status": "FAILED",
+          "count": 10
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".ts",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "bo-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-petrov",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "gita-petrov",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10010",
+      "title": "An ordinary merge request title 10010",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10010",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 3,
+          "deletions": 4,
+          "path": "src/cli/client.ts"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "gita-quinn",
+        "finn-quinn"
+      ],
+      "labels": []
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-12-25T17:48:00.000Z",
+      "mergedAt": "2026-12-26T12:48:00.000Z",
+      "mergeDurationSeconds": 68400,
+      "totalLinesAdded": 122,
+      "totalLinesDeleted": 13,
+      "commitCount": 1,
+      "pipelineCount": 2,
+      "pipelineDuration": 268,
+      "jobCount": 19,
+      "failedJobCount": 1,
+      "pipelineStatusCounts": [
+        {
+          "status": "SUCCESS",
+          "count": 1
+        },
+        {
+          "status": "FAILED",
+          "count": 1
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".astro",
+          "count": 2
+        },
+        {
+          "extension": ".md",
+          "count": 1
+        },
+        {
+          "extension": ".yml",
+          "count": 1
+        },
+        {
+          "extension": "",
+          "count": 1
+        },
+        {
+          "extension": ".ts",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "bo-ulloa",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "bo-ulloa",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10011",
+      "title": "An ordinary merge request title 10011",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10011",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 2,
+          "deletions": 4,
+          "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 1,
+          "deletions": 5,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 28,
+          "deletions": 0,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 2,
+          "deletions": 3,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 5,
+          "deletions": 1,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 84,
+          "deletions": 0,
+          "path": "src/web/pages/index.astro"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "hugo-tran",
+        "ada-sato",
+        "ada-sato"
+      ],
+      "labels": []
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-12-21T16:45:00.000Z",
+      "mergedAt": "2026-12-21T16:45:00.000Z",
+      "mergeDurationSeconds": 0,
+      "totalLinesAdded": 9,
+      "totalLinesDeleted": 3,
+      "commitCount": 1,
+      "pipelineCount": 1,
+      "pipelineDuration": 1172,
+      "jobCount": 11,
+      "failedJobCount": 1,
+      "pipelineStatusCounts": [
+        {
+          "status": "FAILED",
+          "count": 1
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".md",
+          "count": 1
+        },
+        {
+          "extension": ".yml",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "gita-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-quinn",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "hugo-petrov",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10012",
+      "title": "An ordinary merge request title 10012",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10012",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 1,
+          "deletions": 2,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 8,
+          "deletions": 1,
+          "path": "spec/fixtures/api.v2/one.yml"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "cleo-tran"
+      ],
+      "labels": [
+        "bug",
+        "feature",
+        "documentation",
+        "security"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-12-01T22:11:00.000Z",
+      "mergedAt": "2026-12-03T04:11:00.000Z",
+      "mergeDurationSeconds": 108000,
+      "totalLinesAdded": 79,
+      "totalLinesDeleted": 16,
+      "commitCount": 1,
+      "pipelineCount": 3,
+      "pipelineDuration": 305,
+      "jobCount": 30,
+      "failedJobCount": 1,
+      "pipelineStatusCounts": [
+        {
+          "status": "FAILED",
+          "count": 1
+        },
+        {
+          "status": "SUCCESS",
+          "count": 2
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".yml",
+          "count": 2
+        },
+        {
+          "extension": "",
+          "count": 2
+        },
+        {
+          "extension": ".ts",
+          "count": 2
+        },
+        {
+          "extension": ".astro",
+          "count": 2
+        },
+        {
+          "extension": ".md",
+          "count": 2
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "esme-ulloa",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "esme-tran",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10013",
+      "title": "An ordinary merge request title 10013",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10013",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 1,
+          "deletions": 0,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 11,
+          "deletions": 10,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 2,
+          "deletions": 0,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 26,
+          "deletions": 0,
+          "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 3,
+          "deletions": 1,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 4,
+          "deletions": 0,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 22,
+          "deletions": 2,
           "path": "Gemfile"
         },
         {
           "additions": 3,
           "deletions": 0,
           "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 0,
+          "deletions": 3,
+          "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 7,
+          "deletions": 0,
+          "path": "doc/CLI.md"
         }
       ],
       "authorUsername": "test-user",
       "reviewerUsernames": [
-        "esme-sato"
+        "cleo-quinn"
       ],
-      "labels": []
+      "labels": [
+        "feature",
+        "documentation",
+        "security",
+        "tech debt"
+      ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10016",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-11-21T09:27:00.000Z",
-      "mergedAt": "2026-11-21T14:27:00.000Z",
-      "mergeDurationSeconds": 18000,
-      "totalLinesAdded": 1,
-      "totalLinesDeleted": 0,
-      "commitCount": 21,
+      "createdAt": "2026-04-19T10:49:00.000Z",
+      "mergedAt": "2026-04-23T15:49:00.000Z",
+      "mergeDurationSeconds": 363600,
+      "totalLinesAdded": 6,
+      "totalLinesDeleted": 3,
+      "commitCount": 1,
       "pipelineCount": 1,
-      "pipelineDuration": 297,
-      "jobCount": 1,
+      "pipelineDuration": 407,
+      "jobCount": 10,
       "failedJobCount": 0,
       "pipelineStatusCounts": [
         {
           "status": "SUCCESS",
+          "count": 1
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": "",
+          "count": 1
+        },
+        {
+          "extension": ".ts",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "finn-okoro",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "cleo-quinn",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10014",
+      "title": "An ordinary merge request title 10014",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10014",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 0,
+          "deletions": 3,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 6,
+          "deletions": 0,
+          "path": "src/cli/client.ts"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "finn-sato"
+      ],
+      "labels": [
+        "documentation",
+        "security",
+        "tech debt",
+        "ux"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-03-22T15:38:00.000Z",
+      "mergedAt": "2026-03-22T15:38:00.000Z",
+      "mergeDurationSeconds": 0,
+      "totalLinesAdded": 12,
+      "totalLinesDeleted": 7,
+      "commitCount": 2,
+      "pipelineCount": 1,
+      "pipelineDuration": 307,
+      "jobCount": 12,
+      "failedJobCount": 1,
+      "pipelineStatusCounts": [
+        {
+          "status": "FAILED",
+          "count": 1
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".ts",
+          "count": 1
+        },
+        {
+          "extension": ".astro",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "dara-ulloa",
+          "numberOfComments": 2
+        },
+        {
+          "author": "gita-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-quinn",
+          "numberOfComments": 2
+        },
+        {
+          "author": "dara-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-petrov",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "finn-okoro",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "esme-tran",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10015",
+      "title": "An ordinary merge request title 10015",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10015",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 11,
+          "deletions": 0,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 1,
+          "deletions": 7,
+          "path": "src/web/pages/index.astro"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "dara-tran"
+      ],
+      "labels": [
+        "security",
+        "tech debt",
+        "ux",
+        "performance"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-01-02T03:23:00.000Z",
+      "mergedAt": "2026-01-04T18:23:00.000Z",
+      "mergeDurationSeconds": 226800,
+      "totalLinesAdded": 1,
+      "totalLinesDeleted": 0,
+      "commitCount": 1,
+      "pipelineCount": 6,
+      "pipelineDuration": 3551,
+      "jobCount": 36,
+      "failedJobCount": 1,
+      "pipelineStatusCounts": [
+        {
+          "status": "SUCCESS",
+          "count": 5
+        },
+        {
+          "status": "FAILED",
           "count": 1
         }
       ],
@@ -1490,83 +1658,17 @@
       ],
       "commentCounts": [
         {
-          "author": "cleo-rios",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-tran",
+          "author": "finn-quinn",
           "numberOfComments": 1
         }
       ],
       "commitCounts": [
         {
-          "author": "test-user",
-          "numberOfCommits": 2
-        },
-        {
-          "author": "ada-sato",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "bo-tran",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "esme-ulloa",
-          "numberOfCommits": 2
-        },
-        {
-          "author": "finn-tran",
-          "numberOfCommits": 2
-        },
-        {
-          "author": "dara-petrov",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "finn-rios",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "hugo-quinn",
-          "numberOfCommits": 2
-        },
-        {
-          "author": "gita-tran",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "finn-okoro",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "bo-petrov",
-          "numberOfCommits": 2
-        },
-        {
-          "author": "bo-quinn",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "bo-sato",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "esme-tran",
-          "numberOfCommits": 2
-        },
-        {
-          "author": "cleo-petrov",
+          "author": "gita-petrov",
           "numberOfCommits": 1
         }
       ],
       "iid": "10016",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
       "title": "An ordinary merge request title 10016",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10016",
       "projectName": "Open Project",
@@ -1580,7 +1682,7 @@
       ],
       "authorUsername": "test-user",
       "reviewerUsernames": [
-        "esme-petrov"
+        "bo-tran"
       ],
       "labels": [
         "tech debt",
@@ -1590,28 +1692,27 @@
       ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10017",
-      "projectId": "gid://gitlab/Project/1",
+      "projectId": "gid://gitlab/Project/3002",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-09-29T03:53:00.000Z",
-      "mergedAt": "2026-10-05T09:53:00.000Z",
-      "mergeDurationSeconds": 540000,
-      "totalLinesAdded": 81,
-      "totalLinesDeleted": 199,
+      "createdAt": "2026-11-22T01:43:00.000Z",
+      "mergedAt": "2026-12-06T21:43:00.000Z",
+      "mergeDurationSeconds": 1281600,
+      "totalLinesAdded": 76,
+      "totalLinesDeleted": 30,
       "commitCount": 1,
-      "pipelineCount": 4,
-      "pipelineDuration": 571,
-      "jobCount": 29,
+      "pipelineCount": 3,
+      "pipelineDuration": 339,
+      "jobCount": 85,
       "failedJobCount": 1,
       "pipelineStatusCounts": [
         {
-          "status": "FAILED",
+          "status": "CANCELED",
           "count": 1
         },
         {
-          "status": "RUNNING",
-          "count": 2
+          "status": "FAILED",
+          "count": 1
         },
         {
           "status": "SUCCESS",
@@ -1621,135 +1722,168 @@
       "fileTypeCounts": [
         {
           "extension": ".md",
-          "count": 1
+          "count": 3
         },
         {
           "extension": ".yml",
-          "count": 1
+          "count": 3
         },
         {
           "extension": "",
-          "count": 1
+          "count": 3
         },
         {
           "extension": ".ts",
-          "count": 1
+          "count": 2
+        },
+        {
+          "extension": ".astro",
+          "count": 2
         }
       ],
       "commentCounts": [
         {
-          "author": "dara-tran",
+          "author": "finn-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-okoro",
           "numberOfComments": 1
         }
       ],
       "commitCounts": [
         {
-          "author": "dara-okoro",
+          "author": "dara-petrov",
           "numberOfCommits": 1
         }
       ],
       "iid": "10017",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
       "title": "An ordinary merge request title 10017",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10017",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/merge_requests/10017",
+      "projectName": "design-system-2",
+      "projectFullPath": "acme-infra-2/design-system-2",
       "diffStats": [
         {
-          "additions": 11,
-          "deletions": 73,
+          "additions": 3,
+          "deletions": 0,
           "path": "doc/CLI.md"
         },
         {
-          "additions": 31,
-          "deletions": 117,
+          "additions": 0,
+          "deletions": 4,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 2,
+          "deletions": 0,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 1,
+          "deletions": 1,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 0,
+          "deletions": 2,
+          "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 1,
+          "deletions": 11,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 21,
+          "deletions": 0,
           "path": "spec/fixtures/api.v2/one.yml"
         },
         {
           "additions": 1,
-          "deletions": 8,
+          "deletions": 1,
           "path": "Gemfile"
         },
         {
-          "additions": 38,
-          "deletions": 1,
+          "additions": 29,
+          "deletions": 0,
           "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 5,
+          "deletions": 10,
+          "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 1,
+          "deletions": 0,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 11,
+          "deletions": 0,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 1,
+          "deletions": 1,
+          "path": "Gemfile"
         }
       ],
       "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "esme-petrov",
-        "gita-tran",
-        "esme-okoro"
-      ],
+      "reviewerUsernames": [],
       "labels": [
         "ux",
         "performance",
-        "flaky test"
+        "flaky test",
+        "database",
+        "ci"
       ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10018",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-05-15T16:19:00.000Z",
-      "mergedAt": "2026-05-15T16:19:00.000Z",
-      "mergeDurationSeconds": 0,
-      "totalLinesAdded": 31,
-      "totalLinesDeleted": 1,
-      "commitCount": 3,
-      "pipelineCount": 2,
-      "pipelineDuration": 429,
-      "jobCount": 22,
-      "failedJobCount": 0,
+      "createdAt": "2026-08-16T11:38:00.000Z",
+      "mergedAt": "2026-08-16T16:38:00.000Z",
+      "mergeDurationSeconds": 18000,
+      "totalLinesAdded": 0,
+      "totalLinesDeleted": 0,
+      "commitCount": 1,
+      "pipelineCount": 6,
+      "pipelineDuration": 1383,
+      "jobCount": 120,
+      "failedJobCount": 1,
       "pipelineStatusCounts": [
         {
           "status": "SUCCESS",
-          "count": 2
-        }
-      ],
-      "fileTypeCounts": [
+          "count": 5
+        },
         {
-          "extension": ".yml",
+          "status": "FAILED",
           "count": 1
         }
       ],
+      "fileTypeCounts": [],
       "commentCounts": [
         {
-          "author": "hugo-sato",
+          "author": "hugo-okoro",
           "numberOfComments": 1
         }
       ],
       "commitCounts": [
         {
-          "author": "dara-ulloa",
-          "numberOfCommits": 2
-        },
-        {
-          "author": "esme-okoro",
+          "author": "bo-tran",
           "numberOfCommits": 1
         }
       ],
       "iid": "10018",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
       "title": "An ordinary merge request title 10018",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10018",
       "projectName": "Open Project",
       "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 31,
-          "deletions": 1,
-          "path": "spec/fixtures/api.v2/one.yml"
-        }
-      ],
+      "diffStats": [],
       "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "esme-petrov"
-      ],
+      "reviewerUsernames": [],
       "labels": [
         "performance",
         "flaky test",
@@ -1758,163 +1892,18 @@
       ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10019",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-12-28T14:57:00.000Z",
-      "mergedAt": "2026-12-29T08:57:00.000Z",
-      "mergeDurationSeconds": 64800,
-      "totalLinesAdded": 50,
-      "totalLinesDeleted": 76,
-      "commitCount": 1,
-      "pipelineCount": 4,
-      "pipelineDuration": 736,
-      "jobCount": 37,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 4
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": "",
-          "count": 1
-        },
-        {
-          "extension": ".ts",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "cleo-ulloa",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "test-user",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10019",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10019",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10019",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 3,
-          "deletions": 20,
-          "path": "Gemfile"
-        },
-        {
-          "additions": 47,
-          "deletions": 56,
-          "path": "src/cli/client.ts"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "bo-rios"
-      ],
-      "labels": [
-        "flaky test",
-        "database",
-        "ci",
-        "dependency"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10020",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-04-18T17:39:00.000Z",
-      "mergedAt": "2026-04-18T18:39:00.000Z",
-      "mergeDurationSeconds": 3600,
-      "totalLinesAdded": 35,
-      "totalLinesDeleted": 4,
-      "commitCount": 1,
-      "pipelineCount": 3,
-      "pipelineDuration": 705,
-      "jobCount": 16,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 3
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": ".ts",
-          "count": 1
-        },
-        {
-          "extension": ".astro",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "esme-okoro",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "finn-quinn",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10020",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10020",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10020",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 34,
-          "deletions": 1,
-          "path": "src/cli/client.ts"
-        },
-        {
-          "additions": 1,
-          "deletions": 3,
-          "path": "src/web/pages/index.astro"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "ada-tran",
-        "gita-sato"
-      ],
-      "labels": [
-        "database"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10023",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-02-16T21:36:00.000Z",
-      "mergedAt": "2026-02-17T07:36:00.000Z",
+      "createdAt": "2026-06-03T02:49:00.000Z",
+      "mergedAt": "2026-06-03T12:49:00.000Z",
       "mergeDurationSeconds": 36000,
-      "totalLinesAdded": 138,
+      "totalLinesAdded": 0,
       "totalLinesDeleted": 0,
-      "commitCount": 2,
+      "commitCount": 1,
       "pipelineCount": 3,
-      "pipelineDuration": 698,
-      "jobCount": 32,
+      "pipelineDuration": 1674,
+      "jobCount": 35,
       "failedJobCount": 2,
       "pipelineStatusCounts": [
         {
@@ -1926,144 +1915,47 @@
           "count": 1
         }
       ],
-      "fileTypeCounts": [
-        {
-          "extension": ".yml",
-          "count": 1
-        },
-        {
-          "extension": "",
-          "count": 1
-        }
-      ],
-      "commentCounts": [],
-      "commitCounts": [
-        {
-          "author": "ada-quinn",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "esme-petrov",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10023",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10023",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10023",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 1,
-          "deletions": 0,
-          "path": "spec/fixtures/api.v2/one.yml"
-        },
-        {
-          "additions": 137,
-          "deletions": 0,
-          "path": "Gemfile"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "finn-quinn",
-        "dara-ulloa"
-      ],
-      "labels": []
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10024",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-06-12T05:24:00.000Z",
-      "mergedAt": "2026-06-14T04:24:00.000Z",
-      "mergeDurationSeconds": 169200,
-      "totalLinesAdded": 8,
-      "totalLinesDeleted": 4,
-      "commitCount": 1,
-      "pipelineCount": 1,
-      "pipelineDuration": 172,
-      "jobCount": 11,
-      "failedJobCount": 1,
-      "pipelineStatusCounts": [
-        {
-          "status": "FAILED",
-          "count": 1
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": "",
-          "count": 1
-        },
-        {
-          "extension": ".ts",
-          "count": 1
-        }
-      ],
+      "fileTypeCounts": [],
       "commentCounts": [
         {
-          "author": "hugo-sato",
+          "author": "dara-okoro",
           "numberOfComments": 1
         }
       ],
       "commitCounts": [
         {
-          "author": "ada-quinn",
+          "author": "esme-okoro",
           "numberOfCommits": 1
         }
       ],
-      "iid": "10024",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10024",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10024",
+      "iid": "10019",
+      "title": "An ordinary merge request title 10019",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10019",
       "projectName": "Open Project",
       "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 7,
-          "deletions": 4,
-          "path": "Gemfile"
-        },
-        {
-          "additions": 1,
-          "deletions": 0,
-          "path": "src/cli/client.ts"
-        }
-      ],
+      "diffStats": [],
       "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "hugo-tran"
-      ],
-      "labels": [
-        "frontend",
-        "bug",
-        "feature"
-      ]
+      "reviewerUsernames": [],
+      "labels": []
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10025",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-09-25T01:00:00.000Z",
-      "mergedAt": "2026-09-25T01:00:00.000Z",
-      "mergeDurationSeconds": 0,
-      "totalLinesAdded": 6,
-      "totalLinesDeleted": 2,
-      "commitCount": 0,
-      "pipelineCount": 1,
-      "pipelineDuration": 1,
-      "jobCount": 11,
+      "createdAt": "2026-09-17T06:51:00.000Z",
+      "mergedAt": "2026-09-17T12:51:00.000Z",
+      "mergeDurationSeconds": 21600,
+      "totalLinesAdded": 45,
+      "totalLinesDeleted": 0,
+      "commitCount": 20,
+      "pipelineCount": 3,
+      "pipelineDuration": 921,
+      "jobCount": 32,
       "failedJobCount": 0,
       "pipelineStatusCounts": [
         {
           "status": "SUCCESS",
-          "count": 1
+          "count": 3
         }
       ],
       "fileTypeCounts": [
@@ -2078,99 +1970,410 @@
       ],
       "commentCounts": [
         {
-          "author": "bo-quinn",
-          "numberOfComments": 2
+          "author": "esme-tran",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "ada-rios",
+          "numberOfCommits": 1
         },
         {
-          "author": "hugo-sato",
-          "numberOfComments": 2
-        },
-        {
-          "author": "cleo-tran",
-          "numberOfComments": 4
-        },
-        {
-          "author": "gita-tran",
-          "numberOfComments": 2
+          "author": "dara-sato",
+          "numberOfCommits": 1
         },
         {
           "author": "dara-okoro",
-          "numberOfComments": 1
+          "numberOfCommits": 1
+        },
+        {
+          "author": "esme-tran",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "finn-okoro",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "hugo-sato",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "ada-quinn",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "dara-petrov",
+          "numberOfCommits": 2
+        },
+        {
+          "author": "dara-ulloa",
+          "numberOfCommits": 2
         },
         {
           "author": "esme-ulloa",
-          "numberOfComments": 3
+          "numberOfCommits": 1
         },
         {
-          "author": "bo-rios",
+          "author": "esme-rios",
+          "numberOfCommits": 2
+        },
+        {
+          "author": "test-user",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "bo-okoro",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "finn-tran",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "cleo-sato",
+          "numberOfCommits": 2
+        },
+        {
+          "author": "gita-quinn",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10020",
+      "title": "An ordinary merge request title 10020",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10020",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 38,
+          "deletions": 0,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 7,
+          "deletions": 0,
+          "path": "src/web/pages/index.astro"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "hugo-tran"
+      ],
+      "labels": [
+        "database",
+        "ci",
+        "dependency",
+        "backend"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-12-08T23:20:00.000Z",
+      "mergedAt": "2026-12-09T00:20:00.000Z",
+      "mergeDurationSeconds": 3600,
+      "totalLinesAdded": 242,
+      "totalLinesDeleted": 98,
+      "commitCount": 1,
+      "pipelineCount": 2,
+      "pipelineDuration": 88,
+      "jobCount": 13,
+      "failedJobCount": 1,
+      "pipelineStatusCounts": [
+        {
+          "status": "FAILED",
+          "count": 1
+        },
+        {
+          "status": "SUCCESS",
+          "count": 1
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".astro",
+          "count": 3
+        },
+        {
+          "extension": ".md",
+          "count": 3
+        },
+        {
+          "extension": ".yml",
+          "count": 3
+        },
+        {
+          "extension": "",
+          "count": 2
+        },
+        {
+          "extension": ".ts",
+          "count": 2
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "esme-quinn",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "dara-sato",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10021",
+      "title": "An ordinary merge request title 10021",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10021",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 7,
+          "deletions": 7,
+          "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 1,
+          "deletions": 4,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 1,
+          "deletions": 0,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 152,
+          "deletions": 0,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 4,
+          "deletions": 0,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 36,
+          "deletions": 2,
+          "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 2,
+          "deletions": 2,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 2,
+          "deletions": 0,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 1,
+          "deletions": 0,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 18,
+          "deletions": 81,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 8,
+          "deletions": 1,
+          "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 10,
+          "deletions": 1,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 0,
+          "deletions": 0,
+          "path": "spec/fixtures/api.v2/one.yml"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "bo-quinn",
+        "gita-quinn"
+      ],
+      "labels": [
+        "ci",
+        "dependency",
+        "backend",
+        "frontend"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-04-06T06:32:00.000Z",
+      "mergedAt": "2026-04-07T16:32:00.000Z",
+      "mergeDurationSeconds": 122400,
+      "totalLinesAdded": 202,
+      "totalLinesDeleted": 122,
+      "commitCount": 1,
+      "pipelineCount": 4,
+      "pipelineDuration": 1827,
+      "jobCount": 40,
+      "failedJobCount": 2,
+      "pipelineStatusCounts": [
+        {
+          "status": "FAILED",
+          "count": 2
+        },
+        {
+          "status": "SUCCESS",
+          "count": 2
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".md",
+          "count": 2
+        },
+        {
+          "extension": ".yml",
+          "count": 1
+        },
+        {
+          "extension": "",
+          "count": 1
+        },
+        {
+          "extension": ".ts",
+          "count": 1
+        },
+        {
+          "extension": ".astro",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "finn-sato",
           "numberOfComments": 1
         },
         {
-          "author": "cleo-rios",
-          "numberOfComments": 2
+          "author": "gita-sato",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "esme-okoro",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10022",
+      "title": "An ordinary merge request title 10022",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10022",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 4,
+          "deletions": 97,
+          "path": "doc/CLI.md"
         },
         {
-          "author": "hugo-tran",
-          "numberOfComments": 2
+          "additions": 6,
+          "deletions": 1,
+          "path": "spec/fixtures/api.v2/one.yml"
         },
         {
-          "author": "dara-quinn",
-          "numberOfComments": 2
+          "additions": 3,
+          "deletions": 17,
+          "path": "Gemfile"
         },
         {
-          "author": "cleo-okoro",
-          "numberOfComments": 3
+          "additions": 60,
+          "deletions": 0,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 38,
+          "deletions": 7,
+          "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 91,
+          "deletions": 0,
+          "path": "doc/CLI.md"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "ada-ulloa"
+      ],
+      "labels": [
+        "dependency",
+        "backend",
+        "frontend",
+        "bug",
+        "feature"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-01-03T17:38:00.000Z",
+      "mergedAt": "2026-01-03T23:38:00.000Z",
+      "mergeDurationSeconds": 21600,
+      "totalLinesAdded": 1,
+      "totalLinesDeleted": 4,
+      "commitCount": 1,
+      "pipelineCount": 2,
+      "pipelineDuration": 539,
+      "jobCount": 13,
+      "failedJobCount": 1,
+      "pipelineStatusCounts": [
+        {
+          "status": "FAILED",
+          "count": 1
+        },
+        {
+          "status": "SUCCESS",
+          "count": 1
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".yml",
+          "count": 1
+        },
+        {
+          "extension": "",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "bo-okoro",
+          "numberOfComments": 1
         },
         {
           "author": "esme-quinn",
           "numberOfComments": 2
         },
         {
+          "author": "ada-rios",
+          "numberOfComments": 1
+        },
+        {
           "author": "test-user",
-          "numberOfComments": 2
+          "numberOfComments": 1
         },
         {
           "author": "gita-rios",
-          "numberOfComments": 2
-        },
-        {
-          "author": "esme-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-petrov",
-          "numberOfComments": 3
-        },
-        {
-          "author": "dara-petrov",
-          "numberOfComments": 2
-        },
-        {
-          "author": "bo-sato",
-          "numberOfComments": 2
-        },
-        {
-          "author": "cleo-quinn",
-          "numberOfComments": 4
-        },
-        {
-          "author": "bo-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-sato",
-          "numberOfComments": 2
-        },
-        {
-          "author": "hugo-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "hugo-okoro",
           "numberOfComments": 1
         },
         {
@@ -2178,99 +2381,84 @@
           "numberOfComments": 1
         },
         {
-          "author": "esme-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-rios",
+          "author": "finn-rios",
           "numberOfComments": 2
-        },
-        {
-          "author": "dara-tran",
-          "numberOfComments": 3
-        },
-        {
-          "author": "gita-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-ulloa",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-rios",
-          "numberOfComments": 1
-        },
-        {
-          "author": "hugo-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-rios",
-          "numberOfComments": 2
-        },
-        {
-          "author": "esme-petrov",
-          "numberOfComments": 1
         },
         {
           "author": "ada-ulloa",
           "numberOfComments": 1
         },
         {
-          "author": "ada-petrov",
+          "author": "cleo-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-quinn",
           "numberOfComments": 1
         }
       ],
-      "commitCounts": [],
-      "iid": "10025",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10025",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10025",
+      "commitCounts": [
+        {
+          "author": "esme-okoro",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10023",
+      "title": "An ordinary merge request title 10023",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10023",
       "projectName": "Open Project",
       "projectFullPath": "open-group/open-project",
       "diffStats": [
         {
-          "additions": 2,
-          "deletions": 1,
-          "path": "src/cli/client.ts"
+          "additions": 0,
+          "deletions": 0,
+          "path": "spec/fixtures/api.v2/one.yml"
         },
         {
-          "additions": 4,
-          "deletions": 1,
-          "path": "src/web/pages/index.astro"
+          "additions": 1,
+          "deletions": 4,
+          "path": "Gemfile"
         }
       ],
       "authorUsername": "test-user",
       "reviewerUsernames": [
-        "esme-rios"
+        "esme-sato"
       ],
-      "labels": [
-        "bug",
-        "feature",
-        "documentation",
-        "security"
-      ]
+      "labels": []
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10026",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-02-03T21:03:00.000Z",
-      "mergedAt": "2026-02-04T17:03:00.000Z",
-      "mergeDurationSeconds": 72000,
-      "totalLinesAdded": 10,
-      "totalLinesDeleted": 0,
+      "createdAt": "2026-07-17T05:26:00.000Z",
+      "mergedAt": "2026-07-17T07:26:00.000Z",
+      "mergeDurationSeconds": 7200,
+      "totalLinesAdded": 34,
+      "totalLinesDeleted": 2,
       "commitCount": 1,
       "pipelineCount": 2,
-      "pipelineDuration": 335,
-      "jobCount": 14,
+      "pipelineDuration": 274,
+      "jobCount": 39,
       "failedJobCount": 0,
       "pipelineStatusCounts": [
         {
@@ -2280,60 +2468,189 @@
       ],
       "fileTypeCounts": [
         {
-          "extension": ".astro",
+          "extension": "",
           "count": 1
         },
         {
-          "extension": ".md",
-          "count": 1
-        },
-        {
-          "extension": ".yml",
+          "extension": ".ts",
           "count": 1
         }
       ],
       "commentCounts": [
         {
-          "author": "cleo-tran",
+          "author": "cleo-ulloa",
           "numberOfComments": 1
         }
       ],
       "commitCounts": [
         {
-          "author": "cleo-tran",
+          "author": "gita-petrov",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10024",
+      "title": "An ordinary merge request title 10024",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10024",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 16,
+          "deletions": 2,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 18,
+          "deletions": 0,
+          "path": "src/cli/client.ts"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "esme-quinn",
+        "bo-okoro",
+        "dara-petrov"
+      ],
+      "labels": [
+        "frontend",
+        "bug"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-11-22T01:57:00.000Z",
+      "mergedAt": "2026-11-22T13:57:00.000Z",
+      "mergeDurationSeconds": 43200,
+      "totalLinesAdded": 1,
+      "totalLinesDeleted": 3,
+      "commitCount": 2,
+      "pipelineCount": 7,
+      "pipelineDuration": 1416,
+      "jobCount": 75,
+      "failedJobCount": 0,
+      "pipelineStatusCounts": [
+        {
+          "status": "SUCCESS",
+          "count": 7
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".ts",
+          "count": 1
+        },
+        {
+          "extension": ".astro",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "finn-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-rios",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "esme-ulloa",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "gita-rios",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10025",
+      "title": "An ordinary merge request title 10025",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10025",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 0,
+          "deletions": 0,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 1,
+          "deletions": 3,
+          "path": "src/web/pages/index.astro"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "dara-okoro",
+        "dara-okoro"
+      ],
+      "labels": [
+        "bug",
+        "feature",
+        "documentation",
+        "security"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-12-22T16:45:00.000Z",
+      "mergedAt": "2026-12-25T23:45:00.000Z",
+      "mergeDurationSeconds": 284400,
+      "totalLinesAdded": 1,
+      "totalLinesDeleted": 0,
+      "commitCount": 2,
+      "pipelineCount": 1,
+      "pipelineDuration": 290,
+      "jobCount": 9,
+      "failedJobCount": 0,
+      "pipelineStatusCounts": [
+        {
+          "status": "SUCCESS",
+          "count": 1
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".astro",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "cleo-quinn",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "ada-ulloa",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "bo-sato",
           "numberOfCommits": 1
         }
       ],
       "iid": "10026",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
       "title": "An ordinary merge request title 10026",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10026",
       "projectName": "Open Project",
       "projectFullPath": "open-group/open-project",
       "diffStats": [
         {
-          "additions": 5,
-          "deletions": 0,
-          "path": "src/web/pages/index.astro"
-        },
-        {
           "additions": 1,
           "deletions": 0,
-          "path": "doc/CLI.md"
-        },
-        {
-          "additions": 4,
-          "deletions": 0,
-          "path": "spec/fixtures/api.v2/one.yml"
+          "path": "src/web/pages/index.astro"
         }
       ],
       "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "dara-tran",
-        "gita-tran",
-        "ada-rios"
-      ],
+      "reviewerUsernames": [],
       "labels": [
         "feature",
         "documentation",
@@ -2342,24 +2659,23 @@
       ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10027",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-06-18T13:36:00.000Z",
-      "mergedAt": "2026-06-18T15:36:00.000Z",
-      "mergeDurationSeconds": 7200,
-      "totalLinesAdded": 140,
-      "totalLinesDeleted": 34,
-      "commitCount": 0,
-      "pipelineCount": 4,
-      "pipelineDuration": 1131,
-      "jobCount": 48,
+      "createdAt": "2026-05-07T11:14:00.000Z",
+      "mergedAt": "2026-05-07T11:14:00.000Z",
+      "mergeDurationSeconds": 0,
+      "totalLinesAdded": 33,
+      "totalLinesDeleted": 21,
+      "commitCount": 1,
+      "pipelineCount": 12,
+      "pipelineDuration": 2144,
+      "jobCount": 104,
       "failedJobCount": 1,
       "pipelineStatusCounts": [
         {
           "status": "SUCCESS",
-          "count": 3
+          "count": 11
         },
         {
           "status": "FAILED",
@@ -2382,81 +2698,78 @@
         {
           "extension": ".ts",
           "count": 1
-        },
-        {
-          "extension": ".astro",
-          "count": 1
         }
       ],
-      "commentCounts": [],
-      "commitCounts": [],
+      "commentCounts": [
+        {
+          "author": "hugo-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-sato",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "ada-rios",
+          "numberOfCommits": 1
+        }
+      ],
       "iid": "10027",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
       "title": "An ordinary merge request title 10027",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10027",
       "projectName": "Open Project",
       "projectFullPath": "open-group/open-project",
       "diffStats": [
         {
-          "additions": 0,
-          "deletions": 20,
+          "additions": 14,
+          "deletions": 4,
           "path": "doc/CLI.md"
         },
         {
-          "additions": 128,
-          "deletions": 1,
+          "additions": 10,
+          "deletions": 10,
           "path": "spec/fixtures/api.v2/one.yml"
         },
         {
-          "additions": 2,
-          "deletions": 0,
+          "additions": 8,
+          "deletions": 2,
           "path": "Gemfile"
-        },
-        {
-          "additions": 9,
-          "deletions": 8,
-          "path": "src/cli/client.ts"
         },
         {
           "additions": 1,
           "deletions": 5,
-          "path": "src/web/pages/index.astro"
+          "path": "src/cli/client.ts"
         }
       ],
       "authorUsername": "test-user",
       "reviewerUsernames": [
-        "hugo-petrov",
-        "dara-okoro",
-        "cleo-quinn",
-        "gita-rios",
-        "finn-quinn"
+        "dara-sato",
+        "esme-rios",
+        "hugo-sato",
+        "finn-sato",
+        "finn-okoro"
       ],
       "labels": [
         "documentation",
         "security",
         "tech debt",
-        "ux",
-        "performance",
-        "flaky test",
-        "database",
-        "ci",
-        "dependency"
+        "ux"
       ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10028",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-06-01T05:02:00.000Z",
-      "mergedAt": "2026-06-03T06:02:00.000Z",
-      "mergeDurationSeconds": 176400,
-      "totalLinesAdded": 116,
-      "totalLinesDeleted": 3,
-      "commitCount": 0,
+      "createdAt": "2026-03-14T19:10:00.000Z",
+      "mergedAt": "2026-03-15T15:10:00.000Z",
+      "mergeDurationSeconds": 72000,
+      "totalLinesAdded": 11,
+      "totalLinesDeleted": 1,
+      "commitCount": 1,
       "pipelineCount": 2,
-      "pipelineDuration": 176,
+      "pipelineDuration": 5865,
       "jobCount": 21,
       "failedJobCount": 0,
       "pipelineStatusCounts": [
@@ -2469,34 +2782,57 @@
         {
           "extension": ".yml",
           "count": 1
-        }
-      ],
-      "commentCounts": [
+        },
         {
-          "author": "gita-tran",
-          "numberOfComments": 1
+          "extension": "",
+          "count": 1
+        },
+        {
+          "extension": ".ts",
+          "count": 1
+        },
+        {
+          "extension": ".astro",
+          "count": 1
         }
       ],
-      "commitCounts": [],
+      "commentCounts": [],
+      "commitCounts": [
+        {
+          "author": "cleo-petrov",
+          "numberOfCommits": 1
+        }
+      ],
       "iid": "10028",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
       "title": "An ordinary merge request title 10028",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10028",
       "projectName": "Open Project",
       "projectFullPath": "open-group/open-project",
       "diffStats": [
         {
-          "additions": 116,
-          "deletions": 3,
+          "additions": 1,
+          "deletions": 1,
           "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 2,
+          "deletions": 0,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 2,
+          "deletions": 0,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 6,
+          "deletions": 0,
+          "path": "src/web/pages/index.astro"
         }
       ],
       "authorUsername": "test-user",
       "reviewerUsernames": [
-        "ada-tran",
-        "cleo-rios",
-        "dara-tran"
+        "hugo-petrov"
       ],
       "labels": [
         "security",
@@ -2506,38 +2842,33 @@
       ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10029",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-12-18T01:48:00.000Z",
-      "mergedAt": "2026-12-18T06:48:00.000Z",
-      "mergeDurationSeconds": 18000,
-      "totalLinesAdded": 73,
-      "totalLinesDeleted": 1,
-      "commitCount": 5,
-      "pipelineCount": 4,
-      "pipelineDuration": 5060,
-      "jobCount": 48,
+      "createdAt": "2026-08-15T15:55:00.000Z",
+      "mergedAt": "2026-08-15T16:55:00.000Z",
+      "mergeDurationSeconds": 3600,
+      "totalLinesAdded": 42,
+      "totalLinesDeleted": 16,
+      "commitCount": 1,
+      "pipelineCount": 5,
+      "pipelineDuration": 2527,
+      "jobCount": 43,
       "failedJobCount": 0,
       "pipelineStatusCounts": [
         {
-          "status": "RUNNING",
-          "count": 1
-        },
-        {
           "status": "SUCCESS",
-          "count": 3
+          "count": 5
         }
       ],
       "fileTypeCounts": [
         {
           "extension": "",
-          "count": 1
+          "count": 2
         },
         {
           "extension": ".ts",
-          "count": 1
+          "count": 2
         },
         {
           "extension": ".astro",
@@ -2554,71 +2885,23 @@
       ],
       "commentCounts": [
         {
-          "author": "gita-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-petrov",
-          "numberOfComments": 2
-        },
-        {
-          "author": "finn-rios",
-          "numberOfComments": 2
-        },
-        {
           "author": "bo-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-rios",
           "numberOfComments": 2
-        },
-        {
-          "author": "esme-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-sato",
-          "numberOfComments": 1
         },
         {
           "author": "ada-quinn",
-          "numberOfComments": 2
-        },
-        {
-          "author": "finn-quinn",
           "numberOfComments": 1
         },
         {
-          "author": "hugo-okoro",
+          "author": "gita-quinn",
           "numberOfComments": 1
         },
         {
-          "author": "ada-okoro",
-          "numberOfComments": 2
-        },
-        {
-          "author": "test-user",
-          "numberOfComments": 3
-        },
-        {
-          "author": "ada-ulloa",
+          "author": "ada-sato",
           "numberOfComments": 1
         },
         {
-          "author": "dara-ulloa",
-          "numberOfComments": 2
-        },
-        {
-          "author": "finn-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "hugo-petrov",
+          "author": "hugo-rios",
           "numberOfComments": 1
         },
         {
@@ -2626,79 +2909,25 @@
           "numberOfComments": 1
         },
         {
-          "author": "cleo-rios",
-          "numberOfComments": 2
-        },
-        {
-          "author": "ada-rios",
-          "numberOfComments": 3
-        },
-        {
-          "author": "cleo-tran",
-          "numberOfComments": 2
-        },
-        {
-          "author": "hugo-sato",
-          "numberOfComments": 2
+          "author": "gita-okoro",
+          "numberOfComments": 1
         },
         {
           "author": "bo-tran",
           "numberOfComments": 1
         },
         {
-          "author": "gita-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "bo-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-tran",
-          "numberOfComments": 2
-        },
-        {
-          "author": "finn-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-rios",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-tran",
+          "author": "bo-rios",
           "numberOfComments": 1
         }
       ],
       "commitCounts": [
         {
-          "author": "gita-sato",
-          "numberOfCommits": 3
-        },
-        {
-          "author": "hugo-sato",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "dara-quinn",
+          "author": "ada-sato",
           "numberOfCommits": 1
         }
       ],
       "iid": "10029",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
       "title": "An ordinary merge request title 10029",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10029",
       "projectName": "Open Project",
@@ -2710,29 +2939,40 @@
           "path": "Gemfile"
         },
         {
-          "additions": 59,
-          "deletions": 1,
+          "additions": 1,
+          "deletions": 0,
           "path": "src/cli/client.ts"
         },
         {
-          "additions": 1,
+          "additions": 5,
           "deletions": 0,
           "path": "src/web/pages/index.astro"
         },
         {
-          "additions": 3,
+          "additions": 1,
           "deletions": 0,
           "path": "doc/CLI.md"
         },
         {
-          "additions": 9,
-          "deletions": 0,
+          "additions": 1,
+          "deletions": 3,
           "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 1,
+          "deletions": 10,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 32,
+          "deletions": 3,
+          "path": "src/cli/client.ts"
         }
       ],
       "authorUsername": "test-user",
       "reviewerUsernames": [
-        "hugo-petrov"
+        "bo-petrov",
+        "ada-ulloa"
       ],
       "labels": [
         "tech debt",
@@ -2742,27 +2982,22 @@
       ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10030",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-02-24T16:35:00.000Z",
-      "mergedAt": "2026-02-24T17:35:00.000Z",
-      "mergeDurationSeconds": 3600,
-      "totalLinesAdded": 45,
-      "totalLinesDeleted": 3,
+      "createdAt": "2026-06-26T17:00:00.000Z",
+      "mergedAt": "2026-06-28T09:00:00.000Z",
+      "mergeDurationSeconds": 144000,
+      "totalLinesAdded": 117,
+      "totalLinesDeleted": 19,
       "commitCount": 1,
-      "pipelineCount": 4,
-      "pipelineDuration": 743,
-      "jobCount": 46,
-      "failedJobCount": 2,
+      "pipelineCount": 2,
+      "pipelineDuration": 1262,
+      "jobCount": 15,
+      "failedJobCount": 0,
       "pipelineStatusCounts": [
         {
           "status": "SUCCESS",
-          "count": 2
-        },
-        {
-          "status": "FAILED",
           "count": 2
         }
       ],
@@ -2778,161 +3013,231 @@
       ],
       "commentCounts": [
         {
-          "author": "gita-tran",
+          "author": "ada-rios",
           "numberOfComments": 1
         }
       ],
       "commitCounts": [
         {
-          "author": "cleo-quinn",
+          "author": "hugo-rios",
           "numberOfCommits": 1
         }
       ],
       "iid": "10030",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
       "title": "An ordinary merge request title 10030",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10030",
       "projectName": "Open Project",
       "projectFullPath": "open-group/open-project",
       "diffStats": [
         {
-          "additions": 44,
-          "deletions": 2,
+          "additions": 115,
+          "deletions": 6,
           "path": "src/cli/client.ts"
         },
         {
-          "additions": 1,
-          "deletions": 1,
+          "additions": 2,
+          "deletions": 13,
           "path": "src/web/pages/index.astro"
         }
       ],
       "authorUsername": "test-user",
       "reviewerUsernames": [
-        "dara-petrov",
-        "bo-petrov",
-        "hugo-petrov"
+        "ada-quinn"
       ],
-      "labels": []
+      "labels": [
+        "ux",
+        "performance",
+        "flaky test",
+        "database"
+      ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10031",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-10-27T19:56:00.000Z",
-      "mergedAt": "2026-10-30T20:56:00.000Z",
-      "mergeDurationSeconds": 262800,
-      "totalLinesAdded": 1,
-      "totalLinesDeleted": 0,
-      "commitCount": 2,
-      "pipelineCount": 4,
-      "pipelineDuration": 3740,
-      "jobCount": 83,
+      "createdAt": "2026-12-25T22:51:00.000Z",
+      "mergedAt": "2026-12-26T22:51:00.000Z",
+      "mergeDurationSeconds": 86400,
+      "totalLinesAdded": 67,
+      "totalLinesDeleted": 125,
+      "commitCount": 0,
+      "pipelineCount": 3,
+      "pipelineDuration": 732,
+      "jobCount": 48,
       "failedJobCount": 0,
       "pipelineStatusCounts": [
         {
           "status": "SUCCESS",
-          "count": 4
+          "count": 3
         }
       ],
       "fileTypeCounts": [
         {
           "extension": ".astro",
           "count": 1
+        },
+        {
+          "extension": ".md",
+          "count": 1
+        },
+        {
+          "extension": ".yml",
+          "count": 1
+        },
+        {
+          "extension": "",
+          "count": 1
         }
       ],
-      "commentCounts": [
-        {
-          "author": "esme-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "hugo-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-petrov",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "finn-rios",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "ada-rios",
-          "numberOfCommits": 1
-        }
-      ],
+      "commentCounts": [],
+      "commitCounts": [],
       "iid": "10031",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
       "title": "An ordinary merge request title 10031",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10031",
       "projectName": "Open Project",
       "projectFullPath": "open-group/open-project",
       "diffStats": [
         {
-          "additions": 1,
-          "deletions": 0,
+          "additions": 58,
+          "deletions": 3,
           "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 2,
+          "deletions": 110,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 6,
+          "deletions": 3,
+          "path": "spec/fixtures/api.v2/one.yml"
+        },
+        {
+          "additions": 1,
+          "deletions": 9,
+          "path": "Gemfile"
         }
       ],
       "authorUsername": "test-user",
       "reviewerUsernames": [
-        "ada-rios",
-        "gita-rios",
-        "gita-sato"
+        "hugo-tran"
       ],
       "labels": [
         "performance",
-        "flaky test"
+        "flaky test",
+        "database",
+        "ci"
       ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10032",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-11-11T12:38:00.000Z",
-      "mergedAt": "2026-11-11T12:38:00.000Z",
-      "mergeDurationSeconds": 0,
-      "totalLinesAdded": 3,
-      "totalLinesDeleted": 42,
+      "createdAt": "2026-09-24T04:43:00.000Z",
+      "mergedAt": "2026-09-25T09:43:00.000Z",
+      "mergeDurationSeconds": 104400,
+      "totalLinesAdded": 23,
+      "totalLinesDeleted": 1,
+      "commitCount": 4,
+      "pipelineCount": 3,
+      "pipelineDuration": 595,
+      "jobCount": 52,
+      "failedJobCount": 2,
+      "pipelineStatusCounts": [
+        {
+          "status": "FAILED",
+          "count": 2
+        },
+        {
+          "status": "SUCCESS",
+          "count": 1
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".md",
+          "count": 1
+        },
+        {
+          "extension": ".yml",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "dara-okoro",
+          "numberOfComments": 2
+        },
+        {
+          "author": "finn-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-rios",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "ada-okoro",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "hugo-petrov",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "hugo-okoro",
+          "numberOfCommits": 1
+        },
+        {
+          "author": "dara-rios",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10032",
+      "title": "An ordinary merge request title 10032",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10032",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 22,
+          "deletions": 1,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 1,
+          "deletions": 0,
+          "path": "spec/fixtures/api.v2/one.yml"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "bo-rios",
+        "dara-rios",
+        "ada-tran"
+      ],
+      "labels": [
+        "flaky test",
+        "database",
+        "ci",
+        "dependency"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-07-18T10:42:00.000Z",
+      "mergedAt": "2026-07-20T05:42:00.000Z",
+      "mergeDurationSeconds": 154800,
+      "totalLinesAdded": 12,
+      "totalLinesDeleted": 5,
       "commitCount": 1,
       "pipelineCount": 4,
-      "pipelineDuration": 1657,
-      "jobCount": 40,
+      "pipelineDuration": 1002,
+      "jobCount": 39,
       "failedJobCount": 0,
       "pipelineStatusCounts": [
         {
@@ -2942,593 +3247,81 @@
       ],
       "fileTypeCounts": [
         {
-          "extension": ".md",
+          "extension": ".yml",
           "count": 1
         },
         {
-          "extension": ".yml",
+          "extension": "",
           "count": 1
         }
       ],
       "commentCounts": [
+        {
+          "author": "esme-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-sato",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
         {
           "author": "cleo-okoro",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "bo-petrov",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10032",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10032",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10032",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 2,
-          "deletions": 41,
-          "path": "doc/CLI.md"
-        },
-        {
-          "additions": 1,
-          "deletions": 1,
-          "path": "spec/fixtures/api.v2/one.yml"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "ada-ulloa"
-      ],
-      "labels": [
-        "flaky test",
-        "database"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10033",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-09-13T04:39:00.000Z",
-      "mergedAt": "2026-09-15T19:39:00.000Z",
-      "mergeDurationSeconds": 226800,
-      "totalLinesAdded": 38,
-      "totalLinesDeleted": 0,
-      "commitCount": 3,
-      "pipelineCount": 11,
-      "pipelineDuration": 4924,
-      "jobCount": 165,
-      "failedJobCount": 3,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 8
-        },
-        {
-          "status": "FAILED",
-          "count": 3
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": ".yml",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "gita-quinn",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "ada-sato",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "esme-petrov",
-          "numberOfCommits": 1
-        },
-        {
-          "author": "bo-rios",
           "numberOfCommits": 1
         }
       ],
       "iid": "10033",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
       "title": "An ordinary merge request title 10033",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10033",
       "projectName": "Open Project",
       "projectFullPath": "open-group/open-project",
       "diffStats": [
         {
-          "additions": 38,
-          "deletions": 0,
-          "path": "spec/fixtures/api.v2/one.yml"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "bo-tran"
-      ],
-      "labels": [
-        "database",
-        "ci",
-        "dependency",
-        "backend"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10035",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-05-24T23:42:00.000Z",
-      "mergedAt": "2026-05-25T19:42:00.000Z",
-      "mergeDurationSeconds": 72000,
-      "totalLinesAdded": 0,
-      "totalLinesDeleted": 0,
-      "commitCount": 1,
-      "pipelineCount": 4,
-      "pipelineDuration": 884,
-      "jobCount": 43,
-      "failedJobCount": 3,
-      "pipelineStatusCounts": [
-        {
-          "status": "FAILED",
-          "count": 2
-        },
-        {
-          "status": "SUCCESS",
-          "count": 2
-        }
-      ],
-      "fileTypeCounts": [],
-      "commentCounts": [
-        {
-          "author": "ada-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-rios",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-ulloa",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-sato",
-          "numberOfComments": 2
-        },
-        {
-          "author": "dara-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-petrov",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "ada-sato",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10035",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10035",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10035",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "esme-ulloa",
-        "esme-petrov"
-      ],
-      "labels": [
-        "dependency",
-        "backend",
-        "frontend",
-        "bug"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10036",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-01-27T14:43:00.000Z",
-      "mergedAt": "2026-01-27T16:43:00.000Z",
-      "mergeDurationSeconds": 7200,
-      "totalLinesAdded": 1,
-      "totalLinesDeleted": 3,
-      "commitCount": 1,
-      "pipelineCount": 4,
-      "pipelineDuration": 674,
-      "jobCount": 39,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 3
-        },
-        {
-          "status": "RUNNING",
-          "count": 1
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": ".astro",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "ada-tran",
-          "numberOfComments": 3
-        },
-        {
-          "author": "finn-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-sato",
-          "numberOfComments": 3
-        },
-        {
-          "author": "cleo-tran",
-          "numberOfComments": 3
-        },
-        {
-          "author": "esme-sato",
-          "numberOfComments": 2
-        },
-        {
-          "author": "esme-ulloa",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-petrov",
-          "numberOfComments": 2
-        },
-        {
-          "author": "dara-okoro",
-          "numberOfComments": 2
-        },
-        {
-          "author": "gita-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-sato",
-          "numberOfComments": 3
-        },
-        {
-          "author": "gita-sato",
-          "numberOfComments": 2
-        },
-        {
-          "author": "esme-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "hugo-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-petrov",
-          "numberOfComments": 3
-        },
-        {
-          "author": "bo-ulloa",
-          "numberOfComments": 3
-        },
-        {
-          "author": "bo-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-rios",
-          "numberOfComments": 2
-        },
-        {
-          "author": "bo-petrov",
-          "numberOfComments": 2
-        },
-        {
-          "author": "bo-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "test-user",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-ulloa",
-          "numberOfComments": 3
-        },
-        {
-          "author": "hugo-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-petrov",
-          "numberOfComments": 2
-        },
-        {
-          "author": "ada-rios",
-          "numberOfComments": 1
-        },
-        {
-          "author": "hugo-okoro",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "finn-okoro",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10036",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10036",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10036",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 1,
-          "deletions": 3,
-          "path": "src/web/pages/index.astro"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "hugo-quinn",
-        "gita-rios",
-        "gita-sato",
-        "finn-petrov"
-      ],
-      "labels": [
-        "backend",
-        "frontend",
-        "bug",
-        "feature"
-      ]
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10037",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-10-01T12:25:00.000Z",
-      "mergedAt": "2026-10-01T19:25:00.000Z",
-      "mergeDurationSeconds": 25200,
-      "totalLinesAdded": 54,
-      "totalLinesDeleted": 5,
-      "commitCount": 1,
-      "pipelineCount": 5,
-      "pipelineDuration": 1396,
-      "jobCount": 290,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 5
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": ".md",
-          "count": 1
-        },
-        {
-          "extension": ".yml",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "dara-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-ulloa",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-rios",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-rios",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "esme-petrov",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10037",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10037",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10037",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 10,
-          "deletions": 4,
-          "path": "doc/CLI.md"
-        },
-        {
-          "additions": 44,
+          "additions": 0,
           "deletions": 1,
           "path": "spec/fixtures/api.v2/one.yml"
-        }
-      ],
-      "authorUsername": "test-user",
-      "reviewerUsernames": [
-        "cleo-sato"
-      ],
-      "labels": []
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10038",
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "projectVisibility": "public",
-      "createdAt": "2026-11-27T17:41:00.000Z",
-      "mergedAt": "2026-11-28T12:41:00.000Z",
-      "mergeDurationSeconds": 68400,
-      "totalLinesAdded": 3,
-      "totalLinesDeleted": 7,
-      "commitCount": 1,
-      "pipelineCount": 3,
-      "pipelineDuration": 9469,
-      "jobCount": 33,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [
-        {
-          "status": "SUCCESS",
-          "count": 3
-        }
-      ],
-      "fileTypeCounts": [
-        {
-          "extension": ".yml",
-          "count": 1
         },
         {
-          "extension": "",
-          "count": 1
-        }
-      ],
-      "commentCounts": [
-        {
-          "author": "ada-ulloa",
-          "numberOfComments": 1
-        }
-      ],
-      "commitCounts": [
-        {
-          "author": "esme-ulloa",
-          "numberOfCommits": 1
-        }
-      ],
-      "iid": "10038",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10038",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10038",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "diffStats": [
-        {
-          "additions": 0,
-          "deletions": 5,
-          "path": "spec/fixtures/api.v2/one.yml"
-        },
-        {
-          "additions": 3,
-          "deletions": 2,
+          "additions": 12,
+          "deletions": 4,
           "path": "Gemfile"
         }
       ],
       "authorUsername": "test-user",
       "reviewerUsernames": [
-        "cleo-petrov",
-        "cleo-okoro",
-        "ada-petrov"
+        "finn-okoro"
       ],
       "labels": [
-        "bug"
+        "database",
+        "ci"
       ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10039",
       "projectId": "gid://gitlab/Project/1",
       "private": false,
       "projectVisibility": "public",
-      "createdAt": "2026-09-06T02:34:00.000Z",
-      "mergedAt": "2026-09-06T05:34:00.000Z",
-      "mergeDurationSeconds": 10800,
+      "createdAt": "2026-01-21T19:11:00.000Z",
+      "mergedAt": "2026-01-21T20:11:00.000Z",
+      "mergeDurationSeconds": 3600,
       "totalLinesAdded": 2,
-      "totalLinesDeleted": 1,
+      "totalLinesDeleted": 3,
       "commitCount": 1,
-      "pipelineCount": 1,
-      "pipelineDuration": 278,
-      "jobCount": 1,
-      "failedJobCount": 0,
+      "pipelineCount": 3,
+      "pipelineDuration": 696,
+      "jobCount": 33,
+      "failedJobCount": 1,
       "pipelineStatusCounts": [
         {
           "status": "SUCCESS",
+          "count": 2
+        },
+        {
+          "status": "FAILED",
           "count": 1
         }
       ],
@@ -3540,48 +3333,47 @@
       ],
       "commentCounts": [
         {
-          "author": "bo-petrov",
+          "author": "bo-quinn",
           "numberOfComments": 1
         }
       ],
       "commitCounts": [
         {
-          "author": "bo-ulloa",
+          "author": "gita-okoro",
           "numberOfCommits": 1
         }
       ],
-      "iid": "10039",
-      "mrType": "Authored",
-      "projectGroupFullPath": "open-group",
-      "title": "An ordinary merge request title 10039",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10039",
+      "iid": "10034",
+      "title": "An ordinary merge request title 10034",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10034",
       "projectName": "Open Project",
       "projectFullPath": "open-group/open-project",
       "diffStats": [
         {
           "additions": 2,
-          "deletions": 1,
+          "deletions": 3,
           "path": "Gemfile"
         }
       ],
       "authorUsername": "test-user",
       "reviewerUsernames": [
-        "bo-quinn",
-        "gita-okoro",
-        "cleo-okoro"
+        "finn-sato",
+        "cleo-petrov",
+        "dara-rios",
+        "esme-sato"
       ],
-      "labels": []
-    }
-  ],
-  "privateMergeRequests": [
+      "labels": [
+        "ci"
+      ]
+    },
     {
-      "mrId": "gid://gitlab/MergeRequest/10015",
-      "projectId": "gid://gitlab/Project/3",
-      "private": true,
-      "createdAt": "2026-09-26T05:16:00.000Z",
-      "mergedAt": "2026-09-26T11:16:00.000Z",
-      "mergeDurationSeconds": 21600,
-      "totalLinesAdded": 22,
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-11-13T22:04:00.000Z",
+      "mergedAt": "2026-11-14T14:04:00.000Z",
+      "mergeDurationSeconds": 57600,
+      "totalLinesAdded": 13,
       "totalLinesDeleted": 10,
       "commitCount": 1,
       "pipelineCount": 0,
@@ -3589,17 +3381,323 @@
       "jobCount": 0,
       "failedJobCount": 0,
       "pipelineStatusCounts": [],
-      "milestone": null
+      "fileTypeCounts": [
+        {
+          "extension": ".ts",
+          "count": 1
+        },
+        {
+          "extension": ".astro",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "esme-okoro",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "hugo-petrov",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10035",
+      "title": "An ordinary merge request title 10035",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10035",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 1,
+          "deletions": 0,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 12,
+          "deletions": 10,
+          "path": "src/web/pages/index.astro"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "gita-rios",
+        "cleo-quinn"
+      ],
+      "labels": [
+        "dependency",
+        "backend",
+        "frontend",
+        "bug"
+      ]
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10021",
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-11-16T01:00:00.000Z",
+      "mergedAt": "2026-11-16T20:00:00.000Z",
+      "mergeDurationSeconds": 68400,
+      "totalLinesAdded": 19,
+      "totalLinesDeleted": 4,
+      "commitCount": 1,
+      "pipelineCount": 2,
+      "pipelineDuration": 532,
+      "jobCount": 19,
+      "failedJobCount": 0,
+      "pipelineStatusCounts": [
+        {
+          "status": "SUCCESS",
+          "count": 2
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".md",
+          "count": 1
+        },
+        {
+          "extension": ".yml",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "finn-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-rios",
+          "numberOfComments": 2
+        },
+        {
+          "author": "finn-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-sato",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "bo-rios",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10037",
+      "title": "An ordinary merge request title 10037",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10037",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 10,
+          "deletions": 1,
+          "path": "doc/CLI.md"
+        },
+        {
+          "additions": 9,
+          "deletions": 3,
+          "path": "spec/fixtures/api.v2/one.yml"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "ada-sato",
+        "bo-petrov"
+      ],
+      "labels": [
+        "frontend",
+        "bug",
+        "feature",
+        "documentation"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-03-09T07:01:00.000Z",
+      "mergedAt": "2026-03-09T16:01:00.000Z",
+      "mergeDurationSeconds": 32400,
+      "totalLinesAdded": 1,
+      "totalLinesDeleted": 0,
+      "commitCount": 1,
+      "pipelineCount": 2,
+      "pipelineDuration": 433,
+      "jobCount": 15,
+      "failedJobCount": 0,
+      "pipelineStatusCounts": [
+        {
+          "status": "SUCCESS",
+          "count": 2
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": ".yml",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "esme-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-ulloa",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "esme-okoro",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10038",
+      "title": "An ordinary merge request title 10038",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10038",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 1,
+          "deletions": 0,
+          "path": "spec/fixtures/api.v2/one.yml"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "bo-ulloa",
+        "bo-petrov"
+      ],
+      "labels": [
+        "bug",
+        "feature",
+        "documentation",
+        "security"
+      ]
+    },
+    {
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-01-14T11:20:00.000Z",
+      "mergedAt": "2026-01-17T10:20:00.000Z",
+      "mergeDurationSeconds": 255600,
+      "totalLinesAdded": 158,
+      "totalLinesDeleted": 6,
+      "commitCount": 1,
+      "pipelineCount": 1,
+      "pipelineDuration": 296,
+      "jobCount": 7,
+      "failedJobCount": 0,
+      "pipelineStatusCounts": [
+        {
+          "status": "SUCCESS",
+          "count": 1
+        }
+      ],
+      "fileTypeCounts": [
+        {
+          "extension": "",
+          "count": 1
+        },
+        {
+          "extension": ".ts",
+          "count": 1
+        },
+        {
+          "extension": ".astro",
+          "count": 1
+        },
+        {
+          "extension": ".md",
+          "count": 1
+        }
+      ],
+      "commentCounts": [
+        {
+          "author": "cleo-sato",
+          "numberOfComments": 1
+        }
+      ],
+      "commitCounts": [
+        {
+          "author": "ada-tran",
+          "numberOfCommits": 1
+        }
+      ],
+      "iid": "10039",
+      "title": "An ordinary merge request title 10039",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10039",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 1,
+          "deletions": 0,
+          "path": "Gemfile"
+        },
+        {
+          "additions": 39,
+          "deletions": 3,
+          "path": "src/cli/client.ts"
+        },
+        {
+          "additions": 2,
+          "deletions": 0,
+          "path": "src/web/pages/index.astro"
+        },
+        {
+          "additions": 116,
+          "deletions": 3,
+          "path": "doc/CLI.md"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": [
+        "ada-petrov"
+      ],
+      "labels": []
+    }
+  ],
+  "privateMergeRequests": [
+    {
       "projectId": "gid://gitlab/Project/3",
       "private": true,
-      "createdAt": "2026-06-21T15:38:00.000Z",
-      "mergedAt": "2026-06-22T05:38:00.000Z",
-      "mergeDurationSeconds": 50400,
-      "totalLinesAdded": 23,
-      "totalLinesDeleted": 99,
+      "createdAt": "2026-07-04T14:31:00.000Z",
+      "mergedAt": "2026-07-05T08:31:00.000Z",
+      "mergeDurationSeconds": 64800,
+      "totalLinesAdded": 70,
+      "totalLinesDeleted": 0,
       "commitCount": 1,
       "pipelineCount": 0,
       "pipelineDuration": 0,
@@ -3609,31 +3707,13 @@
       "milestone": null
     },
     {
-      "mrId": "gid://gitlab/MergeRequest/10022",
       "projectId": "gid://gitlab/Project/3",
       "private": true,
-      "createdAt": "2026-04-13T13:39:00.000Z",
-      "mergedAt": "2026-04-13T23:39:00.000Z",
-      "mergeDurationSeconds": 36000,
-      "totalLinesAdded": 10,
-      "totalLinesDeleted": 15,
-      "commitCount": 0,
-      "pipelineCount": 0,
-      "pipelineDuration": 0,
-      "jobCount": 0,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [],
-      "milestone": null
-    },
-    {
-      "mrId": "gid://gitlab/MergeRequest/10034",
-      "projectId": "gid://gitlab/Project/3",
-      "private": true,
-      "createdAt": "2026-11-16T03:43:00.000Z",
-      "mergedAt": "2026-11-30T07:43:00.000Z",
-      "mergeDurationSeconds": 1224000,
-      "totalLinesAdded": 42,
-      "totalLinesDeleted": 14,
+      "createdAt": "2026-01-09T22:06:00.000Z",
+      "mergedAt": "2026-01-10T19:06:00.000Z",
+      "mergeDurationSeconds": 75600,
+      "totalLinesAdded": 5,
+      "totalLinesDeleted": 0,
       "commitCount": 1,
       "pipelineCount": 0,
       "pipelineDuration": 0,

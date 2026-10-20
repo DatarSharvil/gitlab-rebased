@@ -466,10 +466,10 @@ describe('each merge request variant', () => {
     return dependencies.gathered.take(variant.file);
   };
 
-  it.each(MERGE_REQUEST_VARIANTS)('gathers $file from $connection, stamped $mrType', async (variant) => {
+  it.each(MERGE_REQUEST_VARIANTS)('gathers $file from $connection', async (variant) => {
     const gathered = await gatheredBy(variant);
 
-    expect(gathered.publicMergeRequests.map((mr) => mr.mrType)).toEqual([variant.mrType]);
+    expect(gathered.publicMergeRequests).toHaveLength(1);
   });
 });
 
@@ -609,7 +609,6 @@ describe('when a project answers without a merge request it was asked about', ()
 
 describe('privateMergeRequestSchema', () => {
   const aRedactedMergeRequest = () => ({
-    mrId: 'gid://gitlab/MergeRequest/100',
     projectId: 'gid://gitlab/Project/1',
     private: true as const,
     createdAt: '2026-03-01T00:00:00Z',

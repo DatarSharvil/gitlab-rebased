@@ -43,7 +43,6 @@ const anEpic = (overrides: Partial<Epic> = {}): Epic => ({
   participants: withinBound([]),
   labels: withinBound([]),
   notes: { nodes: [] },
-  ancestors: withinBound([]),
   group: { id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' },
   ...overrides,
 });
@@ -59,7 +58,6 @@ const aPublishedPublicEpic = (): z.infer<typeof publicEpicSchema> => ({
   confidential: false,
   commentCount: 0,
   commentCounts: [],
-  ancestors: [],
   participantUsernames: [],
   title: 'An ordinary epic title',
   webUrl: 'https://gitlab.example.com/groups/open-group/-/epics/1',
@@ -128,27 +126,6 @@ describe('EpicETLProcessor.transform', () => {
     expect(published).not.toContain('closed-group');
   });
 
-  it('keeps ancestor epic titles and URLs out of published output', async () => {
-    const withAncestors = anEpic({
-      ancestors: withinBound([
-        {
-          id: 'gid://gitlab/Epic/9',
-          title: 'An ancestor epic title',
-          webUrl: 'https://gitlab.example.com/groups/closed-group/-/epics/9',
-        },
-      ]),
-    });
-
-    const { publicEpics } = await transform([withAncestors]);
-
-    expect(publicEpics).toHaveLength(1);
-    expect(publicEpics[0].ancestors).toEqual([{ id: 'gid://gitlab/Epic/9' }]);
-
-    const published = collectStrings(publicEpics);
-    expect(published).not.toContain('An ancestor epic title');
-    expect(published).not.toContain('https://gitlab.example.com/groups/closed-group/-/epics/9');
-  });
-
   it('counts a redacted epic\u2019s comments without naming who wrote them', async () => {
     const confidential = anEpic({
       confidential: true,
@@ -198,13 +175,6 @@ describe('EpicETLProcessor.transform', () => {
         participants: withinBound([{ username: 'a-participant' }]),
         labels: withinBound([{ title: 'a-label' }]),
         notes: { nodes: [{ internal: false, author: { username: 'a-commenter' } }] },
-        ancestors: withinBound([
-          {
-            id: 'gid://gitlab/Epic/9',
-            title: 'An ancestor epic title',
-            webUrl: 'https://gitlab.example.com/groups/open-group/-/epics/9',
-          },
-        ]),
       }),
     ]);
 

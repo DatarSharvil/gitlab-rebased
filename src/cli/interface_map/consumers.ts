@@ -60,7 +60,7 @@ export const markerCorpus = (): MarkerCorpus => {
       corpus[bucket.file] = record;
     } else {
       const file = (corpus[bucket.file] ?? {}) as Record<string, unknown[]>;
-      file[bucket.key] = [...(file[bucket.key] ?? []), record];
+      file[bucket.key] = [record];
       corpus[bucket.file] = file;
     }
   }

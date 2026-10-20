@@ -5,13 +5,13 @@ import { fields } from './fields';
 
 type PublicMergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
 
-const publicMR = (mrId: string) =>
-  ({ mrId, createdAt: `created ${mrId}`, title: `title of ${mrId}` }) as unknown as PublicMergeRequest;
+const publicMR = (projectId: string) =>
+  ({ projectId, createdAt: `created ${projectId}`, title: `title of ${projectId}` }) as unknown as PublicMergeRequest;
 
 describe('fields', () => {
   it('omits a field the record does not carry rather than adding it as undefined', () => {
-    const projected = fields([publicMR('1')], 'mrId', 'mergedAt');
+    const projected = fields([publicMR('1')], 'projectId', 'mergedAt');
 
-    expect(Object.keys(projected[0])).toEqual(['mrId']);
+    expect(Object.keys(projected[0])).toEqual(['projectId']);
   });
 });

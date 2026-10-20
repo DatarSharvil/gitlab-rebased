@@ -18,20 +18,7 @@
       "groupCount": 1,
       "jobTitle": null,
       "organization": null,
-      "starredProjects": [
-        {
-          "name": "auth-service-11",
-          "fullPath": "open-tooling-11/auth-service-11"
-        },
-        {
-          "name": "api-gateway-12",
-          "fullPath": "acme-platform-12/api-gateway-12"
-        },
-        {
-          "name": "runner-images-15",
-          "fullPath": "open-tooling-15/runner-images-15"
-        }
-      ]
+      "starredProjects": []
     },
     {
       "username": "ada-quinn",
@@ -181,7 +168,28 @@
       "groupCount": 1,
       "jobTitle": null,
       "organization": null,
-      "starredProjects": []
+      "starredProjects": [
+        {
+          "name": "runner-images-111",
+          "fullPath": "open-tooling-111/runner-images-111"
+        },
+        {
+          "name": "docs-site-112",
+          "fullPath": "acme-platform-112/docs-site-112"
+        },
+        {
+          "name": "api-gateway-114",
+          "fullPath": "acme-infra-114/api-gateway-114"
+        },
+        {
+          "name": "web-client-115",
+          "fullPath": "open-tooling-115/web-client-115"
+        },
+        {
+          "name": "design-system-116",
+          "fullPath": "acme-platform-116/design-system-116"
+        }
+      ]
     },
     {
       "username": "cleo-rios",
@@ -431,12 +439,7 @@
       "groupCount": 1,
       "jobTitle": null,
       "organization": null,
-      "starredProjects": [
-        {
-          "name": "docs-site-10",
-          "fullPath": "acme-infra-10/docs-site-10"
-        }
-      ]
+      "starredProjects": []
     },
     {
       "username": "gita-petrov",
@@ -558,20 +561,24 @@
       "organization": null,
       "starredProjects": [
         {
-          "name": "docs-site-10",
-          "fullPath": "acme-infra-10/docs-site-10"
+          "name": "runner-images-111",
+          "fullPath": "open-tooling-111/runner-images-111"
         },
         {
-          "name": "auth-service-11",
-          "fullPath": "open-tooling-11/auth-service-11"
+          "name": "docs-site-112",
+          "fullPath": "acme-platform-112/docs-site-112"
         },
         {
-          "name": "api-gateway-12",
-          "fullPath": "acme-platform-12/api-gateway-12"
+          "name": "api-gateway-114",
+          "fullPath": "acme-infra-114/api-gateway-114"
         },
         {
-          "name": "runner-images-15",
-          "fullPath": "open-tooling-15/runner-images-15"
+          "name": "web-client-115",
+          "fullPath": "open-tooling-115/web-client-115"
+        },
+        {
+          "name": "design-system-116",
+          "fullPath": "acme-platform-116/design-system-116"
         }
       ]
     }

@@ -1,7 +1,6 @@
 ---
 import CodeView from '~/web/code/CodeView.astro';
 import NavbarUserProfile from '~/web/components/NavbarUserProfile.astro';
-import ImpactView from '~/web/impact/ImpactView.astro';
 import StoryView from '~/web/index/StoryView.astro';
 import Layout from '~/web/layouts/Layout.astro';
 import OverviewView from '~/web/overview/OverviewView.astro';
@@ -14,11 +13,9 @@ import CookiePreferences from '../../measuring/CookiePreferences.astro';
 import MeasurementTags from '../../measuring/MeasurementTags.astro';
 import { measured } from '../../measuring/measurement';
 import { answerFor } from '../../report/answering';
-import GetGraph from '../../report/GetGraph.vue';
 import NoReport from '../../report/NoReport.astro';
 import ViewerMenu from '../../report/ViewerMenu.vue';
 import YearsHeld from '../../report/YearsHeld.vue';
-import { accountIn } from '../../serving/viewing';
 
 const VIEWS = {
   '': StoryView,
@@ -26,7 +23,6 @@ const VIEWS = {
   stats: StatsView,
   social: SocialView,
   code: CodeView,
-  impact: ImpactView,
 } satisfies Record<PagePath, unknown>;
 
 const answer = await answerFor(
@@ -58,10 +54,8 @@ if (answer.kind === 'page') {
   allowTheInstance(Astro.csp, application?.instanceUrl, answer.served.provenance.instanceUrl);
 }
 
-// TypeScript checks `data` against all six views at once; `answer.page` names the one this data is for.
+// TypeScript checks `data` against all five views at once; `answer.page` names the one this data is for.
 const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
-
-const requestsForAGraph = answer.kind === 'page' ? answer.served.requestsForAGraph : undefined;
 ---
 
 {
@@ -84,7 +78,6 @@ const requestsForAGraph = answer.kind === 'page' ? answer.served.requestsForAGra
         instanceUrl={answer.served.provenance.instanceUrl}
         lastUpdated={answer.served.provenance.gatheredAt}
         base={answer.base}
-        withoutGraph={requestsForAGraph !== undefined}
       >
         <div slot="controls" class="gl-flex gl-items-center gl-gap-3">
           <YearsHeld
@@ -94,16 +87,6 @@ const requestsForAGraph = answer.kind === 'page' ? answer.served.requestsForAGra
             page={answer.page}
           />
         </div>
-        {requestsForAGraph !== undefined && (
-          <GetGraph
-            slot="no-graph"
-            client:only="vue"
-            application={application}
-            account={accountIn(answer.served.data.userInfo.id)}
-            year={answer.served.year}
-            requests={requestsForAGraph}
-          />
-        )}
         {application ? (
           <ViewerMenu slot="viewer" client:only="vue" application={application} />
         ) : (

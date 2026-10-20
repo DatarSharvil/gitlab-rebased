@@ -1,12 +1,6 @@
 import { faker } from '@faker-js/faker';
 import type { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
-import type {
-  networkGraphEpicSchema,
-  networkGraphInputSchema,
-  networkGraphIssueSchema,
-  networkGraphMRSchema,
-} from '~/shared/networkGraphSchema';
 import type { epicsSchema, publicEpicSchema } from '../epics/epics_etl';
 import type { issuesSchema, publicIssueSchema } from '../issues/issue_etl';
 import type { mergeRequestsSchema, publicMergeRequestSchema } from '../merge_request/merge_request_etl';
@@ -37,7 +31,6 @@ type Issues = z.infer<typeof issuesSchema>;
 type PublicIssue = z.infer<typeof publicIssueSchema>;
 type Epics = z.infer<typeof epicsSchema>;
 type PublicEpic = z.infer<typeof publicEpicSchema>;
-type NetworkGraph = z.infer<typeof networkGraphInputSchema>;
 type MrType = 'Authored' | 'Reviewed' | 'Assigned';
 
 export type FixtureBundle = {
@@ -48,7 +41,6 @@ export type FixtureBundle = {
   assigned_merge_requests: MergeRequests;
   reviewed_merge_requests: MergeRequests;
   authored_merge_requests: MergeRequests;
-  network_graph: NetworkGraph;
   user_details: z.infer<typeof userDetailsOutputSchema>;
 };
 
@@ -58,7 +50,6 @@ const VOLUMES = {
   assignedMergeRequests: 47,
   issues: 176,
   epics: 19,
-  networkNeighbours: 64,
 } as const;
 
 const PRIVATE_SHARE = 0.3;
@@ -174,7 +165,7 @@ const buildMergeRequests = (world: FixtureWorld, ids: Ids, mrType: MrType, count
     const mr = rawMergeRequest(world, project, ids, mrType);
     const statistics = getMergeRequestStatistics(mr);
     const milestone = pickMilestone();
-    const shared = { mrId: mr.id, projectId: project.gid, createdAt: mr.createdAt, mergedAt: mr.mergedAt };
+    const shared = { projectId: project.gid, createdAt: mr.createdAt, mergedAt: mr.mergedAt };
 
     if (isRedacted(world)) {
       privateMergeRequests.push({
@@ -193,12 +184,10 @@ const buildMergeRequests = (world: FixtureWorld, ids: Ids, mrType: MrType, count
       private: false,
       projectVisibility: 'public',
       iid: mr.iid,
-      mrType,
       title: mr.title,
       webUrl: mr.webUrl,
       projectName: project.name,
       projectFullPath: project.fullPath,
-      projectGroupFullPath: project.group.fullPath,
       diffStats: mr.diffStats,
       authorUsername: mr.author.username,
       reviewerUsernames: mr.reviewers.nodes.map((reviewer) => reviewer.username),
@@ -254,7 +243,6 @@ const buildEpics = (world: FixtureWorld, ids: Ids, count: number): Epics => {
       commentCounts,
       private: false,
       confidential: false,
-      ancestors: [],
       title: title(),
       webUrl: `${world.instanceUrl}/groups/${group.fullPath}/-/epics/${iid}`,
       groupFullPath: group.fullPath,
@@ -320,7 +308,6 @@ const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number)
       webUrl: `${world.instanceUrl}/${project.fullPath}/-/issues/${iid}`,
       projectName: project.name,
       projectFullPath: project.fullPath,
-      projectGroupFullPath: project.group.fullPath,
       authorUsername: issueTypes.includes('Authored')
         ? world.username
         : faker.helpers.arrayElement(world.collaborators),
@@ -328,126 +315,10 @@ const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number)
         ? [world.username, ...pickCollaborators(world, 2)]
         : pickCollaborators(world, 3),
       labels: pickLabels(),
-      epicId,
     });
   }
 
   return { publicIssues, privateIssues };
-};
-
-const buildNetworkGraph = (
-  world: FixtureWorld,
-  ids: Ids,
-  epics: Epics,
-  issues: Issues,
-  mergeRequests: MergeRequests[],
-): NetworkGraph => {
-  const graphEpics: z.infer<typeof networkGraphEpicSchema>[] = [
-    ...epics.publicEpics.map((epic) => ({
-      isPrivate: false as const,
-      isDirectlyRelatedToUser: true,
-      id: epic.id,
-      epicType: epic.epicTypes,
-      confidential: epic.confidential,
-      title: epic.title,
-      webUrl: epic.webUrl,
-    })),
-    ...epics.privateEpics.map((epic) => ({
-      isPrivate: true as const,
-      isDirectlyRelatedToUser: true,
-      id: epic.id,
-      epicType: ['NA' as const],
-    })),
-  ];
-
-  const graphIssues: z.infer<typeof networkGraphIssueSchema>[] = [
-    ...issues.publicIssues.map((issue) => ({
-      isPrivate: false as const,
-      isDirectlyRelatedToUser: true,
-      id: issue.id,
-      projectGid: issue.projectId,
-      issueType: issue.issueTypes,
-      epicId: issue.epicId ?? undefined,
-      linkedIssueIds: [],
-      confidential: issue.confidential,
-      title: issue.title,
-      webUrl: issue.webUrl,
-      projectFullPath: issue.projectFullPath,
-    })),
-    ...issues.privateIssues.map((issue) => ({
-      isPrivate: true as const,
-      isDirectlyRelatedToUser: true,
-      id: issue.issueId,
-      projectGid: issue.projectId,
-      issueType: issue.issueTypes,
-    })),
-  ];
-
-  const issueIds = graphIssues.map((issue) => issue.id);
-
-  const graphMergeRequests: z.infer<typeof networkGraphMRSchema>[] = mergeRequests.flatMap((set) => [
-    ...set.publicMergeRequests.map((mr) => ({
-      isPrivate: false as const,
-      isDirectlyRelatedToUser: true,
-      id: mr.mrId,
-      issueIds: faker.helpers.arrayElements(issueIds, { min: 0, max: 3 }),
-      projectGid: mr.projectId,
-      mrType: [mr.mrType],
-      projectVisibility: mr.projectVisibility,
-      title: mr.title,
-      webUrl: mr.webUrl,
-      projectFullPath: mr.projectFullPath,
-    })),
-    ...set.privateMergeRequests.map((mr) => ({
-      isPrivate: true as const,
-      isDirectlyRelatedToUser: true,
-      id: mr.mrId,
-      issueIds: faker.helpers.arrayElements(issueIds, { min: 0, max: 2 }),
-      projectGid: mr.projectId,
-      mrType: ['Unrelated' as const],
-    })),
-  ]);
-
-  for (let index = 0; index < VOLUMES.networkNeighbours; index++) {
-    const project = pickProject(world);
-    const gid = ids.gid('MergeRequest');
-    const iid = iidOf(gid);
-    graphMergeRequests.push({
-      isPrivate: false,
-      isDirectlyRelatedToUser: false,
-      id: gid,
-      issueIds: faker.helpers.arrayElements(issueIds, { min: 1, max: 2 }),
-      projectGid: project.gid,
-      mrType: ['Unrelated'],
-      projectVisibility: 'public',
-      title: title(),
-      webUrl: `${world.instanceUrl}/${project.fullPath}/-/merge_requests/${iid}`,
-      projectFullPath: project.fullPath,
-    });
-  }
-
-  const publicGraphIssues = graphIssues.filter((issue) => !issue.isPrivate);
-  const linkedIssueIdsById = new Map<string, Set<string>>(publicGraphIssues.map((issue) => [issue.id, new Set()]));
-  const privateIssueIds = graphIssues.filter((issue) => issue.isPrivate).map((issue) => issue.id);
-
-  for (const issue of publicGraphIssues) {
-    for (const other of faker.helpers.arrayElements(
-      publicGraphIssues.filter((candidate) => candidate.id !== issue.id),
-      faker.number.int({ min: 0, max: 2 }),
-    )) {
-      linkedIssueIdsById.get(issue.id)?.add(other.id);
-      linkedIssueIdsById.get(other.id)?.add(issue.id);
-    }
-    for (const privateId of faker.helpers.arrayElements(privateIssueIds, faker.number.int({ min: 0, max: 1 }))) {
-      linkedIssueIdsById.get(issue.id)?.add(privateId);
-    }
-  }
-
-  for (const issue of publicGraphIssues) {
-    issue.linkedIssueIds = Array.from(linkedIssueIdsById.get(issue.id) ?? []).sort();
-  }
-
-  return { epics: graphEpics, issues: graphIssues, mergeRequests: graphMergeRequests };
 };
 
 const userGid = (username: string): string => {
@@ -507,7 +378,6 @@ export const buildFixtures = (world: FixtureWorld): FixtureBundle => {
     assigned_merge_requests: assigned,
     reviewed_merge_requests: reviewed,
     authored_merge_requests: authored,
-    network_graph: buildNetworkGraph(world, ids, epics, issues, [authored, reviewed, assigned]),
     user_details: buildUserDetails(world),
   };
 };

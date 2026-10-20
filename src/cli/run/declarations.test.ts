@@ -33,7 +33,6 @@ describe('what the processors of a run declare', () => {
       'assigned_merge_requests',
       'reviewed_merge_requests',
       'authored_merge_requests',
-      'network_graph',
       'user_details',
     ]);
   });

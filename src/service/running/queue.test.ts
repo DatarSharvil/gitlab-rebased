@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
-import { WITHOUT_THE_GRAPH } from '~/cli/published_files';
+import { PUBLISHED_FILES } from '~/cli/published_files';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { WORLD } from '~/cli/testing/world';
@@ -95,8 +95,8 @@ describe('the run queue', () => {
     for (const { by, of } of YEARS) await queue.ask(of, by);
 
     expect(SESSIONS.map((by) => queue.stateOf(by))).toEqual([
-      { state: 'running', sets: 0, of: WITHOUT_THE_GRAPH.length },
-      { state: 'running', sets: 0, of: WITHOUT_THE_GRAPH.length },
+      { state: 'running', sets: 0, of: PUBLISHED_FILES.length },
+      { state: 'running', sets: 0, of: PUBLISHED_FILES.length },
       { state: 'queued', position: 1 },
     ]);
     expect(await store.runs(EVERY_RUN)).toHaveLength(SESSIONS.length);
@@ -134,7 +134,7 @@ describe('the run queue', () => {
 
     await queue.ask(OF, SESSIONS[0]);
 
-    expect(await queue.ask(OF, SESSIONS[1])).toEqual({ state: 'running', sets: 0, of: WITHOUT_THE_GRAPH.length });
+    expect(await queue.ask(OF, SESSIONS[1])).toEqual({ state: 'running', sets: 0, of: PUBLISHED_FILES.length });
     expect(await store.runs(EVERY_RUN)).toHaveLength(1);
   });
 
@@ -218,7 +218,7 @@ describe('the run queue', () => {
         expect(queue.stateOf(by)).toMatchObject({
           state: 'waiting',
           until: '2027-01-02T04:04:05.000Z',
-          of: WITHOUT_THE_GRAPH.length,
+          of: PUBLISHED_FILES.length,
         });
       }
       expect(sent.every((at) => at === FROM)).toBe(true);
@@ -382,10 +382,10 @@ describe('the run queue', () => {
     const counted = meters();
 
     await before.ask(OF, SESSIONS[0]);
-    await vi.waitFor(() => expect(before.stateOf(SESSIONS[0])).toMatchObject({ sets: WITHOUT_THE_GRAPH.length - 1 }));
+    await vi.waitFor(() => expect(before.stateOf(SESSIONS[0])).toMatchObject({ sets: PUBLISHED_FILES.length - 1 }));
     await before.stop();
     open();
-    await vi.waitFor(async () => expect(await store.setsOf(OF.username, String(OF.year), Date.now())).toHaveProperty('size', WITHOUT_THE_GRAPH.length + 1)); // biome-ignore format: one wait a line
+    await vi.waitFor(async () => expect(await store.setsOf(OF.username, String(OF.year), Date.now())).toHaveProperty('size', PUBLISHED_FILES.length + 1)); // biome-ignore format: one wait a line
     expect(await store.find(OF.username, String(OF.year))).toBeUndefined();
 
     await aRunQueue(double, store, 1, Date.now, counted).resume();
@@ -467,7 +467,7 @@ describe('the run queue', () => {
     const queue = aRunQueue(counting, store, 1);
 
     await queue.ask(OF, SESSIONS[0]);
-    await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ sets: WITHOUT_THE_GRAPH.length - 1 }));
+    await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ sets: PUBLISHED_FILES.length - 1 }));
     await queue.drop(OF);
     await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: OF.username, year: String(OF.year) });
     const before = asked;
@@ -637,7 +637,7 @@ describe('the run queue', () => {
     const store = aStore();
     const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 1);
 
-    expect(await queue.ask(OF)).toEqual({ state: 'running', sets: 0, of: WITHOUT_THE_GRAPH.length });
+    expect(await queue.ask(OF)).toEqual({ state: 'running', sets: 0, of: PUBLISHED_FILES.length });
     await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
     expect(queue.stateOf('')).toBeUndefined();
   });

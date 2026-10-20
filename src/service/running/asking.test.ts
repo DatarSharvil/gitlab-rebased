@@ -1,14 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
-import { publicCorpus } from '~/cli/published_data_double';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { aRationing } from '../serving/rationing';
-import type { StoredReport } from '../serving/store';
-import { subjectIdOf } from '../serving/viewing';
 import { SESSION } from '../session/jar';
-import { A_USER, anInstance, THE_INSTANCE } from '../testing/authorisationDouble';
-import { aStore, EVERY_RUN, NO_PAGES } from '../testing/memoryStore';
-import { GATHERED } from '../testing/storeDouble';
+import { anInstance, THE_INSTANCE } from '../testing/authorisationDouble';
+import { aStore, EVERY_RUN } from '../testing/memoryStore';
 import { type Asking, askForARun, runAsked } from './asking';
 import { aRunQueue } from './queue';
 
@@ -23,7 +19,6 @@ const asking = (through = NEVER_ANSWERING) => {
   const deps: Asking = {
     application: THE_INSTANCE,
     sessions: store,
-    reports: store,
     queue: aRunQueue(through, store, 1, () => NOW),
     send: anInstance().send,
     now: NOW,
@@ -87,39 +82,6 @@ describe('asking for a run', () => {
     expect(answer.status).toBe(429);
     expect(answer.headers.get('retry-after')).toBe('600');
     expect(await answer.json()).toEqual({ refused: expect.stringContaining('2027-01-02T03:14:05.000Z') });
-  });
-});
-
-describe('asking for the graph of a report', () => {
-  const reportOf = (subjectId: string): StoredReport => ({
-    subjectId,
-    username: A_USER.username,
-    year: '2026',
-    provenance: GATHERED,
-    report: publicCorpus,
-  });
-
-  it('queues a graph run of the report of the session’s subject', async () => {
-    const { store, deps, aSession } = asking();
-
-    await store.write(reportOf(subjectIdOf(A_USER.id)), NO_PAGES);
-    const answer = await askForARun(posting({ year: 2026, graph: true }, await aSession()), deps);
-
-    expect(answer.status).toBe(202);
-    expect(await store.runs(EVERY_RUN)).toEqual([expect.objectContaining({ username: A_USER.username, graph: true })]);
-  });
-
-  it.each([
-    ['no report of the year', []],
-    ['the report of another account that held the name', [reportOf(subjectIdOf(A_USER.id + 1))]],
-  ])('refuses one where the service holds %s, queuing nothing', async (_case, reports) => {
-    const { store, deps, aSession } = asking();
-
-    for (const held of reports) await store.write(held, NO_PAGES);
-    const answer = await askForARun(posting({ year: 2026, graph: true }, await aSession()), deps);
-
-    expect(answer.status).toBe(404);
-    expect(await store.runs(EVERY_RUN)).toEqual([]);
   });
 });
 

@@ -95,10 +95,7 @@ const readable = <T extends { project: WorldProject }>(records: readonly T[]): T
   records.filter(({ project }) => project.fullPath !== CALIBRATED_WORLD.closedProject.fullPath);
 
 const busiestMergeRequest = most(readable(CALIBRATED_WORLD.mergeRequests), (mr) => mr.pipelines.length);
-const busiestIssue = most(
-  readable(CALIBRATED_WORLD.issues).filter(({ variant }) => variant !== 'Related'),
-  (issue) => issue.noteAuthors.length,
-);
+const busiestIssue = most(readable(CALIBRATED_WORLD.issues), (issue) => issue.noteAuthors.length);
 
 const PAGED_AT = 4;
 

@@ -73,7 +73,6 @@ const aPublishedPublicIssue = (): z.infer<typeof publicIssueSchema> => ({
   milestone: null,
   commentCounts: [],
   iid: '1',
-  projectGroupFullPath: null,
   assigneeUsernames: [],
   id: 'gid://gitlab/Issue/100',
   title: 'An ordinary issue title',
@@ -82,7 +81,6 @@ const aPublishedPublicIssue = (): z.infer<typeof publicIssueSchema> => ({
   projectFullPath: 'open-group/open-project',
   authorUsername: 'author',
   labels: [],
-  epicId: null,
 });
 
 const transform = (issues: Issue[]): Promise<z.infer<typeof issuesSchema>> => {
@@ -493,11 +491,11 @@ describe('the project an issue is in', () => {
     ]);
   });
 
-  it('still says which project each issue is in, and which group that is under', async () => {
+  it('still says which project each issue is in', async () => {
     const { published } = await gather();
 
     expect(published.publicIssues).toMatchObject([
-      { projectFullPath: 'open-group/open-project', projectName: 'Open Project', projectGroupFullPath: 'open-group' },
+      { projectFullPath: 'open-group/open-project', projectName: 'Open Project' },
     ]);
     expect(published.privateIssues).toHaveLength(1);
   });

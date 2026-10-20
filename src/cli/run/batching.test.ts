@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GitLabApiClient, PAGE_AFTER_A_TIMEOUT, wholeConnection } from '../client';
+import { GitLabApiClient, type GitLabTransport, PAGE_AFTER_A_TIMEOUT, wholeConnection } from '../client';
 import {
   type IssueComments,
   type IssueCommentsResponse,
@@ -8,13 +8,13 @@ import {
   issueCommentsQuery,
   issueNotesQuery,
 } from '../issues/issue_fetch';
-import { issueToMRsQuery } from '../network_graph/queries/issue_to_mrs';
 import { askedFor } from '../testing/asked_for';
 import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
 import { silentLogger } from '../testing/silent_logger';
 import { openProjects, WORLD, type World, type WorldIssue, type WorldProject } from '../testing/world';
 import { type UserDetailsResponse, userDetailsQuery } from '../user_info/user_details_fetch';
 import { askedByProject, askedInBatches, type BatchQuery, BY_IID, type ProjectQuery } from './batching';
+import { ApiRequestError } from './request_failure';
 
 interface IssueRef {
   readonly projectFullPath: string;
@@ -45,14 +45,15 @@ interface Setup {
   readonly options?: DoubleOptions;
   readonly query?: (client: GitLabApiClient) => ProjectQuery<IssueRef, IssueNotesResponse, IssueComments>;
   readonly beside?: readonly IssueRef[];
+  readonly through?: (transport: GitLabTransport) => GitLabTransport;
 }
 
 const askingAbout = async (
   issues: readonly WorldIssue[],
-  { options = {}, query = () => COMMENTS, beside = [] }: Setup = {},
+  { options = {}, query = () => COMMENTS, beside = [], through = (transport) => transport }: Setup = {},
 ) => {
   const world: World = { ...WORLD, projects: [...WORLD.projects, elsewhere], issues };
-  const { transport, variables } = askedFor(gitlabDouble(options, world));
+  const { transport, variables } = askedFor(through(gitlabDouble(options, world)));
   const said: string[] = [];
   const logger = { ...silentLogger(), info: (message: string) => said.push(message) };
   const client = new GitLabApiClient(logger, transport);
@@ -129,14 +130,12 @@ describe('askedByProject', () => {
 
   it('asks no smaller where GitLab refuses for any reason but a timeout', async () => {
     const issues = [issueIn(WORLD.openProject, '1'), issueIn(WORLD.openProject, '2')];
-    const refused = () => ({
-      ...COMMENTS,
-      ask: (fullPath: string, iids: string[]) => ({ query: issueToMRsQuery, variables: { fullPath, iids } }),
-    });
+    const refusal = new ApiRequestError('Refused', { status: 200, graphQLErrors: [{ message: 'Refused', extensions: {} }] }); // biome-ignore format: one refusal a line
+    const refusing = (transport: GitLabTransport): GitLabTransport => ({ ...transport, gql: () => Promise.reject(refusal) }); // biome-ignore format: one double a line
 
-    const asking = askingAbout(issues, { query: refused });
+    const asking = askingAbout(issues, { through: refusing });
 
-    await expect(asking).rejects.toThrow('Failed to fetch GQL (IssueToMRs) after 1 attempts');
+    await expect(asking).rejects.toThrow('Failed to fetch GQL (IssueNotes) after 1 attempts');
   });
 
   it('stops, naming the query, where GitLab times out on one record and the query cannot page it', async () => {

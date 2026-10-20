@@ -25,10 +25,9 @@ describe('the CLI source', () => {
       'src/cli/groups/group_info_client.ts': 1,
       'src/cli/issues/issue_etl.ts': 3,
       'src/cli/merge_request/merge_request_etl.ts': 2,
-      'src/cli/network_graph/network_graph_etl.ts': 2,
       'src/cli/projects/project_info.ts': 2,
       'src/cli/projects/project_info_client.ts': 2,
-      'src/cli/testing/gitlab_double.ts': 8,
+      'src/cli/testing/gitlab_double.ts': 7,
       'src/cli/user_info/user_details_etl.ts': 2,
     });
   });
@@ -61,7 +60,7 @@ describe('the CLI source', () => {
     ['chatter the Logger withholds itself', call('safe', 'project.fullPath'), 0],
     ['a path a redaction names', subject('issue.project.fullPath'), 1],
     ['a path a redaction names through its ref', subject('ref(issue.project.fullPath)'), 0],
-    ['a path a graph node carries', call('info', 'issue.projectFullPath'), 1],
+    ['a path a published record carries', call('info', 'issue.projectFullPath'), 1],
   ])('finds %s %i times', (_case, line, expected) => {
     expect(identifying(line)).toHaveLength(expected);
   });

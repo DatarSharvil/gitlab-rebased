@@ -30,7 +30,7 @@ interface WorldPipeline {
   readonly failedJobsCount: number;
 }
 
-type MergeRequestVariant = 'Authored' | 'Reviewed' | 'Assigned' | 'Related';
+type MergeRequestVariant = 'Authored' | 'Reviewed' | 'Assigned' | 'Elsewhere';
 
 export interface WorldMergeRequest {
   readonly gid: string;
@@ -48,10 +48,9 @@ export interface WorldMergeRequest {
   readonly noteAuthors: readonly string[];
   readonly commitAuthors: readonly string[];
   readonly pipelines: readonly WorldPipeline[];
-  readonly relatedIssues: readonly string[];
 }
 
-type IssueVariant = 'Authored' | 'Assigned' | 'Related';
+type IssueVariant = 'Authored' | 'Assigned' | 'Elsewhere';
 
 export interface WorldIssue {
   readonly gid: string;
@@ -70,8 +69,6 @@ export interface WorldIssue {
   readonly milestone: string | null;
   readonly noteAuthors: readonly string[];
   readonly epic: WorldEpic | undefined;
-  readonly links: readonly string[];
-  readonly relatedMergeRequests: readonly string[];
 }
 
 export interface WorldEpic {
@@ -84,7 +81,6 @@ export interface WorldEpic {
   readonly author: string;
   readonly participants: readonly string[];
   readonly noteAuthors: readonly string[];
-  readonly parent?: WorldEpic;
 }
 
 interface WorldCollaborator {
@@ -112,7 +108,6 @@ export interface World {
   readonly closedMergeRequest: WorldMergeRequest;
   readonly openIssue: WorldIssue;
   readonly closedIssue: WorldIssue;
-  readonly foreignIssue: WorldIssue;
   readonly epic: WorldEpic;
 }
 
@@ -127,8 +122,6 @@ interface WorldVolumes {
   readonly issueProjects: number;
   readonly authoredIssues: number;
   readonly assignedIssues: number;
-  readonly relatedIssues: number;
-  readonly relatedIssueProjects: number;
   readonly epics: number;
   readonly collaborators: number;
   readonly starredProjects: number;
@@ -153,14 +146,8 @@ const DIFF_STAT_FILES_PER_MERGE_REQUEST: Measured = [0, 1, 1, 2, 2, 6, 7, 15, 29
 const REVIEWERS_PER_MERGE_REQUEST: Measured = [0, 1, 1, 1, 2, 3, 3, 5, 5];
 /** Over 186 merge requests, in hours, mean 41.9. */
 const HOURS_OPEN: Measured = [0.1, 0.4, 1.1, 7.5, 25.9, 80.3, 227, 373.3, 1179.1];
-/** Over 141 merge requests, mean 1.01. */
-const RELATED_ISSUES_PER_MERGE_REQUEST: Measured = [0, 0, 1, 1, 1, 2, 3, 5, 5];
 /** Over 45 issues, mean 4.29. */
 const NOTES_PER_ISSUE: Measured = [0, 0, 1, 3, 6, 10, 17, 25, 25];
-/** Over 256 issues, mean 1.38. */
-const LINKS_PER_ISSUE: Measured = [0, 0, 0, 0, 1, 3, 4, 12, 55];
-/** Over 256 issues, mean 1.66. */
-const RELATED_MERGE_REQUESTS_PER_ISSUE: Measured = [0, 0, 0, 1, 2, 4, 5, 15, 20];
 /** Over 53 collaborators, mean 6.42. */
 const STARRED_PROJECTS_PER_COLLABORATOR: Measured = [0, 0, 0, 1, 8, 15, 30, 41, 51];
 /** Over 506 changed files, mean 14.99 added and 8.00 deleted. */
@@ -184,8 +171,6 @@ const GROUP_IS_PUBLIC = 128 / 132;
 /** 34 of the subject's 47 issues were closed, and 12 of them confidential. */
 const ISSUE_IS_CLOSED = 34 / 47;
 const ISSUE_IS_CONFIDENTIAL = 12 / 47;
-/** 9 of the 142 issues reached through a merge request were confidential. */
-const RELATED_ISSUE_IS_CONFIDENTIAL = 9 / 142;
 /** 2 of the 47 carried a milestone, and 1 a weight — that one weighed 140, which is the sample. */
 const ISSUE_HAS_MILESTONE = 2 / 47;
 const ISSUE_HAS_WEIGHT = 1 / 47;
@@ -251,8 +236,6 @@ const during = (year: number, draw: number): string => {
 
 const before = (timestamp: string, hours: number): string =>
   new Date(Math.floor((new Date(timestamp).getTime() - hours * 3_600_000) / 60_000) * 60_000).toISOString();
-
-type Edged<T> = Omit<T, 'links' | 'relatedMergeRequests'> & { links: string[]; relatedMergeRequests: string[] };
 
 const buildWorld = (volumes: WorldVolumes): World => {
   const draw = sequence(20261201);
@@ -331,7 +314,7 @@ const buildWorld = (volumes: WorldVolumes): World => {
     variant: IssueVariant,
     project: WorldProject,
     kind: { confidential: number; notes: number },
-  ): Edged<WorldIssue> => {
+  ): WorldIssue => {
     const createdAt = during(YEAR, draw());
     const closed = draw() < ISSUE_IS_CLOSED;
 
@@ -355,12 +338,10 @@ const buildWorld = (volumes: WorldVolumes): World => {
       milestone: draw() < ISSUE_HAS_MILESTONE ? pick(MILESTONES, draw()) : null,
       noteAuthors: times(kind.notes, () => someone()),
       epic: undefined,
-      links: [],
-      relatedMergeRequests: [],
     };
   };
 
-  const landmarkIssue = (id: number, iid: string, variant: IssueVariant, project: WorldProject): Edged<WorldIssue> => ({
+  const landmarkIssue = (id: number, iid: string, variant: IssueVariant, project: WorldProject): WorldIssue => ({
     gid: `gid://gitlab/Issue/${id}`,
     iid,
     variant,
@@ -377,13 +358,10 @@ const buildWorld = (volumes: WorldVolumes): World => {
     milestone: null,
     noteAuthors: [],
     epic: undefined,
-    links: [],
-    relatedMergeRequests: [],
   });
 
   const openIssue = landmarkIssue(500, '5', 'Authored', openProject);
   const closedIssue = landmarkIssue(600, '6', 'Assigned', closedProject);
-  const foreignIssue = landmarkIssue(700, '7', 'Related', closedProject);
 
   const issueProjects = projects.slice(0, Math.max(1, volumes.issueProjects));
   const ownIssues = times(volumes.authoredIssues + volumes.assignedIssues - 2, (index) =>
@@ -395,15 +373,7 @@ const buildWorld = (volumes: WorldVolumes): World => {
     ),
   );
 
-  const graphProjects = projects.slice(0, Math.max(1, volumes.relatedIssueProjects));
-  const otherIssues = times(volumes.relatedIssues - 1, (index) =>
-    issueAt(GENERATED_ISSUE + ownIssues.length + index, 'Related', graphProjects[index % graphProjects.length], {
-      confidential: RELATED_ISSUE_IS_CONFIDENTIAL,
-      notes: drawnFrom(NOTES_PER_ISSUE, draw()),
-    }),
-  );
-
-  const issues = [openIssue, closedIssue, foreignIssue, ...ownIssues, ...otherIssues];
+  const issues = [openIssue, closedIssue, ...ownIssues];
 
   const epics: WorldEpic[] = [
     {
@@ -447,7 +417,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
     noteAuthors: [],
     commitAuthors: [],
     pipelines: [],
-    relatedIssues: [openIssue.gid, foreignIssue.gid],
   };
   const closedMergeRequest: WorldMergeRequest = {
     ...openMergeRequest,
@@ -508,23 +477,9 @@ const buildWorld = (volumes: WorldVolumes): World => {
               status === 'FAILED' ? Math.min(totalJobs, drawnFrom(FAILED_JOBS_PER_FAILED_PIPELINE, draw())) : 0,
           };
         }),
-        relatedIssues: times(drawnFrom(RELATED_ISSUES_PER_MERGE_REQUEST, draw()), (offset) => {
-          return issues[(index * 3 + offset) % issues.length].gid;
-        }),
       };
     }),
   ];
-
-  for (const [index, issue] of issues.entries()) {
-    issue.links = times(
-      drawnFrom(LINKS_PER_ISSUE, draw()),
-      (offset) => issues[(index * 7 + offset + 1) % issues.length].gid,
-    );
-    issue.relatedMergeRequests = times(
-      drawnFrom(RELATED_MERGE_REQUESTS_PER_ISSUE, draw()),
-      (offset) => mergeRequests[(index * 5 + offset) % mergeRequests.length].gid,
-    );
-  }
 
   const starrable = projects.slice(Math.max(0, projects.length - volumes.starredProjects));
   let star = 0;
@@ -555,7 +510,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
     closedMergeRequest,
     openIssue,
     closedIssue,
-    foreignIssue,
     epic: epics[0],
   };
 };
@@ -571,8 +525,6 @@ const LANDMARKS_ONLY: WorldVolumes = {
   issueProjects: 2,
   authoredIssues: 1,
   assignedIssues: 1,
-  relatedIssues: 1,
-  relatedIssueProjects: 2,
   epics: 1,
   collaborators: 0,
   starredProjects: 0,
@@ -591,8 +543,6 @@ const MEASURED: WorldVolumes = {
   issueProjects: 13,
   authoredIssues: 29,
   assignedIssues: 18,
-  relatedIssues: 209,
-  relatedIssueProjects: 18,
   epics: 3,
   collaborators: 53,
   starredProjects: 240,

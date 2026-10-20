@@ -35,7 +35,6 @@ export interface ETLDependencies {
   groupInfoClient: GroupInfoClient;
   scope: CallScope;
   capabilities: RunCapabilities;
-  batchedIssueLinks: () => Promise<boolean>;
 }
 
 export const ASKS_NOTHING: GitLabTransport = {
@@ -68,7 +67,6 @@ export const liveDependencies = (
     groupInfoClient: new GroupInfoClient(client, logger, config),
     scope: UNSCOPED,
     capabilities: EVERY_CAPABILITY,
-    batchedIssueLinks: async () => true,
   };
 };
 

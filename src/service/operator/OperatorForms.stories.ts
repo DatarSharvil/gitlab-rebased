@@ -18,8 +18,7 @@ const RUNS: GatherRun[] = [
     instanceUrl: 'https://gitlab.example.com',
     startedAt: '2026-10-16T04:58:12.004Z',
     endedAt: '2026-10-16T04:58:40.186Z',
-    sets: 1,
-    graph: true,
+    sets: 8,
   },
   {
     id: 'run-1',

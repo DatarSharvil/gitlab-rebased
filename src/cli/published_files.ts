@@ -3,7 +3,6 @@ import { runCapabilitiesSchema } from '~/shared/capabilities';
 import { epicsSchema } from './epics/epics_etl';
 import { issuesSchema } from './issues/issue_etl';
 import { mergeRequestsSchema } from './merge_request/merge_request_etl';
-import { gitLabNetworkSchema } from './network_graph/network_graph_etl';
 import { userDetailsOutputSchema } from './user_info/user_details_etl';
 import { userInfoSchema } from './user_info/user_etl';
 
@@ -15,7 +14,6 @@ export const PUBLISHED_SCHEMAS = {
   assigned_merge_requests: mergeRequestsSchema,
   reviewed_merge_requests: mergeRequestsSchema,
   authored_merge_requests: mergeRequestsSchema,
-  network_graph: gitLabNetworkSchema,
   user_details: userDetailsOutputSchema,
 } satisfies Record<string, z.ZodType>;
 
@@ -39,9 +37,3 @@ export const setsMissingFrom = (sets: Iterable<readonly [string, unknown]>): Pub
 
   return PUBLISHED_FILES.filter((file) => !held.has(file));
 };
-
-export const THE_GRAPH = 'network_graph' satisfies PublishedFile;
-
-export const WITHOUT_THE_GRAPH = PUBLISHED_FILES.filter((file) => file !== THE_GRAPH);
-
-export const NO_GRAPH: PublishedData[typeof THE_GRAPH] = { epics: [], issues: [], mergeRequests: [] };

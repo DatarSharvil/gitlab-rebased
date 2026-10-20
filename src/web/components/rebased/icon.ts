@@ -1,9 +1,7 @@
 import sprite from '@gitlab/svgs/dist/icons.svg?url';
 
 export const ICONS = [
-  'bulb',
   'chart',
-  'check',
   'chevron-down',
   'chevron-left',
   'chevron-right',
@@ -11,16 +9,13 @@ export const ICONS = [
   'close',
   'code',
   'comment',
-  'epic-closed',
   'external-link',
   'filter',
   'hamburger',
   'home',
   'information-o',
-  'issue-closed',
   'leave',
   'linkedin',
-  'merge-request-close',
   'moon',
   'remove',
   'spinner',

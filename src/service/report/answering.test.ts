@@ -3,7 +3,6 @@ import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_YEAR, publicCorpus } from '~/cli/published_data_double';
 import { pageHref } from '~/web/components/sitePages';
 import { codeData } from '~/web/projections/codeSources';
-import { impactData } from '~/web/projections/impactSources';
 import { CACHING, pagesOf, save } from '../serving/reports';
 import type { Provenance, Store, StoredReport } from '../serving/store';
 import { accountIn } from '../serving/viewing';
@@ -11,7 +10,7 @@ import { THE_INSTANCE } from '../testing/authorisationDouble';
 import { aStore, NO_PAGES } from '../testing/memoryStore';
 import { type Answer, type Answering, answerFor, askedFor } from './answering';
 
-const PAGES = ['', 'overview', 'stats', 'social', 'code', 'impact'];
+const PAGES = ['', 'overview', 'stats', 'social', 'code'];
 
 const SUBJECT = publicCorpus.user_info.username;
 const YEAR = String(CORPUS_YEAR);
@@ -190,26 +189,6 @@ describe('what a page of a report is answered out of', () => {
 
   it('is computed for a report stored before there was page data', async () => {
     expect(served(await answering(PATH, REST, asAnyone(aStore(row(SUBJECT, YEAR)))))?.data).toEqual(asTheForkComputesIt); // biome-ignore format: one assertion a line
-  });
-
-  it('offers Impact without a graph what gathering one costs, and shows the graph once it lands', async () => {
-    const { network_graph: _, ...ungraphed } = reportOf(SUBJECT);
-    const stored = { ...row(SUBJECT, YEAR), report: ungraphed };
-    const graph = { gatheredAt: '2027-01-02T00:00:00.000Z', graph: publicCorpus.network_graph };
-    const store = aStore();
-    const impact = async () => served(await answering(`/${SUBJECT}/${YEAR}/impact`, `${YEAR}/impact`, asAnyone(store)));
-
-    await save(store, stored);
-    const before = await impact();
-    const saved = { subjectId: stored.subjectId, year: YEAR, reportGatheredAt: GATHERED.gatheredAt, ...graph };
-
-    await store.saveGraph(saved, await pagesOf({ ...stored, graph }));
-    const after = await impact();
-
-    expect(before?.requestsForAGraph).toBeGreaterThan(0);
-    expect(after?.requestsForAGraph).toBeUndefined();
-    expect(after?.graphAt).toBe(graph.gatheredAt);
-    expect(after?.data).toEqual(impactData(reportOf(SUBJECT)));
   });
 });
 

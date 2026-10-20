@@ -23,8 +23,8 @@ describe('reading a page', () => {
       ],
       [
         'two files destructured out of the reader',
-        'const { network_graph: graph, run_capabilities: capabilities } = await readPublishedData();',
-        { graph: { path: ['network_graph'] }, capabilities: { path: ['run_capabilities'] } },
+        'const { user_details: details, run_capabilities: capabilities } = await readPublishedData();',
+        { details: { path: ['user_details'] }, capabilities: { path: ['run_capabilities'] } },
       ],
       [
         'one destructured under its own name',
@@ -118,16 +118,20 @@ describe('reading a page', () => {
   describe('finds what it hands each component', () => {
     const frontmatter = [
       "import { ciSources } from '../projections/codeSources';",
-      'const { network_graph: graph, run_capabilities: capabilities } = await readPublishedData();',
+      'const { user_details: details, run_capabilities: capabilities } = await readPublishedData();',
       'const ci = ciSources(await readPublishedData());',
     ].join('\n');
 
     it.each([
       ['a projection spread whole', '<Panel client:only="vue" {...ci} />', [{ binding: 'ci', path: [] }]],
-      ['a slice of one spread', '<Panel client:only="vue" {...graph.issues} />', [{ binding: 'graph', path: ['issues'] }]], // biome-ignore format: one case a line
+      ['a slice of one spread', '<Panel client:only="vue" {...details.users} />', [{ binding: 'details', path: ['users'] }]], // biome-ignore format: one case a line
       ['a spread of something the page did not bind', '<Panel client:only="vue" {...rest} />', []],
       ['a file handed by name', '<Panel client:only="vue" capabilities={capabilities} />', [{ binding: 'capabilities', path: [] }]], // biome-ignore format: one case a line
-      ['a slice of one', '<Panel client:only="vue" issues={graph.issues} />', [{ binding: 'graph', path: ['issues'] }]],
+      [
+        'a slice of one',
+        '<Panel client:only="vue" issues={details.users} />',
+        [{ binding: 'details', path: ['users'] }],
+      ],
       ['a prop that is not published data', '<Panel client:only="vue" year={import.meta.env.PUBLIC_GITLAB_YEAR} />', []], // biome-ignore format: one case a line
       ['a literal prop', '<Panel client:only="vue" currentPage="/code" />', []],
       ['a tag broken over several lines', '<Panel\n  client:only="vue"\n  {...ci}\n  capabilities={capabilities}\n/>', [{ binding: 'ci', path: [] }, { binding: 'capabilities', path: [] }]], // biome-ignore format: one case a line
@@ -139,16 +143,16 @@ describe('reading a page', () => {
 
     it.each([
       ['a nested object literal', '<Panel client:only="vue" wrapped={{ inner: ci }} />', names('{ inner: ci')],
-      ['an optional chain', '<Panel client:only="vue" issues={graph?.issues} />', names('graph?.issues')],
+      ['an optional chain', '<Panel client:only="vue" issues={details?.users} />', names('details?.users')],
       ['a call', '<Panel client:only="vue" some={pick(ci)} />', names('pick(ci)')],
       ['a ternary', '<Panel client:only="vue" either={ready ? ci : null} />', names('ready ? ci : null')],
       ['a spread of a call', '<Panel client:only="vue" {...pick(ci)} />', names('pick(ci)')],
-      ['a spread of a ternary', '<Panel client:only="vue" {...(ready ? ci : graph)} />', names('(ready ? ci : graph)')], // biome-ignore format: one case a line
+      ['a spread of a ternary', '<Panel client:only="vue" {...(ready ? ci : details)} />', names('(ready ? ci : details)')], // biome-ignore format: one case a line
       ['a spread of an object literal', '<Panel client:only="vue" {...{ inner: ci }} />', names('{ inner: ci')],
-      ['a spread of an optional chain', '<Panel client:only="vue" {...graph?.issues} />', names('graph?.issues')],
+      ['a spread of an optional chain', '<Panel client:only="vue" {...details?.users} />', names('details?.users')],
       ['a tag cut short by a `>` inside a prop', '<Panel client:only="vue" when={a > b} {...ci} />', ['its attributes end inside a prop']], // biome-ignore format: one case a line
       ['one naming nothing the page bound', '<Panel client:only="vue" year={import.meta.env.PUBLIC_GITLAB_YEAR} />', []], // biome-ignore format: one case a line
-      ['what it does follow', '<Panel client:only="vue" {...ci} issues={graph.issues} />', []],
+      ['what it does follow', '<Panel client:only="vue" {...ci} issues={details.users} />', []],
     ])('reports %s, which it cannot follow', (_case, body, expected) => {
       expect(handedTo(page(frontmatter, body), 'Panel')?.unfollowed).toEqual(expected);
     });

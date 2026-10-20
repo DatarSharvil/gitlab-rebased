@@ -617,7 +617,7 @@ describe('the client the CLI actually builds', () => {
 
   it('names the route and what the server said, without naming the project', async () => {
     const chain = await restChain(
-      'https://gitlab.example.com/api/v4/projects/closed-group%2Fclosed-project/merge_requests/2287102464/related_issues',
+      'https://gitlab.example.com/api/v4/projects/closed-group%2Fclosed-project',
       restResponds(403, GRANULAR_REFUSAL, {
         'content-type': 'application/json',
         'content-length': String(Buffer.byteLength(GRANULAR_REFUSAL)),
@@ -625,14 +625,13 @@ describe('the client the CLI actually builds', () => {
     );
 
     expect(chain).toEqual([
-      'Failed to fetch REST /projects/:project/merge_requests/:mergeRequest/related_issues after 1 attempts',
+      'Failed to fetch REST /projects/:project after 1 attempts',
       '  caused by: 403 Forbidden — Access denied: This operation requires a fine-grained personal access token with the following project permissions: [Merge request: Read]. [insufficient_granular_scope]',
     ]);
 
     for (const line of chain) {
       expect(line).not.toContain('closed-group');
       expect(line).not.toContain('closed-project');
-      expect(line).not.toContain('2287102464');
     }
   });
 });

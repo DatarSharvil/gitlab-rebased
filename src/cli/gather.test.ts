@@ -74,7 +74,7 @@ const redactedRecordsIn = (value: unknown): number => {
     return 0;
   }
   const record = value as Record<string, unknown>;
-  const itself = record.private === true || record.isPrivate === true ? 1 : 0;
+  const itself = record.private === true ? 1 : 0;
 
   return Object.values(record).reduce<number>((found, nested) => found + redactedRecordsIn(nested), itself);
 };
@@ -197,7 +197,7 @@ describe('a gather GitLab answers 429s to', () => {
     ['no header at all', () => ({})],
   ])('publishes what a gather it answers none to publishes, given %s, and costs the same', async (_case, headers) => {
     const unlimited = await run();
-    const limited = await run({ every: 10, times: 3, headers });
+    const limited = await run({ every: 5, times: 3, headers });
 
     expect(limited.happened.filter(({ what }) => what === 'limited')).toHaveLength(3);
     expect(limited.report).toEqual(unlimited.report);
@@ -205,7 +205,7 @@ describe('a gather GitLab answers 429s to', () => {
   });
 
   it('sends no request while a 429 to any of them holds, and says until when it waits', async () => {
-    const { happened, warnings } = await run({ every: 10, times: 3, headers: () => ({ 'retry-after': '3600' }) });
+    const { happened, warnings } = await run({ every: 5, times: 3, headers: () => ({ 'retry-after': '3600' }) });
     let holdsUntil = 0;
 
     for (const { what, at } of happened) {

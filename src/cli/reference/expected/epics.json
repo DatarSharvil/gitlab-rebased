@@ -13,7 +13,6 @@
       "commentCount": 0,
       "commentCounts": [],
       "confidential": false,
-      "ancestors": [],
       "participantUsernames": [],
       "title": "An ordinary epic title",
       "webUrl": "https://gitlab.example.com/groups/open-group/-/epics/9",
@@ -28,29 +27,33 @@
       "id": "gid://gitlab/Epic/90000",
       "groupId": "gid://gitlab/Group/2000",
       "private": false,
-      "createdAt": "2026-10-17T05:07:00.000Z",
+      "createdAt": "2026-10-17T22:50:00.000Z",
       "closedAt": null,
       "state": "opened",
-      "commentCount": 1,
+      "commentCount": 2,
       "commentCounts": [
         {
-          "author": "ada-sato",
+          "author": "cleo-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-quinn",
           "numberOfComments": 1
         }
       ],
       "confidential": false,
-      "ancestors": [],
       "participantUsernames": [
-        "ada-petrov",
-        "gita-rios",
+        "dara-tran",
+        "finn-okoro",
         "gita-tran",
-        "dara-petrov",
-        "hugo-sato"
+        "gita-sato",
+        "esme-quinn",
+        "gita-quinn"
       ],
       "title": "An ordinary epic title 90000",
       "webUrl": "https://gitlab.example.com/groups/acme-platform-0/-/epics/90000",
       "groupFullPath": "acme-platform-0",
-      "authorUsername": "hugo-rios",
+      "authorUsername": "ada-tran",
       "labels": []
     },
     {
@@ -60,58 +63,44 @@
       "id": "gid://gitlab/Epic/90001",
       "groupId": "gid://gitlab/Group/2001",
       "private": false,
-      "createdAt": "2026-02-01T23:24:00.000Z",
+      "createdAt": "2026-01-01T19:48:00.000Z",
       "closedAt": null,
       "state": "opened",
-      "commentCount": 11,
+      "commentCount": 5,
       "commentCounts": [
         {
-          "author": "dara-rios",
-          "numberOfComments": 2
-        },
-        {
-          "author": "test-user",
+          "author": "cleo-tran",
           "numberOfComments": 1
         },
         {
-          "author": "gita-tran",
-          "numberOfComments": 2
-        },
-        {
-          "author": "ada-rios",
+          "author": "bo-ulloa",
           "numberOfComments": 1
         },
         {
-          "author": "hugo-sato",
+          "author": "cleo-petrov",
           "numberOfComments": 1
         },
         {
-          "author": "esme-quinn",
+          "author": "esme-petrov",
           "numberOfComments": 1
         },
         {
-          "author": "bo-petrov",
+          "author": "ada-quinn",
           "numberOfComments": 1
-        },
-        {
-          "author": "finn-okoro",
-          "numberOfComments": 2
         }
       ],
       "confidential": false,
-      "ancestors": [],
       "participantUsernames": [
-        "bo-ulloa",
+        "hugo-petrov",
         "cleo-petrov",
-        "gita-okoro",
-        "cleo-rios",
-        "cleo-quinn",
-        "esme-ulloa"
+        "ada-petrov",
+        "gita-quinn",
+        "bo-okoro"
       ],
       "title": "An ordinary epic title 90001",
       "webUrl": "https://gitlab.example.com/groups/acme-frontend-1/-/epics/90001",
       "groupFullPath": "acme-frontend-1",
-      "authorUsername": "bo-ulloa",
+      "authorUsername": "bo-tran",
       "labels": []
     }
   ],

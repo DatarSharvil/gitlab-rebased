@@ -7,13 +7,7 @@ import {
 import { ETLProcessor } from '../run/etl_processor';
 import { ApiRequestError } from '../run/request_failure';
 import { grantsAreFiltered, readTokenClass, type TokenClass } from '../token';
-import {
-  groupEpicProbe,
-  issueBlockingProbe,
-  issueEpicProbe,
-  issueLinkedWorkItemsProbe,
-  issueWeightProbe,
-} from './capabilities_fetch';
+import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } from './capabilities_fetch';
 
 interface ProbedField {
   document: string;
@@ -25,7 +19,6 @@ const PROBES = {
   issueWeight: { document: issueWeightProbe, typeName: 'Issue', fieldName: 'weight' },
   issueEpic: { document: issueEpicProbe, typeName: 'Issue', fieldName: 'epic' },
   issueBlocking: { document: issueBlockingProbe, typeName: 'Issue', fieldName: 'blockedByIssues' },
-  issueLinkedWorkItems: { document: issueLinkedWorkItemsProbe, typeName: 'Issue', fieldName: 'linkedWorkItems' },
   groupEpic: { document: groupEpicProbe, typeName: 'Group', fieldName: 'epic' },
 } satisfies Record<string, ProbedField>;
 
@@ -62,15 +55,6 @@ const capabilitiesFrom = ({ fields, tokenClass, publicOnly }: CapabilityEvidence
 });
 
 export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, RunCapabilities> {
-  #evidence: CapabilityEvidence | undefined;
-
-  /** An Experiment since 17.8. */
-  async batchedIssueLinks(): Promise<boolean> {
-    const { fields, tokenClass } = this.#evidence ?? (await this.extract());
-
-    return fields.issueLinkedWorkItems && !grantsAreFiltered(tokenClass);
-  }
-
   readonly takes = [] as const;
 
   readonly gathers = { set: 'run_capabilities', schema: runCapabilitiesSchema } as const;
@@ -82,12 +66,11 @@ export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, Run
       readTokenClass(this.client, this.config.instanceUrl),
     ]);
 
-    this.#evidence = {
+    return {
       fields: Object.fromEntries(names.map((name, index) => [name, present[index]])) as ProbeResults,
       tokenClass,
       publicOnly: this.config.publicOnly,
     };
-    return this.#evidence;
   }
 
   async #isPresent(field: ProbedField): Promise<boolean> {

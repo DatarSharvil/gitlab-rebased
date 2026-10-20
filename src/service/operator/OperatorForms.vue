@@ -110,7 +110,7 @@ const cell = 'gl-px-3 gl-py-2-5 gl-align-top';
         <tbody>
           <tr v-for="run in recent.runs" :key="run.id" class="gl-border-t-1 gl-border-default">
             <td :class="cell">{{ run.username }}</td>
-            <td :class="cell">{{ run.graph ? `${run.year}, its graph` : run.year }}</td>
+            <td :class="cell">{{ run.year }}</td>
             <td :class="cell">
               <time :datetime="run.startedAt">{{ run.startedAt }}</time>
             </td>
@@ -118,7 +118,7 @@ const cell = 'gl-px-3 gl-py-2-5 gl-align-top';
               <template v-if="run.endedAt === undefined">Not yet</template>
               <time v-else :datetime="run.endedAt">{{ run.endedAt }}</time>
             </td>
-            <td :class="cell">{{ run.sets }} of {{ run.graph ? 1 : recent.of }}</td>
+            <td :class="cell">{{ run.sets }} of {{ recent.of }}</td>
             <td :class="[cell, 'gl-whitespace-pre-wrap gl-wrap-break-word']">{{ run.failure }}</td>
           </tr>
         </tbody>

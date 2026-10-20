@@ -17,19 +17,6 @@ describe('the published fields', () => {
     expect(fieldsOf('issues', 'issues (private)')).not.toContain('title');
   });
 
-  it('splits a family the graph discriminates on its privacy flag the same way', () => {
-    expect(forFile('network_graph').map(label)).toEqual([
-      'epics (public)',
-      'epics (private)',
-      'issues (public)',
-      'issues (private)',
-      'mergeRequests (public)',
-      'mergeRequests (private)',
-    ]);
-    expect(fieldsOf('network_graph', 'issues (public)')).toContain('linkedIssueIds');
-    expect(fieldsOf('network_graph', 'issues (private)')).not.toContain('linkedIssueIds');
-  });
-
   it('stands a file that holds one flat record as records of its own, in neither bucket', () => {
     expect(forFile('run_capabilities').map(label)).toEqual(['run_capabilities']);
     expect(fieldsOf('run_capabilities', 'run_capabilities')).toEqual([
@@ -49,25 +36,12 @@ describe('the published fields', () => {
   });
 
   it('reads a field the schema made optional, which a run that found none would not publish', () => {
-    expect(fieldsOf('issues', 'issues (public)')).toContain('projectGroupFullPath');
-    expect(fieldsOf('network_graph', 'epics (public)')).toContain('parentId');
+    expect(fieldsOf('authored_merge_requests', 'mergeRequests (public)')).toContain('labels');
   });
 
   it.each([
     ['a family in two named buckets', { publicThings: z.array(z.object({ a: z.string() })) }, ['things (public)']],
     ['a collection in one', { things: z.array(z.object({ a: z.string() })) }, ['things']],
-    [
-      'a family discriminated on its privacy flag',
-      {
-        things: z.array(
-          z.discriminatedUnion('isPrivate', [
-            z.object({ isPrivate: z.literal(false), a: z.string() }),
-            z.object({ isPrivate: z.literal(true) }),
-          ]),
-        ),
-      },
-      ['things (public)', 'things (private)'],
-    ],
     ['a flat record', { a: z.string(), b: z.number() }, ['file']],
   ])('reads %s', (_case, shape, expected) => {
     expect(publishedRecords({ file: z.object(shape) }).map(label)).toEqual(expected);
@@ -76,7 +50,6 @@ describe('the published fields', () => {
   it.each([
     ['a file that is not an object', z.array(z.object({ a: z.string() }))],
     ['records this reads no fields off', z.object({ things: z.array(z.string()) })],
-    ['a bucket whose discriminator is not a literal on every arm', z.object({ things: z.array(z.discriminatedUnion('isPrivate', [z.object({ isPrivate: z.boolean(), a: z.string() }), z.object({ isPrivate: z.literal(true) })] as never)) })], // biome-ignore format: one case a line
     ['a record with no fields', z.object({ things: z.array(z.object({})) })],
   ])('refuses to read %s', (_case, schema) => {
     expect(() => publishedRecords({ file: schema as z.ZodType })).toThrow();

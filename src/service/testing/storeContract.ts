@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { savedSet } from '../serving/provenance';
-import type { GatherRun, Pages, SavedGraph, Store, StoredReport } from '../serving/store';
+import type { GatherRun, Pages, Store, StoredReport } from '../serving/store';
 import { EVERY_RUN, NO_PAGES } from './memoryStore';
 import { GATHERED } from './storeDouble';
 
@@ -121,48 +121,11 @@ export const theStoreContract = (holding: Holding): void => {
     });
   });
 
-  describe('the graph it holds beside a report', () => {
-    const LATER = '2027-01-02T04:04:05.000Z';
-    const GRAPH = { epics: [], issues: [], mergeRequests: [] };
-    const graphOf = (over: Partial<SavedGraph> = {}): SavedGraph => ({ subjectId: 'gid://gitlab/User/1', year: '2026', reportGatheredAt: GATHERED.gatheredAt, gatheredAt: LATER, graph: GRAPH, ...over }); // biome-ignore format: one graph a line
-
-    it('finds the report with the graph gathered of it, and says when that was without reading either', async () => {
-      const held = await holding(report(), report({ year: '2025' }));
-
-      expect(await held.saveGraph(graphOf(), NO_PAGES)).toBe(true);
-      expect(await held.find('ALICE', '2026')).toEqual({ ...report(), graph: { gatheredAt: LATER, graph: GRAPH } });
-      expect((await held.stampOf('alice', '2026'))?.graphAt).toBe(LATER);
-      expect((await held.find('alice', '2025'))?.graph).toBeUndefined();
-      expect((await held.stampOf('alice', '2025'))?.graphAt).toBeUndefined();
-    });
-
-    it.each([
-      ['no report of the year', [], graphOf()],
-      ['a report gathered at another time', [report()], graphOf({ reportGatheredAt: LATER })],
-      ['another account’s report', [report()], graphOf({ subjectId: 'gid://gitlab/User/2' })],
-    ])('saves none where it holds %s, saying so', async (_case, reports, graph) => {
-      const held = await holding(...reports);
-
-      expect(await held.saveGraph(graph, NO_PAGES)).toBe(false);
-      expect((await held.find('alice', '2026'))?.graph).toBeUndefined();
-    });
-
-    it('lets go of the graph when a report of the year is stored again, a graph describing one report', async () => {
-      const held = await holding(report());
-
-      await held.saveGraph(graphOf(), NO_PAGES);
-      await held.write(report({ provenance: { ...GATHERED, gatheredAt: LATER } }), NO_PAGES);
-
-      expect((await held.find('alice', '2026'))?.graph).toBeUndefined();
-    });
-  });
-
   describe('the page data it holds beside a report', () => {
     const LATER = '2027-01-02T04:04:05.000Z';
     const PAGES: Pages = { version: 'v1', byPage: { '': { story: [1] }, code: { ci: [2] } } };
     const AGAIN: Pages = { version: 'v2', byPage: { '': { story: [3] } } };
     const ITS_STAMP = { subjectId: 'gid://gitlab/User/1', year: '2026', gatheredAt: GATHERED.gatheredAt };
-    const graph: SavedGraph = { subjectId: 'gid://gitlab/User/1', year: '2026', reportGatheredAt: GATHERED.gatheredAt, gatheredAt: LATER, graph: {} }; // biome-ignore format: one graph a line
     const pageOf = async (store: Store, page: string) => (await store.pageOf('ALICE', '2026', page))?.page;
 
     it('finds one page’s data with the report it was computed from, and the version that computed it', async () => {
@@ -215,26 +178,6 @@ export const theStoreContract = (holding: Holding): void => {
       expect(await pageOf(held, 'code')).toEqual({ version: 'v1', computed: { ci: [2] } });
       expect(await held.savePages(ITS_STAMP, AGAIN)).toBe(true);
       expect(await pageOf(held, 'code')).toBeUndefined();
-    });
-
-    it('takes the page data computed with a graph as the graph lands, and none computed without it after', async () => {
-      const held = await holding();
-
-      await held.write(report(), PAGES);
-
-      expect(await held.saveGraph(graph, AGAIN)).toBe(true);
-      expect(await held.pageOf('alice', '2026', '')).toEqual(expect.objectContaining({ graphAt: LATER, page: { version: 'v2', computed: { story: [3] } } })); // biome-ignore format: one assertion a line
-      expect(await held.savePages(ITS_STAMP, PAGES)).toBe(false);
-      expect(await held.savePages({ ...ITS_STAMP, graphAt: LATER }, PAGES)).toBe(true);
-    });
-
-    it('keeps a report’s page data where its graph is refused', async () => {
-      const held = await holding();
-
-      await held.write(report(), PAGES);
-
-      expect(await held.saveGraph({ ...graph, reportGatheredAt: LATER }, AGAIN)).toBe(false);
-      expect(await pageOf(held, 'code')).toEqual({ version: 'v1', computed: { ci: [2] } });
     });
   });
 
@@ -395,18 +338,6 @@ export const theStoreContract = (holding: Holding): void => {
       const held = await kept(run(), run({ sets: 4 }), run({ id: 'another', sets: 1 }));
 
       expect(await held.runs(EVERY_RUN)).toEqual([run({ sets: 4 }), run({ id: 'another', sets: 1 })]);
-    });
-
-    it('keeps which runs gathered a graph alone, and hands one back to be queued again as one', async () => {
-      const held = await kept(run({ id: 'graphed', graph: true }), run({ id: 'first', username: 'bob' }));
-
-      await held.interrupt(['graphed'], 2, 'shut down');
-      await held.beat(['graphed'], 2);
-
-      expect((await held.runs(EVERY_RUN)).map(({ id, graph }) => [id, graph]).sort()).toEqual([['first', undefined], ['graphed', true]]); // biome-ignore format: one assertion a line
-      expect(await held.claimInterrupted({ at: 3, staleBefore: 0, since: 1, why: 'gone quiet', holding: [] })).toEqual([
-        expect.objectContaining({ id: 'graphed', graph: true }),
-      ]);
     });
 
     it('keeps how a run ended, and says nothing of either for one still going', async () => {

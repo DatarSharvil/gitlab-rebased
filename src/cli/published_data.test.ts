@@ -5,14 +5,6 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
-import {
-  privateNetWorkGraphMRSchema,
-  privateNetworkGraphEpicSchema,
-  privateNetworkGraphIssueSchema,
-  publicNetworkGraphEpicSchema,
-  publicNetworkGraphIssueSchema,
-  publicNetworkGraphMRSchema,
-} from '~/shared/networkGraphSchema';
 import astroConfig from '../../astro.config';
 import { privateEpicSchema, publicEpicSchema } from './epics/epics_etl';
 import { buildFixtures } from './fixtures/builders';
@@ -398,9 +390,6 @@ const RECORD_PAIRS: RecordPair[] = [
   { kind: 'issue', open: publicIssueSchema, redacted: privateIssueSchema },
   { kind: 'epic', open: publicEpicSchema, redacted: privateEpicSchema },
   { kind: 'merge request', open: publicMergeRequestSchema, redacted: privateMergeRequestSchema },
-  { kind: 'graph issue node', open: publicNetworkGraphIssueSchema, redacted: privateNetworkGraphIssueSchema },
-  { kind: 'graph epic node', open: publicNetworkGraphEpicSchema, redacted: privateNetworkGraphEpicSchema },
-  { kind: 'graph merge request node', open: publicNetworkGraphMRSchema, redacted: privateNetWorkGraphMRSchema },
 ];
 
 const withheldFrom = ({ open, redacted }: RecordPair): string[] =>
@@ -425,24 +414,19 @@ const aRedactedRecord = ({ kind, redacted }: RecordPair): Bag => {
 describe('the published record surface', () => {
   it('says about a public record only what redaction already withholds from a private one', () => {
     expect(publishedBeyondRedaction()).toEqual([
-      'ancestors',
       'assigneeUsernames',
       'authorUsername',
       'commentCounts',
       'commitCounts',
       'confidential',
       'diffStats',
-      'epicId',
       'fileTypeCounts',
       'groupFullPath',
       'id',
       'iid',
       'labels',
-      'linkedIssueIds',
-      'mrType',
       'participantUsernames',
       'projectFullPath',
-      'projectGroupFullPath',
       'projectName',
       'projectVisibility',
       'reviewerUsernames',

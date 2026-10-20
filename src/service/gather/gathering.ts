@@ -2,7 +2,7 @@ import { UNSCOPED } from '~/cli/census';
 import { around, type GitLabTransport, httpTransport } from '~/cli/client';
 import { gather } from '~/cli/gather';
 import { loggableRef } from '~/cli/publishability/loggable_ref';
-import { PUBLISHED_FILES, WITHOUT_THE_GRAPH } from '~/cli/published_files';
+import { PUBLISHED_FILES } from '~/cli/published_files';
 import type { Logger } from '~/cli/run/logger';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import type { Sink } from '~/cli/run/sink';
@@ -39,9 +39,6 @@ export const firstFigureMs = (run: Run): number | undefined =>
   run.arrivals.find((arrival) => figuresIn(arrival.records).length > 0)?.afterMs;
 
 export const EVERY_SET = PUBLISHED_FILES.length;
-
-export const setsFor = ({ graph }: { readonly graph?: boolean }): number =>
-  graph === true ? 1 : WITHOUT_THE_GRAPH.length;
 
 export const stillToCome = (run: Run): string[] => {
   const arrived = new Set(run.arrivals.map((arrival) => arrival.name));

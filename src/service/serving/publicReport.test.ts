@@ -5,7 +5,7 @@ import { isPublic, publicReport } from './publicReport';
 
 const CARRYING_PRIVATE_WORK_ADDED_LATER: [string, PublishedData][] = [
   ['user_details.privateRecordsAddedLater', { ...publicCorpus, user_details: { ...publicCorpus.user_details, privateRecordsAddedLater: [{}] } }], // biome-ignore format: one case a line
-  ['network_graph.issues.privateRecordsAddedLater', { ...publicCorpus, network_graph: { ...publicCorpus.network_graph, issues: [{ ...publicCorpus.network_graph.issues[0], privateRecordsAddedLater: [{}] }] } }], // biome-ignore format: one case a line
+  ['issues.publicIssues.privateRecordsAddedLater', { ...publicCorpus, issues: { ...publicCorpus.issues, publicIssues: [{ ...publicCorpus.issues.publicIssues[0], privateRecordsAddedLater: [{}] }] } }], // biome-ignore format: one case a line
 ] as unknown as [string, PublishedData][];
 
 describe('a public report', () => {
@@ -17,7 +17,7 @@ describe('a public report', () => {
   it('is not a run carrying private work, which is refused naming every place it is carried', () => {
     expect(isPublic(publishedCorpus)).toBe(false);
     expect(() => publicReport(publishedCorpus, 'a run')).toThrow(
-      /a run carries private work, in run_capabilities\.privateWork, .*issues\.privateIssues.*network_graph\.issues/,
+      /a run carries private work, in run_capabilities\.privateWork, .*issues\.privateIssues/,
     );
   });
 

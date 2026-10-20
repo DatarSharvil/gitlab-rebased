@@ -145,14 +145,7 @@ const gqlLabel = (graphqlQuery: string): string => {
   return operationName === undefined ? 'GQL' : `GQL (${operationName})`;
 };
 
-const REST_ROUTES = [
-  '/user',
-  '/personal_access_tokens/self',
-  '/groups/:group',
-  '/projects/:project',
-  '/projects/:project/issues/:issue/links',
-  '/projects/:project/merge_requests/:mergeRequest/related_issues',
-];
+const REST_ROUTES = ['/user', '/personal_access_tokens/self', '/groups/:group', '/projects/:project'];
 
 /** Doorkeeper's route rather than the API's, so it sits outside the version prefix the rest are found by. */
 const OAUTH_TOKEN_INFO = '/oauth/token/info';

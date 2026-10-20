@@ -21,20 +21,24 @@ describe('the order a run puts its processors in', () => {
   });
 
   it('puts one before two that take it, rather than once before each', () => {
-    const ordered = inRunOrder([declaring('network_graph', 'issues'), declaring('user_details', 'issues'), declaring('issues')]); // biome-ignore format: one run a line
+    const ordered = inRunOrder([
+      declaring('epics', 'issues'),
+      declaring('user_details', 'issues'),
+      declaring('issues'),
+    ]);
 
-    expect(names(ordered)).toEqual(['issues', 'network_graph', 'user_details']);
+    expect(names(ordered)).toEqual(['issues', 'epics', 'user_details']);
   });
 
   it('follows a chain further than one step', () => {
     const ordered = inRunOrder([
-      declaring('user_details', 'network_graph'),
-      declaring('network_graph', 'epics'),
+      declaring('user_details', 'authored_merge_requests'),
+      declaring('authored_merge_requests', 'epics'),
       declaring('epics', 'groups'),
       declaring('groups'),
     ]);
 
-    expect(names(ordered)).toEqual(['groups', 'epics', 'network_graph', 'user_details']);
+    expect(names(ordered)).toEqual(['groups', 'epics', 'authored_merge_requests', 'user_details']);
   });
 
   it('refuses a run that takes what nothing in it gathers, rather than failing part-way through', () => {

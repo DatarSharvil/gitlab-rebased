@@ -38,7 +38,7 @@ also run the gather itself — see
 - `user_info.json`: the profile
 - `user_details.json`: collaborators' profiles and the public projects you both starred
 - `authored_merge_requests.json`, `assigned_merge_requests.json`, `reviewed_merge_requests.json`
-- `issues.json`, `epics.json`, `network_graph.json`
+- `issues.json`, `epics.json`
 
 ## Rate Limiting
 

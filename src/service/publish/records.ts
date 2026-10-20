@@ -180,56 +180,41 @@ interface Claim {
   readonly path: string;
   readonly projectId?: string;
   readonly iid: string;
-  readonly people?: People;
+  readonly people: People;
 }
 
 const keyOf = ({ path, iid }: { path: string; iid: string }): string => `${path} ${iid}`;
 
-const numberIn = (webUrl: string): string => webUrl.slice(webUrl.lastIndexOf('/') + 1);
-
 const AN_EPIC = /^\/groups\/(.+)\/-\/(?:epics|work_items)\/(\d+)$/;
 
-const epicAt = (instance: string, webUrl: string, people?: People): Claim => {
+const epicAt = (instance: string, webUrl: string, people: People): Claim => {
   const [, path = '', iid = ''] = AN_EPIC.exec(webUrl.slice(instance.length)) ?? [];
 
   return { path, iid, people };
 };
 
-const nodeClaims = (nodes: PublicReport['network_graph']['issues' | 'mergeRequests']): Claim[] =>
-  nodes.map(({ projectFullPath, projectGid, webUrl }) => ({
-    path: projectFullPath,
-    projectId: projectGid,
-    iid: numberIn(webUrl),
-  }));
-
-const issueClaims = (report: PublicReport): Claim[] => [
-  ...itemised(report.issues).map(({ projectFullPath, projectId, iid, authorUsername, assigneeUsernames }) => ({
+const issueClaims = (report: PublicReport): Claim[] =>
+  itemised(report.issues).map(({ projectFullPath, projectId, iid, authorUsername, assigneeUsernames }) => ({
     path: projectFullPath,
     projectId,
     iid,
     people: { author: authorUsername, others: assigneeUsernames },
-  })),
-  ...nodeClaims(report.network_graph.issues),
-];
+  }));
 
-const mergeRequestClaims = (report: PublicReport): Claim[] => [
-  ...MERGE_REQUEST_VARIANTS.flatMap(({ file }) =>
+const mergeRequestClaims = (report: PublicReport): Claim[] =>
+  MERGE_REQUEST_VARIANTS.flatMap(({ file }) =>
     itemised(report[file]).map(({ projectFullPath, projectId, iid, authorUsername, reviewerUsernames }) => ({
       path: projectFullPath,
       projectId,
       iid,
       people: { author: authorUsername, others: reviewerUsernames },
     })),
-  ),
-  ...nodeClaims(report.network_graph.mergeRequests),
-];
+  );
 
-const epicClaims = (report: PublicReport, instance: string): Claim[] => [
-  ...itemised(report.epics).map(({ webUrl, authorUsername, participantUsernames }) =>
+const epicClaims = (report: PublicReport, instance: string): Claim[] =>
+  itemised(report.epics).map(({ webUrl, authorUsername, participantUsernames }) =>
     epicAt(instance, webUrl, { author: authorUsername, others: participantUsernames }),
-  ),
-  ...report.network_graph.epics.map(({ webUrl }) => epicAt(instance, webUrl)),
-];
+  );
 
 const sorted = (names: readonly string[]): string => JSON.stringify([...names].sort());
 
@@ -263,7 +248,7 @@ const askedAbout = async <Data>(asking: Asking, kind: Kind<Data>, claims: readon
 
     if (record === undefined || record.confidential) return false;
     if (claim.projectId !== undefined && ids.get(claim.path) !== claim.projectId) return false;
-    return claim.people === undefined || samePeople(claim.people, record.people);
+    return samePeople(claim.people, record.people);
   };
 
   return { answeringIds: [...ids.values()], holds };

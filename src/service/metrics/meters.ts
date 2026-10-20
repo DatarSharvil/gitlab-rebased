@@ -34,7 +34,6 @@ const SETS: Record<keyof GatheredRecords, true> = {
   assigned_merge_requests: true,
   reviewed_merge_requests: true,
   authored_merge_requests: true,
-  network_graph: true,
   user_details: true,
 };
 

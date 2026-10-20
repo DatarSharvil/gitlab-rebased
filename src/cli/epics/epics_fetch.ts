@@ -71,14 +71,6 @@ export const epicDetailsQuery = gql`
             username
           }
         }
-        ancestors(first: 100) {
-          pageInfo {
-            hasNextPage
-          }
-          nodes {
-            id
-          }
-        }
         group {
           id
           fullPath
@@ -143,10 +135,6 @@ export interface EpicNotesResponse {
   } | null;
 }
 
-interface EpicAncestor {
-  id: string;
-}
-
 export interface Epic {
   id: string;
   iid: string;
@@ -164,7 +152,6 @@ export interface Epic {
   notes?: {
     nodes: EpicNote[];
   };
-  ancestors: Bounded<EpicAncestor>;
   group: {
     id: string;
     fullPath: string;
