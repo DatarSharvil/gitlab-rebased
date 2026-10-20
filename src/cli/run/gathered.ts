@@ -5,8 +5,7 @@ import { epicsSchema } from '../epics/epics_bucketing';
 import { groupsSchema } from '../groups/group_schema';
 import { issuesSchema } from '../issues/issue_bucketing';
 import { mergeRequestsSchema } from '../merge_request/merge_request_bucketing';
-import { userDetailsOutputSchema } from '../user_info/user_details_bucketing';
-import { userInfoSchema } from '../user_info/user_schema';
+import { userDetailsOutputSchema, userInfoSchema } from '../user_info/user_schema';
 
 export const RECORD_SETS = {
   probed_capabilities: runCapabilitiesSchema,

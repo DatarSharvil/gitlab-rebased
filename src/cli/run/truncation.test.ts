@@ -6,15 +6,15 @@ const bounded = (hasNextPage: boolean) => ({ pageInfo: { hasNextPage }, nodes: [
 
 describe('truncationsIn', () => {
   it('leaves a walked connection alone, cursor and all', () => {
-    expect(truncationsIn({ user: { starredProjects: walked(true) } })).toEqual([]);
+    expect(truncationsIn({ user: { notes: walked(true) } })).toEqual([]);
   });
 
   it('counts one entry per record, not one per field', () => {
     expect(
       truncationsIn({
-        users: { nodes: [{ starredProjects: bounded(true) }, { starredProjects: bounded(false) }, { starredProjects: bounded(true) }] }, // biome-ignore format: the records read a row at a time
+        users: { nodes: [{ notes: bounded(true) }, { notes: bounded(false) }, { notes: bounded(true) }] }, // biome-ignore format: the records read a row at a time
       }),
-    ).toEqual(['starredProjects', 'starredProjects']);
+    ).toEqual(['notes', 'notes']);
   });
 
   it('reaches a connection nested inside another one', () => {
@@ -32,13 +32,13 @@ describe('TruncationTally', () => {
   it('counts each field separately', () => {
     const tally = new TruncationTally();
     tally.record('labels');
-    tally.record('starredProjects');
+    tally.record('notes');
     tally.record('labels');
 
     expect(tally.drain()).toEqual(
       new Map([
         ['labels', 2],
-        ['starredProjects', 1],
+        ['notes', 1],
       ]),
     );
   });
@@ -56,11 +56,11 @@ describe('describeTruncated', () => {
   it('names them in field order, whatever order they overflowed in', () => {
     const message = describeTruncated(
       new Map([
-        ['starredProjects', 1],
+        ['notes', 1],
         ['labels', 1],
       ]),
     );
 
-    expect(message?.indexOf('labels')).toBeLessThan(message?.indexOf('starredProjects') ?? -1);
+    expect(message?.indexOf('labels')).toBeLessThan(message?.indexOf('notes') ?? -1);
   });
 });

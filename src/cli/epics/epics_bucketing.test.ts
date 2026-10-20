@@ -16,7 +16,6 @@ const anEpic = (overrides: Partial<Epic> = {}): Epic => ({
   title: 'An ordinary epic title',
   webUrl: 'https://gitlab.example.com/groups/open-group/-/epics/1',
   confidential: false,
-  participants: withinBound([]),
   labels: withinBound([]),
   notes: onePage([]),
   group: { id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' },

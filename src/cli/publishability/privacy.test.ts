@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { classify, EPIC, ISSUE, MERGE_REQUEST, PROJECT } from './privacy';
+import { CONTRIBUTION, classify, EPIC, ISSUE, MERGE_REQUEST } from './privacy';
 
 const inAProject = { confidential: false, projectPath: 'open-group/open-project', groupRef: 'open-group' };
 const inAGroup = { confidential: false, groupRef: 'gid://gitlab/Group/1' };
@@ -25,7 +25,7 @@ const answering = (
 const CHECKS_A_PROJECT = [
   ['an issue', ISSUE, inAProject],
   ['a merge request', MERGE_REQUEST, inAProject],
-  ['a starred project', PROJECT, inAProject],
+  ['a contribution', CONTRIBUTION, inAProject],
 ] as const;
 
 const EVERY_KIND = [...CHECKS_A_PROJECT, ['an epic', EPIC, inAGroup]] as const;
@@ -35,7 +35,7 @@ describe('classify', () => {
     ['an issue', ISSUE, inAProject, 'Issue is public'],
     ['a merge request', MERGE_REQUEST, inAProject, 'MR is public'],
     ['an epic', EPIC, inAGroup, 'Epic is public'],
-    ['a starred project', PROJECT, inAProject, 'Project is public'],
+    ['a contribution', CONTRIBUTION, inAProject, 'Contribution is public'],
   ])('lets %s through when its project and group are public', async (_kind, kind, facts, reason) => {
     const { projectInfoClient, groupInfoClient } = answering();
 
@@ -110,16 +110,16 @@ describe('classify', () => {
     expect(verdict).toEqual({ isPrivate: true, reason });
   });
 
-  it('needs nothing beyond the project itself for a starred project', async () => {
+  it('needs nothing beyond the project itself for a contribution', async () => {
     const { projectInfoClient, groupInfoClient } = answering({
       projectPublic: true,
       issuesPublic: false,
       mrsPublic: false,
     });
 
-    const verdict = await classify(PROJECT, inAProject, projectInfoClient, groupInfoClient);
+    const verdict = await classify(CONTRIBUTION, inAProject, projectInfoClient, groupInfoClient);
 
-    expect(verdict).toEqual({ isPrivate: false, reason: 'Project is public' });
+    expect(verdict).toEqual({ isPrivate: false, reason: 'Contribution is public' });
   });
 
   it.each(EVERY_KIND)('gives the group its own reason for redacting %s', async (_kind, kind, facts) => {
@@ -137,7 +137,7 @@ describe('classify', () => {
     ['an issue', ISSUE, inAProject, 'open-group', 'fullPath'],
     ['a merge request', MERGE_REQUEST, inAProject, 'open-group', 'fullPath'],
     ['an epic', EPIC, inAGroup, 'gid://gitlab/Group/1', 'gid'],
-    ['a starred project', PROJECT, inAProject, 'open-group', 'fullPath'],
+    ['a contribution', CONTRIBUTION, inAProject, 'open-group', 'fullPath'],
   ])('addresses the group of %s the way that kind names it', async (_kind, kind, facts, reference, addressedAs) => {
     const { projectInfoClient, groupInfoClient, askedTheGroup } = answering();
 

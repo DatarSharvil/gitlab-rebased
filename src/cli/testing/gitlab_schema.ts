@@ -54,7 +54,6 @@ export const GITLAB_SCHEMA = buildSchema(`
     groupCount: Int
     jobTitle: String
     organization: String
-    starredProjects(${PAGED}): ProjectConnection
     groupMemberships(${PAGED}): GroupMemberConnection
     authoredMergeRequests${MERGE_REQUESTS}
     reviewRequestedMergeRequests${MERGE_REQUESTS}
@@ -84,7 +83,6 @@ export const GITLAB_SCHEMA = buildSchema(`
     webUrl: String
     confidential: Boolean
     author: User
-    participants(${PAGED}): UserConnection
     labels(${PAGED}): LabelConnection
     group: Group
     notes(filter: NotesFilterType, ${PAGED}): NoteConnection

@@ -1,5 +1,5 @@
 {
-  "total": 87,
+  "total": 71,
   "files": [
     {
       "file": "run_capabilities",
@@ -577,10 +577,6 @@
               "page": "social"
             },
             {
-              "island": "GitLabStarredProjectsNetwork",
-              "page": "social"
-            },
-            {
               "island": "Layout",
               "page": "code"
             },
@@ -1048,12 +1044,6 @@
               "page": "data"
             }
           ]
-        },
-        {
-          "collection": "epics",
-          "field": "participantUsernames",
-          "cost": "batched",
-          "readOn": []
         },
         {
           "collection": "epics",
@@ -1578,7 +1568,7 @@
     },
     {
       "file": "assigned_merge_requests",
-      "requests": 6,
+      "requests": 4,
       "rows": [
         {
           "collection": "mergeRequests",
@@ -2093,7 +2083,7 @@
     },
     {
       "file": "reviewed_merge_requests",
-      "requests": 13,
+      "requests": 12,
       "rows": [
         {
           "collection": "mergeRequests",
@@ -3403,7 +3393,7 @@
     },
     {
       "file": "user_details",
-      "requests": 14,
+      "requests": 1,
       "rows": [
         {
           "collection": "users",
@@ -3416,10 +3406,6 @@
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
-            },
-            {
-              "island": "GitLabStarredProjectsNetwork",
               "page": "social"
             }
           ]
@@ -3436,10 +3422,6 @@
             {
               "island": "GitLabSocialNetwork",
               "page": "social"
-            },
-            {
-              "island": "GitLabStarredProjectsNetwork",
-              "page": "social"
             }
           ]
         },
@@ -3454,10 +3436,6 @@
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
-            },
-            {
-              "island": "GitLabStarredProjectsNetwork",
               "page": "social"
             }
           ]
@@ -3474,10 +3452,6 @@
             {
               "island": "GitLabSocialNetwork",
               "page": "social"
-            },
-            {
-              "island": "GitLabStarredProjectsNetwork",
-              "page": "social"
             }
           ]
         },
@@ -3492,10 +3466,6 @@
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
-            },
-            {
-              "island": "GitLabStarredProjectsNetwork",
               "page": "social"
             }
           ]
@@ -3512,10 +3482,6 @@
             {
               "island": "GitLabSocialNetwork",
               "page": "social"
-            },
-            {
-              "island": "GitLabStarredProjectsNetwork",
-              "page": "social"
             }
           ]
         },
@@ -3530,29 +3496,6 @@
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
-            },
-            {
-              "island": "GitLabStarredProjectsNetwork",
-              "page": "social"
-            }
-          ]
-        },
-        {
-          "collection": "users",
-          "field": "starredProjects",
-          "cost": "once per project",
-          "readOn": [
-            {
-              "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabSocialNetwork",
-              "page": "social"
-            },
-            {
-              "island": "GitLabStarredProjectsNetwork",
               "page": "social"
             }
           ]
@@ -3691,7 +3634,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 18,
-      "requests": 20
+      "requests": 17
     },
     {
       "island": "GitLabDiffAnalytics",
@@ -3704,7 +3647,7 @@
         "run_capabilities"
       ],
       "fields": 13,
-      "requests": 22
+      "requests": 19
     },
     {
       "island": "LanguageBreakDown",
@@ -3717,7 +3660,7 @@
         "run_capabilities"
       ],
       "fields": 13,
-      "requests": 22
+      "requests": 19
     },
     {
       "island": "DirectoryImpact",
@@ -3730,7 +3673,7 @@
         "run_capabilities"
       ],
       "fields": 13,
-      "requests": 22
+      "requests": 19
     },
     {
       "island": "GitLabCodeImpactTimeline",
@@ -3743,7 +3686,7 @@
         "run_capabilities"
       ],
       "fields": 22,
-      "requests": 22
+      "requests": 19
     },
     {
       "island": "DataTables",
@@ -3760,7 +3703,7 @@
         "user_info"
       ],
       "fields": 132,
-      "requests": 60
+      "requests": 57
     },
     {
       "island": "GitLabRebasedStory",
@@ -3776,7 +3719,7 @@
         "user_info"
       ],
       "fields": 33,
-      "requests": 54
+      "requests": 53
     },
     {
       "island": "ContributionHeatmap",
@@ -3791,7 +3734,7 @@
         "run_capabilities"
       ],
       "fields": 16,
-      "requests": 53
+      "requests": 52
     },
     {
       "island": "ProductivityStreak",
@@ -3805,7 +3748,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 9,
-      "requests": 51
+      "requests": 50
     },
     {
       "island": "TimePatterns",
@@ -3819,7 +3762,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 9,
-      "requests": 51
+      "requests": 50
     },
     {
       "island": "WeekdayHeatmap",
@@ -3833,7 +3776,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 9,
-      "requests": 51
+      "requests": 50
     },
     {
       "island": "MonthlyMomentum",
@@ -3847,7 +3790,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 9,
-      "requests": 51
+      "requests": 50
     },
     {
       "island": "CollaboratorRadar",
@@ -3859,7 +3802,7 @@
         "user_info"
       ],
       "fields": 5,
-      "requests": 15
+      "requests": 14
     },
     {
       "island": "LanguageTreemap",
@@ -3895,19 +3838,8 @@
         "user_details",
         "user_info"
       ],
-      "fields": 26,
-      "requests": 65
-    },
-    {
-      "island": "GitLabStarredProjectsNetwork",
-      "page": "social",
-      "hydrated": true,
-      "files": [
-        "user_details",
-        "user_info"
-      ],
-      "fields": 9,
-      "requests": 15
+      "fields": 25,
+      "requests": 51
     },
     {
       "island": "GitLabMRCollaborators",
@@ -3921,8 +3853,8 @@
         "user_details",
         "user_info"
       ],
-      "fields": 37,
-      "requests": 37
+      "fields": 36,
+      "requests": 21
     },
     {
       "island": "GitLabMRReviewCollaborations",
@@ -3934,7 +3866,7 @@
         "user_info"
       ],
       "fields": 18,
-      "requests": 16
+      "requests": 15
     },
     {
       "island": "MergeRequestStats",
@@ -3947,7 +3879,7 @@
         "run_capabilities"
       ],
       "fields": 43,
-      "requests": 22
+      "requests": 19
     },
     {
       "island": "MergeRequestSpline",
@@ -3960,7 +3892,7 @@
         "run_capabilities"
       ],
       "fields": 31,
-      "requests": 22
+      "requests": 19
     },
     {
       "island": "IssueEpicStats",
@@ -4008,7 +3940,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 27,
-      "requests": 20
+      "requests": 17
     }
   ]
 }

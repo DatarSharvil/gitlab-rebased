@@ -56,11 +56,9 @@ describe('what the pages hand their islands', () => {
 
   it('follows a file a page hands over whole', async () => {
     const { islands } = await consumption(wiring());
-    const starred = islands.find(({ island }) => island === 'GitLabStarredProjectsNetwork');
+    const collaborators = islands.find(({ island }) => island === 'GitLabMRCollaborators');
 
-    expect(starred?.handed.map(({ projection }) => projection)).toEqual([undefined, undefined]);
-    expect(fieldsOf(starred as IslandFields)).toContain('user_details.users.bio');
-    expect(fieldsOf(starred as IslandFields)).toContain('user_info.user_info.username');
+    expect(fieldsOf(collaborators as IslandFields)).toContain('user_details.users.bio');
   });
 
   it('credits each field to the prop that carried it', async () => {

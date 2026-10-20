@@ -4,17 +4,12 @@ import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 
 interface Props {
   username: string;
-  instanceUrl: string;
   bio?: string | null;
   jobTitle?: string | null;
   organization?: string | null;
   createdAt?: string;
   groupCount?: number | null;
   avatarUrl?: string | null;
-  starredProjects?: Array<{
-    name: string;
-    fullPath: string;
-  }>;
   show: boolean;
   x?: number;
   y?: number;
@@ -71,25 +66,6 @@ const tooltipStyle = computed(() => {
             <span class="gl-font-semibold">{{ groupCount }}</span> GitLab groups
           </div>
           <div v-if="createdAt">Joined {{ formattedDate }}</div>
-        </div>
-
-        <div v-if="starredProjects?.length" class="gl-space-y-2">
-          <h4 class="gl-heading-6 gl-mb-0">Projects you both starred</h4>
-          <ul class="gl-space-y-2">
-            <li v-for="project in starredProjects.slice(0, 3)" :key="project.fullPath">
-              <a
-                :href="`${instanceUrl}/${project.fullPath}`"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="gl-text-link hover:gl-underline"
-              >
-                {{ project.name }}
-              </a>
-            </li>
-          </ul>
-          <div v-if="starredProjects.length > 3" class="gl-text-subtle gl-text-sm gl-leading-16">
-            +{{ starredProjects.length - 3 }} more
-          </div>
         </div>
       </div>
     </div>

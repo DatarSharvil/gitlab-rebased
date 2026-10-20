@@ -106,14 +106,13 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
         {
           fetched: 'One request for the details of four of a group\u2019s epics of the year, which is where an epic\u2019s every fact comes from', // biome-ignore format: the fetch table reads a row at a time
           cost: 'batched',
-          fields: ['id', 'groupId', 'createdAt', 'closedAt', 'state', 'confidential', 'participantUsernames', 'title', 'webUrl', 'groupFullPath', 'authorUsername', 'labels'], // biome-ignore format: the fetch table reads a row at a time
+          fields: ['id', 'groupId', 'createdAt', 'closedAt', 'state', 'confidential', 'title', 'webUrl', 'groupFullPath', 'authorUsername', 'labels'], // biome-ignore format: the fetch table reads a row at a time
         },
         { fetched: 'Which of the two group walks found the epic', cost: 'free', fields: ['epicTypes'] },
         { fetched: 'A page of comments selected on that same query, and a walk on for an epic whose page promised more', cost: 'batched', fields: ['commentCount', 'commentCounts'] }, // biome-ignore format: the fetch table reads a row at a time
         verdict(['private'], 'group'),
       ],
       readBack: {
-        participantUsernames: 'user_details',
         authorUsername: 'user_details',
       },
     },
@@ -159,15 +158,9 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     users: {
       sources: [
         {
-          fetched:
-            'A profile query, a hundred usernames at a time, over every collaborator the files above name and the reader besides',
+          fetched: 'A profile query, a hundred usernames at a time, over every collaborator the files above name',
           cost: 'batched',
           fields: ['username', 'bio', 'avatarUrl', 'createdAt', 'groupCount', 'jobTitle', 'organization'],
-        },
-        {
-          fetched: 'The stars on that same query, walked on for anyone who starred past a page, and kept only where the reader starred the same project \u2014 each of those classified before it is published and dropped if it fails, over projects looked up a hundred ids to a request and one REST call apiece', // biome-ignore format: the fetch table reads a row at a time
-          cost: 'once per project',
-          fields: ['starredProjects'],
         },
       ],
     },

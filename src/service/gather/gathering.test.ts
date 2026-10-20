@@ -202,7 +202,7 @@ describe('an authorisation a gather reads with', () => {
 describe('what a record set shows on arrival', () => {
   it.each([
     ['both halves of a record family', { publicIssues: [{}, {}], privateIssues: [{}] }, [{ label: 'public issues', count: 2 }, { label: 'private issues', count: 1 }]], // biome-ignore format: one case a line
-    ['each list of a set holding several', { users: [], starredProjects: [{}, {}] }, [{ label: 'users', count: 0 }, { label: 'starred projects', count: 2 }]], // biome-ignore format: one case a line
+    ['each list of a set holding several', { users: [], groups: [{}, {}] }, [{ label: 'users', count: 0 }, { label: 'groups', count: 2 }]], // biome-ignore format: one case a line
     ['nothing for a set that is one record', { username: 'rebased-reviewer', bio: '' }, []],
     ['nothing for a set of flags', { epics: true, diffStats: false }, []],
     ['nothing at all for what is not a set', null, []],

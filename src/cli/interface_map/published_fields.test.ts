@@ -33,7 +33,7 @@ describe('the published fields', () => {
 
   it('names a collection published in neither bucket after the records in it', () => {
     expect(forFile('user_details').map(label)).toEqual(['users']);
-    expect(fieldsOf('user_details', 'users')).toContain('starredProjects');
+    expect(fieldsOf('user_details', 'users')).toContain('bio');
   });
 
   it('reads a field the schema made optional, which a run that found none would not publish', () => {

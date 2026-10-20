@@ -103,7 +103,6 @@ const SEEDED_EPICS: WorldEpic[] = SEEDED.epics.publicEpics.map((epic) => ({
   title: epic.title,
   createdAt: epic.createdAt,
   author: epic.authorUsername,
-  participants: epic.participantUsernames,
   noteAuthors: [],
 }));
 
