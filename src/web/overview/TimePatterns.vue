@@ -1,24 +1,19 @@
 <script setup lang="ts">
-import { BarChart, PieChart } from 'echarts/charts';
-import { GridComponent, LegendComponent, TitleComponent, TooltipComponent } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
+import { BarChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent } from 'echarts/components';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
-import { type ChartColors, tooltipShell } from '../components/charts';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import type { ChartColors } from '../components/charts';
+import { useChart } from '../components/composables/useChart';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import { type ActivitySources, type DayPart, dayPartOf, timeOfDayFigures } from '../figures/activity';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
-use([CanvasRenderer, PieChart, BarChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent]);
+const { colors, theme } = useChart([BarChart, TooltipComponent, GridComponent]);
 
 type AxisTooltipParams = { dataIndex: number; value: number }[];
-
-const colors = useChartColors();
-const theme = useChartTheme();
 
 const figures = computed(() => timeOfDayFigures(props, props.gitlabYear));
 
@@ -51,7 +46,6 @@ const formatHour = (hour: number) => {
 const chartOption = computed(() => ({
   tooltip: {
     trigger: 'axis',
-    ...tooltipShell(colors.value),
     formatter: (params: AxisTooltipParams) => {
       const hour = params[0].dataIndex;
       return html`${formatHour(hour)}: ${params[0].value} contributions`;
@@ -68,7 +62,6 @@ const chartOption = computed(() => ({
     type: 'category',
     data: Array.from({ length: 24 }, (_, i) => formatHour(i)),
     axisLabel: {
-      color: colors.value.axisText,
       fontSize: 10,
       interval: 3,
     },
@@ -80,9 +73,6 @@ const chartOption = computed(() => ({
     axisLabel: { show: false },
     axisLine: { show: false },
     axisTick: { show: false },
-    splitLine: {
-      lineStyle: { color: colors.value.axisLine },
-    },
   },
   series: [
     {

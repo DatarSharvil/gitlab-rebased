@@ -1,4 +1,6 @@
+import type { EChartsOption } from 'echarts';
 import type { LineSeriesOption } from 'echarts/charts';
+import { format } from 'echarts/core';
 import { html } from './tooltip';
 
 const TOKENS = {
@@ -116,61 +118,6 @@ export const chartColors = (styles: Pick<CSSStyleDeclaration, 'getPropertyValue'
   };
 };
 
-type AreaSeriesOptions = {
-  name: string;
-  color: string;
-  data: LineSeriesOption['data'];
-  fade: [string, string];
-};
-
-export const gradientAreaSeries = ({ name, color, data, fade }: AreaSeriesOptions): LineSeriesOption => ({
-  name,
-  type: 'line' as const,
-  smooth: true,
-  showSymbol: false,
-  lineStyle: { width: 2, color: color },
-  itemStyle: { color: color },
-  areaStyle: {
-    color: {
-      type: 'linear' as const,
-      x: 0,
-      y: 0,
-      x2: 0,
-      y2: 1,
-      colorStops: [
-        { offset: 0, color: `${color}${fade[0]}` },
-        { offset: 1, color: `${color}${fade[1]}` },
-      ],
-    },
-  },
-  data,
-});
-
-export const categoryAxis = ({
-  data,
-  name,
-  rotate,
-  color,
-}: {
-  data: string[];
-  name: string;
-  rotate: boolean;
-  color: string;
-}) => ({
-  type: 'category' as const,
-  data,
-  name,
-  nameLocation: 'middle' as const,
-  nameGap: rotate ? 76 : 30,
-  axisLabel: { color: color, ...(rotate ? { rotate: 45, width: 110, overflow: 'truncate' as const } : {}) },
-});
-
-export const tooltipShell = (colors: ChartColors) => ({
-  backgroundColor: colors.overlap,
-  borderColor: colors.border,
-  textStyle: { color: colors.text },
-});
-
 const axis = (colors: ChartColors) => ({
   axisLine: { lineStyle: { color: colors.axisLine } },
   axisTick: { lineStyle: { color: colors.axisLine } },
@@ -196,7 +143,9 @@ export const chartTheme = (colors: ChartColors) => ({
     splitArea: { show: false },
   },
   tooltip: {
-    ...tooltipShell(colors),
+    backgroundColor: colors.overlap,
+    borderColor: colors.border,
+    textStyle: { color: colors.text },
     axisPointer: { lineStyle: { color: colors.axisPointer }, shadowStyle: { color: colors.zoomFiller } },
   },
   toolbox: { iconStyle: { borderColor: colors.icon } },
@@ -211,39 +160,25 @@ export const chartTheme = (colors: ChartColors) => ({
   },
 });
 
-export const toolbox = ({
-  color,
-  zoomAxis,
-  saveAsImage = true,
-}: {
-  color: string;
-  zoomAxis?: 'x' | 'y';
-  saveAsImage?: boolean;
-}) => ({
+export const toolbox = ({ zoomAxis }: { zoomAxis?: 'x' | 'y' } = {}) => ({
   feature: {
     ...(zoomAxis ? { dataZoom: { [zoomAxis === 'x' ? 'yAxisIndex' : 'xAxisIndex']: 'none' }, restore: {} } : {}),
-    ...(saveAsImage ? { saveAsImage: {} } : {}),
+    saveAsImage: {},
   },
-  iconStyle: { borderColor: color },
 });
 
 export const legend = ({
-  color,
   place = 'bottom',
-  series,
   fontSize,
   scroll = false,
 }: {
-  color: string;
   place?: 'bottom' | 'top-left';
-  series?: string[];
   fontSize?: number;
   scroll?: boolean;
-}) => ({
+} = {}) => ({
   ...(place === 'bottom' ? { bottom: 0 } : { top: 0, left: 0 }),
-  ...(series ? { data: series } : {}),
   ...(scroll ? { type: 'scroll' as const } : {}),
-  textStyle: { color: color, ...(fontSize ? { fontSize } : {}) },
+  ...(fontSize ? { textStyle: { fontSize } } : {}),
 });
 
 type AxisTooltipRow = { axisValueLabel?: string; seriesName?: string; value?: unknown };
@@ -254,3 +189,81 @@ export const asAxisRows = (params: unknown): AxisTooltipRow[] =>
 export const axisTooltip = (rows: AxisTooltipRow[], format: (value: unknown) => string): string =>
   html`${rows[0].axisValueLabel ?? ''}` +
   rows.map(({ seriesName, value }) => html`<br />${seriesName ?? ''}: ${format(value)}`).join('');
+
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+type TrendLine = { name: string; color: string; data: LineSeriesOption['data'] };
+
+const magnitude = (value: unknown, unit?: string) => {
+  const amount = format.addCommas(Math.abs(Number(Array.isArray(value) ? value[1] : value)));
+  return unit ? `${amount} ${unit}` : amount;
+};
+
+export const lineTrend = ({
+  categories,
+  axis,
+  valueAxis,
+  unit,
+  rotate = false,
+  zoom = true,
+  series,
+}: {
+  categories?: string[];
+  axis?: string;
+  valueAxis?: string;
+  unit?: string;
+  rotate?: boolean;
+  zoom?: boolean;
+  series: TrendLine[];
+}): EChartsOption => ({
+  ...(zoom
+    ? { toolbox: toolbox({ zoomAxis: 'x' }), dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }] }
+    : {}),
+  tooltip: {
+    trigger: 'axis',
+    formatter: (params) => axisTooltip(asAxisRows(params), (value) => magnitude(value, unit)),
+  },
+  legend: legend(),
+  grid: {
+    left: valueAxis ? 58 : '3%',
+    right: '4%',
+    bottom: zoom ? (rotate ? 110 : 96) : 40,
+    top: '8%',
+    containLabel: true,
+  },
+  yAxis: {
+    type: 'value',
+    name: valueAxis,
+    nameLocation: 'middle',
+    nameGap: 48,
+    axisLabel: { formatter: (value: number) => magnitude(value) },
+  },
+  xAxis: {
+    ...(categories ? { type: 'category', data: categories } : { type: 'time' }),
+    name: axis,
+    nameLocation: 'middle',
+    nameGap: rotate ? 76 : 30,
+    axisLabel: rotate ? { rotate: 45, width: 110, overflow: 'truncate' } : {},
+  },
+  series: series.map(({ name, color, data }) => ({
+    name,
+    type: 'line',
+    smooth: true,
+    showSymbol: false,
+    color,
+    areaStyle: {
+      color: {
+        type: 'linear',
+        x: 0,
+        y: 0,
+        x2: 0,
+        y2: 1,
+        colorStops: [
+          { offset: 0, color: `${color}b3` },
+          { offset: 1, color: `${color}4d` },
+        ],
+      },
+    },
+    data,
+  })),
+});

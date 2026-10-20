@@ -1,24 +1,18 @@
 <script setup lang="ts">
 import { HeatmapChart } from 'echarts/charts';
-import { GridComponent, TitleComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
+import { GridComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
-import { tooltipShell } from '../components/charts';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { useChart } from '../components/composables/useChart';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import { type ActivitySources, weekdayFigures } from '../figures/activity';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
-use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridComponent, VisualMapComponent]);
+const { colors, theme } = useChart([HeatmapChart, TooltipComponent, GridComponent, VisualMapComponent]);
 
 type HeatmapCellParams = { value: [number, number, number] };
-
-const colors = useChartColors();
-const theme = useChartTheme();
 
 const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const hours = ['12AM', '3AM', '6AM', '9AM', '12PM', '3PM', '6PM', '9PM'];
@@ -39,7 +33,6 @@ const busiestDay = computed(() => days[figures.value.busiestWeekday.weekday]);
 const chartOption = computed(() => ({
   tooltip: {
     position: 'top',
-    ...tooltipShell(colors.value),
     formatter: (params: HeatmapCellParams) => {
       const hour = hours[params.value[0]];
       const day = days[params.value[1]];
@@ -55,14 +48,14 @@ const chartOption = computed(() => ({
   xAxis: {
     type: 'category',
     data: hours,
-    axisLabel: { color: colors.value.axisText, fontSize: 11 },
+    axisLabel: { fontSize: 11 },
     axisLine: { show: false },
     axisTick: { show: false },
   },
   yAxis: {
     type: 'category',
     data: days,
-    axisLabel: { color: colors.value.axisText, fontSize: 11 },
+    axisLabel: { fontSize: 11 },
     axisLine: { show: false },
     axisTick: { show: false },
   },

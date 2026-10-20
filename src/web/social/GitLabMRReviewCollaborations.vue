@@ -2,13 +2,11 @@
 import type { EChartsOption } from 'echarts';
 import { BarChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TitleComponent, TooltipComponent } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { legend, tooltipShell } from '../components/charts';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { legend } from '../components/charts';
+import { useChart } from '../components/composables/useChart';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
@@ -23,10 +21,7 @@ import {
 
 const props = defineProps<Props>();
 
-use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
-
-const colors = useChartColors();
-const theme = useChartTheme();
+const { colors, theme } = useChart([BarChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
 
 interface ReviewedMergeRequest extends ReviewedCollaboration {
   webUrl: string;
@@ -64,21 +59,19 @@ const selectProject = ({ dataIndex }: { dataIndex?: number }) => {
 
 const chartOption = computed<EChartsOption>(() => ({
   color: colors.value.categorical.map(({ fill }) => fill),
-  textStyle: { color: colors.value.text },
   title: {
     text: 'Number of collaborators per reviewed merge request by project',
     left: 'center',
-    textStyle: { fontSize: 18, color: colors.value.text },
+    textStyle: { fontSize: 18 },
   },
   tooltip: {
     trigger: 'item',
-    ...tooltipShell(colors.value),
     formatter: (params) => {
       const { name, seriesName, value } = Array.isArray(params) ? params[0] : params;
       return html`${name ?? ''}<br />${seriesName ?? ''}: ${Math.round(Number(value))} merge requests`;
     },
   },
-  legend: legend({ color: colors.value.axisText }),
+  legend: legend(),
   grid: { left: 60, right: '4%', bottom: 96, top: 56, containLabel: true },
   xAxis: {
     type: 'category',
@@ -86,14 +79,14 @@ const chartOption = computed<EChartsOption>(() => ({
     name: 'Projects',
     nameLocation: 'middle',
     nameGap: 78,
-    axisLabel: { rotate: 45, color: colors.value.axisText, width: 110, overflow: 'truncate' },
+    axisLabel: { rotate: 45, width: 110, overflow: 'truncate' },
   },
   yAxis: {
     type: 'value',
     name: 'Number of Merge Requests',
     nameLocation: 'middle',
     nameGap: 44,
-    axisLabel: { color: colors.value.axisText, formatter: (val: number) => String(Math.round(val)) },
+    axisLabel: { formatter: (val: number) => String(Math.round(val)) },
   },
   series: chartSeries.value.map((series) => ({
     name: series.name,

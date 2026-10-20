@@ -232,8 +232,7 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
 
   return {
     color: chrome.palette(colors),
-    textStyle: { color: colors.text },
-    toolbox: toolbox({ color: colors.icon, zoomAxis: 'x' }),
+    toolbox: toolbox({ zoomAxis: 'x' }),
     dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 32 }],
     tooltip: {
       trigger: 'item',
@@ -254,7 +253,7 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
         return averageCycleTimeTooltip({ average: averages[dataIndex].cycleTime, timeUnit: unit });
       },
     },
-    legend: legend({ color: colors.axisText }),
+    legend: legend(),
     // `containLabel` reserves room for tick labels but not the rotated axis name, which a % margin clips.
     grid: { left: 50, right: '4%', bottom: '20%', top: '8%', containLabel: true },
     xAxis: {
@@ -262,14 +261,12 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
       name: chrome.dateAxisName,
       nameLocation: 'middle',
       nameGap: 28,
-      axisLabel: { color: colors.axisText },
     },
     yAxis: {
       type: 'value',
       name: `Cycle time (${unit})`,
       nameLocation: 'middle',
       nameGap: 40,
-      axisLabel: { color: colors.axisText },
     },
     series: [
       {

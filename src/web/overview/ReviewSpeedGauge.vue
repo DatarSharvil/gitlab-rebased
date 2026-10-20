@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { BarChart, GaugeChart } from 'echarts/charts';
-import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
+import { GridComponent, TooltipComponent } from 'echarts/components';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
-import { tooltipShell } from '../components/charts';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { useChart } from '../components/composables/useChart';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import {
@@ -22,13 +19,10 @@ const props = defineProps<{
   reviewsGiven: number;
 }>();
 
-use([CanvasRenderer, GaugeChart, BarChart, TitleComponent, TooltipComponent, GridComponent]);
+const { colors, theme } = useChart([GaugeChart, BarChart, TooltipComponent, GridComponent]);
 
 type AxisTooltipParams = { name: string; value: number }[];
 type BarLabelParams = { value: number };
-
-const colors = useChartColors();
-const theme = useChartTheme();
 
 const mergeTimeStats = computed(() => {
   const mergeTimes = recomputedDurationsInHours(props.authoredMergeRequests);
@@ -114,7 +108,6 @@ const gaugeOption = computed(() => ({
 const breakdownOption = computed(() => ({
   tooltip: {
     trigger: 'axis',
-    ...tooltipShell(colors.value),
     formatter: (params: AxisTooltipParams) => {
       return html`${params[0].name}: ${formatDuration(params[0].value)}`;
     },
@@ -134,7 +127,7 @@ const breakdownOption = computed(() => ({
   yAxis: {
     type: 'category',
     data: ['Fastest', 'Median', 'Average', 'Slowest'],
-    axisLabel: { color: colors.value.axisText, fontSize: 11 },
+    axisLabel: { fontSize: 11 },
     axisLine: { show: false },
     axisTick: { show: false },
   },

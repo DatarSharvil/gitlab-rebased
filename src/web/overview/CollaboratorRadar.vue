@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { RadarChart } from 'echarts/charts';
 import { LegendComponent, RadarComponent, TitleComponent, TooltipComponent } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
-import { legend, tooltipShell } from '../components/charts';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { legend } from '../components/charts';
+import { useChart } from '../components/composables/useChart';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { type AuthoredCollaboration, topCollaborators } from './collaboratorScores';
 
@@ -16,10 +14,7 @@ const props = defineProps<{
   username: string;
 }>();
 
-use([CanvasRenderer, RadarChart, TitleComponent, TooltipComponent, LegendComponent, RadarComponent]);
-
-const colors = useChartColors();
-const theme = useChartTheme();
+const { colors, theme } = useChart([RadarChart, TitleComponent, TooltipComponent, LegendComponent, RadarComponent]);
 
 const collaborators = computed(() =>
   topCollaborators(props.publicAuthoredMergeRequests, props.publicReviewedMergeRequests, props.username),
@@ -42,15 +37,8 @@ const radarOption = computed(() => {
   const maxComments = Math.max(...collaborators.value.map((c) => c.comments), 1);
 
   return {
-    tooltip: {
-      ...tooltipShell(colors.value),
-    },
-    legend: legend({
-      color: colors.value.axisText,
-      series: collaborators.value.map((c) => c.username),
-      fontSize: 10,
-      scroll: true,
-    }),
+    tooltip: {},
+    legend: legend({ fontSize: 10, scroll: true }),
     radar: {
       indicator: [
         { name: 'Reviews', max: maxReviews },
@@ -59,15 +47,6 @@ const radarOption = computed(() => {
       ],
       radius: '60%',
       center: ['50%', '45%'],
-      axisName: {
-        color: colors.value.axisText,
-      },
-      axisLine: {
-        lineStyle: { color: colors.value.axisLine },
-      },
-      splitLine: {
-        lineStyle: { color: colors.value.axisLine },
-      },
     },
     series: [
       {

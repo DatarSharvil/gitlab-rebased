@@ -1,6 +1,7 @@
+import { BarChart } from 'echarts/charts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, nextTick } from 'vue';
-import { useChartColors } from './useChartColors';
+import { useChart } from './useChart';
 
 const connected = new Set<FakeMutationObserver>();
 let dark: boolean;
@@ -44,17 +45,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('useChartColors', () => {
-  it('reads the tokens again when gl-dark comes or goes, for a chart already on screen', async () => {
+describe('useChart', () => {
+  it('reads the tokens and the theme again when gl-dark comes or goes, for a chart already on screen', async () => {
     const scope = effectScope();
     scopes.push(scope);
-    const colors = scope.run(useChartColors);
-    if (!colors) throw new Error('the scope refused to run');
+    const chart = scope.run(() => useChart([BarChart]));
+    if (!chart) throw new Error('the scope refused to run');
+    const { colors, theme } = chart;
     expect(colors.value.axisText).toBe(AXIS_TEXT.light);
 
     setTheme(true);
     await nextTick();
     expect(colors.value.axisText).toBe(AXIS_TEXT.dark);
+    expect(theme.value.legend.textStyle.color).toBe(AXIS_TEXT.dark);
 
     setTheme(false);
     await nextTick();
@@ -65,8 +68,8 @@ describe('useChartColors', () => {
     const scope = effectScope();
     scopes.push(scope);
     scope.run(() => {
-      useChartColors();
-      useChartColors();
+      useChart([BarChart]);
+      useChart([BarChart]);
     });
     expect(connected.size).toBe(1);
   });

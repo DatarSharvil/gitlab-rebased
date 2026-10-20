@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { EChartsOption } from 'echarts';
 import { LineChart } from 'echarts/charts';
 import {
   DataZoomComponent,
@@ -8,21 +7,11 @@ import {
   ToolboxComponent,
   TooltipComponent,
 } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
-import {
-  asAxisRows,
-  axisTooltip,
-  categoryAxis,
-  gradientAreaSeries,
-  legend,
-  toolbox,
-  tooltipShell,
-} from '../components/charts';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { lineTrend, MONTHS } from '../components/charts';
+import { useChart } from '../components/composables/useChart';
 import { useShowing } from '../components/composables/useShowing';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
@@ -42,10 +31,14 @@ const props = defineProps<{
   capabilities: RunCapabilities;
 }>();
 
-use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
-
-const colors = useChartColors();
-const theme = useChartTheme();
+const { colors, theme } = useChart([
+  LineChart,
+  TooltipComponent,
+  GridComponent,
+  LegendComponent,
+  DataZoomComponent,
+  ToolboxComponent,
+]);
 
 type Listed = { title: string; webUrl: string; authorUsername: string };
 type Milestoned = TrendMergeRequest & { milestone?: string | null };
@@ -114,73 +107,26 @@ const mrsWithoutMilestone = computed(() => byRole((mr) => !mr.milestone));
 
 const openMRs = computed(() => byRole((mr) => !mr.mergedAt));
 
-const yAxisName = computed(() => (metricMode.value === 'count' ? 'Number of merge requests' : 'Lines changed'));
+const ROLE_NAMES = { assigned: 'Assigned', authored: 'Authored', reviewed: 'Reviewed' } as const;
 
-const areaSeries = (name: string, color: string, data: number[]) =>
-  gradientAreaSeries({
-    name,
-    color,
-    data,
-    fade: ['b3', '4d'],
+const chartOption = computed(() => {
+  const monthly = viewMode.value === 'monthly';
+  const { categories, data } = monthly
+    ? { categories: MONTHS, data: monthlyData.value }
+    : trendSeries(milestoneData.value);
+  return lineTrend({
+    categories,
+    axis: monthly ? 'Month' : 'Milestone',
+    valueAxis: metricMode.value === 'count' ? 'Number of merge requests' : 'Lines changed',
+    unit: metricMode.value === 'count' ? undefined : 'lines',
+    rotate: !monthly,
+    series: (['assigned', 'authored', 'reviewed'] as const).map((role) => ({
+      name: ROLE_NAMES[role],
+      color: colors.value.series[role],
+      data: data[role],
+    })),
   });
-
-const milestoneTrend = computed(() => trendSeries(milestoneData.value));
-
-const baseChartOption = computed<EChartsOption>(() => ({
-  textStyle: { color: colors.value.text },
-  toolbox: toolbox({ color: colors.value.icon, zoomAxis: 'x' }),
-  dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
-  tooltip: {
-    trigger: 'axis',
-    ...tooltipShell(colors.value),
-    formatter: (params) =>
-      axisTooltip(asAxisRows(params), (value) =>
-        metricMode.value === 'count' ? Number(value).toFixed(0) : `${Number(value).toLocaleString()} lines`,
-      ),
-  },
-  legend: legend({ color: colors.value.axisText }),
-  yAxis: {
-    type: 'value',
-    name: yAxisName.value,
-    nameLocation: 'middle' as const,
-    nameGap: 48,
-    axisLabel: { color: colors.value.axisText },
-  },
-}));
-
-const monthlyChartOption = computed<EChartsOption>(() => ({
-  ...baseChartOption.value,
-  grid: { left: 58, right: '4%', bottom: 96, top: '8%', containLabel: true },
-  xAxis: {
-    type: 'category',
-    data: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-    name: 'Month',
-    nameLocation: 'middle' as const,
-    nameGap: 30,
-    axisLabel: { color: colors.value.axisText },
-  },
-  series: [
-    areaSeries('Assigned', colors.value.series.assigned, monthlyData.value.assigned),
-    areaSeries('Authored', colors.value.series.authored, monthlyData.value.authored),
-    areaSeries('Reviewed', colors.value.series.reviewed, monthlyData.value.reviewed),
-  ],
-}));
-
-const milestoneChartOption = computed<EChartsOption>(() => ({
-  ...baseChartOption.value,
-  grid: { left: 58, right: '4%', bottom: 110, top: '8%', containLabel: true },
-  xAxis: categoryAxis({
-    data: milestoneTrend.value.categories,
-    name: 'Milestone',
-    rotate: true,
-    color: colors.value.axisText,
-  }),
-  series: [
-    areaSeries('Assigned', colors.value.series.assigned, milestoneTrend.value.data.assigned),
-    areaSeries('Authored', colors.value.series.authored, milestoneTrend.value.data.authored),
-    areaSeries('Reviewed', colors.value.series.reviewed, milestoneTrend.value.data.reviewed),
-  ],
-}));
+});
 
 const mrWithMostLinesChanged = computed(() => ({
   assigned: largestMergeRequest(itemised(props.assignedMRs)),
@@ -204,14 +150,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
     </template>
 
     <div class="gl-h-48">
-      <VChart
-        v-if="viewMode === 'monthly'"
-        :theme="theme"
-        :option="monthlyChartOption"
-        autoresize
-        class="gl-w-full gl-h-full"
-      />
-      <VChart v-else :theme="theme" :option="milestoneChartOption" autoresize class="gl-w-full gl-h-full" />
+      <VChart :key="viewMode" :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
     </div>
     <div class="gl-mt-3 gl-text-base gl-leading-20 gl-text-subtle gl-flex gl-flex-col gl-gap-3">
       <p>
