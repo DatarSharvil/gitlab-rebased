@@ -280,6 +280,7 @@ export interface MonthlyFigures {
   issuesClosed: number[];
   epicsClosed: number[];
   bestMonth: { month: number; delivered: number };
+  busiestMonth: number | null;
   trend: 'up' | 'down' | 'stable';
 }
 
@@ -293,6 +294,8 @@ export const monthlyFigures = (sources: ActivitySources, year: string | number):
   const epicsClosed = monthlyCount(events, 'epicClosed');
 
   const best = peak(mergeRequestsMerged.map((merged, month) => merged + issuesClosed[month] + epicsClosed[month]));
+  const contributed =
+    sources.contributions && weighed(moments({ ...sources, epics: undefined }, year), ({ day }) => monthOf(day));
   const [first, second] = [sum(mergeRequestsMerged.slice(0, 6)), sum(mergeRequestsMerged.slice(6))];
 
   return {
@@ -300,6 +303,7 @@ export const monthlyFigures = (sources: ActivitySources, year: string | number):
     issuesClosed,
     epicsClosed,
     bestMonth: { month: best.slot, delivered: best.total },
+    busiestMonth: contributed ? peak(along(12, contributed)).slot : null,
     trend: second === first ? 'stable' : second > first ? 'up' : 'down',
   };
 };
