@@ -7,6 +7,7 @@ import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
+import RebasedProgressBar from '../components/rebased/RebasedProgressBar.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
@@ -197,12 +198,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
               +<CountUp :end-val="stats.totalAdditions" :duration="2" />
             </span>
           </div>
-          <div class="gl-w-full gl-bg-strong gl-rounded-full gl-h-3">
-            <div
-              class="bg-(--gl-status-success-icon-color) gl-h-3 gl-rounded-full gl-transition-all gl-duration-slow"
-              :style="`width: ${stats.additionShare}%`"
-            ></div>
-          </div>
+          <RebasedProgressBar :value="stats.additionShare" label="Added" />
         </div>
         <div class="gl-flex-1">
           <div class="gl-flex gl-justify-between gl-text-base gl-leading-20 gl-mb-3">
@@ -211,12 +207,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
               -<CountUp :end-val="stats.totalDeletions" :duration="2" />
             </span>
           </div>
-          <div class="gl-w-full gl-bg-strong gl-rounded-full gl-h-3">
-            <div
-              class="bg-(--gl-status-danger-icon-color) gl-h-3 gl-rounded-full gl-transition-all gl-duration-slow"
-              :style="`width: ${stats.deletionShare}%`"
-            ></div>
-          </div>
+          <RebasedProgressBar :value="stats.deletionShare" variant="danger" label="Deleted" />
         </div>
       </div>
     </RebasedCard>

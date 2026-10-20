@@ -4,8 +4,10 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
+import type { ProgressBarVariant } from '../components/rebased/progressBar';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
+import RebasedProgressBar from '../components/rebased/RebasedProgressBar.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
@@ -38,6 +40,12 @@ const props = defineProps<{
 }>();
 
 const ROLE: Record<IssueType, Assignment> = { assigned: 'Assigned', authored: 'Authored' };
+
+const STATE_VARIANTS: Partial<Record<string, ProgressBarVariant>> = {
+  opened: 'success',
+  closed: 'danger',
+  merged: 'brand',
+};
 
 const ITEM_TYPES = [
   { value: 'issues', text: 'Issues' },
@@ -175,17 +183,13 @@ const privateSummary = computed(() => summarisePrivate(items.value));
               >
                 <span class="gl-text-base gl-leading-20 gl-text-default">{{ state }}</span>
                 <div class="gl-flex gl-items-center gl-gap-3">
-                  <div class="gl-w-15 gl-bg-strong gl-rounded-full gl-h-3">
-                    <div
-                      class="gl-h-3 gl-rounded-full gl-transition-all gl-duration-slow"
-                      :class="{
-                        'bg-(--gl-status-success-icon-color)': state === 'opened',
-                        'bg-(--gl-status-danger-icon-color)': state === 'closed',
-                        'bg-(--gl-status-brand-icon-color)': state === 'merged',
-                      }"
-                      :style="`width: ${(count / stats.totalItems) * 100}%`"
-                    ></div>
-                  </div>
+                  <RebasedProgressBar
+                    class="gl-w-15"
+                    :value="count"
+                    :max="stats.totalItems"
+                    :variant="STATE_VARIANTS[state] ?? 'neutral'"
+                    :label="state"
+                  />
                   <span
                     class="gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-flex gl-items-center gl-tabular-nums"
                   >
@@ -233,12 +237,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             <div v-for="[label, count] in labelTally" :key="label" class="gl-flex gl-items-center gl-justify-between">
               <span class="gl-text-base gl-leading-20 gl-text-default gl-truncate gl-max-w-26">{{ label }}</span>
               <div class="gl-flex gl-items-center gl-gap-3">
-                <div class="gl-w-15 gl-bg-strong gl-rounded-full gl-h-3">
-                  <div
-                    class="bg-(--gl-status-success-icon-color) gl-h-3 gl-rounded-full gl-transition-all gl-duration-slow"
-                    :style="`width: ${(count / busiestLabel) * 100}%`"
-                  ></div>
-                </div>
+                <RebasedProgressBar class="gl-w-15" :value="count" :max="busiestLabel" :label="label" />
                 <span
                   class="gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-flex gl-items-center gl-tabular-nums"
                 >
