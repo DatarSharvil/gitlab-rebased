@@ -4,7 +4,7 @@ import { sourcesOf, views } from './tree';
 
 const ROUTE = 'src/service/pages/[subject]/[...year].astro';
 
-/** Which page a view is the body of, as its navbar says. */
+/** Which page a view is the body of, as its page shell says. */
 const ITS_PAGE = /\bcurrentPage="([^"]*)"/;
 
 const forkPages = () => sourcesOf('pages').filter(({ name }) => name.endsWith('.astro'));
@@ -52,9 +52,9 @@ describe('every page of a report', () => {
   });
 
   it.each([
-    ['the page a view is the body of', ITS_PAGE, '<NavBar currentPage="overview" base={base} year={year}>', 'overview'], // biome-ignore format: one case a line
-    ['the story, which is the site itself', ITS_PAGE, '<NavBar currentPage="" base={base} year={year}>', ''],
-    ['nothing in a component with no navbar', ITS_PAGE, '<NavBar base={base} year={year}>', undefined],
+    ['the page a view is the body of', ITS_PAGE, '<PageShell currentPage="overview" base={base} year={year}>', 'overview'], // biome-ignore format: one case a line
+    ['the story, which is the site itself', ITS_PAGE, '<PageShell currentPage="" base={base} year={year}>', ''],
+    ['nothing in a component with no page shell', ITS_PAGE, '<PageHeader title="Stats" />', undefined],
   ])('finds %s', (_case, pattern, line, expected) => {
     expect(pattern.exec(line)?.[1]).toBe(expected);
   });

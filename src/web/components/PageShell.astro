@@ -1,0 +1,27 @@
+---
+import Footer from './Footer.astro';
+import NavBar from './NavBar.astro';
+import { PAGE_CONTAINER } from './pageContainer';
+import type { PageView } from './pageView';
+
+type Props = Pick<PageView<() => unknown>, 'base' | 'year' | 'lastUpdated'> & {
+  currentPage: string;
+  bleed?: boolean;
+  footer?: boolean;
+};
+
+const { currentPage, base, year, lastUpdated, bleed = false, footer = true } = Astro.props;
+---
+
+<div id="container" class="gl-min-h-screen gl-flex gl-flex-col">
+  <NavBar currentPage={currentPage} base={base} year={year}>
+    <slot name="controls" slot="controls" />
+    <slot name="viewer" slot="viewer" />
+  </NavBar>
+
+  <main class:list={['gl-pt-9 gl-flex-1', !bleed && PAGE_CONTAINER]}>
+    <slot />
+  </main>
+
+  {footer && <Footer lastUpdated={lastUpdated} />}
+</div>

@@ -1,6 +1,6 @@
 ---
-import Footer from '../components/Footer.astro';
-import NavBar from '../components/NavBar.astro';
+import PageHeader from '../components/PageHeader.astro';
+import PageShell from '../components/PageShell.astro';
 import type { PageView } from '../components/pageView';
 import type { overviewData } from '../projections/insightSources';
 import CollaboratorRadar from './CollaboratorRadar.vue';
@@ -18,21 +18,17 @@ type Props = PageView<typeof overviewData>;
 const { data, year, lastUpdated, base } = Astro.props;
 ---
 
-<div id="container" class="gl-min-h-screen">
-  <NavBar currentPage="overview" base={base} year={year}>
-    <slot name="controls" slot="controls" />
-    <slot name="viewer" slot="viewer" />
-  </NavBar>
-  <header class="gl-pt-12 gl-pb-8 gl-px-5">
-    <div class="gl-max-w-limited gl-mx-auto">
-      <RebasedTitle year={year} />
-      <p class="gl-mt-5 gl-text-center gl-text-400 gl-leading-28 gl-text-subtle gl-max-w-62 gl-mx-auto">
-        Your year at GitLab, rebased. Discover your contributions, collaborations, and impact.
-      </p>
-    </div>
-  </header>
+<PageShell currentPage="overview" base={base} year={year} lastUpdated={lastUpdated}>
+  <slot name="controls" slot="controls" />
+  <slot name="viewer" slot="viewer" />
+  <PageHeader
+    description="Your year at GitLab, rebased. Discover your contributions, collaborations, and impact."
+    centred
+  >
+    <RebasedTitle slot="title" year={year} />
+  </PageHeader>
 
-  <main class="gl-px-5 gl-max-w-[96rem] gl-mx-auto gl-flex gl-flex-col gl-gap-5">
+  <div class="gl-flex gl-flex-col gl-gap-5">
     <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
@@ -51,7 +47,5 @@ const { data, year, lastUpdated, base } = Astro.props;
     </div>
 
     <ReviewSpeedGauge client:only="vue" {...data.mergeSpeed} />
-  </main>
-
-  <Footer lastUpdated={lastUpdated} />
-</div>
+  </div>
+</PageShell>
