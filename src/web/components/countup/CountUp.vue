@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CountUp } from 'countup.js';
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { countUpFigure } from './figure';
 
 const props = withDefaults(
   defineProps<{
@@ -15,6 +16,10 @@ const props = withDefaults(
 );
 
 const elRef = ref<HTMLElement>();
+const finalFigure = computed(() => {
+  const end = Number(props.endVal);
+  return Number.isFinite(end) ? countUpFigure(end, props.decimalPlaces) : String(props.endVal);
+});
 let countUp: CountUp | undefined;
 
 function start() {
@@ -42,7 +47,10 @@ onUnmounted(() => {
 <template>
   <div class="countup-wrap">
     <slot name="prefix"></slot>
-    <span ref="elRef"> </span>
+    <span class="gl-relative gl-inline-block gl-tabular-nums">
+      <span class="gl-invisible" aria-hidden="true">{{ finalFigure }}</span>
+      <span ref="elRef" class="gl-absolute gl-top-0 gl-right-0 gl-whitespace-nowrap"> </span>
+    </span>
     <slot name="suffix"></slot>
   </div>
 </template>

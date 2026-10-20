@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { progressBarFillClasses, progressShare } from './progressBar';
+import { PROGRESS_ROWS, PROGRESS_ROWS_STYLE, progressBarFillClasses, progressShare } from './progressBar';
 
 describe('progressShare', () => {
   it('is the value’s percentage of the max', () => {
@@ -24,5 +24,12 @@ describe('progressBarFillClasses', () => {
 
   it('grows to its width over the slow duration', () => {
     expect(progressBarFillClasses('info')).toContain('gl-transition-all gl-duration-slow');
+  });
+});
+
+describe('PROGRESS_ROWS', () => {
+  it('lays the rows out as one grid, the label taking what the bar and the widest count leave', () => {
+    expect(PROGRESS_ROWS).toMatch(/\bgl-grid\b/);
+    expect(PROGRESS_ROWS_STYLE.gridTemplateColumns).toBe('minmax(0, 1fr) auto auto');
   });
 });

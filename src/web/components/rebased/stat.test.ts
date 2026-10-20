@@ -5,7 +5,6 @@ import {
   STAT_DESCRIPTION,
   STAT_TITLE,
   STAT_UNIT,
-  statFigure,
   statGridClasses,
 } from './stat';
 
@@ -40,17 +39,6 @@ describe('attachesToFigure', () => {
 describe('STAT_COUNT_UP_SECONDS', () => {
   it('is the two seconds GitLab’s animated number takes', () => {
     expect(STAT_COUNT_UP_SECONDS).toBe(2);
-  });
-});
-
-describe('statFigure', () => {
-  it('groups thousands with commas, as the count-up does', () => {
-    expect(statFigure(1372, 0)).toBe('1,372');
-  });
-
-  it('shows the decimal places asked for', () => {
-    expect(statFigure(188.84, 1)).toBe('188.8');
-    expect(statFigure(50, 1)).toBe('50.0');
   });
 });
 

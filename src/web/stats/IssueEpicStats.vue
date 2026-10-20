@@ -6,7 +6,15 @@ import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import type { BadgeVariant } from '../components/rebased/badge';
 import type { FormSelectOption } from '../components/rebased/formSelect';
-import type { ProgressBarVariant } from '../components/rebased/progressBar';
+import {
+  PROGRESS_ROW,
+  PROGRESS_ROW_BAR,
+  PROGRESS_ROW_COUNT,
+  PROGRESS_ROW_LABEL,
+  PROGRESS_ROWS,
+  PROGRESS_ROWS_STYLE,
+  type ProgressBarVariant,
+} from '../components/rebased/progressBar';
 import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedFormSelect from '../components/rebased/RebasedFormSelect.vue';
@@ -150,27 +158,19 @@ const privateSummary = computed(() => summarisePrivate(items.value));
         <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-2 gl-gap-5">
           <RebasedCard variant="subtle">
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-mb-5">State distribution</p>
-            <div class="gl-space-y-4">
-              <div
-                v-for="(count, state) in stats.stateCount"
-                :key="state"
-                class="gl-flex gl-items-center gl-justify-between"
-              >
-                <span class="gl-text-base gl-leading-20 gl-text-default">{{ state }}</span>
-                <div class="gl-flex gl-items-center gl-gap-3">
-                  <RebasedProgressBar
-                    class="gl-w-15"
-                    :value="count"
-                    :max="stats.totalItems"
-                    :variant="STATE_VARIANTS[state] ?? 'neutral'"
-                    :label="state"
-                  />
-                  <span
-                    class="gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-flex gl-items-center gl-tabular-nums"
-                  >
-                    <CountUp :end-val="count" :duration="2" />
-                  </span>
-                </div>
+            <div :class="[PROGRESS_ROWS, 'gl-gap-y-4']" :style="PROGRESS_ROWS_STYLE">
+              <div v-for="(count, state) in stats.stateCount" :key="state" :class="PROGRESS_ROW">
+                <span :class="PROGRESS_ROW_LABEL">{{ state }}</span>
+                <RebasedProgressBar
+                  :class="PROGRESS_ROW_BAR"
+                  :value="count"
+                  :max="stats.totalItems"
+                  :variant="STATE_VARIANTS[state] ?? 'neutral'"
+                  :label="state"
+                />
+                <span :class="PROGRESS_ROW_COUNT">
+                  <CountUp :end-val="count" :duration="2" />
+                </span>
               </div>
             </div>
           </RebasedCard>
@@ -204,17 +204,13 @@ const privateSummary = computed(() => summarisePrivate(items.value));
 
         <RebasedCard variant="subtle">
           <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-mb-5">Top labels</p>
-          <div class="gl-space-y-4">
-            <div v-for="[label, count] in labelTally" :key="label" class="gl-flex gl-items-center gl-justify-between">
-              <span class="gl-text-base gl-leading-20 gl-text-default gl-truncate gl-max-w-26">{{ label }}</span>
-              <div class="gl-flex gl-items-center gl-gap-3">
-                <RebasedProgressBar class="gl-w-15" :value="count" :max="busiestLabel" :label="label" />
-                <span
-                  class="gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-flex gl-items-center gl-tabular-nums"
-                >
-                  <CountUp :end-val="count" :duration="2" />
-                </span>
-              </div>
+          <div :class="[PROGRESS_ROWS, 'gl-gap-y-4']" :style="PROGRESS_ROWS_STYLE">
+            <div v-for="[label, count] in labelTally" :key="label" :class="PROGRESS_ROW">
+              <span :class="PROGRESS_ROW_LABEL">{{ label }}</span>
+              <RebasedProgressBar :class="PROGRESS_ROW_BAR" :value="count" :max="busiestLabel" :label="label" />
+              <span :class="PROGRESS_ROW_COUNT">
+                <CountUp :end-val="count" :duration="2" />
+              </span>
             </div>
           </div>
         </RebasedCard>

@@ -11,10 +11,6 @@ export const STAT_DESCRIPTION = 'gl-text-base gl-leading-20 gl-text-subtle';
 
 export const STAT_COUNT_UP_SECONDS = 2;
 
-// countup.js groups thousands with ',' and marks decimals with '.' whatever the locale.
-export const statFigure = (value: number, decimalPlaces: number): string =>
-  value.toLocaleString('en-US', { minimumFractionDigits: decimalPlaces, maximumFractionDigits: decimalPlaces });
-
 const COLUMNS = { 3: 'gl-grid-cols-1 md:gl-grid-cols-3', 4: 'gl-grid-cols-2 md:gl-grid-cols-4' } as const;
 
 export const statGridClasses = (columns: keyof typeof COLUMNS): string => `gl-grid gl-gap-5 ${COLUMNS[columns]}`;
