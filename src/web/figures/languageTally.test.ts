@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus } from '~/cli/published_data_double';
 import { extensionOf } from '~/shared/fileExtension';
-import { fileTypeTally } from '../code/fileTypeTally';
 import { fields } from '../projections/fields';
 import { itemised } from '../projections/population';
 import { languageTally } from './languageTally';
@@ -19,8 +18,8 @@ describe('languageTally', () => {
     ]);
 
     expect(tally).toEqual([
-      { name: 'TypeScript', color: '#3178c6', files: 2, lines: 18 },
-      { name: 'Markdown', color: '#083fa1', files: 1, lines: 3 },
+      { name: 'TypeScript', color: '#3178c6', files: 2, additions: 15, deletions: 3, lines: 18 },
+      { name: 'Markdown', color: '#083fa1', files: 1, additions: 3, deletions: 0, lines: 3 },
     ]);
   });
 
@@ -30,9 +29,7 @@ describe('languageTally', () => {
     expect(languageTally(fields(whole, 'diffStats'))).toEqual(languageTally(whole));
     expect(languageTally(whole).length).toBeGreaterThan(0);
   });
-});
 
-describe('the treemap and the diff tally', () => {
   it.each([
     ['src/foo.ts', '.ts', 'TypeScript'],
     ['src/Foo.TS', '.ts', 'TypeScript'],
@@ -40,14 +37,10 @@ describe('the treemap and the diff tally', () => {
     ['x.min.js', '.js', 'JavaScript'],
     ['src/pages/index.astro', '.astro', 'astro'],
     ['Gemfile', '', 'Other'],
-  ])('read %j, bucketed under %j, as %s', (path, extension, language) => {
-    const diff = { path, additions: 1, deletions: 0 };
-    const [treemap] = languageTally([{ diffStats: [diff] }]);
-    const [breakdown] = fileTypeTally([{ fileTypeCounts: [{ extension, count: 1 }], diffStats: [diff] }]);
+  ])('reads %j, bucketed under %j, as %s', (path, extension, language) => {
+    const [tally] = languageTally([{ diffStats: [{ path, additions: 1, deletions: 0 }] }]);
 
     expect(extensionOf(path)).toBe(extension);
-    expect(treemap.name).toBe(language);
-    expect(breakdown.language).toBe(language);
-    expect(treemap.color).toBe(breakdown.color);
+    expect(tally.name).toBe(language);
   });
 });

@@ -1,5 +1,5 @@
+import type { LanguageTally } from '../figures/languageTally';
 import { percentageOf } from '../figures/percentage';
-import type { FileTypeTally } from './fileTypeTally';
 
 interface DiffSource {
   diffStats: { additions: number; deletions: number }[];
@@ -35,10 +35,10 @@ interface LanguageBand {
   offset: number;
 }
 
-export const languageShare = (tally: readonly FileTypeTally[]): LanguageBand[] => {
-  const changed = tally.reduce((lines, stat) => lines + stat.total, 0);
+export const languageShare = (tally: readonly LanguageTally[]): LanguageBand[] => {
+  const changed = tally.reduce((lines, stat) => lines + stat.lines, 0);
   const ranked = tally
-    .map((stat) => ({ language: stat.language, color: stat.color, share: percentageOf(stat.total, changed) }))
+    .map((stat) => ({ language: stat.name, color: stat.color, share: percentageOf(stat.lines, changed) }))
     .sort((a, b) => b.share - a.share);
 
   const bands: LanguageBand[] = [];

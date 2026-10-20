@@ -19,17 +19,17 @@ import { useChartColors, useChartTheme } from '../components/composables/useChar
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedStat from '../components/rebased/RebasedStat.vue';
 import { statGridClasses } from '../components/rebased/stat';
+import { type LanguageSource, languageTally } from '../figures/languageTally';
 import CalculationTooltip from './CalculationTooltip.vue';
 import { diffImpact, languageShare } from './diffImpact';
-import { type FileTypeSource, fileTypeTally } from './fileTypeTally';
 import type { ProjectPathRecord } from './projectFilter';
 import RoleProjectFilter from './RoleProjectFilter.vue';
 import { useRoleAndProject } from './useRoleAndProject';
 
 const props = defineProps<{
-  publicAssignedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
-  publicAuthoredMergeRequests: (FileTypeSource & ProjectPathRecord)[];
-  publicReviewedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
+  publicAssignedMergeRequests: (LanguageSource & ProjectPathRecord)[];
+  publicAuthoredMergeRequests: (LanguageSource & ProjectPathRecord)[];
+  publicReviewedMergeRequests: (LanguageSource & ProjectPathRecord)[];
   capabilities: RunCapabilities;
 }>();
 
@@ -44,11 +44,11 @@ const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() =>
   authored: props.publicAuthoredMergeRequests,
 }));
 
-const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
+const languages = computed(() => languageTally(mergeRequests.value));
 
-const topFileTypes = computed(() => fileTypeStats.value.slice(0, 10));
+const topLanguages = computed(() => languages.value.slice(0, 10));
 
-const stackTotals = computed(() => topFileTypes.value.map((stat) => stat.total));
+const stackTotals = computed(() => topLanguages.value.map((stat) => stat.lines));
 
 const fileTypeChartOption = computed<EChartsOption>(() => ({
   color: [colors.value.change.additions, colors.value.change.deletions],
@@ -71,7 +71,7 @@ const fileTypeChartOption = computed<EChartsOption>(() => ({
     type: 'category',
     // echarts starts a category axis at the bottom; these are ranked, so the first is the top.
     inverse: true,
-    data: topFileTypes.value.map((stat) => stat.language),
+    data: topLanguages.value.map((stat) => stat.name),
     axisLabel: { color: colors.value.axisText },
   },
   series: [
@@ -104,17 +104,17 @@ const fileTypeChartOption = computed<EChartsOption>(() => ({
 const fileTypeChartSeries = computed(() => [
   {
     name: 'Additions',
-    data: topFileTypes.value.map((stat) => stat.additions),
+    data: topLanguages.value.map((stat) => stat.additions),
   },
   {
     name: 'Deletions',
-    data: topFileTypes.value.map((stat) => stat.deletions),
+    data: topLanguages.value.map((stat) => stat.deletions),
   },
 ]);
 
 const totalImpact = computed(() => diffImpact(mergeRequests.value));
 
-const languageBands = computed(() => languageShare(fileTypeStats.value));
+const languageBands = computed(() => languageShare(languages.value));
 </script>
 
 <template>
@@ -132,12 +132,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
           :description="`across ${mergeRequests.length} merge requests`"
           count-up
         />
-        <RebasedStat
-          title="File types"
-          :value="fileTypeStats.length"
-          description="different file extensions"
-          count-up
-        />
+        <RebasedStat title="Languages" :value="languages.length" description="in the files changed" count-up />
         <RebasedStat
           title="Code churn"
           :value="totalImpact.additionShare"

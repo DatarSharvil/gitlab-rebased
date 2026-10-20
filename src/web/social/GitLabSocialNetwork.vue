@@ -28,6 +28,7 @@ import {
   RANKED_INTERACTIONS,
 } from './interactions';
 import UserProfileTooltip from './UserProfileTooltip.vue';
+import { useChoice } from './useChoice';
 
 const props = defineProps<Props>();
 
@@ -105,9 +106,9 @@ const ACTIVITY_NOUNS: Record<InteractionActivity, readonly [string, string]> = {
 
 const activityCount = (count: number): string => pluralize(count, ...ACTIVITY_NOUNS[selectedActivity.value]);
 const selectedActivity = ref<InteractionActivity>('comments');
-const selectedProject = ref<string>('all');
 
 const projectOptions = computed(() => interactionPaths(props, selectedDimension.value));
+const selectedProject = useChoice(() => projectOptions.value, 'all');
 
 const projectChoices = computed(() =>
   projectOptions.value.map((option) => ({

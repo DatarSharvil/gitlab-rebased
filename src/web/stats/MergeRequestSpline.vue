@@ -29,7 +29,7 @@ import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import { busiestMilestone } from '../figures/milestones';
+import { busiestMilestone, milestoneAxis } from '../figures/milestones';
 import { itemised, type MergeRequestBuckets, population } from '../projections/population';
 import { largestMergeRequest, milestoneTotals, monthlyTotals, type TrendMergeRequest } from './mergeRequestTrends';
 
@@ -124,13 +124,7 @@ const areaSeries = (name: string, color: string, data: number[]) =>
   });
 
 const allMilestones = computed(() =>
-  Array.from(
-    new Set([
-      ...milestoneData.value.assigned.map(([m]) => m),
-      ...milestoneData.value.authored.map(([m]) => m),
-      ...milestoneData.value.reviewed.map(([m]) => m),
-    ]),
-  ),
+  milestoneAxis(milestoneData.value.assigned, milestoneData.value.authored, milestoneData.value.reviewed),
 );
 
 const baseChartOption = computed<EChartsOption>(() => ({

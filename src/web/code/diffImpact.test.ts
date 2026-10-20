@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import type { LanguageTally } from '../figures/languageTally';
 import { diffImpact, languageShare } from './diffImpact';
-import type { FileTypeTally } from './fileTypeTally';
 
-const tallied = (language: string, total: number): FileTypeTally => ({
-  extension: `.${language}`,
-  count: 1,
-  additions: total,
-  deletions: 0,
-  total,
-  additionShare: 100,
-  language,
+const tallied = (name: string, lines: number): LanguageTally => ({
+  name,
   color: '#000000',
+  files: 1,
+  additions: lines,
+  deletions: 0,
+  lines,
 });
 
 describe('diffImpact', () => {

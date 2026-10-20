@@ -4,15 +4,16 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { formatNumber } from '../components/utils';
-import { type FileTypeSource, fileTypeTally } from './fileTypeTally';
+import { type LanguageSource, languageTally } from '../figures/languageTally';
+import { percentageOf } from '../figures/percentage';
 import type { ProjectPathRecord } from './projectFilter';
 import RoleProjectFilter from './RoleProjectFilter.vue';
 import { useRoleAndProject } from './useRoleAndProject';
 
 const props = defineProps<{
-  publicAssignedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
-  publicAuthoredMergeRequests: (FileTypeSource & ProjectPathRecord)[];
-  publicReviewedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
+  publicAssignedMergeRequests: (LanguageSource & ProjectPathRecord)[];
+  publicAuthoredMergeRequests: (LanguageSource & ProjectPathRecord)[];
+  publicReviewedMergeRequests: (LanguageSource & ProjectPathRecord)[];
   capabilities: RunCapabilities;
 }>();
 
@@ -22,7 +23,7 @@ const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() =>
   authored: props.publicAuthoredMergeRequests,
 }));
 
-const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
+const languages = computed(() => languageTally(mergeRequests.value));
 </script>
 
 <template>
@@ -37,27 +38,29 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
         <div
           class="gl-grid gl-grid-cols-2 sm:gl-grid-cols-2 md:gl-grid-cols-3 lg:gl-grid-cols-4 xl:gl-grid-cols-5 gl-gap-3 sm:gl-gap-4"
         >
-          <RebasedCard v-for="stat in fileTypeStats" :key="stat.extension" variant="subtle" padding="compact">
+          <RebasedCard v-for="stat in languages" :key="stat.name" variant="subtle" padding="compact">
             <div class="gl-flex gl-items-center gl-gap-3">
               <div class="gl-w-3 gl-h-3 gl-rounded-full" :style="{ backgroundColor: stat.color }"></div>
               <h4 class="gl-heading-6 gl-mb-0">
-                {{ stat.language }}
+                {{ stat.name }}
               </h4>
             </div>
             <div class="gl-mt-2 sm:gl-mt-2-5 gl-space-y-1 gl-text-sm gl-leading-16 sm:gl-text-sm sm:gl-leading-16">
               <div class="gl-flex gl-justify-between">
                 <span class="gl-text-subtle">Files:</span>
-                <span class="gl-font-semibold gl-text-strong">{{ stat.count }}</span>
+                <span class="gl-font-semibold gl-text-strong">{{ stat.files }}</span>
               </div>
               <div class="gl-flex gl-justify-between">
                 <span class="gl-text-subtle">Changes:</span>
                 <span class="gl-font-semibold gl-text-strong">
-                  {{ formatNumber(stat.total) }}
+                  {{ formatNumber(stat.lines) }}
                 </span>
               </div>
               <div class="gl-flex gl-justify-between">
                 <span class="gl-text-subtle">Ratio:</span>
-                <span class="gl-font-semibold gl-text-strong"> {{ stat.additionShare.toFixed(1) }}% </span>
+                <span class="gl-font-semibold gl-text-strong">
+                  {{ percentageOf(stat.additions, stat.lines).toFixed(1) }}%
+                </span>
               </div>
             </div>
           </RebasedCard>
