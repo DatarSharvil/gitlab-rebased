@@ -1,5 +1,5 @@
 {
-  "total": 154,
+  "total": 157,
   "byProcessor": {
     "assigned_merge_requests": {
       "GQL (AssignedMergeRequests)": 1,
@@ -10,6 +10,9 @@
       "GQL (AuthoredMergeRequests)": 1,
       "GQL (GetMRActivity)": 6,
       "GQL (GetMRDetails)": 8
+    },
+    "contributions": {
+      "REST /users/:user/events": 3
     },
     "epics": {
       "GQL (EpicDetails)": 3,
@@ -28,17 +31,17 @@
       "REST /groups/:group": 1,
       "REST /projects/:project": 12
     },
-    "reviewed_merge_requests": {
-      "GQL (GetMRActivity)": 13,
-      "GQL (GetMRDetails)": 17,
-      "GQL (ReviewedMergeRequests)": 2
-    },
-    "run_capabilities": {
+    "probed_capabilities": {
       "GQL (ProbeGroupEpic)": 1,
       "GQL (ProbeIssueBlocking)": 1,
       "GQL (ProbeIssueEpic)": 1,
       "GQL (ProbeIssueWeight)": 1,
       "REST /personal_access_tokens/self": 1
+    },
+    "reviewed_merge_requests": {
+      "GQL (GetMRActivity)": 13,
+      "GQL (GetMRDetails)": 17,
+      "GQL (ReviewedMergeRequests)": 2
     },
     "user_details": {
       "GQL (Users)": 6,

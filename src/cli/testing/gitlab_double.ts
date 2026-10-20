@@ -10,7 +10,7 @@ import {
   type ValidationRule,
   validate,
 } from 'graphql';
-import { around, type GitLabTransport, type TokenAuth } from '../client';
+import { around, type GitLabTransport, type Heard, type TokenAuth } from '../client';
 import { ApiRequestError, requestFailure, requestLabel } from '../run/request_failure';
 import { pageFrom } from './connections';
 import { GITLAB_SCHEMA } from './gitlab_schema';
@@ -302,9 +302,23 @@ export const gitlabDouble = (
     'projects/:ref': (ref) => detailsOf(projects.get(ref), projectDetails),
   };
 
-  const rest = async <T>(url: string, _signal: AbortSignal, auth: TokenAuth): Promise<T> => {
+  const readableProjects = new Set(world.projects.filter(readable).map(({ id }) => id));
+
+  // GitLab drops what the reader may not see after it pages, so a page comes back short and the walk goes on.
+  const eventsPage = ({ searchParams }: URL, heard: Heard | undefined) => {
+    const [page, perPage] = [Number(searchParams.get('page')), Number(searchParams.get('per_page'))];
+
+    heard?.(new Headers({ 'x-next-page': page * perPage < world.events.length ? String(page + 1) : '' }));
+    return world.events
+      .slice((page - 1) * perPage, page * perPage)
+      .filter(({ project }) => project === null || readableProjects.has(project.id))
+      .map(({ project, ...event }) => ({ ...event, project_id: project?.id ?? null }));
+  };
+
+  const rest = async <T>(url: string, _signal: AbortSignal, auth: TokenAuth, heard?: Heard): Promise<T> => {
     const route = requestLabel({ rest: url });
     const { pathname } = new URL(url);
+    if (route === 'REST /users/:user/events') return eventsPage(new URL(url), heard) as T;
     const path = pathname.endsWith('/oauth/token/info') ? 'oauth/token/info' : (pathname.split('/api/v4/')[1] ?? '');
     // Decoded one segment at a time: a project path is one encoded segment, and decoding the whole makes it two.
     const [collection, ref = '', ...deeper] = path.split('/').map((segment) => decodeURIComponent(segment));

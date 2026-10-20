@@ -61,6 +61,13 @@ const pageOf = (file: string): string =>
 const processorRequests = (census: RequestCounts, processor: string): number =>
   Object.values(census.byProcessor[processor] ?? {}).reduce((total, requests) => total + requests, 0);
 
+const SPENT_FOR: Readonly<Record<string, readonly string[]>> = {
+  run_capabilities: ['probed_capabilities', 'run_capabilities'],
+};
+
+const fileRequests = (census: RequestCounts, file: string): number =>
+  (SPENT_FOR[file] ?? [file]).reduce((total, processor) => total + processorRequests(census, processor), 0);
+
 export const interfaceMap = async (): Promise<InterfaceMap> => {
   const { islands, phantom, projections, unfollowed } = await consumption(wiring());
   const census = await capturedRequests();
@@ -120,7 +127,7 @@ export const interfaceMap = async (): Promise<InterfaceMap> => {
       }
     }
 
-    return { file, requests: processorRequests(census, file), rows: [...rows.values()] };
+    return { file, requests: fileRequests(census, file), rows: [...rows.values()] };
   });
 
   return {
@@ -136,7 +143,7 @@ export const interfaceMap = async (): Promise<InterfaceMap> => {
         takenBy: [...new Set(island.handed.map(({ projection }) => projection ?? 'handed whole'))],
         files: read,
         fields: fields.length,
-        requests: read.reduce((sum, file) => sum + processorRequests(census, file), 0),
+        requests: read.reduce((sum, file) => sum + fileRequests(census, file), 0),
       };
     }),
     total: census.total,

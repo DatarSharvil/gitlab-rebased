@@ -2,7 +2,7 @@ import { fetchingOf } from '~/cli/interface_map/fetching';
 import { publishedRecords } from '~/cli/interface_map/published_fields';
 import type { PublishedData, PublishedFile } from '~/cli/published_data';
 import type { StoryCardSources } from '../figures/storyCard';
-import { epicFields, issueFields, mergeRequestFields } from './population';
+import { contributionsOf, epicFields, issueFields, mergeRequestFields } from './population';
 
 export const LISTED_FILES = [
   'user_info',
@@ -11,6 +11,7 @@ export const LISTED_FILES = [
   'assigned_merge_requests',
   'issues',
   'epics',
+  'contributions',
   'run_capabilities',
 ] as const satisfies readonly PublishedFile[];
 
@@ -38,7 +39,7 @@ export const recordSetsOf = (file: PublishedFile) => {
 };
 
 const examplesOf = (report: PublishedData, file: PublishedFile): PublishedFileExamples => {
-  const held = report[file] as Record<string, unknown>;
+  const held = (report[file] ?? {}) as Record<string, unknown>;
   const { publicSet, privateSet, readBack } = recordSetsOf(file);
   const listOf = (key: string | undefined): Record<string, unknown>[] =>
     key === undefined ? [held] : ((held[key] as Record<string, unknown>[] | undefined) ?? []);
@@ -84,6 +85,7 @@ export const storyCardSources = (report: PublishedData): StoryCardSources => ({
   }),
   issues: issueFields(report.issues, { shared: ['createdAt', 'closedAt'], publicOnly: ['commentCounts'] }),
   epics: epicFields(report.epics, { shared: ['createdAt', 'closedAt'], publicOnly: ['commentCounts'] }),
+  contributions: contributionsOf(report),
   username: report.user_info.username,
   joinedAt: report.user_info.joinedAt,
   capabilities: report.run_capabilities,

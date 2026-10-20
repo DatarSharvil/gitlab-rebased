@@ -12,6 +12,7 @@ const datedBy = (report: PublicReport): (string | null | undefined)[] => [
   ...population(report.issues).map(({ createdAt }) => createdAt),
   ...population(report.epics).map(({ createdAt }) => createdAt),
   ...MERGE_REQUEST_VARIANTS.flatMap(({ file }) => population(report[file]).map(({ mergedAt }) => mergedAt)),
+  ...population(report.contributions).map(({ createdAt }) => createdAt),
 ];
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

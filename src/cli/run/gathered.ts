@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { runCapabilitiesSchema } from '~/shared/capabilities';
+import { contributionsSchema } from '../contributions/contribution_bucketing';
 import { epicsSchema } from '../epics/epics_bucketing';
 import { groupsSchema } from '../groups/group_schema';
 import { issuesSchema } from '../issues/issue_bucketing';
@@ -8,6 +9,7 @@ import { userDetailsOutputSchema } from '../user_info/user_details_bucketing';
 import { userInfoSchema } from '../user_info/user_schema';
 
 export const RECORD_SETS = {
+  probed_capabilities: runCapabilitiesSchema,
   run_capabilities: runCapabilitiesSchema,
   user_info: userInfoSchema,
   epics: epicsSchema,
@@ -15,6 +17,7 @@ export const RECORD_SETS = {
   assigned_merge_requests: mergeRequestsSchema,
   reviewed_merge_requests: mergeRequestsSchema,
   authored_merge_requests: mergeRequestsSchema,
+  contributions: contributionsSchema,
   user_details: userDetailsOutputSchema,
   groups: groupsSchema,
 } satisfies Record<string, z.ZodType>;

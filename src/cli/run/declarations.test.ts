@@ -23,7 +23,7 @@ describe('what the processors of a run declare', () => {
 
   it('is the run the reference capture was taken from', () => {
     expect(inRunOrder(theRun()).map(({ gathers }) => gathers)).toEqual([
-      'run_capabilities',
+      'probed_capabilities',
       'user_info',
       'groups',
       'epics',
@@ -31,6 +31,8 @@ describe('what the processors of a run declare', () => {
       'assigned_merge_requests',
       'reviewed_merge_requests',
       'authored_merge_requests',
+      'contributions',
+      'run_capabilities',
       'user_details',
     ]);
   });

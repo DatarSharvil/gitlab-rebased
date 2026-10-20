@@ -317,6 +317,10 @@ describe('a report the service refuses', () => {
       amended('authored_merge_requests', 'publicMergeRequests', { mergedAt: '2027-01-01T00:00:00Z' }),
     ],
     ['a merge request never merged', amended('assigned_merge_requests', 'publicMergeRequests', { mergedAt: null })],
+    [
+      'a contribution the year after',
+      amended('contributions', 'publicContributions', { createdAt: '2027-01-01T00:00:00Z' }),
+    ],
   ])('refuses a record outside its year: %s', async (_case, report) => {
     const store = holding();
 

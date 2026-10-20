@@ -9,6 +9,7 @@ const whole = {
   reviewedMergeRequests: corpus.reviewed_merge_requests,
   issues: corpus.issues,
   epics: corpus.epics,
+  contributions: corpus.contributions,
   username: corpus.user_info.username,
 };
 

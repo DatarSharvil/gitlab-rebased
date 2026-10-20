@@ -8,7 +8,7 @@ import {
   population,
   withheld,
 } from '../projections/population';
-import { streakFigures } from './activity';
+import { streakFigures, timeOfDayFigures, weekdayFigures } from './activity';
 import { median, recomputedDurationsInHours } from './mergeRequestDurations';
 
 interface Comments {
@@ -46,6 +46,7 @@ export interface StoryCardSources {
     { createdAt: string; closedAt: string | null } & Comments,
     { createdAt: string; closedAt: string | null }
   >;
+  contributions: StorySources['contributions'];
   username: string;
   joinedAt: string;
   capabilities: RunCapabilities;
@@ -71,6 +72,16 @@ const MERGED = [`${AUTHORED}.mergedAt`];
 const MOMENTS = [...OPENED, ...MERGED];
 const LINES = [`${AUTHORED}.totalLinesAdded`, `${AUTHORED}.totalLinesDeleted`];
 const USERNAME = 'user_info.user_info.username';
+const ACTIVE = [
+  ...MOMENTS,
+  `${REVIEWED}.createdAt`,
+  'issues.issues.createdAt',
+  'issues.issues.closedAt',
+  'epics.epics.createdAt',
+  'epics.epics.closedAt',
+  'contributions.contributions.createdAt',
+  'contributions.contributions.action',
+];
 
 const READS = {
   mrs: OPENED,
@@ -92,25 +103,11 @@ const READS = {
     'epics.epics.commentCounts',
     USERNAME,
   ],
-  activeDays: [
-    ...MOMENTS,
-    `${REVIEWED}.createdAt`,
-    'issues.issues.createdAt',
-    'issues.issues.closedAt',
-    'epics.epics.createdAt',
-    'epics.epics.closedAt',
-  ],
-  longestStreak: [
-    ...MOMENTS,
-    `${REVIEWED}.createdAt`,
-    'issues.issues.createdAt',
-    'issues.issues.closedAt',
-    'epics.epics.createdAt',
-    'epics.epics.closedAt',
-  ],
-  nightShare: MOMENTS,
-  weekdayCounts: MOMENTS,
-  hourCounts: MOMENTS,
+  activeDays: ACTIVE,
+  longestStreak: ACTIVE,
+  nightShare: ACTIVE,
+  weekdayCounts: ACTIVE,
+  hourCounts: ACTIVE,
   projects: [`${AUTHORED}.projectId`, `${REVIEWED}.projectId`],
   topProject: [`${AUTHORED}.projectName`],
   issues: ['issues.issues.createdAt'],
@@ -178,14 +175,11 @@ export const storyCardFigures = (sources: StoryCardSources, year: string) => {
   const busiest = Math.max(...monthsMR);
   const busiestIndex = monthsMR.indexOf(busiest);
 
-  const moments = authored.flatMap((mr) => (mr.mergedAt ? [mr.createdAt, mr.mergedAt] : [mr.createdAt]));
-  const hourCounts = Array.from({ length: 24 }, () => 0);
-  const weekdayCounts = Array.from({ length: 7 }, () => 0);
-  for (const at of moments) {
-    const moment = new Date(at);
-    hourCounts[moment.getUTCHours()]++;
-    weekdayCounts[moment.getUTCDay()]++;
-  }
+  const { hourly: hourCounts } = timeOfDayFigures(sources, year);
+  const { cells } = weekdayFigures(sources, year);
+  const weekdayCounts = Array.from({ length: 7 }, (_, day) =>
+    sum(cells.filter(({ weekday }) => weekday === day).map(({ contributions }) => contributions)),
+  );
   const night = sum(hourCounts.filter((_, hour) => hour >= NIGHT_FROM || hour < NIGHT_UNTIL));
 
   const longest = longestOf(authored);
@@ -224,7 +218,7 @@ export const storyCardFigures = (sources: StoryCardSources, year: string) => {
       ownComments(itemised(reviewedMergeRequests), username) +
       ownComments(itemised(issues), username) +
       ownComments(itemised(epics), username),
-    nightShare: shareOf(night, moments.length),
+    nightShare: shareOf(night, sum(hourCounts)),
     docsShare: diffs ? shareOf(publicAuthored.filter(isDocs).length, publicAuthored.length) : WITHHELD,
     ciPipelines: sum(authored.map((mr) => mr.pipelineCount)),
     ciFailedJobs: sum(authored.map((mr) => mr.failedJobCount)),
@@ -261,9 +255,9 @@ export const storyCardFigures = (sources: StoryCardSources, year: string) => {
     }),
     activeDays: card('Rhythm', withEpics),
     longestStreak: card('Rhythm', withEpics),
-    nightShare: card('Rhythm', { approximate: true }),
-    weekdayCounts: card('Rhythm', { neededForCard: false }),
-    hourCounts: card('Rhythm', { neededForCard: false }),
+    nightShare: card('Rhythm', { approximate: true, ...withEpics }),
+    weekdayCounts: card('Rhythm', { neededForCard: false, ...withEpics }),
+    hourCounts: card('Rhythm', { neededForCard: false, ...withEpics }),
     projects: card('Reach'),
     topProject: card('Reach', publicOnly(privateAuthored)),
     issues: card('Reach'),

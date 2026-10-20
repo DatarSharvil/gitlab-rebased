@@ -176,13 +176,13 @@ describe('what a server run writes when it ends', () => {
         severity: 'ERROR',
         run_id: run.id,
         outcome: 'stopped',
-        failed_in: 'run_capabilities',
+        failed_in: 'probed_capabilities',
         stopped_while: 'gathering',
         sets: 0,
         requests: expect.any(Number),
         error_type: 'Error',
         error_message: [
-          'Failed to process run_capabilities',
+          'Failed to process probed_capabilities',
           '  caused by: Failed to fetch GQL (ProbeIssueWeight) after 1 attempts',
           `    caused by: ${REFUSED.message}`,
         ].join('\n'),
@@ -287,14 +287,14 @@ describe('what a server run counts', () => {
     const { read } = await counting(refusing());
 
     expect(await read('rebased_gathers_total{outcome="stopped"}')).toBe(1);
-    expect(await read('rebased_gather_processor_failures_total{processor="run_capabilities"}')).toBe(1);
-    expect(await read('rebased_gather_requests_total{processor="run_capabilities"}')).toBeGreaterThan(0);
+    expect(await read('rebased_gather_processor_failures_total{processor="probed_capabilities"}')).toBe(1);
+    expect(await read('rebased_gather_requests_total{processor="probed_capabilities"}')).toBeGreaterThan(0);
   });
 
   it('counts a request sent again after the instance failed it as a retry of the processor that sent it', async () => {
     const { read } = await counting(failingOnce());
 
-    expect(await read('rebased_gather_retries_total{processor="run_capabilities"}')).toBe(1);
+    expect(await read('rebased_gather_retries_total{processor="probed_capabilities"}')).toBe(1);
     expect(await read('rebased_gathers_total{outcome="stored"}')).toBe(1);
   });
 

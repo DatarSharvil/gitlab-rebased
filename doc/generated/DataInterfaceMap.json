@@ -1,5 +1,5 @@
 {
-  "total": 154,
+  "total": 157,
   "files": [
     {
       "file": "run_capabilities",
@@ -363,6 +363,77 @@
         {
           "collection": "run_capabilities",
           "field": "privateWork",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "DirectoryImpact",
+              "page": "code"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            },
+            {
+              "island": "LanguageTreemap",
+              "page": "overview"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "run_capabilities",
+          "field": "activityEvents",
           "cost": "free",
           "readOn": [
             {
@@ -3255,6 +3326,82 @@
       ]
     },
     {
+      "file": "contributions",
+      "requests": 3,
+      "rows": [
+        {
+          "collection": "contributions",
+          "field": "createdAt",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "MonthlyMomentum",
+              "page": "overview"
+            },
+            {
+              "island": "ProductivityStreak",
+              "page": "overview"
+            },
+            {
+              "island": "TimePatterns",
+              "page": "overview"
+            },
+            {
+              "island": "WeekdayHeatmap",
+              "page": "overview"
+            }
+          ]
+        },
+        {
+          "collection": "contributions",
+          "field": "action",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "MonthlyMomentum",
+              "page": "overview"
+            },
+            {
+              "island": "ProductivityStreak",
+              "page": "overview"
+            },
+            {
+              "island": "TimePatterns",
+              "page": "overview"
+            },
+            {
+              "island": "WeekdayHeatmap",
+              "page": "overview"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "file": "user_details",
       "requests": 19,
       "rows": [
@@ -3556,7 +3703,7 @@
         "reviewed_merge_requests",
         "run_capabilities"
       ],
-      "fields": 12,
+      "fields": 13,
       "requests": 67
     },
     {
@@ -3569,7 +3716,7 @@
         "reviewed_merge_requests",
         "run_capabilities"
       ],
-      "fields": 12,
+      "fields": 13,
       "requests": 67
     },
     {
@@ -3582,7 +3729,7 @@
         "reviewed_merge_requests",
         "run_capabilities"
       ],
-      "fields": 12,
+      "fields": 13,
       "requests": 67
     },
     {
@@ -3595,7 +3742,7 @@
         "reviewed_merge_requests",
         "run_capabilities"
       ],
-      "fields": 21,
+      "fields": 22,
       "requests": 67
     },
     {
@@ -3605,14 +3752,15 @@
       "files": [
         "assigned_merge_requests",
         "authored_merge_requests",
+        "contributions",
         "epics",
         "issues",
         "reviewed_merge_requests",
         "run_capabilities",
         "user_info"
       ],
-      "fields": 129,
-      "requests": 122
+      "fields": 132,
+      "requests": 125
     },
     {
       "island": "GitLabRebasedStory",
@@ -3620,14 +3768,15 @@
       "hydrated": true,
       "files": [
         "authored_merge_requests",
+        "contributions",
         "epics",
         "issues",
         "reviewed_merge_requests",
         "run_capabilities",
         "user_info"
       ],
-      "fields": 30,
-      "requests": 107
+      "fields": 33,
+      "requests": 110
     },
     {
       "island": "ContributionHeatmap",
@@ -3635,13 +3784,14 @@
       "hydrated": true,
       "files": [
         "authored_merge_requests",
+        "contributions",
         "epics",
         "issues",
         "reviewed_merge_requests",
         "run_capabilities"
       ],
-      "fields": 13,
-      "requests": 106
+      "fields": 16,
+      "requests": 109
     },
     {
       "island": "ProductivityStreak",
@@ -3649,12 +3799,13 @@
       "hydrated": true,
       "files": [
         "authored_merge_requests",
+        "contributions",
         "epics",
         "issues",
         "reviewed_merge_requests"
       ],
-      "fields": 7,
-      "requests": 101
+      "fields": 9,
+      "requests": 104
     },
     {
       "island": "TimePatterns",
@@ -3662,12 +3813,13 @@
       "hydrated": true,
       "files": [
         "authored_merge_requests",
+        "contributions",
         "epics",
         "issues",
         "reviewed_merge_requests"
       ],
-      "fields": 7,
-      "requests": 101
+      "fields": 9,
+      "requests": 104
     },
     {
       "island": "WeekdayHeatmap",
@@ -3675,12 +3827,13 @@
       "hydrated": true,
       "files": [
         "authored_merge_requests",
+        "contributions",
         "epics",
         "issues",
         "reviewed_merge_requests"
       ],
-      "fields": 7,
-      "requests": 101
+      "fields": 9,
+      "requests": 104
     },
     {
       "island": "MonthlyMomentum",
@@ -3688,12 +3841,13 @@
       "hydrated": true,
       "files": [
         "authored_merge_requests",
+        "contributions",
         "epics",
         "issues",
         "reviewed_merge_requests"
       ],
-      "fields": 7,
-      "requests": 101
+      "fields": 9,
+      "requests": 104
     },
     {
       "island": "CollaboratorRadar",
@@ -3715,7 +3869,7 @@
         "authored_merge_requests",
         "run_capabilities"
       ],
-      "fields": 7,
+      "fields": 8,
       "requests": 20
     },
     {
@@ -3741,7 +3895,7 @@
         "user_details",
         "user_info"
       ],
-      "fields": 25,
+      "fields": 26,
       "requests": 126
     },
     {
@@ -3767,7 +3921,7 @@
         "user_details",
         "user_info"
       ],
-      "fields": 36,
+      "fields": 37,
       "requests": 87
     },
     {
@@ -3779,7 +3933,7 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 17,
+      "fields": 18,
       "requests": 38
     },
     {
@@ -3792,7 +3946,7 @@
         "reviewed_merge_requests",
         "run_capabilities"
       ],
-      "fields": 42,
+      "fields": 43,
       "requests": 67
     },
     {
@@ -3805,7 +3959,7 @@
         "reviewed_merge_requests",
         "run_capabilities"
       ],
-      "fields": 30,
+      "fields": 31,
       "requests": 67
     },
     {
@@ -3817,7 +3971,7 @@
         "issues",
         "run_capabilities"
       ],
-      "fields": 32,
+      "fields": 33,
       "requests": 59
     },
     {
@@ -3829,7 +3983,7 @@
         "issues",
         "run_capabilities"
       ],
-      "fields": 19,
+      "fields": 20,
       "requests": 59
     },
     {
@@ -3841,7 +3995,7 @@
         "issues",
         "run_capabilities"
       ],
-      "fields": 21,
+      "fields": 22,
       "requests": 59
     },
     {

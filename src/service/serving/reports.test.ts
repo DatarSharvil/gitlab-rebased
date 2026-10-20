@@ -58,6 +58,16 @@ describe('the report a URL asks for', () => {
     expect(logged).not.toContain(String(THE_SUBJECT_ACCOUNT));
   });
 
+  it('computes every page of a report stored before reports held contributions', async () => {
+    const { contributions: _, run_capabilities, ...rest } = publicCorpus;
+    const { activityEvents: _since, ...capabilities } = run_capabilities;
+    const reports = reportsIn(aStore(held({ ...rest, run_capabilities: capabilities })));
+
+    for (const page of Object.keys(SITE_PAGES) as PagePath[]) {
+      expect((await reports.pageFor({ subject: SUBJECT, year: YEAR, page }))?.data, page).toBeDefined();
+    }
+  });
+
   it('serves no stored report carrying private work, naming where and nobody', async () => {
     const carrying = aStore(held(publishedCorpus));
     const failed: unknown = await reportsIn(carrying)

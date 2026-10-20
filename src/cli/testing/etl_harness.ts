@@ -51,7 +51,7 @@ export const liveDependencies = (
   const client = new GitLabApiClient(logger, transport ?? ASKS_NOTHING);
   const gathered = new Gathered();
 
-  gathered.add('run_capabilities', EVERY_CAPABILITY);
+  gathered.add('probed_capabilities', EVERY_CAPABILITY);
 
   if (transport === undefined) {
     vi.spyOn(client, 'fetchGql').mockRejectedValue(new Error('unexpected GraphQL call in a publishability test'));

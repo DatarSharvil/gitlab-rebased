@@ -30,12 +30,12 @@ interface Reached {
 }
 
 export class EpicETLProcessor extends ETLProcessor<UniqueEpic[], z.infer<typeof epicsSchema>> {
-  readonly takes = ['run_capabilities', 'groups'] as const;
+  readonly takes = ['probed_capabilities', 'groups'] as const;
 
   readonly gathers = 'epics' as const;
 
   protected async extract(): Promise<UniqueEpic[]> {
-    const roles: Role[] = this.take('run_capabilities').assignedEpics ? ['Authored', 'Assigned'] : ['Authored'];
+    const roles: Role[] = this.take('probed_capabilities').assignedEpics ? ['Authored', 'Assigned'] : ['Authored'];
     const groups = this.take('groups').groups.filter(
       (group) => !this.config.publicOnly || group.visibility === 'public',
     );

@@ -8,6 +8,7 @@ export const runCapabilitiesSchema = z
     issueBlocking: z.boolean(),
     diffStats: z.boolean(),
     privateWork: z.boolean(),
+    activityEvents: z.boolean().optional(),
   })
   .strict();
 
@@ -22,6 +23,7 @@ export const EVERY_CAPABILITY: RunCapabilities = {
   issueBlocking: true,
   diffStats: true,
   privateWork: true,
+  activityEvents: true,
 };
 
 export const CAPABILITY_LABELS: Record<Capability, string> = {
@@ -31,8 +33,11 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   issueBlocking: 'issue blocking relationships',
   diffStats: 'diff statistics',
   privateWork: 'private work',
+  activityEvents: 'comments, approvals or pushes',
 };
 
 const CAPABILITY_NAMES = Object.keys(CAPABILITY_LABELS) as Capability[];
 
-export const INSTANCE_CAPABILITIES: readonly Capability[] = CAPABILITY_NAMES.filter((name) => name !== 'privateWork');
+export const INSTANCE_CAPABILITIES: readonly Capability[] = CAPABILITY_NAMES.filter(
+  (name) => name !== 'privateWork' && name !== 'activityEvents',
+);

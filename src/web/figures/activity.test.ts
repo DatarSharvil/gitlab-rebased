@@ -107,6 +107,36 @@ describe('activityDays', () => {
   });
 });
 
+describe('activityDays, where the run read contributions', () => {
+  const contributed = (rows: [string, string][], items: ActivitySources = sources()) =>
+    sources({
+      ...items,
+      contributions: {
+        publicContributions: rows.map(([action, createdAt]) => ({ action, createdAt })),
+        privateContributions: [],
+      },
+    });
+
+  it('counts a day with only a comment, or only a push, as active, and weighs each action', () => {
+    const weighed = ['mergeRequestMerged', 'mergeRequestOpened', 'issueClosed', 'issueOpened', 'approved', 'commented', 'pushed', 'design']; // biome-ignore format: one action each
+    const days = activityDays(contributed(weighed.map((action, day) => [action, `2026-02-0${day + 1}T09:00:00Z`])), 2026); // biome-ignore format: one day each
+
+    expect([...days.values()]).toEqual([3, 2, 2, 1, 1, 1, 1, 1]);
+  });
+
+  it('dates merge requests and issues by contributions alone, and epics by their own dates', () => {
+    const days = activityDays(contributed([], everyEvent), 2026);
+
+    expect(Object.fromEntries(days)).toEqual({ '2026-01-06': 2, '2026-01-07': 3 });
+  });
+
+  it('leaves monthly momentum on the dates of what was delivered', () => {
+    expect(monthlyFigures(contributed([['mergeRequestMerged', '2026-05-01T09:00:00Z']], everyEvent), 2026)).toEqual(
+      monthlyFigures(everyEvent, 2026),
+    );
+  });
+});
+
 describe('timeOfDayFigures', () => {
   const roundTheClock = authored(
     mr('2026-02-01T03:30:00Z', '2026-02-01T09:15:00Z'),

@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import { RECORD_SETS } from './run/gathered';
 
-const { groups: _unpublished, ...published } = RECORD_SETS;
+const { groups: _groups, probed_capabilities: _probed, ...published } = RECORD_SETS;
 
 export const PUBLISHED_SCHEMAS = published;
 
@@ -9,8 +9,14 @@ export type PublishedFile = keyof typeof PUBLISHED_SCHEMAS;
 
 export const PUBLISHED_FILES = Object.keys(PUBLISHED_SCHEMAS) as PublishedFile[];
 
-export type PublishedData = {
-  [File in PublishedFile]: z.infer<(typeof PUBLISHED_SCHEMAS)[File]>;
+type Optional = 'contributions';
+
+export const OPTIONAL_FILES: readonly PublishedFile[] = ['contributions'];
+
+type Contents<File extends PublishedFile> = z.infer<(typeof PUBLISHED_SCHEMAS)[File]>;
+
+export type PublishedData = { [File in Exclude<PublishedFile, Optional>]: Contents<File> } & {
+  [File in Optional]?: Contents<File>;
 };
 
 export const reportFrom = (sets: Iterable<readonly [string, unknown]>): PublishedData | undefined => {

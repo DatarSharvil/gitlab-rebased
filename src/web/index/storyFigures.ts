@@ -1,4 +1,4 @@
-import { activeDayCount, daysInYear } from '../figures/activity';
+import { type ActivitySources, activeDayCount, daysInYear } from '../figures/activity';
 import { mean, recomputedDurationsInHours } from '../figures/mergeRequestDurations';
 import { isCollaborator } from '../figures/people';
 import { sumBy } from '../figures/sums';
@@ -39,6 +39,7 @@ export interface StorySources {
   >;
   issues: IssueBuckets<{ createdAt: string; closedAt: string | null }>;
   epics: EpicBuckets<{ createdAt: string; closedAt: string | null }>;
+  contributions?: ActivitySources['contributions'];
   username: string;
 }
 

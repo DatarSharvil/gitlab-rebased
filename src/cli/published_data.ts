@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { z } from 'zod';
 import {
+  OPTIONAL_FILES,
   PUBLISHED_FILES,
   PUBLISHED_SCHEMAS,
   type PublishedData,
@@ -10,7 +11,15 @@ import {
   setsMissingFrom,
 } from './published_files';
 
-export { PUBLISHED_FILES, PUBLISHED_SCHEMAS, type PublishedData, type PublishedFile, reportFrom, setsMissingFrom };
+export {
+  OPTIONAL_FILES,
+  PUBLISHED_FILES,
+  PUBLISHED_SCHEMAS,
+  type PublishedData,
+  type PublishedFile,
+  reportFrom,
+  setsMissingFrom,
+};
 
 export interface PublishedDataFailure {
   file: string;
@@ -60,10 +69,10 @@ export const problemPaths = (error: z.ZodError, data: unknown): string[] => {
 const checkFile = async (
   source: PublishedSource,
   file: PublishedFile,
-): Promise<PublishedFileValue | PublishedDataFailure> => {
+): Promise<PublishedFileValue | PublishedDataFailure | undefined> => {
   const read = await source.read(file);
   if ('problem' in read) {
-    return { file, problems: [read.problem] };
+    return OPTIONAL_FILES.includes(file) ? undefined : { file, problems: [read.problem] };
   }
 
   const result = PUBLISHED_SCHEMAS[file].safeParse(read.value);
@@ -85,6 +94,7 @@ export const checkPublishedData = async (source: PublishedSource): Promise<Publi
   const failures: PublishedDataFailure[] = [];
   const parsed: [PublishedFile, unknown][] = [];
   for (const result of checked) {
+    if (result === undefined) continue;
     if ('problems' in result) failures.push(result);
     else parsed.push([result.file, result.value]);
   }

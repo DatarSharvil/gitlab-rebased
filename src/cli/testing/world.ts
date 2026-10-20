@@ -1,3 +1,4 @@
+import type { GitLabEvent } from '../contributions/contribution_fetch';
 import type { ProjectFeatureAccessLevel } from '../projects/project_info_fetch';
 import { dealt, drawnFrom, type Measured, pick, sequence, shuffled, weighted } from './measured';
 
@@ -84,6 +85,8 @@ export interface WorldEpic {
   readonly noteAuthors: readonly string[];
 }
 
+export type WorldEvent = Omit<GitLabEvent, 'project_id'> & { readonly project: WorldProject | null };
+
 interface WorldCollaborator {
   readonly username: string;
   readonly starred: readonly WorldProject[];
@@ -99,6 +102,7 @@ export interface World {
   readonly mergeRequests: readonly WorldMergeRequest[];
   readonly issues: readonly WorldIssue[];
   readonly epics: readonly WorldEpic[];
+  readonly events: readonly WorldEvent[];
   readonly collaborators: readonly WorldCollaborator[];
   readonly starred: readonly WorldProject[];
   readonly openGroup: WorldGroup;
@@ -239,6 +243,53 @@ const during = (year: number, draw: number): string => {
 
 const before = (timestamp: string, hours: number): string =>
   new Date(Math.floor((new Date(timestamp).getTime() - hours * 3_600_000) / 60_000) * 60_000).toISOString();
+
+const idOf = ({ gid }: { readonly gid: string }): number => Number(gid.split('/').pop());
+
+type Tracked = { readonly project: WorldProject; readonly gid: string };
+
+/** The recording measured no events, so these are dated off the records the subject took part in. */
+const eventsIn = (mergeRequests: readonly WorldMergeRequest[], issues: readonly WorldIssue[]): WorldEvent[] => {
+  const on = (record: Tracked, target_type: string, action_name: string, created_at: string): WorldEvent => ({
+    project: record.project,
+    action_name,
+    target_type,
+    target_id: idOf(record),
+    created_at,
+  });
+  const commented = (record: Tracked, noteable_type: string, created_at: string): WorldEvent => ({
+    ...on(record, 'Note', 'commented on', created_at),
+    note: { noteable_type, noteable_id: idOf(record), confidential: false, internal: false },
+  });
+  const own = (authors: readonly string[]) => authors.filter((author) => author === USERNAME);
+  const unique = [...new Map(mergeRequests.map((mergeRequest) => [mergeRequest.gid, mergeRequest])).values()];
+
+  return [
+    ...unique.flatMap((mr) => [
+      ...(mr.author === USERNAME
+        ? [on(mr, 'MergeRequest', 'opened', mr.createdAt), on(mr, 'MergeRequest', 'accepted', mr.mergedAt)]
+        : []),
+      ...(mergeRequests.some(({ gid, variant }) => gid === mr.gid && variant === 'Reviewed')
+        ? [on(mr, 'MergeRequest', 'approved', before(mr.mergedAt, 1))]
+        : []),
+      ...own(mr.noteAuthors).map(() => commented(mr, 'MergeRequest', before(mr.mergedAt, 2))),
+      ...own(mr.commitAuthors).map(
+        (): WorldEvent => ({
+          project: mr.project,
+          action_name: 'pushed to',
+          target_type: null,
+          target_id: null,
+          created_at: before(mr.mergedAt, 3),
+        }),
+      ),
+    ]),
+    ...issues.flatMap((issue) => [
+      ...(issue.author === USERNAME ? [on(issue, 'Issue', 'opened', issue.createdAt)] : []),
+      ...(issue.closedAt === null ? [] : [on(issue, 'Issue', 'closed', issue.closedAt)]),
+      ...own(issue.noteAuthors).map(() => commented(issue, 'Issue', before(issue.createdAt, -1))),
+    ]),
+  ].sort((one, other) => (one.created_at < other.created_at ? 1 : -1));
+};
 
 const buildWorld = (volumes: WorldVolumes): World => {
   const draw = sequence(20261201);
@@ -503,6 +554,12 @@ const buildWorld = (volumes: WorldVolumes): World => {
 
   const starred = times(volumes.subjectStarredProjects, () => starrable[star++ % starrable.length]);
 
+  const everyMergeRequest = [
+    ...mergeRequests,
+    ...alsoAuthored('Assigned', volumes.authoredAndAssignedMergeRequests),
+    ...alsoAuthored('Reviewed', volumes.authoredAndReviewedMergeRequests),
+  ];
+
   return {
     instanceUrl: INSTANCE_URL,
     username: USERNAME,
@@ -510,13 +567,10 @@ const buildWorld = (volumes: WorldVolumes): World => {
     memberships: groups.slice(0, Math.max(2, volumes.groupMemberships)),
     groups,
     projects,
-    mergeRequests: [
-      ...mergeRequests,
-      ...alsoAuthored('Assigned', volumes.authoredAndAssignedMergeRequests),
-      ...alsoAuthored('Reviewed', volumes.authoredAndReviewedMergeRequests),
-    ],
+    mergeRequests: everyMergeRequest,
     issues,
     epics,
+    events: eventsIn(everyMergeRequest, issues),
     collaborators: starring,
     starred,
     openGroup,
