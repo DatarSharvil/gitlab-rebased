@@ -28,7 +28,9 @@ const figures = computed(() => monthlyFigures(props, props.gitlabYear));
 
 const chartOption = computed(() => {
   const hasEpics = figures.value.epicsClosed.some((count) => count > 0);
-  const legendData = hasEpics ? ['MRs Merged', 'Issues Closed', 'Epics Closed'] : ['MRs Merged', 'Issues Closed'];
+  const legendData = hasEpics
+    ? ['Merge requests merged', 'Issues closed', 'Epics closed']
+    : ['Merge requests merged', 'Issues closed'];
 
   return {
     tooltip: {
@@ -61,7 +63,7 @@ const chartOption = computed(() => {
     },
     series: [
       {
-        name: 'MRs Merged',
+        name: 'Merge requests merged',
         type: 'line',
         smooth: true,
         data: figures.value.mergeRequestsMerged,
@@ -86,7 +88,7 @@ const chartOption = computed(() => {
         animationEasing: 'cubicOut',
       },
       {
-        name: 'Issues Closed',
+        name: 'Issues closed',
         type: 'line',
         smooth: true,
         data: figures.value.issuesClosed,
@@ -114,7 +116,7 @@ const chartOption = computed(() => {
       ...(hasEpics
         ? [
             {
-              name: 'Epics Closed',
+              name: 'Epics closed',
               type: 'line',
               smooth: true,
               data: figures.value.epicsClosed,
@@ -157,7 +159,7 @@ onMounted(() => {
 
 <template>
   <RebasedCard
-    title="Monthly Momentum"
+    title="Monthly momentum"
     description="Your delivery pace throughout the year"
     class="gl-h-full gl-flex gl-flex-col"
   >

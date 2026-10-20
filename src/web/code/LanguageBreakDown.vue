@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
-import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { formatNumber } from '../components/utils';
 import { type FileTypeSource, fileTypeTally } from './fileTypeTally';
 import type { ProjectPathRecord } from './projectFilter';
@@ -14,8 +13,6 @@ const props = defineProps<{
   publicAssignedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
   publicAuthoredMergeRequests: (FileTypeSource & ProjectPathRecord)[];
   publicReviewedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
-  currentUser: string;
-  instanceUrl: string;
   capabilities: RunCapabilities;
 }>();
 
@@ -29,11 +26,7 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
 </script>
 
 <template>
-  <RebasedCard>
-    <template #title>
-      <RebasedUserTitle title="Top Languages" :current-user="currentUser" :instance-url="instanceUrl" />
-    </template>
-
+  <RebasedCard title="Top languages">
     <template v-if="capabilities.diffStats" #filters>
       <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
     </template>

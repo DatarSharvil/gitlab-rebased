@@ -82,7 +82,7 @@ export const mergeRequestCycleTimePoints = (
           date: new Date(item.mergedAt ?? ''),
           cycleTime,
           metadata: {
-            title: item.private ? 'Private MR' : item.title,
+            title: item.private ? 'Private merge request' : item.title,
             url: item.private ? undefined : item.webUrl,
             createdAt: new Date(item.createdAt).toLocaleDateString(),
             endedAt: new Date(item.mergedAt ?? '').toLocaleDateString(),
@@ -136,7 +136,7 @@ export const itemCycleTimePoints = (
           date: new Date(item.closedAt ?? ''),
           cycleTime,
           metadata: {
-            title: item.private ? 'Private Item' : item.title,
+            title: item.private ? 'Private item' : item.title,
             url: item.private ? undefined : item.webUrl,
             createdAt: new Date(item.createdAt).toLocaleDateString(),
             endedAt: new Date(item.closedAt ?? '').toLocaleDateString(),
@@ -266,7 +266,7 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
     },
     yAxis: {
       type: 'value',
-      name: `Cycle Time (${unit})`,
+      name: `Cycle time (${unit})`,
       nameLocation: 'middle',
       nameGap: 40,
       axisLabel: { color: colors.axisText },
@@ -279,7 +279,7 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
         data: plot(points),
       },
       {
-        name: '7-day Moving Average',
+        name: '7-day moving average',
         type: 'line',
         showSymbol: false,
         // Without this a click on the symbol-less line raises nothing; not `triggerLineEvent`, its old name.

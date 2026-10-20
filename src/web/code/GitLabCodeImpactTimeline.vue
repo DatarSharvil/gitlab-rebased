@@ -47,7 +47,7 @@ const theme = useChartTheme();
 
 const VIEW_MODES = [
   { value: 'daily', text: 'Daily' },
-  { value: 'milestone', text: 'By Milestone' },
+  { value: 'milestone', text: 'By milestone' },
 ] as const;
 
 const viewMode = ref<'daily' | 'milestone'>('daily');
@@ -143,7 +143,7 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
 </script>
 
 <template>
-  <RebasedCard title="Code Impact Timeline">
+  <RebasedCard title="Code impact timeline">
     <template v-if="capabilities.diffStats" #filters>
       <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 

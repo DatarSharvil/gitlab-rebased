@@ -78,7 +78,7 @@ const hasActiveFilters = computed(() => {
                 >
                   <RebasedIcon :name="icons.mr" class="gl-text-neutral-0" />
                 </div>
-                <span class="gl-text-base gl-leading-20 gl-text-default">Merge Request</span>
+                <span class="gl-text-base gl-leading-20 gl-text-default">Merge request</span>
               </div>
             </div>
 
@@ -110,20 +110,20 @@ const hasActiveFilters = computed(() => {
           v-if="hasActiveFilters"
           class="gl-bg-default gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-default gl-p-5"
         >
-          <h3 class="gl-heading-5 gl-mb-4">Active Filters</h3>
+          <h3 class="gl-heading-5 gl-mb-4">Active filters</h3>
           <div class="gl-space-y-3">
             <div v-if="selectedMrTypes.length > 0" class="gl-space-y-2">
-              <span class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle">MR Types</span>
+              <span class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle">Merge request types</span>
               <div class="gl-flex gl-flex-wrap gl-gap-3">
                 <RebasedBadge v-for="type in selectedMrTypes" :key="type" variant="success">{{ type }}</RebasedBadge>
               </div>
             </div>
 
             <div v-if="showUserCreatedEpics || showUserCreatedIssues" class="gl-space-y-2">
-              <span class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle">User Created Content</span>
+              <span class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle">Content you created</span>
               <div class="gl-flex gl-flex-wrap gl-gap-3">
-                <RebasedBadge v-if="showUserCreatedEpics" variant="tier">Created Epics Only</RebasedBadge>
-                <RebasedBadge v-if="showUserCreatedIssues" variant="info">Created Issues Only</RebasedBadge>
+                <RebasedBadge v-if="showUserCreatedEpics" variant="tier">Only epics you created</RebasedBadge>
+                <RebasedBadge v-if="showUserCreatedIssues" variant="info">Only issues you created</RebasedBadge>
               </div>
             </div>
           </div>

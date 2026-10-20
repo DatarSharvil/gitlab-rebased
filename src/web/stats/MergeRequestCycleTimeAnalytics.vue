@@ -19,8 +19,8 @@ const KINDS = [
 
 const CHROME: CycleTimeChrome = {
   palette: ['#8B5CF6', '#F97316'],
-  dateAxisName: 'Merged Date',
-  individualSeriesName: 'Individual MRs',
+  dateAxisName: 'Merged date',
+  individualSeriesName: 'Individual merge requests',
 };
 
 const kind = ref<'reviewed' | 'authored' | 'assigned'>('authored');
@@ -42,10 +42,10 @@ const family = computed(
     :family="family"
     :points-of="mergeRequestCycleTimePoints"
     :chrome="CHROME"
-    noun="Merge Request"
+    noun="Merge request"
     ended-label="Merged"
   >
-    <template #title>Merge Request Cycle Time Analysis</template>
+    <template #title>Merge request cycle time</template>
 
     <template #facts="{ metadata }">
       <div v-if="metadata.authorUsername">

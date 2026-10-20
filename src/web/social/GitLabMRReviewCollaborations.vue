@@ -12,7 +12,6 @@ import { useChartColors, useChartTheme } from '../components/composables/useChar
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
-import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { html } from '../components/tooltip';
 import { pluralize } from '../components/utils';
 import {
@@ -67,7 +66,7 @@ const chartOption = computed<EChartsOption>(() => ({
   color: ['#22c55e', '#eab308', '#ec4899', '#8b5cf6', '#f97316', '#06b6d4', '#ef4444', '#14b8a6', '#d946ef', '#f43f5e'],
   textStyle: { color: colors.value.text },
   title: {
-    text: 'Number of Collaborators per Reviewed MR by Project',
+    text: 'Number of collaborators per reviewed merge request by project',
     left: 'center',
     textStyle: { fontSize: 18, color: colors.value.text },
   },
@@ -76,7 +75,7 @@ const chartOption = computed<EChartsOption>(() => ({
     ...tooltipShell(colors.value),
     formatter: (params) => {
       const { name, seriesName, value } = Array.isArray(params) ? params[0] : params;
-      return html`${name ?? ''}<br />${seriesName ?? ''}: ${Math.round(Number(value))} MRs`;
+      return html`${name ?? ''}<br />${seriesName ?? ''}: ${Math.round(Number(value))} merge requests`;
     },
   },
   legend: legend({ color: colors.value.axisText }),
@@ -109,9 +108,9 @@ const chartOption = computed<EChartsOption>(() => ({
 const descriptionText = computed(() => {
   const { mergeRequests, collaborators, collaboratorsPerMergeRequest } = collaborationTotals(projects.value);
   return `You've reviewed ${mergeRequests} merge requests that involved collaboration between multiple developers. 
-    These MRs included work from ${collaborators} unique contributors, 
-    with an average of ${collaboratorsPerMergeRequest.toFixed(1)} people working on each MR.
-    The chart below shows how many people collaborated on each MR, grouped by project.`;
+    These merge requests included work from ${collaborators} unique contributors, 
+    with an average of ${collaboratorsPerMergeRequest.toFixed(1)} people working on each merge request.
+    The chart below shows how many people collaborated on each merge request, grouped by project.`;
 });
 
 const selectedProject = ref<string | null>(null);
@@ -142,11 +141,7 @@ const groupedMergeRequests = computed(() => {
 </script>
 
 <template>
-  <RebasedCard>
-    <template #title>
-      <RebasedUserTitle :current-user="currentUser" title="Review Collaborations" :instance-url="instanceUrl" />
-    </template>
-
+  <RebasedCard title="Review collaborations">
     <div>
       <p class="gl-text-default gl-mb-5">
         {{ descriptionText }}

@@ -54,12 +54,12 @@ type MergeRequest = Milestoned;
 
 const VIEW_MODES = [
   { value: 'monthly', text: 'Monthly' },
-  { value: 'milestone', text: 'By Milestone' },
+  { value: 'milestone', text: 'By milestone' },
 ] as const;
 
 const SORT_MODES = [
-  { value: 'merged', text: 'Merged Date' },
-  { value: 'created', text: 'Created Date' },
+  { value: 'merged', text: 'Merged date' },
+  { value: 'created', text: 'Created date' },
 ] as const;
 
 const viewMode = ref<'monthly' | 'milestone'>('monthly');
@@ -69,8 +69,8 @@ const sortMode = ref<'merged' | 'created'>('merged');
 const showOpenMRs = ref(false);
 
 const metricModes = computed(() => [
-  { value: 'count' as const, text: 'MR Count' },
-  ...(props.capabilities.diffStats ? [{ value: 'lines' as const, text: 'Lines Changed' }] : []),
+  { value: 'count' as const, text: 'Merge request count' },
+  ...(props.capabilities.diffStats ? [{ value: 'lines' as const, text: 'Lines changed' }] : []),
 ]);
 
 const showing = useShowing();
@@ -113,7 +113,7 @@ const mrsWithoutMilestone = computed(() => byRole((mr) => !mr.milestone));
 
 const openMRs = computed(() => byRole((mr) => !mr.mergedAt));
 
-const yAxisName = computed(() => (metricMode.value === 'count' ? 'Number of MRs' : 'Lines Changed'));
+const yAxisName = computed(() => (metricMode.value === 'count' ? 'Number of merge requests' : 'Lines changed'));
 
 const areaSeries = (name: string, color: string, data: number[]) =>
   gradientAreaSeries({
@@ -197,7 +197,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
 </script>
 
 <template>
-  <RebasedCard title="Merge Request Trends">
+  <RebasedCard title="Merge request trends">
     <template #filters>
       <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
 
@@ -205,7 +205,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
 
       <RebasedSegmentedControl v-model="sortMode" :options="SORT_MODES" />
 
-      <RebasedToggle v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" />
+      <RebasedToggle v-if="hasPrivateMRs" v-model="includePrivate" label="Include private" />
     </template>
 
     <div class="gl-h-48">
@@ -234,7 +234,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
         <span class="gl-font-bold">
           {{ milestoneWithMostMRs[1] }}
         </span>
-        MRs.
+        merge requests.
       </p>
       <p v-if="capabilities.diffStats && mrWithMostLinesChanged.authored">
         Your largest merge request was
@@ -254,7 +254,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
         lines changed.
       </p>
       <p v-if="capabilities.diffStats && mrWithMostLinesChanged.reviewed">
-        Your largest MR review was
+        Your largest merge request review was
         <span class="gl-font-bold">
           <a
             :href="mrWithMostLinesChanged.reviewed.webUrl"
@@ -280,7 +280,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
         @click="showMRsWithoutMilestone = !showMRsWithoutMilestone"
       >
         <div class="gl-flex gl-flex-row">
-          <span>Merge Requests Without Milestones</span
+          <span>Merge requests without milestones</span
           ><span class="gl-text-subtle gl-ml-3"> ({{ mrsWithoutMilestone.count }}) </span>
         </div>
         <RebasedIcon
@@ -293,7 +293,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
       <div v-show="showMRsWithoutMilestone" class="gl-space-y-2">
         <MergeRequestList
           v-if="mrsWithoutMilestone.assigned.count"
-          title="Assigned MRs Without Milestone"
+          title="Assigned merge requests without milestone"
           :instance-url="props.instanceUrl"
           :merge-requests="mrsWithoutMilestone.assigned.itemised"
           :private-merge-requests="mrsWithoutMilestone.assigned.redacted"
@@ -301,7 +301,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
         />
         <MergeRequestList
           v-if="mrsWithoutMilestone.authored.count"
-          title="Authored MRs Without Milestone"
+          title="Authored merge requests without milestone"
           :instance-url="props.instanceUrl"
           :merge-requests="mrsWithoutMilestone.authored.itemised"
           :private-merge-requests="mrsWithoutMilestone.authored.redacted"
@@ -309,7 +309,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
         />
         <MergeRequestList
           v-if="mrsWithoutMilestone.reviewed.count"
-          title="Reviewed MRs Without Milestone"
+          title="Reviewed merge requests without milestone"
           :instance-url="props.instanceUrl"
           :merge-requests="mrsWithoutMilestone.reviewed.itemised"
           :private-merge-requests="mrsWithoutMilestone.reviewed.redacted"
@@ -324,7 +324,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
       @click="showOpenMRs = !showOpenMRs"
     >
       <div class="gl-flex gl-flex-row">
-        <span>Open Merge Requests</span><span class="gl-text-subtle gl-ml-3"> ({{ openMRs.count }}) </span>
+        <span>Open merge requests</span><span class="gl-text-subtle gl-ml-3"> ({{ openMRs.count }}) </span>
       </div>
       <RebasedIcon
         name="chevron-down"
@@ -336,7 +336,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
     <div v-show="showOpenMRs" class="gl-space-y-2 gl-mt-3">
       <MergeRequestList
         v-if="openMRs.assigned.count"
-        title="Open Assigned MRs"
+        title="Open assigned merge requests"
         :instance-url="props.instanceUrl"
         :merge-requests="openMRs.assigned.itemised"
         :private-merge-requests="openMRs.assigned.redacted"
@@ -344,7 +344,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
       />
       <MergeRequestList
         v-if="openMRs.authored.count"
-        title="Open Authored MRs"
+        title="Open authored merge requests"
         :instance-url="props.instanceUrl"
         :merge-requests="openMRs.authored.itemised"
         :private-merge-requests="openMRs.authored.redacted"
@@ -352,7 +352,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
       />
       <MergeRequestList
         v-if="openMRs.reviewed.count"
-        title="Open Reviewed MRs"
+        title="Open reviewed merge requests"
         :instance-url="props.instanceUrl"
         :merge-requests="openMRs.reviewed.itemised"
         :private-merge-requests="openMRs.reviewed.redacted"

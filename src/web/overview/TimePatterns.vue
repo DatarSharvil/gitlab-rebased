@@ -106,7 +106,7 @@ const chartOption = computed(() => ({
 
 <template>
   <RebasedCard
-    title="Peak Hours"
+    title="Peak hours"
     description="When you're most productive, in UTC"
     class="gl-h-full gl-flex gl-flex-col"
   >

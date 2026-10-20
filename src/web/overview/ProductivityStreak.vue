@@ -42,7 +42,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <RebasedCard title="Productivity Streak" description="Your longest consecutive contribution days" class="gl-h-full">
+  <RebasedCard title="Productivity streak" description="Your longest consecutive contribution days" class="gl-h-full">
     <div class="gl-flex gl-flex-col gl-items-center gl-justify-center gl-py-5">
       <div class="gl-relative gl-mb-5">
         <div class="gl-text-[3.75rem] gl-leading-52 motion-safe:animate-bounce-slow">🔥</div>
@@ -63,7 +63,7 @@ onMounted(() => {
         <div class="gl-flex gl-items-center gl-gap-4">
           <div class="gl-text-700-fixed gl-leading-32">⚡</div>
           <div>
-            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Current Streak</div>
+            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Current streak</div>
             <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
               <span v-if="figures.current.days">
                 {{ formatDate(figures.current.from) }} - {{ formatDate(figures.current.to) }}
@@ -84,7 +84,7 @@ onMounted(() => {
         <div class="gl-flex gl-items-center gl-gap-4">
           <div class="gl-text-700-fixed gl-leading-32">📅</div>
           <div>
-            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Favorite Day</div>
+            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Favorite day</div>
             <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
               {{ DAY_NAMES[figures.busiestWeekday.weekday] }}
             </div>
@@ -102,7 +102,7 @@ onMounted(() => {
         <div class="gl-flex gl-items-center gl-gap-4">
           <div class="gl-text-700-fixed gl-leading-32">🗓️</div>
           <div>
-            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Top Month</div>
+            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Top month</div>
             <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
               {{ MONTH_NAMES[figures.busiestMonth.month] }}
             </div>

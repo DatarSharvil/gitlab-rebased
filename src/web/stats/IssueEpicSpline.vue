@@ -79,13 +79,13 @@ const ITEM_TYPES = [
 
 const VIEW_MODES = [
   { value: 'monthly', text: 'Monthly' },
-  { value: 'milestone', text: 'By Milestone' },
-  { value: 'weight', text: 'By Weight' },
+  { value: 'milestone', text: 'By milestone' },
+  { value: 'weight', text: 'By weight' },
 ] as const;
 
 const METRIC_MODES = [
-  { value: 'count', text: 'Item Count' },
-  { value: 'comments', text: 'Comment Count' },
+  { value: 'count', text: 'Item count' },
+  { value: 'comments', text: 'Comment count' },
 ] as const;
 
 const viewMode = ref<'monthly' | 'milestone' | 'weight'>('monthly');
@@ -171,7 +171,7 @@ const baseChartOption = computed<EChartsOption>(() => ({
   legend: legend({ color: colors.value.axisText }),
   yAxis: {
     type: 'value',
-    name: metricMode.value === 'count' ? `Number of ${itemType.value}` : 'Comment Count',
+    name: metricMode.value === 'count' ? `Number of ${itemType.value}` : 'Comment count',
     nameLocation: 'middle' as const,
     nameGap: 48,
     axisLabel: { color: colors.value.axisText },
@@ -286,7 +286,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
 </script>
 
 <template>
-  <RebasedCard :title="`${itemType === 'issues' ? 'Issue' : 'Epic'} Trends`">
+  <RebasedCard :title="`${itemType === 'issues' ? 'Issue' : 'Epic'} trends`">
     <template #filters>
       <RebasedSegmentedControl v-model="itemType" :options="ITEM_TYPES" />
 
@@ -294,7 +294,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
 
       <RebasedSegmentedControl v-model="metricMode" :options="METRIC_MODES" />
 
-      <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
+      <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include private" />
     </template>
 
     <CapabilityNotice v-if="unavailable" :capability="unavailable" class="gl-h-48" />
@@ -371,7 +371,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
         @click="showItemsWithoutMilestone = !showItemsWithoutMilestone"
       >
         <div class="gl-flex gl-flex-row">
-          <span>{{ itemType === 'issues' ? 'Issues' : 'Epics' }} Without Milestone</span>
+          <span>{{ itemType === 'issues' ? 'Issues' : 'Epics' }} without milestone</span>
           <span class="gl-text-subtle gl-ml-3"> ({{ itemsWithoutMilestone.count }}) </span>
         </div>
         <RebasedIcon
@@ -386,14 +386,14 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
     <div v-show="showItemsWithoutMilestone" class="gl-space-y-2 gl-mt-3">
       <IssueList
         v-if="itemsWithoutMilestone.assigned.count"
-        title="Assigned Issues Without Milestone"
+        title="Assigned issues without milestone"
         :instance-url="props.instanceUrl"
         :issues="itemsWithoutMilestone.assigned.itemised"
         :private-issues="itemsWithoutMilestone.assigned.redacted"
       />
       <IssueList
         v-if="itemsWithoutMilestone.authored.count"
-        title="Authored Issues Without Milestone"
+        title="Authored issues without milestone"
         :instance-url="props.instanceUrl"
         :issues="itemsWithoutMilestone.authored.itemised"
         :private-issues="itemsWithoutMilestone.authored.redacted"

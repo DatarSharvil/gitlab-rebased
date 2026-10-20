@@ -17,8 +17,8 @@ import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedFormSelect from '../components/rebased/RebasedFormSelect.vue';
-import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { html } from '../components/tooltip';
+import { pluralize } from '../components/utils';
 import {
   type InteractionActivity,
   type InteractionDimension,
@@ -84,18 +84,26 @@ const hideTooltip = () => {
 
 const ACTIVITIES: FormSelectOption<InteractionActivity>[] = [
   { value: 'comments', text: 'Comments' },
-  { value: 'reviews_received', text: 'Reviews Received' },
-  { value: 'reviews_given', text: 'Reviews Given' },
+  { value: 'reviews_received', text: 'Reviews received' },
+  { value: 'reviews_given', text: 'Reviews given' },
 ];
 
 const DIMENSIONS: FormSelectOption<InteractionDimension>[] = [
-  { value: 'all', text: 'All Dimensions' },
-  { value: 'merge_requests', text: 'Your MRs' },
-  { value: 'issues', text: 'Your Issues' },
-  { value: 'epics', text: 'Your Epics' },
+  { value: 'all', text: 'All dimensions' },
+  { value: 'merge_requests', text: 'Your merge requests' },
+  { value: 'issues', text: 'Your issues' },
+  { value: 'epics', text: 'Your epics' },
 ];
 
 const selectedDimension = ref<InteractionDimension>('all');
+
+const ACTIVITY_NOUNS: Record<InteractionActivity, readonly [string, string]> = {
+  comments: ['comment', 'comments'],
+  reviews_received: ['review given', 'reviews given'],
+  reviews_given: ['merge request reviewed', 'merge requests reviewed'],
+};
+
+const activityCount = (count: number): string => pluralize(count, ...ACTIVITY_NOUNS[selectedActivity.value]);
 const selectedActivity = ref<InteractionActivity>('comments');
 const selectedProject = ref<string>('all');
 
@@ -104,7 +112,7 @@ const projectOptions = computed(() => interactionPaths(props, selectedDimension.
 const projectChoices = computed(() =>
   projectOptions.value.map((option) => ({
     value: option,
-    text: option === 'all' ? 'All Projects/Groups' : truncate(option, 40),
+    text: option === 'all' ? 'All projects and groups' : truncate(option, 40),
   })),
 );
 
@@ -137,9 +145,9 @@ const chartStats = computed(() => interactionStats.value.slice(0, RANKED_INTERAC
 
 const seriesName = computed(() =>
   selectedActivity.value === 'reviews_received'
-    ? 'Reviews Given'
+    ? 'Reviews given'
     : selectedActivity.value === 'reviews_given'
-      ? 'MRs Reviewed'
+      ? 'Merge requests reviewed'
       : 'Comments',
 );
 
@@ -150,10 +158,10 @@ const barChartOption = computed<EChartsOption>(() => ({
   title: {
     text:
       selectedActivity.value === 'reviews_received'
-        ? 'Top Reviewers of Your MRs'
+        ? 'Top reviewers of your merge requests'
         : selectedActivity.value === 'reviews_given'
-          ? 'Top Authors You Reviewed'
-          : 'Top 10 Commenters',
+          ? 'Top authors you reviewed'
+          : 'Top 10 commenters',
     left: 'center',
     textStyle: { fontSize: 18, color: colors.value.text },
   },
@@ -223,11 +231,7 @@ const groupedInteractions = computed(() => {
 </script>
 
 <template>
-  <RebasedCard>
-    <template #title>
-      <RebasedUserTitle :current-user="props.currentUser" title="Top Interactions" :instance-url="props.instanceUrl" />
-    </template>
-
+  <RebasedCard title="Top interactions">
     <template #filters>
       <RebasedFormSelect
         v-model="selectedActivity"
@@ -278,14 +282,7 @@ const groupedInteractions = computed(() => {
               {{ truncate(stat.organization || 'Independent', 20) }}
             </p>
             <p class="gl-text-xs gl-text-subtle">
-              {{ stat.count }}
-              {{
-                selectedActivity === 'comments'
-                  ? 'comments'
-                  : selectedActivity === 'reviews_received'
-                    ? 'reviews given'
-                    : 'MRs reviewed'
-              }}
+              {{ activityCount(stat.count) }}
             </p>
           </div>
         </li>
@@ -298,7 +295,7 @@ const groupedInteractions = computed(() => {
           class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3 gl-p-3 gl-action-neutral-colors gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer focus-visible:gl-focus gl-transition-colors"
         >
           <span class="gl-font-semibold gl-text-strong">{{ groupedInteractions.title }}</span>
-          <span class="gl-text-subtle"> ({{ groupedInteractions.stats.length }} people) </span>
+          <span class="gl-text-subtle"> ({{ pluralize(groupedInteractions.stats.length, 'person', 'people') }}) </span>
         </summary>
         <ul class="gl-p-3 gl-space-y-3">
           <li
@@ -329,13 +326,7 @@ const groupedInteractions = computed(() => {
                 </div>
                 <div class="gl-mt-2 gl-flex gl-items-center gl-gap-3">
                   <RebasedBadge>
-                    {{
-                      selectedActivity === 'comments'
-                        ? `${user.count} comments`
-                        : selectedActivity === 'reviews_received'
-                          ? `${user.count} reviews given`
-                          : `${user.count} MRs reviewed`
-                    }}
+                    {{ activityCount(user.count) }}
                   </RebasedBadge>
                 </div>
               </div>

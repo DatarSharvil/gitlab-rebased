@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import RebasedBadge from '../components/rebased/RebasedBadge.vue';
-import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import type { BucketPair } from '../projections/population';
 import CycleTimePanel from './CycleTimePanel.vue';
 import {
@@ -14,8 +13,6 @@ import {
 } from './cycleTime';
 
 const props = defineProps<{
-  instanceUrl: string;
-  currentUser: string;
   issues: CycleTimeIssues;
   epics: CycleTimeEpics;
   capabilities: RunCapabilities;
@@ -28,8 +25,8 @@ const KINDS = [
 
 const CHROME: CycleTimeChrome = {
   palette: ['#3B82F6', '#10B981'],
-  dateAxisName: 'Closed Date',
-  individualSeriesName: 'Individual Items',
+  dateAxisName: 'Closed date',
+  individualSeriesName: 'Individual items',
 };
 
 const kind = ref<'issues' | 'epics'>('issues');
@@ -51,13 +48,7 @@ const family = computed<
     ended-label="Closed"
     :unavailable="kind === 'epics' && !capabilities.epics ? 'epics' : null"
   >
-    <template #title>
-      <RebasedUserTitle
-        :title="`${kind === 'issues' ? 'Issue' : 'Epic'} Cycle Time`"
-        :current-user="currentUser"
-        :instance-url="instanceUrl"
-      />
-    </template>
+    <template #title> {{ kind === 'issues' ? 'Issue' : 'Epic' }} cycle time </template>
 
     <template #facts="{ metadata }">
       <div v-if="metadata.weight !== undefined && metadata.weight !== null">

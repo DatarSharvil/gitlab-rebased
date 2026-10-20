@@ -15,6 +15,7 @@ import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
+import { pluralize } from '../components/utils';
 import UserProfileTooltip from './UserProfileTooltip.vue';
 
 const props = defineProps<Props>();
@@ -130,7 +131,7 @@ const heatmapData = computed(() =>
 
 const chartOption = computed<EChartsOption>(() => ({
   title: {
-    text: `${usersWithCommonStars.value.length} Users with Common Starred Projects`,
+    text: `${pluralize(usersWithCommonStars.value.length, 'person', 'people')} with starred projects in common`,
     left: 'center',
     textStyle: { fontSize: 18, color: colors.value.text },
   },
@@ -191,7 +192,7 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <RebasedCard title="Starred Projects">
+  <RebasedCard title="Starred projects">
     <div class="gl-space-y-5">
       <div class="gl-overflow-x-auto">
         <div class="gl-h-62">
@@ -200,8 +201,9 @@ const truncate = (text: string, maxLength: number) => {
 
         <div class="-gl-mt-5 gl-px-3">
           <span class="gl-text-base gl-leading-20 gl-text-subtle">
-            Out of all of your Merged Requests, Issues, and Epics, at least
-            {{ usersWithCommonStars.length }} people have starred the same projects as you!
+            Across your merge requests, issues and epics, at least
+            {{ pluralize(usersWithCommonStars.length, 'person', 'people') }}
+            starred the same projects as you.
           </span>
         </div>
 
@@ -229,8 +231,10 @@ const truncate = (text: string, maxLength: number) => {
           <summary
             class="gl-flex gl-items-center gl-p-3 gl-action-neutral-colors gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer focus-visible:gl-focus gl-transition-colors"
           >
-            <span class="gl-font-semibold gl-text-strong gl-truncate">Users with Common Interests</span>
-            <span class="gl-ml-3 gl-text-subtle gl-flex-shrink-0"> ({{ usersWithCommonStars.length }} people) </span>
+            <span class="gl-font-semibold gl-text-strong gl-truncate">People with interests in common</span>
+            <span class="gl-ml-3 gl-text-subtle gl-flex-shrink-0">
+              ({{ pluralize(usersWithCommonStars.length, 'person', 'people') }})
+            </span>
           </summary>
           <ul class="gl-p-3 gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 gl-gap-3">
             <li

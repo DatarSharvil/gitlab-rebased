@@ -11,6 +11,11 @@ describe('pluralize', () => {
     expect(pluralize(0, 'private merge request')).toBe('0 private merge requests');
     expect(pluralize(9, 'private merge request')).toBe('9 private merge requests');
   });
+
+  it('takes an irregular plural when given one', () => {
+    expect(pluralize(1, 'person', 'people')).toBe('1 person');
+    expect(pluralize(24, 'person', 'people')).toBe('24 people');
+  });
 });
 
 describe('projectLabels', () => {

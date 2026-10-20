@@ -6,7 +6,7 @@ export type NodeType = {
     name: string;
     url: string;
     type: 'epic' | 'issue' | 'mr';
-    displayName: 'Epic' | 'Issue' | 'Merge Request';
+    displayName: 'Epic' | 'Issue' | 'Merge request';
     iconSize: number;
     isDirectlyRelatedToUser: boolean;
   };
@@ -62,7 +62,7 @@ export const computeGraphData = ({
       displayName: 'Epic',
       iconSize: getEpicNodeSize(epic.id, epics),
       isDirectlyRelatedToUser: epic.isDirectlyRelatedToUser,
-      name: epic.isPrivate ? 'Private Epic' : truncateText(epic.title, 20),
+      name: epic.isPrivate ? 'Private epic' : truncateText(epic.title, 20),
       url: epic.isPrivate ? '' : epic.webUrl,
     } satisfies NodeType['data'];
     nodes[`epic-${epic.id}`] = {
@@ -85,7 +85,7 @@ export const computeGraphData = ({
       displayName: 'Issue',
       iconSize: 22,
       isDirectlyRelatedToUser: issue.isDirectlyRelatedToUser,
-      name: issue.isPrivate ? 'Private Issue' : truncateText(issue.title, 20),
+      name: issue.isPrivate ? 'Private issue' : truncateText(issue.title, 20),
       url: issue.isPrivate ? '' : issue.webUrl,
     } satisfies NodeType['data'];
     nodes[`issue-${issue.id}`] = {
@@ -115,10 +115,10 @@ export const computeGraphData = ({
   for (const mr of mergeRequests) {
     const nodeData = {
       type: 'mr',
-      displayName: 'Merge Request',
+      displayName: 'Merge request',
       iconSize: 18,
       isDirectlyRelatedToUser: mr.isDirectlyRelatedToUser,
-      name: mr.isPrivate ? 'Private Merge Request' : truncateText(mr.title, 20),
+      name: mr.isPrivate ? 'Private merge request' : truncateText(mr.title, 20),
       url: mr.isPrivate ? '' : mr.webUrl,
     } satisfies NodeType['data'];
     nodes[`mr-${mr.id}`] = {

@@ -118,7 +118,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
 </script>
 
 <template>
-  <RebasedCard title="MR Diff Stats">
+  <RebasedCard title="Merge request diff stats">
     <template v-if="capabilities.diffStats" #filters>
       <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
     </template>
@@ -148,7 +148,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
         >
           <template #unit>
             <CalculationTooltip
-              title="Code Churn Ratio"
+              title="Code churn ratio"
               methodology="Ratio of additions to total changes (additions + deletions). Higher percentages indicate more new code than removed code."
               source="https://swimm.io/learn/developer-experience/how-to-measure-code-churn-why-it-matters-and-4-ways-to-reduce-it#:~:text=The%20code%20churn%20rate%20is,code%20within%20that%20time%20frame."
             >
@@ -159,7 +159,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
       </div>
 
       <div>
-        <h3 class="gl-heading-4">Language Distribution</h3>
+        <h3 class="gl-heading-4">Language distribution</h3>
         <div class="gl-mb-5 gl-relative gl-h-6 gl-rounded-full gl-overflow-hidden gl-bg-strong">
           <div
             v-for="(lang, index) in languageBands"

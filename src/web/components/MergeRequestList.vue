@@ -31,7 +31,7 @@ const emit = defineEmits<{ toggle: [open: boolean] }>();
     :instance-url="instanceUrl"
     :records="mergeRequests"
     :withheld="privateMergeRequests.length"
-    noun="MR"
+    noun="merge request"
     private-noun="private merge request"
     @toggle="(open) => emit('toggle', open)"
   >

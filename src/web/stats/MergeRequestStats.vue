@@ -11,8 +11,8 @@ import RebasedProgressBar from '../components/rebased/RebasedProgressBar.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedStat from '../components/rebased/RebasedStat.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { statGridClasses } from '../components/rebased/stat';
+import { pluralize } from '../components/utils';
 import { mean, median, storedDurationsInHours } from '../figures/mergeRequestDurations';
 import type { MergeRequestBuckets } from '../projections/population';
 import { allOr, BY_MONTH_OR_MILESTONE } from './filterChoices';
@@ -31,7 +31,6 @@ type MergeRequests = MergeRequestBuckets<PublicStatsMergeRequest, PrivateStatsMe
 
 const props = defineProps<{
   instanceUrl: string;
-  currentUser: string;
   assignedMergeRequests: MergeRequests;
   authoredMergeRequests: MergeRequests;
   reviewedMergeRequests: MergeRequests;
@@ -96,11 +95,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
 </script>
 
 <template>
-  <RebasedCard class="gl-flex gl-flex-col">
-    <template #title>
-      <RebasedUserTitle title="Merge Requests" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
-    </template>
-
+  <RebasedCard title="Merge requests" class="gl-flex gl-flex-col">
     <template #filters>
       <RebasedSegmentedControl
         v-model="selectedType"
@@ -127,7 +122,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       <RebasedToggle
         v-if="hasPrivateMRs"
         v-model="includePrivate"
-        label="Include Private"
+        label="Include private"
         class="gl-w-full sm:gl-w-auto"
       />
     </template>
@@ -208,7 +203,9 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
                 {{ privateSummary.projectCount }} private
                 {{ privateSummary.projectCount === 1 ? 'project' : 'projects' }}
               </span>
-              <span class="gl-ml-3 gl-text-subtle gl-flex-shrink-0"> ({{ privateSummary.count }} MRs) </span>
+              <span class="gl-ml-3 gl-text-subtle gl-flex-shrink-0">
+                ({{ pluralize(privateSummary.count, 'merge request') }})
+              </span>
             </div>
           </div>
           <div class="gl-px-3 gl-pb-3 gl-text-sm gl-leading-16 gl-text-subtle">

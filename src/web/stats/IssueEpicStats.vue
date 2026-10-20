@@ -15,7 +15,6 @@ import RebasedProgressBar from '../components/rebased/RebasedProgressBar.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedStat from '../components/rebased/RebasedStat.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { statGridClasses } from '../components/rebased/stat';
 import { type EpicBuckets, type IssueBuckets, withheld } from '../projections/population';
 import { allOr, BY_MONTH_OR_MILESTONE } from './filterChoices';
@@ -40,7 +39,6 @@ type IssueType = 'assigned' | 'authored';
 
 const props = defineProps<{
   instanceUrl: string;
-  currentUser: string;
   issues: IssueBuckets<PublicStatsIssue, PrivateStatsIssue>;
   epics: EpicBuckets<PublicStatsEpic, PrivateStatsEpic>;
   capabilities: RunCapabilities;
@@ -117,11 +115,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
 </script>
 
 <template>
-  <RebasedCard class="gl-flex gl-flex-col gl-min-h-0 gl-h-full">
-    <template #title>
-      <RebasedUserTitle title="Issues & Epics" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
-    </template>
-
+  <RebasedCard title="Issues and epics" class="gl-flex gl-flex-col gl-min-h-0 gl-h-full">
     <template #filters>
       <RebasedSegmentedControl v-model="selectedItemType" :options="ITEM_TYPES" look="joined" />
 
@@ -138,7 +132,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
         <RebasedFormSelect v-model="selectedFilter" label="Show" :options="filterChoices" class="gl-min-w-15" />
       </div>
 
-      <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
+      <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include private" />
     </template>
 
     <div class="gl-flex-none gl-space-y-5">
