@@ -24,12 +24,11 @@ import {
   tooltipShell,
 } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { type ProjectPathRecord, useRecordFilter } from '../components/composables/useRecordFilter';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import { dailyLines, milestoneLines, type TimelineMergeRequest, withoutMilestone } from './codeTimeline';
-import type { ProjectPathRecord } from './projectFilter';
 import RoleProjectFilter from './RoleProjectFilter.vue';
-import { useRoleAndProject } from './useRoleAndProject';
 
 const props = defineProps<{
   publicAuthoredMergeRequests: (TimelineMergeRequest & ProjectPathRecord)[];
@@ -52,11 +51,19 @@ const VIEW_MODES = [
 
 const viewMode = ref<'daily' | 'milestone'>('daily');
 
-const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() => ({
-  assigned: props.publicAssignedMergeRequests,
-  reviewed: props.publicReviewedMergeRequests,
-  authored: props.publicAuthoredMergeRequests,
-}));
+const {
+  role,
+  roleOptions,
+  project,
+  projectOptions,
+  records: mergeRequests,
+} = useRecordFilter({
+  byRole: () => ({
+    authored: props.publicAuthoredMergeRequests,
+    reviewed: props.publicReviewedMergeRequests,
+    assigned: props.publicAssignedMergeRequests,
+  }),
+});
 
 const dailyData = computed(() => dailyLines(mergeRequests.value));
 const milestoneData = computed(() => milestoneLines(mergeRequests.value));
@@ -145,7 +152,12 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
 <template>
   <RebasedCard title="Code impact timeline">
     <template v-if="capabilities.diffStats" #filters>
-      <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
+      <RoleProjectFilter
+        v-model:role="role"
+        v-model:project="project"
+        :role-options="roleOptions"
+        :project-options="projectOptions"
+      />
 
       <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
     </template>

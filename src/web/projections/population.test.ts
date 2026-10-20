@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import type { epicsSchema } from '~/cli/epics/epics_etl';
 import type { issuesSchema } from '~/cli/issues/issue_etl';
 import type { mergeRequestsSchema } from '~/cli/merge_request/merge_request_etl';
-import { epicFields, issueFields, itemised, mergeRequestFields, population, withheld } from './population';
+import { epicFields, issueFields, itemised, kept, mergeRequestFields, population, withheld } from './population';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type PublicMergeRequest = MergeRequests['publicMergeRequests'][number];
@@ -51,11 +51,16 @@ describe('withheld', () => {
   it('counts the private bucket alone', () => {
     expect(withheld(mergeRequests([publicMR('1')], [privateMR('2'), privateMR('3')]))).toBe(2);
   });
+});
 
-  it('counts only what a reading keeps, for a panel that withholds per role', () => {
+describe('kept', () => {
+  it("keeps what passes in both buckets, under the family's own names", () => {
     expect(
-      withheld(mergeRequests([publicMR('1')], [privateMR('2'), privateMR('3')]), (mr) => mr.projectId === '3'),
-    ).toBe(1);
+      kept(
+        mergeRequests([publicMR('1'), publicMR('2')], [privateMR('2'), privateMR('3')]),
+        (mr) => mr.projectId === '2',
+      ),
+    ).toEqual(mergeRequests([publicMR('2')], [privateMR('2')]));
   });
 });
 

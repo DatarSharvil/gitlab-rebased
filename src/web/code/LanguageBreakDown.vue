@@ -2,13 +2,12 @@
 import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
+import { type ProjectPathRecord, useRecordFilter } from '../components/composables/useRecordFilter';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { formatNumber } from '../components/utils';
 import { type LanguageSource, languageTally } from '../figures/languageTally';
 import { percentageOf } from '../figures/percentage';
-import type { ProjectPathRecord } from './projectFilter';
 import RoleProjectFilter from './RoleProjectFilter.vue';
-import { useRoleAndProject } from './useRoleAndProject';
 
 const props = defineProps<{
   publicAssignedMergeRequests: (LanguageSource & ProjectPathRecord)[];
@@ -17,11 +16,19 @@ const props = defineProps<{
   capabilities: RunCapabilities;
 }>();
 
-const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() => ({
-  assigned: props.publicAssignedMergeRequests,
-  reviewed: props.publicReviewedMergeRequests,
-  authored: props.publicAuthoredMergeRequests,
-}));
+const {
+  role,
+  roleOptions,
+  project,
+  projectOptions,
+  records: mergeRequests,
+} = useRecordFilter({
+  byRole: () => ({
+    authored: props.publicAuthoredMergeRequests,
+    reviewed: props.publicReviewedMergeRequests,
+    assigned: props.publicAssignedMergeRequests,
+  }),
+});
 
 const languages = computed(() => languageTally(mergeRequests.value));
 </script>
@@ -29,7 +36,12 @@ const languages = computed(() => languageTally(mergeRequests.value));
 <template>
   <RebasedCard title="Top languages">
     <template v-if="capabilities.diffStats" #filters>
-      <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
+      <RoleProjectFilter
+        v-model:role="role"
+        v-model:project="project"
+        :role-options="roleOptions"
+        :project-options="projectOptions"
+      />
     </template>
 
     <div class="gl-space-y-4 sm:gl-space-y-5">

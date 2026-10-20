@@ -3,7 +3,6 @@ import { publishedCorpus as corpus } from '~/cli/published_data_double';
 import { dailyLines, milestoneLines, withoutMilestone } from '../code/codeTimeline';
 import { diffImpact, languageShare } from '../code/diffImpact';
 import { directoryImpact } from '../code/directoryImpact';
-import { projectFilterOptions } from '../code/projectFilter';
 import { languageTally } from '../figures/languageTally';
 import { codeTimelineSources, diffSources } from './codeSources';
 import { itemised, population } from './population';
@@ -36,12 +35,12 @@ describe.each([
     }
   });
 
-  it('leaves the project filter offering the same paths', () => {
-    const sources = reading(corpus);
-    const offered = projectFilterOptions(itemised(corpus.authored_merge_requests));
+  it('leaves every project path in place for the project filter', () => {
+    const paths = (records: { projectFullPath: string }[]) => records.map((record) => record.projectFullPath);
+    const whole = paths(itemised(corpus.authored_merge_requests));
 
-    expect(projectFilterOptions(sources.publicAuthoredMergeRequests)).toEqual(offered);
-    expect(offered.length).toBeGreaterThan(1);
+    expect(paths(reading(corpus).publicAuthoredMergeRequests)).toEqual(whole);
+    expect(new Set(whole).size).toBeGreaterThan(1);
   });
 });
 

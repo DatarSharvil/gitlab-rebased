@@ -11,13 +11,12 @@ import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { toolbox, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useIsMobile } from '../components/composables/useIsMobile';
+import { type ProjectPathRecord, useRecordFilter } from '../components/composables/useRecordFilter';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import { formatNumber } from '../components/utils';
 import { type DirectorySource, directoryImpact } from './directoryImpact';
-import type { ProjectPathRecord } from './projectFilter';
 import RoleProjectFilter from './RoleProjectFilter.vue';
-import { useRoleAndProject } from './useRoleAndProject';
 
 const props = defineProps<{
   publicAssignedMergeRequests: (DirectorySource & ProjectPathRecord)[];
@@ -32,11 +31,19 @@ const colors = useChartColors();
 const theme = useChartTheme();
 const isMobile = useIsMobile();
 
-const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() => ({
-  assigned: props.publicAssignedMergeRequests,
-  reviewed: props.publicReviewedMergeRequests,
-  authored: props.publicAuthoredMergeRequests,
-}));
+const {
+  role,
+  roleOptions,
+  project,
+  projectOptions,
+  records: mergeRequests,
+} = useRecordFilter({
+  byRole: () => ({
+    authored: props.publicAuthoredMergeRequests,
+    reviewed: props.publicReviewedMergeRequests,
+    assigned: props.publicAssignedMergeRequests,
+  }),
+});
 
 const impact = computed(() => directoryImpact(mergeRequests.value));
 
@@ -82,7 +89,12 @@ const directoryChartOption = computed<EChartsOption>(() => ({
 <template>
   <RebasedCard title="Directory impact">
     <template v-if="capabilities.diffStats" #filters>
-      <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
+      <RoleProjectFilter
+        v-model:role="role"
+        v-model:project="project"
+        :role-options="roleOptions"
+        :project-options="projectOptions"
+      />
     </template>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>

@@ -29,7 +29,7 @@ import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import { busiestMilestone, milestoneAxis } from '../figures/milestones';
+import { busiestMilestone } from '../figures/milestones';
 import { type EpicBuckets, type IssueBuckets, itemised, population } from '../projections/population';
 import IssueList from './IssueList.vue';
 import {
@@ -41,6 +41,7 @@ import {
   mostCommented,
   weightItemTotals,
 } from './issueEpicTrends';
+import { trendSeries } from './trendSeries';
 
 const props = defineProps<{
   instanceUrl: string;
@@ -97,8 +98,6 @@ const unavailable = computed<keyof RunCapabilities | null>(() => {
 
 const assignedSeriesMissing = computed(() => itemType.value === 'epics' && !props.capabilities.assignedEpics);
 
-const withoutMissingAssigned = <T extends { name: string }>(series: T[]): T[] =>
-  assignedSeriesMissing.value ? series.filter((entry) => entry.name !== 'Assigned') : series;
 const metricMode = ref<ItemMetric>('count');
 const itemType = ref<'issues' | 'epics'>('issues');
 const showItemsWithoutMilestone = ref(false);
@@ -144,12 +143,14 @@ const itemsWithoutMilestone = computed(() => {
   return { assigned, authored, count: assigned.count + authored.count };
 });
 
-const areaSeries = (series: { name: string; role: 'assigned' | 'authored'; data: number[] }[]) =>
-  series.map(({ name, role, data }) =>
+const SERIES_NAMES = { assigned: 'Assigned', authored: 'Authored' } as const;
+
+const areaSeries = (data: Record<keyof typeof SERIES_NAMES, number[]>) =>
+  (assignedSeriesMissing.value ? (['authored'] as const) : (['assigned', 'authored'] as const)).map((role) =>
     gradientAreaSeries({
-      name,
+      name: SERIES_NAMES[role],
       color: colors.value.series[role],
-      data,
+      data: data[role],
       fade: ['b3', '4d'],
     }),
   );
@@ -185,78 +186,36 @@ const monthlyChartOption = computed<EChartsOption>(() => ({
     rotate: false,
     color: colors.value.axisText,
   }),
-  series: areaSeries(monthlySeriesData.value),
+  series: areaSeries(monthlyData.value),
 }));
 
 const milestoneChartOption = computed<EChartsOption>(() => ({
   ...baseChartOption.value,
   grid: { left: 58, right: '4%', bottom: 110, top: '8%', containLabel: true },
-  xAxis: categoryAxis({ data: allMilestones.value, name: 'Milestone', rotate: true, color: colors.value.axisText }),
-  series: areaSeries(milestoneSeriesData.value),
+  xAxis: categoryAxis({
+    data: milestoneTrend.value.categories,
+    name: 'Milestone',
+    rotate: true,
+    color: colors.value.axisText,
+  }),
+  series: areaSeries(milestoneTrend.value.data),
 }));
 
 const weightChartOption = computed<EChartsOption>(() => ({
   ...baseChartOption.value,
   grid: { left: 58, right: '4%', bottom: 110, top: '8%', containLabel: true },
   xAxis: categoryAxis({
-    data: Array.from(
-      new Set([
-        ...weightData.value.assigned.map(([w]) => w.toString()),
-        ...weightData.value.authored.map(([w]) => w.toString()),
-      ]),
-    ),
+    data: weightTrend.value.categories,
     name: 'Weight',
     rotate: true,
     color: colors.value.axisText,
   }),
-  series: areaSeries(weightSeriesData.value),
+  series: areaSeries(weightTrend.value.data),
 }));
 
-const monthlySeriesData = computed(() =>
-  withoutMissingAssigned([
-    {
-      name: 'Assigned',
-      role: 'assigned' as const,
-      data: monthlyData.value.assigned,
-    },
-    {
-      name: 'Authored',
-      role: 'authored' as const,
-      data: monthlyData.value.authored,
-    },
-  ]),
-);
+const milestoneTrend = computed(() => trendSeries(milestoneData.value));
 
-const allMilestones = computed(() => milestoneAxis(milestoneData.value.assigned, milestoneData.value.authored));
-
-const byMilestone = (series: [string, number][]) =>
-  allMilestones.value.map((milestone) => series.find(([m]) => m === milestone)?.[1] || 0);
-
-const milestoneSeriesData = computed(() =>
-  withoutMissingAssigned([
-    { name: 'Assigned', role: 'assigned' as const, data: byMilestone(milestoneData.value.assigned) },
-    { name: 'Authored', role: 'authored' as const, data: byMilestone(milestoneData.value.authored) },
-  ]),
-);
-
-const weightSeriesData = computed(() => {
-  const allWeights = Array.from(
-    new Set([...weightData.value.assigned.map(([w]) => w), ...weightData.value.authored.map(([w]) => w)]),
-  );
-
-  return withoutMissingAssigned([
-    {
-      name: 'Assigned',
-      role: 'assigned' as const,
-      data: allWeights.map((weight) => weightData.value.assigned.find(([w]) => w === weight)?.[1] || 0),
-    },
-    {
-      name: 'Authored',
-      role: 'authored' as const,
-      data: allWeights.map((weight) => weightData.value.authored.find(([w]) => w === weight)?.[1] || 0),
-    },
-  ]);
-});
+const weightTrend = computed(() => trendSeries(weightData.value));
 
 const milestoneWithMostItems = computed(() => busiestMilestone(milestoneData.value.authored));
 

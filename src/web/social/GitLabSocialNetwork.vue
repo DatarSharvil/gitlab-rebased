@@ -12,6 +12,7 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { asAxisRows, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { useChoice } from '../components/composables/useChoice';
 import type { FormSelectOption } from '../components/rebased/formSelect';
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedBadge from '../components/rebased/RebasedBadge.vue';
@@ -28,7 +29,6 @@ import {
   RANKED_INTERACTIONS,
 } from './interactions';
 import UserProfileTooltip from './UserProfileTooltip.vue';
-import { useChoice } from './useChoice';
 
 const props = defineProps<Props>();
 

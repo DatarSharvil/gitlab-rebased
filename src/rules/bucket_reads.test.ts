@@ -15,8 +15,10 @@ const SHOWING = 'src/web/components/composables/useShowing.ts';
 
 const declares = (source: string) => /\bconst includePrivate = ref\(/.test(source);
 const binds = (source: string) => source.includes('v-model="includePrivate"');
-const asks = (source: string) => /\buseShowing\s*\(/.test(source);
-const decides = (source: string) => /\.offered\s*\(|\bwithheld\s*\(/.test(source);
+const asks = (source: string) => /\b(useShowing|useRecordFilter)\s*\(/.test(source);
+const decides = (source: string) =>
+  /\.offered\s*\(|\bwithheld\s*\(/.test(source) ||
+  (/\buseRecordFilter\s*\(/.test(source) && source.includes('v-if="withheld"'));
 
 const componentsWhere = (holds: (source: string) => boolean): string[] =>
   sources()
@@ -49,14 +51,14 @@ describe('browser-facing source', () => {
   it('takes every include-private control it binds to the showing that answers it', () => {
     expect(
       componentsWhere((source) => binds(source) && !asks(source)),
-      'a control bound to anything but a showing moves whatever its island remembers to apply it to: call `useShowing` and read the records off it.',
+      'a control bound to anything but a showing moves whatever its island remembers to apply it to: call `useShowing` or `useRecordFilter` and read the records off it.',
     ).toEqual([]);
   });
 
   it('decides whether to offer every include-private control it binds', () => {
     expect(
       componentsWhere((source) => binds(source) && !decides(source)),
-      'a control offered where nothing is withheld moves no figure a reader can see: ask `offered` or count with `withheld` before rendering one.',
+      'a control offered where nothing is withheld moves no figure a reader can see: ask `offered`, count with `withheld`, or render it under `withheld` off the record filter.',
     ).toEqual([]);
   });
 

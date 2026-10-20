@@ -29,9 +29,10 @@ import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import { busiestMilestone, milestoneAxis } from '../figures/milestones';
+import { busiestMilestone } from '../figures/milestones';
 import { itemised, type MergeRequestBuckets, population } from '../projections/population';
 import { largestMergeRequest, milestoneTotals, monthlyTotals, type TrendMergeRequest } from './mergeRequestTrends';
+import { trendSeries } from './trendSeries';
 
 const props = defineProps<{
   instanceUrl: string;
@@ -123,9 +124,7 @@ const areaSeries = (name: string, color: string, data: number[]) =>
     fade: ['b3', '4d'],
   });
 
-const allMilestones = computed(() =>
-  milestoneAxis(milestoneData.value.assigned, milestoneData.value.authored, milestoneData.value.reviewed),
-);
+const milestoneTrend = computed(() => trendSeries(milestoneData.value));
 
 const baseChartOption = computed<EChartsOption>(() => ({
   textStyle: { color: colors.value.text },
@@ -167,17 +166,19 @@ const monthlyChartOption = computed<EChartsOption>(() => ({
   ],
 }));
 
-const byMilestone = (series: [string, number][]) =>
-  allMilestones.value.map((milestone) => series.find(([m]) => m === milestone)?.[1] || 0);
-
 const milestoneChartOption = computed<EChartsOption>(() => ({
   ...baseChartOption.value,
   grid: { left: 58, right: '4%', bottom: 110, top: '8%', containLabel: true },
-  xAxis: categoryAxis({ data: allMilestones.value, name: 'Milestone', rotate: true, color: colors.value.axisText }),
+  xAxis: categoryAxis({
+    data: milestoneTrend.value.categories,
+    name: 'Milestone',
+    rotate: true,
+    color: colors.value.axisText,
+  }),
   series: [
-    areaSeries('Assigned', colors.value.series.assigned, byMilestone(milestoneData.value.assigned)),
-    areaSeries('Authored', colors.value.series.authored, byMilestone(milestoneData.value.authored)),
-    areaSeries('Reviewed', colors.value.series.reviewed, byMilestone(milestoneData.value.reviewed)),
+    areaSeries('Assigned', colors.value.series.assigned, milestoneTrend.value.data.assigned),
+    areaSeries('Authored', colors.value.series.authored, milestoneTrend.value.data.authored),
+    areaSeries('Reviewed', colors.value.series.reviewed, milestoneTrend.value.data.reviewed),
   ],
 }));
 
