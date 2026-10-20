@@ -1,23 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
-import { ICONS, type IconName, type IconSize } from './icon';
+import { ICONS, type IconSize } from './icon';
 import RebasedIcon from './RebasedIcon.vue';
-
-interface Args {
-  name: IconName;
-  size: IconSize;
-}
 
 const SIZES: IconSize[] = [12, 14, 16, 24];
 
 const meta = {
+  component: RebasedIcon,
   argTypes: {
-    name: { control: 'select', options: ICONS },
     size: { control: 'inline-radio', options: SIZES },
   },
-  args: { name: 'tanuki', size: 16 },
-  render: (args) => ({ setup: () => () => h(RebasedIcon, { name: args.name, size: args.size }) }),
-} satisfies Meta<Args>;
+  args: { name: 'tanuki' },
+} satisfies Meta<typeof RebasedIcon>;
 
 export default meta;
 

@@ -1,23 +1,12 @@
-import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import type { ComponentPropsAndSlots, Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
-import type { ButtonCategory, ButtonSize, ButtonVariant } from './button';
-import { ICONS, type IconName } from './icon';
 import RebasedButton from './RebasedButton.vue';
 
-interface Args {
-  label: string;
-  variant: ButtonVariant;
-  category: ButtonCategory;
-  size: ButtonSize;
-  selected: boolean;
-  loading: boolean;
-  icon?: IconName;
-  href?: string;
-}
+type Props = ComponentPropsAndSlots<typeof RebasedButton>;
 
-const button = ({ label, ...props }: Args) => h(RebasedButton, props, label ? () => label : undefined);
+const button = ({ default: label, ...props }: Props) => h(RebasedButton, props, label ? () => label : undefined);
 
-const row = (buttons: Args[]) => ({
+const row = (buttons: Props[]) => ({
   setup: () => () =>
     h(
       'div',
@@ -27,16 +16,10 @@ const row = (buttons: Args[]) => ({
 });
 
 const meta = {
-  argTypes: {
-    variant: { control: 'inline-radio', options: ['default', 'confirm', 'danger'] },
-    category: { control: 'inline-radio', options: ['primary', 'tertiary'] },
-    size: { control: 'inline-radio', options: ['small', 'medium'] },
-    icon: { control: 'select', options: [undefined, ...ICONS] },
-    href: { control: 'text' },
-  },
-  args: { label: 'Button', variant: 'default', category: 'primary', size: 'medium', selected: false, loading: false },
-  render: (args) => ({ setup: () => () => button(args) }),
-} satisfies Meta<Args>;
+  component: RebasedButton,
+  argTypes: { default: { control: 'text' } },
+  args: { default: 'Button' },
+} satisfies Meta<typeof RebasedButton>;
 
 export default meta;
 
@@ -47,51 +30,51 @@ export const Default: Story = {};
 export const Variants: Story = {
   render: (args) =>
     row([
-      { ...args, label: 'Default primary', variant: 'default', category: 'primary' },
-      { ...args, label: 'Default tertiary', variant: 'default', category: 'tertiary' },
-      { ...args, label: 'Confirm', variant: 'confirm', category: 'primary' },
-      { ...args, label: 'Danger', variant: 'danger', category: 'primary' },
+      { ...args, default: 'Default primary', variant: 'default', category: 'primary' },
+      { ...args, default: 'Default tertiary', variant: 'default', category: 'tertiary' },
+      { ...args, default: 'Confirm', variant: 'confirm', category: 'primary' },
+      { ...args, default: 'Danger', variant: 'danger', category: 'primary' },
     ]),
 };
 
 export const Sizes: Story = {
   render: (args) =>
     row([
-      { ...args, label: 'Medium', size: 'medium' },
-      { ...args, label: 'Small', size: 'small' },
-      { ...args, label: '', icon: 'filter', size: 'medium' },
-      { ...args, label: '', icon: 'filter', size: 'small' },
+      { ...args, default: 'Medium', size: 'medium' },
+      { ...args, default: 'Small', size: 'small' },
+      { ...args, default: '', icon: 'filter', size: 'medium' },
+      { ...args, default: '', icon: 'filter', size: 'small' },
     ]),
 };
 
 export const Selected: Story = {
   render: (args) =>
     row([
-      { ...args, label: 'Selected', selected: true },
-      { ...args, label: 'Not selected', selected: false },
-      { ...args, label: 'Not selected', category: 'tertiary', selected: false },
+      { ...args, default: 'Selected', selected: true },
+      { ...args, default: 'Not selected', selected: false },
+      { ...args, default: 'Not selected', category: 'tertiary', selected: false },
     ]),
 };
 
-export const WithIcon: Story = { args: { label: 'Filter', icon: 'filter' } };
+export const WithIcon: Story = { args: { default: 'Filter', icon: 'filter' } };
 
 export const IconOnly: Story = {
   render: (args) =>
     row([
-      { ...args, label: '', icon: 'hamburger' },
-      { ...args, label: '', icon: 'hamburger', category: 'tertiary' },
-      { ...args, label: '', icon: 'hamburger', selected: true },
+      { ...args, default: '', icon: 'hamburger' },
+      { ...args, default: '', icon: 'hamburger', category: 'tertiary' },
+      { ...args, default: '', icon: 'hamburger', selected: true },
     ]),
 };
 
 export const Loading: Story = {
   render: (args) =>
     row([
-      { ...args, label: 'Loading', loading: true },
-      { ...args, label: 'Loading', variant: 'confirm', loading: true },
+      { ...args, default: 'Loading', loading: true },
+      { ...args, default: 'Loading', variant: 'confirm', loading: true },
     ]),
 };
 
 export const Link: Story = {
-  args: { label: 'External link', icon: 'external-link', href: 'https://example.com', category: 'tertiary' },
+  args: { default: 'External link', icon: 'external-link', href: 'https://example.com', category: 'tertiary' },
 };

@@ -1,17 +1,12 @@
-import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import type { ComponentPropsAndSlots, Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import RebasedAvatar from './RebasedAvatar.vue';
 
-type Size = 24 | 32 | 40 | 48 | 64;
+type Props = ComponentPropsAndSlots<typeof RebasedAvatar>;
 
-interface Args {
-  entityName: string;
-  size: Size;
-}
+const SIZES: Props['size'][] = [24, 32, 40, 48, 64];
 
-const SIZES: Size[] = [24, 32, 40, 48, 64];
-
-const row = (avatars: Args[]) => ({
+const row = (avatars: Props[]) => ({
   setup: () => () =>
     h(
       'div',
@@ -21,12 +16,12 @@ const row = (avatars: Args[]) => ({
 });
 
 const meta = {
+  component: RebasedAvatar,
   argTypes: {
     size: { control: 'inline-radio', options: SIZES },
   },
   args: { entityName: 'rebased-demo', size: 48 },
-  render: (args) => ({ setup: () => () => h(RebasedAvatar, { ...args }) }),
-} satisfies Meta<Args>;
+} satisfies Meta<typeof RebasedAvatar>;
 
 export default meta;
 

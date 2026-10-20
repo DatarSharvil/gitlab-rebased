@@ -1,45 +1,42 @@
-import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import type { ComponentPropsAndSlots, Meta, StoryObj } from '@storybook/vue3-vite';
 import { useArgs } from 'storybook/preview-api';
-import { h } from 'vue';
+import { type FunctionalComponent, h } from 'vue';
 import RebasedSegmentedControl from './RebasedSegmentedControl.vue';
 
-type Look = 'separate' | 'joined' | 'compact';
+type Props = ComponentPropsAndSlots<typeof RebasedSegmentedControl<string>>;
 
-const LOOKS: Look[] = ['separate', 'joined', 'compact'];
+// Storybook's CSF3 types reject a generic component, and vue-tsc gives its props an index signature for attributes.
+const SegmentedControl = RebasedSegmentedControl as FunctionalComponent<{
+  [K in keyof Props as string extends K ? never : K]: Props[K];
+}>;
+
+const LOOKS: NonNullable<Props['look']>[] = ['separate', 'joined', 'compact'];
 
 const OPTIONS = [
   { value: 'monthly', text: 'Monthly' },
   { value: 'milestone', text: 'By milestone' },
   { value: 'weight', text: 'By weight' },
-] as const;
+];
 
-type Choice = (typeof OPTIONS)[number]['value'];
+const controlFor = (args: Props) => {
+  const [, updateArgs] = useArgs();
 
-interface Args {
-  look: Look;
-  chosen: Choice;
-}
-
-const control = (args: Args, look: Look, choose: (chosen: Choice) => void) =>
-  h(RebasedSegmentedControl, {
-    options: OPTIONS,
-    look,
-    modelValue: args.chosen,
-    'onUpdate:modelValue': (chosen: string) => choose(chosen as Choice),
-  });
+  return (look: Props['look']) =>
+    h(SegmentedControl, { ...args, look, 'onUpdate:modelValue': (modelValue: string) => updateArgs({ modelValue }) });
+};
 
 const meta = {
+  component: SegmentedControl,
   argTypes: {
-    look: { control: 'inline-radio', options: LOOKS },
-    chosen: { control: 'inline-radio', options: OPTIONS.map(({ value }) => value) },
+    modelValue: { control: 'inline-radio', options: OPTIONS.map(({ value }) => value) },
   },
-  args: { look: 'separate', chosen: 'monthly' },
+  args: { options: OPTIONS, modelValue: 'monthly' },
   render: (args) => {
-    const [, updateArgs] = useArgs<Args>();
+    const control = controlFor(args);
 
-    return { setup: () => () => control(args, args.look, (chosen) => updateArgs({ chosen })) };
+    return { setup: () => () => control(args.look) };
   },
-} satisfies Meta<Args>;
+} satisfies Meta<typeof SegmentedControl>;
 
 export default meta;
 
@@ -50,15 +47,10 @@ export const Default: Story = {};
 export const Looks: Story = {
   argTypes: { look: { table: { disable: true } } },
   render: (args) => {
-    const [, updateArgs] = useArgs<Args>();
+    const control = controlFor(args);
 
     return {
-      setup: () => () =>
-        h(
-          'div',
-          { class: 'gl-flex gl-flex-col gl-items-start gl-gap-5' },
-          LOOKS.map((look) => control(args, look, (chosen) => updateArgs({ chosen }))),
-        ),
+      setup: () => () => h('div', { class: 'gl-flex gl-flex-col gl-items-start gl-gap-5' }, LOOKS.map(control)),
     };
   },
 };

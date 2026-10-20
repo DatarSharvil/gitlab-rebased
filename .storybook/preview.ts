@@ -1,4 +1,5 @@
 import type { Preview } from '@storybook/vue3-vite';
+import { h } from 'vue';
 import { replying } from './replying';
 import './preview.css';
 
@@ -25,6 +26,23 @@ const preview: Preview = {
     },
   ],
   beforeEach: replying,
+  // Storybook's own render also passes a slot arg as a prop, which Vue puts on the element as an attribute.
+  render: (args, { argTypes, component, id }) => {
+    if (component === undefined) throw new Error(`${id} names no component and has no render of its own`);
+    const isSlot = (name: string) => argTypes[name]?.table?.category === 'slots';
+    const entries = () => Object.entries(args);
+
+    return () =>
+      h(
+        component,
+        Object.fromEntries(entries().filter(([name]) => !isSlot(name))),
+        Object.fromEntries(
+          entries()
+            .filter(([name]) => isSlot(name))
+            .map(([name, value]) => [name, typeof value === 'function' ? value : () => value]),
+        ),
+      );
+  },
 };
 
 export default preview;

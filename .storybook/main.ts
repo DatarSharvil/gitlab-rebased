@@ -6,7 +6,7 @@ import { mergeConfig } from 'vite';
 import { writeGlUtilities } from '../src/web/styles/glUtilities.ts';
 
 const config: StorybookConfig = {
-  framework: { name: '@storybook/vue3-vite', options: { docgen: false } },
+  framework: { name: '@storybook/vue3-vite', options: { docgen: 'vue-component-meta' } },
   stories: [
     { directory: '../src/web/components', files: 'rebased/*.stories.ts' },
     { directory: '../src/service', files: '**/*.stories.ts', titlePrefix: 'service' },
