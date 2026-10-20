@@ -22,35 +22,12 @@ const named = (key: string): Pick<PublishedRecords, 'collection' | 'bucket'> => 
     : { collection: key };
 };
 
-const arm = (option: unknown, discriminator: string): 'public' | 'private' => {
-  const flag = option instanceof z.ZodObject ? option.shape[discriminator] : undefined;
-
-  if (!(flag instanceof z.ZodLiteral)) {
-    throw new Error(`A bucket is discriminated on ${discriminator}, which is not a literal on every arm`);
-  }
-  return flag.value === true ? 'private' : 'public';
-};
-
 const recordsIn = (file: PublishedFile, key: string, property: z.ZodType): PublishedRecords[] => {
   if (!(property instanceof z.ZodArray)) {
     return [];
   }
 
   const element: unknown = property.element;
-  if (element instanceof z.ZodDiscriminatedUnion) {
-    const discriminator = element.def.discriminator;
-
-    return element.options
-      .map((option: unknown) => ({
-        file,
-        key,
-        collection: key,
-        bucket: arm(option, discriminator),
-        fields: option instanceof z.ZodObject ? Object.keys(option.shape) : [],
-      }))
-      .sort((one, other) => (one.bucket === other.bucket ? 0 : one.bucket === 'public' ? -1 : 1));
-  }
-
   if (!(element instanceof z.ZodObject)) {
     throw new Error(`${file}.${key} holds records of a shape this reads no fields off`);
   }

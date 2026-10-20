@@ -36,16 +36,16 @@ Where a field arrives by more than one route, the class is the dearest of them.
 
 ## Every published field
 
-### `run_capabilities` — 6 API requests
+### `run_capabilities` — 5 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `epics` | — | Two such probes, since an instance answering only one still takes the path that asks for neither | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
-| `assignedEpics` | — | Those same two probes, and that same token class | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
-| `issueWeight` | — | A probe for one field of the instance’s schema, one document per field so a rejection names it | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
-| `issueBlocking` | — | A probe for one field of the instance’s schema, one document per field so a rejection names it | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
-| `diffStats` | — | Which class the run’s token is, off one REST call for the token itself and a second where that route is for another class | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
-| `privateWork` | — | Nothing: the run was told which work to gather before it asked the instance anything | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
+| `epics` | — | Two such probes, since an instance answering only one still takes the path that asks for neither | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
+| `assignedEpics` | — | Those same two probes, and that same token class | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
+| `issueWeight` | — | A probe for one field of the instance’s schema, one document per field so a rejection names it | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
+| `issueBlocking` | — | A probe for one field of the instance’s schema, one document per field so a rejection names it | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
+| `diffStats` | — | Which class the run’s token is, off one REST call for the token itself and a second where that route is for another class | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
+| `privateWork` | — | Nothing: the run was told which work to gather before it asked the instance anything | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
 
 ### `user_info` — 1 API request
 
@@ -72,8 +72,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `state` | public, private | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `issueEpicStatSources`, `itemCycleTimeSources` | `IssueCycleTimeAnalytics`, `IssueEpicStats` |
 | `commentCount` | public, private | A walk over the epic’s comments | per record, paged | `issueEpicStatSources`, `issueEpicTrendSources` | `IssueEpicSpline`, `IssueEpicStats` |
 | `commentCounts` | public | A walk over the epic’s comments | per record, paged | `socialNetworkSources` | `GitLabSocialNetwork` |
-| `confidential` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | read back by `network_graph` | — |
-| `ancestors` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | read back by `network_graph` | — |
+| `confidential` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | — | — |
 | `participantUsernames` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | read back by `user_details` | — |
 | `title` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `issueEpicStatSources`, `issueEpicTrendSources`, `itemCycleTimeSources` | `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats` |
 | `webUrl` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `issueEpicStatSources`, `issueEpicTrendSources`, `itemCycleTimeSources` | `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats` |
@@ -97,10 +96,8 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `commentCount` | public, private | One request for a page of the comments of a hundred of a project’s issues, and a walk on for an issue whose page promised more | batched | `issueEpicStatSources`, `issueEpicTrendSources` | `IssueEpicSpline`, `IssueEpicStats` |
 | `commentCounts` | public | One request for a page of the comments of a hundred of a project’s issues, and a walk on for an issue whose page promised more | batched | `socialNetworkSources` | `GitLabSocialNetwork` |
 | `milestone` | public, private | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `issueEpicTrendSources` | `IssueEpicSpline`, `IssueEpicStats` |
-| `confidential` | public | The issues connection on the user, walked once as author and once as assignee | free | read back by `network_graph` | — |
-| `iid` | public | The issues connection on the user, walked once as author and once as assignee | free | read back by `network_graph` | — |
-| `projectGroupFullPath` | public | The same project lookup the verdict makes, which the walk selects none of | once per project | read back by `network_graph` | — |
-| `epicId` | public | The issues connection on the user, walked once as author and once as assignee | free | read back by `network_graph` | — |
+| `confidential` | public | The issues connection on the user, walked once as author and once as assignee | free | — | — |
+| `iid` | public | The issues connection on the user, walked once as author and once as assignee | free | — | — |
 | `assigneeUsernames` | public | The issues connection on the user, walked once as author and once as assignee | free | read back by `user_details` | — |
 | `id` | public | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources` | `IssueEpicStats` |
 | `title` | public | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `issueEpicTrendSources`, `itemCycleTimeSources` | `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats` |
@@ -115,10 +112,9 @@ Where a field arrives by more than one route, the class is the dearest of them.
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `mrId` | public, private | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
 | `projectId` | public, private | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources` | `MergeRequestStats` |
 | `private` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | `mergeRequestCycleTimeSources`, `mergeRequestStatSources` | `MergeRequestCycleTimeAnalytics`, `MergeRequestStats` |
-| `projectVisibility` | public | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
+| `projectVisibility` | public | The merge request connection on the user this file is named for, walked once | free | — | — |
 | `createdAt` | public, private | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources`, `mergeRequestTrendSources` | `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline` |
 | `mergedAt` | public, private | The merge request connection on the user this file is named for, walked once | free | `codeTimelineSources`, `mergeRequestCycleTimeSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources` | `GitLabCodeImpactTimeline`, `GitLabMRCollaborators`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
 | `mergeDurationSeconds` | public, private | The span between the two timestamps that walk carried | free | `mergeRequestStatSources` | `MergeRequestStats` |
@@ -134,9 +130,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `commentCounts` | public | Selected on those same requests, and only for a merge request the verdict published | batched | — | — |
 | `commitCounts` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `mrCollaboratorSources` | `GitLabMRCollaborators` |
 | `milestone` | public, private | A second query for labels and milestones, ten merge requests of one project at a time | batched | `codeTimelineSources`, `mergeRequestStatSources`, `mergeRequestTrendSources` | `GitLabCodeImpactTimeline`, `MergeRequestSpline`, `MergeRequestStats` |
-| `iid` | public | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
-| `mrType` | public | Which of the three files this is, which is a constant | free | read back by `network_graph` | — |
-| `projectGroupFullPath` | public | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
+| `iid` | public | The merge request connection on the user this file is named for, walked once | free | — | — |
 | `title` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources` | `GitLabMRCollaborators`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
 | `webUrl` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources` | `GitLabMRCollaborators`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
 | `projectName` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources`, `mergeRequestStatSources` | `MergeRequestCycleTimeAnalytics`, `MergeRequestStats` |
@@ -146,14 +140,13 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources` | `MergeRequestCycleTimeAnalytics` |
 | `labels` | public | A second query for labels and milestones, ten merge requests of one project at a time | batched | `mergeRequestCycleTimeSources` | `MergeRequestCycleTimeAnalytics` |
 
-### `reviewed_merge_requests` — 25 API requests
+### `reviewed_merge_requests` — 31 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `mrId` | public, private | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
 | `projectId` | public, private | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources`, `reviewCollaborationSources`, `storySources` | `GitLabMRReviewCollaborations`, `GitLabRebasedStory`, `MergeRequestStats` |
 | `private` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | `mergeRequestCycleTimeSources`, `mergeRequestStatSources` | `MergeRequestCycleTimeAnalytics`, `MergeRequestStats` |
-| `projectVisibility` | public | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
+| `projectVisibility` | public | The merge request connection on the user this file is named for, walked once | free | — | — |
 | `createdAt` | public, private | The merge request connection on the user this file is named for, walked once | free | `activitySources`, `mergeRequestCycleTimeSources`, `mergeRequestTrendSources`, `storySources` | `ContributionHeatmap`, `GitLabRebasedStory`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
 | `mergedAt` | public, private | The merge request connection on the user this file is named for, walked once | free | `codeTimelineSources`, `mergeRequestCycleTimeSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources`, `reviewCollaborationSources` | `GitLabCodeImpactTimeline`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
 | `mergeDurationSeconds` | public, private | The span between the two timestamps that walk carried | free | `mergeRequestStatSources` | `MergeRequestStats` |
@@ -169,9 +162,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `commentCounts` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `socialNetworkSources`, `storySources` | `GitLabRebasedStory`, `GitLabSocialNetwork` |
 | `commitCounts` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `mrCollaboratorSources`, `reviewCollaborationSources` | `GitLabMRCollaborators`, `GitLabMRReviewCollaborations` |
 | `milestone` | public, private | A second query for labels and milestones, ten merge requests of one project at a time | batched | `codeTimelineSources`, `mergeRequestStatSources`, `mergeRequestTrendSources` | `GitLabCodeImpactTimeline`, `MergeRequestSpline`, `MergeRequestStats` |
-| `iid` | public | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
-| `mrType` | public | Which of the three files this is, which is a constant | free | read back by `network_graph` | — |
-| `projectGroupFullPath` | public | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
+| `iid` | public | The merge request connection on the user this file is named for, walked once | free | — | — |
 | `title` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources`, `reviewCollaborationSources` | `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
 | `webUrl` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources`, `reviewCollaborationSources` | `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
 | `projectName` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources`, `mergeRequestStatSources`, `reviewCollaborationSources` | `GitLabMRReviewCollaborations`, `MergeRequestCycleTimeAnalytics`, `MergeRequestStats` |
@@ -181,14 +172,13 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources` | `MergeRequestCycleTimeAnalytics` |
 | `labels` | public | A second query for labels and milestones, ten merge requests of one project at a time | batched | `mergeRequestCycleTimeSources` | `MergeRequestCycleTimeAnalytics` |
 
-### `authored_merge_requests` — 15 API requests
+### `authored_merge_requests` — 13 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `mrId` | public, private | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
 | `projectId` | public, private | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources`, `storySources` | `GitLabRebasedStory`, `MergeRequestStats` |
 | `private` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | `mergeRequestCycleTimeSources`, `mergeRequestStatSources` | `MergeRequestCycleTimeAnalytics`, `MergeRequestStats` |
-| `projectVisibility` | public | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
+| `projectVisibility` | public | The merge request connection on the user this file is named for, walked once | free | — | — |
 | `createdAt` | public, private | The merge request connection on the user this file is named for, walked once | free | `activitySources`, `mergeRequestCycleTimeSources`, `mergeRequestTrendSources`, `mergeSpeedSources`, `storySources` | `ContributionHeatmap`, `GitLabRebasedStory`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MonthlyMomentum`, `ProductivityStreak`, `ReviewSpeedGauge`, `TimePatterns`, `WeekdayHeatmap` |
 | `mergedAt` | public, private | The merge request connection on the user this file is named for, walked once | free | `activitySources`, `codeTimelineSources`, `mergeRequestCycleTimeSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mergeSpeedSources`, `mrCollaboratorSources`, `storySources` | `ContributionHeatmap`, `GitLabCodeImpactTimeline`, `GitLabMRCollaborators`, `GitLabRebasedStory`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats`, `MonthlyMomentum`, `ProductivityStreak`, `ReviewSpeedGauge`, `TimePatterns`, `WeekdayHeatmap` |
 | `mergeDurationSeconds` | public, private | The span between the two timestamps that walk carried | free | `mergeRequestStatSources` | `MergeRequestStats` |
@@ -204,9 +194,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `commentCounts` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `collaborationSources`, `socialNetworkSources` | `CollaboratorRadar`, `GitLabSocialNetwork` |
 | `commitCounts` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `collaborationSources`, `mrCollaboratorSources`, `storySources` | `CollaboratorRadar`, `GitLabMRCollaborators`, `GitLabRebasedStory` |
 | `milestone` | public, private | A second query for labels and milestones, ten merge requests of one project at a time | batched | `codeTimelineSources`, `mergeRequestStatSources`, `mergeRequestTrendSources` | `GitLabCodeImpactTimeline`, `MergeRequestSpline`, `MergeRequestStats` |
-| `iid` | public | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
-| `mrType` | public | Which of the three files this is, which is a constant | free | read back by `network_graph` | — |
-| `projectGroupFullPath` | public | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
+| `iid` | public | The merge request connection on the user this file is named for, walked once | free | — | — |
 | `title` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources` | `GitLabMRCollaborators`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
 | `webUrl` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources` | `GitLabMRCollaborators`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
 | `projectName` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources`, `mergeRequestStatSources`, `storySources` | `GitLabRebasedStory`, `MergeRequestCycleTimeAnalytics`, `MergeRequestStats` |
@@ -216,53 +204,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked once | free | `collaborationSources`, `mergeRequestCycleTimeSources`, `socialNetworkSources`, `storySources` | `CollaboratorRadar`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `MergeRequestCycleTimeAnalytics` |
 | `labels` | public | A second query for labels and milestones, ten merge requests of one project at a time | batched | `mergeRequestCycleTimeSources` | `MergeRequestCycleTimeAnalytics` |
 
-### `network_graph` — 383 API requests
-
-**`epics`**
-
-| Field | Buckets | Fetched | Cost | Taken by | Rendered by |
-| --- | --- | --- | --- | --- | --- |
-| `isDirectlyRelatedToUser` | public, private | Whether the epic is the reader’s own work | free | handed whole | `GitLabNetworkGraphFilters` |
-| `id` | public, private | A hierarchy query per epic the walked issues name, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `parentId` | public, private | A hierarchy query per epic the walked issues name, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `epicType` | public, private | The types the epic file already published | free | handed whole | `GitLabNetworkGraphFilters` |
-| `confidential` | public | A hierarchy query per epic the walked issues name, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `title` | public | A hierarchy query per epic the walked issues name, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `webUrl` | public | A hierarchy query per epic the walked issues name, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `isPrivate` | public, private | The publishability verdict, off a group lookup and one per ancestor | once per group | handed whole | `GitLabNetworkGraphFilters` |
-
-**`issues`**
-
-| Field | Buckets | Fetched | Cost | Taken by | Rendered by |
-| --- | --- | --- | --- | --- | --- |
-| `isDirectlyRelatedToUser` | public, private | Whether the issue is the reader’s own work, or a neighbour the graph reached through one | free | handed whole | `GitLabNetworkGraphFilters` |
-| `id` | public, private | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `epicId` | public, private | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `projectGid` | public, private | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `issueType` | public, private | The types the issue file already published | free | handed whole | `GitLabNetworkGraphFilters` |
-| `confidential` | public | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `title` | public | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `webUrl` | public | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `projectFullPath` | public | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `linkedIssueIds` | public | A hundred of one project’s issues at a time, or a REST call per issue for a token that connection is nulled for | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `isPrivate` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | handed whole | `GitLabNetworkGraphFilters` |
-
-**`mergeRequests`**
-
-| Field | Buckets | Fetched | Cost | Taken by | Rendered by |
-| --- | --- | --- | --- | --- | --- |
-| `isDirectlyRelatedToUser` | public, private | Whether the merge request is the reader’s own work, or one a neighbour reached | free | handed whole | `GitLabNetworkGraphFilters` |
-| `id` | public, private | The merge request files the run already wrote, or one request per issue for the merge requests it names — a field GitLab resolves once per document, so no page of issues can be asked at once — and a walk on for an issue that named more than a page of them | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `issueIds` | public, private | A REST call for the merge request’s related issues, made for every one of them, plus the issues that reached it the other way | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `projectGid` | public, private | The merge request files the run already wrote, or one request per issue for the merge requests it names — a field GitLab resolves once per document, so no page of issues can be asked at once — and a walk on for an issue that named more than a page of them | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `mrType` | public, private | The variants those files name it under, or `Unrelated` for one reached through an issue | free | handed whole | `GitLabNetworkGraphFilters` |
-| `projectVisibility` | public | The merge request files the run already wrote, or one request per issue for the merge requests it names — a field GitLab resolves once per document, so no page of issues can be asked at once — and a walk on for an issue that named more than a page of them | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `title` | public | The merge request files the run already wrote, or one request per issue for the merge requests it names — a field GitLab resolves once per document, so no page of issues can be asked at once — and a walk on for an issue that named more than a page of them | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `webUrl` | public | The merge request files the run already wrote, or one request per issue for the merge requests it names — a field GitLab resolves once per document, so no page of issues can be asked at once — and a walk on for an issue that named more than a page of them | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `projectFullPath` | public | The merge request files the run already wrote, or one request per issue for the merge requests it names — a field GitLab resolves once per document, so no page of issues can be asked at once — and a walk on for an issue that named more than a page of them | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `isPrivate` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | handed whole | `GitLabNetworkGraphFilters` |
-
-### `user_details` — 6 API requests
+### `user_details` — 18 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
@@ -292,8 +234,6 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | --- | --- | --- | --- | --- | --- | --- |
 | `Layout` | code | server | handed whole | `user_info` | 1 | 1 |
 | `NavbarUserProfile` | code | server | handed whole | `user_info` | 7 | 1 |
-| `Layout` | impact | server | handed whole | `user_info` | 1 | 1 |
-| `NavbarUserProfile` | impact | server | handed whole | `user_info` | 7 | 1 |
 | `Layout` | index | server | handed whole | `user_info` | 1 | 1 |
 | `NavbarUserProfile` | index | server | handed whole | `user_info` | 7 | 1 |
 | `Layout` | overview | server | handed whole | `user_info` | 1 | 1 |
@@ -302,37 +242,45 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `NavbarUserProfile` | social | server | handed whole | `user_info` | 7 | 1 |
 | `Layout` | stats | server | handed whole | `user_info` | 1 | 1 |
 | `NavbarUserProfile` | stats | server | handed whole | `user_info` | 7 | 1 |
-| `GitLabCIStats` | code | browser | `ciSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 18 | 60 |
-| `GitLabDiffAnalytics` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 15 | 66 |
-| `LanguageBreakDown` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 15 | 66 |
-| `DirectoryImpact` | code | browser | `directorySources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 12 | 66 |
-| `GitLabCodeImpactTimeline` | code | browser | `codeTimelineSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 21 | 66 |
-| `GitLabNetworkGraphFilters` | impact | browser | handed whole | `network_graph`, `run_capabilities` | 35 | 389 |
-| `GitLabRebasedStory` | index | browser | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 30 | 104 |
-| `ContributionHeatmap` | overview | browser | `activitySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 13 | 103 |
-| `ProductivityStreak` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 97 |
-| `TimePatterns` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 97 |
-| `WeekdayHeatmap` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 97 |
-| `MonthlyMomentum` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 97 |
-| `CollaboratorRadar` | overview | browser | `collaborationSources` | `authored_merge_requests`, `reviewed_merge_requests`, `user_info` | 5 | 41 |
-| `LanguageTreemap` | overview | browser | `languageSources`, handed whole | `authored_merge_requests`, `run_capabilities` | 7 | 21 |
-| `ReviewSpeedGauge` | overview | browser | `mergeSpeedSources` | `authored_merge_requests` | 2 | 15 |
-| `GitLabSocialNetwork` | social | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 25 | 110 |
-| `GitLabStarredProjectsNetwork` | social | browser | handed whole | `user_details`, `user_info` | 9 | 7 |
-| `GitLabMRCollaborators` | social | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 36 | 73 |
-| `GitLabMRReviewCollaborations` | social | browser | `reviewCollaborationSources`, handed whole | `reviewed_merge_requests`, `run_capabilities`, `user_info` | 17 | 32 |
-| `MergeRequestStats` | stats | browser | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 42 | 66 |
-| `MergeRequestSpline` | stats | browser | `mergeRequestTrendSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 30 | 66 |
-| `IssueEpicStats` | stats | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 32 | 63 |
-| `IssueEpicSpline` | stats | browser | `issueEpicTrendSources`, handed whole | `epics`, `issues`, `run_capabilities` | 19 | 63 |
-| `IssueCycleTimeAnalytics` | stats | browser | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities` | 21 | 63 |
-| `MergeRequestCycleTimeAnalytics` | stats | browser | `mergeRequestCycleTimeSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 27 | 60 |
+| `GitLabCIStats` | code | browser | `ciSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 18 | 64 |
+| `GitLabDiffAnalytics` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 15 | 69 |
+| `LanguageBreakDown` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 15 | 69 |
+| `DirectoryImpact` | code | browser | `directorySources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 12 | 69 |
+| `GitLabCodeImpactTimeline` | code | browser | `codeTimelineSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 21 | 69 |
+| `GitLabRebasedStory` | index | browser | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 30 | 107 |
+| `ContributionHeatmap` | overview | browser | `activitySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 13 | 106 |
+| `ProductivityStreak` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 101 |
+| `TimePatterns` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 101 |
+| `WeekdayHeatmap` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 101 |
+| `MonthlyMomentum` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 101 |
+| `CollaboratorRadar` | overview | browser | `collaborationSources` | `authored_merge_requests`, `reviewed_merge_requests`, `user_info` | 5 | 45 |
+| `LanguageTreemap` | overview | browser | `languageSources`, handed whole | `authored_merge_requests`, `run_capabilities` | 7 | 18 |
+| `ReviewSpeedGauge` | overview | browser | `mergeSpeedSources` | `authored_merge_requests` | 2 | 13 |
+| `GitLabSocialNetwork` | social | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 25 | 125 |
+| `GitLabStarredProjectsNetwork` | social | browser | handed whole | `user_details`, `user_info` | 9 | 19 |
+| `GitLabMRCollaborators` | social | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 36 | 88 |
+| `GitLabMRReviewCollaborations` | social | browser | `reviewCollaborationSources`, handed whole | `reviewed_merge_requests`, `run_capabilities`, `user_info` | 17 | 37 |
+| `MergeRequestStats` | stats | browser | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 42 | 69 |
+| `MergeRequestSpline` | stats | browser | `mergeRequestTrendSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 30 | 69 |
+| `IssueEpicStats` | stats | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 32 | 62 |
+| `IssueEpicSpline` | stats | browser | `issueEpicTrendSources`, handed whole | `epics`, `issues`, `run_capabilities` | 19 | 62 |
+| `IssueCycleTimeAnalytics` | stats | browser | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities` | 21 | 62 |
+| `MergeRequestCycleTimeAnalytics` | stats | browser | `mergeRequestCycleTimeSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 27 | 64 |
 
-The reference run made 526 API requests in all.
+The reference run made 158 API requests in all.
 
 ## Fields nothing reads
 
 Fetched, published, and read by no page and no later processor.
 
 - `assigned_merge_requests.mergeRequests.commentCounts`
+- `assigned_merge_requests.mergeRequests.iid`
+- `assigned_merge_requests.mergeRequests.projectVisibility`
+- `authored_merge_requests.mergeRequests.iid`
+- `authored_merge_requests.mergeRequests.projectVisibility`
+- `epics.epics.confidential`
+- `issues.issues.confidential`
+- `issues.issues.iid`
 - `issues.issues.issueId`
+- `reviewed_merge_requests.mergeRequests.iid`
+- `reviewed_merge_requests.mergeRequests.projectVisibility`

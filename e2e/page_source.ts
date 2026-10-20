@@ -14,7 +14,6 @@ export const privateRecordsIn = (props: string): string[] => {
         if (/^private[A-Z]/.test(key) && Array.isArray(carried) && carried.length > 0) {
           found.push(`${key}: ${carried.length}`);
         }
-        if (key === 'isPrivate' && carried === true) found.push('isPrivate: 1');
       }
       for (const item of Object.values(value)) walk(item);
     }

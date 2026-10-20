@@ -40,15 +40,13 @@ export const aStore = (...reports: StoredReport[]): Store => {
     subjectId: stored.subjectId,
     year: stored.year,
     gatheredAt: stored.provenance.gatheredAt,
-    ...(stored.graph && { graphAt: stored.graph.gatheredAt }),
   });
-  const standsAt = (stored: StoredReport | undefined, { gatheredAt, graphAt }: PagesOf): boolean =>
-    stored?.provenance.gatheredAt === anInstant(gatheredAt, 'reports') &&
-    stored.graph?.gatheredAt === (graphAt && anInstant(graphAt, 'graphs'));
+  const standsAt = (stored: StoredReport | undefined, { gatheredAt }: PagesOf): boolean =>
+    stored?.provenance.gatheredAt === anInstant(gatheredAt, 'reports');
   const keepPages = (of: PagesOf, pages: Pages): void =>
     void paged.set(heldAt(of), { ...of, computed: asTheColumnHoldsIt(pages) as Pages });
 
-  const put = ({ subjectId, username, year, provenance, report }: Omit<StoredReport, 'graph'>): void => {
+  const put = ({ subjectId, username, year, provenance, report }: StoredReport): void => {
     const stored: StoredReport = {
       subjectId,
       username,
@@ -87,7 +85,7 @@ export const aStore = (...reports: StoredReport[]): Store => {
       const newest = newestAt(subject, year);
 
       if (newest === undefined) return undefined;
-      const { subjectId, username, provenance, graph } = newest;
+      const { subjectId, username, provenance } = newest;
       const kept = paged.get(heldAt(newest));
       const computed = kept && standsAt(newest, kept) ? kept.computed.byPage[asked] : undefined;
       const version = kept?.computed.version ?? '';
@@ -97,7 +95,6 @@ export const aStore = (...reports: StoredReport[]): Store => {
         username,
         year,
         provenance,
-        ...(graph && { graphAt: graph.gatheredAt }),
         page: computed === undefined ? undefined : { version, computed: asTheColumnHoldsIt(computed) },
       };
     },
@@ -114,7 +111,6 @@ export const aStore = (...reports: StoredReport[]): Store => {
         : {
             username: newest.username,
             gatheredAt: newest.provenance.gatheredAt,
-            ...(newest.graph && { graphAt: newest.graph.gatheredAt }),
             years: yearsOf(subject),
           };
     },
@@ -133,14 +129,6 @@ export const aStore = (...reports: StoredReport[]): Store => {
       for (const [id, run] of kept) if (sameUsername(run.username, username) && run.year === year) kept.delete(id);
       paged.delete(heldAt(address));
       return held.delete(heldAt(address));
-    },
-    saveGraph: async ({ subjectId, year, reportGatheredAt, gatheredAt, graph }, pages) => {
-      const of = held.get(heldAt({ subjectId, year }));
-
-      if (of?.provenance.gatheredAt !== anInstant(reportGatheredAt, 'reports')) return false;
-      held.set(heldAt(of), { ...of, graph: { gatheredAt: anInstant(gatheredAt, 'graphs'), graph: asTheColumnHoldsIt(graph) } }); // biome-ignore format: one graph a line
-      keepPages(asItStands(held.get(heldAt(of)) as StoredReport), pages);
-      return true;
     },
     forgetRuns: async (endedBefore) => {
       const cutoff = new Date(endedBefore).toISOString();
@@ -171,7 +159,7 @@ export const aStore = (...reports: StoredReport[]): Store => {
         sameUsername(username, run.username) && year === run.year && at > run.startedAt;
       const replaced = (run: GatherRun) =>
         [...held.values()].some((stored) => later(run, stored, stored.provenance.gatheredAt)) ||
-        runs.some((other) => other.graph === run.graph && later(run, other, other.startedAt));
+        runs.some((other) => later(run, other, other.startedAt));
       const claimed = runs.filter((run) => {
         const beaten = beats.get(run.id) ?? Number.NEGATIVE_INFINITY;
         const quiet = run.endedAt === undefined && beaten < staleBefore;

@@ -12,7 +12,6 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'stats', label: 'Stats', icon: 'chart' },
   { path: 'social', label: 'Social', icon: 'users' },
   { path: 'code', label: 'Code', icon: 'code' },
-  { path: 'impact', label: 'Impact', icon: 'bulb' },
 ];
 
 export const pageHref = (base: string, path: string): string => (path === '' ? base || '/' : `${base}/${path}`);

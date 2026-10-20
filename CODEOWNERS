@@ -13,7 +13,6 @@
 /src/cli/issues/
 /src/cli/merge_request/
 /src/cli/epics/
-/src/cli/network_graph/
 /src/cli/user_info/
 /src/cli/projects/
 /src/cli/groups/

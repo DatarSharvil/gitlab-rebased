@@ -8,7 +8,6 @@ import { GroupInfoClient } from '../groups/group_info_client';
 import { IssueETLProcessor } from '../issues/issue_etl';
 import { MergeRequestETLProcessor } from '../merge_request/merge_request_etl';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
-import { NetworkGraphETLProcessor } from '../network_graph/network_graph_etl';
 import { ProjectInfoClient } from '../projects/project_info_client';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_files';
 import { UserDetailsETLProcessor } from '../user_info/user_details_etl';
@@ -27,7 +26,6 @@ export class GitLabETL {
     private readonly sink: Sink,
     private readonly scope: CallScope,
     private readonly resuming?: Resuming,
-    private readonly gathering?: readonly PublishedFile[],
   ) {}
 
   async run(): Promise<void> {
@@ -52,7 +50,7 @@ export class GitLabETL {
 
     const held = new Set(this.resuming?.held.keys());
 
-    for (const processor of inRunOrder(processorsFor(dependencies, this.logger), held, this.gathering)) {
+    for (const processor of inRunOrder(processorsFor(dependencies, this.logger), held)) {
       await processor.process();
       const { set } = processor.gathers;
       const records = gathered.take(set);
@@ -68,31 +66,19 @@ export class GitLabETL {
   }
 }
 
-export const processorsFor = (dependencies: Omit<ETLProcessorOptions, 'logger'>, logger: Logger): Runnable[] => {
-  const capabilityProcessor = new CapabilityETLProcessor({
-    ...dependencies,
-    logger: logger.prefixed('[Capabilities]'),
-  });
-
-  return [
-    capabilityProcessor,
-    new UserETLProcessor({ ...dependencies, logger: logger.prefixed('[User Info]') }),
-    new GroupETLProcessor({ ...dependencies, logger: logger.prefixed('[Groups]') }),
-    new EpicETLProcessor({ ...dependencies, logger: logger.prefixed('[Epics]') }),
-    new IssueETLProcessor({ ...dependencies, logger: logger.prefixed('[Issues]') }),
-    ...MERGE_REQUEST_VARIANTS.map(
-      (variant) =>
-        new MergeRequestETLProcessor({
-          ...dependencies,
-          logger: logger.prefixed(`[${variant.mrType} MRs]`),
-          variant,
-        }),
-    ),
-    new NetworkGraphETLProcessor({
-      ...dependencies,
-      logger: logger.prefixed('[Network Graph]'),
-      batchedIssueLinks: () => capabilityProcessor.batchedIssueLinks(),
-    }),
-    new UserDetailsETLProcessor({ ...dependencies, logger: logger.prefixed('[User Details]') }),
-  ];
-};
+export const processorsFor = (dependencies: Omit<ETLProcessorOptions, 'logger'>, logger: Logger): Runnable[] => [
+  new CapabilityETLProcessor({ ...dependencies, logger: logger.prefixed('[Capabilities]') }),
+  new UserETLProcessor({ ...dependencies, logger: logger.prefixed('[User Info]') }),
+  new GroupETLProcessor({ ...dependencies, logger: logger.prefixed('[Groups]') }),
+  new EpicETLProcessor({ ...dependencies, logger: logger.prefixed('[Epics]') }),
+  new IssueETLProcessor({ ...dependencies, logger: logger.prefixed('[Issues]') }),
+  ...MERGE_REQUEST_VARIANTS.map(
+    (variant) =>
+      new MergeRequestETLProcessor({
+        ...dependencies,
+        logger: logger.prefixed(`[${variant.mrType} MRs]`),
+        variant,
+      }),
+  ),
+  new UserDetailsETLProcessor({ ...dependencies, logger: logger.prefixed('[User Details]') }),
+];

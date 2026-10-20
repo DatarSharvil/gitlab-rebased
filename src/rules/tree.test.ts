@@ -38,7 +38,7 @@ describe('what a file imports', () => {
   });
 
   it.each([
-    ['one for its side effects', "import '../styles/multiselect.css';", '../styles/multiselect.css', false],
+    ['one for its side effects', "import '../styles/fonts.css';", '../styles/fonts.css', false],
     ['one taken when it is wanted', "const { Pool } = await import('pg');", 'pg', false],
     ['one taken as text', "import raw from '../../out/epics.json?raw';", '../../out/epics.json?raw', false],
     ['one built from a template', `await import(\`../../tmp/\${file}.json\`);`, `../../tmp/\${file}.json`, true],
@@ -99,10 +99,11 @@ describe('what a file reaches', () => {
   const names = (entries: string[]) => reachedFrom(entries).map(({ name }) => name);
 
   it('is every module it runs, through however many it takes, itself included', () => {
-    expect(names(['src/shared/networkGraphSchema.ts'])).toEqual([
-      'src/shared/bounds.ts',
-      'src/shared/httpUrlSchema.ts',
-      'src/shared/networkGraphSchema.ts',
+    expect(names(['src/service/authorising/session.ts'])).toEqual([
+      'src/service/authorising/authorisation.ts',
+      'src/service/authorising/browser.ts',
+      'src/service/authorising/session.ts',
+      'src/shared/handleAvatarUrl.ts',
     ]);
   });
 

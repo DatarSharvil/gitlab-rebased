@@ -186,7 +186,7 @@ describe('a report the service refuses', () => {
 
     expect(answer.status).toBe(422);
     expect(said(answer)).toContain('user_info.json');
-    expect(said(answer)).toContain('network_graph.json');
+    expect(said(answer)).toContain('user_details.json');
   });
 
   it.each([
@@ -348,21 +348,15 @@ describe('a report the service refuses', () => {
       ({ webUrl, groupFullPath }: Linked) => webUrl.replace(`/${groupFullPath}/`, '/someone-elses/'),
     ],
     [
-      'a node of the graph at another instance',
-      'network_graph',
-      'mergeRequests',
+      'a merge request at another instance',
+      'authored_merge_requests',
+      'publicMergeRequests',
       ({ webUrl }: Linked) => webUrl.replace(CORPUS_INSTANCE, ELSEWHERE),
     ],
     [
-      'an issue of the graph in another project',
-      'network_graph',
-      'issues',
-      ({ webUrl, projectFullPath }: Linked) => webUrl.replace(`/${projectFullPath}/`, '/someone/else/'),
-    ],
-    [
-      'an epic of the graph climbing out of its group',
-      'network_graph',
+      'an epic climbing out of its group',
       'epics',
+      'publicEpics',
       ({ webUrl }: Linked) => webUrl.replace('/groups/', '/groups/../../elsewhere/'),
     ],
   ])('refuses a record whose address is not the instance’s for it: %s', async (_case, file, bucket, at) => {
@@ -457,13 +451,13 @@ const A_CONFIDENTIAL_ISSUE: WorldIssue = {
   ...WORLD.openIssue,
   gid: 'gid://gitlab/Issue/800',
   iid: '8',
-  variant: 'Related',
+  variant: 'Elsewhere',
   confidential: true,
 };
 const AN_ISSUE_IN_A_PRIVATE_PROJECT: WorldIssue = {
   ...WORLD.openIssue,
   gid: 'gid://gitlab/Issue/900',
-  variant: 'Related',
+  variant: 'Elsewhere',
   project: A_PRIVATE_PROJECT,
 };
 const A_CONFIDENTIAL_EPIC: WorldEpic = { ...WORLD.epic, gid: 'gid://gitlab/Epic/1000', iid: '10', confidential: true };
@@ -489,7 +483,6 @@ const THE_WORLD: World = {
       variant: 'Reviewed',
       author: A_COLLEAGUE,
       reviewers: [WORLD.username],
-      relatedIssues: [],
     },
   ],
   collaborators: [{ username: A_COLLEAGUE, starred: [WORLD.openProject] }],
@@ -722,18 +715,6 @@ describe('a report checked against the instance', () => {
       }),
     ],
     [
-      'a public node of the graph in a private project',
-      (report: PublishedData) => ({
-        ...report,
-        network_graph: {
-          ...report.network_graph,
-          issues: report.network_graph.issues.map((node) =>
-            node.isPrivate ? node : { ...node, projectGid: A_PRIVATE_PROJECT.gid },
-          ),
-        },
-      }),
-    ],
-    [
       'an issue in a private project, under the id of a public one',
       (report: PublishedData) => ({
         ...report,
@@ -766,19 +747,15 @@ describe('a report checked against the instance', () => {
       }),
     ],
     [
-      'an epic of the graph in a private group',
+      'an epic in a private group',
       (report: PublishedData) => ({
         ...report,
-        network_graph: {
-          ...report.network_graph,
-          epics: renumbered(report.network_graph.epics, AN_EPIC_IN_A_PRIVATE_GROUP.iid).map((node) =>
-            node.isPrivate
-              ? node
-              : {
-                  ...node,
-                  webUrl: node.webUrl.replace(`/${WORLD.openGroup.fullPath}/`, `/${A_PRIVATE_GROUP.fullPath}/`),
-                },
-          ),
+        epics: {
+          ...report.epics,
+          publicEpics: renumbered(report.epics.publicEpics, AN_EPIC_IN_A_PRIVATE_GROUP.iid).map((epic) => ({
+            ...epic,
+            webUrl: epic.webUrl.replace(`/${WORLD.openGroup.fullPath}/`, `/${A_PRIVATE_GROUP.fullPath}/`),
+          })),
         },
       }),
     ],
@@ -815,27 +792,17 @@ describe('a report checked against the instance', () => {
       }),
     ],
     [
-      'an issue of the graph',
+      'an issue',
       (report: PublishedData) => ({
         ...report,
-        network_graph: { ...report.network_graph, issues: renumbered(report.network_graph.issues, NOWHERE) },
+        issues: { ...report.issues, publicIssues: renumbered(report.issues.publicIssues, NOWHERE) },
       }),
     ],
     [
-      'a merge request of the graph',
+      'an epic',
       (report: PublishedData) => ({
         ...report,
-        network_graph: {
-          ...report.network_graph,
-          mergeRequests: renumbered(report.network_graph.mergeRequests, NOWHERE),
-        },
-      }),
-    ],
-    [
-      'an epic of the graph',
-      (report: PublishedData) => ({
-        ...report,
-        network_graph: { ...report.network_graph, epics: renumbered(report.network_graph.epics, NOWHERE) },
+        epics: { ...report.epics, publicEpics: renumbered(report.epics.publicEpics, NOWHERE) },
       }),
     ],
   ])('refuses a report with a record the instance does not return: %s', async (_case, tampered) => {

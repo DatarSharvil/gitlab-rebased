@@ -59,7 +59,7 @@ const numberIn = (webUrl: string): string => webUrl.slice(webUrl.lastIndexOf('/'
 const SEEDED_ISSUES: WorldIssue[] = SEEDED.issues.publicIssues.map((issue) => ({
   gid: issue.id,
   iid: issue.iid,
-  variant: 'Related',
+  variant: 'Elsewhere',
   project: seeded(projectBy.get(issue.projectId), 'a project'),
   title: issue.title,
   createdAt: issue.createdAt,
@@ -73,43 +73,27 @@ const SEEDED_ISSUES: WorldIssue[] = SEEDED.issues.publicIssues.map((issue) => ({
   milestone: null,
   noteAuthors: [],
   epic: undefined,
-  links: [],
-  relatedMergeRequests: [],
 }));
 
-const aMergeRequest = (
-  { gid, webUrl, projectId }: { gid: string; webUrl: string; projectId: string },
-  author: string,
-  reviewers: readonly string[],
-): WorldMergeRequest => ({
-  gid,
-  iid: numberIn(webUrl),
-  variant: 'Related',
-  project: seeded(projectBy.get(projectId), 'a project'),
-  title: '',
-  createdAt: '',
-  mergedAt: '',
-  author,
-  reviewers,
-  diffStats: [],
-  labels: [],
-  milestone: null,
-  noteAuthors: [],
-  commitAuthors: [],
-  pipelines: [],
-  relatedIssues: [],
-});
-
-const inBuckets = MERGE_REQUEST_VARIANTS.flatMap(({ file }) => SEEDED[file].publicMergeRequests);
-
-const SEEDED_MERGE_REQUESTS: WorldMergeRequest[] = [
-  ...inBuckets.map((mr) => aMergeRequest({ gid: mr.mrId, ...mr }, mr.authorUsername, mr.reviewerUsernames)),
-  ...SEEDED.network_graph.mergeRequests.flatMap((node) =>
-    node.isPrivate || inBuckets.some(({ mrId }) => mrId === node.id)
-      ? []
-      : [aMergeRequest({ gid: node.id, webUrl: node.webUrl, projectId: node.projectGid }, '', [])],
-  ),
-];
+const SEEDED_MERGE_REQUESTS: WorldMergeRequest[] = MERGE_REQUEST_VARIANTS.flatMap(({ file }) =>
+  SEEDED[file].publicMergeRequests.map((mr) => ({
+    gid: `${mr.projectId}/${mr.iid}`,
+    iid: mr.iid,
+    variant: 'Elsewhere' as const,
+    project: seeded(projectBy.get(mr.projectId), 'a project'),
+    title: '',
+    createdAt: '',
+    mergedAt: '',
+    author: mr.authorUsername,
+    reviewers: mr.reviewerUsernames,
+    diffStats: [],
+    labels: [],
+    milestone: null,
+    noteAuthors: [],
+    commitAuthors: [],
+    pipelines: [],
+  })),
+);
 
 const SEEDED_EPICS: WorldEpic[] = SEEDED.epics.publicEpics.map((epic) => ({
   gid: epic.id,

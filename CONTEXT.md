@@ -102,7 +102,7 @@ The fork's route and the service's render the same one, held by `site_pages.test
 
 **Page data** — what one page's islands are handed, computed off a report by that page's function beside its
 projections: `codeData` in `src/web/projections/codeSources.ts` is `/code`'s. A view takes it and no report, and the
-fork's route computes it at build time. The service computes every page's when a report or its graph is stored, keeps it
+fork's route computes it at build time. The service computes every page's when a report is stored, keeps it
 per report and page with the `PAGES_VERSION` that computed it, and computes it again from the stored report the first
 time a page of another version is asked for.
 
@@ -139,7 +139,7 @@ every way in: a sent report, a server run, a load, and a stored row read back.
 stopped. A row is keyed on the subject's account and the year, found by the username, and `REBASED_DATABASE_URL` names
 the database. It holds public work only: every writer stores a report through `save` in
 `src/service/serving/reports.ts`, which refuses one carrying any **private work**, whichever writer built it, and
-computes its page data; `pagesOf` refuses a graph carrying any, and `savedSet` a record set.
+computes its page data; `savedSet` refuses a record set carrying any.
 
 A route is typed against `ReportStore`: find a report, a page of one or its stamp, write one with its page data or the
 page data alone, name its years. `Store` adds what an operator needs — listing reports and runs, whether the database
@@ -161,11 +161,10 @@ already recorded, `storedReportWith` beside it.
 Whatever the flag, it refuses any private work before it asks the instance anything, and `whyImpossible` refuses a
 year before the account was created or after this one, a record outside that year, and a public record not at the
 instance's address for it. With `REBASED_PUBLISH_CHECK=on`, `checkedAgainst` asks as the service account, never the
-sender: about the sender's account id, refused under another name, every record in a public bucket and every public
-node of the graph, and refuses the report where one is not returned, is returned confidential, sits where `classify`
-finds it private, or, for a record in a public bucket, has another author, assignees, reviewers or participants than
-the instance names. Its profiles
-are stored as the instance answers for them. That is all it vouches for: counts, diff stats, graph edges and run
+sender: about the sender's account id, refused under another name, and every record in a public bucket. It refuses
+the report where one is not returned, is returned confidential, sits where `classify` finds it private, or has another
+author, assignees, reviewers or participants than the instance names. Its profiles
+are stored as the instance answers for them. That is all it vouches for: counts, diff stats and run
 capabilities stay the subject's own account of their own work.
 
 **Browser gather** — the public-only fallback to a server run: a gather in the subject's own tab, on its gather grant,
@@ -201,12 +200,7 @@ arrives, and it keeps what a gather collected and never what it read them with.
 by a signed-in subject for themselves through `POST /runs`, or by an operator through `pnpm store:gather` or
 `/operator`. Always as the service account and public-only. It is written to the store from the moment it is
 queued, with why it stopped, which only Recent runs on `/operator` serves. While a `429` holds the account's
-one pause, from `aPause` in `src/cli/rate_limit.ts`, a run is waiting, and says until when. It gathers every set
-but `network_graph`, which only a graph run gathers.
-
-**Graph run** — a server run of the network graph alone, taking every other set from the stored report. Only that
-report's signed-in subject asks for one, with **Get Graph** on Impact. The graph is stored in the report's row with
-when it was gathered, and a new report of the year drops it. A fork's build still requires a graph.
+one pause, from `aPause` in `src/cli/rate_limit.ts`, a run is waiting, and says until when.
 
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
 `doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else. What a route
@@ -237,7 +231,7 @@ the page the reader holds is unchanged. It decides which, and a route applies it
 path on this origin, through `aPathHere`.
 
 **Caching licence** — how long an answer at a subject's address may be kept: `CACHING` in
-`src/service/serving/reports.ts`, the same hour for every year and for a miss. A page's `ETag` is when its report and graph were
+`src/service/serving/reports.ts`, the same hour for every year and for a miss. A page's `ETag` is when its report was
 gathered, the years held of its subject and the process serving it; a reader holding it is answered 304 out of
 `stampOf`, which reads no report.
 

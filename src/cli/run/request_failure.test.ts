@@ -21,7 +21,7 @@ const asApiRequestError = (error: unknown): ApiRequestError => {
 
 const queryModules = () => sourcesOf('cli').filter(({ name }) => /(_fetch|queries\/[a-z_]+)\.ts$/.test(name));
 
-const EVERY_DOCUMENT_THE_CLI_CAN_SEND = 30;
+const EVERY_DOCUMENT_THE_CLI_CAN_SEND = 27;
 
 describe('naming a GraphQL request', () => {
   it('names the operation that failed, which the query text supplies for free', () => {
@@ -93,11 +93,6 @@ describe('naming a REST request', () => {
     ['https://gitlab.com/oauth/token/info', 'REST /oauth/token/info'],
     ['https://gitlab.com/api/v4/groups/gitlab-org%2Fcharts', 'REST /groups/:group'],
     ['https://gitlab.com/api/v4/projects/gitlab-org%2Fgitlab', 'REST /projects/:project'],
-    ['https://gitlab.com/api/v4/projects/7/issues/3/links', 'REST /projects/:project/issues/:issue/links'],
-    [
-      'https://gitlab.com/api/v4/projects/7/merge_requests/3/related_issues',
-      'REST /projects/:project/merge_requests/:mergeRequest/related_issues',
-    ],
   ])('names %s', (url, route) => {
     expect(requestLabel({ rest: url })).toBe(route);
   });
@@ -125,7 +120,7 @@ describe('naming a REST request', () => {
 
   const REST_URL = /`([^`\n]*(?:\/api\/v4\/|\/oauth\/)[^`\n]*)`/g;
 
-  const EVERY_URL_THE_CLI_CAN_BUILD = 7;
+  const EVERY_URL_THE_CLI_CAN_BUILD = 5;
 
   it('has a template for every REST URL the CLI builds', () => {
     const unnamed: string[] = [];

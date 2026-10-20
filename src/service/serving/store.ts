@@ -17,19 +17,9 @@ export interface ReportAddress {
   readonly year: string;
 }
 
-export interface StoredGraph {
-  readonly gatheredAt: string;
-  readonly graph: unknown;
-}
-
 export interface StoredReport extends ReportAddress {
   readonly provenance: Provenance;
   readonly report: unknown;
-  readonly graph?: StoredGraph;
-}
-
-export interface SavedGraph extends StoredGraph, Pick<ReportAddress, 'subjectId' | 'year'> {
-  readonly reportGatheredAt: string;
 }
 
 export interface Pages {
@@ -39,19 +29,16 @@ export interface Pages {
 
 export interface PagesOf extends Pick<ReportAddress, 'subjectId' | 'year'> {
   readonly gatheredAt: string;
-  readonly graphAt?: string;
 }
 
 export interface StoredPage extends ReportAddress {
   readonly provenance: Provenance;
-  readonly graphAt?: string;
   readonly page?: { readonly version: string; readonly computed: unknown };
 }
 
 export interface Stamp {
   readonly username: string;
   readonly gatheredAt: string;
-  readonly graphAt?: string;
   readonly years: readonly string[];
 }
 
@@ -64,7 +51,6 @@ export interface GatherRun {
   readonly sets: number;
   readonly endedAt?: string;
   readonly failure?: string;
-  readonly graph?: true;
 }
 
 export interface SavedSet {
@@ -110,7 +96,6 @@ export interface Store extends ReportStore, Sessions {
   list(): Promise<ReportAddress[]>;
   addressesOf(subjectId: string): Promise<ReportAddress[]>;
   takeDown(address: ReportAddress): Promise<boolean>;
-  saveGraph(saved: SavedGraph, pages: Pages): Promise<boolean>;
   forgetRuns(endedBefore: number): Promise<void>;
   keep(run: GatherRun): Promise<void>;
   runs(most: number): Promise<GatherRun[]>;
@@ -164,15 +149,12 @@ const SCHEMA = `
     PRIMARY KEY (subject_id, year)
   );
   ALTER TABLE reports DROP COLUMN IF EXISTS token_owner;
-  ALTER TABLE reports ADD COLUMN IF NOT EXISTS graph text;
-  ALTER TABLE reports ADD COLUMN IF NOT EXISTS graph_gathered_at text;
   CREATE INDEX IF NOT EXISTS reports_by_address ON reports (username_key, year);
   CREATE TABLE IF NOT EXISTS pages (
     subject_id  text NOT NULL,
     year        text NOT NULL,
     page        text NOT NULL,
     gathered_at text NOT NULL,
-    graph_at    text,
     version     text NOT NULL,
     data        text NOT NULL,
     PRIMARY KEY (subject_id, year, page),
@@ -190,7 +172,6 @@ const SCHEMA = `
   );
   ALTER TABLE gathers ADD COLUMN IF NOT EXISTS beat_at bigint;
   ALTER TABLE gathers ADD COLUMN IF NOT EXISTS resume boolean NOT NULL DEFAULT false;
-  ALTER TABLE gathers ADD COLUMN IF NOT EXISTS graph boolean NOT NULL DEFAULT false;
   CREATE INDEX IF NOT EXISTS gathers_to_resume ON gathers (beat_at) WHERE resume OR ended_at IS NULL;
   CREATE TABLE IF NOT EXISTS run_sets (
     username_key text NOT NULL,
@@ -222,46 +203,39 @@ const SAVE = `
     username_key = excluded.username_key,
     instance_url = excluded.instance_url,
     gathered_at = excluded.gathered_at,
-    report = excluded.report,
-    graph = NULL,
-    graph_gathered_at = NULL
+    report = excluded.report
 `;
 
 const DROP_PAGES = 'DELETE FROM pages WHERE subject_id = $1 AND year = $2';
 
 const SAVE_PAGES = `
-  INSERT INTO pages (subject_id, year, page, gathered_at, graph_at, version, data)
-  SELECT $1, $2, page, $3, $4, $5, data FROM unnest($6::text[], $7::text[]) AS computed (page, data)
+  INSERT INTO pages (subject_id, year, page, gathered_at, version, data)
+  SELECT $1, $2, page, $3, $4, data FROM unnest($5::text[], $6::text[]) AS computed (page, data)
 `;
 
 /** Locks the row, so a report stored meanwhile waits for these pages and then drops them. */
 const STANDS = `
   SELECT 1 FROM reports
-  WHERE subject_id = $1 AND year = $2 AND gathered_at = $3 AND graph_gathered_at IS NOT DISTINCT FROM $4
+  WHERE subject_id = $1 AND year = $2 AND gathered_at = $3
   FOR UPDATE
 `;
 
 const PAGE_OF = `
-  SELECT r.subject_id, r.year, r.username, r.instance_url, r.gathered_at, r.graph_gathered_at, p.version, p.data
+  SELECT r.subject_id, r.year, r.username, r.instance_url, r.gathered_at, p.version, p.data
   FROM reports r LEFT JOIN pages p ON p.subject_id = r.subject_id AND p.year = r.year AND p.page = $3
-    AND p.gathered_at = r.gathered_at AND p.graph_at IS NOT DISTINCT FROM r.graph_gathered_at
+    AND p.gathered_at = r.gathered_at
   WHERE r.username_key = $1 AND r.year = $2
   ORDER BY r.gathered_at DESC LIMIT 1
 `;
 
-const SAVE_GRAPH = `
-  UPDATE reports SET graph = $4, graph_gathered_at = $5 WHERE subject_id = $1 AND year = $2 AND gathered_at = $3
-  RETURNING 1
-`;
-
 const FIND = `
-  SELECT subject_id, year, username, instance_url, gathered_at, report, graph, graph_gathered_at
+  SELECT subject_id, year, username, instance_url, gathered_at, report
   FROM reports WHERE username_key = $1 AND year = $2
   ORDER BY gathered_at DESC LIMIT 1
 `;
 
 const STAMP = `
-  SELECT username, gathered_at, graph_gathered_at,
+  SELECT username, gathered_at,
     ARRAY(SELECT DISTINCT year FROM reports WHERE username_key = $1 ORDER BY year DESC) AS years
   FROM reports WHERE username_key = $1 AND year = $2
   ORDER BY gathered_at DESC LIMIT 1
@@ -284,8 +258,8 @@ const TAKE_DOWN = `
 const FORGET_RUNS = 'DELETE FROM gathers WHERE COALESCE(ended_at, started_at) < $1';
 
 const KEEP = `
-  INSERT INTO gathers (id, username, year, instance_url, started_at, sets, ended_at, failure, graph)
-  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+  INSERT INTO gathers (id, username, year, instance_url, started_at, sets, ended_at, failure)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
   ON CONFLICT (id) DO UPDATE SET
     sets = excluded.sets,
     ended_at = excluded.ended_at,
@@ -315,12 +289,12 @@ const CLAIM = `
   WHERE g.beat_at > $3 AND (g.resume OR (g.ended_at IS NULL AND g.beat_at < $4)) AND NOT g.id = ANY($5)
     AND NOT EXISTS (
       SELECT 1 FROM gathers n
-      WHERE lower(n.username) = lower(g.username) AND n.year = g.year AND n.graph = g.graph AND n.started_at > g.started_at
+      WHERE lower(n.username) = lower(g.username) AND n.year = g.year AND n.started_at > g.started_at
     )
     AND NOT EXISTS (
       SELECT 1 FROM reports r WHERE r.username_key = lower(g.username) AND r.year = g.year AND r.gathered_at > g.started_at
     )
-  RETURNING g.id, g.username, g.year, g.instance_url, g.started_at, g.sets, g.ended_at, g.failure, g.graph
+  RETURNING g.id, g.username, g.year, g.instance_url, g.started_at, g.sets, g.ended_at, g.failure
 `;
 
 const SAVE_SET = `
@@ -339,7 +313,7 @@ const REACHABLE = 'SELECT 1';
 const WIPED = ['reports', 'gathers', 'run_sets', 'sessions'] as const;
 
 const RUNS = `
-  SELECT id, username, year, instance_url, started_at, sets, ended_at, failure, graph
+  SELECT id, username, year, instance_url, started_at, sets, ended_at, failure
   FROM gathers ORDER BY started_at DESC LIMIT $1
 `;
 
@@ -368,7 +342,6 @@ const provenanceIn = (row: Row): Provenance => ({
 const pageIn = (row: Row): StoredPage => ({
   ...addressIn(row),
   provenance: provenanceIn(row),
-  ...(row.graph_gathered_at !== null && { graphAt: String(row.graph_gathered_at) }),
   page: row.version === null ? undefined : { version: String(row.version), computed: parsed(row.data, 'page') },
 });
 
@@ -376,15 +349,11 @@ const reportIn = (row: Row): StoredReport => ({
   ...addressIn(row),
   provenance: provenanceIn(row),
   report: parsed(row.report, 'report'),
-  ...(row.graph !== null && {
-    graph: { gatheredAt: String(row.graph_gathered_at), graph: parsed(row.graph, 'graph') },
-  }),
 });
 
 const stampIn = (row: Row): Stamp => ({
   username: String(row.username),
   gatheredAt: String(row.gathered_at),
-  ...(row.graph_gathered_at !== null && { graphAt: String(row.graph_gathered_at) }),
   years: (row.years as unknown[]).map(String),
 });
 
@@ -397,7 +366,6 @@ const runIn = (row: Row): GatherRun => ({
   sets: Number(row.sets),
   endedAt: row.ended_at === null ? undefined : String(row.ended_at),
   failure: row.failure === null ? undefined : String(row.failure),
-  ...(row.graph === true && { graph: true }),
 });
 
 const authorisationIn = (
@@ -445,11 +413,6 @@ const inATransaction = async <T>(pool: Pool, work: (client: PoolClient) => Promi
   }
 };
 
-const computedFrom = ({ gatheredAt, graphAt }: PagesOf): [string, string | null] => [
-  anInstant(gatheredAt, 'reports'),
-  graphAt === undefined ? null : anInstant(graphAt, 'graphs'),
-];
-
 const pagesIn = async (client: PoolClient, of: PagesOf, { version, byPage }: Pages): Promise<void> => {
   const computed = Object.entries(byPage);
 
@@ -457,7 +420,7 @@ const pagesIn = async (client: PoolClient, of: PagesOf, { version, byPage }: Pag
   await client.query(SAVE_PAGES, [
     of.subjectId,
     of.year,
-    ...computedFrom(of),
+    anInstant(of.gatheredAt, 'reports'),
     version,
     computed.map(([page]) => page),
     computed.map(([, data]) => JSON.stringify(data)),
@@ -517,7 +480,7 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
       }),
     savePages: (of, pages) =>
       transacted(async (client) => {
-        const { rowCount } = await client.query(STANDS, [of.subjectId, of.year, ...computedFrom(of)]);
+        const { rowCount } = await client.query(STANDS, [of.subjectId, of.year, anInstant(of.gatheredAt, 'reports')]);
 
         if (rowCount === 0) return false;
         await pagesIn(client, of, pages);
@@ -546,18 +509,8 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
 
       return Number(row?.taken) > 0;
     },
-    saveGraph: ({ subjectId, year, reportGatheredAt, gatheredAt, graph }, pages) =>
-      transacted(async (client) => {
-        const of = anInstant(reportGatheredAt, 'reports');
-        const at = anInstant(gatheredAt, 'graphs');
-        const { rowCount } = await client.query(SAVE_GRAPH, [subjectId, year, of, JSON.stringify(graph), at]);
-
-        if (rowCount === 0) return false;
-        await pagesIn(client, { subjectId, year, gatheredAt: of, graphAt: at }, pages);
-        return true;
-      }),
     forgetRuns: async (endedBefore) => void (await asked(FORGET_RUNS, [new Date(endedBefore).toISOString()])),
-    keep: async ({ id, username, year, instanceUrl, startedAt, sets, endedAt, failure, graph }) => {
+    keep: async ({ id, username, year, instanceUrl, startedAt, sets, endedAt, failure }) => {
       await asked(KEEP, [
         id,
         username,
@@ -567,7 +520,6 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
         sets,
         endedAt ?? null,
         failure ?? null,
-        graph ?? false,
       ]);
     },
     runs: async (most) => (await asked(RUNS, [most])).map(runIn),

@@ -12,7 +12,6 @@ export interface DoubleOptions {
   unreachable?: string[];
   nullRoots?: string[];
   refusedRoutes?: string[];
-  /** Also nulls `LinkedWorkItemType` silently, which is why it is no `refusedRoutes` entry. */
   granularToken?: boolean;
   /** Described by Doorkeeper's route alone: the personal access token route is for a token of another class. */
   oauthToken?: boolean;
@@ -112,68 +111,6 @@ const operationOf = (document: string): string => {
   return name;
 };
 
-const CALLS_PER_DOCUMENT: readonly {
-  /** Per type and field, and nowhere in the schema (#161). */
-  readonly field: string;
-  readonly records: (variables: Record<string, unknown>) => number;
-  readonly refusal: string;
-}[] = [
-  {
-    // `Issue.relatedMergeRequests`, checked against gitlab.com/api/graphql on 2026-09-15.
-    field: 'relatedMergeRequests',
-    records: (variables) => ((variables.iids as string[] | undefined) ?? [variables.iid]).length,
-    refusal: '"relatedMergeRequests" field can be requested only for 1 Issue(s) at a time.',
-  },
-];
-
-// A 200 carrying one error per call past the first, not a status — a hundred records answered for one of them.
-const calledTooOften = (document: string, variables: Record<string, unknown>): ApiRequestError | undefined => {
-  for (const { field, records, refusal } of CALLS_PER_DOCUMENT) {
-    const refused = document.includes(field) ? records(variables) - 1 : 0;
-    if (refused > 0) {
-      const errors = Array.from({ length: refused }, () => ({ message: refusal, extensions: {} }));
-      return new ApiRequestError(errors.map(({ message }) => message).join('; '), {
-        status: 200,
-        graphQLErrors: errors,
-      });
-    }
-  }
-
-  return undefined;
-};
-
-// 294 of the 353 links one run read were issue-to-issue and of the type the graph draws.
-const LINK_KINDS: readonly (readonly [string, string, number])[] = [
-  ['relates_to', 'issue', 294],
-  ['blocks', 'issue', 25],
-  ['is_blocked_by', 'issue', 22],
-  ['relates_to', 'incident', 4],
-  ['relates_to', 'epic', 4],
-  ['relates_to', 'task', 2],
-  ['blocks', 'key_result', 1],
-  ['relates_to', 'objective', 1],
-];
-
-const LINKS_READ = LINK_KINDS.reduce((sum, [, , weight]) => sum + weight, 0);
-
-const linkKind = (index: number): { link_type: string; issue_type: string } => {
-  let remaining = index % LINKS_READ;
-  for (const [link_type, issue_type, weight] of LINK_KINDS) {
-    remaining -= weight;
-    if (remaining < 0) {
-      return { link_type, issue_type };
-    }
-  }
-  return { link_type: 'relates_to', issue_type: 'issue' };
-};
-
-/** The same kind under the name the work item schema gives it: `key_result` is `Key Result` there. */
-const workItemTypeName = (issueType: string): string =>
-  issueType
-    .split('_')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-
 const byIid = <T>(records: readonly T[], within: (record: T) => string, iid: (record: T) => string) => {
   const held = new Map<string, Map<string, T>>();
   for (const record of records) {
@@ -192,8 +129,6 @@ const indexed = (world: World) => {
   );
   const groupsByPath = new Map(world.groups.map((group) => [group.fullPath, group]));
   const groupsById = new Map(world.groups.map((group) => [String(group.id), group]));
-  const issuesByGid = new Map(world.issues.map((issue) => [issue.gid, issue]));
-  const mergeRequestsByGid = new Map(world.mergeRequests.map((mergeRequest) => [mergeRequest.gid, mergeRequest]));
 
   const issuesIn = byIid(
     world.issues,
@@ -221,8 +156,6 @@ const indexed = (world: World) => {
     projectsById,
     groupsByPath,
     groupsById,
-    issuesByGid,
-    mergeRequestsByGid,
     issuesIn,
     mergeRequestsIn,
     epicsIn,
@@ -294,13 +227,6 @@ export const gitlabDouble = (
     group: groupRef(project.group),
   });
 
-  const projectVerdict = (project: WorldProject) => ({
-    id: project.gid,
-    fullPath: project.fullPath,
-    visibility: project.visibility,
-    group: { fullPath: project.group.fullPath },
-  });
-
   const projectRecord = (project: WorldProject) => ({
     id: project.gid,
     name: project.name,
@@ -362,9 +288,6 @@ export const gitlabDouble = (
     labels: withinBound(issue.labels.map((title) => ({ title }))),
   });
 
-  // GitLab answers `ancestors` from the root down: `EpicAncestorsResolver#find_epics` reverses them.
-  const ancestorsOf = (epic: WorldEpic): WorldEpic[] => (epic.parent ? [...ancestorsOf(epic.parent), epic.parent] : []);
-
   const epicRecord = (epic: WorldEpic) => ({
     id: epic.gid,
     iid: epic.iid,
@@ -377,42 +300,7 @@ export const gitlabDouble = (
     confidential: epic.confidential ?? false,
     participants: withinBound(epic.participants.map((username) => ({ username }))),
     labels: withinBound([]),
-    ancestors: withinBound(
-      ancestorsOf(epic).map((ancestor) => ({
-        id: ancestor.gid,
-        webUrl: `${world.instanceUrl}/groups/${ancestor.group.fullPath}/-/epics/${ancestor.iid}`,
-        title: ancestor.title,
-      })),
-    ),
     group: groupRef(epic.group),
-  });
-
-  const epicIssueNodes = (epic: WorldEpic) =>
-    world.issues
-      .filter((issue) => issue.epic?.gid === epic.gid)
-      .map((issue) => ({
-        id: issue.gid,
-        iid: issue.iid,
-        name: issue.title,
-        confidential: issue.confidential,
-        projectId: String(issue.project.id),
-      }));
-
-  const epicDetails = (epic: WorldEpic) => ({
-    id: epic.gid,
-    iid: epic.iid,
-    title: epic.title,
-    confidential: epic.confidential ?? false,
-    webUrl: `${world.instanceUrl}/groups/${epic.group.fullPath}/-/epics/${epic.iid}`,
-    state: 'opened',
-    author: { username: epic.author },
-    group: groupRef(epic.group),
-    issues: pageFrom(epicIssueNodes(epic), undefined),
-  });
-
-  const epicHierarchyNode = (epic: WorldEpic) => ({
-    ...epicDetails(epic),
-    ancestors: withinBound(ancestorsOf(epic).map(epicDetails)),
   });
 
   const noteNodes = (authors: readonly string[]) =>
@@ -429,30 +317,8 @@ export const gitlabDouble = (
       failedJobsCount,
     }));
 
-  const linksOf = (issue: WorldIssue | undefined) =>
-    (issue?.links ?? [])
-      .map((gid, index) => ({ linked: held.issuesByGid.get(gid), index }))
-      .filter((link): link is { linked: WorldIssue; index: number } => link.linked !== undefined)
-      .map(({ linked, index }) => ({ id: Number(gidTail(linked.gid)), ...linkKind(index + Number(linked.iid)) }));
-
-  const relatedMergeRequestNodes = (issue: WorldIssue) =>
-    issue.relatedMergeRequests
-      .map((gid) => held.mergeRequestsByGid.get(gid))
-      .filter((found): found is WorldMergeRequest => found !== undefined)
-      .map((found) => ({
-        id: found.gid,
-        title: found.title,
-        webUrl: `${world.instanceUrl}/${found.project.fullPath}/-/merge_requests/${found.iid}`,
-        project: projectVerdict(found.project),
-      }));
-
   const gql = <T>(document: string, variables: Record<string, unknown>): Promise<T> => {
     const name = operationOf(document);
-
-    const refused = calledTooOften(document, variables);
-    if (refused) {
-      return Promise.reject(refused);
-    }
 
     const tooSlow = batchTimedOut(document, variables, timesOutOver) ?? connectionTimedOut(name, variables);
     if (tooSlow) {
@@ -480,7 +346,6 @@ export const gitlabDouble = (
         case 'ProbeIssueWeight':
         case 'ProbeIssueEpic':
         case 'ProbeIssueBlocking':
-        case 'ProbeIssueLinkedWorkItems':
         case 'ProbeGroupEpic':
           return {};
         case 'getUserGroups':
@@ -648,99 +513,6 @@ export const gitlabDouble = (
             },
           };
         }
-        case 'projectIssueEpic': {
-          if (withheld || !project) {
-            return { project: null };
-          }
-          const asked = new Set((variables.iids as string[] | undefined) ?? []);
-          return {
-            project: {
-              ...projectRecord(project),
-              issues: withinBound(
-                [...(held.issuesIn.get(project.fullPath)?.values() ?? [])]
-                  .filter((issue) => asked.has(issue.iid))
-                  .map((issue) => ({
-                    confidential: issue.confidential,
-                    id: issue.gid,
-                    iid: issue.iid,
-                    title: issue.title,
-                    webUrl: `${world.instanceUrl}/${issue.project.fullPath}/-/issues/${issue.iid}`,
-                    epic:
-                      issue.epic === undefined
-                        ? undefined
-                        : {
-                            id: issue.epic.gid,
-                            iid: issue.epic.iid,
-                            title: issue.epic.title,
-                            webUrl: `${world.instanceUrl}/groups/${issue.epic.group.fullPath}/-/epics/${issue.epic.iid}`,
-                            group: groupRef(issue.epic.group),
-                          },
-                  })),
-              ),
-            },
-          };
-        }
-        case 'IssueLinkedWorkItems': {
-          if (withheld || !project) {
-            return { project: null };
-          }
-          const asked = new Set((variables.iids as string[] | undefined) ?? []);
-          return {
-            project: {
-              issues: withinBound(
-                [...(held.issuesIn.get(project.fullPath)?.values() ?? [])]
-                  .filter((issue) => asked.has(issue.iid))
-                  .map((issue) => ({
-                    id: issue.gid,
-                    linkedWorkItems: boundedTo(
-                      CONNECTION_PAGE,
-                      granularToken
-                        ? linksOf(issue).map(() => null)
-                        : linksOf(issue).map((link) => ({
-                            linkType: link.link_type,
-                            // A work item id is the issue id, so the graph draws the same edge off either route.
-                            workItem: {
-                              id: `gid://gitlab/WorkItem/${link.id}`,
-                              workItemType: { name: workItemTypeName(link.issue_type) },
-                            },
-                          })),
-                    ),
-                  })),
-              ),
-            },
-          };
-        }
-        case 'EpicHierarchy': {
-          const found = epic();
-          return withheld || !found ? { group: null } : { group: { epic: epicHierarchyNode(found) } };
-        }
-        case 'EpicIssues': {
-          const found = epic();
-          return withheld || !found
-            ? { group: null }
-            : { group: { epic: { issues: pageFrom(epicIssueNodes(found), after) } } };
-        }
-        case 'IssueToMRs': {
-          if (withheld || !project) {
-            return { project: null };
-          }
-          const issue = held.issuesIn.get(project.fullPath)?.get(String(variables.iid ?? ''));
-          if (!issue) {
-            return { project: { issue: null } };
-          }
-          return {
-            project: {
-              issue: {
-                id: issue.gid,
-                iid: issue.iid,
-                title: issue.title,
-                webUrl: `${world.instanceUrl}/${issue.project.fullPath}/-/issues/${issue.iid}`,
-                confidential: issue.confidential,
-                relatedMergeRequests: pageFrom(relatedMergeRequestNodes(issue), after),
-              },
-            },
-          };
-        }
         case 'PublishCheckIssues': {
           if (withheld || !project) {
             return { project: null };
@@ -846,7 +618,7 @@ export const gitlabDouble = (
     const { pathname } = new URL(url);
     // Decoded one segment at a time: a project path is one encoded segment, and decoding the whole makes it two.
     const segments = (pathname.split('/api/v4/')[1] ?? '').split('/').map((segment) => decodeURIComponent(segment));
-    const [collection, ref, ...rest] = segments;
+    const [collection, ref] = segments;
     const route = requestLabel({ rest: url });
 
     if (refusedRoutes.some((refused) => route === `REST ${refused}`) || isUnreachable(ref)) {
@@ -884,25 +656,6 @@ export const gitlabDouble = (
 
     const project = held.projectsByPath.get(ref) ?? held.projectsById.get(ref);
 
-    if (rest.includes('related_issues')) {
-      const mergeRequest =
-        project === undefined ? undefined : held.mergeRequestsIn.get(project.fullPath)?.get(rest[1] ?? '');
-      return Promise.resolve(
-        (mergeRequest?.relatedIssues ?? [])
-          .map((gid) => held.issuesByGid.get(gid))
-          .filter((issue): issue is WorldIssue => issue !== undefined)
-          .map((issue) => ({
-            id: Number(gidTail(issue.gid)),
-            iid: Number(issue.iid),
-            project_id: issue.project.id,
-            confidential: issue.confidential,
-          })) as T,
-      );
-    }
-    if (rest.includes('links')) {
-      const issue = project === undefined ? undefined : held.issuesIn.get(project.fullPath)?.get(rest[1] ?? '');
-      return Promise.resolve(linksOf(issue) as T);
-    }
     if (collection === 'projects') {
       return project === undefined
         ? Promise.reject(NO_SUCH_THING(`project ${ref}`))

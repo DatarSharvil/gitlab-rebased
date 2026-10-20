@@ -7,7 +7,6 @@ import { theStore } from '../serving/store';
 const asking = async (): Promise<Asking> => ({
   application: applicationOffered(),
   sessions: theStore(),
-  reports: theStore(),
   queue: await theRunQueue(),
 });
 

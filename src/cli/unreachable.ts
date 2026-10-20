@@ -43,6 +43,6 @@ export const describeUnreachable = (counts: UnreachableCounts): string | undefin
   const total = ORDER.reduce((sum, kind) => sum + counts[kind], 0);
   return (
     `Could not read ${total} of the projects and groups this step asked for: ${clauses.join('; ')}. ` +
-    'A record that needed one is redacted, and the graph is missing its edges.'
+    'A record that needed one is redacted.'
   );
 };

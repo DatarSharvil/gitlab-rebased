@@ -36,7 +36,6 @@ import type { MergeRequestVariant } from './merge_request_variants';
 // `satisfies` runs no excess-property check through a spread.
 export const publicMergeRequestSchema = z
   .object({
-    mrId: text(A_FIELD),
     projectId: text(A_FIELD),
     private: z.literal(false),
     projectVisibility: z.literal('public'),
@@ -46,8 +45,6 @@ export const publicMergeRequestSchema = z
     ...mergeRequestItemisedStatisticsSchema.shape,
     milestone: text(UNBOUNDED_TEXT).optional().nullable(),
     iid: text(A_FIELD),
-    mrType: z.union([z.literal('Reviewed'), z.literal('Authored'), z.literal('Assigned')]),
-    projectGroupFullPath: text(A_FIELD).optional().nullable(),
     title: text(A_FIELD),
     webUrl: httpUrlSchema,
     projectName: text(A_FIELD),
@@ -67,7 +64,6 @@ export const publicMergeRequestSchema = z
 
 export const privateMergeRequestSchema = z
   .object({
-    mrId: text(A_FIELD),
     projectId: text(A_FIELD),
     private: z.literal(true),
     createdAt: text(A_FIELD),
@@ -87,7 +83,6 @@ export const mergeRequestsSchema = z
 const sharedFields = (mr: MergeRequest) => ({
   createdAt: mr.createdAt,
   mergedAt: mr.mergedAt,
-  mrId: mr.id,
   projectId: mr.project.id,
 });
 
@@ -263,8 +258,6 @@ export class MergeRequestETLProcessor extends ETLProcessor<
           private: false,
           projectVisibility: mr.project.visibility,
           iid: mr.iid,
-          mrType: this.#variant.mrType,
-          projectGroupFullPath: mr.project.group?.fullPath,
           authorUsername: mr.author.username,
           diffStats: mr.diffStats,
           projectName: mr.project.name,

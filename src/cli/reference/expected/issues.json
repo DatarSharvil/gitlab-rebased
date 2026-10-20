@@ -17,7 +17,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "5",
-      "projectGroupFullPath": "open-group",
       "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/500",
       "title": "An ordinary issue title",
@@ -65,7 +64,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50000",
-      "projectGroupFullPath": "open-group",
       "assigneeUsernames": [
         "ada-tran"
       ],
@@ -106,7 +104,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50002",
-      "projectGroupFullPath": "acme-platform-0",
       "assigneeUsernames": [
         "finn-okoro"
       ],
@@ -204,7 +201,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50003",
-      "projectGroupFullPath": "acme-frontend-1",
       "assigneeUsernames": [
         "finn-quinn"
       ],
@@ -236,7 +232,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50004",
-      "projectGroupFullPath": "acme-infra-2",
       "assigneeUsernames": [
         "hugo-petrov"
       ],
@@ -289,7 +284,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50005",
-      "projectGroupFullPath": "open-tooling-3",
       "assigneeUsernames": [
         "ada-petrov"
       ],
@@ -331,7 +325,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50006",
-      "projectGroupFullPath": "acme-platform-4",
       "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/50006",
       "title": "An ordinary issue title 50006",
@@ -402,7 +395,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50007",
-      "projectGroupFullPath": "acme-frontend-5",
       "assigneeUsernames": [
         "hugo-tran"
       ],
@@ -436,7 +428,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50008",
-      "projectGroupFullPath": "acme-infra-6",
       "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/50008",
       "title": "An ordinary issue title 50008",
@@ -504,7 +495,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50009",
-      "projectGroupFullPath": "open-tooling-7",
       "assigneeUsernames": [
         "bo-okoro"
       ],
@@ -564,7 +554,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50010",
-      "projectGroupFullPath": "acme-platform-8",
       "assigneeUsernames": [
         "dara-okoro"
       ],
@@ -620,7 +609,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50011",
-      "projectGroupFullPath": "acme-frontend-9",
       "assigneeUsernames": [
         "dara-rios",
         "bo-rios"
@@ -658,7 +646,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50012",
-      "projectGroupFullPath": "acme-infra-10",
       "assigneeUsernames": [
         "hugo-quinn",
         "esme-sato",
@@ -702,7 +689,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50013",
-      "projectGroupFullPath": "open-group",
       "assigneeUsernames": [
         "gita-sato"
       ],
@@ -792,7 +778,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50016",
-      "projectGroupFullPath": "acme-frontend-1",
       "assigneeUsernames": [
         "hugo-rios"
       ],
@@ -836,7 +821,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50017",
-      "projectGroupFullPath": "acme-infra-2",
       "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/50017",
       "title": "An ordinary issue title 50017",
@@ -914,7 +898,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50019",
-      "projectGroupFullPath": "acme-platform-4",
       "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/50019",
       "title": "An ordinary issue title 50019",
@@ -1024,7 +1007,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50020",
-      "projectGroupFullPath": "acme-frontend-5",
       "assigneeUsernames": [
         "ada-petrov"
       ],
@@ -1061,7 +1043,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50021",
-      "projectGroupFullPath": "acme-infra-6",
       "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/50021",
       "title": "An ordinary issue title 50021",
@@ -1170,7 +1151,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50022",
-      "projectGroupFullPath": "open-tooling-7",
       "assigneeUsernames": [
         "esme-okoro"
       ],
@@ -1207,7 +1187,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50023",
-      "projectGroupFullPath": "acme-platform-8",
       "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/50023",
       "title": "An ordinary issue title 50023",
@@ -1236,7 +1215,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50026",
-      "projectGroupFullPath": "open-group",
       "assigneeUsernames": [
         "bo-tran"
       ],
@@ -1267,7 +1245,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50029",
-      "projectGroupFullPath": "acme-frontend-1",
       "assigneeUsernames": [
         "test-user"
       ],
@@ -1309,7 +1286,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50030",
-      "projectGroupFullPath": "acme-infra-2",
       "assigneeUsernames": [
         "test-user"
       ],
@@ -1371,7 +1347,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50031",
-      "projectGroupFullPath": "open-tooling-3",
       "assigneeUsernames": [
         "test-user"
       ],
@@ -1443,7 +1418,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50032",
-      "projectGroupFullPath": "acme-platform-4",
       "assigneeUsernames": [
         "test-user"
       ],
@@ -1487,7 +1461,6 @@
       "milestone": "17.9",
       "confidential": false,
       "iid": "50033",
-      "projectGroupFullPath": "acme-frontend-5",
       "assigneeUsernames": [
         "test-user"
       ],
@@ -1532,7 +1505,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50035",
-      "projectGroupFullPath": "open-tooling-7",
       "assigneeUsernames": [
         "test-user"
       ],
@@ -1566,7 +1538,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50036",
-      "projectGroupFullPath": "acme-platform-8",
       "assigneeUsernames": [
         "test-user",
         "cleo-quinn",
@@ -1677,7 +1648,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50041",
-      "projectGroupFullPath": "acme-platform-0",
       "assigneeUsernames": [
         "test-user"
       ],
@@ -1734,7 +1704,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50042",
-      "projectGroupFullPath": "acme-frontend-1",
       "assigneeUsernames": [
         "test-user"
       ],
@@ -1786,7 +1755,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50044",
-      "projectGroupFullPath": "open-tooling-3",
       "assigneeUsernames": [
         "test-user"
       ],

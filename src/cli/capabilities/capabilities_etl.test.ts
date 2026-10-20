@@ -5,7 +5,6 @@ import type { ETLConfig } from '../config';
 import { issueAssignedQuery, issueAuthoredQuery } from '../issues/issue_fetch';
 import { mergeRequestsQuery } from '../merge_request/merge_request_fetch';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
-import { projectIssueEpicQuery } from '../network_graph/queries/project_issue_epic';
 import { ApiRequestError } from '../run/request_failure';
 import { NO_CAPABILITY, permissiveDependencies } from '../testing/etl_harness';
 import { silentLogger } from '../testing/silent_logger';
@@ -61,26 +60,19 @@ const grantedToken = tokenDescribedBy(describing({ granular: true }));
 
 const oauthToken = tokenDescribedBy(refusing(NOT_A_PERSONAL_ACCESS_TOKEN), describing(OAUTH_TOKEN_INFO));
 
-const runProbes = async (
+const probeAgainst = async (
   gql: GitLabTransport['gql'],
   rest: GitLabTransport['rest'] = legacyToken,
   overrides: Partial<ETLConfig> = {},
-): Promise<{ capabilities: RunCapabilities; processor: CapabilityETLProcessor }> => {
+): Promise<RunCapabilities> => {
   const dependencies = permissiveDependencies(overrides);
   const client = new GitLabApiClient(dependencies.logger, {
     gql,
     rest,
   });
-  const processor = new CapabilityETLProcessor({ ...dependencies, client });
 
-  return { capabilities: await processor.process(), processor };
+  return new CapabilityETLProcessor({ ...dependencies, client }).process();
 };
-
-const probeAgainst = async (
-  gql: GitLabTransport['gql'],
-  rest: GitLabTransport['rest'] = legacyToken,
-  overrides: Partial<ETLConfig> = {},
-): Promise<RunCapabilities> => (await runProbes(gql, rest, overrides)).capabilities;
 
 describe('asking the instance what it can answer', () => {
   it('reports no enterprise capability on an instance that rejects the enterprise fields', async () => {
@@ -201,7 +193,6 @@ describe('emitting the query the instance can answer', () => {
   const builders: [string, (capabilities: RunCapabilities) => string][] = [
     ['issueAuthoredQuery', issueAuthoredQuery],
     ['issueAssignedQuery', issueAssignedQuery],
-    ['projectIssueEpicQuery', projectIssueEpicQuery],
   ];
 
   it.each(builders)('%s keeps the enterprise fields when the instance has them', (_name, build) => {
@@ -227,30 +218,4 @@ describe('emitting the query the instance can answer', () => {
       expect(withoutDiffStats).not.toContain('diffStats');
     },
   );
-});
-
-describe('whether one request can carry a hundred issues\u2019 links', () => {
-  const withoutLinkedWorkItems: GitLabTransport['gql'] = <T>(document: string): Promise<T> =>
-    document.includes('linkedWorkItems')
-      ? Promise.reject(undefinedFieldError('Issue', 'linkedWorkItems'))
-      : Promise.resolve({} as T);
-
-  const batchedFor = async (
-    gql: GitLabTransport['gql'],
-    rest: GitLabTransport['rest'] = legacyToken,
-  ): Promise<boolean> => (await runProbes(gql, rest)).processor.batchedIssueLinks();
-
-  it('it can, for a legacy token on an instance carrying the field', async () => {
-    await expect(batchedFor(enterpriseEdition)).resolves.toBe(true);
-  });
-
-  // Every node comes back `null`, no error, every edge gone; `network_graph/queries/linked_issues.ts` says why.
-  it('it cannot, for a fine-grained token, however much the instance carries', async () => {
-    await expect(batchedFor(enterpriseEdition, grantedToken)).resolves.toBe(false);
-  });
-
-  // An Experiment since 17.8: an older instance rejects the whole query, losing every edge.
-  it('it cannot, on an instance that predates the field', async () => {
-    await expect(batchedFor(withoutLinkedWorkItems)).resolves.toBe(false);
-  });
 });

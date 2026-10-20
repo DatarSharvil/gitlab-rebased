@@ -38,7 +38,7 @@ describe('the directories of the CLI', () => {
 
   it.each([
     ['a processor', 'src/cli/issues/issue_etl.ts', true],
-    ['one whose kind is two words', 'src/cli/network_graph/network_graph_etl.ts', true],
+    ['one whose kind is two words', 'src/cli/merge_request/merge_request_etl.ts', true],
     ['the base class it extends', 'src/cli/run/etl_processor.ts', false],
     ['the run that drives them', 'src/cli/run/etl.ts', false],
     ['a fetch module beside one', 'src/cli/issues/issue_fetch.ts', false],

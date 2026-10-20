@@ -25,7 +25,6 @@ const PAGE_READS = [
   { path: 'stats', of: 'See your merge requests, issues, and epics stats' },
   { path: 'social', of: 'Explore your collaboration network' },
   { path: 'code', of: 'Dive deep into your code contributions' },
-  { path: 'impact', of: 'GitLabNetworkGraphFilters' },
 ];
 
 const SOMEBODY_WITH_TWO_YEARS = {

@@ -8,7 +8,6 @@ export interface Declared {
 export const inRunOrder = <Processor extends Declared>(
   processors: readonly Processor[],
   held: ReadonlySet<string> = new Set(),
-  gathering?: readonly string[],
 ): Processor[] => {
   const waiting = new Map<string, Processor[]>();
 
@@ -44,9 +43,7 @@ export const inRunOrder = <Processor extends Declared>(
     ordered.push(processor);
   };
 
-  const wanted = (set: string): boolean => !held.has(set) && (gathering?.includes(set) ?? true);
-
-  for (const processor of processors) if (wanted(processor.gathers.set)) place(processor, []);
+  for (const processor of processors) if (!held.has(processor.gathers.set)) place(processor, []);
 
   return ordered;
 };

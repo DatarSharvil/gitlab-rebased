@@ -41,8 +41,6 @@ const claimsIn = (report: PublicReport): (readonly [string, RecordKind])[] => [
   ...MERGE_REQUEST_VARIANTS.flatMap(({ file }) =>
     itemised(report[file]).map(({ projectId }) => [projectId, MERGE_REQUEST] as const),
   ),
-  ...report.network_graph.issues.map(({ projectGid }) => [projectGid, ISSUE] as const),
-  ...report.network_graph.mergeRequests.map(({ projectGid }) => [projectGid, MERGE_REQUEST] as const),
 ];
 
 const subjectSchema = z.object({

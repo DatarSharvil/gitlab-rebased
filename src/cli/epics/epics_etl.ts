@@ -35,13 +35,6 @@ export const publicEpicSchema = z
     ...commentAggregateStatisticsSchema.shape,
     ...commentItemisedStatisticsSchema.shape,
     confidential: z.literal(false),
-    ancestors: listOf(
-      z
-        .object({
-          id: text(A_FIELD),
-        })
-        .strict(),
-    ),
     participantUsernames: listOf(text(A_FIELD)),
     title: text(A_FIELD),
     webUrl: httpUrlSchema,
@@ -100,7 +93,6 @@ const EPICS: Bucketing<UniqueEpic, z.infer<typeof publicEpicSchema>, z.infer<typ
       ...stats.itemised,
       private: false,
       confidential: epic.confidential,
-      ancestors: epic.ancestors.nodes.map((ancestor) => ({ id: ancestor.id })),
       title: epic.title,
       webUrl: epic.webUrl,
       groupFullPath: epic.group.fullPath,

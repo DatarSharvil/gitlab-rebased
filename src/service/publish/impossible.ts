@@ -52,15 +52,6 @@ const addressedIn = (report: PublicReport): Addressed[] => [
     webUrl,
     after: `groups/${theRoute(groupFullPath)}/${AN_EPIC}/${A_NUMBER}`,
   })),
-  ...report.network_graph.issues.map(({ webUrl, projectFullPath }) => ({
-    webUrl,
-    after: `${theRoute(projectFullPath)}/${AN_ISSUE}/${A_NUMBER}`,
-  })),
-  ...report.network_graph.mergeRequests.map(({ webUrl, projectFullPath }) => ({
-    webUrl,
-    after: `${theRoute(projectFullPath)}/${A_MERGE_REQUEST}/${A_NUMBER}`,
-  })),
-  ...report.network_graph.epics.map(({ webUrl }) => ({ webUrl, after: `groups/${A_ROUTE}/${AN_EPIC}/${A_NUMBER}` })),
 ];
 
 /** Matched, and read back unchanged: a browser resolves a `..` segment the pattern would let through. */

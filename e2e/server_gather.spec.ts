@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 import { Pool } from 'pg';
-import { WITHOUT_THE_GRAPH } from '~/cli/published_files';
+import { PUBLISHED_FILES } from '~/cli/published_files';
 import { THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
 import { CALIBRATED_WORLD } from '~/cli/testing/world';
 import { ROOT } from '~/rules/tree';
@@ -73,7 +73,7 @@ test.describe('a gather run on the server', () => {
       expect(ran).toMatchObject({
         username: THE_SUBJECT.username,
         instanceUrl: instanceUrl(),
-        sets: WITHOUT_THE_GRAPH.length,
+        sets: PUBLISHED_FILES.length,
       });
       expect(ran?.endedAt).toBeDefined();
       expect(ran?.failure).toBeUndefined();
@@ -84,7 +84,7 @@ test.describe('a gather run on the server', () => {
 
   test('says what it cost as fields, and nothing about whose work it read, nor whose year it was', () => {
     expect(ended).toMatchObject({
-      sets: WITHOUT_THE_GRAPH.length,
+      sets: PUBLISHED_FILES.length,
       requests: expect.any(Number),
       elapsed_s: expect.any(Number),
     });
@@ -94,65 +94,6 @@ test.describe('a gather run on the server', () => {
     for (const { fullPath } of CALIBRATED_WORLD.projects) {
       expect(said, fullPath).not.toContain(fullPath);
     }
-  });
-});
-
-test.describe('the graph of a year gathered on the server', () => {
-  const impact = `/${THE_SUBJECT.username}/${YEAR}/impact`;
-
-  test('was not gathered with the year, which a reader is told', async ({ page }) => {
-    await page.goto(impact);
-
-    await expect(page.getByText('No graph was gathered yet.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Get Graph' })).toHaveCount(0);
-  });
-
-  test('says to its subject where its run stands, waiting until when, and offers it again once stopped', async ({
-    page,
-    context,
-    baseURL,
-  }) => {
-    let answering: RunState = { state: 'queued', position: 2 };
-    const asked: unknown[] = [];
-
-    await signedIn(context, baseURL ?? '', THE_SUBJECT, AN_HOUR_MS);
-    await page.route('**/runs**', async (route) => {
-      if (route.request().method() === 'POST') {
-        asked.push(route.request().postDataJSON());
-        answering = { state: 'queued', position: 1 };
-      }
-      await route.fulfill({ json: answering });
-    });
-    await page.goto(impact);
-
-    await expect(page.getByText('Your graph is number 2 in the queue.')).toBeVisible();
-    answering = { state: 'waiting', until: RESUMES_AT, sets: 0, of: 1 };
-    await expect(page.getByText(`Gathering your graph. ${WAITING_UNTIL}.`)).toBeVisible();
-    answering = { state: 'stopped' };
-    await expect(page.getByText('Gathering your graph stopped.')).toBeVisible();
-    await page.getByRole('button', { name: 'Ask again' }).click();
-    await expect(page.getByText('Your graph is number 1 in the queue.')).toBeVisible();
-    expect(asked).toEqual([{ year: Number(YEAR), graph: true }]);
-  });
-
-  test('is gathered when its subject asks, saying roughly what it costs, and shown once stored', async ({
-    page,
-    context,
-    baseURL,
-  }) => {
-    await signedIn(context, baseURL ?? '', THE_SUBJECT, AN_HOUR_MS);
-    await page.goto(impact);
-    await expect(page.getByText(/It takes about \d+ requests to GitLab/)).toBeVisible();
-    await page.getByRole('button', { name: 'Get Graph' }).click();
-
-    await expect(page.locator('astro-island[opts*="GitLabNetworkGraphFilters"]')).toHaveCount(1, { timeout: 50_000 });
-  });
-
-  test('is shown to anybody once stored', async ({ page }) => {
-    await page.goto(impact);
-
-    await expect(page.locator('astro-island[opts*="GitLabNetworkGraphFilters"]')).toHaveCount(1);
-    await expect(page.getByText('No graph was gathered yet.')).toHaveCount(0);
   });
 });
 

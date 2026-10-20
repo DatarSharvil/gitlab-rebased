@@ -130,7 +130,7 @@ Concretely, when adding or changing a processor:
   `bucket()` in `src/cli/publishability/buckets.ts`, which runs the two tests in the one order
   and returns the redaction log for the caller to report. A processor that buckets by hand
   states that order a second time.
-- A record's linked objects — epics, blocking issues, ancestors — need their own verdict.
+- A record's linked objects — epics, blocking issues — need their own verdict.
   Inheriting the parent's is not sufficient.
 - Fail closed. If visibility cannot be determined, treat the record as private.
 - Never log a private project path, group path, or issue title outside `logger.safe()`. Wrap an

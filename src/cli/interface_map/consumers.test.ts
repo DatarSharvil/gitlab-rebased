@@ -16,7 +16,7 @@ describe('the marker corpus', () => {
     const { corpus } = markerCorpus();
 
     expect(corpus.issues.privateIssues[0].issueId).toBe('issues.issues.issueId');
-    expect(corpus.network_graph.epics).toHaveLength(2);
+    expect(corpus.issues.publicIssues[0].title).toBe('issues.issues.title');
   });
 
   it('registers every field a reader asked for, including one no record carries', () => {
@@ -56,11 +56,11 @@ describe('what the pages hand their islands', () => {
 
   it('follows a file a page hands over whole', async () => {
     const { islands } = await consumption(wiring());
-    const graph = islands.find(({ island }) => island === 'GitLabNetworkGraphFilters');
+    const starred = islands.find(({ island }) => island === 'GitLabStarredProjectsNetwork');
 
-    expect(graph?.handed.map(({ projection }) => projection)).toEqual([undefined, undefined, undefined, undefined]);
-    expect(fieldsOf(graph as IslandFields)).toContain('network_graph.issues.linkedIssueIds');
-    expect(fieldsOf(graph as IslandFields)).toContain('run_capabilities.run_capabilities.diffStats');
+    expect(starred?.handed.map(({ projection }) => projection)).toEqual([undefined, undefined]);
+    expect(fieldsOf(starred as IslandFields)).toContain('user_details.users.bio');
+    expect(fieldsOf(starred as IslandFields)).toContain('user_info.user_info.username');
   });
 
   it('credits each field to the prop that carried it', async () => {

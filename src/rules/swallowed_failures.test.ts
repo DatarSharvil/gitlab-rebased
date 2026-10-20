@@ -37,7 +37,6 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
     handlers: 2,
     why: 'An unreadable body, or an instance that did not answer for a report, is a refusal, and `Report refused` says so',
   },
-  'src/service/report/GetGraph.vue': { handlers: 1, why: `${IN_THE_TAB}, and offers to ask again` },
   'src/service/running/asking.ts': { handlers: 1, why: 'An unreadable body is answered 400' },
   'src/service/running/gathering.ts': {
     handlers: 1,
