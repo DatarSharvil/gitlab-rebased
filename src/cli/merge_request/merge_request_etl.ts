@@ -4,44 +4,37 @@ import { CONNECTION_PAGE, type Connection, PAGE_AFTER_A_TIMEOUT, wholeConnection
 import { MERGE_REQUEST } from '../publishability/privacy';
 import { askedByProject, BY_IID, MERGE_REQUEST_BATCH, type ProjectQuery } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
-import { MERGE_REQUESTS, type MergeRequestWithInfo, type mergeRequestsSchema } from './merge_request_bucketing';
+import { MERGE_REQUESTS, type mergeRequestsSchema } from './merge_request_bucketing';
 import type {
   ActivityLeg,
-  AdditionalMRInfo,
-  AdditionalMRInfoResponse,
   DiffStats,
   FetchedMergeRequest,
   GitLabMRs,
   MergeRequest,
   MergeRequestActivity,
   MergeRequestActivityResponse,
+  MergeRequestTrackingResponse,
 } from './merge_request_fetch';
 import {
-  additionalMRInfoQuery,
-  LABEL_BATCH,
   MERGE_REQUEST_ACTIVITY,
   mergeRequestActivityQuery,
   mergeRequestsQuery,
+  mergeRequestTrackingQuery,
 } from './merge_request_fetch';
 import type { MergeRequestVariant } from './merge_request_variants';
 
-const ADDITIONAL_INFO: ProjectQuery<MergeRequest, AdditionalMRInfoResponse, AdditionalMRInfo & { iid: string }> = {
-  atOnce: LABEL_BATCH,
-  projectOf: (mr) => mr.project.fullPath,
-  ask: (fullPath, iids) => ({ query: additionalMRInfoQuery, variables: { fullPath, iids } }),
-  read: ({ project }) => project?.mergeRequests.nodes,
-  matchedBy: BY_IID,
-};
+export type Enriched = Map<string, Pick<MergeRequest, 'labels' | 'milestone' | 'notes' | 'commits' | 'pipelines'>>;
 
-export class MergeRequestETLProcessor extends ETLProcessor<
-  MergeRequestWithInfo[],
-  z.infer<typeof mergeRequestsSchema>
-> {
+const keyOf = (mr: MergeRequest): string => `${mr.project.fullPath}!${mr.iid}`;
+
+export class MergeRequestETLProcessor extends ETLProcessor<MergeRequest[], z.infer<typeof mergeRequestsSchema>> {
   readonly #variant: MergeRequestVariant;
+  readonly #enriched: Enriched;
 
-  constructor(options: ETLProcessorOptions & { variant: MergeRequestVariant }) {
+  constructor(options: ETLProcessorOptions & { variant: MergeRequestVariant; enriched: Enriched }) {
     super(options);
     this.#variant = options.variant;
+    this.#enriched = options.enriched;
     this.gathers = options.variant.file;
   }
 
@@ -49,16 +42,15 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
   readonly gathers: MergeRequestVariant['file'];
 
-  protected async extract(): Promise<MergeRequestWithInfo[]> {
+  protected async extract(): Promise<MergeRequest[]> {
     const { startDate, endDate } = theYear(this.config.year);
 
     const mergeRequests = await this.#fetchMergeRequests(startDate, endDate);
     this.logger.info(`Found ${mergeRequests.length} ${this.#variant.mrType} MRs`);
 
-    const additionalInfo = await this.#fetchAdditionalInfo(mergeRequests);
-    await this.#attachActivity(mergeRequests);
+    await this.#enrich(mergeRequests.filter((mr) => !this.#enriched.has(keyOf(mr))));
 
-    return mergeRequests.map((mr) => ({ ...mr, info: additionalInfo.get(`${mr.project.fullPath}:${mr.iid}`) }));
+    return mergeRequests.map((mr) => ({ ...mr, ...this.#enriched.get(keyOf(mr)) }));
   }
 
   async #fetchMergeRequests(startDate: string, endDate: string): Promise<MergeRequest[]> {
@@ -84,19 +76,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     return mergeRequests;
   }
 
-  async #fetchAdditionalInfo(mergeRequests: MergeRequest[]): Promise<Map<string, AdditionalMRInfo>> {
-    const answered = await askedByProject(this.asking, ADDITIONAL_INFO, mergeRequests);
-
-    const additionalInfo = new Map<string, AdditionalMRInfo>();
-    for (const [mr, node] of answered) {
-      if (node !== undefined) {
-        additionalInfo.set(`${mr.project.fullPath}:${node.iid}`, { labels: node.labels, milestone: node.milestone });
-      }
-    }
-    return additionalInfo;
-  }
-
-  async #attachActivity(mergeRequests: MergeRequest[]): Promise<void> {
+  async #enrich(mergeRequests: MergeRequest[]): Promise<void> {
     const verdicts = await this.classifier.classifyAll(MERGE_REQUEST, mergeRequests.map(MERGE_REQUESTS.facts));
 
     await Promise.all(
@@ -115,7 +95,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
       projectOf: (mr) => mr.project.fullPath,
       ask: (fullPath, iids) => ({
         query: mergeRequestActivityQuery,
-        variables: { fullPath, iids, withNotes: !isPrivate, withCommits: !isPrivate },
+        variables: { fullPath, iids, published: !isPrivate },
       }),
       read: ({ project }) => project?.mergeRequests.nodes,
       matchedBy: BY_IID,
@@ -144,9 +124,13 @@ export class MergeRequestETLProcessor extends ETLProcessor<
                 CONNECTION_PAGE,
               );
 
-        mr.notes = { nodes: await complete(found?.notes, MERGE_REQUEST_ACTIVITY.notes) };
-        mr.commits = { nodes: await complete(found?.commits, MERGE_REQUEST_ACTIVITY.commits) };
-        mr.pipelines = { nodes: await complete(found?.pipelines, MERGE_REQUEST_ACTIVITY.pipelines) };
+        this.#enriched.set(keyOf(mr), {
+          labels: found?.labels,
+          milestone: found?.milestone,
+          notes: { nodes: await complete(found?.notes, MERGE_REQUEST_ACTIVITY.notes) },
+          commits: { nodes: await complete(found?.commits, MERGE_REQUEST_ACTIVITY.commits) },
+          pipelines: { nodes: await complete(found?.pipelines, MERGE_REQUEST_ACTIVITY.pipelines) },
+        });
       }),
     );
   }
@@ -157,15 +141,22 @@ export class MergeRequestETLProcessor extends ETLProcessor<
         await this.client.drainConnection(leg.query, { fullPath, iid }, leg.select, PAGE_AFTER_A_TIMEOUT),
       );
 
+    const tracked = await this.client.fetchGql<MergeRequestTrackingResponse>(mergeRequestTrackingQuery, {
+      fullPath,
+      iid,
+      published: !isPrivate,
+    });
+
     return {
       iid,
+      ...tracked.project?.mergeRequest,
       notes: isPrivate ? undefined : await paged(MERGE_REQUEST_ACTIVITY.notes),
       commits: isPrivate ? undefined : await paged(MERGE_REQUEST_ACTIVITY.commits),
       pipelines: await paged(MERGE_REQUEST_ACTIVITY.pipelines),
     };
   }
 
-  protected async transform(data: MergeRequestWithInfo[]): Promise<z.infer<typeof mergeRequestsSchema>> {
+  protected async transform(data: MergeRequest[]): Promise<z.infer<typeof mergeRequestsSchema>> {
     const { publicBucket, privateBucket } = await this.buckets(data, MERGE_REQUESTS);
 
     return {

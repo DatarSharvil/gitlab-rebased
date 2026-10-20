@@ -4,8 +4,8 @@ import { requestLabel } from './request_failure';
 
 export const ISSUE_BATCH = CONNECTION_PAGE;
 
-/** Cut to query complexity, not page size: this batch scores 118 of gitlab.com's 250. Measured 2026-09-14. */
-export const MERGE_REQUEST_BATCH = 25;
+/** Cut to complexity, not page size: 50 score 217 of gitlab.com's 250, 75 score 293. Measured 2026-10-20. */
+export const MERGE_REQUEST_BATCH = 50;
 
 export const inBatches = <TRecord>(records: readonly TRecord[], size: number): TRecord[][] => {
   const batches: TRecord[][] = [];

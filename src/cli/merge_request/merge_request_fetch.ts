@@ -94,17 +94,29 @@ const PIPELINE_TOTALS = gql`
   }
 `;
 
+const TRACKING = gql`
+  fragment Tracking on MergeRequest {
+    milestone {
+      title
+    }
+    labels(first: 100) @include(if: $published) {
+      pageInfo {
+        hasNextPage
+      }
+      nodes {
+        title
+      }
+    }
+  }
+`;
+
 export const mergeRequestActivityQuery = gql`
+  ${TRACKING}
   ${COMMENTED_BY}
   ${COMMITTED_BY}
   ${PIPELINE_TOTALS}
 
-  query GetMRActivity(
-    $fullPath: ID!
-    $iids: [String!]!
-    $withNotes: Boolean!
-    $withCommits: Boolean!
-  ) {
+  query GetMRActivity($fullPath: ID!, $iids: [String!]!, $published: Boolean!) {
     project(fullPath: $fullPath) {
       mergeRequests(iids: $iids, first: ${MERGE_REQUEST_BATCH}) {
         pageInfo {
@@ -112,7 +124,8 @@ export const mergeRequestActivityQuery = gql`
         }
         nodes {
           iid
-          notes(filter: ONLY_COMMENTS, first: ${CONNECTION_PAGE}) @include(if: $withNotes) {
+          ...Tracking
+          notes(filter: ONLY_COMMENTS, first: ${CONNECTION_PAGE}) @include(if: $published) {
             pageInfo {
               hasNextPage
               endCursor
@@ -121,7 +134,7 @@ export const mergeRequestActivityQuery = gql`
               ...CommentedBy
             }
           }
-          commits(first: ${CONNECTION_PAGE}) @include(if: $withCommits) {
+          commits(first: ${CONNECTION_PAGE}) @include(if: $published) {
             pageInfo {
               hasNextPage
               endCursor
@@ -225,29 +238,13 @@ export const MERGE_REQUEST_ACTIVITY = {
   } satisfies ActivityLeg<MRPipelinesResponse, MRPipeline>,
 };
 
-export const LABEL_BATCH = 10;
+export const mergeRequestTrackingQuery = gql`
+  ${TRACKING}
 
-export const additionalMRInfoQuery = gql`
-  query GetMRDetails($fullPath: ID!, $iids: [String!]!) {
+  query MRTracking($fullPath: ID!, $iid: String!, $published: Boolean!) {
     project(fullPath: $fullPath) {
-      mergeRequests(iids: $iids, first: 100) {
-        pageInfo {
-          hasNextPage
-        }
-        nodes {
-          iid
-          labels(first: 100) {
-            pageInfo {
-              hasNextPage
-            }
-            nodes {
-              title
-            }
-          }
-          milestone {
-            title
-          }
-        }
+      mergeRequest(iid: $iid) {
+        ...Tracking
       }
     }
   }
@@ -306,6 +303,8 @@ export interface FetchedMergeRequest {
     username: string;
   };
   reviewers: Bounded<{ username: string }>;
+  labels?: Bounded<{ title: string }>;
+  milestone?: { title: string } | null;
   notes?: {
     nodes: MRNote[];
   };
@@ -322,7 +321,7 @@ export interface MergeRequest extends FetchedMergeRequest {
 }
 
 /** Optional because `@include(if: false)` leaves the field off, which is what tells narrowed from empty. */
-export interface MergeRequestActivity {
+export interface MergeRequestActivity extends MergeRequestTracking {
   iid: string;
   notes?: Connection<MRNote>;
   commits?: Connection<MRCommit>;
@@ -347,17 +346,10 @@ interface MRPipelinesResponse {
   project: { mergeRequest: { pipelines: Connection<MRPipeline> } | null } | null;
 }
 
-export interface AdditionalMRInfo {
-  labels: Bounded<{ title: string }>;
-  milestone?: {
-    title: string;
-  };
-}
+type MergeRequestTracking = Pick<FetchedMergeRequest, 'labels' | 'milestone'>;
 
-export interface AdditionalMRInfoResponse {
-  project: {
-    mergeRequests: Bounded<AdditionalMRInfo & { iid: string }>;
-  } | null;
+export interface MergeRequestTrackingResponse {
+  project: { mergeRequest: MergeRequestTracking | null } | null;
 }
 
 export interface GitLabMRs {

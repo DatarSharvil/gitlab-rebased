@@ -49,13 +49,8 @@ const MERGE_REQUESTS: Fetching = {
       fields: ['totalLinesAdded', 'totalLinesDeleted', 'fileTypeCounts'],
     },
     { fetched: 'The span between the two timestamps that walk carried', cost: 'free', fields: ['mergeDurationSeconds'] }, // biome-ignore format: the fetch table reads a row at a time
-    {
-      fetched: 'A second query for labels and milestones, ten merge requests of one project at a time',
-      cost: 'batched',
-      fields: ['labels', 'milestone'],
-    },
-    { fetched: 'One request for a page of the pipelines, comments and commits of twenty-five of a project\u2019s merge requests, and a walk on for a record whose page promised more', cost: 'batched', fields: ['pipelineCount', 'pipelineDuration', 'pipelineStatusCounts', 'jobCount', 'failedJobCount'] }, // biome-ignore format: the fetch table reads a row at a time
-    { fetched: 'Selected on those same requests, and only for a merge request the verdict published', cost: 'batched', fields: ['commentCounts', 'commitCounts'] }, // biome-ignore format: the fetch table reads a row at a time
+    { fetched: 'One request for the milestone and a page of the pipelines, comments and commits of fifty of a project\u2019s merge requests, and a walk on for a record whose page promised more', cost: 'batched', fields: ['pipelineCount', 'pipelineDuration', 'pipelineStatusCounts', 'jobCount', 'failedJobCount', 'milestone'] }, // biome-ignore format: the fetch table reads a row at a time
+    { fetched: 'Selected on those same requests, and only for a merge request the verdict published', cost: 'batched', fields: ['commentCounts', 'commitCounts', 'labels'] }, // biome-ignore format: the fetch table reads a row at a time
     verdict(['private'], 'project'),
   ],
 };

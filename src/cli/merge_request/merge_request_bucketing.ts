@@ -13,14 +13,12 @@ import {
 } from '../publishability/buckets';
 import { inProject, MERGE_REQUEST } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
-import type { AdditionalMRInfo, MergeRequest } from './merge_request_fetch';
+import type { MergeRequest } from './merge_request_fetch';
 import {
   getMergeRequestStatistics,
   mergeRequestAggregateStatisticsSchema,
   mergeRequestItemisedStatisticsSchema,
 } from './merge_request_statistics';
-
-export type MergeRequestWithInfo = MergeRequest & { info?: AdditionalMRInfo };
 
 const FIELDS = {
   projectId: shared(text(A_FIELD)),
@@ -42,7 +40,7 @@ const FIELDS = {
   labels: open(listOf(text(A_FIELD)).optional().nullable()),
 };
 
-export const MERGE_REQUESTS: Bucketing<MergeRequestWithInfo, typeof FIELDS> = {
+export const MERGE_REQUESTS: Bucketing<MergeRequest, typeof FIELDS> = {
   kind: MERGE_REQUEST,
   fields: FIELDS,
   // A merge request carries no confidentiality flag of its own.
@@ -66,12 +64,12 @@ export const MERGE_REQUESTS: Bucketing<MergeRequestWithInfo, typeof FIELDS> = {
     title: mr.title,
     webUrl: mr.webUrl,
     reviewerUsernames: mr.reviewers.nodes.map((reviewer) => reviewer.username),
-    labels: mr.info?.labels.nodes.map((label) => label.title),
-    milestone: mr.info?.milestone?.title,
+    labels: mr.labels?.nodes.map((label) => label.title),
+    milestone: mr.milestone?.title,
   }),
   redact: (mr) => ({
     private: true,
-    milestone: mr.info?.milestone ? PRIVATE_MILESTONE : null,
+    milestone: mr.milestone ? PRIVATE_MILESTONE : null,
   }),
 };
 

@@ -111,7 +111,7 @@ describe('a run that cannot read the projects it is not a member of', () => {
       'Could not read 1 of the projects and groups this step asked for: 1 answered with no project or group',
     );
     expect(warnings.find((line) => line.includes('[Reviewed MRs]'))).toContain(
-      'Could not read 2 of the projects and groups this step asked for: 2 answered with no project or group',
+      'Could not read 1 of the projects and groups this step asked for: 1 answered with no project or group',
     );
   });
 
@@ -139,20 +139,15 @@ describe('a run that cannot read the projects it is not a member of', () => {
     await expect(gateFailures(outputPath)).resolves.toEqual([]);
   });
 
-  it.each([
-    'projectDetails',
-    'GetMRActivity',
-    'GetMRDetails',
-    'IssueNotes',
-    'EpicsAsAuthor',
-    'EpicsAsWorkItemAssignee',
-    'EpicDetails',
-  ])('finishes when %s answers with no project or group', async (operation) => {
-    const { files, outputPath } = await run({ nullRoots: [operation] });
+  it.each(['projectDetails', 'GetMRActivity', 'IssueNotes', 'EpicsAsAuthor', 'EpicsAsWorkItemAssignee', 'EpicDetails'])(
+    'finishes when %s answers with no project or group',
+    async (operation) => {
+      const { files, outputPath } = await run({ nullRoots: [operation] });
 
-    expect(files).toHaveLength(PUBLISHED_FILES.length);
-    await expect(gateFailures(outputPath)).resolves.toEqual([]);
-  });
+      expect(files).toHaveLength(PUBLISHED_FILES.length);
+      await expect(gateFailures(outputPath)).resolves.toEqual([]);
+    },
+  );
 });
 
 describe('a run whose processor fails', () => {

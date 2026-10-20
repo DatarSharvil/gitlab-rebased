@@ -5,14 +5,10 @@ import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import { EVERYTHING_PRIVATE, EVERYTHING_PUBLIC } from '../testing/classifier';
 import { collectStrings } from '../testing/collect_strings';
 import { withinBound } from '../testing/connections';
-import {
-  MERGE_REQUESTS,
-  type MergeRequestWithInfo,
-  mergeRequestsSchema,
-  privateMergeRequestSchema,
-} from './merge_request_bucketing';
+import { MERGE_REQUESTS, mergeRequestsSchema, privateMergeRequestSchema } from './merge_request_bucketing';
+import type { MergeRequest } from './merge_request_fetch';
 
-const aMergeRequest = (overrides: Partial<MergeRequestWithInfo> = {}): MergeRequestWithInfo => ({
+const aMergeRequest = (overrides: Partial<MergeRequest> = {}): MergeRequest => ({
   id: 'gid://gitlab/MergeRequest/100',
   iid: '1',
   title: 'An ordinary merge request title',
@@ -35,7 +31,7 @@ const aMergeRequest = (overrides: Partial<MergeRequestWithInfo> = {}): MergeRequ
   ...overrides,
 });
 
-const bucketed = async (mergeRequests: MergeRequestWithInfo[], classifier: Classifier = EVERYTHING_PUBLIC) => {
+const bucketed = async (mergeRequests: MergeRequest[], classifier: Classifier = EVERYTHING_PUBLIC) => {
   const { publicBucket, privateBucket } = await bucket(mergeRequests, MERGE_REQUESTS, classifier);
 
   return { publicMergeRequests: publicBucket, privateMergeRequests: privateBucket };
@@ -69,18 +65,16 @@ describe('MERGE_REQUESTS', () => {
   });
 
   it('records that a redacted merge request had a milestone without naming it', async () => {
-    const info = { labels: withinBound([]), milestone: { title: '16.11 — Acquisition' } };
+    const milestone = { title: '16.11 — Acquisition' };
 
-    const { privateMergeRequests } = await bucketed([aMergeRequest({ info })], EVERYTHING_PRIVATE);
+    const { privateMergeRequests } = await bucketed([aMergeRequest({ milestone })], EVERYTHING_PRIVATE);
 
     expect(privateMergeRequests[0].milestone).toBe(PRIVATE_MILESTONE);
     expect(collectStrings(privateMergeRequests)).not.toContain('16.11 — Acquisition');
   });
 
   it('reports no milestone on a redacted merge request that had none', async () => {
-    const info = { labels: withinBound([]) };
-
-    const { privateMergeRequests } = await bucketed([aMergeRequest({ info })], EVERYTHING_PRIVATE);
+    const { privateMergeRequests } = await bucketed([aMergeRequest()], EVERYTHING_PRIVATE);
 
     expect(privateMergeRequests[0].milestone).toBeNull();
   });
