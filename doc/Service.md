@@ -192,7 +192,7 @@ collector scrape it into Mimir, under the service's `type` label.
 | `rebased_gather_requests_total`           | `processor`; every attempt, as the census charges it               |
 | `rebased_gather_retries_total`            | `processor`; a request sent again after the instance failed it     |
 | `rebased_gather_processor_failures_total` | `processor`                                                        |
-| `rebased_gather_rate_limited_total`       | None: every `429`, each pausing every run, and none in the census  |
+| `rebased_gather_rate_limited_total`       | None: every `429`, each pausing every run, charged to no processor |
 | `rebased_server_runs`                     | `state`: `queued` or `running`, now                                |
 
 Every gather outcome, processor and run state is scraped at 0 from an instance's start, so

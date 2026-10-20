@@ -1,5 +1,5 @@
 {
-  "total": 155,
+  "total": 154,
   "files": [
     {
       "file": "run_capabilities",
@@ -1507,7 +1507,7 @@
     },
     {
       "file": "assigned_merge_requests",
-      "requests": 20,
+      "requests": 15,
       "rows": [
         {
           "collection": "mergeRequests",
@@ -2022,7 +2022,7 @@
     },
     {
       "file": "reviewed_merge_requests",
-      "requests": 31,
+      "requests": 32,
       "rows": [
         {
           "collection": "mergeRequests",
@@ -2629,7 +2629,7 @@
     },
     {
       "file": "authored_merge_requests",
-      "requests": 13,
+      "requests": 15,
       "rows": [
         {
           "collection": "mergeRequests",
@@ -3256,7 +3256,7 @@
     },
     {
       "file": "user_details",
-      "requests": 18,
+      "requests": 19,
       "rows": [
         {
           "collection": "users",
@@ -3544,7 +3544,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 18,
-      "requests": 64
+      "requests": 62
     },
     {
       "island": "GitLabDiffAnalytics",
@@ -3557,7 +3557,7 @@
         "run_capabilities"
       ],
       "fields": 12,
-      "requests": 69
+      "requests": 67
     },
     {
       "island": "LanguageBreakDown",
@@ -3570,7 +3570,7 @@
         "run_capabilities"
       ],
       "fields": 12,
-      "requests": 69
+      "requests": 67
     },
     {
       "island": "DirectoryImpact",
@@ -3583,7 +3583,7 @@
         "run_capabilities"
       ],
       "fields": 12,
-      "requests": 69
+      "requests": 67
     },
     {
       "island": "GitLabCodeImpactTimeline",
@@ -3596,7 +3596,7 @@
         "run_capabilities"
       ],
       "fields": 21,
-      "requests": 69
+      "requests": 67
     },
     {
       "island": "DataTables",
@@ -3612,7 +3612,7 @@
         "user_info"
       ],
       "fields": 129,
-      "requests": 124
+      "requests": 122
     },
     {
       "island": "GitLabRebasedStory",
@@ -3627,7 +3627,7 @@
         "user_info"
       ],
       "fields": 30,
-      "requests": 104
+      "requests": 107
     },
     {
       "island": "ContributionHeatmap",
@@ -3641,7 +3641,7 @@
         "run_capabilities"
       ],
       "fields": 13,
-      "requests": 103
+      "requests": 106
     },
     {
       "island": "ProductivityStreak",
@@ -3654,7 +3654,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 7,
-      "requests": 98
+      "requests": 101
     },
     {
       "island": "TimePatterns",
@@ -3667,7 +3667,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 7,
-      "requests": 98
+      "requests": 101
     },
     {
       "island": "WeekdayHeatmap",
@@ -3680,7 +3680,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 7,
-      "requests": 98
+      "requests": 101
     },
     {
       "island": "MonthlyMomentum",
@@ -3693,7 +3693,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 7,
-      "requests": 98
+      "requests": 101
     },
     {
       "island": "CollaboratorRadar",
@@ -3705,7 +3705,7 @@
         "user_info"
       ],
       "fields": 5,
-      "requests": 45
+      "requests": 48
     },
     {
       "island": "LanguageTreemap",
@@ -3716,7 +3716,7 @@
         "run_capabilities"
       ],
       "fields": 7,
-      "requests": 18
+      "requests": 20
     },
     {
       "island": "ReviewSpeedGauge",
@@ -3726,7 +3726,7 @@
         "authored_merge_requests"
       ],
       "fields": 2,
-      "requests": 13
+      "requests": 15
     },
     {
       "island": "GitLabSocialNetwork",
@@ -3742,7 +3742,7 @@
         "user_info"
       ],
       "fields": 25,
-      "requests": 122
+      "requests": 126
     },
     {
       "island": "GitLabStarredProjectsNetwork",
@@ -3753,7 +3753,7 @@
         "user_info"
       ],
       "fields": 9,
-      "requests": 19
+      "requests": 20
     },
     {
       "island": "GitLabMRCollaborators",
@@ -3768,7 +3768,7 @@
         "user_info"
       ],
       "fields": 36,
-      "requests": 88
+      "requests": 87
     },
     {
       "island": "GitLabMRReviewCollaborations",
@@ -3780,7 +3780,7 @@
         "user_info"
       ],
       "fields": 17,
-      "requests": 37
+      "requests": 38
     },
     {
       "island": "MergeRequestStats",
@@ -3793,7 +3793,7 @@
         "run_capabilities"
       ],
       "fields": 42,
-      "requests": 69
+      "requests": 67
     },
     {
       "island": "MergeRequestSpline",
@@ -3806,7 +3806,7 @@
         "run_capabilities"
       ],
       "fields": 30,
-      "requests": 69
+      "requests": 67
     },
     {
       "island": "IssueEpicStats",
@@ -3854,7 +3854,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 27,
-      "requests": 64
+      "requests": 62
     }
   ]
 }

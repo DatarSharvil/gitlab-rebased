@@ -102,12 +102,12 @@ export const publishedChanges = (
 
 export interface RequestCounts {
   readonly total: number;
-  readonly byProcessor: Readonly<Record<string, number>>;
+  readonly byProcessor: Readonly<Record<string, Readonly<Record<string, number>>>>;
 }
 
 const censusShape = z.object({
   total: z.int().nonnegative(),
-  byProcessor: z.record(z.string(), z.int().nonnegative()),
+  byProcessor: z.record(z.string(), z.record(z.string(), z.int().nonnegative())),
 });
 
 export const capturedRequests = async (from: string = CENSUS_FILE): Promise<RequestCounts> => {
@@ -116,19 +116,18 @@ export const capturedRequests = async (from: string = CENSUS_FILE): Promise<Requ
   try {
     return censusShape.parse(JSON.parse(contents));
   } catch (error) {
-    throw new Error(`${basename(from)} is not a reference census: JSON with a total and a count per processor.`, {
+    throw new Error(`${basename(from)} is not a reference census: JSON with a total and a count per operation.`, {
       cause: error,
     });
   }
 };
 
+const byName = <T>(entries: [string, T][]): Record<string, T> =>
+  Object.fromEntries(entries.sort(([one], [other]) => (one < other ? -1 : 1)));
+
 export const requestsOf = (run: ReferenceRun): RequestCounts => ({
   total: run.totalRequests,
-  byProcessor: Object.fromEntries(
-    [...run.requests]
-      .sort((one, other) => (one.processor < other.processor ? -1 : 1))
-      .map(({ processor, requests }) => [processor, requests]),
-  ),
+  byProcessor: byName(run.requests.map(({ processor, operations }) => [processor, byName(Object.entries(operations))])),
 });
 
 export const apiRequests = (count: number): string => `${count} API request${count === 1 ? '' : 's'}`;
@@ -156,17 +155,16 @@ export const capture = async (
   ]);
 };
 
-export const requestChanges = (recorded: RequestCounts, observed: RequestCounts): string[] => {
-  const processors = [...new Set([...Object.keys(recorded.byProcessor), ...Object.keys(observed.byProcessor)])].sort();
+const keysOf = (...records: Readonly<Record<string, unknown>>[]): string[] =>
+  [...new Set(records.flatMap((record) => Object.keys(record)))].sort();
 
-  return [
-    ...processors.flatMap((processor) =>
-      describeChange(
-        `The ${processor} processor`,
-        recorded.byProcessor[processor] ?? 0,
-        observed.byProcessor[processor] ?? 0,
-      ),
-    ),
-    ...describeChange('The reference run', recorded.total, observed.total),
-  ];
-};
+export const requestChanges = (recorded: RequestCounts, observed: RequestCounts): string[] => [
+  ...keysOf(recorded.byProcessor, observed.byProcessor).flatMap((processor) => {
+    const [was, is] = [recorded.byProcessor[processor] ?? {}, observed.byProcessor[processor] ?? {}];
+
+    return keysOf(was, is).flatMap((operation) =>
+      describeChange(`The ${processor} processor's ${operation}`, was[operation] ?? 0, is[operation] ?? 0),
+    );
+  }),
+  ...describeChange('The reference run', recorded.total, observed.total),
+];

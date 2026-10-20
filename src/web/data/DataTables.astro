@@ -28,7 +28,11 @@ const exampleOf = (value: unknown): string | null => {
   return written.length > EXAMPLE_LENGTH ? `${written.slice(0, EXAMPLE_LENGTH - 1)}…` : written;
 };
 
-const sampleRequests = census.byProcessor as Partial<Record<string, number>>;
+const requestSources = Object.entries(census.byProcessor)
+  .map(([source, operations]) => [source, Object.values(operations).reduce((sum, count) => sum + count, 0)] as const)
+  .sort(([, one], [, other]) => other - one);
+
+const sampleRequests: Partial<Record<string, number>> = Object.fromEntries(requestSources);
 
 const PAGE_COLUMNS = Object.entries(SITE_PAGES)
   .filter(([path]) => path !== 'data')
@@ -53,8 +57,6 @@ const readersOn = (key: string, page: string): string[] =>
 
 const requestsOf = (files: readonly string[]): number =>
   files.reduce((total, file) => total + (sampleRequests[file] ?? 0), 0);
-
-const requestSources = Object.entries(census.byProcessor).sort(([, one], [, other]) => other - one);
 
 const existingCharts = dataMap.islands.filter(({ page, hydrated }) => hydrated && page !== 'data');
 

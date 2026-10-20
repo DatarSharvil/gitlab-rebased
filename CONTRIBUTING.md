@@ -163,13 +163,14 @@ and each is quoted where it is declared. Changing one changes the output and the
 together, so it is a recalibration rather than a tweak: say which measurement it replaces.
 
 What that run costs is pinned the same way. `src/cli/reference/census.json` holds the API
-requests it made, per processor and in total, and the suite fails on any difference — a
-fall as well as a rise, so a saving is banked by the change that won it. The same
-`pnpm reference:capture` rewrites the census. Spending more is allowed; say in the merge
-request what the extra requests buy.
+requests it made, per operation within each processor and in total, and the suite fails on
+any difference — a fall as well as a rise, so a saving is banked by the change that won it.
+The same `pnpm reference:capture` rewrites the census. Spending more is allowed; say in the
+merge request what the extra requests buy.
 
 That command and `pnpm reference:report`, which writes nothing, both report what the run
-cost: API requests per processor, and how busy the concurrency limiter was.
+cost: API requests per processor and per operation, those repeated after a 429, and how busy
+the concurrency limiter was.
 
 ### The data interface map
 

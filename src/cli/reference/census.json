@@ -1,14 +1,53 @@
 {
-  "total": 155,
+  "total": 154,
   "byProcessor": {
-    "assigned_merge_requests": 20,
-    "authored_merge_requests": 13,
-    "epics": 25,
-    "groups": 13,
-    "issues": 29,
-    "reviewed_merge_requests": 31,
-    "run_capabilities": 5,
-    "user_details": 18,
-    "user_info": 1
+    "assigned_merge_requests": {
+      "GQL (AssignedMergeRequests)": 1,
+      "GQL (GetMRActivity)": 6,
+      "GQL (GetMRDetails)": 8
+    },
+    "authored_merge_requests": {
+      "GQL (AuthoredMergeRequests)": 1,
+      "GQL (GetMRActivity)": 6,
+      "GQL (GetMRDetails)": 8
+    },
+    "epics": {
+      "GQL (EpicDetails)": 3,
+      "GQL (EpicsAsAuthor)": 11,
+      "GQL (EpicsAsWorkItemAssignee)": 11
+    },
+    "groups": {
+      "GQL (getUserGroups)": 1,
+      "REST /groups/:group": 12
+    },
+    "issues": {
+      "GQL (IssueNotes)": 12,
+      "GQL (IssuesAsAssignee)": 1,
+      "GQL (IssuesAsAuthor)": 1,
+      "GQL (projectDetailsGid)": 2,
+      "REST /groups/:group": 1,
+      "REST /projects/:project": 12
+    },
+    "reviewed_merge_requests": {
+      "GQL (GetMRActivity)": 13,
+      "GQL (GetMRDetails)": 17,
+      "GQL (ReviewedMergeRequests)": 2
+    },
+    "run_capabilities": {
+      "GQL (ProbeGroupEpic)": 1,
+      "GQL (ProbeIssueBlocking)": 1,
+      "GQL (ProbeIssueEpic)": 1,
+      "GQL (ProbeIssueWeight)": 1,
+      "REST /personal_access_tokens/self": 1
+    },
+    "user_details": {
+      "GQL (Users)": 6,
+      "GQL (projectDetailsGid)": 1,
+      "REST /groups/:group": 6,
+      "REST /projects/:project": 6
+    },
+    "user_info": {
+      "GQL (UserProfile)": 1
+    }
   }
 }

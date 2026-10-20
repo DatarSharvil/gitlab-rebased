@@ -188,21 +188,25 @@ describe('a gather GitLab answers 429s to', () => {
       }),
     );
 
-    return { report: sink.report(), requests: cost.totalRequests, happened, warnings: logger.warnings };
+    return { report: sink.report(), cost, happened, warnings: logger.warnings };
   };
 
   it.each([
     ['an hour of Retry-After', () => ({ 'retry-after': '3600' })],
     ['RateLimit-ResetTime alone', (at: number) => ({ 'ratelimit-resettime': new Date(at + 90_000).toUTCString() })],
     ['no header at all', () => ({})],
-  ])('publishes what a gather it answers none to publishes, given %s, and costs the same', async (_case, headers) => {
-    const unlimited = await run();
-    const limited = await run({ every: 5, times: 3, headers });
+  ])(
+    'publishes and costs what a gather it answers none to does, given %s, plus its repeats',
+    async (_case, headers) => {
+      const unlimited = await run();
+      const limited = await run({ every: 5, times: 3, headers });
 
-    expect(limited.happened.filter(({ what }) => what === 'limited')).toHaveLength(3);
-    expect(limited.report).toEqual(unlimited.report);
-    expect(limited.requests).toBe(unlimited.requests);
-  });
+      expect(limited.happened.filter(({ what }) => what === 'limited')).toHaveLength(3);
+      expect(limited.report).toEqual(unlimited.report);
+      expect(limited.cost.requests).toEqual(unlimited.cost.requests);
+      expect([unlimited.cost.repeated, limited.cost.repeated]).toEqual([0, 3]);
+    },
+  );
 
   it('sends no request while a 429 to any of them holds, and says until when it waits', async () => {
     const { happened, warnings } = await run({ every: 5, times: 3, headers: () => ({ 'retry-after': '3600' }) });
@@ -254,18 +258,22 @@ describe('a gather GitLab answers 429s to', () => {
 describe('the report on what a run cost', () => {
   const cost: RunCost = {
     requests: [
-      { processor: 'issues', requests: 100 },
-      { processor: 'epics', requests: 7 },
+      { processor: 'issues', requests: 100, operations: { 'GQL (IssueComments)': 99, 'REST /projects/:project': 1 } },
+      { processor: 'epics', requests: 7, operations: { 'GQL (GetEpics)': 7 } },
     ],
     totalRequests: 107,
+    repeated: 3,
     occupancy: { mean: 4.25, elapsedMs: 1234.6 },
   };
 
-  it('leads with the totals, then one aligned row per processor', () => {
+  it('leads with the totals, then one aligned row per processor and per operation within it', () => {
     expect(describeRun(cost)).toEqual([
-      `107 API requests over 1235ms, at a mean of 4.25 of ${GitLabApiClient.CONCURRENCY} concurrent`,
+      `107 API requests and 3 repeated after a 429, over 1235ms, at a mean of 4.25 of ${GitLabApiClient.CONCURRENCY} concurrent`,
       '  100  issues',
+      '   99    GQL (IssueComments)',
+      '    1    REST /projects/:project',
       '    7  epics',
+      '    7    GQL (GetEpics)',
     ]);
   });
 });

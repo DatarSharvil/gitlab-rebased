@@ -1,4 +1,6 @@
 import { around, type GitLabTransport } from './client';
+import type { Pause } from './rate_limit';
+import { requestLabel } from './run/request_failure';
 
 export const UNATTRIBUTED = '(outside any processor)';
 
@@ -15,35 +17,59 @@ export const UNSCOPED: CallScope = {
 export interface ProcessorRequests {
   readonly processor: string;
   readonly requests: number;
+  readonly operations: Readonly<Record<string, number>>;
 }
 
+type Counted = readonly [name: string, requests: number];
+
+const mostFirst = ([one, oneCount]: Counted, [other, otherCount]: Counted): number =>
+  otherCount - oneCount || (one < other ? -1 : 1);
+
 export class RequestCensus {
-  readonly #charged = new Map<string, number>();
+  readonly #charged = new Map<string, Map<string, number>>();
   readonly #scope: CallScope;
+  #asked = 0;
+  #sent = 0;
 
   constructor(scope: CallScope) {
     this.#scope = scope;
   }
 
-  #charge(): void {
+  #charge(operation: string): void {
     const processor = this.#scope.current() ?? UNATTRIBUTED;
-    this.#charged.set(processor, (this.#charged.get(processor) ?? 0) + 1);
+    this.#asked++;
+    const operations = this.#charged.get(processor) ?? new Map<string, number>();
+    operations.set(operation, (operations.get(operation) ?? 0) + 1);
+    this.#charged.set(processor, operations);
   }
 
-  counting(transport: GitLabTransport): GitLabTransport {
-    return around(transport, (send, signal) => {
-      this.#charge();
+  counting(transport: GitLabTransport, pause?: Pause): GitLabTransport {
+    const sent = around(transport, (send, signal) => {
+      this.#sent++;
+      return send(signal);
+    });
+
+    return around(pause?.through(sent) ?? sent, (send, signal, request) => {
+      this.#charge(requestLabel(request));
       return send(signal);
     });
   }
 
   byProcessor(): ProcessorRequests[] {
     return [...this.#charged]
-      .map(([processor, requests]) => ({ processor, requests }))
-      .sort((one, other) => other.requests - one.requests || (one.processor < other.processor ? -1 : 1));
+      .map(([processor, counted]) => ({
+        processor,
+        requests: [...counted.values()].reduce((total, requests) => total + requests, 0),
+        operations: Object.fromEntries([...counted].sort(mostFirst)),
+      }))
+      .sort((one, other) => mostFirst([one.processor, one.requests], [other.processor, other.requests]));
   }
 
   get total(): number {
-    return [...this.#charged.values()].reduce((sum, requests) => sum + requests, 0);
+    return this.#asked;
+  }
+
+  get repeated(): number {
+    return this.#sent - this.#asked;
   }
 }

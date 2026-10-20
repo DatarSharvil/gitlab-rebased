@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { basename, dirname } from 'node:path/posix';
 import { ROOT, type SourceFile, sourcesOf, views } from '~/rules/tree';
 import type { PublishedFile } from '../published_data';
-import { capturedRequests } from '../reference/run';
+import { capturedRequests, type RequestCounts } from '../reference/run';
 import { consumption, fieldsOf } from './consumers';
 import { type CostClass, fetchingOf, sourceOf } from './fetching';
 import { fieldKey, fileOf, publishedRecords } from './published_fields';
@@ -57,6 +57,9 @@ export const wiring = (): SourceFile[] => [
 
 const pageOf = (file: string): string =>
   file.startsWith(`${PAGES}/`) ? basename(file, '.astro') : basename(dirname(file));
+
+const processorRequests = (census: RequestCounts, processor: string): number =>
+  Object.values(census.byProcessor[processor] ?? {}).reduce((total, requests) => total + requests, 0);
 
 export const interfaceMap = async (): Promise<InterfaceMap> => {
   const { islands, phantom, projections, unfollowed } = await consumption(wiring());
@@ -117,7 +120,7 @@ export const interfaceMap = async (): Promise<InterfaceMap> => {
       }
     }
 
-    return { file, requests: census.byProcessor[file] ?? 0, rows: [...rows.values()] };
+    return { file, requests: processorRequests(census, file), rows: [...rows.values()] };
   });
 
   return {
@@ -133,7 +136,7 @@ export const interfaceMap = async (): Promise<InterfaceMap> => {
         takenBy: [...new Set(island.handed.map(({ projection }) => projection ?? 'handed whole'))],
         files: read,
         fields: fields.length,
-        requests: read.reduce((sum, file) => sum + (census.byProcessor[file] ?? 0), 0),
+        requests: read.reduce((sum, file) => sum + processorRequests(census, file), 0),
       };
     }),
     total: census.total,

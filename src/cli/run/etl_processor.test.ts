@@ -128,7 +128,7 @@ describe('the processor a request is charged to', () => {
       REQUESTS,
     ).process();
 
-    expect(census.byProcessor()).toEqual([{ processor: 'groups', requests: REQUESTS }]);
+    expect(census.byProcessor()).toEqual([expect.objectContaining({ processor: 'groups', requests: REQUESTS })]);
   });
 });
 
