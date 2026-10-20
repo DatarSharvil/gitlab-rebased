@@ -130,10 +130,17 @@ describe('activityDays, where the run read contributions', () => {
     expect(Object.fromEntries(days)).toEqual({ '2026-01-06': 2, '2026-01-07': 3 });
   });
 
-  it('leaves monthly momentum on the dates of what was delivered', () => {
-    expect(monthlyFigures(contributed([['mergeRequestMerged', '2026-05-01T09:00:00Z']], everyEvent), 2026)).toEqual(
-      monthlyFigures(everyEvent, 2026),
+  it('names a month of only comments and approvals the busiest, leaving the strongest on what was delivered', () => {
+    const reviewing = contributed(
+      [
+        ['commented', '2026-03-02T09:00:00Z'],
+        ['approved', '2026-03-03T09:00:00Z'],
+      ],
+      everyEvent,
     );
+
+    expect(monthlyFigures(reviewing, 2026).busiestMonth).toBe(2);
+    expect(monthlyFigures(reviewing, 2026).bestMonth).toEqual(monthlyFigures(everyEvent, 2026).bestMonth);
   });
 });
 
@@ -329,6 +336,10 @@ describe('monthlyFigures', () => {
 
     expect(figures.bestMonth).toEqual({ month: 7, delivered: 3 });
     expect(figures.trend).toBe('up');
+  });
+
+  it('withholds the busiest month where the run read no contributions, rather than date it by items', () => {
+    expect(monthlyFigures(overTheYear, 2026).busiestMonth).toBeNull();
   });
 
   it('reads a flat year as neither gathering nor losing pace', () => {

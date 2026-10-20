@@ -3,6 +3,7 @@ import { LineChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
+import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { lineTrend, MONTHS } from '../components/charts';
 import { useChart } from '../components/composables/useChart';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
@@ -52,6 +53,13 @@ onMounted(() => {
           <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-success">
             {{ MONTHS[figures.bestMonth.month] }}
           </div>
+        </div>
+        <div class="gl-text-right">
+          <div class="gl-text-base gl-leading-20 gl-text-subtle">Busiest month</div>
+          <div v-if="figures.busiestMonth !== null" class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
+            {{ MONTHS[figures.busiestMonth] }}
+          </div>
+          <CapabilityNotice v-else capability="activityEvents" layout="inline" />
         </div>
         <div class="gl-text-size-h-display gl-leading-36">{{ TREND_EMOJI[figures.trend] }}</div>
       </div>
