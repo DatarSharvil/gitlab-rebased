@@ -20,7 +20,7 @@
     "service:gallery": "playwright test -c playwright.gallery.config.ts",
     "compile:cli": "tsc -p src/cli/tsconfig.json --noEmit",
     "compile:vue": "vue-tsc --noEmit",
-    "compile:astro": "astro check --tsconfig tsconfig.json",
+    "compile:astro": "astro check --tsconfig tsconfig.astro.json",
     "test": "vitest run --reporter=dot",
     "test:verbose": "vitest run",
     "test:smoke": "playwright test",

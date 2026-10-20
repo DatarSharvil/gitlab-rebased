@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  // astro check types a .vue import as an Astro component, which a story's `component` is not; vue-tsc checks stories.
+  "exclude": ["dist", "public", "tmp", "**/*.stories.ts"]
+}

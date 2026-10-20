@@ -2,27 +2,12 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { type Page, test } from '@playwright/test';
 import { PASSWORD_FIELD } from '~/service/gating/gate';
 import type { RunState } from '~/service/running/queue';
+import { A_VIEWER, IN_AN_HOUR, YEARS } from '~/service/testing/stories';
 import { GATE_PASSWORD, gatedUrl } from './gated';
 import { subject, year } from './served_pages';
 
 const OUT = 'tmp/service-gallery';
 const BROWSER_GATHER = 'http://localhost:4325';
-
-const A_VIEWER = {
-  id: 1,
-  username: 'a-viewer',
-  name: 'A Viewer',
-  avatarUrl: null,
-  webUrl: 'https://gitlab.example/a-viewer',
-  joinedAt: '2019-03-01T00:00:00Z',
-};
-
-const YEARS = [
-  { year: '2025', at: '/a-viewer/2025' },
-  { year: '2024', at: '/a-viewer/2024' },
-];
-
-const IN_AN_HOUR = new Date(Date.now() + 3_600_000).toISOString();
 
 const seated = (page: Page) =>
   page.route('**/session', (route) =>

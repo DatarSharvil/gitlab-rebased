@@ -1,7 +1,8 @@
 ---
 import '~/web/styles/theme.css';
 import ThemeClass from '~/web/components/ThemeClass.astro';
-import YearsHeld from './YearsHeld.astro';
+import NoReportMessage from './NoReportMessage.vue';
+import { rebasedNamed } from './naming';
 
 interface Props {
   subject: string;
@@ -11,7 +12,7 @@ interface Props {
 
 const { subject, year, years } = Astro.props;
 
-const named = year === undefined ? 'GitLab Rebased' : `GitLab Rebased ${year}`;
+const named = rebasedNamed(year);
 ---
 
 <!doctype html>
@@ -27,18 +28,7 @@ const named = year === undefined ? 'GitLab Rebased' : `GitLab Rebased ${year}`;
   </head>
   <body class="gl-grid gl-min-h-screen gl-place-items-center gl-bg-application-chrome gl-p-6 gl-text-center">
     <main class="gl-text-base gl-leading-20 gl-text-default">
-      <h1 class="gl-text-700-fixed gl-leading-32 gl-font-bold">Nothing here yet</h1>
-      <p class="gl-mt-3">There is no {named} for <strong>@{subject}</strong>.</p>
-      {
-        years.length > 0 && (
-          <>
-            <p class="gl-mt-5 gl-text-base gl-leading-20 gl-text-subtle">Read one of these instead:</p>
-            <div class="gl-mt-3 gl-flex gl-justify-center">
-              <YearsHeld subject={subject} year={year} years={years} />
-            </div>
-          </>
-        )
-      }
+      <NoReportMessage subject={subject} year={year} years={years} />
       <slot name="foot" />
     </main>
   </body>

@@ -1,10 +1,9 @@
 ---
-import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
-import RebasedCard from '~/web/components/rebased/RebasedCard.vue';
 import ThemeClass from '~/web/components/ThemeClass.astro';
 import '~/web/styles/theme.css';
 import { aPathHere } from '../authorising/authorisation';
 import { admits, PASSWORD_FIELD, passwordHeld, RETURN_FIELD, unlockedCookie } from '../gating/gate';
+import UnlockForm from '../gating/UnlockForm.vue';
 import { A_PASSWORD, refusedUnread } from '../writing/admitting';
 
 Astro.response.headers.set('cache-control', 'no-store');
@@ -48,27 +47,7 @@ if (Astro.request.method === 'POST') {
   </head>
   <body class="gl-grid gl-min-h-screen gl-place-items-center gl-bg-application-chrome gl-p-6">
     <main class="gl-w-full gl-max-w-62">
-      <RebasedCard class="gl-w-full gl-text-left">
-        <h1 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong">GitLab Rebased</h1>
-
-        <form method="POST" class="gl-mt-5">
-          <input type="hidden" name={RETURN_FIELD} value={to} />
-          <label class="gl-block gl-text-base gl-leading-20 gl-font-semibold gl-text-default" for={PASSWORD_FIELD}>
-            Password
-          </label>
-          <input
-            id={PASSWORD_FIELD}
-            name={PASSWORD_FIELD}
-            type="password"
-            autocomplete="current-password"
-            required
-            class="gl-mt-3 gl-w-full gl-rounded-lg gl-border-1 gl-border-control-default gl-bg-control gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-text-strong focus-visible:gl-focus"
-          />
-          <RebasedButton type="submit" variant="confirm" class="gl-mt-5">Unlock</RebasedButton>
-        </form>
-
-        {refused && <p class="gl-mt-5 gl-text-sm gl-leading-16 gl-text-danger">That is not the password.</p>}
-      </RebasedCard>
+      <UnlockForm returnTo={to} returnField={RETURN_FIELD} passwordField={PASSWORD_FIELD} refused={refused} />
     </main>
   </body>
 </html>

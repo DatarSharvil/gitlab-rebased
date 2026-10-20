@@ -1,4 +1,5 @@
 import type { Preview } from '@storybook/vue3-vite';
+import { replying } from './replying';
 import './preview.css';
 
 const preview: Preview = {
@@ -23,6 +24,7 @@ const preview: Preview = {
       return story();
     },
   ],
+  beforeEach: replying,
 };
 
 export default preview;
