@@ -1,4 +1,5 @@
 import { codeData } from './codeSources';
+import { dataData } from './dataSources';
 import { overviewData } from './insightSources';
 import { socialData } from './socialSources';
 import { statsData } from './statsSources';
@@ -10,6 +11,7 @@ export const PAGE_DATA = {
   stats: statsData,
   social: socialData,
   code: codeData,
+  data: dataData,
 } as const;
 
 export type PagePath = keyof typeof PAGE_DATA;

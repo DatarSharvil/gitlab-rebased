@@ -1,0 +1,23 @@
+---
+import PageHeader from '../components/PageHeader.astro';
+import PageShell from '../components/PageShell.astro';
+import type { PageView } from '../components/pageView';
+import type { dataData } from '../projections/dataSources';
+import DataTables from './DataTables.astro';
+
+type Props = PageView<typeof dataData>;
+
+const { data, year, lastUpdated, base } = Astro.props;
+---
+
+<PageShell currentPage="data" base={base} year={year} lastUpdated={lastUpdated}>
+  <slot name="controls" slot="controls" />
+  <slot name="viewer" slot="viewer" />
+
+  <PageHeader
+    title="Data"
+    description="Every figure this report can yield, with real values, for designing against. Computed from the published files alone."
+  />
+
+  <DataTables story={data.story} files={data.files} year={year} />
+</PageShell>

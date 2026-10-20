@@ -1,11 +1,12 @@
 import { writeFile } from 'node:fs/promises';
 import { relative } from 'node:path';
 import { logger } from '../run/logger';
-import { interfaceMap, MAP_FILE } from './map';
-import { render } from './render';
+import { interfaceMap, MAP_FILE, MAP_JSON_FILE } from './map';
+import { render, renderJson } from './render';
 
 const map = await interfaceMap();
 await writeFile(MAP_FILE, render(map));
+await writeFile(MAP_JSON_FILE, renderJson(map));
 
 const fields = map.files.reduce((count, { rows }) => count + rows.length, 0);
 logger.success(`Wrote ${fields} published fields into ${relative(process.cwd(), MAP_FILE)}`);

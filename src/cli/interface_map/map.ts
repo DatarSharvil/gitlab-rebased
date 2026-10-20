@@ -9,6 +9,8 @@ import { fieldKey, fileOf, publishedRecords } from './published_fields';
 
 export const MAP_FILE = join(ROOT, 'doc', 'generated', 'DataInterfaceMap.md');
 
+export const MAP_JSON_FILE = join(ROOT, 'doc', 'generated', 'DataInterfaceMap.json');
+
 const PAGES = 'src/web/pages';
 
 export interface FieldRow {
@@ -19,6 +21,7 @@ export interface FieldRow {
   readonly cost: CostClass;
   readonly takenBy: readonly string[];
   readonly islands: readonly string[];
+  readonly readOn: readonly { readonly island: string; readonly page: string }[];
 }
 
 export interface FileRows {
@@ -61,6 +64,7 @@ export const interfaceMap = async (): Promise<InterfaceMap> => {
 
   const takenTo = new Map<string, Set<string>>();
   const shownBy = new Map<string, Set<string>>();
+  const shownOn = new Map<string, Set<string>>();
   const credit = (index: Map<string, Set<string>>, key: string, name: string): void => {
     const found = index.get(key) ?? new Set<string>();
     found.add(name);
@@ -71,6 +75,7 @@ export const interfaceMap = async (): Promise<InterfaceMap> => {
       for (const field of fields) {
         credit(takenTo, field, projection ?? 'handed whole');
         credit(shownBy, field, island.island);
+        credit(shownOn, field, `${island.island} ${pageOf(island.page)}`);
       }
     }
   }
@@ -104,6 +109,10 @@ export const interfaceMap = async (): Promise<InterfaceMap> => {
           cost: source?.cost ?? 'free',
           takenBy: readBack === undefined ? [...(takenTo.get(key) ?? [])].sort() : [`read back by \`${readBack}\``],
           islands: shown,
+          readOn: [...(shownOn.get(key) ?? [])].sort().map((pair) => {
+            const [island, page] = pair.split(' ');
+            return { island, page };
+          }),
         });
       }
     }

@@ -118,3 +118,25 @@ export const render = (map: InterfaceMap): string =>
           '',
         ]),
   ].join('\n');
+
+export const renderJson = (map: InterfaceMap): string =>
+  `${JSON.stringify(
+    {
+      total: map.total,
+      files: map.files.map(({ file, requests, rows }) => ({
+        file,
+        requests,
+        rows: rows.map(({ collection, field, cost, readOn }) => ({ collection, field, cost, readOn })),
+      })),
+      islands: map.islands.map(({ island, page, hydrated, files, fields, requests }) => ({
+        island,
+        page,
+        hydrated,
+        files,
+        fields,
+        requests,
+      })),
+    },
+    null,
+    2,
+  )}\n`;

@@ -1,7 +1,7 @@
 import { type APIResponse, expect, type Page, test } from '@playwright/test';
 import { PASSWORD_FIELD, RETURN_FIELD } from '~/service/gating/gate';
 import { openStore, type ReportAddress } from '~/service/serving/store';
-import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
+import { NAVIGATED_PAGES, pageHref, SITE_PAGES } from '~/web/components/sitePages';
 import { GATE_PASSWORD, gatedUrl } from './gated';
 import { privateRecordsIn, serialisedProps } from './page_source';
 import { paintedIslands, subject, year } from './served_pages';
@@ -25,6 +25,7 @@ const PAGE_READS = [
   { path: 'stats', of: 'See your merge requests, issues, and epics stats' },
   { path: 'social', of: 'Explore your collaboration network' },
   { path: 'code', of: 'Dive deep into your code contributions' },
+  { path: 'data', of: 'Story figures' },
 ];
 
 const SOMEBODY_WITH_TWO_YEARS = {
@@ -75,16 +76,18 @@ test.describe('a report served at a URL', () => {
 
       expect(response.status(), href).toBe(200);
       expect(source, `${href} is the page it says it is`).toContain(of);
-      expect(source, `${href} is the current page in its own navbar`).toMatch(
-        new RegExp(`href="${href}"[^>]*aria-current="page"`),
-      );
+      if (NAVIGATED_PAGES.some((page) => page.path === path)) {
+        expect(source, `${href} is the current page in its own navbar`).toMatch(
+          new RegExp(`href="${href}"[^>]*aria-current="page"`),
+        );
+      }
     }
   });
 
   test('publishes no private record on any of its pages', async ({ request }) => {
     const at = `/${await subject()}/${year()}`;
 
-    for (const { path } of SITE_PAGES) {
+    for (const { path } of NAVIGATED_PAGES) {
       const href = pageHref(at, path);
       const islands = serialisedProps(await (await request.get(href)).text());
 
@@ -100,7 +103,7 @@ test.describe('a report served at a URL', () => {
       ([link]) => /href="([^"]*)"/.exec(link)?.[1] ?? [],
     );
 
-    expect([...new Set(moving)].sort()).toEqual(SITE_PAGES.map(({ path }) => pageHref(at, path)).sort());
+    expect([...new Set(moving)].sort()).toEqual(NAVIGATED_PAGES.map(({ path }) => pageHref(at, path)).sort());
   });
 
   test('offers no preview image, there being none yet that would be about its subject', async ({ request }) => {

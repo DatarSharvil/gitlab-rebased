@@ -1,0 +1,19 @@
+---
+import { readPublishedData } from '~/cli/published_data';
+import NavbarUserProfile from '../components/NavbarUserProfile.astro';
+import { theRun } from '../components/theRun';
+// biome-ignore lint/suspicious/noShadowRestrictedNames: site_pages.test.ts names a view for its page
+import DataView from '../data/DataView.astro';
+import Layout from '../layouts/Layout.astro';
+import { dataData } from '../projections/dataSources';
+
+const data = dataData(await readPublishedData());
+
+const { year, instanceUrl, lastUpdated, previewImage } = theRun;
+---
+
+<Layout username={data.userInfo.username} year={year} instanceUrl={instanceUrl} previewImage={previewImage}>
+  <DataView data={data} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="">
+    <NavbarUserProfile slot="viewer" userInfo={data.userInfo} />
+  </DataView>
+</Layout>

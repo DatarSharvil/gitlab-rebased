@@ -1,6 +1,6 @@
 ---
 import RebasedIcon from './rebased/RebasedIcon.vue';
-import { pageHref, SITE_PAGES } from './sitePages';
+import { NAVIGATED_PAGES, pageHref } from './sitePages';
 
 interface Props {
   currentPage: string;
@@ -10,7 +10,7 @@ interface Props {
 
 const { currentPage, base, mobile = false } = Astro.props;
 
-const links = SITE_PAGES.map((page) => ({ ...page, href: pageHref(base, page.path) }));
+const links = NAVIGATED_PAGES.map((page) => ({ ...page, href: pageHref(base, page.path) }));
 
 const baseClass = mobile
   ? 'gl-flex gl-items-center gl-gap-4 gl-w-full gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-font-semibold gl-rounded-full gl-transition-all gl-duration-medium'
