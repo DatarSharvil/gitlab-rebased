@@ -46,7 +46,7 @@ const retryAfterMs = (headers: Headers): number | undefined => {
   return seconds * 1000;
 };
 
-const resetsAt = (headers: Headers): number | undefined => {
+export const resetsAt = (headers: Headers): number | undefined => {
   const at = Date.parse(headers.get('ratelimit-resettime') ?? '');
 
   return Number.isNaN(at) ? undefined : at;

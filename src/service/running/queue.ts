@@ -1,6 +1,6 @@
 import { around, type GitLabTransport } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
-import { aPause } from '~/cli/rate_limit';
+import { aPause, type Pause } from '~/cli/rate_limit';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { usernameKey } from '~/shared/usernames';
 import { EVERY_SET } from '../gather/gathering';
@@ -98,9 +98,10 @@ export const gatherAsAsked = async (
 
   const into = opening();
 
-  return gatherOnServer({ ...asked, instanceUrl: account.instanceUrl }, account.transport, straightTo(into)).finally(
-    () => into.close(),
-  );
+  return gatherOnServer({ ...asked, instanceUrl: account.instanceUrl }, account.transport, {
+    ...straightTo(into),
+    pause: account.pause,
+  }).finally(() => into.close());
 };
 
 export const aRunQueue = (
@@ -109,8 +110,8 @@ export const aRunQueue = (
   atOnce: number,
   now: () => number = Date.now,
   meters: Meters = theMeters,
+  pause: Pause = aPause(),
 ): RunQueue => {
-  const pause = aPause({ limited: () => meters.limited() });
   const held = new Map<string, Held>();
   const askedFor = new Map<string, string>();
   const waiting: Held[] = [];
@@ -143,7 +144,11 @@ export const aRunQueue = (
     const handle: RunHandle = {
       ...straight,
       queued: each.run,
-      pause: { through: (transport) => pause.through(transport, each.abandoned.signal), until: pause.until },
+      pause: {
+        through: (transport, observing) =>
+          pause.through(transport, { ...observing, abandoned: each.abandoned.signal, limited: () => meters.limited() }),
+        until: pause.until,
+      },
       dropped: () => each.dropped,
       started: keep,
       setArrived: keep,
@@ -343,7 +348,7 @@ export const theRunQueue = async (): Promise<RunQueue | undefined> => {
   const account = await theServiceAccount();
 
   if ('withheld' in account) return undefined;
-  queue ??= aRunQueue(account.transport, theStore(), runsAtOnce());
+  queue ??= aRunQueue(account.transport, theStore(), runsAtOnce(), Date.now, theMeters, account.pause);
   return queue;
 };
 

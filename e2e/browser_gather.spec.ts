@@ -11,7 +11,10 @@ const THE_GATHER_GRANT = accountToken(THE_SUBJECT.account, THE_SUBJECT.username,
 
 const YEAR = new Date().getFullYear();
 
+const PACED_FOR_A_MINUTE_MS = 60_000;
+
 test('a gather in the tab is sent with the session alone', async ({ page, context, baseURL }) => {
+  test.setTimeout(test.info().timeout + PACED_FOR_A_MINUTE_MS);
   const sent: string[] = [];
 
   await context.route(`${baseURL}/**`, async (route) => {
@@ -38,7 +41,7 @@ test('a gather in the tab is sent with the session alone', async ({ page, contex
   await page.goto('/gather');
   await page.getByRole('button', { name: 'Let this tab gather' }).click();
   await page.getByRole('button', { name: `Gather my ${YEAR}` }).click();
-  await page.getByRole('button', { name: 'Publish my report' }).click({ timeout: 45_000 });
+  await page.getByRole('button', { name: 'Publish my report' }).click({ timeout: 45_000 + PACED_FOR_A_MINUTE_MS });
   await page.getByRole('link', { name: `Open my ${YEAR}` }).click();
 
   await expect(page).toHaveTitle(`GitLab Rebased ${YEAR} - @${THE_SUBJECT.username}`);

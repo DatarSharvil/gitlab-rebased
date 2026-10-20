@@ -6,7 +6,7 @@ see [Running from a container](./Service.md#running-from-a-container).
 ## Usage
 
 ```bash
-pnpm cli:run -u <username> [-t <token>] [-y <year>] [-i <instance>] [--includePrivate]
+pnpm cli:run -u <username> [-t <token>] [-y <year>] [-i <instance>] [--includePrivate] [--requestsPerMinute <requests>]
 ```
 
 `pnpm cli:run --help` lists the flags and their defaults. What it cannot say:
@@ -21,9 +21,10 @@ pnpm cli:run -u <username> [-t <token>] [-y <year>] [-i <instance>] [--includePr
   makes every total a total of the public bucket. A public project may restrict its pipelines to
   members, so expect the CI figures to read low for a token that is not one.
 
-A fork's pipeline passes `-i`, `-u` and `-y` from `CI_SERVER_URL`, `GITLAB_USERNAME` — falling back
-to `GITLAB_USER_LOGIN`, whoever started the pipeline — and `GITLAB_YEAR`, and the token from
-`GITLAB_TOKEN`. It passes `--includePrivate` where `GITLAB_PRIVATE_WORK` is `true`.
+A fork's pipeline passes `-i`, `-u`, `-y` and `--requestsPerMinute` from `CI_SERVER_URL`,
+`GITLAB_USERNAME` — falling back to `GITLAB_USER_LOGIN`, whoever started the pipeline —
+`GITLAB_YEAR` and `GITLAB_REQUESTS_PER_MINUTE`, and the token from `GITLAB_TOKEN`. It passes
+`--includePrivate` where `GITLAB_PRIVATE_WORK` is `true`.
 
 The token must belong to the account reported on where the run is `--includePrivate`. Which token
 types work, and what a fine-grained one cannot read: [README § Step 1](../README.md#step-1-create-a-read-only-access-token).
@@ -42,10 +43,12 @@ also run the gather itself — see
 
 ## Rate Limiting
 
-The CLI does not model
-[GitLab.com's rate limits](https://docs.gitlab.com/ee/user/gitlab_com/index.html#gitlabcom-specific-rate-limits),
-it reacts to them: a `429` holds every request of the run for as long as GitLab asks, up to an
-hour, and the run logs how long it waits. A longer wait stops the run. What it keeps in flight and
+A run sends at most `--requestsPerMinute` requests in any minute, 90 unless set, under the 100
+[GitLab.com](https://docs.gitlab.com/ee/user/gitlab_com/index.html#gitlabcom-specific-rate-limits)
+allows a Free user. A `RateLimit-Limit` header can lower that to nine tenths of itself, never raise
+it, and a `RateLimit-Remaining` under what the run keeps in flight holds it until GitLab's minute
+resets. A `429` holds every request of the run for as long as GitLab asks, up to an hour, and the
+run logs how long it waits. A longer wait stops the run. What it keeps in flight and
 how long it waits for an answer are `CONCURRENCY` and `REQUEST_TIMEOUT_MS` in `src/cli/client.ts`.
 A query GitLab answers `Timeout on …` is asked again for half as many records, or half a page, down
 to one; only a timeout at one stops the run.

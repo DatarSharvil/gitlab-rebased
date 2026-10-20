@@ -14,10 +14,15 @@ const DEPLOYED = {
 };
 
 describe('the service account the service gathers with', () => {
-  it('hands out a transport for a token that is a member of nothing', async () => {
+  it('hands out a transport and its pause for a token that is a member of nothing', async () => {
     const account = await serviceAccountIn(DEPLOYED, instanceHolding().send);
 
-    expect(account).toEqual({ transport: expect.anything(), instanceUrl: THE_INSTANCE_URL, expiresAt: '2027-12-31' });
+    expect(account).toEqual({
+      transport: expect.anything(),
+      pause: expect.anything(),
+      instanceUrl: THE_INSTANCE_URL,
+      expiresAt: '2027-12-31',
+    });
   });
 
   it.each([

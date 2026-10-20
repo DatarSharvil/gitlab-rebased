@@ -1,6 +1,7 @@
 import { around, type GitLabTransport } from './client';
-import type { Pause } from './rate_limit';
 import { requestLabel } from './run/request_failure';
+
+type Pausing = (transport: GitLabTransport) => GitLabTransport;
 
 export const UNATTRIBUTED = '(outside any processor)';
 
@@ -43,13 +44,13 @@ export class RequestCensus {
     this.#charged.set(processor, operations);
   }
 
-  counting(transport: GitLabTransport, pause?: Pause): GitLabTransport {
+  counting(transport: GitLabTransport, pausing: Pausing = (sent) => sent): GitLabTransport {
     const sent = around(transport, (send, signal) => {
       this.#sent++;
       return send(signal);
     });
 
-    return around(pause?.through(sent) ?? sent, (send, signal, request) => {
+    return around(pausing(sent), (send, signal, request) => {
       this.#charge(requestLabel(request));
       return send(signal);
     });

@@ -585,6 +585,26 @@ describe('the client the CLI actually builds', () => {
     expect(new Headers(sent.mock.calls[2]?.[1].headers).get('private-token')).toBe('glpat-notarealtoken');
   });
 
+  it('hands the headers of an answer to whoever listens, on GraphQL and on REST', async () => {
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(
+        new Response(JSON.stringify({ data: {} }), {
+          status: 200,
+          headers: { 'content-type': 'application/json', 'ratelimit-remaining': '42' },
+        }),
+      ),
+    );
+    const heard: (string | null)[] = [];
+    const listening = (headers: Headers) => heard.push(headers.get('ratelimit-remaining'));
+    const transport = httpTransport('glpat-notarealtoken', 'https://gitlab.example.com');
+    const going = AbortSignal.timeout(GitLabApiClient.REQUEST_TIMEOUT_MS);
+
+    await transport.gql('query Me { currentUser { id } }', {}, going, listening);
+    await transport.rest('https://gitlab.example.com/api/v4/user', going, 'private-token', listening);
+
+    expect(heard).toEqual(['42', '42']);
+  });
+
   // Nothing listens on port 1, so this failure comes from undici itself.
   it('retries a connection it could not make, which undici reports with no status at all', async () => {
     const client = overHttp();

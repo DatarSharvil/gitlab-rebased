@@ -4,6 +4,7 @@ import { GitLabApiClient, type GitLabTransport } from '~/cli/client';
 import { gather } from '~/cli/gather';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_INSTANCE, publicCorpus, publishedCorpus } from '~/cli/published_data_double';
+import { aPause, type Pause } from '~/cli/rate_limit';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { toMemory } from '~/cli/run/sink';
 import { batchesOver, timingOut } from '~/cli/testing/failing';
@@ -557,14 +558,21 @@ const checked = (
     store = holding(),
     env = CHECKED,
     rationing = aRationing(),
-  }: { through?: GitLabTransport; store?: Store; env?: Record<string, string>; rationing?: Rationing } = {},
+    pause = aPause(),
+  }: {
+    through?: GitLabTransport;
+    store?: Store;
+    env?: Record<string, string>;
+    rationing?: Rationing;
+    pause?: Pause;
+  } = {},
 ): Promise<Answer> =>
   accepted(
     arriving({ instanceUrl: WORLD.instanceUrl, year: String(WORLD.year), report }),
     itsSubject(),
     store,
     Date.now(),
-    async () => through,
+    async () => ({ transport: through, pause }),
     env,
     rationing,
   );
@@ -916,7 +924,8 @@ describe('a report checked against the instance', () => {
     const sender = { ...itsSubject(), viewer: { ...itsSubject().viewer, username: 'a-new-name' } };
     const body = arriving({ instanceUrl: WORLD.instanceUrl, year: String(WORLD.year), report });
 
-    const answer = await accepted(body, sender, store, Date.now(), async () => theInstance(), CHECKED);
+    const account = async () => ({ transport: theInstance(), pause: aPause() });
+    const answer = await accepted(body, sender, store, Date.now(), account, CHECKED);
 
     expect(answer.status).toBe(422);
     expect(await store.list()).toEqual([]);
@@ -1116,6 +1125,18 @@ describe('a report checked against the instance', () => {
         expect.objectContaining({ message: 'Report accepted', requests: unlimited.asked.length }),
         expect.objectContaining({ message: 'Report accepted', requests: unlimited.asked.length }),
       ]);
+    });
+
+    it('waits for the window it shares with the server runs, past its deadline where they have filled it', async () => {
+      const pause = aPause({ perMinute: 1 });
+      const { asked, through } = watching();
+
+      await pause.through(through).rest(`${WORLD.instanceUrl}/api/v4/user`, AbortSignal.timeout(1), 'private-token');
+      const answering = checked(gathered, { through, pause });
+      await vi.advanceTimersByTimeAsync(CHECK_WITHIN_MS);
+
+      expect((await answering).status).toBe(502);
+      expect(asked).toHaveLength(1);
     });
   });
 

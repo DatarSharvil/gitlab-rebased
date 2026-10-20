@@ -3,6 +3,7 @@ import { around, type GitLabTransport, httpTransport } from '~/cli/client';
 import { gather } from '~/cli/gather';
 import { loggableRef } from '~/cli/publishability/loggable_ref';
 import { PUBLISHED_FILES } from '~/cli/published_files';
+import { aPauseSaying, REQUESTS_PER_MINUTE } from '~/cli/rate_limit';
 import type { Logger } from '~/cli/run/logger';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import type { Sink } from '~/cli/run/sink';
@@ -118,12 +119,15 @@ export const gatherInBrowser = async (
     await onto.put(run);
   };
 
+  const logger = narrating();
+
   try {
     await gather({
       transport: through,
+      pause: aPauseSaying(logger, REQUESTS_PER_MINUTE),
       config: { instanceUrl: of.instanceUrl, username: of.username, year: of.year, publicOnly: true },
       sink,
-      logger: narrating(),
+      logger,
       // A browser has no async context, so every request is charged to nobody rather than to a guess.
       scope: UNSCOPED,
     });

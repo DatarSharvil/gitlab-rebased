@@ -21,6 +21,11 @@ a `GatherRequest`; `main.ts` and the modules only it imports supply the Node run
 **Call scope** — whose call a request is, while calls overlap, in `src/cli/census.ts`. `asyncLocalScope()` in
 `src/cli/async_scope.ts` wraps node's; a runtime without one gets `UNSCOPED`, which charges every request to `UNATTRIBUTED` rather than guessing.
 
+**Pacing** — at most N requests leaving an account in any trailing 60 seconds, held by the account's pause in
+`src/cli/rate_limit.ts`. N is 90 unless set, and a GitLab header can lower it, never raise it. Whatever shares an
+account shares its pause: the token check and the gather, the queue's server runs and the publish check. A gather built
+without one is not paced.
+
 **Sink** — where a gather's output goes, chosen by whoever starts the run: `toDirectory` in `src/cli/run/sink.ts` is
 the command line's. A sink is handed a record set only after its schema has passed. Folding the sets back into one
 report is `reportFrom` in `src/cli/published_files.ts`, which answers with nothing where a run is a set short, and
