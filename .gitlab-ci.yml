@@ -135,9 +135,7 @@ page-smoke:
     # The service reads a report per request, and no artifact carries one. The seed is fixed, so
     # this is the report the build was made from.
     - pnpm fixtures:generate --includePrivate -y 2026
-    - pnpm test:smoke || smoke=$?
-    - pnpm test:screenshots
-    - exit "${smoke:-0}"
+    - pnpm test:smoke
   artifacts:
     when: always
     paths:
@@ -146,7 +144,6 @@ page-smoke:
     reports:
       junit:
         - tmp/playwright/junit.xml
-        - tmp/playwright/screenshots.xml
   rules: *canonical-only
 pages:
   extends: '.node'

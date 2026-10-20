@@ -1,4 +1,6 @@
-@import "tailwindcss";
+@layer theme, base, components, utilities;
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
 @import "@gitlab/ui/src/tokens/build/css/tokens.css";
 @import "@gitlab/ui/src/tokens/build/css/tokens.dark.css";
 @import "../../../tmp/gl-utilities.css";
@@ -10,22 +12,9 @@
 @custom-variant dark (&:where(.gl-dark, .gl-dark *));
 
 @theme {
-  --color-neutral-50: #fbfafd;
-  --color-neutral-100: #ececef;
-  --color-neutral-200: #dcdcde;
-  --color-neutral-300: #bfbfc3;
-  --color-neutral-400: #a4a3a8;
-  --color-neutral-500: #89888d;
-  --color-neutral-600: #737278;
-  --color-neutral-700: #4c4b51;
-  --color-neutral-800: #3a383f;
-  --color-neutral-900: #28272d;
-  --color-neutral-925: #25232a;
-  --color-neutral-950: #18171e;
-  --color-gitlab-orange: #fc6d26;
   --animate-float: float 2.5s ease-in-out infinite;
   --animate-bounce-slow: bounce-slow 2s ease-in-out infinite;
-  --font-mono:
+  --default-mono-font-family:
     "GitLab Mono", "JetBrains Mono", Menlo, "DejaVu Sans Mono", "Liberation Mono", Consolas, "Ubuntu Mono",
     "Courier New", monospace;
 

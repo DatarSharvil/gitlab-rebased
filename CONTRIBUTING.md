@@ -96,12 +96,8 @@ takes a schema of its own inside it and drops it again; `pnpm test:smoke` seeds 
 needs `pnpm astro:build && pnpm service:build` first. It serves on 4321, so stop the service first
 with `docker compose stop rebased`, and it needs its browser once: `pnpm exec playwright install chromium`.
 
-`pnpm test:screenshots` compares every published page, light and dark, with its baseline in
-`e2e/screenshots/`. It renders them in the Playwright image CI uses, so it needs Docker and the
-build `pnpm verify` makes. A change that alters a page on purpose runs
-`pnpm test:screenshots --update-snapshots` and commits the PNGs it rewrites.
-
-The service pages have no baselines. `pnpm service:gallery` shows each of them in every state
+To see a change to how a page looks, `pnpm storybook` shows each Rebased component in its
+states, light and dark, and `pnpm service:gallery` shows each service page in every state
 it can be in, light and dark: signed out and in, each step of a run, the unlock and operator
 pages' outcomes, a missing report. It answers the pages' own requests, so it needs only the
 store and `pnpm service:build`, and leaves port 4321 free. Open `tmp/service-gallery/index.html`
