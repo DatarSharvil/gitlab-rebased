@@ -19,6 +19,7 @@ import {
 } from '~/cli/testing/world';
 import { theMeters } from '../metrics/meters';
 import { aRationing, type Rationing } from '../serving/rationing';
+import { reportsIn } from '../serving/reports';
 import type { Store } from '../serving/store';
 import { accountIn, type Viewing } from '../serving/viewing';
 import { aStore } from '../testing/memoryStore';
@@ -29,8 +30,17 @@ import { CHECK_WITHIN_MS } from './checking';
 
 const YEAR = '2026';
 
-const accepted: typeof accepting = (sent, sender, store, now, instance, env, rationing = aRationing()) =>
-  accepting(sent, sender, store, now, instance, env, rationing);
+type Given = Parameters<typeof accepting>;
+
+const accepted = (
+  sent: Given[0],
+  sender: Given[1],
+  store: Store,
+  now?: Given[3],
+  instance?: Given[4],
+  env?: Given[5],
+  rationing = aRationing(),
+) => accepting(sent, sender, reportsIn(store), now, instance, env, rationing);
 
 const THE_ACCOUNT = accountIn(publicCorpus.user_info.id) ?? 0;
 const THE_NAME = publicCorpus.user_info.username;

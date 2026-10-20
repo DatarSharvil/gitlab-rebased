@@ -1,17 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { savedSet } from '../serving/provenance';
-import type { GatherRun, Pages, Store, StoredReport } from '../serving/store';
+import type { PublicReport } from '../serving/publicReport';
+import type { GatherRun, Pages, SavedSet, Store, StoredReport } from '../serving/store';
 import { EVERY_RUN, NO_PAGES } from './memoryStore';
 import { GATHERED } from './storeDouble';
 
-type Holding = (...reports: StoredReport[]) => Promise<Store>;
+type Holding = (...reports: StoredReport<PublicReport>[]) => Promise<Store>;
 
-const report = (over: Partial<StoredReport> = {}): StoredReport => ({
-  subjectId: 'gid://gitlab/User/1',
+export const report = (over: Partial<StoredReport> = {}): StoredReport<PublicReport> =>
+  ({
+    subjectId: 'gid://gitlab/User/1',
+    username: 'alice',
+    year: '2026',
+    provenance: GATHERED,
+    report: { user_info: { username: 'alice' } },
+    ...over,
+  }) as StoredReport<PublicReport>;
+
+const aSet = (until: number, over: Partial<SavedSet> = {}): SavedSet => ({
   username: 'alice',
   year: '2026',
-  provenance: GATHERED,
-  report: { user_info: { username: 'alice' } },
+  set: 'issues',
+  records: { publicIssues: [] },
+  until,
   ...over,
 });
 
@@ -131,7 +141,7 @@ export const theStoreContract = (holding: Holding): void => {
     it('finds one page’s data with the report it was computed from, and the version that computed it', async () => {
       const held = await holding();
 
-      await held.write(report(), PAGES);
+      await held.writeReport(report(), PAGES);
 
       expect(await held.pageOf('alice', '2026', 'code')).toEqual({
         subjectId: 'gid://gitlab/User/1',
@@ -148,7 +158,7 @@ export const theStoreContract = (holding: Holding): void => {
     ])('finds nothing of %s', async (_case, subject, year) => {
       const held = await holding();
 
-      await held.write(report(), PAGES);
+      await held.writeReport(report(), PAGES);
 
       expect(await held.pageOf(subject, year, 'code')).toBeUndefined();
     });
@@ -162,8 +172,8 @@ export const theStoreContract = (holding: Holding): void => {
     it('lets go of every page’s data when the report is stored again, the new one bringing its own', async () => {
       const held = await holding();
 
-      await held.write(report(), PAGES);
-      await held.write(report({ provenance: { ...GATHERED, gatheredAt: LATER } }), AGAIN);
+      await held.writeReport(report(), PAGES);
+      await held.writeReport(report({ provenance: { ...GATHERED, gatheredAt: LATER } }), AGAIN);
 
       expect(await pageOf(held, '')).toEqual({ version: 'v2', computed: { story: [3] } });
       expect(await pageOf(held, 'code')).toBeUndefined();
@@ -264,8 +274,6 @@ export const theStoreContract = (holding: Holding): void => {
 
   describe('a year taken down', () => {
     const NOW = 1_800_000_000_000;
-    const aSet = (username: string, year = '2026') =>
-      savedSet({ username, year }, 'issues', { publicIssues: [] }, NOW + 1);
 
     it('is gone with its run and its record sets, in any case, and nothing of another year or account goes with it', async () => {
       const held = await kept(
@@ -274,10 +282,10 @@ export const theStoreContract = (holding: Holding): void => {
         run({ id: 'bobs', username: 'bob' }),
       );
 
-      await held.write(report(), NO_PAGES);
-      await held.write(report({ year: '2025' }), NO_PAGES);
-      await held.write(report({ subjectId: 'gid://gitlab/User/2', username: 'bob' }), NO_PAGES);
-      for (const saved of [aSet('alice'), aSet('alice', '2025'), aSet('bob')]) await held.saveSet(saved, NOW);
+      await held.writeReport(report(), NO_PAGES);
+      await held.writeReport(report({ year: '2025' }), NO_PAGES);
+      await held.writeReport(report({ subjectId: 'gid://gitlab/User/2', username: 'bob' }), NO_PAGES);
+      for (const saved of [{}, { year: '2025' }, { username: 'bob' }]) await held.saveSet(aSet(NOW + 1, saved), NOW);
 
       expect(await held.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'ALICE', year: '2026' })).toBe(true);
       expect(await held.find('alice', '2026')).toBeUndefined();
@@ -294,7 +302,7 @@ export const theStoreContract = (holding: Holding): void => {
     it('takes the report a renamed subject stored under their earlier name, and leaves that name’s runs to whoever holds it now', async () => {
       const held = await kept(run({ id: 'earlier-name', username: 'alice-before' }));
 
-      await held.write(report({ username: 'alice-before' }), NO_PAGES);
+      await held.writeReport(report({ username: 'alice-before' }), NO_PAGES);
 
       expect(await held.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' })).toBe(true);
       expect(await held.list()).toEqual([]);
@@ -425,7 +433,7 @@ export const theStoreContract = (holding: Holding): void => {
         run({ id: 'reported', username: 'erin' }),
       );
 
-      await held.write(report({ subjectId: 'gid://gitlab/User/5', username: 'Erin', provenance: { ...GATHERED, gatheredAt: '2027-01-02T03:05:00.000Z' } }), NO_PAGES); // biome-ignore format: one report a line
+      await held.writeReport(report({ subjectId: 'gid://gitlab/User/5', username: 'Erin', provenance: { ...GATHERED, gatheredAt: '2027-01-02T03:05:00.000Z' } }), NO_PAGES); // biome-ignore format: one report a line
       await held.beat(['long-ago'], NOW - 1441 * A_MINUTE);
       await held.interrupt(['holding', 'replaced', 'reported'], NOW - A_MINUTE, 'shut down');
 
@@ -445,15 +453,13 @@ export const theStoreContract = (holding: Holding): void => {
 
   describe('the record sets it holds of a run that has not stored its report', () => {
     const NOW = 1_800_000_000_000;
-    const saved = (set: string, records: unknown, until = NOW + 1, username = 'alice') =>
-      savedSet({ username, year: '2026' }, set, records, until);
 
     it('saves each, finds them by subject and year in any case, and deletes them together', async () => {
       const held = await holding();
 
-      await held.saveSet(saved('issues', { publicIssues: [] }), NOW);
-      await held.saveSet(saved('groups', { groups: [] }), NOW);
-      await held.saveSet(saved('issues', { publicIssues: [] }, NOW + 1, 'bob'), NOW);
+      await held.saveSet(aSet(NOW + 1), NOW);
+      await held.saveSet(aSet(NOW + 1, { set: 'groups', records: { groups: [] } }), NOW);
+      await held.saveSet(aSet(NOW + 1, { username: 'bob' }), NOW);
 
       expect(await held.setsOf('ALICE', '2026', NOW)).toEqual(
         new Map<string, unknown>([
@@ -469,12 +475,8 @@ export const theStoreContract = (holding: Holding): void => {
     it('lets go of one past when it was kept until', async () => {
       const held = await holding();
 
-      await held.saveSet(saved('issues', { publicIssues: [] }), NOW);
+      await held.saveSet(aSet(NOW + 1), NOW);
       expect(await held.setsOf('alice', '2026', NOW + 1)).toEqual(new Map());
-    });
-
-    it('refuses a set carrying private work, naming where', () => {
-      expect(() => saved('run_capabilities', { privateWork: true })).toThrow('run_capabilities.privateWork');
     });
   });
 
@@ -547,8 +549,8 @@ export const theStoreContract = (holding: Holding): void => {
     it('empties the reports, runs, record sets and sessions, counting what each held', async () => {
       const held = await kept(run(), run({ id: 'another' }));
 
-      await held.write(report(), NO_PAGES);
-      await held.saveSet(savedSet({ username: 'alice', year: '2026' }, 'issues', { publicIssues: [] }, NOW + 1), NOW);
+      await held.writeReport(report(), NO_PAGES);
+      await held.saveSet(aSet(NOW + 1), NOW);
       const reference = await held.open({ accessToken: 'a-token', expiresAt: NOW + 1 });
 
       expect(await held.wipe()).toEqual({ reports: 1, gathers: 2, runSets: 1, sessions: 1 });
@@ -562,7 +564,7 @@ export const theStoreContract = (holding: Holding): void => {
       const held = await holding();
 
       expect(await held.wipe()).toEqual({ reports: 0, gathers: 0, runSets: 0, sessions: 0 });
-      await held.write(report(), NO_PAGES);
+      await held.writeReport(report(), NO_PAGES);
       expect(await held.list()).toHaveLength(1);
     });
   });

@@ -1,4 +1,5 @@
-import { save } from '~/service/serving/reports';
+import type { PublicReport } from '~/service/serving/publicReport';
+import { reportsIn } from '~/service/serving/reports';
 import { openStore, type Provenance, type StoredReport } from '~/service/serving/store';
 import { subject, year } from './served_pages';
 
@@ -46,20 +47,10 @@ export const storedAs = async (
   const store = openStore();
 
   try {
-    const report = seeded.report as { user_info: Record<string, unknown> };
-    const subjectId = `gid://gitlab/User/${account}`;
+    const report = seeded.report as PublicReport;
+    const readdressed = { ...report, user_info: { ...report.user_info, id: `gid://gitlab/User/${account}`, username } };
 
-    for (const year of years) {
-      const row: StoredReport = {
-        subjectId,
-        username,
-        year,
-        provenance: provenance ?? seeded.provenance,
-        report: { ...report, user_info: { ...report.user_info, id: subjectId, username } },
-      };
-
-      await save(store, row);
-    }
+    for (const year of years) await reportsIn(store).save(readdressed, year, provenance ?? seeded.provenance);
   } finally {
     await store.close();
   }

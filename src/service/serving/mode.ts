@@ -1,5 +1,6 @@
 import { applicationOffered } from '../authorising/registration';
 import { type Accepting, acceptedFrom } from '../publish/accepting';
+import { theReports } from './reports';
 import { theServiceAccount } from './serviceAccount';
 import { theStore } from './store';
 
@@ -18,7 +19,8 @@ export const sendingIn = (inTheBrowser: boolean, wiring: Accepting): Sending =>
 
 export const theSending = (): Sending =>
   sendingIn(gathersInTheBrowser(), {
-    store: theStore(),
+    sessions: theStore(),
+    reports: theReports(),
     application: applicationOffered(),
     serviceAccount: () =>
       theServiceAccount().then((account) => ('transport' in account ? account.transport : undefined)),

@@ -3,9 +3,9 @@ import { CORPUS_INSTANCE, CORPUS_YEAR, publicCorpus, publishedCorpus } from '~/c
 import { SESSION } from '../session/jar';
 import { anInstance } from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
-import { GATHERED } from '../testing/storeDouble';
 import { sendingIn } from './mode';
 import { aRationing } from './rationing';
+import { reportsIn } from './reports';
 import { accountIn } from './viewing';
 
 const NOW = new Date(`${CORPUS_YEAR}-06-01T00:00:00Z`);
@@ -23,9 +23,10 @@ const SWITCHED: readonly [string, boolean][] = [
 const THE_SUBJECT = { id: accountIn(subjectId), username, name: 'The Subject', created_at: joinedAt };
 
 const wiredFor = (inTheBrowser: boolean, signedIn = THE_SUBJECT) => {
-  const store = aStore({ subjectId, username, year, provenance: GATHERED, report: publicCorpus });
+  const store = aStore();
   const accepting = sendingIn(inTheBrowser, {
-    store,
+    sessions: store,
+    reports: reportsIn(store),
     application: { instanceUrl: CORPUS_INSTANCE, clientId: 'an-application-id' },
     send: anInstance({ user: { body: signedIn } }).send,
     now: NOW.getTime(),

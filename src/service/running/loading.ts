@@ -1,9 +1,8 @@
 import { type RecordedRun, readFromDotEnv } from '~/cli/dot_env';
 import { type PublishedSource, readPublishedData } from '~/cli/published_data';
-import { storedReportWith } from '../serving/provenance';
 import { publicReport } from '../serving/publicReport';
-import { save } from '../serving/reports';
-import type { Store, StoredReport } from '../serving/store';
+import { reportsIn } from '../serving/reports';
+import type { Provenance, Store } from '../serving/store';
 
 export const instantIn = (raw: string | undefined): string | undefined => {
   const at = new Date(raw ?? '');
@@ -24,7 +23,11 @@ const recordedIn = (file: string): Promise<RecordedRun> =>
     throw error;
   });
 
-export const loadReport = async (said: Said, from: PublishedSource, opening: () => Store): Promise<StoredReport> => {
+interface Stated extends Provenance {
+  readonly year: string;
+}
+
+export const loadReport = async (said: Said, from: PublishedSource, opening: () => Store): Promise<Stated> => {
   const recorded = await recordedIn(said.env);
   const stated = {
     year: said.year ?? recorded.year,
@@ -43,12 +46,12 @@ export const loadReport = async (said: Said, from: PublishedSource, opening: () 
   }
 
   /** What an empty `missing` means, which the compiler cannot read off a list built at runtime. */
-  type Stated = { [Name in keyof typeof stated]: NonNullable<(typeof stated)[Name]> };
-
   const { year, ...provenance } = stated as Stated;
-  const stored = storedReportWith(publicReport(await readPublishedData(from), from.at), year, provenance);
+  const report = publicReport(await readPublishedData(from), from.at);
   const into = opening();
 
-  await save(into, stored).finally(() => into.close());
-  return stored;
+  await reportsIn(into)
+    .save(report, year, provenance)
+    .finally(() => into.close());
+  return { year, ...provenance };
 };

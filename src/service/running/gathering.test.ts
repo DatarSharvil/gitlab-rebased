@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
+import { publishedCorpus } from '~/cli/published_data_double';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
@@ -8,16 +9,13 @@ import { gatherInBrowser } from '../gather/gathering';
 import { reportIn } from '../gather/sending';
 import type { Whose } from '../gather/shelf';
 import { meters } from '../metrics/meters';
-import { PAGES_VERSION } from '../serving/reports';
-import type { ServiceAccount } from '../serving/serviceAccount';
-import { type GatherRun, openStore, type Store } from '../serving/store';
+import type { PublicReport } from '../serving/publicReport';
+import type { GatherRun } from '../serving/store';
 import { accountIn } from '../serving/viewing';
-import { aStore, EVERY_RUN } from '../testing/memoryStore';
 import { scraped } from '../testing/scraped';
 import { aShelf } from '../testing/shelfDouble';
 import { writtenLines } from '../testing/stdout';
-import { onOneSchema } from '../testing/storeDouble';
-import { gatherAsAsked, gatherOnServer, type RunOf } from './gathering';
+import { gatherOnServer, type RunHandle, type RunOf, savedSet } from './gathering';
 
 const OF: RunOf = { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year };
 
@@ -47,27 +45,38 @@ const refusing = (): GitLabTransport => ({
   rest: () => Promise.reject(REFUSED),
 });
 
-const watching = (): { store: Store; kept: GatherRun[] } => {
-  const store = aStore();
-  const kept: GatherRun[] = [];
+interface Stored {
+  readonly run: GatherRun;
+  readonly report: PublicReport;
+  readonly gatheredAt: string;
+}
 
-  return {
-    store: {
-      ...store,
-      keep: async (run) => {
-        kept.push(run);
-        await store.keep(run);
-      },
-    },
-    kept,
+const aHandle = (held = new Map<string, unknown>(), over: Partial<RunHandle> = {}) => {
+  const kept: GatherRun[] = [];
+  const finished = new Map<string, unknown>();
+  const stored: Stored[] = [];
+  const keep = async (run: GatherRun) => void kept.push(run);
+  const handle: RunHandle = {
+    heldSets: async () => held,
+    started: keep,
+    setArrived: keep,
+    setFinished: async ({ set, records }) => void finished.set(set, records),
+    stored: async (run, report, gatheredAt) => void stored.push({ run, report, gatheredAt }),
+    ended: keep,
+    ...over,
   };
+
+  return { handle, kept, finished, stored };
 };
 
-const ran = async (of: RunOf = OF, through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE)) => {
-  const { store, kept } = watching();
-  const { run, cost } = await gatherOnServer(of, through, store, stepping());
+const ran = async (
+  through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE),
+  handling = aHandle(),
+  counted = meters(),
+) => {
+  const { run, cost } = await gatherOnServer(OF, through, handling.handle, stepping(), counted);
 
-  return { run, cost, store, kept };
+  return { run, cost, ...handling };
 };
 
 const inABrowser = async (through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE)) =>
@@ -82,27 +91,12 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('a gather run on the server', () => {
-  it('stores the report it collected, at the account the instance answered for and the year it was told', async () => {
-    const { store } = await ran();
-    const held = await store.find(WORLD.username, YEAR);
+  it('stores the report it collected, of the account the instance answered for, the year it was told and when it ended', async () => {
+    const { stored, run } = await ran();
 
-    expect(held?.subjectId).toBe(THE_SUBJECT_ID);
-    expect(Object.keys(held?.report as object).sort()).toEqual([...PUBLISHED_FILES].sort());
-  });
-
-  it('stores the data of every page with the report', async () => {
-    const { store } = await ran();
-
-    expect((await store.pageOf(WORLD.username, YEAR, 'code'))?.page?.version).toBe(PAGES_VERSION);
-  });
-
-  it('records what the run recorded about itself, the report carrying none of it', async () => {
-    const { store, run } = await ran();
-
-    expect((await store.find(WORLD.username, YEAR))?.provenance).toEqual({
-      instanceUrl: WORLD.instanceUrl,
-      gatheredAt: run.endedAt,
-    });
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({ run: { year: YEAR }, report: { user_info: { id: THE_SUBJECT_ID } }, gatheredAt: run.endedAt }); // biome-ignore format: one stored a line
+    expect(Object.keys(stored[0].report).sort()).toEqual([...PUBLISHED_FILES].sort());
   });
 
   it('keeps the run as each record set arrives, so what is watching it sees it fill', async () => {
@@ -114,73 +108,42 @@ describe('a gather run on the server', () => {
     expect(kept.filter(({ endedAt }) => endedAt !== undefined)).toHaveLength(1);
   });
 
-  it('is read by another connection while it is still going, not merely once it is over', async () => {
-    await onOneSchema(async (url) => {
-      const gathering = openStore(url);
-      const watching = openStore(url);
-      const seen: number[] = [];
-      const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
-      const reading = async <T>(send: () => Promise<T>): Promise<T> => {
-        seen.push((await watching.runs(EVERY_RUN))[0]?.sets ?? -1);
-        return send();
-      };
-
-      try {
-        await gatherOnServer(
-          OF,
-          { gql: (q, v, s) => reading(() => double.gql(q, v, s)), rest: (u, s, a) => reading(() => double.rest(u, s, a)) }, // biome-ignore format: the records read a row at a time
-          gathering,
-          stepping(),
-        );
-
-        expect(Math.max(...seen)).toBeGreaterThan(0);
-        expect(Math.max(...seen)).toBeLessThan(PUBLISHED_FILES.length);
-        expect((await watching.runs(EVERY_RUN))[0]).toMatchObject({ sets: PUBLISHED_FILES.length });
-      } finally {
-        await watching.close();
-        await gathering.close();
-      }
-    });
-  });
-
   it('is recorded as over once its report is stored, and not before', async () => {
-    const { run, cost, store } = await ran();
+    const { run, cost, kept } = await ran();
 
     expect([run.startedAt, run.endedAt]).toEqual([
       new Date(AT + STEP_MS).toISOString(),
       new Date(AT + 2 * STEP_MS).toISOString(),
     ]);
     expect(run.failure).toBeUndefined();
-    expect(await store.runs(EVERY_RUN)).toEqual([run]);
+    expect(kept.at(-1)).toEqual(run);
     expect(cost?.totalRequests).toBeGreaterThan(0);
   });
 
-  it('records a run whose report it stored as stored, even where the store would not let go of its saved sets', async () => {
-    const store = aStore();
-    const { run } = await gatherOnServer(
-      OF,
-      gitlabDouble(NOTHING_FOREIGN_IS_READABLE),
-      { ...store, dropSets: () => Promise.reject(new Error('The store did not answer')) },
-      stepping(),
-    );
-
-    expect(run.failure).toBeUndefined();
-    expect(await store.find(WORLD.username, YEAR)).toBeDefined();
-  });
-
-  it('records a run that stopped as stopped, with the reason it stopped', async () => {
-    const { run, store, cost } = await ran(OF, refusing());
+  it('records a run that stopped as stopped, with the reason it stopped, and stores no report', async () => {
+    const { run, cost, kept, stored } = await ran(refusing());
 
     expect(run.failure).toBe(REFUSED.message);
     expect(run.endedAt).toBeDefined();
     expect(cost).toBeUndefined();
-    expect(await store.runs(EVERY_RUN)).toEqual([run]);
+    expect(kept.at(-1)).toEqual(run);
+    expect(stored).toEqual([]);
   });
 
-  it('stores no report for one that stopped, a page being better absent than a record set short', async () => {
-    const { store } = await ran(OF, refusing());
+  it('resumes from the record sets it holds, asking the instance nothing for them, and stores the whole report', async () => {
+    const first = await ran();
+    const again = await ran(refusing(), aHandle(first.finished));
 
-    expect(await store.find(WORLD.username, YEAR)).toBeUndefined();
+    expect(again.run.failure).toBeUndefined();
+    expect(again.stored[0].report).toEqual(first.stored[0].report);
+  });
+});
+
+describe('a record set saved', () => {
+  it('is refused carrying private work, naming where', () => {
+    expect(() => savedSet({ username: 'alice', year: '2026' }, 'issues', publishedCorpus.issues, 1)).toThrow(
+      'a record set carries private work, in issues.privateIssues',
+    );
   });
 });
 
@@ -206,7 +169,7 @@ describe('what a server run writes when it ends', () => {
   });
 
   it('is one line for a run that stopped, naming the processor it stopped in, how far it got and why', async () => {
-    const { run } = await ran(OF, refusing());
+    const { run } = await ran(refusing());
 
     expect(ended()).toEqual([
       expect.objectContaining({
@@ -233,7 +196,7 @@ describe('what a server run writes when it ends', () => {
       status: 403,
     });
 
-    await ran(OF, { gql: () => Promise.reject(naming), rest: () => Promise.reject(naming) });
+    await ran({ gql: () => Promise.reject(naming), rest: () => Promise.reject(naming) });
 
     expect(ended()[0]).toMatchObject({ outcome: 'stopped' });
     expect(ended()[0].error_message).toContain(`caused by: GET ${WORLD.instanceUrl} failed`);
@@ -241,9 +204,8 @@ describe('what a server run writes when it ends', () => {
   });
 
   it('says a run that gathered every set stopped saving the report, and what the store said', async () => {
-    const store = aStore();
     const refused = new Error('null value in column "token_owner" of relation "reports" violates not-null constraint');
-    await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), { ...store, write: () => Promise.reject(refused) }, stepping()); // biome-ignore format: one run a line
+    await ran(undefined, aHandle(undefined, { stored: () => Promise.reject(refused) }));
 
     expect(ended()).toEqual([
       expect.objectContaining({
@@ -258,13 +220,12 @@ describe('what a server run writes when it ends', () => {
   });
 
   it('is one line, counted, for a run whose saved sets do not parse, the row saying why without blaming the store', async () => {
-    const store = aStore();
     const counted = meters();
     const unparsed = new SyntaxError('Unexpected end of JSON input');
-    const { run } = await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), { ...store, setsOf: () => Promise.reject(unparsed) }, stepping(), counted); // biome-ignore format: one run a line
+    const { run, kept } = await ran(undefined, aHandle(undefined, { heldSets: () => Promise.reject(unparsed) }), counted); // biome-ignore format: one run a line
 
     expect(run.failure).toBe(unparsed.message);
-    expect(await store.runs(EVERY_RUN)).toEqual([run]);
+    expect(kept).toEqual([run]);
     expect(ended()).toEqual([expect.objectContaining({ outcome: 'stopped', error_type: 'SyntaxError' })]);
     expect(await scraped(counted, 'rebased_gathers_total{outcome="stopped"}')).toBe(1);
   });
@@ -273,7 +234,7 @@ describe('what a server run writes when it ends', () => {
     const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
     const naming = (asked: string) => WORLD.projects.some(({ fullPath }) => asked.includes(fullPath) || asked.includes(encodeURIComponent(fullPath))); // biome-ignore format: one check a line
     const failing = new ApiRequestError('400 Bad Request — 400 Bad request', { status: 400 });
-    const { run } = await ran(OF, {
+    const { run } = await ran({
       gql: (query, variables, signal) => (naming(JSON.stringify(variables)) ? Promise.reject(failing) : double.gql(query, variables, signal)), // biome-ignore format: one double a line
       rest: (url, signal, auth) => (naming(url) ? Promise.reject(failing) : double.rest(url, signal, auth)),
     });
@@ -296,7 +257,7 @@ describe('what a server run writes when it ends', () => {
 describe('what a server run counts', () => {
   const counting = async (through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE)) => {
     const counted = meters();
-    const { cost } = await gatherOnServer(OF, through, aStore(), stepping(), counted);
+    const { cost } = await ran(through, aHandle(), counted);
 
     return { cost, read: (series: string) => scraped(counted, series) };
   };
@@ -340,7 +301,7 @@ describe('what a server run counts', () => {
   it('counts no retry where the instance refused what it will always refuse, the client asking once', async () => {
     const counted = meters();
 
-    await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), aStore(), stepping(), counted);
+    await ran(undefined, aHandle(), counted);
 
     expect(await counted.exposition()).not.toMatch(/^rebased_gather_retries_total\{.*\} [1-9]/m);
   });
@@ -363,70 +324,6 @@ describe('what a server run says for itself while it runs', () => {
   });
 });
 
-describe('a gather the command line asked for', () => {
-  const AS_ASKED = { username: WORLD.username, year: WORLD.year };
-
-  const theServiceAccount: ServiceAccount = {
-    transport: gitlabDouble(NOTHING_FOREIGN_IS_READABLE),
-    instanceUrl: WORLD.instanceUrl,
-    expiresAt: null,
-  };
-
-  const opening = (store: Store = aStore()) => {
-    const counted = { opened: 0, closed: 0 };
-
-    return {
-      counted,
-      open: (): Store => {
-        counted.opened += 1;
-
-        return {
-          ...store,
-          close: async () => {
-            counted.closed += 1;
-          },
-        };
-      },
-    };
-  };
-
-  it('gathers the subject’s public work as the service account, stores the run, and closes the store', async () => {
-    const store = aStore();
-    const { counted, open } = opening(store);
-    const { run } = await gatherAsAsked(AS_ASKED, theServiceAccount, open);
-
-    expect(await store.runs(EVERY_RUN)).toEqual([expect.objectContaining({ ...AS_ASKED, year: YEAR, id: run.id })]);
-    expect((await store.find(WORLD.username, YEAR))?.report).toMatchObject({
-      run_capabilities: { privateWork: false },
-    });
-    expect(counted.closed).toBe(1);
-  });
-
-  it('waits out a 429 with no queue to pause it, and stores the year', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: AT });
-    const limited = { every: 5, times: 1, headers: () => ({ 'retry-after': '60' }) };
-    const store = aStore();
-    const transport = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, rateLimited: limited });
-
-    try {
-      const running = gatherAsAsked(AS_ASKED, { ...theServiceAccount, transport }, opening(store).open);
-
-      await vi.advanceTimersByTimeAsync(60_000);
-      expect((await running).run.failure).toBeUndefined();
-      expect(await store.find(WORLD.username, YEAR)).toBeDefined();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('fails saying why where the service account is withheld, and opens no store', async () => {
-    const { counted, open } = opening();
-
-    await expect(gatherAsAsked(AS_ASKED, { withheld: 'member of a group' }, open)).rejects.toThrow('member of a group');
-    expect(counted.opened).toBe(0);
-  });
-});
-
 describe('a server run and a browser run of one subject', () => {
   beforeEach(() => {
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
@@ -434,10 +331,10 @@ describe('a server run and a browser run of one subject', () => {
   });
 
   it('collect the same report, set for set and record for record', async () => {
-    const { store } = await ran();
+    const { stored } = await ran();
     const collected = reportIn(await inABrowser());
 
     expect(collected).toBeDefined();
-    expect((await store.find(WORLD.username, YEAR))?.report).toEqual(JSON.parse(JSON.stringify(collected)));
+    expect(stored[0].report).toEqual(collected);
   });
 });

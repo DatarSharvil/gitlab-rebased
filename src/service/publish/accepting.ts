@@ -5,11 +5,10 @@ import { usernameKey } from '~/shared/usernames';
 import type { Refusal } from '../logging/events';
 import { log } from '../logging/serviceLog';
 import { theMeters } from '../metrics/meters';
-import { storedReport } from '../serving/provenance';
 import { isPublic, type PublicReport, privateWorkIn, privateWorkRefused } from '../serving/publicReport';
 import { RATIONED, type Rationing, theRationing } from '../serving/rationing';
-import { save } from '../serving/reports';
-import type { ReportStore, Store } from '../serving/store';
+import type { Reports } from '../serving/reports';
+import type { Sessions } from '../serving/store';
 import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
 import { type Signing, sessionOf } from '../session/signing';
 import { A_REPORT, refusedUnread } from '../writing/admitting';
@@ -45,7 +44,7 @@ const SENT_TOO_LATELY =
 export const accepted = async (
   read: () => Promise<unknown>,
   sender: Viewing | undefined | 'unanswered',
-  store: ReportStore,
+  reports: Reports,
   now: number = Date.now(),
   serviceAccount: () => Promise<GitLabTransport | undefined> = async () => undefined,
   env?: Record<string, string | undefined>,
@@ -61,7 +60,7 @@ export const accepted = async (
   let answer: Answer | undefined;
 
   try {
-    answer = await judged(read, sender, store, now, serviceAccount, env);
+    answer = await judged(read, sender, reports, now, serviceAccount, env);
     return answer;
   } finally {
     if (answer?.status === 200) publishing.accepted();
@@ -72,7 +71,7 @@ export const accepted = async (
 const judged = async (
   read: () => Promise<unknown>,
   sender: Viewing,
-  store: ReportStore,
+  reports: Reports,
   now: number,
   serviceAccount: () => Promise<GitLabTransport | undefined>,
   env: Record<string, string | undefined> | undefined,
@@ -151,10 +150,7 @@ const judged = async (
     requests = checked.requests;
   }
 
-  const at = new Date(now);
-  const stored = storedReport(vouched, { instanceUrl: sender.instanceUrl, account: sender.viewer.id, year, at });
-
-  await save(store, stored);
+  await reports.save(vouched, year, { instanceUrl: sender.instanceUrl, gatheredAt: new Date(now).toISOString() });
   log.write('Report accepted', { year, requests });
   theMeters.sent('accepted');
 
@@ -162,7 +158,8 @@ const judged = async (
 };
 
 export interface Accepting extends Partial<Omit<Signing, 'sessions'>> {
-  readonly store: Store;
+  readonly sessions: Sessions;
+  readonly reports: Reports;
   readonly serviceAccount?: () => Promise<GitLabTransport | undefined>;
 }
 
@@ -171,12 +168,12 @@ export const acceptedFrom = async (request: Request, accepting: Accepting): Prom
 
   if (unread !== undefined) return unread;
 
-  const { store, now, serviceAccount, rationing } = accepting;
-  const session = await sessionOf(request, { application: undefined, ...accepting, sessions: store });
+  const { reports, now, serviceAccount, rationing } = accepting;
+  const session = await sessionOf(request, { application: undefined, ...accepting });
   const { status, body } = await accepted(
     () => request.json().catch(() => undefined),
     typeof session === 'object' ? session.looking : session,
-    store,
+    reports,
     now,
     serviceAccount,
     undefined,

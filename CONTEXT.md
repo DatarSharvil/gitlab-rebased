@@ -143,12 +143,12 @@ every way in: a sent report, a server run, a load, and a stored row read back.
 **Store** — where the reports are: one Postgres database, one row each, reached through one connection pool by
 `src/service/serving/store.ts`, and beside them the server runs that wrote some and the record sets of one that
 stopped. A row is keyed on the subject's account and the year, found by the username, and `REBASED_DATABASE_URL` names
-the database. It holds public work only: every writer stores a report through `save` in
-`src/service/serving/reports.ts`, which refuses one carrying any **private work**, whichever writer built it, and
-computes its page data; `savedSet` refuses a record set carrying any.
+the database. It holds public work only: every writer stores a **public report** through `save` on `Reports` in
+`src/service/serving/reports.ts`, which computes its page data, and `savedSet` in `src/service/running/gathering.ts`
+refuses a record set carrying any **private work**.
 
-A route is typed against `ReportStore`: find a report, a page of one or its stamp, write one with its page data or the
-page data alone, name its years. `Store` adds what an operator needs — listing reports and runs, whether the database
+A route is typed against `Reports`, from `theReports()`: save a report, find a page of one, its stamp or its
+subject's years. `Store` adds what an operator needs — listing reports and runs, whether the database
 is reachable, closing it — and what a subject needs to take a year down with its runs and record sets, and implements
 `Sessions`, which holds what a jar refers to. The in-memory store the tests use mirrors the SQL's folding and ordering
 through `src/service/serving/holding.ts`; `theStoreContract` runs one suite against both.
@@ -157,9 +157,7 @@ through `src/service/serving/holding.ts`; `theStoreContract` runs one suite agai
 No published file carries either, so the store's row must.
 
 Both come from the writer, so a
-sent report is stored under the instance its sender was verified against, not the one it claims. Every writer builds
-its row through `storedReport` in `src/service/serving/provenance.ts`, or, for the loader, whose provenance is
-already recorded, `storedReportWith` beside it.
+sent report is stored under the instance its sender was verified against, not the one it claims.
 
 **Sent report** — a public report that arrived over the wire: `POST /publish`, answered by `accepted` in
 `src/service/publish/accepting.ts`, in the shape both ends read off `src/shared/publishing.ts`. Authorised on
@@ -207,6 +205,10 @@ by a signed-in subject for themselves through `POST /runs`, or by an operator th
 `/operator`. Always as the service account and public-only. It is written to the store from the moment it is
 queued, with why it stopped, which only Recent runs on `/operator` serves. While a `429` holds the account's
 one pause, from `aPause` in `src/cli/rate_limit.ts`, a run is waiting, and says until when.
+
+**Run handle** — all a server run writes and all it reads of the run before it: `RunHandle` beside `gatherOnServer`.
+The queue in `src/service/running/queue.ts` hands one that writes nothing once its year is dropped, and nothing but a
+finished record set once the service is shutting down; `gatherAsAsked` beside it hands one straight to the store.
 
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
 `doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else. What a route

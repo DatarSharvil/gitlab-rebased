@@ -3,8 +3,8 @@ import { isYear } from '~/shared/years';
 import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
 import type { PagePath } from '~/web/projections/pageData';
 import { aPathHere } from '../authorising/authorisation';
-import { CACHING, pageFor, type Served } from '../serving/reports';
-import { type ReportStore, type Stamp, theStore } from '../serving/store';
+import { CACHING, type Reports, type Served, theReports } from '../serving/reports';
+import type { Stamp } from '../serving/store';
 
 export interface Asked {
   readonly year?: string;
@@ -74,7 +74,7 @@ export interface Arrived {
 const THIS_DEPLOY: string | undefined = import.meta.env.DEV ? undefined : randomUUID();
 
 export interface Answering {
-  readonly store?: ReportStore;
+  readonly reports?: Reports;
   readonly deploy?: string;
 }
 
@@ -82,7 +82,7 @@ export const answerFor = async (
   { url, headers }: Arrived,
   subject: string,
   rest: string | undefined,
-  { store = theStore(), deploy = THIS_DEPLOY }: Answering = {},
+  { reports = theReports(), deploy = THIS_DEPLOY }: Answering = {},
 ): Promise<Answer> => {
   const asked = askedFor(rest);
   const { origin, pathname } = url;
@@ -90,21 +90,21 @@ export const answerFor = async (
   const ifNoneMatch = headers.get('if-none-match');
 
   if (ifNoneMatch !== null && deploy !== undefined && asked.year !== undefined) {
-    const stamp = await store.stampOf(subject, asked.year);
+    const stamp = await reports.stampOf(subject, asked.year);
     const etag = stamp && tagOf(stamp, deploy);
     const atItsAddress = stamp && pageHref(`/${stamp.username}/${asked.year}`, asked.page) === pathname;
 
     if (atItsAddress && carries(ifNoneMatch, etag)) return { kind: 'unchanged', headers: headersFor(etag) };
   }
 
-  const years = await store.yearsFor(subject);
+  const years = await reports.yearsFor(subject);
   const [newest] = years;
 
   if (rest === undefined && newest !== undefined) {
     return elsewhere(`/${encodeURIComponent(subject)}/${newest}`);
   }
 
-  const served = asked.year === undefined ? undefined : await pageFor({ ...asked, year: asked.year, subject }, store);
+  const served = asked.year === undefined ? undefined : await reports.pageFor({ ...asked, year: asked.year, subject });
 
   if (served === undefined) {
     const headers = headersFor();

@@ -4,6 +4,7 @@ import type { Authorisation } from '../authorising/authorisation';
 import { theStoreHealth } from '../logging/health';
 import { digestOf, SESSION_KEY, type Sealing, theSealing } from '../session/sealing';
 import { anInstant, aReference } from './holding';
+import type { PublicReport } from './publicReport';
 
 export interface Provenance {
   readonly instanceUrl: string;
@@ -17,9 +18,9 @@ export interface ReportAddress {
   readonly year: string;
 }
 
-export interface StoredReport extends ReportAddress {
+export interface StoredReport<Report = unknown> extends ReportAddress {
   readonly provenance: Provenance;
-  readonly report: unknown;
+  readonly report: Report;
 }
 
 export interface Pages {
@@ -69,15 +70,6 @@ export interface Claim {
   readonly holding: readonly string[];
 }
 
-export interface ReportStore {
-  find(subject: string, year: string): Promise<StoredReport | undefined>;
-  pageOf(subject: string, year: string, page: string): Promise<StoredPage | undefined>;
-  stampOf(subject: string, year: string): Promise<Stamp | undefined>;
-  write(stored: StoredReport, pages: Pages): Promise<void>;
-  savePages(of: PagesOf, pages: Pages): Promise<boolean>;
-  yearsFor(subject: string): Promise<string[]>;
-}
-
 export interface Sessions {
   open(authorisation: Authorisation): Promise<string>;
   held(reference: string, now: number): Promise<Authorisation | undefined>;
@@ -92,7 +84,13 @@ export interface Wiped {
   readonly sessions: number;
 }
 
-export interface Store extends ReportStore, Sessions {
+export interface Store extends Sessions {
+  find(subject: string, year: string): Promise<StoredReport | undefined>;
+  pageOf(subject: string, year: string, page: string): Promise<StoredPage | undefined>;
+  stampOf(subject: string, year: string): Promise<Stamp | undefined>;
+  writeReport(stored: StoredReport<PublicReport>, pages: Pages): Promise<void>;
+  savePages(of: PagesOf, pages: Pages): Promise<boolean>;
+  yearsFor(subject: string): Promise<string[]>;
   list(): Promise<ReportAddress[]>;
   addressesOf(subjectId: string): Promise<ReportAddress[]>;
   takeDown(address: ReportAddress): Promise<boolean>;
@@ -470,7 +468,7 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
   };
 
   return {
-    write: ({ subjectId, year, username, provenance, report }, pages) =>
+    writeReport: ({ subjectId, year, username, provenance, report }, pages) =>
       transacted(async (client) => {
         const gatheredAt = anInstant(provenance.gatheredAt, 'reports');
         const values = [subjectId, year, username, usernameKey(username), provenance.instanceUrl, gatheredAt];

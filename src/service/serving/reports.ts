@@ -1,7 +1,8 @@
 import { fromReport, readPublishedData } from '~/cli/published_data';
 import { PAGE_DATA, type PageData, type PagePath } from '~/web/projections/pageData';
 import { type PublicReport, publicReport } from './publicReport';
-import type { Pages, Provenance, ReportStore, StoredPage, StoredReport } from './store';
+import { type Pages, type Provenance, type Store, type StoredPage, theStore } from './store';
+import { accountIn } from './viewing';
 
 export interface Asked {
   readonly subject: string;
@@ -15,24 +16,17 @@ export const CACHING = `public, max-age=0, s-maxage=${AN_HOUR_IN_SECONDS}`;
 
 export const PAGES_VERSION = 'PxubasumPyz13PfZ';
 
-const readReport = async (stored: StoredReport, at = `a stored report of ${stored.year}`): Promise<PublicReport> =>
-  publicReport(await readPublishedData(fromReport(stored.report, at)), at);
-
 interface Page {
   readonly data: PageData;
 }
 
-export const pagesOf = async (stored: StoredReport, at?: string): Promise<Pages> => {
-  const report = await readReport(stored, at);
+export const pagesOf = (report: PublicReport): Pages => {
   const byPage: Record<string, Page> = Object.fromEntries(
     Object.entries(PAGE_DATA).map(([path, compute]) => [path, { data: compute(report) }]),
   );
 
   return { version: PAGES_VERSION, byPage };
 };
-
-export const save = async (into: ReportStore, row: StoredReport): Promise<void> =>
-  into.write(row, await pagesOf(row, `a report of ${row.year} to store`));
 
 export interface Served extends Page {
   readonly year: string;
@@ -46,20 +40,26 @@ interface Again {
   readonly pages: Pages;
 }
 
+export interface Reports extends Pick<Store, 'stampOf' | 'yearsFor'> {
+  save(report: PublicReport, year: string, provenance: Provenance): Promise<void>;
+  pageFor(asked: Asked): Promise<Served | undefined>;
+}
+
 const computing = new Map<string, Promise<Again | undefined>>();
 
-const computedAgain = async (found: StoredPage, store: ReportStore): Promise<Again | undefined> => {
+const computedAgain = async (found: StoredPage, store: Store): Promise<Again | undefined> => {
   const stored = await store.find(found.username, found.year);
 
   if (stored === undefined) return undefined;
   const { subjectId, year, provenance } = stored;
-  const pages = await pagesOf(stored);
+  const at = `a stored report of ${year}`;
+  const pages = pagesOf(publicReport(await readPublishedData(fromReport(stored.report, at)), at));
 
   await store.savePages({ subjectId, year, gatheredAt: provenance.gatheredAt }, pages);
   return { where: { year, provenance }, pages };
 };
 
-const onceComputedAgain = (found: StoredPage, store: ReportStore): Promise<Again | undefined> => {
+const onceComputedAgain = (found: StoredPage, store: Store): Promise<Again | undefined> => {
   const key = JSON.stringify([found.subjectId, found.year, found.provenance.gatheredAt]);
   const going = computing.get(key) ?? computedAgain(found, store).finally(() => computing.delete(key));
 
@@ -73,12 +73,24 @@ const servedAs = ({ year, provenance }: Where, computed: unknown): Served => ({
   ...(computed as Page),
 });
 
-export const pageFor = async (asked: Asked, store: ReportStore): Promise<Served | undefined> => {
-  const found = await store.pageOf(asked.subject, asked.year, asked.page);
+export const reportsIn = (store: Store): Reports => ({
+  save: async (report, year, provenance) => {
+    const { id: subjectId, username } = report.user_info;
 
-  if (found === undefined) return undefined;
-  if (found.page?.version === PAGES_VERSION) return servedAs(found, found.page.computed);
-  const again = await onceComputedAgain(found, store);
+    if (accountIn(subjectId) === undefined) throw new Error('The report names its subject by no account number');
+    await store.writeReport({ subjectId, username, year, provenance, report }, pagesOf(report));
+  },
+  pageFor: async (asked) => {
+    const found = await store.pageOf(asked.subject, asked.year, asked.page);
 
-  return again && servedAs(again.where, again.pages.byPage[asked.page]);
-};
+    if (found === undefined) return undefined;
+    if (found.page?.version === PAGES_VERSION) return servedAs(found, found.page.computed);
+    const again = await onceComputedAgain(found, store);
+
+    return again && servedAs(again.where, again.pages.byPage[asked.page]);
+  },
+  stampOf: (subject, year) => store.stampOf(subject, year),
+  yearsFor: (subject) => store.yearsFor(subject),
+});
+
+export const theReports = (): Reports => reportsIn(theStore());

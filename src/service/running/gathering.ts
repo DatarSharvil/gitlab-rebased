@@ -3,20 +3,16 @@ import { type CallScope, RequestCensus, UNATTRIBUTED } from '~/cli/census';
 import { around, type GitLabTransport, isRetryable } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { gather, type RunCost } from '~/cli/gather';
+import { fromReport, readPublishedData } from '~/cli/published_data';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import type { Pause } from '~/cli/rate_limit';
 import { type Sink, toMemory } from '~/cli/run/sink';
 import { whyItStopped } from '../gather/gathering';
 import type { StoppedWhile } from '../logging/events';
-import { theStoreHealth } from '../logging/health';
 import { failureOf, log, SAYS_NOTHING } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
-import { savedSet, storedReport } from '../serving/provenance';
-import { publicReport } from '../serving/publicReport';
-import { save } from '../serving/reports';
-import type { ServiceAccount } from '../serving/serviceAccount';
-import type { GatherRun, Store } from '../serving/store';
-import { accountIn } from '../serving/viewing';
+import { type PublicReport, publicReport, refusingPrivateWork } from '../serving/publicReport';
+import type { GatherRun, SavedSet } from '../serving/store';
 
 export interface Ran {
   readonly run: GatherRun;
@@ -67,6 +63,13 @@ const SETS_LAST_MS = 86_400_000;
 
 export type RunOf = Pick<ETLConfig, 'username' | 'instanceUrl' | 'year'>;
 
+export const savedSet = (
+  of: Pick<SavedSet, 'username' | 'year'>,
+  set: string,
+  records: unknown,
+  until: number,
+): SavedSet => ({ ...of, set, records: refusingPrivateWork({ [set]: records }, 'a record set')[set], until });
+
 export const aRun = (of: RunOf, at: number): GatherRun => ({
   id: crypto.randomUUID(),
   username: of.username,
@@ -76,31 +79,41 @@ export const aRun = (of: RunOf, at: number): GatherRun => ({
   sets: 0,
 });
 
+export interface RunHandle {
+  readonly queued?: GatherRun;
+  readonly pause?: Pause;
+  readonly dropped?: () => boolean;
+  heldSets(run: GatherRun, at: number): Promise<Map<string, unknown>>;
+  started(run: GatherRun): Promise<void>;
+  setArrived(run: GatherRun): Promise<void>;
+  setFinished(saved: SavedSet): Promise<void>;
+  stored(run: GatherRun, report: PublicReport, gatheredAt: string): Promise<void>;
+  ended(run: GatherRun): Promise<void>;
+}
+
 export const gatherOnServer = async (
   of: RunOf,
   through: GitLabTransport,
-  into: Store,
+  handle: RunHandle,
   now: () => number = Date.now,
   meters: Meters = theMeters,
-  queued?: GatherRun,
-  dropped: () => boolean = () => false,
-  pause?: Pause,
 ): Promise<Ran> => {
   const collected = toMemory();
   const started = now();
+  const dropped = (): boolean => handle.dropped?.() ?? false;
   const { scope, failedIn } = noticing(asyncLocalScope(), meters, dropped);
   const census = new RequestCensus(scope);
-  let run = queued ?? aRun(of, started);
+  let run = handle.queued ?? aRun(of, started);
   let stage: StoppedWhile = 'gathering';
 
-  const keep = async (next: GatherRun): Promise<GatherRun> => {
+  const keep = async (next: GatherRun, as: 'started' | 'setArrived' | 'ended'): Promise<GatherRun> => {
     run = next;
-    await into.keep(next);
+    await handle[as](next);
     return next;
   };
 
   const ended = async (at: number, over: Partial<GatherRun>, cause?: unknown): Promise<GatherRun> => {
-    const kept = await keep({ ...run, ...over, endedAt: new Date(at).toISOString() });
+    const kept = await keep({ ...run, ...over, endedAt: new Date(at).toISOString() }, 'ended');
     const outcome = dropped() ? 'dropped' : kept.failure === undefined ? 'stored' : 'stopped';
 
     meters.gathered(outcome);
@@ -121,19 +134,19 @@ export const gatherOnServer = async (
   const sink: Sink = {
     write: async (name, records) => {
       await collected.write(name, records);
-      await keep({ ...run, sets: run.sets + 1 });
+      await keep({ ...run, sets: run.sets + 1 }, 'setArrived');
     },
   };
 
   try {
-    const held = await into.setsOf(of.username, run.year, started);
+    const held = await handle.heldSets(run, started);
 
     for (const [set, records] of held) await collected.write(set, records);
-    await keep({ ...run, sets: PUBLISHED_FILES.filter((set) => held.has(set)).length });
+    await keep({ ...run, sets: PUBLISHED_FILES.filter((set) => held.has(set)).length }, 'started');
 
     const cost = await gather({
       transport: countingRetries(through, scope, meters),
-      pause,
+      pause: handle.pause,
       census,
       config: { ...of, publicOnly: true },
       sink,
@@ -141,39 +154,22 @@ export const gatherOnServer = async (
       scope,
       resuming: {
         held,
-        finished: async (set, records) => {
-          await into.saveSet(savedSet({ username: of.username, year: run.year }, set, records, started + SETS_LAST_MS));
-        },
+        finished: (set, records) =>
+          handle.setFinished(savedSet({ username: of.username, year: run.year }, set, records, started + SETS_LAST_MS)),
       },
     });
     stage = 'building the report';
-    const report = publicReport(collected.report(), 'a server run');
-    const account = accountIn(report.user_info.id);
+    const report = publicReport(
+      await readPublishedData(fromReport(collected.report(), 'a server run')),
+      'a server run',
+    );
     const at = now();
 
-    if (account === undefined) throw new Error('The instance named the subject by no account number');
     stage = 'saving the report';
-    const row = storedReport(report, { instanceUrl: of.instanceUrl, account, year: run.year, at: new Date(at) });
-
-    await save(into, row);
-    await into.dropSets(of.username, run.year).catch((cause: unknown) => theStoreHealth.failed(cause));
+    await handle.stored(run, report, new Date(at).toISOString());
 
     return { run: await ended(at, {}), cost };
   } catch (cause) {
     return { run: await ended(now(), { failure: whyItStopped(cause) }, cause) };
   }
-};
-
-export const gatherAsAsked = async (
-  asked: Pick<ETLConfig, 'username' | 'year'>,
-  account: ServiceAccount,
-  opening: () => Store,
-): Promise<Ran> => {
-  if ('withheld' in account) throw new Error(`The service account is withheld: ${account.withheld}`);
-
-  const into = opening();
-
-  return gatherOnServer({ ...asked, instanceUrl: account.instanceUrl }, account.transport, into).finally(() =>
-    into.close(),
-  );
 };

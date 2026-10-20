@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { PublishedData } from '~/cli/published_data';
-import { CORPUS_YEAR, publicCorpus } from '~/cli/published_data_double';
+import { CORPUS_YEAR, publicCorpus as corpus } from '~/cli/published_data_double';
 import { pageHref } from '~/web/components/sitePages';
 import { codeData } from '~/web/projections/codeSources';
-import { CACHING, pagesOf, save } from '../serving/reports';
-import type { Provenance, Store, StoredReport } from '../serving/store';
-import { accountIn } from '../serving/viewing';
+import { publicReport } from '../serving/publicReport';
+import { CACHING, PAGES_VERSION, pagesOf, reportsIn } from '../serving/reports';
+import type { Provenance, Store } from '../serving/store';
 import { THE_INSTANCE } from '../testing/authorisationDouble';
-import { aStore, NO_PAGES } from '../testing/memoryStore';
+import { aStore } from '../testing/memoryStore';
 import { type Answer, type Answering, answerFor, askedFor } from './answering';
 
+const publicCorpus = publicReport(corpus, 'the public corpus');
 const SUBJECT = publicCorpus.user_info.username;
 const YEAR = String(CORPUS_YEAR);
 const A_FINISHED_YEAR = String(CORPUS_YEAR - 1);
@@ -19,22 +19,25 @@ const GATHERED: Provenance = {
   gatheredAt: '2027-01-01T00:00:00.000Z',
 };
 
-const THE_SUBJECT_ACCOUNT = accountIn(publicCorpus.user_info.id) ?? 0;
+const saved = (store: Store, year: string, provenance = GATHERED): Promise<void> =>
+  reportsIn(store).save(publicCorpus, year, provenance);
 
-const reportOf = (username: string): PublishedData => ({
-  ...publicCorpus,
-  user_info: { ...publicCorpus.user_info, id: `gid://gitlab/User/${THE_SUBJECT_ACCOUNT}`, username },
-});
+const storeOf = async (...years: string[]): Promise<Store> => {
+  const store = aStore();
 
-const row = (username: string, year: string): StoredReport => ({
-  subjectId: `gid://gitlab/User/${THE_SUBJECT_ACCOUNT}`,
-  username,
-  year,
+  for (const year of years) await saved(store, year);
+  return store;
+};
+
+const UNPAGED = {
+  subjectId: publicCorpus.user_info.id,
+  username: SUBJECT,
+  year: YEAR,
   provenance: GATHERED,
-  report: reportOf(username),
-});
+  report: publicCorpus,
+};
 
-const asAnyone = (store: Store): Answering => ({ store });
+const asAnyone = (store: Store): Answering => ({ reports: reportsIn(store) });
 
 const watched = (store: Store): { store: Store; asked: string[] } => {
   const asked: string[] = [];
@@ -79,7 +82,7 @@ describe('what the rest of an address asked for', () => {
 
 describe('what the service answers at a subject’s address', () => {
   it('sends an address carrying only the person to the newest year held of them', async () => {
-    const store = aStore(row(SUBJECT, A_FINISHED_YEAR), row(SUBJECT, YEAR));
+    const store = await storeOf(A_FINISHED_YEAR, YEAR);
 
     expect(await answering(`/${SUBJECT}`, undefined, asAnyone(store))).toEqual({
       kind: 'elsewhere',
@@ -100,7 +103,7 @@ describe('what the service answers at a subject’s address', () => {
     ['one two digits short of a year', '25'],
     ['more path than a page of a year', '2024/and-more'],
   ])('names no year given %s, even where years are held', async (_case, rest) => {
-    const answer = await answering(`/${SUBJECT}/${rest}`, rest, asAnyone(aStore(row(SUBJECT, YEAR))));
+    const answer = await answering(`/${SUBJECT}/${rest}`, rest, asAnyone(await storeOf(YEAR)));
 
     expect(answer.kind).toBe('nothing');
     expect(answer.kind === 'nothing' && answer.year).toBeUndefined();
@@ -108,7 +111,7 @@ describe('what the service answers at a subject’s address', () => {
   });
 
   it('offers the years it does hold at an address no report of theirs is at', async () => {
-    const store = aStore(row(SUBJECT, A_FINISHED_YEAR), row(SUBJECT, YEAR));
+    const store = await storeOf(A_FINISHED_YEAR, YEAR);
     const answer = await answering(`/${SUBJECT}/2019`, '2019', asAnyone(store));
 
     expect(answer.kind).toBe('nothing');
@@ -117,7 +120,7 @@ describe('what the service answers at a subject’s address', () => {
   });
 
   it('answers with the page at the one address that page has', async () => {
-    const answer = await answering(`/${SUBJECT}/${YEAR}/code`, `${YEAR}/code`, asAnyone(aStore(row(SUBJECT, YEAR))));
+    const answer = await answering(`/${SUBJECT}/${YEAR}/code`, `${YEAR}/code`, asAnyone(await storeOf(YEAR)));
 
     expect(answer.kind).toBe('page');
     expect(answer.kind === 'page' && answer.page).toBe('code');
@@ -128,14 +131,14 @@ describe('what the service answers at a subject’s address', () => {
     ['a username spelled another way', `/${SUBJECT.toUpperCase()}/${YEAR}/code`, `${YEAR}/code`],
     ['a path ending in a separator', `/${SUBJECT}/${YEAR}/code/`, `${YEAR}/code/`],
   ])('sends %s to the one address that page has', async (_case, path, rest) => {
-    expect(await answering(path, rest, asAnyone(aStore(row(SUBJECT, YEAR))))).toEqual({
+    expect(await answering(path, rest, asAnyone(await storeOf(YEAR)))).toEqual({
       kind: 'elsewhere',
       at: `/${SUBJECT}/${YEAR}/code`,
     });
   });
 
   it('sends a reader to the year the store answered with, rather than the year they asked for', async () => {
-    const store = aStore(row(SUBJECT, YEAR));
+    const store = await storeOf(YEAR);
     const answeringWith: Store = { ...store, pageOf: (_subject, _year, page) => store.pageOf(SUBJECT, YEAR, page) };
 
     expect(await answering(`/${SUBJECT}/2019`, '2019', asAnyone(answeringWith))).toEqual({
@@ -148,23 +151,21 @@ describe('what the service answers at a subject’s address', () => {
 describe('what a page of a report is answered out of', () => {
   const PATH = `/${SUBJECT}/${YEAR}/code`;
   const REST = `${YEAR}/code`;
-  const asTheForkComputesIt = codeData(reportOf(SUBJECT));
+  const asTheForkComputesIt = codeData(publicCorpus);
   const served = (answer: Answer) => (answer.kind === 'page' ? answer.served : undefined);
 
   it('is its own page data, as the fork computes it, and no report', async () => {
-    const store = aStore();
-
-    await save(store, row(SUBJECT, YEAR));
-    const { store: watching, asked } = watched(store);
+    const { store: watching, asked } = watched(await storeOf(YEAR));
 
     expect(served(await answering(PATH, REST, asAnyone(watching)))?.data).toEqual(asTheForkComputesIt);
     expect(asked).not.toContain('find');
   });
 
   it('is page data computed again where it was computed by another version, once, and read after', async () => {
-    const store = aStore();
+    const store = await storeOf(YEAR);
+    const stamp = { subjectId: publicCorpus.user_info.id, year: YEAR, gatheredAt: GATHERED.gatheredAt };
 
-    await store.write(row(SUBJECT, YEAR), { ...(await pagesOf(row(SUBJECT, YEAR))), version: 'an-earlier-version' });
+    await store.savePages(stamp, { ...pagesOf(publicCorpus), version: `before-${PAGES_VERSION}` });
     const first = watched(store);
     const answered = served(await answering(PATH, REST, asAnyone(first.store)));
     const after = watched(store);
@@ -177,7 +178,7 @@ describe('what a page of a report is answered out of', () => {
   });
 
   it('is computed again once however many of its pages are asked for before it is', async () => {
-    const { store, asked } = watched(aStore(row(SUBJECT, YEAR)));
+    const { store, asked } = watched(aStore(UNPAGED));
     const pages = ['', 'overview', 'code'].map((page) => [pageHref(`/${SUBJECT}/${YEAR}`, page), [YEAR, page].filter(Boolean).join('/')]); // biome-ignore format: one list a line
 
     await Promise.all(pages.map(([path, rest]) => answering(path, rest, asAnyone(store))));
@@ -186,7 +187,7 @@ describe('what a page of a report is answered out of', () => {
   });
 
   it('is computed for a report stored before there was page data', async () => {
-    expect(served(await answering(PATH, REST, asAnyone(aStore(row(SUBJECT, YEAR)))))?.data).toEqual(asTheForkComputesIt); // biome-ignore format: one assertion a line
+    expect(served(await answering(PATH, REST, asAnyone(aStore(UNPAGED))))?.data).toEqual(asTheForkComputesIt); // biome-ignore format: one assertion a line
   });
 });
 
@@ -197,7 +198,7 @@ describe('what a cache may do with what the service answered', () => {
   };
 
   it('lets a shared cache keep the page at an address', async () => {
-    const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asAnyone(aStore(row(SUBJECT, YEAR))));
+    const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asAnyone(await storeOf(YEAR)));
 
     expect(directives(answer)).toContain('public');
     expect(answer.kind !== 'elsewhere' && answer.headers.get('vary')).toBe('cookie');
@@ -207,14 +208,14 @@ describe('what a cache may do with what the service answered', () => {
     ['a finished year', A_FINISHED_YEAR],
     ['the year still going', YEAR],
   ])('keeps %s an hour at most, a year taken down being gone from a cache within one', async (_case, year) => {
-    const answer = await answering(`/${SUBJECT}/${year}`, year, asAnyone(aStore(row(SUBJECT, year))));
+    const answer = await answering(`/${SUBJECT}/${year}`, year, asAnyone(await storeOf(year)));
 
     expect(directives(answer)).toContain('s-maxage=3600');
     expect(directives(answer)).toContain('max-age=0');
   });
 
   it('keeps a miss no longer than the year that is still going', async () => {
-    const answer = await answering(`/${SUBJECT}/2019`, '2019', asAnyone(aStore(row(SUBJECT, YEAR))));
+    const answer = await answering(`/${SUBJECT}/2019`, '2019', asAnyone(await storeOf(YEAR)));
 
     expect(directives(answer)).toContain('s-maxage=3600');
     expect(answer.kind !== 'elsewhere' && answer.headers.get('vary')).toBe('cookie');
@@ -226,8 +227,10 @@ describe('what a reader’s browser revalidates a page it holds against', () => 
   const PATH = `/${SUBJECT}/${YEAR}/code`;
   const REST = `${YEAR}/code`;
 
+  const deployed = (store: Store, deploy = A_DEPLOY): Answering => ({ reports: reportsIn(store), deploy });
+
   const tagOf = async (store: Store, deploy = A_DEPLOY): Promise<string> => {
-    const answer = await answering(PATH, REST, { store, deploy });
+    const answer = await answering(PATH, REST, deployed(store, deploy));
 
     if (answer.kind !== 'page') throw new Error(`the page was answered ${answer.kind}`);
     return answer.headers.get('etag') ?? '';
@@ -236,9 +239,9 @@ describe('what a reader’s browser revalidates a page it holds against', () => 
   const holding = (etag: string) => new Headers({ 'if-none-match': etag });
 
   it('answers a page it carries the tag of as unchanged, asking the store one thing and never for the report', async () => {
-    const etag = await tagOf(aStore(row(SUBJECT, YEAR)));
-    const { store, asked } = watched(aStore(row(SUBJECT, YEAR)));
-    const answer = await answering(PATH, REST, { store, deploy: A_DEPLOY }, holding(etag));
+    const etag = await tagOf(await storeOf(YEAR));
+    const { store, asked } = watched(await storeOf(YEAR));
+    const answer = await answering(PATH, REST, deployed(store), holding(etag));
 
     expect(etag).toMatch(/^W\/"[^"]+"$/);
     expect(answer.kind).toBe('unchanged');
@@ -255,68 +258,58 @@ describe('what a reader’s browser revalidates a page it holds against', () => 
     ['compared weakly, as the tag a compressed page came with', (etag: string) => etag.replace(/^W\//, '')],
     ['as any tag at all', () => '*'],
   ])('answers one held %s as unchanged', async (_case, held) => {
-    const store = aStore(row(SUBJECT, YEAR));
+    const store = await storeOf(YEAR);
 
-    expect((await answering(PATH, REST, { store, deploy: A_DEPLOY }, holding(held(await tagOf(store))))).kind).toBe(
-      'unchanged',
-    );
+    expect((await answering(PATH, REST, deployed(store), holding(held(await tagOf(store))))).kind).toBe('unchanged');
   });
 
   it('tags it anew when the year is gathered again', async () => {
-    const store = aStore(row(SUBJECT, YEAR));
+    const store = await storeOf(YEAR);
     const before = await tagOf(store);
 
-    await store.write(
-      { ...row(SUBJECT, YEAR), provenance: { ...GATHERED, gatheredAt: '2027-02-01T00:00:00.000Z' } },
-      NO_PAGES,
-    );
+    await saved(store, YEAR, { ...GATHERED, gatheredAt: '2027-02-01T00:00:00.000Z' });
 
     expect(await tagOf(store)).not.toBe(before);
-    expect((await answering(PATH, REST, { store, deploy: A_DEPLOY }, holding(before))).kind).toBe('page');
+    expect((await answering(PATH, REST, deployed(store), holding(before))).kind).toBe('page');
   });
 
   it('tags it anew in another deploy, which may render it anew', async () => {
-    const store = aStore(row(SUBJECT, YEAR));
+    const store = await storeOf(YEAR);
     const before = await tagOf(store);
 
     expect(await tagOf(store, 'the-next-deploy')).not.toBe(before);
-    expect((await answering(PATH, REST, { store, deploy: 'the-next-deploy' }, holding(before))).kind).toBe('page');
+    expect((await answering(PATH, REST, deployed(store, 'the-next-deploy'), holding(before))).kind).toBe('page');
   });
 
   it('tags it anew when another year is held, the page offering every year held', async () => {
-    const store = aStore(row(SUBJECT, YEAR));
+    const store = await storeOf(YEAR);
     const before = await tagOf(store);
 
-    await store.write(row(SUBJECT, A_FINISHED_YEAR), NO_PAGES);
+    await saved(store, A_FINISHED_YEAR);
 
     expect(await tagOf(store)).not.toBe(before);
   });
 
   it('answers a year taken down as nothing held, whatever tag the reader holds', async () => {
-    const store = aStore(row(SUBJECT, YEAR));
+    const store = await storeOf(YEAR);
     const etag = await tagOf(store);
 
-    await store.takeDown({ subjectId: row(SUBJECT, YEAR).subjectId, username: SUBJECT, year: YEAR });
+    await store.takeDown({ subjectId: publicCorpus.user_info.id, username: SUBJECT, year: YEAR });
 
-    expect((await answering(PATH, REST, { store, deploy: A_DEPLOY }, holding(etag))).kind).toBe('nothing');
+    expect((await answering(PATH, REST, deployed(store), holding(etag))).kind).toBe('nothing');
   });
 
   it('sends an address that is not the page’s own to that address, whatever tag the reader holds', async () => {
-    const store = aStore(row(SUBJECT, YEAR));
+    const store = await storeOf(YEAR);
     const etag = await tagOf(store);
-    const answer = await answering(
-      `/${SUBJECT.toUpperCase()}/${REST}`,
-      REST,
-      { store, deploy: A_DEPLOY },
-      holding(etag),
-    );
+    const answer = await answering(`/${SUBJECT.toUpperCase()}/${REST}`, REST, deployed(store), holding(etag));
 
     expect(answer).toEqual({ kind: 'elsewhere', at: PATH });
   });
 
   it('tags nothing where no deploy is named, a server reloading its code in place', async () => {
-    const store = aStore(row(SUBJECT, YEAR));
-    const answer = await answering(PATH, REST, { store }, holding('*'));
+    const store = await storeOf(YEAR);
+    const answer = await answering(PATH, REST, asAnyone(store), holding('*'));
 
     expect(answer.kind).toBe('page');
     expect(answer.kind === 'page' && answer.headers.has('etag')).toBe(false);
