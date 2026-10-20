@@ -35,7 +35,7 @@ const SEEDED_WORLD = buildWorld({
 });
 
 // Straight after the world: both draw off the one generator the seed reset.
-const SEEDED = buildFixtures(SEEDED_WORLD);
+const SEEDED = await buildFixtures(SEEDED_WORLD);
 
 const SEEDED_PROJECTS: WorldProject[] = SEEDED_WORLD.projects.map(({ gid, numericId, name, fullPath, group }) => ({
   id: numericId,

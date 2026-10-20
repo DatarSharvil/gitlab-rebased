@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
-import { type ETLDependencies, permissiveDependencies } from '../testing/etl_harness';
+import { describe, expect, it } from 'vitest';
+import type { Lookup } from '../publishability/verdicts';
+import { permissiveDependencies } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
 import { WORLD } from '../testing/world';
 import { GroupETLProcessor } from './group_etl';
@@ -20,23 +21,17 @@ const aGroup = (over: Partial<GroupInfoArgs>): GroupInfo =>
 const belongingTo = (...fullPaths: string[]) =>
   gitlabDouble({}, { ...WORLD, memberships: fullPaths.map((fullPath) => ({ ...WORLD.openGroup, fullPath })) });
 
-const answering = (groups: Record<string, GroupInfo>, dependencies: ETLDependencies): void => {
-  const byPath = new Map(Object.values(groups).map((group) => [group.fullPath, group]));
-  const byId = new Map(Object.values(groups).map((group) => [group.groupId, group]));
+const answering = (groups: Record<string, GroupInfo>): Pick<Lookup, 'group'> => {
+  const byRef = new Map(
+    Object.values(groups).flatMap((group) => [[group.fullPath, group] as const, [group.groupId, group] as const]),
+  );
 
-  vi.spyOn(dependencies.groupInfoClient, 'getGroupInfoByFullPath').mockImplementation((fullPath) =>
-    Promise.resolve(byPath.get(String(fullPath))),
-  );
-  vi.spyOn(dependencies.groupInfoClient, 'getGroupInfoByGroupId').mockImplementation((groupId) =>
-    Promise.resolve(byId.get(String(groupId))),
-  );
+  return { group: async (ref) => byRef.get(ref) };
 };
 
 const gathering = async (groups: Record<string, GroupInfo>, ...belongs: string[]) => {
   const dependencies = permissiveDependencies({}, belongingTo(...belongs));
-
-  answering(groups, dependencies);
-  const gathered = await new GroupETLProcessor(dependencies).process();
+  const gathered = await new GroupETLProcessor({ ...dependencies, lookup: answering(groups) }).process();
 
   return { gathered };
 };

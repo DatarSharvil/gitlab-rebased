@@ -1,24 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import { asyncLocalScope } from '../async_scope';
 import { RequestCensus } from '../census';
 import { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
-import { GroupInfoClient } from '../groups/group_info_client';
-import { ProjectInfoClient } from '../projects/project_info_client';
+import { EVERYTHING_PUBLIC } from '../testing/classifier';
 import { overBound, withinBound } from '../testing/connections';
 import { ASKS_NOTHING, withoutRetryBackoff } from '../testing/etl_harness';
 import { type SilentLogger, silentLogger } from '../testing/silent_logger';
 import { ETLProcessor } from './etl_processor';
-import { Gathered } from './gathered';
+import { Gathered, type GatheredRecords } from './gathered';
 import { errorChain } from './logger';
 import { ApiRequestError } from './request_failure';
 
 const scope = asyncLocalScope();
 
-const recordsSchema = z.object({ records: z.array(z.object({ id: z.string() })) });
+type Groups = GatheredRecords['groups'];
 
-class CountingProcessor extends ETLProcessor<string[], z.infer<typeof recordsSchema>> {
+const groupsOf = (paths: string[]): Groups => ({
+  groups: paths.map((fullPath) => ({ id: fullPath, fullPath, visibility: 'public' })),
+});
+
+class CountingProcessor extends ETLProcessor<string[], Groups> {
   constructor(
     dependencies: ConstructorParameters<typeof ETLProcessor>[0],
     private readonly total: number,
@@ -28,7 +30,7 @@ class CountingProcessor extends ETLProcessor<string[], z.infer<typeof recordsSch
 
   readonly takes = [] as const;
 
-  readonly gathers = { set: 'user_info', schema: recordsSchema } as const;
+  readonly gathers = 'groups' as const;
 
   protected async extract(): Promise<string[]> {
     const ids: string[] = [];
@@ -38,8 +40,8 @@ class CountingProcessor extends ETLProcessor<string[], z.infer<typeof recordsSch
     return ids;
   }
 
-  protected async transform(ids: string[]): Promise<z.infer<typeof recordsSchema>> {
-    return { records: ids.map((id) => ({ id })) };
+  protected async transform(ids: string[]): Promise<Groups> {
+    return groupsOf(ids);
   }
 }
 
@@ -75,8 +77,7 @@ describe('a processor whose fetch fails part-way through', () => {
         logger,
         config,
         gathered: new Gathered(),
-        projectInfoClient: new ProjectInfoClient(client, logger, config),
-        groupInfoClient: new GroupInfoClient(client, logger, config),
+        classifier: EVERYTHING_PUBLIC,
         scope,
       },
       RESOLVE_BEFORE_FAILING + 5,
@@ -90,7 +91,7 @@ describe('a processor whose fetch fails part-way through', () => {
         .catch((thrown: unknown) => thrown),
     );
 
-    expect(errorChain(error).join('\n')).toMatch(/Failed to process user_info/);
+    expect(errorChain(error).join('\n')).toMatch(/Failed to process groups/);
     expect(errorChain(error).join('\n')).toMatch(/Request timed out/);
   });
 });
@@ -121,29 +122,28 @@ describe('the processor a request is charged to', () => {
         logger,
         config,
         gathered: new Gathered(),
-        projectInfoClient: new ProjectInfoClient(client, logger, config),
-        groupInfoClient: new GroupInfoClient(client, logger, config),
+        classifier: EVERYTHING_PUBLIC,
         scope,
       },
       REQUESTS,
     ).process();
 
-    expect(census.byProcessor()).toEqual([{ processor: 'user_info', requests: REQUESTS }]);
+    expect(census.byProcessor()).toEqual([{ processor: 'groups', requests: REQUESTS }]);
   });
 });
 
 describe('a processor whose bounded connection came back over its bound', () => {
-  class OneRequestProcessor extends ETLProcessor<unknown, Record<string, never>> {
+  class OneRequestProcessor extends ETLProcessor<unknown, Groups> {
     readonly takes = [] as const;
 
-    readonly gathers = { set: 'groups', schema: z.object({}) } as const;
+    readonly gathers = 'groups' as const;
 
     protected extract(): Promise<unknown> {
       return this.client.fetchGql('query {}', {});
     }
 
-    protected async transform(): Promise<Record<string, never>> {
-      return {};
+    protected async transform(): Promise<Groups> {
+      return groupsOf([]);
     }
   }
 
@@ -165,8 +165,7 @@ describe('a processor whose bounded connection came back over its bound', () => 
       logger,
       config,
       gathered: new Gathered(),
-      projectInfoClient: new ProjectInfoClient(client, logger, config),
-      groupInfoClient: new GroupInfoClient(client, logger, config),
+      classifier: EVERYTHING_PUBLIC,
       scope,
     }).process();
 
@@ -186,9 +185,7 @@ describe('a processor whose bounded connection came back over its bound', () => 
 
 const injection = '<img src=x onerror=alert(1)>';
 
-const labelsSchema = z.object({ labels: z.array(z.object({ text: z.string().regex(/^[^<]*$/) })) });
-
-class LabelProcessor extends ETLProcessor<string[], z.infer<typeof labelsSchema>> {
+class GroupPathProcessor extends ETLProcessor<string[], Groups> {
   constructor(
     dependencies: ConstructorParameters<typeof ETLProcessor>[0],
     private readonly texts: string[],
@@ -198,14 +195,14 @@ class LabelProcessor extends ETLProcessor<string[], z.infer<typeof labelsSchema>
 
   readonly takes = [] as const;
 
-  readonly gathers = { set: 'epics', schema: labelsSchema } as const;
+  readonly gathers = 'groups' as const;
 
   protected async extract(): Promise<string[]> {
     return this.texts;
   }
 
-  protected async transform(texts: string[]): Promise<z.infer<typeof labelsSchema>> {
-    return { labels: texts.map((text) => ({ text })) };
+  protected async transform(texts: string[]): Promise<Groups> {
+    return groupsOf(texts);
   }
 }
 
@@ -225,14 +222,13 @@ describe('a processor handed a value a third party chose', () => {
 
     gathered = new Gathered();
 
-    return new LabelProcessor(
+    return new GroupPathProcessor(
       {
         client,
         logger,
         config,
         gathered,
-        projectInfoClient: new ProjectInfoClient(client, logger, config),
-        groupInfoClient: new GroupInfoClient(client, logger, config),
+        classifier: EVERYTHING_PUBLIC,
         scope,
       },
       texts,
@@ -242,16 +238,16 @@ describe('a processor handed a value a third party chose', () => {
   it('gathers and returns the copy with no opener', async () => {
     const returned = await build([injection]).process();
 
-    expect(JSON.stringify(gathered.take('epics'))).not.toContain('<');
-    expect(returned).toEqual(gathered.take('epics'));
+    expect(JSON.stringify(gathered.take('groups'))).not.toContain('<');
+    expect(returned).toEqual(gathered.take('groups'));
   });
 
   it('says which processor and which field, once', async () => {
     await build([injection, injection]).process();
 
     expect(logger.warnings).toHaveLength(1);
-    expect(logger.warnings[0]).toContain('labels');
-    expect(logger.warnings[0]).toContain('labels[].text');
+    expect(logger.warnings[0]).toContain('groups');
+    expect(logger.warnings[0]).toContain('groups[].fullPath');
   });
 
   it('does not put the value it removed into the log', async () => {
@@ -262,7 +258,7 @@ describe('a processor handed a value a third party chose', () => {
   });
 
   it('stays silent on a dataset that carries none', async () => {
-    await build(['An ordinary label']).process();
+    await build(['an-ordinary-group']).process();
 
     expect(logger.warnings).toEqual([]);
   });
@@ -271,7 +267,7 @@ describe('a processor handed a value a third party chose', () => {
   it('refuses a value the schema cannot describe, and gathers nothing', async () => {
     const processor = build([new Date('2026-01-02T03:04:05Z') as unknown as string]);
 
-    await expect(processor.process()).rejects.toThrow(/Failed to process epics/);
-    expect(() => gathered.take('epics')).toThrow(/has not gathered epics/);
+    await expect(processor.process()).rejects.toThrow(/Failed to process groups/);
+    expect(() => gathered.take('groups')).toThrow(/has not gathered groups/);
   });
 });

@@ -1,38 +1,11 @@
-import { z } from 'zod';
-import { A_FIELD, A_JOB_TITLE, AN_ADDRESS, AN_ORGANIZATION, count, listOf, text } from '~/shared/bounds';
+import type { z } from 'zod';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
-import type { mergeRequestsSchema } from '../merge_request/merge_request_etl';
+import type { mergeRequestsSchema } from '../merge_request/merge_request_bucketing';
 import { AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
-import { PROJECT } from '../publishability/privacy';
 import { askedInBatches, type BatchQuery } from '../run/batching';
 import { ETLProcessor } from '../run/etl_processor';
+import { STARRED_PROJECTS, type userDetailsOutputSchema } from './user_details_bucketing';
 import { type StarredProject, type UserDetailsResponse, userDetailsQuery } from './user_details_fetch';
-
-const starredProjectSchema = z
-  .object({
-    name: text(A_FIELD),
-    fullPath: text(A_FIELD),
-  })
-  .strict();
-
-export const userDetailsOutputSchema = z
-  .object({
-    users: listOf(
-      z
-        .object({
-          username: text(A_FIELD),
-          bio: text(A_FIELD).nullable(),
-          avatarUrl: text(AN_ADDRESS).nullable(),
-          createdAt: text(A_FIELD),
-          groupCount: count.nullable(),
-          jobTitle: text(A_JOB_TITLE).nullable(),
-          organization: text(AN_ORGANIZATION).nullable(),
-          starredProjects: listOf(starredProjectSchema),
-        })
-        .strict(),
-    ),
-  })
-  .strict();
 
 type Profile = UserDetailsResponse['users']['nodes'][number];
 
@@ -53,7 +26,7 @@ type UserDetailsData = {
 export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.infer<typeof userDetailsOutputSchema>> {
   readonly takes = ['issues', 'epics', REVIEWED_MRS.file, AUTHORED_MRS.file] as const;
 
-  readonly gathers = { set: 'user_details', schema: userDetailsOutputSchema } as const;
+  readonly gathers = 'user_details' as const;
 
   #collectUniqueUsernames(): Set<string> {
     const uniqueUsernames = new Set<string>([this.config.username]);
@@ -133,48 +106,19 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
       );
     }
 
-    const readerStars = new Set(reader?.starred.map(({ fullPath }) => fullPath));
-    const bothStarred = (user: Collaborator) => user.starred.filter(({ fullPath }) => readerStars.has(fullPath));
+    const { publicBucket } = await this.buckets(reader?.starred ?? [], STARRED_PROJECTS);
+    const publishable = new Map(publicBucket.map((project) => [project.fullPath, project]));
 
-    await this.projectInfoClient.prefetchProjectsByProjectId(
-      data.collaborators.flatMap((user) => bothStarred(user).map((project) => project.id)),
-    );
-
-    const users = await Promise.all(
-      data.collaborators.map(async (user) => {
-        const starredProjects = await Promise.all(
-          bothStarred(user).map(async (project) => {
-            const group = project.group;
-            const { isPrivate } = await this.verdict(PROJECT, {
-              confidential: false,
-              projectPath: project.fullPath,
-              projectId: project.id,
-              groupRef: group?.fullPath,
-            });
-
-            if (isPrivate || project.visibility !== 'public' || (group && group.visibility !== 'public')) {
-              return null;
-            }
-
-            return {
-              name: project.name,
-              fullPath: project.fullPath,
-            };
-          }),
-        );
-
-        return {
-          username: user.username,
-          bio: user.bio,
-          avatarUrl: instanceAvatarUrl(user.avatarUrl, this.config.instanceUrl),
-          createdAt: user.createdAt,
-          groupCount: user.groupCount,
-          jobTitle: user.jobTitle,
-          organization: user.organization,
-          starredProjects: starredProjects.filter((p): p is z.infer<typeof starredProjectSchema> => p !== null),
-        };
-      }),
-    );
+    const users = data.collaborators.map((user) => ({
+      username: user.username,
+      bio: user.bio,
+      avatarUrl: instanceAvatarUrl(user.avatarUrl, this.config.instanceUrl),
+      createdAt: user.createdAt,
+      groupCount: user.groupCount,
+      jobTitle: user.jobTitle,
+      organization: user.organization,
+      starredProjects: user.starred.flatMap(({ fullPath }) => publishable.get(fullPath) ?? []),
+    }));
 
     return {
       users,

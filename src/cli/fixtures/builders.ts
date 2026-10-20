@@ -1,15 +1,19 @@
 import { faker } from '@faker-js/faker';
 import type { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
-import type { epicsSchema, publicEpicSchema } from '../epics/epics_etl';
-import type { issuesSchema, publicIssueSchema } from '../issues/issue_etl';
-import type { mergeRequestsSchema, publicMergeRequestSchema } from '../merge_request/merge_request_etl';
+import { EPICS, type epicsSchema, type UniqueEpic } from '../epics/epics_bucketing';
+import { ISSUES, type issuesSchema, type UniqueIssue } from '../issues/issue_bucketing';
+import {
+  MERGE_REQUESTS,
+  type MergeRequestWithInfo,
+  type mergeRequestsSchema,
+} from '../merge_request/merge_request_bucketing';
 import type { MergeRequest } from '../merge_request/merge_request_fetch';
-import { getMergeRequestStatistics } from '../merge_request/merge_request_statistics';
-import { PRIVATE_MILESTONE } from '../publishability/redaction';
+import { bucket } from '../publishability/buckets';
+import { EVERYTHING_PUBLIC } from '../testing/classifier';
 import { withinBound } from '../testing/connections';
-import type { userDetailsOutputSchema } from '../user_info/user_details_etl';
-import type { userInfoSchema } from '../user_info/user_etl';
+import type { userDetailsOutputSchema } from '../user_info/user_details_bucketing';
+import type { userInfoSchema } from '../user_info/user_schema';
 import {
   activityTimestamp,
   earlierTimestamp,
@@ -26,11 +30,8 @@ import {
 } from './world';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-type PublicMergeRequest = z.infer<typeof publicMergeRequestSchema>;
 type Issues = z.infer<typeof issuesSchema>;
-type PublicIssue = z.infer<typeof publicIssueSchema>;
 type Epics = z.infer<typeof epicsSchema>;
-type PublicEpic = z.infer<typeof publicEpicSchema>;
 type MrType = 'Authored' | 'Reviewed' | 'Assigned';
 
 export type FixtureBundle = {
@@ -54,8 +55,12 @@ const VOLUMES = {
 
 const PRIVATE_SHARE = 0.3;
 
-const isRedacted = (world: FixtureWorld): boolean =>
-  faker.datatype.boolean({ probability: world.capabilities.privateWork ? PRIVATE_SHARE : 0 });
+const visibilityOf = (world: FixtureWorld): 'public' | 'private' =>
+  faker.datatype.boolean({ probability: world.capabilities.privateWork ? PRIVATE_SHARE : 0 }) ? 'private' : 'public';
+
+const titled = (titles: string[]) => withinBound(titles.map((title) => ({ title })));
+
+const named = (usernames: string[]) => withinBound(usernames.map((username) => ({ username })));
 
 const times = <T>(count: number, build: (index: number) => T): T[] =>
   Array.from({ length: count }, (_, index) => build(index));
@@ -156,111 +161,72 @@ const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids,
   return { ...fetched, commitCount: fetched.commits.nodes.length };
 };
 
-const buildMergeRequests = (world: FixtureWorld, ids: Ids, mrType: MrType, count: number): MergeRequests => {
-  const publicMergeRequests: PublicMergeRequest[] = [];
-  const privateMergeRequests: MergeRequests['privateMergeRequests'] = [];
-
-  for (let index = 0; index < count; index++) {
-    const project = pickProject(world);
-    const mr = rawMergeRequest(world, project, ids, mrType);
-    const statistics = getMergeRequestStatistics(mr);
+const buildMergeRequests = async (
+  world: FixtureWorld,
+  ids: Ids,
+  mrType: MrType,
+  count: number,
+): Promise<MergeRequests> => {
+  const raw = times(count, (): MergeRequestWithInfo => {
+    const mr = rawMergeRequest(world, pickProject(world), ids, mrType);
     const milestone = pickMilestone();
-    const shared = { projectId: project.gid, createdAt: mr.createdAt, mergedAt: mr.mergedAt };
+    const project = { ...mr.project, visibility: visibilityOf(world) };
+    const info = { labels: titled(pickLabels()), milestone: milestone === null ? undefined : { title: milestone } };
 
-    if (isRedacted(world)) {
-      privateMergeRequests.push({
-        ...shared,
-        ...statistics.aggregate,
-        private: true,
-        milestone: milestone ? PRIVATE_MILESTONE : null,
-      });
-      continue;
-    }
+    return { ...mr, project, info };
+  });
+  const { publicBucket, privateBucket } = await bucket(raw, MERGE_REQUESTS, EVERYTHING_PUBLIC);
 
-    publicMergeRequests.push({
-      ...shared,
-      ...statistics.aggregate,
-      ...statistics.itemised,
-      private: false,
-      projectVisibility: 'public',
-      iid: mr.iid,
-      title: mr.title,
-      webUrl: mr.webUrl,
-      projectName: project.name,
-      projectFullPath: project.fullPath,
-      diffStats: mr.diffStats,
-      authorUsername: mr.author.username,
-      reviewerUsernames: mr.reviewers.nodes.map((reviewer) => reviewer.username),
-      labels: pickLabels(),
-      milestone,
-    });
-  }
-
-  return { publicMergeRequests, privateMergeRequests };
+  return { publicMergeRequests: publicBucket, privateMergeRequests: privateBucket };
 };
 
-const comments = (world: FixtureWorld) => {
-  const commentCounts = pickCollaborators(world, 5).map((author) => ({
-    author,
-    numberOfComments: faker.number.int({ min: 1, max: 12 }),
-  }));
+const notes = (world: FixtureWorld) => ({
+  nodes: pickCollaborators(world, 5).flatMap((author) =>
+    times(faker.number.int({ min: 1, max: 12 }), () => ({ internal: false, author: { username: author } })),
+  ),
+  pageInfo: { hasNextPage: false, endCursor: null },
+});
 
-  return {
-    commentCounts,
-    commentCount: commentCounts.reduce((total, entry) => total + entry.numberOfComments, 0),
-  };
-};
-
-const buildEpics = (world: FixtureWorld, ids: Ids, count: number): Epics => {
-  const publicEpics: PublicEpic[] = [];
-  const privateEpics: Epics['privateEpics'] = [];
-
-  for (let index = 0; index < count; index++) {
+const buildEpics = async (world: FixtureWorld, ids: Ids, count: number): Promise<Epics> => {
+  const raw = times(count, (): UniqueEpic => {
     const group = pickProject(world).group;
     const gid = ids.gid('Epic');
     const iid = iidOf(gid);
     const createdAt = activityTimestamp(world.year);
     const closed = faker.datatype.boolean({ probability: 0.45 });
     const epicTypes = faker.helpers.arrayElements(['Authored', 'Assigned'] as const, { min: 1, max: 2 });
-    const { commentCounts, commentCount } = comments(world);
-    const shared = {
+    const commented = notes(world);
+    const closedAt = closed ? laterTimestamp(createdAt, 120 * 24) : null;
+    const visibility = visibilityOf(world);
+
+    return {
       epicTypes,
       id: gid,
-      groupId: group.gid,
+      iid,
       createdAt,
-      closedAt: closed ? laterTimestamp(createdAt, 120 * 24) : null,
+      closedAt,
       state: closed ? 'closed' : 'opened',
-      commentCount,
-    };
-
-    if (isRedacted(world)) {
-      privateEpics.push({ ...shared, private: true });
-      continue;
-    }
-
-    publicEpics.push({
-      ...shared,
-      commentCounts,
-      private: false,
+      notes: commented,
       confidential: false,
       title: title(),
       webUrl: `${world.instanceUrl}/groups/${group.fullPath}/-/epics/${iid}`,
-      groupFullPath: group.fullPath,
-      authorUsername: epicTypes.includes('Authored') ? world.username : faker.helpers.arrayElement(world.collaborators),
-      participantUsernames: [world.username, ...pickCollaborators(world, 5)],
-      labels: pickLabels(),
-    });
-  }
+      group: { id: group.gid, fullPath: group.fullPath, visibility },
+      author: {
+        username: epicTypes.includes('Authored') ? world.username : faker.helpers.arrayElement(world.collaborators),
+      },
+      participants: named([world.username, ...pickCollaborators(world, 5)]),
+      labels: titled(pickLabels()),
+    };
+  });
+  const { publicBucket, privateBucket } = await bucket(raw, EPICS, EVERYTHING_PUBLIC);
 
-  return { publicEpics, privateEpics };
+  return { publicEpics: publicBucket, privateEpics: privateBucket };
 };
 
-const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number): Issues => {
-  const publicIssues: PublicIssue[] = [];
-  const privateIssues: Issues['privateIssues'] = [];
+const buildIssues = async (world: FixtureWorld, ids: Ids, epics: Epics, count: number): Promise<Issues> => {
   const epicIds = epics.publicEpics.map((epic) => epic.id);
 
-  for (let index = 0; index < count; index++) {
+  const raw = times(count, (): UniqueIssue => {
     const project = pickProject(world);
     const gid = ids.gid('Issue');
     const iid = iidOf(gid);
@@ -269,56 +235,53 @@ const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number)
     const epicId =
       epicIds.length > 0 && faker.datatype.boolean({ probability: 0.4 }) ? faker.helpers.arrayElement(epicIds) : null;
     const issueTypes = faker.helpers.arrayElements(['Authored', 'Assigned'] as const, { min: 1, max: 2 });
-    const { commentCounts, commentCount } = comments(world);
+    const commented = notes(world);
     const milestone = pickMilestone();
-    const shared = {
+    const closedAt = closed ? laterTimestamp(createdAt, 90 * 24) : null;
+    const weight =
+      world.capabilities.issueWeight && faker.datatype.boolean({ probability: 0.5 })
+        ? faker.number.int({ min: 1, max: 8 })
+        : null;
+    const blocked = world.capabilities.issueBlocking && faker.datatype.boolean({ probability: 0.25 });
+    const visibility = visibilityOf(world);
+
+    return {
       issueTypes,
-      projectId: project.gid,
-      createdAt,
-      closedAt: closed ? laterTimestamp(createdAt, 90 * 24) : null,
-      weight:
-        world.capabilities.issueWeight && faker.datatype.boolean({ probability: 0.5 })
-          ? faker.number.int({ min: 1, max: 8 })
-          : null,
-      state: closed ? 'closed' : 'opened',
-      hasBlockingIssues: world.capabilities.issueBlocking && faker.datatype.boolean({ probability: 0.25 }),
-      hasEpic: epicId !== null,
-      commentCount,
-    };
-
-    if (isRedacted(world)) {
-      privateIssues.push({
-        ...shared,
-        private: true,
-        issueId: gid,
-        milestone: milestone ? PRIVATE_MILESTONE : null,
-      });
-      continue;
-    }
-
-    publicIssues.push({
-      ...shared,
-      commentCounts,
-      milestone,
-      private: false,
-      confidential: false,
-      iid,
       id: gid,
+      iid,
+      projectId: String(project.numericId),
+      createdAt,
+      closedAt,
+      weight,
+      state: closed ? 'closed' : 'opened',
+      confidential: false,
+      epic: epicId === null ? undefined : { id: epicId },
+      blockedByIssues: { nodes: blocked ? [{ id: gid }] : [] },
+      notes: commented,
+      milestone: milestone === null ? null : { title: milestone },
       title: title(),
       webUrl: `${world.instanceUrl}/${project.fullPath}/-/issues/${iid}`,
-      projectName: project.name,
-      projectFullPath: project.fullPath,
-      authorUsername: issueTypes.includes('Authored')
-        ? world.username
-        : faker.helpers.arrayElement(world.collaborators),
-      assigneeUsernames: issueTypes.includes('Assigned')
-        ? [world.username, ...pickCollaborators(world, 2)]
-        : pickCollaborators(world, 3),
-      labels: pickLabels(),
-    });
-  }
+      project: {
+        id: project.gid,
+        name: project.name,
+        fullPath: project.fullPath,
+        visibility,
+        group: { id: project.group.gid, fullPath: project.group.fullPath, visibility: 'public' },
+      },
+      author: {
+        username: issueTypes.includes('Authored') ? world.username : faker.helpers.arrayElement(world.collaborators),
+      },
+      assignees: named(
+        issueTypes.includes('Assigned')
+          ? [world.username, ...pickCollaborators(world, 2)]
+          : pickCollaborators(world, 3),
+      ),
+      labels: titled(pickLabels()),
+    };
+  });
+  const { publicBucket, privateBucket } = await bucket(raw, ISSUES, EVERYTHING_PUBLIC);
 
-  return { publicIssues, privateIssues };
+  return { publicIssues: publicBucket, privateIssues: privateBucket };
 };
 
 const userGid = (username: string): string => {
@@ -362,13 +325,13 @@ const buildUserDetails = (world: FixtureWorld): z.infer<typeof userDetailsOutput
   };
 };
 
-export const buildFixtures = (world: FixtureWorld): FixtureBundle => {
+export const buildFixtures = async (world: FixtureWorld): Promise<FixtureBundle> => {
   const ids = new Ids();
-  const epics = buildEpics(world, ids, world.capabilities.epics ? VOLUMES.epics : 0);
-  const issues = buildIssues(world, ids, epics, VOLUMES.issues);
-  const authored = buildMergeRequests(world, ids, 'Authored', VOLUMES.authoredMergeRequests);
-  const reviewed = buildMergeRequests(world, ids, 'Reviewed', VOLUMES.reviewedMergeRequests);
-  const assigned = buildMergeRequests(world, ids, 'Assigned', VOLUMES.assignedMergeRequests);
+  const epics = await buildEpics(world, ids, world.capabilities.epics ? VOLUMES.epics : 0);
+  const issues = await buildIssues(world, ids, epics, VOLUMES.issues);
+  const authored = await buildMergeRequests(world, ids, 'Authored', VOLUMES.authoredMergeRequests);
+  const reviewed = await buildMergeRequests(world, ids, 'Reviewed', VOLUMES.reviewedMergeRequests);
+  const assigned = await buildMergeRequests(world, ids, 'Assigned', VOLUMES.assignedMergeRequests);
 
   return {
     run_capabilities: world.capabilities,

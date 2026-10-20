@@ -1,9 +1,4 @@
-import {
-  CAPABILITY_LABELS,
-  INSTANCE_CAPABILITIES,
-  type RunCapabilities,
-  runCapabilitiesSchema,
-} from '~/shared/capabilities';
+import { CAPABILITY_LABELS, INSTANCE_CAPABILITIES, type RunCapabilities } from '~/shared/capabilities';
 import { ETLProcessor } from '../run/etl_processor';
 import { ApiRequestError } from '../run/request_failure';
 import { grantsAreFiltered, readTokenClass, type TokenClass } from '../token';
@@ -57,7 +52,7 @@ const capabilitiesFrom = ({ fields, tokenClass, publicOnly }: CapabilityEvidence
 export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, RunCapabilities> {
   readonly takes = [] as const;
 
-  readonly gathers = { set: 'run_capabilities', schema: runCapabilitiesSchema } as const;
+  readonly gathers = 'run_capabilities' as const;
 
   protected async extract(): Promise<CapabilityEvidence> {
     const names = Object.keys(PROBES) as (keyof typeof PROBES)[];

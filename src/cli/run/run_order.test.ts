@@ -4,9 +4,9 @@ import { type Declared, inRunOrder } from './run_order';
 
 type Name = keyof GatheredRecords;
 
-const declaring = (name: Name, ...takes: Name[]): Declared => ({ takes, gathers: { set: name } });
+const declaring = (name: Name, ...takes: Name[]): Declared => ({ takes, gathers: name });
 
-const names = (processors: readonly Declared[]): string[] => processors.map(({ gathers }) => gathers.set);
+const names = (processors: readonly Declared[]): string[] => processors.map(({ gathers }) => gathers);
 
 describe('the order a run puts its processors in', () => {
   it('puts a processor after the one whose output it takes, however they were given', () => {

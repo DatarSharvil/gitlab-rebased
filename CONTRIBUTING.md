@@ -121,12 +121,12 @@ data to a public website.
 
 Concretely, when adding or changing a processor:
 
-- Take the `isPrivate` of the verdict `classify()` in `src/cli/publishability/privacy.ts` returns, which
-  owns the check order. A raw `visibility` field may narrow that answer
-  afterwards, as each bucketing processor does, but it may never stand in
+- Take the `isPrivate` of the verdict the processor's `classifier` returns; `classify()` in
+  `src/cli/publishability/privacy.ts` owns the check order. A raw `visibility` field may narrow that answer
+  afterwards, as `bucket()` does, but it may never stand in
   for it. `src/rules/verdicts_and_logs.test.ts` counts every site that reads one, so a new read
   fails the suite until it is ruled on.
-- Say how the kind buckets — its facts, its public record, its redacted one — and hand that to
+- Declare how the kind buckets — its fields, its facts, the values of each side — and hand that to
   `bucket()` in `src/cli/publishability/buckets.ts`, which runs the two tests in the one order
   and returns the redaction log for the caller to report. A processor that buckets by hand
   states that order a second time.

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { asyncLocalScope } from '../async_scope';
 import { GitLabApiClient } from '../client';
+import { Verdicts } from '../publishability/verdicts';
 import { checkPublishedData, fromDirectory, PUBLISHED_FILES } from '../published_data';
 import { testConfig } from '../testing/etl_harness';
 import { failing } from '../testing/failing';
@@ -32,7 +33,9 @@ const runAgainst = async (options: DoubleOptions) => {
   const logger = new ConsoleLogger();
   const client = new GitLabApiClient(logger, gitlabDouble(options));
 
-  await new GitLabETL(client, logger, config, toDirectory(outputPath), asyncLocalScope()).run();
+  const verdicts = new Verdicts(client, logger, config);
+
+  await new GitLabETL(client, logger, config, toDirectory(outputPath), asyncLocalScope(), verdicts).run();
 
   const files = await readdir(outputPath);
   const read = async (file: string): Promise<unknown> => JSON.parse(await readFile(join(outputPath, file), 'utf8'));
@@ -162,9 +165,10 @@ describe('a run whose processor fails', () => {
     const sink: Sink = { write: async (name) => void written.push(name) };
     const config = testConfig({ instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year });
     const logger = silentLogger();
+    const client = new GitLabApiClient(logger, transport);
 
     await expect(
-      new GitLabETL(new GitLabApiClient(logger, transport), logger, config, sink, asyncLocalScope()).run(),
+      new GitLabETL(client, logger, config, sink, asyncLocalScope(), new Verdicts(client, logger, config)).run(),
     ).rejects.toThrow(/Failed to process issues/);
     expect(written).toContain('epics');
     expect(written).not.toContain('issues');

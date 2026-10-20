@@ -1,26 +1,25 @@
-import type { z } from 'zod';
 import type { CallScope } from '../census';
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
-import type { GroupInfoClient } from '../groups/group_info_client';
-import type { ProjectInfoClient } from '../projects/project_info_client';
-import { type Bucketing, type Buckets, bucket, type Redaction } from '../publishability/buckets';
-import { classify, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
+import {
+  type Bucketing,
+  type Buckets,
+  bucket,
+  type Fields,
+  type Published,
+  type Redaction,
+} from '../publishability/buckets';
+import type { Classifier } from '../publishability/privacy';
 import { stripMarkupOpeners } from '../publishability/strip_markup';
 import { describeUnreachable } from '../unreachable';
 import type { Asking } from './batching';
-import type { Gathered, GatheredRecords } from './gathered';
+import { type Gathered, type GatheredRecords, RECORD_SETS } from './gathered';
 import type { Logger } from './logger';
 import { describeTruncated } from './truncation';
 
-export interface Gathers {
-  readonly set: keyof GatheredRecords;
-  readonly schema: z.ZodObject;
-}
-
 export interface Runnable {
   readonly takes: readonly (keyof GatheredRecords)[];
-  readonly gathers: Gathers;
+  readonly gathers: keyof GatheredRecords;
   process(): Promise<unknown>;
 }
 
@@ -29,8 +28,7 @@ export interface ETLProcessorOptions {
   logger: Logger;
   config: ETLConfig;
   gathered: Gathered;
-  projectInfoClient: ProjectInfoClient;
-  groupInfoClient: GroupInfoClient;
+  classifier: Classifier;
   scope: CallScope;
 }
 
@@ -38,8 +36,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
   protected readonly client: GitLabApiClient;
   protected readonly logger: Logger;
   protected readonly config: ETLConfig;
-  protected readonly projectInfoClient: ProjectInfoClient;
-  protected readonly groupInfoClient: GroupInfoClient;
+  protected readonly classifier: Classifier;
   readonly #gathered: Gathered;
   readonly #scope: CallScope;
   constructor(options: ETLProcessorOptions) {
@@ -47,33 +44,32 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     this.logger = options.logger;
     this.config = options.config;
     this.#gathered = options.gathered;
-    this.projectInfoClient = options.projectInfoClient;
-    this.groupInfoClient = options.groupInfoClient;
+    this.classifier = options.classifier;
     this.#scope = options.scope;
   }
 
   abstract readonly takes: readonly (keyof GatheredRecords)[];
 
-  abstract readonly gathers: Gathers;
+  abstract readonly gathers: keyof GatheredRecords;
 
   protected take<Taken extends this['takes'][number]>(name: Taken): GatheredRecords[Taken] {
     return this.#gathered.take(name);
   }
 
   process(): Promise<TProcessedData> {
-    return this.#scope.run(this.gathers.set, () => this.#run());
+    return this.#scope.run(this.gathers, () => this.#run());
   }
 
   async #run(): Promise<TProcessedData> {
-    this.logger.info(`Starting ETL process for ${this.gathers.set}`);
+    this.logger.info(`Starting ETL process for ${this.gathers}`);
 
     try {
       const validatedData = this.validate(this.#strip(await this.transform(await this.extract())));
-      this.#gathered.add(this.gathers.set, validatedData);
+      this.#gathered.add(this.gathers, validatedData);
       this.#reportLosses();
       return validatedData;
     } catch (error) {
-      throw new Error(`Failed to process ${this.gathers.set}`, { cause: error });
+      throw new Error(`Failed to process ${this.gathers}`, { cause: error });
     }
   }
 
@@ -90,20 +86,14 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     }
   }
 
-  protected verdict(kind: RecordKind, facts: RecordFacts): Promise<Verdict> {
-    return classify(kind, facts, this.projectInfoClient, this.groupInfoClient);
-  }
-
-  protected async buckets<Raw, Open, Redacted>(
+  protected async buckets<Raw, F extends Fields>(
     records: Raw[],
-    bucketing: Bucketing<Raw, Open, Redacted>,
-  ): Promise<Buckets<Open, Redacted>> {
-    const { publicBucket, privateBucket, redactions } = await bucket(
-      records,
-      bucketing,
-      (kind, facts) => this.verdict(kind, facts),
-      { publicOnly: this.config.publicOnly, ref: (value) => this.logger.ref(value) },
-    );
+    bucketing: Bucketing<Raw, F>,
+  ): Promise<Buckets<Published<F, 'open'>, Published<F, 'redacted'>>> {
+    const { publicBucket, privateBucket, redactions } = await bucket(records, bucketing, this.classifier, {
+      publicOnly: this.config.publicOnly,
+      ref: (value) => this.logger.ref(value),
+    });
     this.report(redactions);
 
     return { publicBucket, privateBucket };
@@ -131,7 +121,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     const { value, fields, count } = stripMarkupOpeners(data);
     if (count > 0) {
       const where = fields.join(', ');
-      this.logger.warning(`Removed a markup opener from ${count} ${this.gathers.set} value(s): ${where}`);
+      this.logger.warning(`Removed a markup opener from ${count} ${this.gathers} value(s): ${where}`);
     }
     return value;
   }
@@ -139,12 +129,12 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
   protected abstract extract(): Promise<TRawData>;
   protected abstract transform(data: TRawData): Promise<TProcessedData>;
   protected validate(data: TProcessedData): TProcessedData {
-    this.logger.info(`Validating ${this.gathers.set} data`);
-    const result = this.gathers.schema.safeParse(data);
+    this.logger.info(`Validating ${this.gathers} data`);
+    const result = RECORD_SETS[this.gathers].safeParse(data);
     if (!result.success) {
-      throw new Error(`Validation failed for ${this.gathers.set} data`, { cause: result.error });
+      throw new Error(`Validation failed for ${this.gathers} data`, { cause: result.error });
     }
-    this.logger.success(`Validation passed for ${this.gathers.set} data`);
+    this.logger.success(`Validation passed for ${this.gathers} data`);
     return result.data as TProcessedData;
   }
 }

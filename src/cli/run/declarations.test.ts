@@ -11,11 +11,9 @@ const theRun = () => {
   return processorsFor(dependencies, silentLogger());
 };
 
-const gathered = () => theRun().map(({ gathers }) => gathers);
-
 describe('what the processors of a run declare', () => {
   it('is one name each, and between them every file the site is built from', () => {
-    const names = gathered().map(({ set }) => set);
+    const names = theRun().map(({ gathers }) => gathers);
 
     expect(new Set(names).size, 'two processors gathering one name are two answers to what it holds').toBe(
       names.length,
@@ -24,7 +22,7 @@ describe('what the processors of a run declare', () => {
   });
 
   it('is the run the reference capture was taken from', () => {
-    expect(inRunOrder(theRun()).map(({ gathers }) => gathers.set)).toEqual([
+    expect(inRunOrder(theRun()).map(({ gathers }) => gathers)).toEqual([
       'run_capabilities',
       'user_info',
       'groups',

@@ -1,11 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
-import { permissiveDependencies } from '../testing/etl_harness';
 import { classify, EPIC, ISSUE, MERGE_REQUEST, PROJECT } from './privacy';
 
 const inAProject = { confidential: false, projectPath: 'open-group/open-project', groupRef: 'open-group' };
 const inAGroup = { confidential: false, groupRef: 'gid://gitlab/Group/1' };
 
 const EVERY_SETTING_OFF = { projectPublic: false, issuesPublic: false, mrsPublic: false };
+const EVERY_SETTING_ON = { projectPublic: true, issuesPublic: true, mrsPublic: true };
+
+const answering = (
+  settings: typeof EVERY_SETTING_ON = EVERY_SETTING_ON,
+  group = { isVisible: true, reason: 'public in this test' },
+) => {
+  const projectInfoClient = { projectPublicSettings: vi.fn(async () => settings) };
+  const groupInfoClient = { isGroupVisible: vi.fn(async () => group) };
+
+  return {
+    projectInfoClient,
+    groupInfoClient,
+    askedTheProject: projectInfoClient.projectPublicSettings,
+    askedTheGroup: groupInfoClient.isGroupVisible,
+  };
+};
 
 const CHECKS_A_PROJECT = [
   ['an issue', ISSUE, inAProject],
@@ -22,7 +37,7 @@ describe('classify', () => {
     ['an epic', EPIC, inAGroup, 'Epic is public'],
     ['a starred project', PROJECT, inAProject, 'Project is public'],
   ])('lets %s through when its project and group are public', async (_kind, kind, facts, reason) => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
+    const { projectInfoClient, groupInfoClient } = answering();
 
     const verdict = await classify(kind, facts, projectInfoClient, groupInfoClient);
 
@@ -33,9 +48,7 @@ describe('classify', () => {
     ['an issue', ISSUE, inAProject, 'Issue is confidential'],
     ['an epic', EPIC, inAGroup, 'Epic is confidential'],
   ])('redacts %s flagged confidential without asking anything', async (_kind, kind, facts, reason) => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
-    const askedTheProject = vi.spyOn(projectInfoClient, 'projectPublicSettings');
-    const askedTheGroup = vi.spyOn(groupInfoClient, 'isGroupVisible');
+    const { projectInfoClient, groupInfoClient, askedTheProject, askedTheGroup } = answering();
 
     const verdict = await classify(kind, { ...facts, confidential: true }, projectInfoClient, groupInfoClient);
 
@@ -45,8 +58,7 @@ describe('classify', () => {
   });
 
   it.each(CHECKS_A_PROJECT)('fails closed on %s with no project to check', async (_kind, kind) => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
-    const askedTheGroup = vi.spyOn(groupInfoClient, 'isGroupVisible');
+    const { projectInfoClient, groupInfoClient, askedTheGroup } = answering();
 
     const verdict = await classify(
       kind,
@@ -60,7 +72,7 @@ describe('classify', () => {
   });
 
   it('fails closed on an epic with no group to check', async () => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
+    const { projectInfoClient, groupInfoClient } = answering();
 
     const verdict = await classify(EPIC, { confidential: false, groupRef: null }, projectInfoClient, groupInfoClient);
 
@@ -71,8 +83,7 @@ describe('classify', () => {
     ['every setting off, as the client answers', EVERY_SETTING_OFF],
     ['the record kind exposed regardless', { projectPublic: false, issuesPublic: true, mrsPublic: true }],
   ])('blames the project it cannot prove public, with %s', async (_shape, settings) => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
-    vi.spyOn(projectInfoClient, 'projectPublicSettings').mockResolvedValue(settings);
+    const { projectInfoClient, groupInfoClient } = answering(settings);
 
     for (const [, kind] of CHECKS_A_PROJECT) {
       expect(await classify(kind, inAProject, projectInfoClient, groupInfoClient)).toEqual({
@@ -92,8 +103,7 @@ describe('classify', () => {
       'MRs are not public',
     ],
   ])('redacts %s whose public project hides that kind', async (_kind, kind, settings, reason) => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
-    vi.spyOn(projectInfoClient, 'projectPublicSettings').mockResolvedValue(settings);
+    const { projectInfoClient, groupInfoClient } = answering(settings);
 
     const verdict = await classify(kind, inAProject, projectInfoClient, groupInfoClient);
 
@@ -101,8 +111,7 @@ describe('classify', () => {
   });
 
   it('needs nothing beyond the project itself for a starred project', async () => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
-    vi.spyOn(projectInfoClient, 'projectPublicSettings').mockResolvedValue({
+    const { projectInfoClient, groupInfoClient } = answering({
       projectPublic: true,
       issuesPublic: false,
       mrsPublic: false,
@@ -114,8 +123,7 @@ describe('classify', () => {
   });
 
   it.each(EVERY_KIND)('gives the group its own reason for redacting %s', async (_kind, kind, facts) => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
-    vi.spyOn(groupInfoClient, 'isGroupVisible').mockResolvedValue({
+    const { projectInfoClient, groupInfoClient } = answering(EVERY_SETTING_ON, {
       isVisible: false,
       reason: 'Group restricts access by IP range',
     });
@@ -131,8 +139,7 @@ describe('classify', () => {
     ['an epic', EPIC, inAGroup, 'gid://gitlab/Group/1', 'gid'],
     ['a starred project', PROJECT, inAProject, 'open-group', 'fullPath'],
   ])('addresses the group of %s the way that kind names it', async (_kind, kind, facts, reference, addressedAs) => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
-    const askedTheGroup = vi.spyOn(groupInfoClient, 'isGroupVisible');
+    const { projectInfoClient, groupInfoClient, askedTheGroup } = answering();
 
     await classify(kind, facts, projectInfoClient, groupInfoClient);
 
@@ -140,8 +147,7 @@ describe('classify', () => {
   });
 
   it.each(CHECKS_A_PROJECT)('asks nothing of a group when %s is in a project without one', async (_kind, kind) => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
-    const askedTheGroup = vi.spyOn(groupInfoClient, 'isGroupVisible');
+    const { projectInfoClient, groupInfoClient, askedTheGroup } = answering();
 
     const verdict = await classify(
       kind,
@@ -155,9 +161,7 @@ describe('classify', () => {
   });
 
   it.each(CHECKS_A_PROJECT)('asks nothing of a group once the project has redacted %s', async (_kind, kind, facts) => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
-    vi.spyOn(projectInfoClient, 'projectPublicSettings').mockResolvedValue(EVERY_SETTING_OFF);
-    const askedTheGroup = vi.spyOn(groupInfoClient, 'isGroupVisible');
+    const { projectInfoClient, groupInfoClient, askedTheGroup } = answering(EVERY_SETTING_OFF);
 
     await classify(kind, facts, projectInfoClient, groupInfoClient);
 

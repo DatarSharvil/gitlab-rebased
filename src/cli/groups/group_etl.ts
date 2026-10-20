@@ -1,21 +1,8 @@
-import { z } from 'zod';
-import { ETLProcessor } from '../run/etl_processor';
+import type { z } from 'zod';
+import type { Lookup } from '../publishability/verdicts';
+import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
 import { type GroupMembership, type GroupNode, type UserGroupsResponse, userGroupsQuery } from './group_fetch';
-import { isGroupGid } from './group_info';
-
-const groupSchema = z
-  .object({
-    id: z.string(),
-    fullPath: z.string(),
-    visibility: z.enum(['public', 'private']),
-  })
-  .strict();
-
-export const groupsSchema = z
-  .object({
-    groups: z.array(groupSchema),
-  })
-  .strict();
+import type { groupsSchema } from './group_schema';
 
 interface GroupData {
   groups: GroupNode[];
@@ -24,7 +11,14 @@ interface GroupData {
 export class GroupETLProcessor extends ETLProcessor<GroupData, z.infer<typeof groupsSchema>> {
   readonly takes = [] as const;
 
-  readonly gathers = { set: 'groups', schema: groupsSchema } as const;
+  readonly gathers = 'groups' as const;
+
+  readonly #lookup: Pick<Lookup, 'group'>;
+
+  constructor(options: ETLProcessorOptions & { lookup: Pick<Lookup, 'group'> }) {
+    super(options);
+    this.#lookup = options.lookup;
+  }
 
   #convertVisibility(visibility: 'public' | 'private' | 'internal'): 'public' | 'private' {
     return visibility === 'internal' ? 'private' : visibility;
@@ -47,9 +41,7 @@ export class GroupETLProcessor extends ETLProcessor<GroupData, z.infer<typeof gr
         return;
       }
 
-      const groupInfo = isGroupGid(input)
-        ? await this.groupInfoClient.getGroupInfoByGroupId(input)
-        : await this.groupInfoClient.getGroupInfoByFullPath(input);
+      const groupInfo = await this.#lookup.group(input);
       if (!groupInfo) {
         return;
       }

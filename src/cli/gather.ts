@@ -1,6 +1,7 @@
 import { type CallScope, type ProcessorRequests, RequestCensus } from './census';
 import { GitLabApiClient, type GitLabTransport, type Occupancy } from './client';
 import type { ETLConfig } from './config';
+import { Verdicts } from './publishability/verdicts';
 import { aPauseSaying, type Pause } from './rate_limit';
 import { GitLabETL } from './run/etl';
 import type { Resuming } from './run/gathered';
@@ -29,7 +30,9 @@ export const gather = async (request: GatherRequest): Promise<RunCost> => {
   const { pause = aPauseSaying(logger), census = new RequestCensus(scope) } = request;
   const client = new GitLabApiClient(logger, census.counting(pause.through(transport)));
 
-  await new GitLabETL(client, logger, config, sink, scope, resuming).run();
+  const verdicts = new Verdicts(client, logger, config);
+
+  await new GitLabETL(client, logger, config, sink, scope, verdicts, resuming).run();
 
   return { requests: census.byProcessor(), totalRequests: census.total, occupancy: client.occupancy };
 };

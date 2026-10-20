@@ -21,9 +21,28 @@ export interface RecordFacts {
   projectPath?: string | null;
   projectId?: string | null;
   groupRef?: string | null;
+  projectVisibility?: string;
+  groupVisibility?: string;
 }
 
-export type Classifier = (kind: RecordKind, facts: RecordFacts) => Promise<Verdict>;
+interface Hosting {
+  id: string;
+  fullPath: string;
+  visibility: string;
+  group?: { fullPath: string; visibility: string } | null;
+}
+
+export const inProject = (project: Hosting | undefined): Omit<RecordFacts, 'confidential'> => ({
+  projectPath: project?.fullPath,
+  projectId: project?.id,
+  projectVisibility: project?.visibility,
+  groupRef: project?.group?.fullPath,
+  groupVisibility: project?.group?.visibility,
+});
+
+export interface Classifier {
+  classifyAll(kind: RecordKind, facts: readonly RecordFacts[]): Promise<Verdict[]>;
+}
 
 export const ISSUE: RecordKind = {
   noun: 'Issue',
@@ -54,8 +73,8 @@ export const PROJECT: RecordKind = {
 export const classify = async (
   kind: RecordKind,
   facts: RecordFacts,
-  projectInfoClient: ProjectInfoClient,
-  groupInfoClient: GroupInfoClient,
+  projectInfoClient: Pick<ProjectInfoClient, 'projectPublicSettings'>,
+  groupInfoClient: Pick<GroupInfoClient, 'isGroupVisible'>,
 ): Promise<Verdict> => {
   if (facts.confidential) {
     return { isPrivate: true, reason: `${kind.noun} is confidential` };

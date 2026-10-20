@@ -1,21 +1,9 @@
 import type { z } from 'zod';
-import { runCapabilitiesSchema } from '~/shared/capabilities';
-import { epicsSchema } from './epics/epics_etl';
-import { issuesSchema } from './issues/issue_etl';
-import { mergeRequestsSchema } from './merge_request/merge_request_etl';
-import { userDetailsOutputSchema } from './user_info/user_details_etl';
-import { userInfoSchema } from './user_info/user_etl';
+import { RECORD_SETS } from './run/gathered';
 
-export const PUBLISHED_SCHEMAS = {
-  run_capabilities: runCapabilitiesSchema,
-  user_info: userInfoSchema,
-  epics: epicsSchema,
-  issues: issuesSchema,
-  assigned_merge_requests: mergeRequestsSchema,
-  reviewed_merge_requests: mergeRequestsSchema,
-  authored_merge_requests: mergeRequestsSchema,
-  user_details: userDetailsOutputSchema,
-} satisfies Record<string, z.ZodType>;
+const { groups: _unpublished, ...published } = RECORD_SETS;
+
+export const PUBLISHED_SCHEMAS = published;
 
 export type PublishedFile = keyof typeof PUBLISHED_SCHEMAS;
 

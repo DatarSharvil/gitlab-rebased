@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import type { epicsSchema } from '~/cli/epics/epics_etl';
-import type { issuesSchema } from '~/cli/issues/issue_etl';
-import type { mergeRequestsSchema } from '~/cli/merge_request/merge_request_etl';
+import type { epicsSchema } from '~/cli/epics/epics_bucketing';
+import type { issuesSchema } from '~/cli/issues/issue_bucketing';
+import type { mergeRequestsSchema } from '~/cli/merge_request/merge_request_bucketing';
 import { epicFields, issueFields, itemised, kept, mergeRequestFields, population, withheld } from './population';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
