@@ -12,8 +12,10 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { asAxisRows, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import type { FormSelectOption } from '../components/rebased/formSelect';
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
+import RebasedFormSelect from '../components/rebased/RebasedFormSelect.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { html } from '../components/tooltip';
 import {
@@ -79,11 +81,31 @@ const hideTooltip = () => {
   tooltipState.value.show = false;
 };
 
+const ACTIVITIES: FormSelectOption<InteractionActivity>[] = [
+  { value: 'comments', text: 'Comments' },
+  { value: 'reviews_received', text: 'Reviews Received' },
+  { value: 'reviews_given', text: 'Reviews Given' },
+];
+
+const DIMENSIONS: FormSelectOption<InteractionDimension>[] = [
+  { value: 'all', text: 'All Dimensions' },
+  { value: 'merge_requests', text: 'Your MRs' },
+  { value: 'issues', text: 'Your Issues' },
+  { value: 'epics', text: 'Your Epics' },
+];
+
 const selectedDimension = ref<InteractionDimension>('all');
 const selectedActivity = ref<InteractionActivity>('comments');
 const selectedProject = ref<string>('all');
 
 const projectOptions = computed(() => interactionPaths(props, selectedDimension.value));
+
+const projectChoices = computed(() =>
+  projectOptions.value.map((option) => ({
+    value: option,
+    text: option === 'all' ? 'All Projects/Groups' : truncate(option, 40),
+  })),
+);
 
 const userDetailsMap = computed(() => {
   const map = new Map();
@@ -206,33 +228,26 @@ const groupedInteractions = computed(() => {
     </template>
 
     <template #filters>
-      <select
+      <RebasedFormSelect
         v-model="selectedActivity"
-        class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-      >
-        <option value="comments">Comments</option>
-        <option value="reviews_received">Reviews Received</option>
-        <option value="reviews_given">Reviews Given</option>
-      </select>
+        label="Activity"
+        :options="ACTIVITIES"
+        class="gl-w-full sm:gl-w-auto"
+      />
 
-      <select
+      <RebasedFormSelect
         v-model="selectedDimension"
-        class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-      >
-        <option value="all">All Dimensions</option>
-        <option value="merge_requests">Your MRs</option>
-        <option value="issues">Your Issues</option>
-        <option value="epics">Your Epics</option>
-      </select>
+        label="Dimension"
+        :options="DIMENSIONS"
+        class="gl-w-full sm:gl-w-auto"
+      />
 
-      <select
+      <RebasedFormSelect
         v-model="selectedProject"
-        class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-      >
-        <option v-for="option in projectOptions" :key="option" :value="option">
-          {{ option === 'all' ? 'All Projects/Groups' : truncate(option, 40) }}
-        </option>
-      </select>
+        label="Project or group"
+        :options="projectChoices"
+        class="gl-w-full sm:gl-w-auto"
+      />
     </template>
 
     <div>

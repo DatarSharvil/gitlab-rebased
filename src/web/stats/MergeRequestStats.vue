@@ -7,12 +7,14 @@ import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
+import RebasedFormSelect from '../components/rebased/RebasedFormSelect.vue';
 import RebasedProgressBar from '../components/rebased/RebasedProgressBar.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { mean, median, storedDurationsInHours } from '../figures/mergeRequestDurations';
 import type { MergeRequestBuckets } from '../projections/population';
+import { allOr, BY_MONTH_OR_MILESTONE } from './filterChoices';
 import {
   byProject,
   type FilterType,
@@ -79,6 +81,8 @@ const mergeRequests = computed(() => matchingFilter(shown.value, filterType.valu
 
 const options = computed(() => filterOptions(shown.value, filterType.value));
 
+const filterChoices = computed(() => allOr(options.value));
+
 const durations = computed(() => storedDurationsInHours(mergeRequests.value));
 
 const stats = computed(() => ({
@@ -106,22 +110,18 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       />
 
       <div class="gl-flex gl-flex-wrap gl-gap-3 gl-w-full sm:gl-w-auto">
-        <select
+        <RebasedFormSelect
           v-model="filterType"
-          class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-flex-1 sm:gl-flex-none gl-min-w-13 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-        >
-          <option value="month">Month</option>
-          <option value="milestone">Milestone</option>
-        </select>
-        <select
+          label="Group by"
+          :options="BY_MONTH_OR_MILESTONE"
+          class="gl-flex-1 sm:gl-flex-none gl-min-w-13"
+        />
+        <RebasedFormSelect
           v-model="selectedFilter"
-          class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-flex-1 sm:gl-flex-none gl-min-w-15 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-        >
-          <option value="">All</option>
-          <option v-for="option in options" :key="option" :value="option">
-            {{ option }}
-          </option>
-        </select>
+          label="Show"
+          :options="filterChoices"
+          class="gl-flex-1 sm:gl-flex-none gl-min-w-15"
+        />
       </div>
 
       <RebasedToggle
