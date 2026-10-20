@@ -1,4 +1,5 @@
 ---
+import type { PagePath } from '../projections/pageData';
 import DarkModeToggle from './DarkModeToggle.astro';
 import NavBarLinks from './NavBarLinks.astro';
 import { PAGE_CONTAINER } from './pageContainer';
@@ -7,7 +8,7 @@ import { pageHref } from './sitePages';
 import Tanuki from './Tanuki.astro';
 
 interface Props {
-  currentPage: string;
+  currentPage: PagePath;
   base: string;
   year: string;
 }

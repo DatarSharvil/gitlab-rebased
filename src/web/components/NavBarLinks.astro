@@ -1,9 +1,10 @@
 ---
+import type { PagePath } from '../projections/pageData';
 import RebasedIcon from './rebased/RebasedIcon.vue';
 import { NAVIGATED_PAGES, pageHref } from './sitePages';
 
 interface Props {
-  currentPage: string;
+  currentPage: PagePath;
   base: string;
   mobile?: boolean;
 }

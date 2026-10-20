@@ -11,7 +11,7 @@ const AGAINST_THE_DOCUMENT = /["'`](\.{1,2}\/[^"'`]*)/dg;
 /** A page of the site written into an address by hand rather than asked of `pageHref`. */
 const AN_ADDRESS = /\b(?:href|src)=\{?(?:["'`])([^"'`{}]*)/g;
 
-const PAGES_OF_THE_SITE = new Set(SITE_PAGES.map(({ path }) => path).filter((path) => path !== ''));
+const PAGES_OF_THE_SITE = new Set(Object.keys(SITE_PAGES).filter(Boolean));
 
 /** An import is resolved by the build, wherever the page that takes it is served from. */
 const documentRelative = (source: string): string[] => {

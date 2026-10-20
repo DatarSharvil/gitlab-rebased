@@ -78,7 +78,7 @@ describe('the page data of a large report', () => {
       try {
         await store.write(stored, pages);
         await rowsOf(url, `UPDATE reports SET report = 'not a report'`);
-        for (const { path } of SITE_PAGES) {
+        for (const path of Object.keys(SITE_PAGES)) {
           const served = await pageFor({ subject: SUBJECT, year: YEAR, page: path as PagePath }, store);
 
           expect(served?.data, path).toEqual((pages.byPage[path] as { data: unknown }).data);
