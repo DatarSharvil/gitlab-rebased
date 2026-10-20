@@ -1,13 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { EVERY_CAPABILITY } from '~/shared/capabilities';
-import type { GitLabTransport } from '../client';
-import { projectDetailsGidQuery } from '../projects/project_info_fetch';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
-import { ApiRequestError, requestLabel } from '../run/request_failure';
+import { requestLabel } from '../run/request_failure';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
-import { onePage, PAGE_SIZE, withinBound } from '../testing/connections';
+import { PAGE_SIZE, withinBound } from '../testing/connections';
 import { liveDependencies, permissiveDependencies } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
 import { WORLD, type World } from '../testing/world';
@@ -18,7 +15,7 @@ import {
   privateIssueSchema,
   publicIssueSchema,
 } from './issue_etl';
-import { type Issue, issueAuthoredQuery, issueCommentsQuery, issueNotesQuery, type Project } from './issue_fetch';
+import { type Issue, issueCommentsQuery, issueNotesQuery, type Project } from './issue_fetch';
 
 class TestableIssueETLProcessor extends IssueETLProcessor {
   runTransform(issues: IssueWithType[]) {
@@ -331,46 +328,22 @@ describe('IssueETLProcessor.validate', () => {
   });
 });
 
+const gatherOver = async (world: World) => {
+  const requests = askedFor(gitlabDouble({}, world));
+  const dependencies = permissiveDependencies({}, requests.transport);
+
+  const published = await new IssueETLProcessor(dependencies).process();
+  return { published, warnings: dependencies.logger.warnings, ...requests };
+};
+
 /** The issue list is user-scoped, so projects it cannot read answer: 652 issues over 19, on one account. */
 describe('when an issue is in a project the token cannot read', () => {
-  const anIssueNode = () => ({
-    id: 'gid://gitlab/Issue/100',
-    iid: '1',
-    title: 'An ordinary issue title',
-    webUrl: 'https://gitlab.example.com/closed-group/internal-project/-/issues/1',
-    createdAt: '2026-03-01T00:00:00Z',
-    closedAt: null,
-    state: 'opened',
-    confidential: false,
-    projectId: '1',
-    labels: { nodes: [] },
-  });
-
-  /** Answered the way GitLab answers for a project this token cannot read: filtered out, and `404` over REST. */
-  const refusing: GitLabTransport['gql'] = <T>(query: string): Promise<T> => {
-    if (query === projectDetailsGidQuery) {
-      return Promise.resolve({ projects: { nodes: [] } } as T);
-    }
-    return Promise.resolve({ issues: onePage([anIssueNode()]) } as T);
-  };
-
-  const processAgainst = async (gql: GitLabTransport['gql']) => {
-    const { transport, documents } = askedFor({
-      gql,
-      rest: () => Promise.reject(new ApiRequestError('404 Not Found', { status: 404 })),
-    });
-    const dependencies = permissiveDependencies({}, transport);
-    const warnings: string[] = [];
-    vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
-      warnings.push(message);
-    });
-
-    const published = await new IssueETLProcessor(dependencies).process();
-    return { published, warnings, documents };
-  };
-
   it('asks nothing about its comments, and finishes the run', async () => {
-    const { published, documents, warnings } = await processAgainst(refusing);
+    const { published, documents, warnings } = await gatherOver({
+      ...WORLD,
+      projects: [WORLD.openProject],
+      issues: [WORLD.closedIssue],
+    });
 
     expect(documents.filter((document) => document === issueNotesQuery)).toEqual([]);
     expect(published.privateIssues[0].commentCount).toBe(0);
@@ -393,26 +366,10 @@ describe('the comments of the issues a run reached', () => {
   const manyCommenters = (count: number): string[] => Array.from({ length: count }, (_, index) => `commenter-${index}`);
 
   const gather = async (world: World) => {
-    const { transport, documents } = askedFor(gitlabDouble({}, world));
-    const asked: Record<string, unknown>[] = [];
-
-    const published = await new IssueETLProcessor(
-      permissiveDependencies(
-        { instanceUrl: world.instanceUrl, username: world.username, year: world.year },
-        {
-          gql: <T>(document: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> => {
-            if (document === issueNotesQuery) {
-              asked.push(variables);
-            }
-            return transport.gql<T>(document, variables, signal);
-          },
-          rest: transport.rest,
-        },
-      ),
-    ).process();
+    const { published, documents, variables } = await gatherOver(world);
 
     return {
-      asked,
+      asked: variables.filter((_, at) => documents[at] === issueNotesQuery),
       documents,
       commentCounts: Object.fromEntries(published.publicIssues.map((issue) => [issue.iid, issue.commentCount])),
     };
@@ -433,22 +390,7 @@ describe('the comments of the issues a run reached', () => {
 });
 
 describe('an issue reached as both author and assignee', () => {
-  const gather = async () => {
-    const double = gitlabDouble({}, WORLD);
-    const { transport, documents } = askedFor({
-      gql: <T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> =>
-        requestLabel({ gql: query }) === 'GQL (IssuesAsAssignee)'
-          ? double.gql<T>(issueAuthoredQuery(EVERY_CAPABILITY), variables, signal)
-          : double.gql<T>(query, variables, signal),
-      rest: double.rest,
-    });
-
-    const published = await new IssueETLProcessor(
-      permissiveDependencies({ instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year }, transport),
-    ).process();
-
-    return { published, documents };
-  };
+  const gather = () => gatherOver({ ...WORLD, issues: [WORLD.openIssue, { ...WORLD.openIssue, variant: 'Assigned' }] });
 
   it('has its comments asked for once', async () => {
     const { documents } = await gather();

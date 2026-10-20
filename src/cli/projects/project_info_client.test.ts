@@ -64,7 +64,7 @@ describe('projectPublicSettings on a project the token cannot read', () => {
 
 const someProjects = (count: number) => openProjects(count, 'batched');
 
-const clientOver = (projects: WorldProject[], unreachable: string[] = [], refusesRestFor?: WorldProject) => {
+const clientOver = (projects: WorldProject[], unreachable: WorldProject[] = [], refusesRestFor?: WorldProject) => {
   const config = testConfig({ instanceUrl: WORLD.instanceUrl });
   const logger = silentLogger();
   const world = gitlabDouble({ unreachable }, { ...WORLD, projects: [...WORLD.projects, ...projects] });
@@ -128,10 +128,7 @@ describe('looking a whole set of projects up at once', () => {
   it('remembers a project the batch could not read, and fails it closed without asking again', async () => {
     const projects = someProjects(PROJECT_BATCH);
     const withheld = projects[0];
-    const { projectInfoClient, requests } = clientOver(projects, [
-      `project:${withheld.fullPath}`,
-      `project:${withheld.id}`,
-    ]);
+    const { projectInfoClient, requests } = clientOver(projects, [withheld]);
 
     await projectInfoClient.prefetchProjectsByProjectId(projects.map((project) => project.gid));
 
@@ -166,7 +163,7 @@ describe('looking a whole set of projects up at once', () => {
 
 describe('looking one project up', () => {
   const withheld = openProjects(1, 'withheld')[0];
-  const unreadable = [`project:${withheld.fullPath}`, `project:${withheld.id}`];
+  const unreadable = [withheld];
 
   it('asks once about a project it could not read, however often and by whichever of id or path', async () => {
     const { projectInfoClient, requests } = clientOver([withheld], unreadable);

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { projectDetailsFullPathQuery, projectDetailsGidQuery } from '../projects/project_info_fetch';
 import { errorChain } from '../run/logger';
-import type { DoubleOptions } from '../testing/gitlab_double';
+import { batchesOver, ISSUE_COMMENTS, MERGE_REQUEST_PIPELINES, type Slow, slowRecord } from '../testing/failing';
 import { CALIBRATED_WORLD, type WorldProject } from '../testing/world';
 import {
   capturedFiles,
@@ -119,37 +119,31 @@ describe('the reference run, against a GitLab that times out', () => {
     expect(busiestIssue.noteAuthors.length).toBeGreaterThan(PAGED_AT * 2);
   });
 
-  it.each<[string, DoubleOptions]>([
-    ['every batch of more than one record', { timesOutOver: 1 }],
-    ['every batch of more than six records', { timesOutOver: 6 }],
+  it.each<[string, Slow]>([
+    ['every batch of more than one record', batchesOver(1)],
+    ['every batch of more than six records', batchesOver(6)],
     [
       "one merge request's pipelines at any page above a few",
-      { slowConnections: [{ record: busiestMergeRequest.gid, connection: 'pipelines', timesOutOver: PAGED_AT }] },
+      slowRecord(busiestMergeRequest, PAGED_AT, MERGE_REQUEST_PIPELINES),
     ],
-    [
-      "one issue's comments at any page above a few",
-      { slowConnections: [{ record: busiestIssue.gid, connection: 'notes', timesOutOver: PAGED_AT }] },
-    ],
-  ])('publishes its captures where GitLab times out on %s', async (_, timingOut) => {
-    const run = await referenceRun(timingOut);
+    ["one issue's comments at any page above a few", slowRecord(busiestIssue, PAGED_AT, ISSUE_COMMENTS)],
+  ])('publishes its captures where GitLab times out on %s', async (_, slow) => {
+    const run = await referenceRun(slow);
 
     expect(publishedChanges(captured, run.published)).toEqual([]);
     expect(run.totalRequests).toBeGreaterThan(recorded.total);
   });
 
   it.each([
-    ["a merge request's pipelines", busiestMergeRequest.gid, 'pipelines', 'MRPipelines'],
-    ["an issue's comments", busiestIssue.gid, 'notes', 'IssueComments'],
-  ] as const)(
-    'stops, naming the query, where GitLab times out on %s at a page of one',
-    async (_, record, connection, query) => {
-      const run = referenceRun({ slowConnections: [{ record, connection, timesOutOver: 0 }] });
+    ["a merge request's pipelines", busiestMergeRequest, MERGE_REQUEST_PIPELINES],
+    ["an issue's comments", busiestIssue, ISSUE_COMMENTS],
+  ] as const)('stops, naming the query, where GitLab times out on %s at a page of one', async (_, record, walked) => {
+    const run = referenceRun(slowRecord(record, 0, walked));
 
-      expect(errorChain(await run.catch((error: unknown) => error))).toContainEqual(
-        expect.stringContaining(`GitLab timed out answering GQL (${query})`),
-      );
-    },
-  );
+    expect(errorChain(await run.catch((error: unknown) => error))).toContainEqual(
+      expect.stringContaining(`GitLab timed out answering GQL (${walked.paged})`),
+    );
+  });
 });
 
 describe('the recorded census', () => {

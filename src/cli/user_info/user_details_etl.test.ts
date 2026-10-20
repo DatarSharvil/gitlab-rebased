@@ -242,12 +242,11 @@ describe('a collaborator’s starred projects', () => {
 
     it('is every star there is, where no profile came back for the reader at all', async () => {
       const dependencies = permissiveDependencies();
-      const warned = vi.spyOn(dependencies.logger, 'warning');
 
       const { users } = await processorFor([aUser({ starredProjects: onePage([shared]) })], dependencies);
 
       expect(users[0].starredProjects).toEqual([]);
-      expect(warned).toHaveBeenCalled();
+      expect(dependencies.logger.warnings).not.toEqual([]);
     });
 
     it('costs no lookup, where the five they both starred cost five', async () => {

@@ -1,19 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { GitLabApiClient, type GitLabTransport } from '../client';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage, withinBound } from '../testing/connections';
 import { permissiveDependencies } from '../testing/etl_harness';
+import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
+import { WORLD, type World, type WorldEpic } from '../testing/world';
 import { EpicETLProcessor, type epicsSchema, privateEpicSchema, publicEpicSchema, type UniqueEpic } from './epics_etl';
-import {
-  type Epic,
-  type EpicRef,
-  epicAssignedWorkItemsQuery,
-  epicAuthoredQuery,
-  epicDetailsQuery,
-  epicNotesQuery,
-} from './epics_fetch';
+import { type Epic, epicDetailsQuery, epicNotesQuery } from './epics_fetch';
 
 class TestableEpicETLProcessor extends EpicETLProcessor {
   runTransform(epics: UniqueEpic[]) {
@@ -193,58 +187,42 @@ describe('EpicETLProcessor.validate', () => {
   });
 });
 
-const GROUPS = { groups: [{ id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' as const }] };
-
-const aRef = (iid: string, createdAt = '2026-03-01T00:00:00Z'): EpicRef => ({ iid, createdAt });
+const GROUPS = { groups: [{ id: WORLD.openGroup.gid, fullPath: WORLD.openGroup.fullPath, visibility: 'public' as const }] }; // biome-ignore format: one group a line
 
 const iidsAsked = (variables: Record<string, unknown>) =>
-  Object.entries(variables).filter(([name]) => /^iid\d+$/.test(name));
+  Object.entries(variables).flatMap(([name, iid]) => (/^iid\d+$/.test(name) ? [iid] : []));
 
-const answering =
-  (authored: EpicRef[], assigned: EpicRef[] = [], epic = (iid: string): Epic | null => anEpic({ iid })) =>
-  <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
-    if (query === epicAuthoredQuery) {
-      return Promise.resolve({ group: { epics: onePage(authored) } } as T);
-    }
-    if (query === epicAssignedWorkItemsQuery) {
-      return Promise.resolve({ group: { workItems: onePage(assigned) } } as T);
-    }
-    const aliases = iidsAsked(variables).map(([name, iid]) => [name.replace('iid', 'epic'), epic(String(iid))]);
-    return Promise.resolve({ group: { id: GROUPS.groups[0].id, ...Object.fromEntries(aliases) } } as T);
-  };
-
-const gatherAgainst = async (gql: GitLabTransport['gql']) => {
-  const dependencies = permissiveDependencies();
-  const warnings: string[] = [];
-  vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
-    warnings.push(message);
-  });
-  const { transport, documents, variables } = askedFor({
-    gql,
-    rest: () => Promise.reject(new Error('no REST call expected')),
-  });
-  const client = new GitLabApiClient(dependencies.logger, transport);
-
+const gatherOver = async (world: World, options: DoubleOptions = {}) => {
+  const { transport, documents, variables } = askedFor(gitlabDouble(options, world));
+  const dependencies = permissiveDependencies({}, transport);
   dependencies.gathered.add('groups', GROUPS);
 
-  const published = await new EpicETLProcessor({ ...dependencies, client }).process();
+  const published = await new EpicETLProcessor(dependencies).process();
   const detailsAsked = documents.flatMap((document, at) =>
-    document.includes('query EpicDetails') ? [iidsAsked(variables[at]).map(([, iid]) => iid)] : [],
+    document.includes('query EpicDetails') ? [iidsAsked(variables[at])] : [],
   );
-  return { published, warnings, detailsAsked };
+  return { published, warnings: dependencies.logger.warnings, detailsAsked };
 };
+
+const createdOn = (createdAt: string, at: number): WorldEpic => ({
+  ...WORLD.epic,
+  gid: `gid://gitlab/Epic/${at + 1}`,
+  iid: String(at + 1),
+  createdAt,
+});
 
 describe('the year an epic counts in', () => {
   it('excludes the year before it and the year after it, before asking for any details', async () => {
-    const { detailsAsked } = await gatherAgainst(
-      answering([
-        aRef('1', '2025-12-31T23:59:59Z'),
-        aRef('2', '2026-01-01T00:00:00Z'),
-        aRef('3', '2026-06-01T12:00:00Z'),
-        aRef('4', '2026-12-31T23:59:59Z'),
-        aRef('5', '2027-01-01T00:00:00Z'),
-      ]),
-    );
+    const { detailsAsked } = await gatherOver({
+      ...WORLD,
+      epics: [
+        '2025-12-31T23:59:59Z',
+        '2026-01-01T00:00:00Z',
+        '2026-06-01T12:00:00Z',
+        '2026-12-31T23:59:59Z',
+        '2027-01-01T00:00:00Z',
+      ].map(createdOn),
+    });
 
     expect(detailsAsked).toEqual([['2', '3', '4']]);
   });
@@ -253,7 +231,7 @@ describe('the year an epic counts in', () => {
 /** A group outside the token's reach answers a clean `200` carrying `"group": null`, with no error beside it. */
 describe('when a group answers with no group at all', () => {
   it('collects no epics from it, and finishes the run', async () => {
-    const { published, warnings } = await gatherAgainst(<T>(): Promise<T> => Promise.resolve({ group: null } as T));
+    const { published, warnings } = await gatherOver(WORLD, { unreachable: [WORLD.openGroup] });
 
     expect(published).toEqual({ publicEpics: [], privateEpics: [] });
     expect(warnings).toHaveLength(1);
@@ -261,7 +239,7 @@ describe('when a group answers with no group at all', () => {
   });
 
   it('skips an epic whose details answer with no epic, and keeps the run', async () => {
-    const { published, warnings } = await gatherAgainst(answering([aRef('1')], [], () => null));
+    const { published, warnings } = await gatherOver(WORLD, { unreachable: [WORLD.epic] });
 
     expect(published).toEqual({ publicEpics: [], privateEpics: [] });
     expect(warnings[0]).toContain('1 answered with no project or group');
@@ -270,9 +248,12 @@ describe('when a group answers with no group at all', () => {
 
 describe('an epic reached as both author and assignee', () => {
   it('is asked about once, and published carrying both of the roles that reached it', async () => {
-    const { published, detailsAsked } = await gatherAgainst(answering([aRef('1')], [aRef('1')]));
+    const { published, detailsAsked } = await gatherOver({
+      ...WORLD,
+      epics: [WORLD.epic, { ...WORLD.epic, variant: 'Assigned' }],
+    });
 
-    expect(detailsAsked).toEqual([['1']]);
+    expect(detailsAsked).toEqual([[WORLD.epic.iid]]);
     expect(published.publicEpics).toHaveLength(1);
     expect(published.publicEpics[0].epicTypes).toEqual(['Authored', 'Assigned']);
   });

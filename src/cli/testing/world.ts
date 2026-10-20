@@ -74,6 +74,7 @@ export interface WorldIssue {
 export interface WorldEpic {
   readonly gid: string;
   readonly iid: string;
+  readonly variant: 'Authored' | 'Assigned';
   readonly group: WorldGroup;
   readonly title: string;
   readonly createdAt: string;
@@ -379,6 +380,7 @@ const buildWorld = (volumes: WorldVolumes): World => {
     {
       gid: 'gid://gitlab/Epic/900',
       iid: '9',
+      variant: 'Authored',
       group: openGroup,
       title: 'An ordinary epic title',
       createdAt: `${YEAR}-03-01T00:00:00Z`,
@@ -386,15 +388,18 @@ const buildWorld = (volumes: WorldVolumes): World => {
       participants: [],
       noteAuthors: [],
     },
-    ...times(volumes.epics - 1, (index) => {
+    ...times(volumes.epics - 1, (index): WorldEpic => {
       const id = GENERATED_EPIC + index;
+      const createdAt = during(YEAR, draw());
+      const author = someone();
       return {
         gid: `gid://gitlab/Epic/${id}`,
         iid: String(id),
+        variant: author === USERNAME ? 'Authored' : 'Assigned',
         group: hostGroups[index % hostGroups.length],
         title: `An ordinary epic title ${id}`,
-        createdAt: during(YEAR, draw()),
-        author: someone(),
+        createdAt,
+        author,
         participants: times(drawnFrom(PARTICIPANTS_PER_EPIC, draw()), () => someone()),
         noteAuthors: times(drawnFrom(NOTES_PER_ISSUE, draw()), () => someone()),
       };
