@@ -10,7 +10,7 @@ import { askedFor } from '../testing/asked_for';
 import { NO_CAPABILITY, permissiveDependencies } from '../testing/etl_harness';
 import { failing } from '../testing/failing';
 import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
-import { CapabilityETLProcessor, fieldIsAbsent } from './capabilities_etl';
+import { CapabilityETLProcessor } from './capabilities_etl';
 import { issueWeightProbe } from './capabilities_fetch';
 
 // salsa.debian, gnome, kde and freedesktop answer an enterprise field with 200 and no `data`.
@@ -123,17 +123,22 @@ describe('a probe that could not reach the instance', () => {
 });
 
 describe('reading the validator rejection', () => {
-  const wrapped = (error: unknown) =>
-    new Error('Failed to fetch GQL (ProbeIssueWeight) after 1 attempts', { cause: error });
-  const weight = { document: issueWeightProbe, typeName: 'Issue', fieldName: 'weight' };
+  const answeringWeightWith = (error: ApiRequestError): GitLabTransport => {
+    const double = gitlabDouble();
+    return {
+      ...double,
+      envelope: async (operations, signal) =>
+        (await double.envelope(operations, signal)).map((answer, at) =>
+          operations[at]?.query === issueWeightProbe ? { error } : answer,
+        ),
+    };
+  };
 
-  it('does not answer for one field from another field being absent', () => {
-    expect(fieldIsAbsent(wrapped(undefinedFieldError('Issue', 'blockedByIssues')), weight)).toBe(false);
-    expect(fieldIsAbsent(wrapped(undefinedFieldError('Group', 'weight')), weight)).toBe(false);
-  });
-
-  it('does not read a rejection that carries no structured cause', () => {
-    expect(fieldIsAbsent(new Error("Field 'weight' doesn't exist on type 'Issue'"), weight)).toBe(false);
+  it.each([
+    ['another field', undefinedFieldError('Issue', 'blockedByIssues')],
+    ['the same field on another type', undefinedFieldError('Group', 'weight')],
+  ])('throws rather than reporting a field absent, on a rejection naming %s', async (_case, error) => {
+    await expect(probeAgainst(answeringWeightWith(error))).rejects.toThrow('Failed to process probed_capabilities');
   });
 });
 

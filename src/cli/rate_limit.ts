@@ -132,6 +132,8 @@ export const aPause = ({ waiting = () => undefined, perMinute = Number.POSITIVE_
     through: (transport, observing = {}) => ({
       gql: (query, variables, signal, also) =>
         sending(signal, (sent) => transport.gql(query, variables, sent, alsoHeard(also)), observing),
+      envelope: (operations, signal, also) =>
+        sending(signal, (sent) => transport.envelope(operations, sent, alsoHeard(also)), observing),
       rest: (url, signal, auth, also) =>
         sending(signal, (sent) => transport.rest(url, sent, auth, alsoHeard(also)), observing),
     }),

@@ -45,7 +45,7 @@ const countingRetries = (transport: GitLabTransport, scope: CallScope, meters: M
   const retrying = new Set<string>();
 
   return around(transport, async (send, signal, request) => {
-    const asked = 'gql' in request ? `${request.gql}${JSON.stringify(request.variables)}` : request.rest;
+    const asked = 'rest' in request ? request.rest : JSON.stringify(request);
 
     if (retrying.delete(asked)) meters.resent(scope.current() ?? UNATTRIBUTED);
     try {

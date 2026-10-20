@@ -3,41 +3,63 @@ import type { Connection } from '../client';
 import type { Asked } from '../run/batching';
 import type { Bounded } from '../run/truncation';
 
-/** A granular token has every `workItems(types: [EPIC])` result filtered out, silently. */
-export const epicAuthoredQuery = gql`
-  query EpicsAsAuthor($fullPath: ID!, $username: String!, $after: String) {
-    group(fullPath: $fullPath) {
-      epics(first: 100, after: $after, authorUsername: $username, includeDescendantGroups: false) {
-        pageInfo {
-          hasNextPage
-          endCursor
-        }
-        nodes {
-          iid
-          createdAt
+const groupsByAlias =
+  (operation: string, connection: string) =>
+  (count: number): string => {
+    const asked = Array.from({ length: count }, (_, at) => at);
+
+    return gql`
+      query ${operation}($username: String!, $after: String, ${asked.map((at) => `$fullPath${at}: ID!`).join(', ')}) {
+        ${asked.map((at) => `group${at}: group(fullPath: $fullPath${at}) { ...Walked }`).join('\n')}
+      }
+
+      fragment Walked on Group {
+        fullPath
+        walked: ${connection} {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          nodes {
+            iid
+            createdAt
+          }
         }
       }
-    }
-  }
-`;
+    `;
+  };
+
+/** A granular token has every `workItems(types: [EPIC])` result filtered out, silently. */
+export const epicAuthoredQuery = groupsByAlias(
+  'EpicsAsAuthor',
+  'epics(first: 100, after: $after, authorUsername: $username, includeDescendantGroups: false)',
+);
+
+/** Twenty score 183 of gitlab.com's complexity limit of 250, and twenty-five 228. Measured 2026-10-20. */
+export const AUTHORED_GROUPS = 20;
 
 /** Nothing else filters epics by assignee, and a granular token may not read a work item. */
-export const epicAssignedWorkItemsQuery = gql`
-  query EpicsAsWorkItemAssignee($fullPath: ID!, $username: String!, $after: String) {
-    group(fullPath: $fullPath) {
-      workItems(types: [EPIC], first: 100, after: $after, assigneeUsernames: [$username]) {
-        pageInfo {
-          hasNextPage
-          endCursor
-        }
-        nodes {
-          iid
-          createdAt
-        }
-      }
-    }
-  }
-`;
+export const epicAssignedWorkItemsQuery = groupsByAlias(
+  'EpicsAsWorkItemAssignee',
+  'workItems(types: [EPIC], first: 100, after: $after, assigneeUsernames: [$username])',
+);
+
+/** Ten score 183 of gitlab.com's complexity limit of 250, and fifteen 273. Measured 2026-10-20. */
+export const ASSIGNED_GROUPS = 10;
+
+export const askedByGroup =
+  (query: (count: number) => string, username: string) =>
+  (fullPaths: readonly string[]): Asked => ({
+    query: query(fullPaths.length),
+    variables: { username, ...Object.fromEntries(fullPaths.map((fullPath, at) => [`fullPath${at}`, fullPath])) },
+  });
+
+interface WalkedGroup {
+  fullPath: string;
+  walked: Connection<EpicRef> | null;
+}
+
+export type WalkedGroups = Record<`group${number}`, WalkedGroup | null>;
 
 const AN_ASKED_EPIC = /^epic\d+$/;
 
@@ -152,18 +174,6 @@ export const epicNotesQuery = gql`
 export interface EpicRef {
   iid: string;
   createdAt: string;
-}
-
-export interface EpicWorkItemsResponse {
-  group: {
-    workItems?: Connection<EpicRef>;
-  } | null;
-}
-
-export interface EpicsResponse {
-  group: {
-    epics?: Connection<EpicRef>;
-  } | null;
 }
 
 export interface EpicNote {

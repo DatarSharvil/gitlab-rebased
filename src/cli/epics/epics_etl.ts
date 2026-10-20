@@ -1,27 +1,34 @@
 import type { z } from 'zod';
 import { withinTheYear } from '~/shared/years';
 import { wholeConnection } from '../client';
-import { askedByProject, BY_IID, type ProjectQuery } from '../run/batching';
+import { askedByProject, askedInBatches, BY_IID, type ProjectQuery } from '../run/batching';
 import { ETLProcessor } from '../run/etl_processor';
 import { EPICS, type epicsSchema, type UniqueEpic } from './epics_bucketing';
 import {
+  ASSIGNED_GROUPS,
+  AUTHORED_GROUPS,
   answeredEpics,
   askedByAlias,
+  askedByGroup,
   EPIC_BATCH,
   type Epic,
   type EpicDetailsResponse,
   type EpicNote,
   type EpicNotesResponse,
   type EpicRef,
-  type EpicsResponse,
-  type EpicWorkItemsResponse,
   epicAssignedWorkItemsQuery,
   epicAuthoredQuery,
   epicDetailsQuery,
   epicNotesQuery,
+  type WalkedGroups,
 } from './epics_fetch';
 
 type Role = 'Authored' | 'Assigned';
+
+const WALKS = {
+  Authored: { query: epicAuthoredQuery, atOnce: AUTHORED_GROUPS },
+  Assigned: { query: epicAssignedWorkItemsQuery, atOnce: ASSIGNED_GROUPS },
+} as const;
 
 interface Reached {
   groupPath: string;
@@ -40,15 +47,12 @@ export class EpicETLProcessor extends ETLProcessor<UniqueEpic[], z.infer<typeof 
       (group) => !this.config.publicOnly || group.visibility === 'public',
     );
 
-    const walked = await Promise.all(
-      groups.flatMap(({ fullPath }) =>
-        roles.map(async (role) => ({ fullPath, role, refs: await this.#walk(fullPath, role) })),
-      ),
-    );
+    const fullPaths = groups.map(({ fullPath }) => fullPath);
+    const walked = await Promise.all(roles.map((role) => this.#walk(fullPaths, role)));
 
     // Keyed by group and iid: the work item connection calls an epic by its work item id.
     const reached = new Map<string, Reached>();
-    for (const { fullPath, role, refs } of walked) {
+    for (const { fullPath, role, refs } of walked.flat()) {
       for (const { iid } of refs) {
         const key = `${fullPath} ${iid}`;
         const held = reached.get(key) ?? { groupPath: fullPath, iid, epicTypes: [] };
@@ -63,22 +67,36 @@ export class EpicETLProcessor extends ETLProcessor<UniqueEpic[], z.infer<typeof 
     return epics.filter((epic) => epic !== undefined);
   }
 
-  async #walk(fullPath: string, role: Role): Promise<EpicRef[]> {
-    const variables = { fullPath, username: this.config.username };
-    const refs = await (role === 'Authored'
-      ? this.client.drainConnection<EpicsResponse, EpicRef>(
-          epicAuthoredQuery,
-          variables,
-          (response) => this.reachable(response.group)?.epics,
-        )
-      : this.client.drainConnection<EpicWorkItemsResponse, EpicRef>(
-          epicAssignedWorkItemsQuery,
-          variables,
-          (response) => this.reachable(response.group)?.workItems,
-        ));
+  async #walk(fullPaths: string[], role: Role): Promise<{ fullPath: string; role: Role; refs: EpicRef[] }[]> {
+    const { query, atOnce } = WALKS[role];
+    const ask = askedByGroup(query, this.config.username);
+    const firstPages = await askedInBatches(
+      this.asking,
+      {
+        atOnce,
+        ask,
+        read: (groups: WalkedGroups) =>
+          Object.values(groups).flatMap((group) => {
+            const walked = this.reachable(group)?.walked;
+            return group && walked ? [{ fullPath: group.fullPath, walked }] : [];
+          }),
+      },
+      fullPaths,
+    );
 
-    // Bounded here, not in the query as issues are: a date argument either epic root rejects fails the run.
-    return refs.filter(({ createdAt }) => withinTheYear(createdAt, this.config.year));
+    return Promise.all(
+      firstPages.map(async ({ fullPath, walked }) => {
+        const refs = await this.client.completeConnection<WalkedGroups, EpicRef>(
+          walked,
+          query(1),
+          ask([fullPath]).variables,
+          (response) => this.reachable(response.group0)?.walked,
+        );
+
+        // Bounded here, not in the query as issues are: a date argument either epic root rejects fails the run.
+        return { fullPath, role, refs: refs.filter(({ createdAt }) => withinTheYear(createdAt, this.config.year)) };
+      }),
+    );
   }
 
   readonly #details: ProjectQuery<Reached, EpicDetailsResponse, Epic> = {

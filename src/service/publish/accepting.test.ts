@@ -1,13 +1,14 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UNSCOPED } from '~/cli/census';
-import { GitLabApiClient, type GitLabTransport } from '~/cli/client';
+import { around, GitLabApiClient, type GitLabTransport } from '~/cli/client';
 import { gather } from '~/cli/gather';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_INSTANCE, publicCorpus, publishedCorpus } from '~/cli/published_data_double';
 import { aPause, type Pause } from '~/cli/rate_limit';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { toMemory } from '~/cli/run/sink';
-import { batchesOver, timingOut } from '~/cli/testing/failing';
+import { operationsIn } from '~/cli/testing/asked_for';
+import { batchesOver, everyRequest, NEVER_ANSWERING, timingOut } from '~/cli/testing/failing';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
 import { silentLogger } from '~/cli/testing/silent_logger';
 import {
@@ -514,17 +515,11 @@ const watching = (through: GitLabTransport = theInstance()) => {
   return {
     asked,
     auths,
-    through: {
-      gql: (query, variables, signal) => {
-        asked.push(query);
-        return through.gql(query, variables, signal);
-      },
-      rest: (url, signal, auth) => {
-        asked.push(url);
-        auths.push(auth);
-        return through.rest(url, signal, auth);
-      },
-    } satisfies GitLabTransport,
+    through: around(through, (send, signal, request) => {
+      asked.push(...('rest' in request ? [request.rest] : operationsIn(request).map(({ query }) => query)));
+      if ('auth' in request) auths.push(request.auth);
+      return send(signal);
+    }),
   };
 };
 
@@ -1063,10 +1058,7 @@ describe('a report checked against the instance', () => {
       let rounds = 0;
 
       void checked(sink.report(), {
-        through: {
-          gql: (query, variables, signal) => late(() => instance.gql(query, variables, signal)),
-          rest: (url, signal, auth) => late(() => instance.rest(url, signal, auth)),
-        },
+        through: around(instance, (send, signal) => late(() => send(signal))),
       }).then((given) => {
         answer = given;
       });
@@ -1083,7 +1075,7 @@ describe('a report checked against the instance', () => {
     });
 
     it('answers the sender within the deadline, whatever the instance does', async () => {
-      const answer = answeredBy({ gql: () => new Promise(() => undefined), rest: () => new Promise(() => undefined) });
+      const answer = answeredBy(NEVER_ANSWERING);
 
       await vi.advanceTimersByTimeAsync(CHECK_WITHIN_MS);
 
@@ -1093,7 +1085,7 @@ describe('a report checked against the instance', () => {
     it('asks the instance nothing more once the deadline has passed, however long it says to wait', async () => {
       const later = () =>
         Promise.reject(new ApiRequestError('429 Too Many Requests', { status: 429, retryAfterMs: 20_000 }));
-      const { asked, through } = watching({ gql: later, rest: later });
+      const { asked, through } = watching(everyRequest(later));
       const answer = answeredBy(through);
 
       await vi.advanceTimersByTimeAsync(CHECK_WITHIN_MS);
@@ -1147,7 +1139,7 @@ describe('a report checked against the instance', () => {
   it('refuses a report the instance did not answer for, and says so without blaming the report', async () => {
     const store = holding();
     const refused = () => Promise.reject(new ApiRequestError('401 Unauthorized', { status: 401 }));
-    const answer = await checked(gathered, { through: { gql: refused, rest: refused }, store });
+    const answer = await checked(gathered, { through: everyRequest(refused), store });
 
     expect(answer.status).toBe(502);
     expect(said(answer)).toContain('instance');

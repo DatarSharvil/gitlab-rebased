@@ -1,3 +1,4 @@
+import { parse } from 'graphql';
 import { analyzeDocument, ClientError, type GraphQLResponse } from 'graphql-request';
 import { describe, expect, it } from 'vitest';
 import { sourcesOf } from '~/rules/tree';
@@ -39,8 +40,16 @@ describe('naming a GraphQL request', () => {
     const mutations: string[] = [];
     let checked = 0;
 
+    const parses = (document: string): boolean => {
+      try {
+        parse(document);
+        return true;
+      } catch {
+        return false;
+      }
+    };
     const isDocument = (value: unknown): value is string =>
-      typeof value === 'string' && /\b(query|mutation)\s*[\w(]/.test(value);
+      typeof value === 'string' && /\b(query|mutation)\s*[\w(]/.test(value) && parses(value);
 
     const editions = [EVERY_CAPABILITY, NO_CAPABILITY];
 
@@ -52,8 +61,8 @@ describe('naming a GraphQL request', () => {
         return [];
       }
       if (value.length === 1) {
-        const build = value as (given: RunCapabilities) => unknown;
-        return editions.map((capabilities) => build(capabilities)).filter(isDocument);
+        const build = value as (given: RunCapabilities | number) => unknown;
+        return [...editions, 1].map((given) => build(given)).filter(isDocument);
       }
       if (value.length === 2) {
         const build = value as (variant: MergeRequestVariant, given: RunCapabilities) => unknown;

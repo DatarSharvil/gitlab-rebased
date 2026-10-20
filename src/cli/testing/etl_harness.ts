@@ -41,6 +41,7 @@ export interface ETLDependencies {
 
 export const ASKS_NOTHING: GitLabTransport = {
   gql: () => Promise.reject(new Error('unexpected GraphQL call')),
+  envelope: () => Promise.reject(new Error('unexpected GraphQL call')),
   rest: () => Promise.reject(new Error('unexpected REST call')),
 };
 

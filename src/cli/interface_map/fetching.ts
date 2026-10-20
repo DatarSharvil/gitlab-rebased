@@ -60,7 +60,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     run_capabilities: {
       sources: [
         {
-          fetched: 'A probe for one field of the instance\u2019s schema, one document per field so a rejection names it', // biome-ignore format: the fetch table reads a row at a time
+          fetched: 'A probe for one field of the instance\u2019s schema, one document per field in one envelope so a rejection names it', // biome-ignore format: the fetch table reads a row at a time
           cost: 'free',
           fields: ['issueWeight', 'issueBlocking'],
         },
@@ -160,12 +160,12 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
       sources: [
         {
           fetched:
-            'A profile query, ten usernames at a time, over every collaborator the files above name and the reader besides',
+            'A profile query, a hundred usernames at a time, over every collaborator the files above name and the reader besides',
           cost: 'batched',
           fields: ['username', 'bio', 'avatarUrl', 'createdAt', 'groupCount', 'jobTitle', 'organization'],
         },
         {
-          fetched: 'The stars on that same query, walked on for anyone who starred past a page, and kept only where the reader starred the same project \u2014 each of those classified before it is published and dropped if it fails, over projects looked up ten ids to a request and one REST call apiece', // biome-ignore format: the fetch table reads a row at a time
+          fetched: 'The stars on that same query, walked on for anyone who starred past a page, and kept only where the reader starred the same project \u2014 each of those classified before it is published and dropped if it fails, over projects looked up a hundred ids to a request and one REST call apiece', // biome-ignore format: the fetch table reads a row at a time
           cost: 'once per project',
           fields: ['starredProjects'],
         },

@@ -1,7 +1,7 @@
 import { CAPABILITY_LABELS, INSTANCE_CAPABILITIES, type RunCapabilities } from '~/shared/capabilities';
+import type { Answered } from '../client';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
 import { ETLProcessor } from '../run/etl_processor';
-import { ApiRequestError } from '../run/request_failure';
 import { grantsAreFiltered, readTokenClass, type TokenClass } from '../token';
 import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } from './capabilities_fetch';
 
@@ -27,16 +27,19 @@ interface CapabilityEvidence {
 }
 
 /** Introspection is not an oracle: it reports the unfiltered schema, and only the validator's rejection is true. */
-export const fieldIsAbsent = (error: unknown, { typeName, fieldName }: ProbedField): boolean => {
-  const cause = error instanceof Error ? error.cause : undefined;
-  if (!(cause instanceof ApiRequestError)) {
-    return false;
+const isPresent = (answer: Answered, { typeName, fieldName }: ProbedField): boolean => {
+  if ('data' in answer) {
+    return true;
   }
 
-  return cause.graphQLErrors.some(
+  const absent = answer.error.graphQLErrors.some(
     ({ extensions }) =>
       extensions.code === 'undefinedField' && extensions.typeName === typeName && extensions.fieldName === fieldName,
   );
+  if (absent) {
+    return false;
+  }
+  throw answer.error;
 };
 
 const capabilitiesFrom = ({ fields, tokenClass, publicOnly }: CapabilityEvidence): RunCapabilities => ({
@@ -57,28 +60,17 @@ export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, Run
 
   protected async extract(): Promise<CapabilityEvidence> {
     const names = Object.keys(PROBES) as (keyof typeof PROBES)[];
-    const [present, tokenClass] = await Promise.all([
-      Promise.all(names.map((name) => this.#isPresent(PROBES[name]))),
+    const variables = { username: this.config.username };
+    const [answers, tokenClass] = await Promise.all([
+      this.client.fetchEnvelope(names.map((name) => ({ query: PROBES[name].document, variables }))),
       readTokenClass(this.client, this.config.instanceUrl),
     ]);
 
     return {
-      fields: Object.fromEntries(names.map((name, index) => [name, present[index]])) as ProbeResults,
+      fields: Object.fromEntries(names.map((name, at) => [name, isPresent(answers[at], PROBES[name])])) as ProbeResults,
       tokenClass,
       publicOnly: this.config.publicOnly,
     };
-  }
-
-  async #isPresent(field: ProbedField): Promise<boolean> {
-    try {
-      await this.client.fetchGql(field.document, { username: this.config.username });
-      return true;
-    } catch (error) {
-      if (fieldIsAbsent(error, field)) {
-        return false;
-      }
-      throw error;
-    }
   }
 
   protected async transform(evidence: CapabilityEvidence): Promise<RunCapabilities> {

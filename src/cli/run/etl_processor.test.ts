@@ -59,6 +59,7 @@ describe('a processor whose fetch fails part-way through', () => {
 
     let calls = 0;
     const client = new GitLabApiClient(logger, {
+      ...ASKS_NOTHING,
       gql: <T>(): Promise<T> => {
         calls++;
         if (calls > options.failAfter) {
@@ -68,7 +69,6 @@ describe('a processor whose fetch fails part-way through', () => {
         }
         return Promise.resolve(`record-${calls}` as T);
       },
-      rest: () => Promise.reject(new Error('no REST call expected')),
     });
 
     return new CountingProcessor(
@@ -111,8 +111,8 @@ describe('the processor a request is charged to', () => {
     const client = new GitLabApiClient(
       logger,
       census.counting({
+        ...ASKS_NOTHING,
         gql: <T>(): Promise<T> => Promise.resolve('a record' as T),
-        rest: () => Promise.reject(new Error('no REST call expected')),
       }),
     );
 
@@ -156,8 +156,8 @@ describe('a processor whose bounded connection came back over its bound', () => 
       publicOnly: false,
     };
     const client = new GitLabApiClient(logger, {
+      ...ASKS_NOTHING,
       gql: <T>(): Promise<T> => Promise.resolve(answer as T),
-      rest: () => Promise.reject(new Error('no REST call expected')),
     });
 
     await new OneRequestProcessor({

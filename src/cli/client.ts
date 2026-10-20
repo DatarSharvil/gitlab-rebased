@@ -1,7 +1,14 @@
 import { GraphQLClient } from 'graphql-request';
 import { z } from 'zod';
 import type { Logger } from './run/logger';
-import { ApiRequestError, LimitTooLong, requestFailure, requestLabel } from './run/request_failure';
+import {
+  ApiRequestError,
+  LimitTooLong,
+  type OperationAnswer,
+  operationFailure,
+  requestFailure,
+  requestLabel,
+} from './run/request_failure';
 import { TruncationTally, truncationsIn } from './run/truncation';
 import { UnreachableTally, unreachableStatus } from './unreachable';
 
@@ -57,13 +64,25 @@ export type TokenAuth = 'private-token' | 'bearer';
 
 export type Heard = (headers: Headers) => void;
 
+export interface Operation {
+  readonly query: string;
+  readonly variables: Record<string, unknown>;
+}
+
+export type Answered = { readonly data: unknown } | { readonly error: ApiRequestError };
+
+export const charactersIn = (operations: readonly Operation[]): number =>
+  operations.reduce((total, { query }) => total + query.length, 0);
+
 export interface GitLabTransport {
   gql<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal, heard?: Heard): Promise<T>;
+  envelope(operations: readonly Operation[], signal: AbortSignal, heard?: Heard): Promise<Answered[]>;
   rest<T>(url: string, signal: AbortSignal, auth: TokenAuth, heard?: Heard): Promise<T>;
 }
 
 export type GitLabRequest =
   | { readonly gql: string; readonly variables: Record<string, unknown> }
+  | { readonly envelope: readonly Operation[] }
   | { readonly rest: string; readonly auth: TokenAuth };
 
 export type Around = <T>(
@@ -75,6 +94,8 @@ export type Around = <T>(
 export const around = (transport: GitLabTransport, each: Around): GitLabTransport => ({
   gql: (query, variables, signal, heard) =>
     each((sent) => transport.gql(query, variables, sent, heard), signal, { gql: query, variables }),
+  envelope: (operations, signal, heard) =>
+    each((sent) => transport.envelope(operations, sent, heard), signal, { envelope: operations }),
   rest: (url, signal, auth, heard) =>
     each((sent) => transport.rest(url, sent, auth, heard), signal, { rest: url, auth }),
 });
@@ -95,6 +116,12 @@ const ranOutOfTime = (error: unknown): boolean =>
   error.graphQLErrors.length > 0 &&
   error.graphQLErrors.every(({ message }) => TIMEOUT.test(message));
 
+// GitLab sums an envelope's complexity and, over its limit, answers this for every operation in it.
+const TOO_COMPLEX = /^Query has complexity of \d+, which exceeds max complexity of \d+/;
+
+const overComplexity = (answer: Answered): answer is { error: ApiRequestError } =>
+  'error' in answer && answer.error.graphQLErrors.some(({ message }) => TOO_COMPLEX.test(message));
+
 export class TimedOut extends Error {
   override readonly name = 'TimedOut';
 }
@@ -111,7 +138,8 @@ const tokenHeader = (token: string, auth: TokenAuth): Record<string, string> =>
 
 export const httpTransport = (token: string, instanceUrl: string, sentAs?: TokenAuth): GitLabTransport => {
   const carrying = (asked: TokenAuth): Record<string, string> => tokenHeader(token, sentAs ?? asked);
-  const gqlClient = new GraphQLClient(`${instanceUrl}/api/graphql`, {
+  const endpoint = `${instanceUrl}/api/graphql`;
+  const gqlClient = new GraphQLClient(endpoint, {
     headers: carrying('private-token'),
   });
 
@@ -125,6 +153,25 @@ export const httpTransport = (token: string, instanceUrl: string, sentAs?: Token
       } catch (error) {
         throw await requestFailure({ gql: error });
       }
+    },
+
+    async envelope(operations: readonly Operation[], signal: AbortSignal, heard?: Heard): Promise<Answered[]> {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { ...carrying('private-token'), 'content-type': 'application/json' },
+        body: JSON.stringify(operations),
+        signal,
+      });
+
+      if (!response.ok) {
+        throw await requestFailure({ rest: response });
+      }
+
+      heard?.(response.headers);
+      const answers = (await response.json()) as OperationAnswer[];
+      return answers.map(({ data, errors }) =>
+        errors?.length ? { error: operationFailure({ status: response.status, errors }) } : { data },
+      );
     },
 
     async rest<T>(url: string, signal: AbortSignal, auth: TokenAuth, heard?: Heard): Promise<T> {
@@ -213,6 +260,9 @@ export class GitLabApiClient {
   static readonly MAX_RETRY_AFTER_MS = 60_000;
   static readonly MAX_PAGES = 1000;
 
+  /** GitLab.com sums an envelope's query text, whitespace included, and answers 422 past this. Measured 2026-10-20. */
+  static readonly ENVELOPE_CHARACTERS = 10_000;
+
   constructor(logger: Logger, transport: GitLabTransport) {
     this.#logger = logger;
     this.#transport = transport;
@@ -229,6 +279,22 @@ export class GitLabApiClient {
     }
 
     return answer;
+  }
+
+  async fetchEnvelope(operations: readonly Operation[]): Promise<Answered[]> {
+    const characters = charactersIn(operations);
+    if (characters > GitLabApiClient.ENVELOPE_CHARACTERS) {
+      throw new Error(
+        `An envelope of ${characters} characters is over the ${GitLabApiClient.ENVELOPE_CHARACTERS} GitLab takes`,
+      );
+    }
+
+    return this.#fetch(requestLabel({ envelope: operations }), async (signal) => {
+      const answered = await this.#transport.envelope(operations, signal);
+      const refused = answered.find(overComplexity);
+      if (refused) throw refused.error;
+      return answered;
+    });
   }
 
   fetchRest<T>(url: string, auth: TokenAuth = 'private-token'): Promise<T> {

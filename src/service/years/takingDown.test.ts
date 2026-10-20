@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { GitLabTransport } from '~/cli/client';
+import { NEVER_ANSWERING } from '~/cli/testing/failing';
 import { aRunQueue } from '../running/queue';
 import { aRationing } from '../serving/rationing';
 import type { StoredReport } from '../serving/store';
@@ -13,8 +13,6 @@ import { type TakingDown, takeDownAYear, yearsYouHold } from './takingDown';
 const NOW = Date.parse('2027-01-02T03:04:05.000Z');
 
 const AN_HOUR_MS = 3_600_000;
-
-const NEVER_ANSWERING: GitLabTransport = { gql: () => new Promise(() => undefined), rest: () => new Promise(() => undefined) }; // biome-ignore format: one double a line
 
 const YOURS = `gid://gitlab/User/${A_USER.id}`;
 

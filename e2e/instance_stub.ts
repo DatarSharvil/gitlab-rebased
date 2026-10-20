@@ -158,6 +158,10 @@ const gathered = async (request: IncomingMessage, url: string, pathname: string)
     if (pathname !== GRAPHQL) return { status: 200, body: await world.rest(url, noDeadline(), auth) };
 
     const asked = JSON.parse(await bodyOf(request));
+    if (Array.isArray(asked)) {
+      const answers = await world.envelope(asked, noDeadline());
+      return { status: 200, body: answers.map((one) => ('data' in one ? one : { errors: one.error.graphQLErrors })) };
+    }
 
     return { status: 200, body: { data: await world.gql(asked.query, asked.variables ?? {}, noDeadline()) } };
   } catch (error) {

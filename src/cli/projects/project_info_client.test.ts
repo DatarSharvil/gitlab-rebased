@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GitLabApiClient, type TokenAuth } from '../client';
 import { ApiRequestError } from '../run/request_failure';
 import { askedFor } from '../testing/asked_for';
-import { testConfig, withoutRetryBackoff } from '../testing/etl_harness';
+import { ASKS_NOTHING, testConfig, withoutRetryBackoff } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
 import { silentLogger } from '../testing/silent_logger';
 import { openProjects, WORLD, type WorldProject } from '../testing/world';
@@ -25,6 +25,7 @@ const clientWhoseRestFails = (status: number) => {
   const config = testConfig();
   const logger = silentLogger();
   const api = new GitLabApiClient(logger, {
+    ...ASKS_NOTHING,
     gql: <T>(): Promise<T> => Promise.resolve(projectIsPublic as T),
     rest: () => Promise.reject(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status })),
   });
@@ -70,7 +71,7 @@ const clientOver = (projects: WorldProject[], unreachable: WorldProject[] = [], 
   const world = gitlabDouble({ unreachable }, { ...WORLD, projects: [...WORLD.projects, ...projects] });
   const refusedRefs = refusesRestFor ? [String(refusesRestFor.id), encodeURIComponent(refusesRestFor.fullPath)] : [];
   const requests = askedFor({
-    gql: world.gql,
+    ...world,
     rest: <T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> =>
       refusedRefs.some((ref) => url.endsWith(`/${ref}`))
         ? Promise.reject(new ApiRequestError('Failed to fetch REST API: 403', { status: 403 }))
@@ -85,8 +86,8 @@ const clientOver = (projects: WorldProject[], unreachable: WorldProject[] = [], 
 
 /** `projects(ids:)` answers for a list, so the GraphQL half batches; the REST half is a route per project. */
 describe('looking a whole set of projects up at once', () => {
-  const PROJECTS = 25;
-  const BATCHES = 3;
+  const PROJECTS = PROJECT_BATCH + 1;
+  const BATCHES = 2;
 
   it('spends one GraphQL request per batch and one REST request per project', async () => {
     const projects = someProjects(PROJECTS);

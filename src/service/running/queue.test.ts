@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GitLabTransport } from '~/cli/client';
+import { around, type GitLabTransport } from '~/cli/client';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { aPause } from '~/cli/rate_limit';
 import { ApiRequestError } from '~/cli/run/request_failure';
@@ -27,10 +27,7 @@ const held = () => {
     open = opened;
   });
   const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
-  const transport: GitLabTransport = {
-    gql: (query, variables, signal) => gate.then(() => double.gql(query, variables, signal)),
-    rest: (url, signal, auth) => gate.then(() => double.rest(url, signal, auth)),
-  };
+  const transport = around(double, (send, signal) => gate.then(() => send(signal)));
 
   return { open, transport };
 };
@@ -69,7 +66,7 @@ const askedAgainAfterStoppingInTheLastSet = async (laterMs: number) => {
   let at = Date.parse('2027-01-02T03:04:05.000Z');
   const gql: GitLabTransport['gql'] = (q, v, s) =>
     failing && q.includes('query Users') ? refused() : double.gql(q, v, s);
-  const queue = aRunQueue({ gql, rest: double.rest }, store, 1, () => at, counted);
+  const queue = aRunQueue({ ...double, gql }, store, 1, () => at, counted);
 
   await queue.ask(OF, SESSIONS[0]);
   await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toEqual({ state: 'stopped' }));
@@ -195,16 +192,10 @@ describe('the run queue', () => {
     const limitedOnce = (headers: Record<string, string>, times = 1) => {
       const double = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, rateLimited: { every: 5, times, headers: () => headers } }); // biome-ignore format: one double a line
       const sent: number[] = [];
-      const transport: GitLabTransport = {
-        gql: (query, variables, signal) => {
-          sent.push(Date.now());
-          return double.gql(query, variables, signal);
-        },
-        rest: (url, signal, auth) => {
-          sent.push(Date.now());
-          return double.rest(url, signal, auth);
-        },
-      };
+      const transport = around(double, (send, signal) => {
+        sent.push(Date.now());
+        return send(signal);
+      });
 
       return { sent, transport };
     };
@@ -315,10 +306,10 @@ describe('the run queue', () => {
     const counted = meters();
     let limited = MORE_THAN_TWENTY_PAUSES;
     const limiting = <T>(query: string, send: () => Promise<T>): Promise<T> =>
-      query.includes('ProbeIssueWeight') && limited-- > 0
+      query.includes('UserProfile') && limited-- > 0
         ? Promise.reject(new ApiRequestError('429 Too Many Requests', { status: 429, retryAfterMs: 1 }))
         : send();
-    const queue = aRunQueue({ gql: (q, v, s) => limiting(q, () => double.gql(q, v, s)), rest: double.rest }, aStore(), 1, Date.now, counted); // biome-ignore format: one double a line
+    const queue = aRunQueue({ ...double, gql: (q, v, s) => limiting(q, () => double.gql(q, v, s)) }, aStore(), 1, Date.now, counted); // biome-ignore format: one double a line
 
     await queue.ask(OF, SESSIONS[0]);
 
@@ -396,7 +387,7 @@ describe('the run queue', () => {
     const store = aStore();
     const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
     const { open, transport } = held();
-    const before = aRunQueue({ gql: (q, v, s) => (q.includes('query Users') ? transport.gql(q, v, s) : double.gql(q, v, s)), rest: double.rest }, store, 1); // biome-ignore format: one double a line
+    const before = aRunQueue({ ...double, gql: (q, v, s) => (q.includes('query Users') ? transport.gql(q, v, s) : double.gql(q, v, s)) }, store, 1); // biome-ignore format: one double a line
     const counted = meters();
 
     await before.ask(OF, SESSIONS[0]);
@@ -465,11 +456,11 @@ describe('the run queue', () => {
     const { open, transport } = held();
     let asked = 0;
     const counting: GitLabTransport = {
+      ...double,
       gql: (q, v, s) => {
         asked += 1;
         return q.includes('query Users') ? transport.gql(q, v, s) : double.gql(q, v, s);
       },
-      rest: double.rest,
     };
     const store = aStore();
     const queue = aRunQueue(counting, store, 1);
@@ -701,7 +692,7 @@ describe('a gather the command line asked for', () => {
         seen.push((await watching.runs(EVERY_RUN))[0]?.sets ?? -1);
         return send();
       };
-      const transport: GitLabTransport = { gql: (q, v, s) => reading(() => double.gql(q, v, s)), rest: (u, s, a) => reading(() => double.rest(u, s, a)) }; // biome-ignore format: the records read a row at a time
+      const transport = around(double, (send, signal) => reading(() => send(signal)));
 
       try {
         await gatherAsAsked(AS_ASKED, { ...THE_SERVICE_ACCOUNT, transport }, () => gathering);

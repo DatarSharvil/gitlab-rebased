@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asyncLocalScope } from './async_scope';
-import { GitLabApiClient, type GitLabTransport, type Heard } from './client';
+import { around, GitLabApiClient, type Heard } from './client';
 import { describeRun, gather, type RunCost } from './gather';
 import { PUBLISHED_FILES } from './published_data';
 import { aPause, aPauseSaying, type Pause } from './rate_limit';
@@ -43,16 +43,10 @@ describe('a gather', () => {
     outputPath = await mkdtemp(join(tmpdir(), 'rebased-gather-'));
     const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
     let asked = 0;
-    const watched: GitLabTransport = {
-      gql: (query, variables, signal) => {
-        asked++;
-        return double.gql(query, variables, signal);
-      },
-      rest: (url, signal, auth) => {
-        asked++;
-        return double.rest(url, signal, auth);
-      },
-    };
+    const watched = around(double, (send, signal) => {
+      asked++;
+      return send(signal);
+    });
 
     const cost = await gather({
       transport: watched,
@@ -180,6 +174,7 @@ describe('a paced gather', () => {
       gather({
         transport: {
           gql: (query, variables, signal, heard) => sending(() => double.gql(query, variables, signal), heard),
+          envelope: (operations, signal, heard) => sending(() => double.envelope(operations, signal), heard),
           rest: (url, signal, auth, heard) => sending(() => double.rest(url, signal, auth), heard),
         },
         pause,
@@ -242,10 +237,7 @@ describe('a gather GitLab answers 429s to', () => {
     const logger = silentLogger();
     const cost = await settled(
       gather({
-        transport: {
-          gql: (query, variables, signal) => watching(() => double.gql(query, variables, signal)),
-          rest: (url, signal, auth) => watching(() => double.rest(url, signal, auth)),
-        },
+        transport: around(double, (send, signal) => watching(() => send(signal))),
         pause: aPauseSaying(logger, perMinute),
         config: configFor(),
         sink,
@@ -301,10 +293,7 @@ describe('a gather GitLab answers 429s to', () => {
 
     await vi.advanceTimersByTimeAsync(0);
     const gathering = gather({
-      transport: {
-        gql: (query, variables, signal) => sending(() => gathered.gql(query, variables, signal)),
-        rest: (url, signal, auth) => sending(() => gathered.rest(url, signal, auth)),
-      },
+      transport: around(gathered, (send, signal) => sending(() => send(signal))),
       pause,
       config: configFor(),
       sink: toMemory(),

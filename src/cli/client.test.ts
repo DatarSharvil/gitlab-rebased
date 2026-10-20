@@ -3,7 +3,7 @@ import { type Connection, GitLabApiClient, type GitLabTransport, httpTransport, 
 import { errorChain } from './run/logger';
 import { ApiRequestError, LimitTooLong, requestFailure } from './run/request_failure';
 import { collectStrings } from './testing/collect_strings';
-import { withoutRetryBackoff } from './testing/etl_harness';
+import { ASKS_NOTHING, withoutRetryBackoff } from './testing/etl_harness';
 import {
   type CapturedResponse,
   clientErrorFrom,
@@ -13,9 +13,7 @@ import {
 } from './testing/graphql_responses';
 import { silentLogger } from './testing/silent_logger';
 
-const unusedRest = () => Promise.reject(new Error('no REST call expected'));
-
-const clientWith = (gql: GitLabTransport['gql']) => new GitLabApiClient(silentLogger(), { gql, rest: unusedRest });
+const clientWith = (gql: GitLabTransport['gql']) => new GitLabApiClient(silentLogger(), { ...ASKS_NOTHING, gql });
 
 const tick = () => new Promise((done) => setImmediate(done));
 
@@ -93,7 +91,7 @@ describe('how occupied the limiter was', () => {
   };
 
   it('reports nothing for a client that has issued no request', () => {
-    expect(clientWith(unusedRest).occupancy).toEqual({ mean: 0, elapsedMs: 0 });
+    expect(clientWith(ASKS_NOTHING.gql).occupancy).toEqual({ mean: 0, elapsedMs: 0 });
   });
 
   it('reports a mean at the number of requests that overlapped', async () => {
@@ -460,10 +458,7 @@ describe('retry classification', () => {
 
 describe('fetchRestIfReachable', () => {
   const restRejecting = (error: unknown) =>
-    new GitLabApiClient(silentLogger(), {
-      gql: () => Promise.reject(new Error('no GraphQL call expected')),
-      rest: () => Promise.reject(error),
-    });
+    new GitLabApiClient(silentLogger(), { ...ASKS_NOTHING, rest: () => Promise.reject(error) });
 
   const statusError = (status: number): ApiRequestError =>
     new ApiRequestError(`Failed to fetch REST API: ${status}`, { status });
@@ -603,6 +598,66 @@ describe('the client the CLI actually builds', () => {
     await transport.rest('https://gitlab.example.com/api/v4/user', going, 'private-token', listening);
 
     expect(heard).toEqual(['42', '42']);
+  });
+
+  describe('an envelope', () => {
+    const SOME = { query: 'query A { currentUser { username } }', variables: {} };
+    const OTHER = { query: 'query B { currentUser { nonsenseField } }', variables: {} };
+    const posted = (status: number, body: unknown) => {
+      const sent = vi.fn((_url: string, _init: RequestInit) =>
+        Promise.resolve(
+          new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }),
+        ),
+      );
+      vi.stubGlobal('fetch', sent);
+      return sent;
+    };
+
+    // Answers captured from gitlab.com on 2026-10-20.
+    const REJECTED_FIELD = {
+      message: "Field 'nonsenseField' doesn't exist on type 'CurrentUser'",
+      extensions: { code: 'undefinedField', typeName: 'CurrentUser', fieldName: 'nonsenseField' },
+    };
+    const TOO_COMPLEX = { errors: [{ message: 'Query has complexity of 320, which exceeds max complexity of 250' }] };
+
+    it('sends its operations in one POST, and answers each with its data or its own error', async () => {
+      const sent = posted(200, [{ data: { currentUser: { username: 'someone' } } }, { errors: [REJECTED_FIELD] }]);
+
+      const answers = await overHttp().fetchEnvelope([SOME, OTHER]);
+
+      expect(sent).toHaveBeenCalledOnce();
+      expect(JSON.parse(String(sent.mock.calls[0]?.[1].body))).toEqual([SOME, OTHER]);
+      expect(answers).toEqual([
+        { data: { currentUser: { username: 'someone' } } },
+        { error: expect.objectContaining({ graphQLErrors: [REJECTED_FIELD] }) },
+      ]);
+    });
+
+    it.each([
+      ['its summed complexity', 200, [TOO_COMPLEX, TOO_COMPLEX], TOO_COMPLEX.errors[0]?.message],
+      ['its summed length', 422, { errors: [{ message: 'Query too large' }] }, '422'],
+    ])('fails whole, asked once, where GitLab refuses %s', async (_case, status, body, cause) => {
+      posted(status, body);
+
+      const error = await overHttp()
+        .fetchEnvelope([SOME, OTHER])
+        .catch((caught: unknown) => caught);
+
+      expect(errorChain(error)).toEqual([
+        'Failed to fetch GQL (A + B) after 1 attempts',
+        expect.stringContaining(`caused by: ${cause}`),
+      ]);
+    });
+
+    it(`refuses one over ${GitLabApiClient.ENVELOPE_CHARACTERS} characters of query text without sending it`, async () => {
+      const sent = posted(200, []);
+      const half = { query: SOME.query.padEnd(GitLabApiClient.ENVELOPE_CHARACTERS / 2), variables: {} };
+
+      await expect(overHttp().fetchEnvelope([half, { ...half, query: `${half.query} ` }])).rejects.toThrow(
+        `over the ${GitLabApiClient.ENVELOPE_CHARACTERS}`,
+      );
+      expect(sent).not.toHaveBeenCalled();
+    });
   });
 
   // Nothing listens on port 1, so this failure comes from undici itself.

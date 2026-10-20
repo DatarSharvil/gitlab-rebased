@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GitLabTransport } from '~/cli/client';
+import { NEVER_ANSWERING } from '~/cli/testing/failing';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { WORLD } from '~/cli/testing/world';
 import { aRunQueue, type RunQueue } from '../running/queue';
@@ -28,8 +28,6 @@ const INSTANCE_URL = 'https://gitlab.example.com';
 const NOW = Date.parse('2027-01-02T03:04:05.000Z');
 
 const ORIGIN = 'https://rebased.example.com';
-
-const NEVER_ANSWERING: GitLabTransport = { gql: () => new Promise(() => undefined), rest: () => new Promise(() => undefined) }; // biome-ignore format: one double a line
 
 const operating = (gated = true) => {
   const password = gated ? PASSWORD : undefined;

@@ -4,17 +4,16 @@ import { RequestCensus, UNATTRIBUTED, UNSCOPED } from './census';
 import { GitLabApiClient, type GitLabTransport } from './client';
 import { ApiRequestError } from './run/request_failure';
 import { withoutRetryBackoff } from './testing/etl_harness';
+import { everyRequest } from './testing/failing';
 import { silentLogger } from './testing/silent_logger';
 
 const answering = (answer: unknown): GitLabTransport => ({
   gql: <T>(): Promise<T> => Promise.resolve(answer as T),
+  envelope: () => Promise.resolve([]),
   rest: <T>(): Promise<T> => Promise.resolve(answer as T),
 });
 
-const rejecting = (error: unknown): GitLabTransport => ({
-  gql: () => Promise.reject(error),
-  rest: () => Promise.reject(error),
-});
+const rejecting = (error: unknown): GitLabTransport => everyRequest(() => Promise.reject(error));
 
 const SIGNAL = new AbortController().signal;
 
