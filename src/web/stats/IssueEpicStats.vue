@@ -4,8 +4,10 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
+import type { BadgeVariant } from '../components/rebased/badge';
 import type { FormSelectOption } from '../components/rebased/formSelect';
 import type { ProgressBarVariant } from '../components/rebased/progressBar';
+import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedFormSelect from '../components/rebased/RebasedFormSelect.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
@@ -43,6 +45,8 @@ const props = defineProps<{
 }>();
 
 const ROLE: Record<IssueType, Assignment> = { assigned: 'Assigned', authored: 'Authored' };
+
+const STATE_BADGES: Partial<Record<string, BadgeVariant>> = { opened: 'success', closed: 'danger', merged: 'tier' };
 
 const STATE_VARIANTS: Partial<Record<string, ProgressBarVariant>> = {
   opened: 'success',
@@ -292,35 +296,16 @@ const privateSummary = computed(() => summarisePrivate(items.value));
                       {{ item.title }}
                     </a>
                     <div class="gl-mt-2 gl-flex gl-flex-wrap gl-gap-2">
-                      <span
-                        class="gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-font-semibold gl-rounded-full"
-                        :class="{
-                          'gl-bg-status-success gl-text-status-success': item.state === 'opened',
-                          'gl-bg-status-danger gl-text-status-danger': item.state === 'closed',
-                          'gl-bg-status-brand gl-text-status-brand': item.state === 'merged',
-                        }"
-                      >
-                        {{ item.state }}
-                      </span>
-                      <span
-                        v-if="isIssue(item) && item.weight"
-                        class="gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-font-semibold gl-bg-status-brand gl-text-status-brand gl-rounded-full"
-                      >
+                      <RebasedBadge :variant="STATE_BADGES[item.state] ?? 'neutral'">{{ item.state }}</RebasedBadge>
+                      <RebasedBadge v-if="isIssue(item) && item.weight" variant="tier">
                         Weight: {{ item.weight }}
-                      </span>
-                      <span
-                        v-if="isIssue(item) && item.hasBlockingIssues"
-                        class="gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-font-semibold gl-bg-status-danger gl-text-status-danger gl-rounded-full"
+                      </RebasedBadge>
+                      <RebasedBadge v-if="isIssue(item) && item.hasBlockingIssues" variant="danger"
+                        >Blocking</RebasedBadge
                       >
-                        Blocking
-                      </span>
-                      <span
-                        v-for="label in (item.labels || []).slice(0, 3)"
-                        :key="label"
-                        class="gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-bg-strong gl-text-subtle gl-rounded-full"
-                      >
+                      <RebasedBadge v-for="label in (item.labels || []).slice(0, 3)" :key="label">
                         {{ label }}
-                      </span>
+                      </RebasedBadge>
                     </div>
                     <div class="gl-mt-2 gl-text-sm gl-leading-16 gl-text-subtle gl-flex gl-items-center gl-gap-3">
                       <span class="gl-flex gl-items-center gl-gap-2">

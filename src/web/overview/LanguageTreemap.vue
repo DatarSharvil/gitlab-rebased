@@ -125,17 +125,12 @@ const chartOption = computed(() => {
         <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
 
-      <div class="gl-mt-5 gl-flex gl-flex-wrap gl-gap-3">
-        <div
-          v-for="lang in languageData.slice(0, 6)"
-          :key="lang.name"
-          class="gl-flex gl-items-center gl-gap-2-5 gl-px-3 gl-py-2 gl-rounded-full gl-bg-strong gl-text-sm gl-leading-16"
-        >
-          <div class="gl-w-3 gl-h-3 gl-rounded-full" :style="{ backgroundColor: lang.color }"></div>
-          <span class="gl-text-default">{{ lang.name }}</span>
-          <span class="gl-text-subtle">{{ ((lang.files / totalFiles) * 100).toFixed(0) }}%</span>
-        </div>
-      </div>
+      <ul class="gl-mt-5 gl-flex gl-flex-wrap gl-gap-x-5 gl-gap-y-3 gl-text-sm gl-leading-16 gl-text-default">
+        <li v-for="lang in languageData.slice(0, 6)" :key="lang.name" class="gl-flex gl-items-center gl-gap-2">
+          <span class="gl-w-3 gl-h-3 gl-rounded-full" :style="{ backgroundColor: lang.color }"></span>
+          {{ lang.name }} {{ ((lang.files / totalFiles) * 100).toFixed(0) }}%
+        </li>
+      </ul>
     </template>
   </RebasedCard>
 </template>

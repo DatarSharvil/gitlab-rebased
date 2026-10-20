@@ -15,6 +15,7 @@ import type { Capability } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useShowing } from '../components/composables/useShowing';
+import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
@@ -130,16 +131,11 @@ const {
             <h4 class="gl-heading-5 gl-mb-0">
               {{ selectedItem.data.metadata.title }}
             </h4>
-            <span
-              class="gl-px-3 gl-py-2 gl-rounded-full gl-text-sm gl-leading-16"
-              :class="
-                ['closed', 'merged'].includes(selectedItem.data.metadata.state)
-                  ? 'gl-bg-status-success gl-text-status-success'
-                  : 'gl-bg-status-info gl-text-status-info'
-              "
+            <RebasedBadge
+              :variant="['closed', 'merged'].includes(selectedItem.data.metadata.state) ? 'success' : 'info'"
             >
               {{ selectedItem.data.metadata.state }}
-            </span>
+            </RebasedBadge>
           </div>
 
           <div class="gl-grid gl-grid-cols-2 md:gl-grid-cols-3 gl-gap-5 gl-text-base gl-leading-20">
@@ -243,12 +239,7 @@ const {
                   </div>
                 </div>
                 <div class="gl-flex gl-gap-3 gl-mt-3">
-                  <span
-                    v-if="item.metadata.projectName"
-                    class="gl-text-sm gl-leading-16 gl-px-3 gl-py-2 gl-bg-status-neutral gl-text-default gl-rounded-full"
-                  >
-                    {{ item.metadata.projectName }}
-                  </span>
+                  <RebasedBadge v-if="item.metadata.projectName">{{ item.metadata.projectName }}</RebasedBadge>
                   <slot name="chips" :metadata="item.metadata" />
                 </div>
               </div>

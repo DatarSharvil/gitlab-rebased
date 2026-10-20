@@ -12,6 +12,7 @@ import { tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
+import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import UserProfileTooltip from './UserProfileTooltip.vue';
@@ -257,31 +258,22 @@ const truncate = (text: string, maxLength: number) => {
                     <span class="gl-text-subtle gl-truncate">{{ user.organization || 'Independent' }}</span>
                   </div>
                   <div class="gl-mt-2 gl-flex gl-flex-wrap gl-gap-3">
-                    <span
-                      class="gl-px-3 gl-py-1 gl-text-sm gl-leading-16 gl-bg-status-neutral gl-text-status-neutral gl-rounded-full"
-                    >
-                      {{ user.commonProjectsCount }} common stars
-                    </span>
+                    <RebasedBadge>{{ user.commonProjectsCount }} common stars</RebasedBadge>
                   </div>
                   <div class="gl-mt-2">
                     <p class="gl-text-sm gl-leading-16 gl-text-subtle">Common projects:</p>
                     <div class="gl-mt-2 gl-flex gl-flex-wrap gl-gap-2">
-                      <a
+                      <RebasedBadge
                         v-for="project in user.commonProjects.slice(0, 3)"
                         :key="project.fullPath"
                         :href="`${props.instanceUrl}/${project.fullPath}`"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="gl-text-sm gl-leading-16 gl-px-3 gl-py-1 gl-bg-strong gl-text-default gl-rounded-base hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors gl-truncate gl-max-w-26"
+                        class="gl-max-w-26"
                       >
-                        {{ project.name }}
-                      </a>
-                      <span
-                        v-if="user.commonProjects.length > 3"
-                        class="gl-text-sm gl-leading-16 gl-px-3 gl-py-1 gl-bg-strong gl-text-default gl-rounded-base"
-                      >
+                        <span class="gl-truncate">{{ project.name }}</span>
+                      </RebasedBadge>
+                      <RebasedBadge v-if="user.commonProjects.length > 3">
                         +{{ user.commonProjects.length - 3 }} more
-                      </span>
+                      </RebasedBadge>
                     </div>
                   </div>
                 </div>
