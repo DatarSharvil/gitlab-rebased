@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { TreemapChart } from 'echarts/charts';
 import { TitleComponent, TooltipComponent } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import { tooltipShell } from '../components/charts';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { useChart } from '../components/composables/useChart';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import { type LanguageSource, languageTally } from '../figures/languageTally';
@@ -18,12 +15,9 @@ const props = defineProps<{
   capabilities: RunCapabilities;
 }>();
 
-use([CanvasRenderer, TreemapChart, TitleComponent, TooltipComponent]);
+const { colors, theme } = useChart([TreemapChart, TitleComponent, TooltipComponent]);
 
 type TreemapTooltipParams = { name: string; value: number; data: { lines: number } };
-
-const colors = useChartColors();
-const theme = useChartTheme();
 
 const languageData = computed(() => languageTally(props.publicAuthoredMergeRequests));
 
@@ -47,7 +41,6 @@ const chartOption = computed(() => {
 
   return {
     tooltip: {
-      ...tooltipShell(colors.value),
       formatter: (params: TreemapTooltipParams) => {
         const percent = ((params.value / totalFiles.value) * 100).toFixed(1);
         return html`<strong>${params.name}</strong><br />${params.value.toLocaleString()} files (${percent}%)<br />${params.data.lines.toLocaleString()}

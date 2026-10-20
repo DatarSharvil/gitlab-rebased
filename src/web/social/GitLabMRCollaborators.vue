@@ -2,15 +2,13 @@
 import type { EChartsOption } from 'echarts';
 import { BarChart } from 'echarts/charts';
 import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '~/cli/user_info/user_details_bucketing';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { asAxisRows, tooltipShell } from '../components/charts';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { asAxisRows } from '../components/charts';
+import { useChart } from '../components/composables/useChart';
 import { useIsMobile } from '../components/composables/useIsMobile';
 import { useRecordFilter } from '../components/composables/useRecordFilter';
 import MergeRequestList from '../components/MergeRequestList.vue';
@@ -23,10 +21,8 @@ import { type CommittedMergeRequest, commitCollaborators, RANKED_COLLABORATORS }
 
 const props = defineProps<Props>();
 
-use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent]);
+const { colors, theme } = useChart([BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
-const colors = useChartColors();
-const theme = useChartTheme();
 const isMobile = useIsMobile();
 
 interface CollaboratorMergeRequest extends CommittedMergeRequest {
@@ -98,7 +94,7 @@ const barChartOption = computed<EChartsOption>(() => {
     name: isMobile.value ? '' : 'Number of Commits',
     nameLocation: 'middle' as const,
     nameGap: 30,
-    axisLabel: { color: colors.value.axisText, fontSize: isMobile.value ? 10 : 12 },
+    axisLabel: { fontSize: isMobile.value ? 10 : 12 },
   };
   const collaboratorAxis = {
     type: 'category' as const,
@@ -109,7 +105,6 @@ const barChartOption = computed<EChartsOption>(() => {
     nameLocation: 'middle' as const,
     nameGap: 74,
     axisLabel: {
-      color: colors.value.axisText,
       fontSize: isMobile.value ? 10 : 12,
       rotate: isMobile.value ? 0 : 45,
       width: 110,
@@ -119,11 +114,9 @@ const barChartOption = computed<EChartsOption>(() => {
 
   return {
     color: [colors.value.hue.blue],
-    textStyle: { color: colors.value.text },
-    title: { text: chartTitle.value, left: 'center', textStyle: { fontSize: 18, color: colors.value.text } },
+    title: { text: chartTitle.value, left: 'center', textStyle: { fontSize: 18 } },
     tooltip: {
       trigger: 'axis',
-      ...tooltipShell(colors.value),
       axisPointer: { type: 'shadow' },
       formatter: (params) => {
         const rows = asAxisRows(params);

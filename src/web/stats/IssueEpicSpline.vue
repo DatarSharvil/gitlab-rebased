@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { EChartsOption } from 'echarts';
 import { LineChart } from 'echarts/charts';
 import {
   DataZoomComponent,
@@ -8,22 +7,12 @@ import {
   ToolboxComponent,
   TooltipComponent,
 } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import {
-  asAxisRows,
-  axisTooltip,
-  categoryAxis,
-  gradientAreaSeries,
-  legend,
-  toolbox,
-  tooltipShell,
-} from '../components/charts';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { lineTrend, MONTHS } from '../components/charts';
+import { useChart } from '../components/composables/useChart';
 import { useShowing } from '../components/composables/useShowing';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
@@ -50,10 +39,14 @@ const props = defineProps<{
   capabilities: RunCapabilities;
 }>();
 
-use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
-
-const colors = useChartColors();
-const theme = useChartTheme();
+const { colors, theme } = useChart([
+  LineChart,
+  TooltipComponent,
+  GridComponent,
+  LegendComponent,
+  DataZoomComponent,
+  ToolboxComponent,
+]);
 
 type Counted = { createdAt: string; commentCount: number };
 type Listed = { title: string; webUrl: string };
@@ -145,77 +138,24 @@ const itemsWithoutMilestone = computed(() => {
 
 const SERIES_NAMES = { assigned: 'Assigned', authored: 'Authored' } as const;
 
-const areaSeries = (data: Record<keyof typeof SERIES_NAMES, number[]>) =>
-  (assignedSeriesMissing.value ? (['authored'] as const) : (['assigned', 'authored'] as const)).map((role) =>
-    gradientAreaSeries({
-      name: SERIES_NAMES[role],
-      color: colors.value.series[role],
-      data: data[role],
-      fade: ['b3', '4d'],
-    }),
-  );
+const VIEW_AXES = { monthly: 'Month', milestone: 'Milestone', weight: 'Weight' } as const;
 
-const baseChartOption = computed<EChartsOption>(() => ({
-  textStyle: { color: colors.value.text },
-  toolbox: toolbox({ color: colors.value.icon, zoomAxis: 'x' }),
-  dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
-  tooltip: {
-    trigger: 'axis',
-    ...tooltipShell(colors.value),
-    formatter: (params) =>
-      axisTooltip(asAxisRows(params), (value) =>
-        metricMode.value === 'count' ? Number(value).toFixed(0) : `${Number(value).toLocaleString()} comments`,
-      ),
-  },
-  legend: legend({ color: colors.value.axisText }),
-  yAxis: {
-    type: 'value',
-    name: metricMode.value === 'count' ? `Number of ${itemType.value}` : 'Comment count',
-    nameLocation: 'middle' as const,
-    nameGap: 48,
-    axisLabel: { color: colors.value.axisText },
-  },
-}));
-
-const monthlyChartOption = computed<EChartsOption>(() => ({
-  ...baseChartOption.value,
-  grid: { left: 58, right: '4%', bottom: 96, top: '8%', containLabel: true },
-  xAxis: categoryAxis({
-    data: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-    name: 'Month',
-    rotate: false,
-    color: colors.value.axisText,
-  }),
-  series: areaSeries(monthlyData.value),
-}));
-
-const milestoneChartOption = computed<EChartsOption>(() => ({
-  ...baseChartOption.value,
-  grid: { left: 58, right: '4%', bottom: 110, top: '8%', containLabel: true },
-  xAxis: categoryAxis({
-    data: milestoneTrend.value.categories,
-    name: 'Milestone',
-    rotate: true,
-    color: colors.value.axisText,
-  }),
-  series: areaSeries(milestoneTrend.value.data),
-}));
-
-const weightChartOption = computed<EChartsOption>(() => ({
-  ...baseChartOption.value,
-  grid: { left: 58, right: '4%', bottom: 110, top: '8%', containLabel: true },
-  xAxis: categoryAxis({
-    data: weightTrend.value.categories,
-    name: 'Weight',
-    rotate: true,
-    color: colors.value.axisText,
-  }),
-  series: areaSeries(weightTrend.value.data),
-}));
-
-const milestoneTrend = computed(() => trendSeries(milestoneData.value));
-
-const weightTrend = computed(() => trendSeries(weightData.value));
+const chartOption = computed(() => {
+  const monthly = viewMode.value === 'monthly';
+  const { categories, data } = monthly
+    ? { categories: MONTHS, data: monthlyData.value }
+    : trendSeries(viewMode.value === 'milestone' ? milestoneData.value : weightData.value);
+  return lineTrend({
+    categories,
+    axis: VIEW_AXES[viewMode.value],
+    valueAxis: metricMode.value === 'count' ? `Number of ${itemType.value}` : 'Comment count',
+    unit: metricMode.value === 'count' ? undefined : 'comments',
+    rotate: !monthly,
+    series: (assignedSeriesMissing.value ? (['authored'] as const) : (['assigned', 'authored'] as const)).map(
+      (role) => ({ name: SERIES_NAMES[role], color: colors.value.series[role], data: data[role] }),
+    ),
+  });
+});
 
 const milestoneWithMostItems = computed(() => busiestMilestone(milestoneData.value.authored));
 
@@ -240,21 +180,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
     <template v-else>
       <CapabilityNotice v-if="assignedSeriesMissing" capability="assignedEpics" layout="inline" class="gl-mb-3" />
       <div class="gl-h-48">
-        <VChart
-          v-if="viewMode === 'monthly'"
-          :theme="theme"
-          :option="monthlyChartOption"
-          autoresize
-          class="gl-w-full gl-h-full"
-        />
-        <VChart
-          v-else-if="viewMode === 'milestone'"
-          :theme="theme"
-          :option="milestoneChartOption"
-          autoresize
-          class="gl-w-full gl-h-full"
-        />
-        <VChart v-else :theme="theme" :option="weightChartOption" autoresize class="gl-w-full gl-h-full" />
+        <VChart :key="viewMode" :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
     </template>
     <div v-if="!unavailable" class="gl-mt-3 gl-text-base gl-leading-20 gl-text-subtle gl-flex gl-flex-col gl-gap-3">

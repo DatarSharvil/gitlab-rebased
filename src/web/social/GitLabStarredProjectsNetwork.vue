@@ -2,14 +2,11 @@
 import type { EChartsOption } from 'echarts';
 import { HeatmapChart } from 'echarts/charts';
 import { GridComponent, TitleComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '~/cli/user_info/user_details_bucketing';
-import { tooltipShell } from '../components/charts';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { useChart } from '../components/composables/useChart';
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
@@ -19,10 +16,7 @@ import UserProfileTooltip from './UserProfileTooltip.vue';
 
 const props = defineProps<Props>();
 
-use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridComponent, VisualMapComponent]);
-
-const colors = useChartColors();
-const theme = useChartTheme();
+const { colors, theme } = useChart([HeatmapChart, TitleComponent, TooltipComponent, GridComponent, VisualMapComponent]);
 
 interface Props {
   currentUser: string;
@@ -131,11 +125,10 @@ const chartOption = computed<EChartsOption>(() => ({
   title: {
     text: `${pluralize(usersWithCommonStars.value.length, 'person', 'people')} with starred projects in common`,
     left: 'center',
-    textStyle: { fontSize: 18, color: colors.value.text },
+    textStyle: { fontSize: 18 },
   },
   tooltip: {
     position: 'top',
-    ...tooltipShell(colors.value),
     formatter: (params) => {
       const { value } = Array.isArray(params) ? params[0] : params;
       const [project, user, starred] = value as [number, number, number];
@@ -158,8 +151,7 @@ const chartOption = computed<EChartsOption>(() => ({
   xAxis: {
     type: 'category',
     data: projectLabels.value,
-    axisLabel: { rotate: 45, color: colors.value.axisText },
-    splitArea: { show: false },
+    axisLabel: { rotate: 45 },
   },
   yAxis: {
     type: 'category',
@@ -170,7 +162,6 @@ const chartOption = computed<EChartsOption>(() => ({
       color: (username?: string | number) =>
         username === props.currentUser ? colors.value.link : colors.value.axisText,
     },
-    splitArea: { show: false },
   },
   series: [
     {

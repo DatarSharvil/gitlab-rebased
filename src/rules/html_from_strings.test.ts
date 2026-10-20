@@ -33,11 +33,12 @@ const scriptsIn = ({ name, source }: Pick<SourceFile, 'name' | 'source'>): strin
 };
 
 const escapingIn = (script: string, name: string): Set<string> =>
-  new Set(
-    importsOf(script).flatMap(({ specifier, bindings }) =>
+  new Set([
+    ...Object.keys(ESCAPING).filter((helper) => ESCAPING[helper] === name),
+    ...importsOf(script).flatMap(({ specifier, bindings }) =>
       bindings.filter(({ imported }) => ESCAPING[imported] === resolve(name, specifier)).map(({ local }) => local),
     ),
-  );
+  ]);
 
 type AFunction = ts.ArrowFunction | ts.FunctionExpression | ts.MethodDeclaration;
 
@@ -190,6 +191,12 @@ describe('the markup the web app and the service write', () => {
     expect(tooltipFormattersIn({ name: 'src/web/components/chart.ts', source })).toEqual([
       { at: 'src/web/components/chart.ts:2', escapes: escaped },
     ]);
+  });
+
+  it('takes a helper as escaping in the module that defines it', () => {
+    const source = 'export const option = { tooltip: { formatter: (p) => axisTooltip(asAxisRows(p), String) } };';
+
+    expect(tooltipFormattersIn({ name: CHARTS, source })).toEqual([{ at: `${CHARTS}:1`, escapes: true }]);
   });
 
   it('reads a formatter in a component’s script, and none outside a tooltip', () => {

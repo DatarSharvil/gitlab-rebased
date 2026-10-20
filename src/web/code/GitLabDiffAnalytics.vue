@@ -8,14 +8,12 @@ import {
   ToolboxComponent,
   TooltipComponent,
 } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import { asAxisRows, axisTooltip, legend, toolbox, tooltipShell } from '../components/charts';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { asAxisRows, axisTooltip, legend, toolbox } from '../components/charts';
+import { useChart } from '../components/composables/useChart';
 import { type ProjectPathRecord, useRecordFilter } from '../components/composables/useRecordFilter';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedStat from '../components/rebased/RebasedStat.vue';
@@ -32,10 +30,14 @@ const props = defineProps<{
   capabilities: RunCapabilities;
 }>();
 
-use([CanvasRenderer, BarChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
-
-const colors = useChartColors();
-const theme = useChartTheme();
+const { colors, theme } = useChart([
+  BarChart,
+  TooltipComponent,
+  GridComponent,
+  LegendComponent,
+  DataZoomComponent,
+  ToolboxComponent,
+]);
 
 const {
   role,
@@ -59,27 +61,24 @@ const stackTotals = computed(() => topLanguages.value.map((stat) => stat.lines))
 
 const fileTypeChartOption = computed<EChartsOption>(() => ({
   color: [colors.value.change.additions, colors.value.change.deletions],
-  textStyle: { color: colors.value.text },
-  toolbox: toolbox({ color: colors.value.icon, zoomAxis: 'y' }),
+  toolbox: toolbox({ zoomAxis: 'y' }),
   dataZoom: [{ type: 'inside', orient: 'vertical' }],
   tooltip: {
     trigger: 'axis',
-    ...tooltipShell(colors.value),
     axisPointer: { type: 'shadow' },
     formatter: (params) => axisTooltip(asAxisRows(params), (value) => Number(value).toLocaleString()),
   },
-  legend: legend({ color: colors.value.axisText, place: 'top-left' }),
+  legend: legend({ place: 'top-left' }),
   grid: { left: '3%', right: '6%', bottom: '3%', top: 40, containLabel: true },
   xAxis: {
     type: 'value',
-    axisLabel: { color: colors.value.axisText, formatter: (val: number) => Number(val).toLocaleString() },
+    axisLabel: { formatter: (val: number) => Number(val).toLocaleString() },
   },
   yAxis: {
     type: 'category',
     // echarts starts a category axis at the bottom; these are ranked, so the first is the top.
     inverse: true,
     data: topLanguages.value.map((stat) => stat.name),
-    axisLabel: { color: colors.value.axisText },
   },
   series: [
     ...fileTypeChartSeries.value.map((series) => ({

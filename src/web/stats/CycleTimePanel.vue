@@ -7,13 +7,11 @@ import {
   ToolboxComponent,
   TooltipComponent,
 } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
 import { computed, useTemplateRef } from 'vue';
 import VChart from 'vue-echarts';
 import type { Capability } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { useChart } from '../components/composables/useChart';
 import { useShowing } from '../components/composables/useShowing';
 import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
@@ -50,8 +48,7 @@ defineSlots<{
   chips(props: { metadata: Meta & CycleTimeMetadata }): unknown;
 }>();
 
-use([
-  CanvasRenderer,
+const { colors, theme } = useChart([
   ScatterChart,
   LineChart,
   TooltipComponent,
@@ -66,9 +63,6 @@ const UNITS = [
   { value: 'weeks', text: 'Weeks' },
   { value: 'months', text: 'Months' },
 ] as const;
-
-const colors = useChartColors();
-const theme = useChartTheme();
 
 const showing = useShowing();
 const { includePrivate } = showing;

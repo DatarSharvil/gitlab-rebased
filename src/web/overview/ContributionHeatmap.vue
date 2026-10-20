@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { CalendarHeatmap } from 'vue3-calendar-heatmap';
 import 'vue3-calendar-heatmap/dist/style.css';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { useChartColors } from '../components/composables/useChartColors';
+import { useChart } from '../components/composables/useChart';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { type ActivitySources, activityDays, CONTRIBUTION_WEIGHTS } from '../figures/activity';
@@ -12,7 +12,7 @@ const props = defineProps<ActivitySources & { gitlabYear: string; capabilities: 
 
 const isVisible = ref(false);
 const isDark = useDarkMode();
-const colors = useChartColors();
+const { colors } = useChart([]);
 
 const describedWeights = computed(() =>
   CONTRIBUTION_WEIGHTS.filter((entry) => entry.capability === null || props.capabilities[entry.capability]),

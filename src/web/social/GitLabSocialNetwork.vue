@@ -2,16 +2,14 @@
 import type { EChartsOption } from 'echarts';
 import { BarChart } from 'echarts/charts';
 import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '~/cli/user_info/user_details_bucketing';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import { asAxisRows, tooltipShell } from '../components/charts';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { asAxisRows } from '../components/charts';
+import { useChart } from '../components/composables/useChart';
 import { useChoice } from '../components/composables/useChoice';
 import type { FormSelectOption } from '../components/rebased/formSelect';
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
@@ -32,10 +30,7 @@ import UserProfileTooltip from './UserProfileTooltip.vue';
 
 const props = defineProps<Props>();
 
-use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent]);
-
-const colors = useChartColors();
-const theme = useChartTheme();
+const { colors, theme } = useChart([BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
 interface Props extends InteractionSources {
   currentUser: string;
@@ -153,7 +148,6 @@ const seriesName = computed(() =>
 );
 
 const barChartOption = computed<EChartsOption>(() => ({
-  textStyle: { color: colors.value.text },
   title: {
     text:
       selectedActivity.value === 'reviews_received'
@@ -162,11 +156,10 @@ const barChartOption = computed<EChartsOption>(() => ({
           ? 'Top authors you reviewed'
           : 'Top 10 commenters',
     left: 'center',
-    textStyle: { fontSize: 18, color: colors.value.text },
+    textStyle: { fontSize: 18 },
   },
   tooltip: {
     trigger: 'axis',
-    ...tooltipShell(colors.value),
     axisPointer: { type: 'shadow' },
     formatter: (params) => {
       const rows = asAxisRows(params);
@@ -176,20 +169,17 @@ const barChartOption = computed<EChartsOption>(() => ({
   grid: { left: '3%', right: '8%', bottom: '3%', top: 60, containLabel: true },
   xAxis: {
     type: 'value',
-    axisLabel: { color: colors.value.axisText },
     axisLine: { show: false },
     axisTick: { show: false },
-    splitLine: { lineStyle: { color: colors.value.axisLine, type: 'dashed' } },
+    splitLine: { lineStyle: { type: 'dashed' } },
   },
   yAxis: {
     type: 'category',
     // echarts starts a category axis at the bottom; this is a leaderboard, so the first is the top.
     inverse: true,
     data: chartStats.value.map((stat) => stat.username),
-    axisLabel: { color: colors.value.axisText },
     axisLine: { show: false },
     axisTick: { show: false },
-    splitLine: { show: false },
   },
   series: [
     {

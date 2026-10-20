@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { axisTooltip, chartColors, chartTheme, contrastRatio, readableOn } from './charts';
+import { axisTooltip, chartColors, chartTheme, contrastRatio, lineTrend, readableOn } from './charts';
 
 const require = createRequire(import.meta.url);
 
@@ -23,6 +23,21 @@ describe('axisTooltip', () => {
 
   it('drops an absent axis label or series name rather than printing the text "undefined"', () => {
     expect(axisTooltip([{ value: 2 }], format)).toBe('<br />: 2 days');
+  });
+});
+
+describe('lineTrend', () => {
+  const series = [{ name: 'Authored', color: '#108548', data: [3, 5] }];
+
+  it('states each point in the tooltip as a magnitude in the unit, a dated point too', () => {
+    const { tooltip } = lineTrend({ series, unit: 'lines' });
+    const format = (tooltip as { formatter: (params: unknown) => string }).formatter;
+    expect(
+      format([
+        { axisValueLabel: '17.6', seriesName: 'Additions', value: 1200 },
+        { axisValueLabel: '17.6', seriesName: 'Deletions', value: ['2026-01-05', -40] },
+      ]),
+    ).toBe('17.6<br />Additions: 1,200 lines<br />Deletions: 40 lines');
   });
 });
 

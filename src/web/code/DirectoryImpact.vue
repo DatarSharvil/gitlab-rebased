@@ -2,14 +2,12 @@
 import type { EChartsOption } from 'echarts';
 import { TreemapChart } from 'echarts/charts';
 import { TitleComponent, ToolboxComponent, TooltipComponent } from 'echarts/components';
-import { use } from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import { toolbox, tooltipShell } from '../components/charts';
-import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { toolbox } from '../components/charts';
+import { useChart } from '../components/composables/useChart';
 import { useIsMobile } from '../components/composables/useIsMobile';
 import { type ProjectPathRecord, useRecordFilter } from '../components/composables/useRecordFilter';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
@@ -25,10 +23,8 @@ const props = defineProps<{
   capabilities: RunCapabilities;
 }>();
 
-use([CanvasRenderer, TreemapChart, TitleComponent, ToolboxComponent, TooltipComponent]);
+const { colors, theme } = useChart([TreemapChart, TitleComponent, ToolboxComponent, TooltipComponent]);
 
-const colors = useChartColors();
-const theme = useChartTheme();
 const isMobile = useIsMobile();
 
 const {
@@ -48,15 +44,13 @@ const {
 const impact = computed(() => directoryImpact(mergeRequests.value));
 
 const directoryChartOption = computed<EChartsOption>(() => ({
-  toolbox: toolbox({ color: colors.value.icon }),
-  textStyle: { color: colors.value.text },
+  toolbox: toolbox(),
   title: {
     text: `You've merged code on ${formatNumber(impact.value.directories.length)} directories`,
     left: 'center',
-    textStyle: { fontSize: isMobile.value ? 14 : 18, color: colors.value.text },
+    textStyle: { fontSize: isMobile.value ? 14 : 18 },
   },
   tooltip: {
-    ...tooltipShell(colors.value),
     formatter: (params) => {
       const { name, value } = Array.isArray(params) ? params[0] : params;
       return html`${name ?? ''}: ${Number(value).toLocaleString()}`;
