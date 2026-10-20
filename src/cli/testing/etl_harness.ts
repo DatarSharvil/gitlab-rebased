@@ -3,6 +3,7 @@ import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { type CallScope, UNSCOPED } from '../census';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import type { ETLConfig } from '../config';
+import type { Enriched } from '../merge_request/merge_request_etl';
 import type { Classifier } from '../publishability/privacy';
 import { type Lookup, Verdicts } from '../publishability/verdicts';
 import { Gathered } from '../run/gathered';
@@ -33,6 +34,7 @@ export interface ETLDependencies {
   gathered: Gathered;
   classifier: Classifier;
   lookup: Lookup;
+  enriched: Enriched;
   scope: CallScope;
   capabilities: RunCapabilities;
 }
@@ -67,6 +69,7 @@ export const liveDependencies = (
     gathered,
     classifier: verdicts,
     lookup: verdicts.lookup,
+    enriched: new Map(),
     scope: UNSCOPED,
     capabilities: EVERY_CAPABILITY,
   };

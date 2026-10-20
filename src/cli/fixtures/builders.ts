@@ -4,11 +4,7 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import type { ContributionAction, contributionsSchema } from '../contributions/contribution_bucketing';
 import { EPICS, type epicsSchema, type UniqueEpic } from '../epics/epics_bucketing';
 import { ISSUES, type issuesSchema, type UniqueIssue } from '../issues/issue_bucketing';
-import {
-  MERGE_REQUESTS,
-  type MergeRequestWithInfo,
-  type mergeRequestsSchema,
-} from '../merge_request/merge_request_bucketing';
+import { MERGE_REQUESTS, type mergeRequestsSchema } from '../merge_request/merge_request_bucketing';
 import type { MergeRequest } from '../merge_request/merge_request_fetch';
 import { bucket } from '../publishability/buckets';
 import { EVERYTHING_PUBLIC } from '../testing/classifier';
@@ -172,13 +168,13 @@ const buildMergeRequests = async (
   mrType: MrType,
   count: number,
 ): Promise<MergeRequests> => {
-  const raw = times(count, (): MergeRequestWithInfo => {
+  const raw = times(count, (): MergeRequest => {
     const mr = rawMergeRequest(world, pickProject(world), ids, mrType);
     const milestone = pickMilestone();
     const project = { ...mr.project, visibility: visibilityOf(world) };
-    const info = { labels: titled(pickLabels()), milestone: milestone === null ? undefined : { title: milestone } };
+    const labels = titled(pickLabels());
 
-    return { ...mr, project, info };
+    return { ...mr, project, labels, milestone: milestone === null ? undefined : { title: milestone } };
   });
   const { publicBucket, privateBucket } = await bucket(raw, MERGE_REQUESTS, EVERYTHING_PUBLIC);
 

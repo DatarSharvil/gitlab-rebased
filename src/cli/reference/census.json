@@ -1,15 +1,12 @@
 {
-  "total": 157,
+  "total": 115,
   "byProcessor": {
     "assigned_merge_requests": {
       "GQL (AssignedMergeRequests)": 1,
-      "GQL (GetMRActivity)": 6,
-      "GQL (GetMRDetails)": 8
+      "GQL (GetMRActivity)": 5
     },
     "authored_merge_requests": {
-      "GQL (AuthoredMergeRequests)": 1,
-      "GQL (GetMRActivity)": 6,
-      "GQL (GetMRDetails)": 8
+      "GQL (AuthoredMergeRequests)": 1
     },
     "contributions": {
       "REST /users/:user/events": 3
@@ -39,8 +36,7 @@
       "REST /personal_access_tokens/self": 1
     },
     "reviewed_merge_requests": {
-      "GQL (GetMRActivity)": 13,
-      "GQL (GetMRDetails)": 17,
+      "GQL (GetMRActivity)": 11,
       "GQL (ReviewedMergeRequests)": 2
     },
     "user_details": {

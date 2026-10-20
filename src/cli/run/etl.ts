@@ -6,7 +6,7 @@ import { ContributionETLProcessor } from '../contributions/contribution_etl';
 import { EpicETLProcessor } from '../epics/epics_etl';
 import { GroupETLProcessor } from '../groups/group_etl';
 import { IssueETLProcessor } from '../issues/issue_etl';
-import { MergeRequestETLProcessor } from '../merge_request/merge_request_etl';
+import { type Enriched, MergeRequestETLProcessor } from '../merge_request/merge_request_etl';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
 import type { Lookup, Verdicts } from '../publishability/verdicts';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_files';
@@ -40,6 +40,7 @@ export class GitLabETL {
       gathered,
       classifier: this.verdicts,
       lookup: this.verdicts.lookup,
+      enriched: new Map(),
     };
 
     const held = new Set(this.resuming?.held.keys());
@@ -61,7 +62,7 @@ export class GitLabETL {
 }
 
 export const processorsFor = (
-  dependencies: Omit<ETLProcessorOptions, 'logger'> & { lookup: Lookup },
+  dependencies: Omit<ETLProcessorOptions, 'logger'> & { lookup: Lookup; enriched: Enriched },
   logger: Logger,
 ): Runnable[] => [
   new CapabilityETLProcessor({ ...dependencies, logger: logger.prefixed('[Capabilities]') }),

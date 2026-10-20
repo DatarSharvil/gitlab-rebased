@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import type { GitLabTransport } from '../client';
+import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import type { ETLProcessorOptions } from '../run/etl_processor';
 import { errorChain } from '../run/logger';
 import { ApiRequestError, requestFailure } from '../run/request_failure';
@@ -12,19 +13,14 @@ import { failing } from '../testing/failing';
 import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
 import { clientErrorFrom } from '../testing/graphql_responses';
 import { WORLD, type WorldMergeRequest } from '../testing/world';
-import { MergeRequestETLProcessor } from './merge_request_etl';
-import {
-  additionalMRInfoQuery,
-  MERGE_REQUEST_ACTIVITY,
-  mergeRequestActivityQuery,
-  mergeRequestsQuery,
-} from './merge_request_fetch';
-import { AUTHORED_MRS, MERGE_REQUEST_VARIANTS } from './merge_request_variants';
+import { type Enriched, MergeRequestETLProcessor } from './merge_request_etl';
+import { MERGE_REQUEST_ACTIVITY, mergeRequestActivityQuery, mergeRequestsQuery } from './merge_request_fetch';
+import { ASSIGNED_MRS, AUTHORED_MRS, MERGE_REQUEST_VARIANTS } from './merge_request_variants';
 
 const A_PIPELINE = { duration: 60, status: 'SUCCESS', totalJobs: 3, failedJobsCount: 0 };
 
 class TestableMergeRequestETLProcessor extends MergeRequestETLProcessor {
-  constructor(options: ETLProcessorOptions) {
+  constructor(options: ETLProcessorOptions & { enriched: Enriched }) {
     super({ ...options, variant: AUTHORED_MRS });
   }
 
@@ -66,41 +62,46 @@ const LIST_QUERY = mergeRequestsQuery(AUTHORED_MRS, EVERY_CAPABILITY);
 
 const activityAsked = async (
   publishable: (projectPath: string) => boolean,
-  mergeRequests: readonly WorldMergeRequest[] = [WORLD.openMergeRequest],
-): Promise<{ query: string; variables: Record<string, unknown> }[]> => {
+  mergeRequests: readonly WorldMergeRequest[],
+) => {
   const { requests, dependencies } = over(mergeRequests);
   const classifier = classifying((_kind, { projectPath }) => ({
     isPrivate: !publishable(projectPath ?? ''),
     reason: 'decided in this test',
   }));
 
-  await new TestableMergeRequestETLProcessor({ ...dependencies, classifier }).process();
-
-  return requests.documents.flatMap((query, at) =>
-    query === LIST_QUERY || query === additionalMRInfoQuery ? [] : [{ query, variables: requests.variables[at] }],
+  const published = await new TestableMergeRequestETLProcessor({ ...dependencies, classifier }).process();
+  const asked = requests.documents.flatMap((query, at) =>
+    query === LIST_QUERY ? [] : [{ query, variables: requests.variables[at] }],
   );
+
+  return { asked, published: [...published.publicMergeRequests, ...published.privateMergeRequests] };
 };
 
 describe('what a merge request is worth fetching', () => {
   it.each([
-    ['takes the comments, the commits and the pipelines of one it will publish', true],
-    ['leaves the comments and the commits of one the verdict has redacted off', false],
-  ])('%s in one request', async (_, publishable) => {
-    const [request, ...rest] = await activityAsked(() => publishable);
+    ['takes the milestone, labels, comments, commits and pipelines of one it will publish', true, '17.0'],
+    ['takes only the milestone and the pipelines of one the verdict has redacted', false, PRIVATE_MILESTONE],
+  ])('%s, in one request', async (_, publishable, milestone) => {
+    const {
+      asked: [request, ...rest],
+      published,
+    } = await activityAsked(() => publishable, authored(1, 9000, { milestone: '17.0' }));
 
     expect(rest).toEqual([]);
     expect(request.query).toBe(mergeRequestActivityQuery);
-    expect(request.variables).toMatchObject({ withNotes: publishable, withCommits: publishable });
+    expect(request.variables).toMatchObject({ published: publishable });
+    expect(published[0].milestone).toBe(milestone);
   });
 
   it('asks separately for records of each disposition, as each verdict says', async () => {
     const closed = WORLD.closedProject.fullPath;
-    const requests = await activityAsked(
+    const { asked } = await activityAsked(
       (projectPath) => projectPath !== closed,
       [WORLD.openMergeRequest, { ...WORLD.closedMergeRequest, variant: 'Authored' }],
     );
 
-    expect(requests.map(({ variables }) => [variables.fullPath, variables.withNotes])).toEqual([
+    expect(asked.map(({ variables }) => [variables.fullPath, variables.published])).toEqual([
       [WORLD.openProject.fullPath, true],
       [closed, false],
     ]);
@@ -166,6 +167,20 @@ describe('each merge request variant', () => {
     await new MergeRequestETLProcessor({ ...dependencies, variant }).process();
 
     expect(dependencies.gathered.take(variant.file).publicMergeRequests).toHaveLength(1);
+  });
+});
+
+describe('a merge request in two roles', () => {
+  it('is enriched once, and published with its activity in both', async () => {
+    const [mergeRequest] = authored(1, 9000, { pipelines: [A_PIPELINE] });
+    const { requests, dependencies } = over([mergeRequest, { ...mergeRequest, variant: 'Assigned' }]);
+
+    for (const variant of [ASSIGNED_MRS, AUTHORED_MRS]) {
+      await new MergeRequestETLProcessor({ ...dependencies, variant }).process();
+    }
+
+    expect(requests.documents.filter((query) => query === mergeRequestActivityQuery)).toHaveLength(1);
+    expect(dependencies.gathered.take('authored_merge_requests').publicMergeRequests[0].pipelineCount).toBe(1);
   });
 });
 
