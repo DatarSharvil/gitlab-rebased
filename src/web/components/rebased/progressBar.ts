@@ -13,6 +13,19 @@ const FILLS = {
 
 export const PROGRESS_BAR_TRACK = 'gl-h-3 gl-rounded-full gl-bg-strong gl-overflow-hidden';
 
+/** A list of label, bar and count rows: one grid, so each column is as wide as its widest row. */
+export const PROGRESS_ROWS = 'gl-grid gl-items-center gl-gap-x-3';
+
+export const PROGRESS_ROWS_STYLE = { gridTemplateColumns: 'minmax(0, 1fr) auto auto' } as const;
+
+export const PROGRESS_ROW = 'gl-contents';
+
+export const PROGRESS_ROW_LABEL = 'gl-min-w-0 gl-truncate gl-text-base gl-leading-20 gl-text-default';
+
+export const PROGRESS_ROW_BAR = 'gl-w-15';
+
+export const PROGRESS_ROW_COUNT = 'gl-flex gl-justify-end gl-text-base gl-leading-20 gl-font-semibold gl-text-default';
+
 export const progressBarFillClasses = (variant: ProgressBarVariant): string =>
   ['gl-h-full gl-rounded-full gl-transition-all gl-duration-slow', FILLS[variant]].join(' ');
 

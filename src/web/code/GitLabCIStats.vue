@@ -2,13 +2,22 @@
 import { computed } from 'vue';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
-import type { ProgressBarVariant } from '../components/rebased/progressBar';
+import { countUpFigure } from '../components/countup/figure';
+import {
+  PROGRESS_ROW,
+  PROGRESS_ROW_BAR,
+  PROGRESS_ROW_COUNT,
+  PROGRESS_ROW_LABEL,
+  PROGRESS_ROWS,
+  PROGRESS_ROWS_STYLE,
+  type ProgressBarVariant,
+} from '../components/rebased/progressBar';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import RebasedProgressBar from '../components/rebased/RebasedProgressBar.vue';
 import RebasedStat from '../components/rebased/RebasedStat.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import { statFigure, statGridClasses } from '../components/rebased/stat';
+import { statGridClasses } from '../components/rebased/stat';
 import { itemised, type MergeRequestBuckets } from '../projections/population';
 import { ciTotals, type PipelineRecord } from './ciStats';
 import { EVERY_PROJECT, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
@@ -100,7 +109,7 @@ const statusVariant = (status: string): ProgressBarVariant => STATUS_VARIANTS[st
       <RebasedStat
         title="Total jobs"
         :value="ciStats.totalJobs"
-        :description="`${statFigure(ciStats.totalFailedJobs, 0)} failed`"
+        :description="`${countUpFigure(ciStats.totalFailedJobs, 0)} failed`"
         count-up
       />
       <RebasedStat
@@ -116,25 +125,19 @@ const statusVariant = (status: string): ProgressBarVariant => STATUS_VARIANTS[st
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5 gl-mb-7">
       <RebasedCard variant="subtle">
         <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Pipeline status distribution</p>
-        <div class="gl-space-y-3">
-          <div
-            v-for="(count, status) in ciStats.pipelineStatusCounts"
-            :key="status"
-            class="gl-flex gl-items-center gl-justify-between"
-          >
-            <span class="gl-text-base gl-leading-20 gl-text-default">{{ statusLabel(status) }}</span>
-            <div class="gl-flex gl-items-center gl-gap-3">
-              <RebasedProgressBar
-                class="gl-w-15"
-                :value="count"
-                :max="ciStats.totalPipelines"
-                :variant="statusVariant(status)"
-                :label="statusLabel(status)"
-              />
-              <span class="gl-text-base gl-leading-20 gl-text-default gl-flex gl-items-center">
-                <CountUp :end-val="count" :duration="2" />
-              </span>
-            </div>
+        <div :class="[PROGRESS_ROWS, 'gl-gap-y-3']" :style="PROGRESS_ROWS_STYLE">
+          <div v-for="(count, status) in ciStats.pipelineStatusCounts" :key="status" :class="PROGRESS_ROW">
+            <span :class="PROGRESS_ROW_LABEL">{{ statusLabel(status) }}</span>
+            <RebasedProgressBar
+              :class="PROGRESS_ROW_BAR"
+              :value="count"
+              :max="ciStats.totalPipelines"
+              :variant="statusVariant(status)"
+              :label="statusLabel(status)"
+            />
+            <span :class="PROGRESS_ROW_COUNT">
+              <CountUp :end-val="count" :duration="2" />
+            </span>
           </div>
         </div>
       </RebasedCard>
