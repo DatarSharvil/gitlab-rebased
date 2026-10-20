@@ -16,8 +16,9 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { asAxisRows, axisTooltip, legend, toolbox, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
-import CountUp from '../components/countup/CountUp.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
+import RebasedStat from '../components/rebased/RebasedStat.vue';
+import { statGridClasses } from '../components/rebased/stat';
 import CalculationTooltip from './CalculationTooltip.vue';
 import { diffImpact, languageShare } from './diffImpact';
 import { type FileTypeSource, fileTypeTally } from './fileTypeTally';
@@ -123,33 +124,29 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
     </template>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
-      <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-3 gl-gap-5 gl-mb-7">
-        <RebasedCard variant="subtle" class="gl-text-center">
-          <p class="gl-text-base gl-leading-20 gl-text-subtle">Total Changes</p>
-          <p
-            class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
-          >
-            <CountUp :end-val="totalImpact.total" :duration="2" />
-            <span class="gl-ml-2">lines</span>
-          </p>
-          <p class="gl-text-base gl-leading-20 gl-text-subtle">across {{ mergeRequests.length }} merge requests</p>
-        </RebasedCard>
-        <RebasedCard variant="subtle" class="gl-text-center">
-          <p class="gl-text-base gl-leading-20 gl-text-subtle">File Types</p>
-          <p
-            class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
-          >
-            <CountUp :end-val="fileTypeStats.length" :duration="2" />
-          </p>
-          <p class="gl-text-base gl-leading-20 gl-text-subtle">different file extensions</p>
-        </RebasedCard>
-        <RebasedCard variant="subtle" class="gl-text-center">
-          <p class="gl-text-base gl-leading-20 gl-text-subtle">Code Churn</p>
-          <p
-            class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
-          >
-            <CountUp :end-val="totalImpact.additionShare" :duration="2" :decimal-places="1" />
-            <span class="gl-ml-2">%</span>
+      <div :class="[statGridClasses(3), 'gl-mb-7']">
+        <RebasedStat
+          title="Total changes"
+          :value="totalImpact.total"
+          unit="lines"
+          :description="`across ${mergeRequests.length} merge requests`"
+          count-up
+        />
+        <RebasedStat
+          title="File types"
+          :value="fileTypeStats.length"
+          description="different file extensions"
+          count-up
+        />
+        <RebasedStat
+          title="Code churn"
+          :value="totalImpact.additionShare"
+          :decimal-places="1"
+          unit="%"
+          description="additions vs deletions"
+          count-up
+        >
+          <template #unit>
             <CalculationTooltip
               title="Code Churn Ratio"
               methodology="Ratio of additions to total changes (additions + deletions). Higher percentages indicate more new code than removed code."
@@ -157,9 +154,8 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
             >
               ratio
             </CalculationTooltip>
-          </p>
-          <p class="gl-text-base gl-leading-20 gl-text-subtle">additions vs deletions</p>
-        </RebasedCard>
+          </template>
+        </RebasedStat>
       </div>
 
       <div>

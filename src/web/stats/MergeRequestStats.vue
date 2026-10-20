@@ -9,8 +9,10 @@ import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedFormSelect from '../components/rebased/RebasedFormSelect.vue';
 import RebasedProgressBar from '../components/rebased/RebasedProgressBar.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
+import RebasedStat from '../components/rebased/RebasedStat.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
+import { statGridClasses } from '../components/rebased/stat';
 import { mean, median, storedDurationsInHours } from '../figures/mergeRequestDurations';
 import type { MergeRequestBuckets } from '../projections/population';
 import { allOr, BY_MONTH_OR_MILESTONE } from './filterChoices';
@@ -130,62 +132,29 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       />
     </template>
 
-    <div class="gl-grid gl-grid-cols-2 sm:gl-grid-cols-2 md:gl-grid-cols-4 gl-gap-5 gl-mb-5">
-      <RebasedCard variant="subtle" class="gl-text-center">
-        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
-          Total {{ selectedType.charAt(0).toUpperCase() + selectedType.slice(1) }}
-        </p>
-        <p
-          class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
-        >
-          <CountUp :end-val="stats.totalReviews" :duration="1" />
-        </p>
-      </RebasedCard>
-      <RebasedCard variant="subtle">
-        <div class="gl-flex gl-justify-center gl-items-center gl-mb-3">
-          <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
-            Time to Merge
-          </p>
-        </div>
-        <p
-          class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-text-center gl-flex gl-justify-center gl-items-center"
-        >
-          <template v-if="durations.length">
-            <CountUp :end-val="stats.timeToMerge" :duration="1" :decimal-places="1" />
-            <span class="gl-ml-2 gl-text-base gl-leading-20 gl-font-normal gl-text-subtle">hrs</span>
-          </template>
-          <span v-else class="gl-text-subtle">N/A</span>
-        </p>
+    <div :class="[statGridClasses(4), 'gl-mb-5']">
+      <RebasedStat :title="`Total ${selectedType}`" :value="stats.totalReviews" count-up />
+      <RebasedStat
+        title="Time to merge"
+        :value="durations.length ? stats.timeToMerge : 'N/A'"
+        :unit="durations.length ? 'hrs' : undefined"
+        :decimal-places="1"
+        count-up
+      >
         <RebasedSegmentedControl
           v-model="timeMetric"
           :options="TIME_METRICS"
           look="compact"
           class="gl-justify-center gl-mt-3"
         />
-      </RebasedCard>
-      <RebasedCard variant="subtle" class="gl-text-center">
-        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
-          Total Commits
-        </p>
-        <p
-          class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
-        >
-          <CountUp :end-val="stats.totalCommits" :duration="1" />
-        </p>
-      </RebasedCard>
-      <RebasedCard variant="subtle" class="gl-text-center">
-        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">Projects</p>
-        <p
-          class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
-        >
-          <CountUp :end-val="stats.projectCount" :duration="1" />
-        </p>
-      </RebasedCard>
+      </RebasedStat>
+      <RebasedStat title="Total commits" :value="stats.totalCommits" count-up />
+      <RebasedStat title="Projects" :value="stats.projectCount" count-up />
     </div>
 
     <RebasedCard variant="subtle" class="gl-mb-5">
       <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
-        Code Changes
+        Code changes
       </p>
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
       <div v-else class="gl-flex gl-items-center gl-gap-5">
