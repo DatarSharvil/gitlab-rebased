@@ -245,6 +245,41 @@ test.describe('every published page', () => {
     await expect(page.getByRole('button', { name: 'Sign in with GitLab' })).toBeHidden();
   });
 
+  test.describe('at a phone’s width', () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test('opens the menu on the first tap, and closes it again on Escape wherever the focus is', async ({ page }) => {
+      await page.goto('/stats.html', { waitUntil: 'load' });
+      const menuButton = page.getByRole('button', { name: 'Open main menu' });
+      const menu = page.locator('#mobile-menu');
+
+      await menuButton.click();
+
+      await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+      await expect(menu).toBeVisible();
+
+      await menuButton.evaluate((button) => button.blur());
+      await page.keyboard.press('Escape');
+
+      await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+      await expect(menu).toBeHidden();
+      await expect(menuButton).toBeFocused();
+    });
+
+    test('opens the menu on the first tap after a navigation', async ({ page }) => {
+      await page.goto('/stats.html', { waitUntil: 'load' });
+      await page.getByRole('button', { name: 'Open main menu' }).click();
+      await page.locator('#mobile-menu').getByRole('link', { name: 'Social' }).click();
+      await expect(page).toHaveURL(/social/);
+
+      const menuButton = page.getByRole('button', { name: 'Open main menu' });
+      await menuButton.click();
+
+      await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('#mobile-menu')).toBeVisible();
+    });
+  });
+
   test('leaves the story by the navbar', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'load' });
 
