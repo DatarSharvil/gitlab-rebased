@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { useIsMobile } from '../components/composables/useIsMobile';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 
@@ -10,7 +9,6 @@ const props = defineProps<{
   capabilities: RunCapabilities;
 }>();
 const isVisible = ref(true);
-const isMobile = useIsMobile();
 
 const toggleVisibility = () => {
   isVisible.value = !isVisible.value;
@@ -26,17 +24,16 @@ const toggleVisibility = () => {
   >
     <div v-show="isVisible" class="impact-title-container">
       <div class="impact-title">
-        <div class="title-content" :class="{ mobile: isMobile }">
+        <div class="title-content">
           <h1
-            class="gl-flex gl-flex-col gl-items-center gl-font-bold gl-tracking-tight"
-            :class="isMobile ? 'gl-text-size-h-display gl-leading-36' : 'gl-text-[3rem] gl-leading-44'"
+            class="gl-flex gl-flex-col gl-items-center gl-font-bold gl-tracking-tight gl-text-size-h-display gl-leading-36 sm:gl-text-[3rem] sm:gl-leading-44"
           >
             <div class="gl-flex gl-items-center gl-gap-3 sm:gl-gap-5">
               <span class="gl-text-heading">{{ props.year }}</span>
               <span class="gl-text-heading">Impact</span>
               <div class="info-tooltip group">
-                <RebasedIcon name="information-o" :size="isMobile ? 16 : 24" class="info-icon" />
-                <div class="tooltip-content" :class="{ mobile: isMobile }">
+                <RebasedIcon name="information-o" class="info-icon sm:gl-w-6 sm:gl-h-6" />
+                <div class="tooltip-content">
                   <p>This graph visualizes how your work connects to other GitLab items.</p>
                   <ul>
                     <li v-if="capabilities.epics">• Purple nodes are epics</li>
@@ -47,9 +44,7 @@ const toggleVisibility = () => {
                 </div>
               </div>
             </div>
-            <span class="subtitle" :class="{ mobile: isMobile }"
-              >This is how your work in {{ props.year }} relates to the bigger picture.</span
-            >
+            <span class="subtitle">This is how your work in {{ props.year }} relates to the bigger picture.</span>
           </h1>
           <RebasedButton
             category="tertiary"
@@ -104,11 +99,6 @@ const toggleVisibility = () => {
   background: transparent;
 }
 
-.title-content.mobile {
-  padding: 1rem 1.5rem;
-  border-radius: 1rem;
-}
-
 .title-content::before {
   content: '';
   position: absolute;
@@ -118,10 +108,6 @@ const toggleVisibility = () => {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--gl-color-alpha-light-8);
-}
-
-.title-content.mobile::before {
-  border-radius: 1rem;
 }
 
 :root.gl-dark .title-content::before {
@@ -137,13 +123,6 @@ const toggleVisibility = () => {
   font-weight: normal;
   margin-top: 0.75rem;
   color: var(--gl-text-color-subtle);
-}
-
-.subtitle.mobile {
-  font-size: 1rem;
-  margin-top: 0.5rem;
-  max-width: 280px;
-  text-align: center;
 }
 
 .info-tooltip {
@@ -189,12 +168,6 @@ const toggleVisibility = () => {
   z-index: 45;
 }
 
-.tooltip-content.mobile {
-  max-width: 250px;
-  font-size: 0.8125rem;
-  padding: 0.75rem;
-}
-
 .tooltip-content ul {
   margin: 0.5rem 0;
   padding-left: 0.5rem;
@@ -209,5 +182,25 @@ const toggleVisibility = () => {
   visibility: visible;
   opacity: 1;
   transform: translateX(-50%) translateY(0);
+}
+@media (width < 576px) {
+  .title-content {
+    padding: 1rem 1.5rem;
+    border-radius: 1rem;
+  }
+  .title-content::before {
+    border-radius: 1rem;
+  }
+  .subtitle {
+    font-size: 1rem;
+    margin-top: 0.5rem;
+    max-width: 280px;
+    text-align: center;
+  }
+  .tooltip-content {
+    max-width: 250px;
+    font-size: 0.8125rem;
+    padding: 0.75rem;
+  }
 }
 </style>

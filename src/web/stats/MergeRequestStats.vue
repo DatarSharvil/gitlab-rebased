@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import { useIsMobile } from '../components/composables/useIsMobile';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import MergeRequestList from '../components/MergeRequestList.vue';
@@ -53,7 +52,6 @@ const timeMetric = ref<'median' | 'average'>('median');
 const filterType = ref<FilterType>('month');
 const selectedFilter = ref<string>('');
 const isMRItemOpen = ref<boolean>(false);
-const isMobile = useIsMobile();
 
 const handleMRItemOpen = (open: boolean) => {
   isMRItemOpen.value = open;
@@ -221,8 +219,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           'gl-overflow-y-auto': true,
           'gl-space-y-2': true,
           'gl-max-h-30': !isMRItemOpen,
-          'gl-max-h-48': isMRItemOpen && !isMobile,
-          'gl-max-h-80': isMRItemOpen && isMobile,
+          'gl-max-h-80 sm:gl-max-h-48': isMRItemOpen,
         }"
       >
         <div v-for="[projectId, mrs] in projectMergeRequests" :key="projectId">

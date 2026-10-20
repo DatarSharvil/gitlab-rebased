@@ -153,10 +153,6 @@ const barChartOption = computed<EChartsOption>(() => {
   };
 });
 
-const truncate = (text: string, maxLength: number) => {
-  return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
-};
-
 const userDetailsMap = computed(() => {
   const map = new Map();
   for (const user of props.userDetails.users) {
@@ -186,7 +182,7 @@ const userDetailsMap = computed(() => {
         {{ descriptionText }}
       </p>
 
-      <div class="-gl-mx-4 sm:gl-mx-0" :class="isMobile ? 'gl-h-31' : 'gl-h-48'">
+      <div class="-gl-mx-4 sm:gl-mx-0 gl-h-31 sm:gl-h-48">
         <VChart :theme="theme" :option="barChartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
 
@@ -203,15 +199,13 @@ const userDetailsMap = computed(() => {
           />
           <div class="gl-min-w-0 gl-flex-1">
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-default gl-truncate">
-              {{ truncate(collaborator.username, isMobile ? 15 : 20) }}
+              {{ collaborator.username }}
             </p>
             <p class="gl-text-xs gl-text-subtle">
               {{ collaborator.commitCount }} commits in {{ collaborator.mergeRequests.length }} MRs
             </p>
             <p class="gl-text-xs gl-text-subtle gl-truncate">
-              {{
-                truncate(userDetailsMap.get(collaborator.username)?.organization || 'Independent', isMobile ? 15 : 20)
-              }}
+              {{ userDetailsMap.get(collaborator.username)?.organization || 'Independent' }}
             </p>
           </div>
         </div>
