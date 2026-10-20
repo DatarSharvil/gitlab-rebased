@@ -128,6 +128,22 @@ describe('askedByProject', () => {
     expect(warned[0]).toContain('GitLab timed out answering GQL (IssueNotes) for 4 records; asking for 2 at a time');
   });
 
+  it('skips only the half of a split batch that answered with no project, and keeps the other', async () => {
+    const issues = [issueIn(WORLD.openProject, '1'), issueIn(WORLD.openProject, '2')];
+    const refusingTwo = (transport: GitLabTransport): GitLabTransport => ({
+      ...transport,
+      gql: <T>(document: string, variables: Record<string, unknown>, signal: AbortSignal) =>
+        String(variables.iids) === '2'
+          ? Promise.resolve({ project: null } as T)
+          : transport.gql<T>(document, variables, signal),
+    });
+
+    const { answers, said } = await askingAbout(issues, { options: { timesOutOver: 1 }, through: refusingTwo });
+
+    expect(answers).toEqual([0, 'skipped']);
+    expect(said).toEqual([expect.stringContaining('Skipping 1 record asked for in GQL (IssueNotes)')]);
+  });
+
   it('asks no smaller where GitLab refuses for any reason but a timeout', async () => {
     const issues = [issueIn(WORLD.openProject, '1'), issueIn(WORLD.openProject, '2')];
     const refusal = new ApiRequestError('Refused', { status: 200, graphQLErrors: [{ message: 'Refused', extensions: {} }] }); // biome-ignore format: one refusal a line
