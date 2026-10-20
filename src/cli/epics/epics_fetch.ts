@@ -61,46 +61,34 @@ interface WalkedGroup {
 
 export type WalkedGroups = Record<`group${number}`, WalkedGroup | null>;
 
-const AN_ASKED_EPIC = /^epic\d+$/;
-
-export const epicsByIid =
-  (operation: string, fields: string) =>
-  (count: number): string => {
-    const asked = Array.from({ length: count }, (_, at) => at);
-
-    return gql`
-      query ${operation}($fullPath: ID!, ${asked.map((at) => `$iid${at}: ID!`).join(', ')}) {
-        group(fullPath: $fullPath) {
-          id
-          ${asked.map((at) => `epic${at}: epic(iid: $iid${at}) { ...Asked }`).join('\n')}
+// A subgroup numbers its epics apart from its parent, so an iid names one epic only in the group holding it.
+export const epicsByIid = (operation: string, atOnce: number, fields: string) => {
+  const query = gql`
+    query ${operation}($fullPath: ID!, $iids: [ID!]) {
+      group(fullPath: $fullPath) {
+        id
+        epics(iids: $iids, first: ${atOnce}, includeDescendantGroups: false) {
+          nodes {
+            ${fields}
+          }
         }
       }
+    }
+  `;
 
-      fragment Asked on Epic {
-        ${fields}
-      }
-    `;
-  };
+  return (fullPath: string, iids: readonly string[]): Asked => ({ query, variables: { fullPath, iids } });
+};
 
-export const askedByAlias =
-  (query: (count: number) => string) =>
-  (fullPath: string, iids: readonly string[]): Asked => ({
-    query: query(iids.length),
-    variables: { fullPath, ...Object.fromEntries(iids.map((iid, at) => [`iid${at}`, iid])) },
-  });
+export interface EpicsByIid<Node> {
+  group: { id: string; epics: { nodes: Node[] } } | null;
+}
 
-export type AliasedEpics<Node> = { id: string } & Record<`epic${number}`, Node | null>;
+/** Five score 212 of gitlab.com's complexity limit of 250, and six 253. Measured 2026-10-20. */
+export const EPIC_BATCH = 5;
 
-export const answeredEpics = <Node>(group: AliasedEpics<Node>): Node[] =>
-  Object.entries(group)
-    .filter((field): field is [string, Node] => AN_ASKED_EPIC.test(field[0]) && field[1] !== null)
-    .map(([, epic]) => epic);
-
-/** Four score under 205 of gitlab.com's complexity limit of 250. Measured 2026-10-20. */
-export const EPIC_BATCH = 4;
-
-export const epicDetailsQuery = epicsByIid(
+export const askedForEpicDetails = epicsByIid(
   'EpicDetails',
+  EPIC_BATCH,
   `
     id
     iid
@@ -201,8 +189,4 @@ export interface Epic {
     fullPath: string;
     visibility: 'public' | 'private';
   };
-}
-
-export interface EpicDetailsResponse {
-  group: AliasedEpics<Epic> | null;
 }

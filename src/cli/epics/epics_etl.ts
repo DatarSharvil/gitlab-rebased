@@ -7,18 +7,16 @@ import { EPICS, type epicsSchema, type UniqueEpic } from './epics_bucketing';
 import {
   ASSIGNED_GROUPS,
   AUTHORED_GROUPS,
-  answeredEpics,
-  askedByAlias,
   askedByGroup,
+  askedForEpicDetails,
   EPIC_BATCH,
   type Epic,
-  type EpicDetailsResponse,
   type EpicNote,
   type EpicNotesResponse,
   type EpicRef,
+  type EpicsByIid,
   epicAssignedWorkItemsQuery,
   epicAuthoredQuery,
-  epicDetailsQuery,
   epicNotesQuery,
   type WalkedGroups,
 } from './epics_fetch';
@@ -99,11 +97,11 @@ export class EpicETLProcessor extends ETLProcessor<UniqueEpic[], z.infer<typeof 
     );
   }
 
-  readonly #details: ProjectQuery<Reached, EpicDetailsResponse, Epic> = {
+  readonly #details: ProjectQuery<Reached, EpicsByIid<Epic>, Epic> = {
     atOnce: EPIC_BATCH,
     projectOf: ({ groupPath }) => groupPath,
-    ask: askedByAlias(epicDetailsQuery),
-    read: ({ group }) => group && answeredEpics(group),
+    ask: askedForEpicDetails,
+    read: ({ group }) => group && group.epics.nodes,
     matchedBy: BY_IID,
   };
 

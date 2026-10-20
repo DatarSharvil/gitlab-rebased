@@ -6,20 +6,17 @@ import { permissiveDependencies } from '../testing/etl_harness';
 import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
 import { WORLD, type World, type WorldEpic } from '../testing/world';
 import { EpicETLProcessor } from './epics_etl';
-import { epicDetailsQuery, epicNotesQuery } from './epics_fetch';
+import { askedForEpicDetails, epicNotesQuery } from './epics_fetch';
 
 describe('the comments a run asks for', () => {
   it('asks for nothing else about a note', () => {
-    for (const query of [epicNotesQuery, epicDetailsQuery(1)]) {
+    for (const query of [epicNotesQuery, askedForEpicDetails('', []).query]) {
       expect(query.replace(/\s+/g, ' ')).toContain('nodes { internal author { username } }');
     }
   });
 });
 
 const GROUPS = { groups: [WORLD.openGroup, WORLD.closedGroup].map(({ gid, fullPath }) => ({ id: gid, fullPath, visibility: 'public' as const })) }; // biome-ignore format: one group a line
-
-const iidsAsked = (variables: Record<string, unknown>) =>
-  Object.entries(variables).flatMap(([name, iid]) => (/^iid\d+$/.test(name) ? [iid] : []));
 
 const gatherOver = async (world: World, options: DoubleOptions = {}, through = (double: GitLabTransport) => double) => {
   const { transport, documents, variables } = askedFor(through(gitlabDouble(options, world)));
@@ -28,7 +25,7 @@ const gatherOver = async (world: World, options: DoubleOptions = {}, through = (
 
   const published = await new EpicETLProcessor(dependencies).process();
   const detailsAsked = documents.flatMap((document, at) =>
-    document.includes('query EpicDetails') ? [iidsAsked(variables[at])] : [],
+    document.includes('query EpicDetails') ? [variables[at].iids] : [],
   );
   const walks = documents
     .map((document) => requestLabel({ gql: document }))

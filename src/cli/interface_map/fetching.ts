@@ -104,7 +104,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     epics: {
       sources: [
         {
-          fetched: 'One request for the details of four of a group\u2019s epics of the year, which is where an epic\u2019s every fact comes from', // biome-ignore format: the fetch table reads a row at a time
+          fetched: 'One request for the details of five of a group\u2019s epics of the year, which is where an epic\u2019s every fact comes from', // biome-ignore format: the fetch table reads a row at a time
           cost: 'batched',
           fields: ['id', 'groupId', 'createdAt', 'closedAt', 'state', 'confidential', 'title', 'webUrl', 'groupFullPath', 'authorUsername', 'labels'], // biome-ignore format: the fetch table reads a row at a time
         },

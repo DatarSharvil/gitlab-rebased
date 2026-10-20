@@ -1,13 +1,13 @@
 import { gql } from 'graphql-request';
 import { CONNECTION_PAGE } from '~/cli/client';
-import { type AliasedEpics, answeredEpics, askedByAlias, epicsByIid } from '~/cli/epics/epics_fetch';
+import { type EpicsByIid, epicsByIid } from '~/cli/epics/epics_fetch';
 import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
 import { type Classifier, EPIC } from '~/cli/publishability/privacy';
 import { type Asked, type Asking, askedByProject, BY_IID, type ProjectQuery } from '~/cli/run/batching';
 import { itemised } from '~/web/projections/population';
 import type { PublicReport } from '../serving/publicReport';
 
-// At a full batch each scores under GitLab's complexity limit of 250: 65, 83 and under 125, on 2026-09-29.
+// At a full batch each scores under GitLab's complexity limit of 250: 65 and 83, on 2026-09-29.
 const issuesQuery = gql`
   query PublishCheckIssues($fullPath: ID!, $iids: [String!]!) {
     project(fullPath: $fullPath) {
@@ -51,10 +51,12 @@ const mergeRequestsQuery = gql`
   }
 `;
 
-const EPICS_AT_ONCE = 10;
+// Forty score 214 of GitLab's complexity limit of 250, and forty-five 241. Measured 2026-10-20.
+const EPICS_AT_ONCE = 40;
 
-const epicsQuery = epicsByIid(
+const askedForEpics = epicsByIid(
   'PublishCheckEpics',
+  EPICS_AT_ONCE,
   `
     iid
     confidential
@@ -138,12 +140,12 @@ interface EpicNode {
   readonly author: Named | null;
 }
 
-const EPICS: Kind<{ group: AliasedEpics<EpicNode> | null }> = {
+const EPICS: Kind<EpicsByIid<EpicNode>> = {
   atOnce: EPICS_AT_ONCE,
-  ask: askedByAlias(epicsQuery),
+  ask: askedForEpics,
   read: ({ group }) =>
     group &&
-    answeredEpics(group).map(({ iid, confidential, author }) => ({
+    group.epics.nodes.map(({ iid, confidential, author }) => ({
       iid,
       holderId: group.id,
       confidential,
