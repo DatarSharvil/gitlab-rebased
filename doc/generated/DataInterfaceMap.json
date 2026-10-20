@@ -1771,14 +1771,6 @@
             {
               "island": "DataTables",
               "page": "data"
-            },
-            {
-              "island": "GitLabDiffAnalytics",
-              "page": "code"
-            },
-            {
-              "island": "LanguageBreakDown",
-              "page": "code"
             }
           ]
         },
@@ -2338,14 +2330,6 @@
             {
               "island": "DataTables",
               "page": "data"
-            },
-            {
-              "island": "GitLabDiffAnalytics",
-              "page": "code"
-            },
-            {
-              "island": "LanguageBreakDown",
-              "page": "code"
             }
           ]
         },
@@ -2979,16 +2963,8 @@
               "page": "data"
             },
             {
-              "island": "GitLabDiffAnalytics",
-              "page": "code"
-            },
-            {
               "island": "GitLabRebasedStory",
               "page": "index"
-            },
-            {
-              "island": "LanguageBreakDown",
-              "page": "code"
             }
           ]
         },
@@ -3580,7 +3556,7 @@
         "reviewed_merge_requests",
         "run_capabilities"
       ],
-      "fields": 15,
+      "fields": 12,
       "requests": 69
     },
     {
@@ -3593,7 +3569,7 @@
         "reviewed_merge_requests",
         "run_capabilities"
       ],
-      "fields": 15,
+      "fields": 12,
       "requests": 69
     },
     {

@@ -29,7 +29,7 @@ import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import { busiestMilestone } from '../figures/milestones';
+import { busiestMilestone, milestoneAxis } from '../figures/milestones';
 import { type EpicBuckets, type IssueBuckets, itemised, population } from '../projections/population';
 import IssueList from './IssueList.vue';
 import {
@@ -176,13 +176,6 @@ const baseChartOption = computed<EChartsOption>(() => ({
   },
 }));
 
-const truncateMilestone = (milestone: string) => {
-  if (milestone.length > 10) {
-    return `${milestone.substring(0, 10)}...`;
-  }
-  return milestone;
-};
-
 const monthlyChartOption = computed<EChartsOption>(() => ({
   ...baseChartOption.value,
   grid: { left: 58, right: '4%', bottom: 96, top: '8%', containLabel: true },
@@ -198,17 +191,7 @@ const monthlyChartOption = computed<EChartsOption>(() => ({
 const milestoneChartOption = computed<EChartsOption>(() => ({
   ...baseChartOption.value,
   grid: { left: 58, right: '4%', bottom: 110, top: '8%', containLabel: true },
-  xAxis: categoryAxis({
-    data: Array.from(
-      new Set([
-        ...milestoneData.value.assigned.map(([m]) => truncateMilestone(m)),
-        ...milestoneData.value.authored.map(([m]) => truncateMilestone(m)),
-      ]),
-    ),
-    name: 'Milestone',
-    rotate: true,
-    color: colors.value.axisText,
-  }),
+  xAxis: categoryAxis({ data: allMilestones.value, name: 'Milestone', rotate: true, color: colors.value.axisText }),
   series: areaSeries(milestoneSeriesData.value),
 }));
 
@@ -244,24 +227,17 @@ const monthlySeriesData = computed(() =>
   ]),
 );
 
-const milestoneSeriesData = computed(() => {
-  const allMilestones = Array.from(
-    new Set([...milestoneData.value.assigned.map(([m]) => m), ...milestoneData.value.authored.map(([m]) => m)]),
-  );
+const allMilestones = computed(() => milestoneAxis(milestoneData.value.assigned, milestoneData.value.authored));
 
-  return withoutMissingAssigned([
-    {
-      name: 'Assigned',
-      role: 'assigned' as const,
-      data: allMilestones.map((milestone) => milestoneData.value.assigned.find(([m]) => m === milestone)?.[1] || 0),
-    },
-    {
-      name: 'Authored',
-      role: 'authored' as const,
-      data: allMilestones.map((milestone) => milestoneData.value.authored.find(([m]) => m === milestone)?.[1] || 0),
-    },
-  ]);
-});
+const byMilestone = (series: [string, number][]) =>
+  allMilestones.value.map((milestone) => series.find(([m]) => m === milestone)?.[1] || 0);
+
+const milestoneSeriesData = computed(() =>
+  withoutMissingAssigned([
+    { name: 'Assigned', role: 'assigned' as const, data: byMilestone(milestoneData.value.assigned) },
+    { name: 'Authored', role: 'authored' as const, data: byMilestone(milestoneData.value.authored) },
+  ]),
+);
 
 const weightSeriesData = computed(() => {
   const allWeights = Array.from(
@@ -282,7 +258,7 @@ const weightSeriesData = computed(() => {
   ]);
 });
 
-const milestoneWithMostItems = computed(() => busiestMilestone(milestoneData.value.assigned));
+const milestoneWithMostItems = computed(() => busiestMilestone(milestoneData.value.authored));
 
 const issueWithMostComments = computed(() => mostCommented(itemised(props.issues)));
 
@@ -328,7 +304,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
         {{ metricMode === 'count' ? `number of ${itemType}` : 'number of comments' }}
         created over time, categorized by your role (assigned or authored).
       </p>
-      <p v-if="itemType === 'issues' && viewMode === 'milestone'">
+      <p v-if="itemType === 'issues' && viewMode === 'milestone' && milestoneWithMostItems[0]">
         You created the most issues in the
         <span class="gl-font-bold">
           {{ milestoneWithMostItems[0] }}

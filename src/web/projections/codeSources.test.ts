@@ -3,9 +3,9 @@ import { publishedCorpus as corpus } from '~/cli/published_data_double';
 import { dailyLines, milestoneLines, withoutMilestone } from '../code/codeTimeline';
 import { diffImpact, languageShare } from '../code/diffImpact';
 import { directoryImpact } from '../code/directoryImpact';
-import { fileTypeTally } from '../code/fileTypeTally';
 import { projectFilterOptions } from '../code/projectFilter';
-import { codeTimelineSources, directorySources, fileTypeSources } from './codeSources';
+import { languageTally } from '../figures/languageTally';
+import { codeTimelineSources, diffSources } from './codeSources';
 import { itemised, population } from './population';
 
 const cutFrom = <Projected>(sources: {
@@ -20,8 +20,7 @@ const cutFrom = <Projected>(sources: {
   ] as const;
 
 describe.each([
-  ['fileTypeSources', fileTypeSources],
-  ['directorySources', directorySources],
+  ['diffSources', diffSources],
   ['codeTimelineSources', codeTimelineSources],
 ] as const)('%s', (_name, reading) => {
   it('keeps every public record of each family, and reaches no private one', () => {
@@ -46,24 +45,16 @@ describe.each([
   });
 });
 
-describe('fileTypeSources', () => {
-  it('leaves the file-type tally, the diff totals and the language bar unchanged, so no figure moves', () => {
-    for (const [projected, whole] of cutFrom(fileTypeSources(corpus))) {
-      expect(fileTypeTally(projected)).toEqual(fileTypeTally(whole));
+describe('diffSources', () => {
+  it('leaves the language tally, the diff totals, the language bar and every directory unchanged', () => {
+    for (const [projected, whole] of cutFrom(diffSources(corpus))) {
+      expect(languageTally(projected)).toEqual(languageTally(whole));
       expect(diffImpact(projected)).toEqual(diffImpact(whole));
-      expect(languageShare(fileTypeTally(projected))).toEqual(languageShare(fileTypeTally(whole)));
-    }
-
-    expect(diffImpact(itemised(corpus.authored_merge_requests)).total).toBeGreaterThan(0);
-  });
-});
-
-describe('directorySources', () => {
-  it('leaves every directory’s impact unchanged, so no tile moves', () => {
-    for (const [projected, whole] of cutFrom(directorySources(corpus))) {
+      expect(languageShare(languageTally(projected))).toEqual(languageShare(languageTally(whole)));
       expect(directoryImpact(projected)).toEqual(directoryImpact(whole));
     }
 
+    expect(diffImpact(itemised(corpus.authored_merge_requests)).total).toBeGreaterThan(0);
     expect(directoryImpact(itemised(corpus.authored_merge_requests)).directories.length).toBeGreaterThan(0);
   });
 });

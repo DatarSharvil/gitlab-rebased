@@ -11,7 +11,7 @@ import { tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
-import { type LanguageSource, languageTally } from './languageTally';
+import { type LanguageSource, languageTally } from '../figures/languageTally';
 
 const props = defineProps<{
   publicAuthoredMergeRequests: LanguageSource[];

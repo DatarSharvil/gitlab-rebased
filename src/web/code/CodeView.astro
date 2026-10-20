@@ -24,9 +24,9 @@ const { data, year, lastUpdated, base } = Astro.props;
   />
   <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
     <GitLabCIStats client:only="vue" {...data.ci} />
-    <GitLabDiffAnalytics client:only="vue" {...data.fileTypes} capabilities={data.capabilities} />
-    <LanguageBreakDown client:only="vue" {...data.fileTypes} capabilities={data.capabilities} />
-    <DirectoryImpact client:only="vue" {...data.directories} capabilities={data.capabilities} />
+    <GitLabDiffAnalytics client:only="vue" {...data.diffs} capabilities={data.capabilities} />
+    <LanguageBreakDown client:only="vue" {...data.diffs} capabilities={data.capabilities} />
+    <DirectoryImpact client:only="vue" {...data.diffs} capabilities={data.capabilities} />
     <GitLabCodeImpactTimeline client:only="vue" {...data.timeline} capabilities={data.capabilities} />
   </div>
 </PageShell>

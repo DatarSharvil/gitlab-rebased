@@ -2,11 +2,7 @@ import type { PublishedData } from '~/cli/published_data';
 import { publicMergeRequestFamilies } from './mergeRequestFamilies';
 import { mergeRequestFields } from './population';
 
-export const fileTypeSources = (data: PublishedData) =>
-  publicMergeRequestFamilies(data, 'projectFullPath', 'fileTypeCounts', 'diffStats');
-
-export const directorySources = (data: PublishedData) =>
-  publicMergeRequestFamilies(data, 'projectFullPath', 'diffStats');
+export const diffSources = (data: PublishedData) => publicMergeRequestFamilies(data, 'projectFullPath', 'diffStats');
 
 export const codeTimelineSources = (data: PublishedData) =>
   publicMergeRequestFamilies(data, 'projectFullPath', 'mergedAt', 'milestone', 'totalLinesAdded', 'totalLinesDeleted');
@@ -26,8 +22,7 @@ export const ciSources = (data: PublishedData) => ({
 export const codeData = (report: PublishedData) => ({
   userInfo: report.user_info,
   capabilities: report.run_capabilities,
-  fileTypes: fileTypeSources(report),
-  directories: directorySources(report),
+  diffs: diffSources(report),
   timeline: codeTimelineSources(report),
   ci: ciSources(report),
 });
