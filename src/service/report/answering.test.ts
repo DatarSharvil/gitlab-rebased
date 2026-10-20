@@ -10,8 +10,6 @@ import { THE_INSTANCE } from '../testing/authorisationDouble';
 import { aStore, NO_PAGES } from '../testing/memoryStore';
 import { type Answer, type Answering, answerFor, askedFor } from './answering';
 
-const PAGES = ['', 'overview', 'stats', 'social', 'code'];
-
 const SUBJECT = publicCorpus.user_info.username;
 const YEAR = String(CORPUS_YEAR);
 const A_FINISHED_YEAR = String(CORPUS_YEAR - 1);
@@ -64,7 +62,7 @@ describe('what the rest of an address asked for', () => {
     ['a year with nothing after the separator', '2025/', { year: '2025', page: '' }],
     ['a page with nothing after it', '2025/overview/', { year: '2025', page: 'overview' }],
   ])('is %s', (_case, rest, expected) => {
-    expect(askedFor(rest, PAGES)).toEqual(expected);
+    expect(askedFor(rest)).toEqual(expected);
   });
 
   it.each([
@@ -75,7 +73,7 @@ describe('what the rest of an address asked for', () => {
     ['a page this site does not have', '2025/bio'],
     ['more path than a page of a year', '2025/overview/2024'],
   ])('is no year and no page, given %s', (_case, rest) => {
-    expect(askedFor(rest, PAGES)).toEqual({ page: '' });
+    expect(askedFor(rest)).toEqual({ page: '' });
   });
 });
 

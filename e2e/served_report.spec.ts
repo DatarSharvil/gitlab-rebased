@@ -1,7 +1,8 @@
 import { type APIResponse, expect, type Page, test } from '@playwright/test';
 import { PASSWORD_FIELD, RETURN_FIELD } from '~/service/gating/gate';
 import { openStore, type ReportAddress } from '~/service/serving/store';
-import { NAVIGATED_PAGES, pageHref, SITE_PAGES } from '~/web/components/sitePages';
+import { NAVIGATED_PAGES, pageHref } from '~/web/components/sitePages';
+import type { PagePath } from '~/web/projections/pageData';
 import { GATE_PASSWORD, gatedUrl } from './gated';
 import { privateRecordsIn, serialisedProps } from './page_source';
 import { paintedIslands, subject, year } from './served_pages';
@@ -19,14 +20,14 @@ const held = async (): Promise<ReportAddress[]> => {
 
 const servedPage = async (): Promise<string> => `/${await subject()}/${year()}`;
 
-const PAGE_READS = [
-  { path: '', of: 'GitLabRebasedStory' },
-  { path: 'overview', of: 'Discover your contributions' },
-  { path: 'stats', of: 'See your merge requests, issues, and epics stats' },
-  { path: 'social', of: 'Explore your collaboration network' },
-  { path: 'code', of: 'Dive deep into your code contributions' },
-  { path: 'data', of: 'Story figures' },
-];
+const PAGE_READS: Record<PagePath, string> = {
+  '': 'GitLabRebasedStory',
+  overview: 'Discover your contributions',
+  stats: 'See your merge requests, issues, and epics stats',
+  social: 'Explore your collaboration network',
+  code: 'Dive deep into your code contributions',
+  data: 'Story figures',
+};
 
 const SOMEBODY_WITH_TWO_YEARS = {
   account: 8_100_003,
@@ -68,8 +69,7 @@ test.describe('a report served at a URL', () => {
   test('is every page the fork publishes, each at the subject’s address', async ({ request }) => {
     const at = `/${await subject()}/${year()}`;
 
-    expect(PAGE_READS.map(({ path }) => path)).toEqual(SITE_PAGES.map(({ path }) => path));
-    for (const { path, of } of PAGE_READS) {
+    for (const [path, of] of Object.entries(PAGE_READS)) {
       const href = pageHref(at, path);
       const response = await request.get(href);
       const source = await response.text();

@@ -18,7 +18,7 @@ const ONETRUST_ELEMENTS = ['onetrust-style', 'onetrust-consent-sdk'];
 const PERSIST = 'data-astro-transition-persist';
 
 const ROUTES = new Set(['gather', 'authorised']);
-const PAGES = new Set(SITE_PAGES.map(({ path }) => path).filter(Boolean));
+const PAGES = new Set(Object.keys(SITE_PAGES).filter(Boolean));
 
 export interface Measurement {
   readonly container: string;

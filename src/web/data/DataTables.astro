@@ -30,10 +30,9 @@ const exampleOf = (value: unknown): string | null => {
 
 const sampleRequests = census.byProcessor as Partial<Record<string, number>>;
 
-const PAGE_COLUMNS = SITE_PAGES.filter(({ path }) => path !== 'data').map(({ path, label }) => ({
-  label,
-  page: path === '' ? 'index' : path,
-}));
+const PAGE_COLUMNS = Object.entries(SITE_PAGES)
+  .filter(([path]) => path !== 'data')
+  .map(([path, { label }]) => ({ label, page: path === '' ? 'index' : path }));
 
 const pageLabel = (page: string): string => PAGE_COLUMNS.find((column) => column.page === page)?.label ?? page;
 

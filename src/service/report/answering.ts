@@ -11,12 +11,10 @@ export interface Asked {
   readonly page: PagePath;
 }
 
-const PAGE_PATHS: readonly string[] = SITE_PAGES.map(({ path }) => path);
-
-export const askedFor = (rest: string | undefined, pages: readonly string[] = PAGE_PATHS): Asked => {
+export const askedFor = (rest: string | undefined): Asked => {
   const [year, page = '', ...beyond] = (rest ?? '').replace(/\/$/, '').split('/');
 
-  if (beyond.length > 0 || !isYear(year) || !pages.includes(page)) return { page: '' };
+  if (beyond.length > 0 || !isYear(year) || !Object.hasOwn(SITE_PAGES, page)) return { page: '' };
   return { year, page: page as PagePath };
 };
 
