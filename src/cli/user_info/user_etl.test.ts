@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { collectStrings } from '../testing/collect_strings';
 import { permissiveDependencies } from '../testing/etl_harness';
-import { UserETLProcessor, type userInfoSchema } from './user_etl';
+import { UserETLProcessor } from './user_etl';
 import type { GitLabUserDetails } from './user_fetch';
+import type { userInfoSchema } from './user_schema';
 
 class TestableUserETLProcessor extends UserETLProcessor {
   runTransform(data: GitLabUserDetails) {

@@ -1,17 +1,9 @@
-import { z } from 'zod';
-import { A_FIELD, listOf, text } from '~/shared/bounds';
-import { httpUrlSchema } from '~/shared/httpUrlSchema';
+import type { z } from 'zod';
 import { withinTheYear } from '~/shared/years';
 import { wholeConnection } from '../client';
-import type { Bucketing } from '../publishability/buckets';
-import { EPIC } from '../publishability/privacy';
 import { askedByProject, BY_IID, type ProjectQuery } from '../run/batching';
-import {
-  commentAggregateStatisticsSchema,
-  commentItemisedStatisticsSchema,
-  commentStatistics,
-} from '../run/comment_statistics';
 import { ETLProcessor } from '../run/etl_processor';
+import { EPICS, type epicsSchema, type UniqueEpic } from './epics_bucketing';
 import {
   answeredEpics,
   askedByAlias,
@@ -29,51 +21,7 @@ import {
   epicNotesQuery,
 } from './epics_fetch';
 
-// `satisfies` runs no excess-property check through a spread.
-export const publicEpicSchema = z
-  .object({
-    epicTypes: listOf(z.union([z.literal('Authored'), z.literal('Assigned')])),
-    id: text(A_FIELD),
-    groupId: text(A_FIELD),
-    private: z.literal(false),
-    createdAt: text(A_FIELD),
-    closedAt: text(A_FIELD).nullable(),
-    state: text(A_FIELD),
-    ...commentAggregateStatisticsSchema.shape,
-    ...commentItemisedStatisticsSchema.shape,
-    confidential: z.literal(false),
-    participantUsernames: listOf(text(A_FIELD)),
-    title: text(A_FIELD),
-    webUrl: httpUrlSchema,
-    groupFullPath: text(A_FIELD),
-    authorUsername: text(A_FIELD),
-    labels: listOf(text(A_FIELD)),
-  })
-  .strict();
-
-export const privateEpicSchema = z
-  .object({
-    epicTypes: listOf(z.union([z.literal('Authored'), z.literal('Assigned')])),
-    id: text(A_FIELD),
-    groupId: text(A_FIELD),
-    private: z.literal(true),
-    createdAt: text(A_FIELD),
-    closedAt: text(A_FIELD).nullable(),
-    state: text(A_FIELD),
-    ...commentAggregateStatisticsSchema.shape,
-  })
-  .strict();
-
-export const epicsSchema = z
-  .object({
-    publicEpics: listOf(publicEpicSchema),
-    privateEpics: listOf(privateEpicSchema),
-  })
-  .strict();
-
 type Role = 'Authored' | 'Assigned';
-
-export type UniqueEpic = Epic & { epicTypes: Role[] };
 
 interface Reached {
   groupPath: string;
@@ -81,44 +29,10 @@ interface Reached {
   epicTypes: Role[];
 }
 
-const sharedFields = (epic: UniqueEpic, aggregate: z.infer<typeof commentAggregateStatisticsSchema>) => ({
-  epicTypes: epic.epicTypes,
-  id: epic.id,
-  groupId: epic.group.id,
-  createdAt: epic.createdAt,
-  closedAt: epic.closedAt,
-  state: epic.state,
-  ...aggregate,
-});
-
-const EPICS: Bucketing<UniqueEpic, z.infer<typeof publicEpicSchema>, z.infer<typeof privateEpicSchema>> = {
-  kind: EPIC,
-  facts: (epic) => ({ confidential: epic.confidential, groupRef: epic.group.id }),
-  subject: (epic) => `epic ${epic.id}`,
-  publish: (epic) => {
-    if (epic.confidential || epic.group.visibility !== 'public') return null;
-    const stats = commentStatistics(epic.notes.nodes);
-
-    return {
-      ...sharedFields(epic, stats.aggregate),
-      ...stats.itemised,
-      private: false,
-      confidential: epic.confidential,
-      title: epic.title,
-      webUrl: epic.webUrl,
-      groupFullPath: epic.group.fullPath,
-      authorUsername: epic.author.username,
-      participantUsernames: epic.participants.nodes.map((participant) => participant.username),
-      labels: epic.labels?.nodes.map((label) => label.title) ?? [],
-    };
-  },
-  redact: (epic) => ({ ...sharedFields(epic, commentStatistics(epic.notes.nodes).aggregate), private: true }),
-};
-
 export class EpicETLProcessor extends ETLProcessor<UniqueEpic[], z.infer<typeof epicsSchema>> {
   readonly takes = ['run_capabilities', 'groups'] as const;
 
-  readonly gathers = { set: 'epics', schema: epicsSchema } as const;
+  readonly gathers = 'epics' as const;
 
   protected async extract(): Promise<UniqueEpic[]> {
     const roles: Role[] = this.take('run_capabilities').assignedEpics ? ['Authored', 'Assigned'] : ['Authored'];

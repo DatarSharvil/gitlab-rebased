@@ -7,7 +7,7 @@ export const CORPUS_YEAR = 2026;
 
 export const CORPUS_INSTANCE = 'https://gitlab.com';
 
-const corpusOf = (capabilities: RunCapabilities): PublishedData =>
+const corpusOf = (capabilities: RunCapabilities): Promise<PublishedData> =>
   buildFixtures(
     buildWorld({
       year: CORPUS_YEAR,
@@ -19,6 +19,6 @@ const corpusOf = (capabilities: RunCapabilities): PublishedData =>
   );
 
 /** Built here, not read from output (unit tests run too early); annotated so a drifting builder fails here. */
-export const publishedCorpus: PublishedData = corpusOf(EVERY_CAPABILITY);
+export const publishedCorpus: PublishedData = await corpusOf(EVERY_CAPABILITY);
 
-export const publicCorpus: PublishedData = corpusOf({ ...EVERY_CAPABILITY, privateWork: false });
+export const publicCorpus: PublishedData = await corpusOf({ ...EVERY_CAPABILITY, privateWork: false });

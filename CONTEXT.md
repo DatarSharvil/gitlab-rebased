@@ -29,8 +29,8 @@ leaves what to do about that to the caller.
 **Gathered** — what the run has produced so far, in `src/cli/run/gathered.ts`. A processor takes an earlier one's
 output off there and never off a sink.
 
-**Declaration** — what a processor says about its place in a run: the one record set it `gathers` with the schema that set
-is held to, and what it `takes` off earlier ones. `inRunOrder` in `src/cli/run/run_order.ts` derives the order from
+**Declaration** — what a processor says about its place in a run: the one record set it `gathers`, held to that set's
+schema in `RECORD_SETS` in `src/cli/run/gathered.ts`, and what it `takes` off earlier ones. `inRunOrder` in `src/cli/run/run_order.ts` derives the order from
 them, so an array index decides only ties, and a name outside `takes` is a type error in `take`. Held by
 `declarations.test.ts`.
 
@@ -51,11 +51,13 @@ flag or computation stands between the API and its value, which is why public sc
 
 **Verdict** — a computed privacy classification: the `isPrivate` returned by `classify` in
 `src/cli/publishability/privacy.ts`, which owns the check order for all four record kinds. Derived, so never all a
-public schema asserts on.
+public schema asserts on. `Verdicts` in `verdicts.ts` beside it is the one `Classifier` a run builds, in `gather()`,
+and hands every processor.
 
-**Bucketing** — how one record kind reaches its buckets: the facts its verdict reads, the public record, the redacted
-one. `bucket()` in `src/cli/publishability/buckets.ts` returns both buckets and the redaction log, and every issue,
-merge request and epic goes through it; a starred project is classified and dropped, never bucketed.
+**Bucketing** — how one record kind reaches its buckets: its fields, declared once as shared or one side's, from which
+both schemas derive; the facts its verdict and raw-fact check read; the values of each side. `bucket()` in
+`src/cli/publishability/buckets.ts` applies the raw-fact check and returns both buckets and the redaction log; every
+issue, merge request, epic and starred project goes through it.
 
 **Private aggregate** — a scalar derived from work the user can see but must not publish: a count, a duration, a
 total. `population()` in `src/web/projections/population.ts` merges the buckets to compute one; `itemised()` beside it

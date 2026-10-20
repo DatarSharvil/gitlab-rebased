@@ -1,10 +1,8 @@
 import { gql } from 'graphql-request';
 import { CONNECTION_PAGE } from '~/cli/client';
 import { type AliasedEpics, answeredEpics, askedByAlias, epicsByIid } from '~/cli/epics/epics_fetch';
-import type { GroupInfoClient } from '~/cli/groups/group_info_client';
 import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
-import type { ProjectInfoClient } from '~/cli/projects/project_info_client';
-import { classify, EPIC } from '~/cli/publishability/privacy';
+import { type Classifier, EPIC } from '~/cli/publishability/privacy';
 import { type Asked, type Asking, askedByProject, BY_IID, type ProjectQuery } from '~/cli/run/batching';
 import { itemised } from '~/web/projections/population';
 import type { PublicReport } from '../serving/publicReport';
@@ -240,7 +238,7 @@ const askedAbout = async <Data>(asking: Asking, kind: Kind<Data>, claims: readon
 export const recordsReturned = async (
   report: PublicReport,
   instance: string,
-  { asking, projects, groups }: { asking: Asking; projects: ProjectInfoClient; groups: GroupInfoClient },
+  { asking, classifier }: { asking: Asking; classifier: Classifier },
 ): Promise<boolean> => {
   const issues = issueClaims(report);
   const mergeRequests = mergeRequestClaims(report);
@@ -255,8 +253,9 @@ export const recordsReturned = async (
   if (!issues.every(issuesFound.holds) || !mergeRequests.every(mergeRequestsFound.holds)) return false;
   if (!epics.every(epicsFound.holds)) return false;
 
-  const verdicts = await Promise.all(
-    epicsFound.answeringIds.map((groupRef) => classify(EPIC, { confidential: false, groupRef }, projects, groups)),
+  const verdicts = await classifier.classifyAll(
+    EPIC,
+    epicsFound.answeringIds.map((groupRef) => ({ confidential: false, groupRef })),
   );
 
   return verdicts.every(({ isPrivate }) => !isPrivate);

@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { askedFor } from '../testing/asked_for';
+import { EVERYTHING_PRIVATE } from '../testing/classifier';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage, PAGE_SIZE } from '../testing/connections';
 import { type ETLDependencies, liveDependencies, permissiveDependencies, testConfig } from '../testing/etl_harness';
@@ -118,12 +119,7 @@ describe('a collaborator’s starred projects', () => {
   });
 
   it('drops one whose project the run cannot prove public', async () => {
-    const dependencies = permissiveDependencies();
-    vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
-      projectPublic: false,
-      issuesPublic: false,
-      mrsPublic: false,
-    });
+    const dependencies = { ...permissiveDependencies(), classifier: EVERYTHING_PRIVATE };
 
     expect(await starredProjectsOf([aStarredProject()], dependencies)).toEqual([]);
   });

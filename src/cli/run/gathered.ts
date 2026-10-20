@@ -1,8 +1,25 @@
 import type { z } from 'zod';
-import type { groupsSchema } from '../groups/group_etl';
-import type { PublishedData } from '../published_data';
+import { runCapabilitiesSchema } from '~/shared/capabilities';
+import { epicsSchema } from '../epics/epics_bucketing';
+import { groupsSchema } from '../groups/group_schema';
+import { issuesSchema } from '../issues/issue_bucketing';
+import { mergeRequestsSchema } from '../merge_request/merge_request_bucketing';
+import { userDetailsOutputSchema } from '../user_info/user_details_bucketing';
+import { userInfoSchema } from '../user_info/user_schema';
 
-export type GatheredRecords = PublishedData & { groups: z.infer<typeof groupsSchema> };
+export const RECORD_SETS = {
+  run_capabilities: runCapabilitiesSchema,
+  user_info: userInfoSchema,
+  epics: epicsSchema,
+  issues: issuesSchema,
+  assigned_merge_requests: mergeRequestsSchema,
+  reviewed_merge_requests: mergeRequestsSchema,
+  authored_merge_requests: mergeRequestsSchema,
+  user_details: userDetailsOutputSchema,
+  groups: groupsSchema,
+} satisfies Record<string, z.ZodType>;
+
+export type GatheredRecords = { [Set in keyof typeof RECORD_SETS]: z.infer<(typeof RECORD_SETS)[Set]> };
 
 export interface Resuming {
   readonly held: ReadonlyMap<string, unknown>;

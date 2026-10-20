@@ -9,7 +9,7 @@ import 'swiper/css/effect-creative';
 import 'swiper/css/pagination';
 
 import type { z } from 'zod';
-import type { userInfoSchema } from '~/cli/user_info/user_etl';
+import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';

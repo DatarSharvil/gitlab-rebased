@@ -2,7 +2,7 @@ import type { GatheredRecords } from './gathered';
 
 export interface Declared {
   readonly takes: readonly (keyof GatheredRecords)[];
-  readonly gathers: { readonly set: keyof GatheredRecords };
+  readonly gathers: keyof GatheredRecords;
 }
 
 export const inRunOrder = <Processor extends Declared>(
@@ -12,10 +12,10 @@ export const inRunOrder = <Processor extends Declared>(
   const waiting = new Map<string, Processor[]>();
 
   for (const processor of processors) {
-    const under = waiting.get(processor.gathers.set) ?? [];
+    const under = waiting.get(processor.gathers) ?? [];
 
     under.push(processor);
-    waiting.set(processor.gathers.set, under);
+    waiting.set(processor.gathers, under);
   }
 
   const ordered: Processor[] = [];
@@ -25,7 +25,7 @@ export const inRunOrder = <Processor extends Declared>(
   const place = (processor: Processor, blocked: readonly Processor[]): void => {
     if (placed.has(processor)) return;
     if (blocked.includes(processor)) {
-      throw new Error(`${[...blocked, processor].map(({ gathers }) => gathers.set).join(' takes ')}, which is a cycle`);
+      throw new Error(`${[...blocked, processor].map(({ gathers }) => gathers).join(' takes ')}, which is a cycle`);
     }
 
     for (const name of processor.takes) {
@@ -33,17 +33,17 @@ export const inRunOrder = <Processor extends Declared>(
       const producers = waiting.get(name);
 
       if (producers === undefined) {
-        throw new Error(`${processor.gathers.set} takes ${name}, which no processor in this run gathers`);
+        throw new Error(`${processor.gathers} takes ${name}, which no processor in this run gathers`);
       }
       for (const producer of producers) place(producer, [...blocked, processor]);
     }
 
     placed.add(processor);
-    gathered.add(processor.gathers.set);
+    gathered.add(processor.gathers);
     ordered.push(processor);
   };
 
-  for (const processor of processors) if (!held.has(processor.gathers.set)) place(processor, []);
+  for (const processor of processors) if (!held.has(processor.gathers)) place(processor, []);
 
   return ordered;
 };

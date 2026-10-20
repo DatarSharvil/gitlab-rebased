@@ -67,6 +67,7 @@ export class ProjectInfoClient {
     const wanted = [...new Set(projectIds.map((projectId) => handleProjectGid(projectId)[0]))].filter(
       (gid) => !this.#projects.has(gid),
     );
+    if (wanted.length === 0) return;
 
     const answered = this.#fetchAll(wanted);
     await Promise.all(

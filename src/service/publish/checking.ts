@@ -2,16 +2,15 @@ import { z } from 'zod';
 import { RequestCensus, UNSCOPED } from '~/cli/census';
 import { around, GitLabApiClient, type GitLabTransport } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
-import { GroupInfoClient } from '~/cli/groups/group_info_client';
 import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
-import { ProjectInfoClient } from '~/cli/projects/project_info_client';
-import { classify, ISSUE, MERGE_REQUEST, type RecordKind } from '~/cli/publishability/privacy';
+import { ISSUE, MERGE_REQUEST, type RecordKind } from '~/cli/publishability/privacy';
 import { stripMarkupOpeners } from '~/cli/publishability/strip_markup';
+import { Verdicts } from '~/cli/publishability/verdicts';
 import { aPause } from '~/cli/rate_limit';
 import { Gathered } from '~/cli/run/gathered';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { UserDetailsETLProcessor } from '~/cli/user_info/user_details_etl';
-import { userInfoSchema } from '~/cli/user_info/user_etl';
+import { userInfoSchema } from '~/cli/user_info/user_schema';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
 import { sameUsername } from '~/shared/usernames';
 import { itemised } from '~/web/projections/population';
@@ -66,33 +65,35 @@ const checking = async (
   const { instanceUrl } = sender;
   const config: ETLConfig = { instanceUrl, username: sender.viewer.username, year, publicOnly: true };
   const client = new GitLabApiClient(SAYS_NOTHING, instance);
-  const projects = new ProjectInfoClient(client, SAYS_NOTHING, config);
-  const groups = new GroupInfoClient(client, SAYS_NOTHING, config);
+  const verdicts = new Verdicts(client, SAYS_NOTHING, config);
   const claims = claimsIn(report);
 
   if (claims.some(([projectId]) => !A_PROJECT.test(projectId))) return DISAGREES;
 
-  const returnedAsPublic = async ([projectId, kind]: readonly [string, RecordKind]): Promise<boolean> => {
-    const found = await projects.getProjectInfoByProjectId(projectId);
+  const claimedPublic = async (): Promise<boolean> => {
+    const found = await verdicts.lookup.projects(claims.map(([projectId]) => projectId));
+    const classified = await Promise.all(
+      claims.map(([projectId, kind], at) => {
+        const project = found[at];
 
-    if (found === undefined) return false;
-    const facts = { confidential: false, projectPath: found.fullPath, groupRef: found.group?.fullPath };
+        return verdicts.classifyAll(kind, [
+          { confidential: false, projectPath: project?.fullPath, projectId, groupRef: project?.group?.fullPath },
+        ]);
+      }),
+    );
 
-    return !(await classify(kind, facts, projects, groups)).isPrivate;
+    return classified.every(([verdict]) => !verdict.isPrivate);
   };
 
-  await projects.prefetchProjectsByProjectId(claims.map(([projectId]) => projectId));
-  const distinct = new Map(claims.map((claim) => [`${claim[0]} ${claim[1].noun}`, claim])).values();
   const [classified, returned] = await Promise.all([
-    Promise.all([...distinct].map(returnedAsPublic)),
+    claimedPublic(),
     recordsReturned(report, anAddress(instanceUrl) ?? '', {
       asking: { client, logger: SAYS_NOTHING },
-      projects,
-      groups,
+      classifier: verdicts,
     }),
   ]);
 
-  if (!classified.every(Boolean) || !returned) return DISAGREES;
+  if (!classified || !returned) return DISAGREES;
 
   const who = subjectSchema.parse(await client.fetchRest(`${instanceUrl}/api/v4/users/${sender.viewer.id}`));
 
@@ -109,8 +110,7 @@ const checking = async (
     logger: SAYS_NOTHING,
     config,
     gathered,
-    projectInfoClient: projects,
-    groupInfoClient: groups,
+    classifier: verdicts,
     scope: UNSCOPED,
   }).process();
 

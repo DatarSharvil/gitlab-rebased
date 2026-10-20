@@ -3,9 +3,10 @@ import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { type CallScope, UNSCOPED } from '../census';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import type { ETLConfig } from '../config';
-import { GroupInfoClient } from '../groups/group_info_client';
-import { ProjectInfoClient } from '../projects/project_info_client';
+import type { Classifier } from '../publishability/privacy';
+import { type Lookup, Verdicts } from '../publishability/verdicts';
 import { Gathered } from '../run/gathered';
+import { EVERYTHING_PUBLIC } from './classifier';
 import { type SilentLogger, silentLogger } from './silent_logger';
 
 export const NO_CAPABILITY: RunCapabilities = {
@@ -30,8 +31,8 @@ export interface ETLDependencies {
   logger: SilentLogger;
   config: ETLConfig;
   gathered: Gathered;
-  projectInfoClient: ProjectInfoClient;
-  groupInfoClient: GroupInfoClient;
+  classifier: Classifier;
+  lookup: Lookup;
   scope: CallScope;
   capabilities: RunCapabilities;
 }
@@ -57,13 +58,15 @@ export const liveDependencies = (
     vi.spyOn(client, 'fetchRest').mockRejectedValue(new Error('unexpected REST call in a publishability test'));
   }
 
+  const verdicts = new Verdicts(client, logger, config);
+
   return {
     client,
     logger,
     config,
     gathered,
-    projectInfoClient: new ProjectInfoClient(client, logger, config),
-    groupInfoClient: new GroupInfoClient(client, logger, config),
+    classifier: verdicts,
+    lookup: verdicts.lookup,
     scope: UNSCOPED,
     capabilities: EVERY_CAPABILITY,
   };
@@ -72,22 +75,10 @@ export const liveDependencies = (
 export const permissiveDependencies = (
   overrides: Partial<ETLConfig> = {},
   transport?: GitLabTransport,
-): ETLDependencies => {
-  const dependencies = liveDependencies(transport, overrides);
-
-  vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
-    projectPublic: true,
-    mrsPublic: true,
-    issuesPublic: true,
-  });
-  vi.spyOn(dependencies.projectInfoClient, 'prefetchProjectsByProjectId').mockResolvedValue();
-  vi.spyOn(dependencies.groupInfoClient, 'isGroupVisible').mockResolvedValue({
-    isVisible: true,
-    reason: 'stubbed public in tests',
-  });
-
-  return dependencies;
-};
+): ETLDependencies => ({
+  ...liveDependencies(transport, overrides),
+  classifier: EVERYTHING_PUBLIC,
+});
 
 export const withoutRetryBackoff = async <T>(work: () => Promise<T>): Promise<T> => {
   vi.useFakeTimers();

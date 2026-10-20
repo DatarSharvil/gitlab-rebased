@@ -19,16 +19,17 @@ const identifying = (source: string): string[] =>
 describe('the CLI source', () => {
   it('reads a raw visibility field only where a verdict is computed, narrowed, carried or answered', () => {
     expect(tally(sourcesOf('cli'), RAW_VISIBILITY)).toEqual({
-      'src/cli/epics/epics_etl.ts': 2,
+      'src/cli/epics/epics_bucketing.ts': 1,
+      'src/cli/epics/epics_etl.ts': 1,
       'src/cli/groups/group_etl.ts': 2,
       'src/cli/groups/group_info.ts': 2,
       'src/cli/groups/group_info_client.ts': 1,
-      'src/cli/issues/issue_etl.ts': 3,
-      'src/cli/merge_request/merge_request_etl.ts': 2,
+      'src/cli/issues/issue_etl.ts': 1,
+      'src/cli/merge_request/merge_request_bucketing.ts': 1,
       'src/cli/projects/project_info.ts': 2,
       'src/cli/projects/project_info_client.ts': 2,
+      'src/cli/publishability/privacy.ts': 2,
       'src/cli/testing/gitlab_double.ts': 2,
-      'src/cli/user_info/user_details_etl.ts': 2,
     });
   });
 

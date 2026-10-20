@@ -4,11 +4,10 @@ import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
 import { EpicETLProcessor } from '../epics/epics_etl';
 import { GroupETLProcessor } from '../groups/group_etl';
-import { GroupInfoClient } from '../groups/group_info_client';
 import { IssueETLProcessor } from '../issues/issue_etl';
 import { MergeRequestETLProcessor } from '../merge_request/merge_request_etl';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
-import { ProjectInfoClient } from '../projects/project_info_client';
+import type { Lookup, Verdicts } from '../publishability/verdicts';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_files';
 import { UserDetailsETLProcessor } from '../user_info/user_details_etl';
 import { UserETLProcessor } from '../user_info/user_etl';
@@ -25,18 +24,12 @@ export class GitLabETL {
     private readonly config: ETLConfig,
     private readonly sink: Sink,
     private readonly scope: CallScope,
+    private readonly verdicts: Verdicts,
     private readonly resuming?: Resuming,
   ) {}
 
   async run(): Promise<void> {
     this.logger.info('Starting GitLab ETL pipeline');
-
-    const projectInfoClient = new ProjectInfoClient(
-      this.client,
-      this.logger.prefixed('[Project Info Client]'),
-      this.config,
-    );
-    const groupInfoClient = new GroupInfoClient(this.client, this.logger.prefixed('[Group Info Client]'), this.config);
 
     const gathered = new Gathered(this.resuming?.held);
     const dependencies = {
@@ -44,15 +37,15 @@ export class GitLabETL {
       config: this.config,
       scope: this.scope,
       gathered,
-      projectInfoClient,
-      groupInfoClient,
+      classifier: this.verdicts,
+      lookup: this.verdicts.lookup,
     };
 
     const held = new Set(this.resuming?.held.keys());
 
     for (const processor of inRunOrder(processorsFor(dependencies, this.logger), held)) {
       await processor.process();
-      const { set } = processor.gathers;
+      const { gathers: set } = processor;
       const records = gathered.take(set);
 
       if (PUBLISHED_FILES.includes(set as PublishedFile)) {
@@ -66,7 +59,10 @@ export class GitLabETL {
   }
 }
 
-export const processorsFor = (dependencies: Omit<ETLProcessorOptions, 'logger'>, logger: Logger): Runnable[] => [
+export const processorsFor = (
+  dependencies: Omit<ETLProcessorOptions, 'logger'> & { lookup: Lookup },
+  logger: Logger,
+): Runnable[] => [
   new CapabilityETLProcessor({ ...dependencies, logger: logger.prefixed('[Capabilities]') }),
   new UserETLProcessor({ ...dependencies, logger: logger.prefixed('[User Info]') }),
   new GroupETLProcessor({ ...dependencies, logger: logger.prefixed('[Groups]') }),

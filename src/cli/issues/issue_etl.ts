@@ -1,20 +1,11 @@
-import { z } from 'zod';
-import { A_FIELD, listOf, text, UNBOUNDED_TEXT } from '~/shared/bounds';
-import { httpUrlSchema } from '~/shared/httpUrlSchema';
+import type { z } from 'zod';
 import { theYear } from '~/shared/years';
 import { CONNECTION_PAGE, PAGE_AFTER_A_TIMEOUT, wholeConnection } from '../client';
 import type { ProjectInfo } from '../projects/project_info';
-import type { Bucketing } from '../publishability/buckets';
-import { ISSUE } from '../publishability/privacy';
-import { PRIVATE_MILESTONE } from '../publishability/redaction';
+import type { Lookup } from '../publishability/verdicts';
 import { askedByProject, BY_IID, ISSUE_BATCH, type ProjectQuery } from '../run/batching';
-import {
-  commentAggregateStatisticsSchema,
-  commentItemisedStatisticsSchema,
-  commentStatistics,
-} from '../run/comment_statistics';
-import { ETLProcessor } from '../run/etl_processor';
-import { oncePerKey } from '../run/once_per_key';
+import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
+import { ISSUES, type issuesSchema, type UniqueIssue } from './issue_bucketing';
 import {
   type GitLabIssues,
   type Issue,
@@ -31,61 +22,7 @@ import {
   type Project,
 } from './issue_fetch';
 
-// `satisfies` runs no excess-property check through a spread.
-export const publicIssueSchema = z
-  .object({
-    issueTypes: listOf(z.union([z.literal('Authored'), z.literal('Assigned')])),
-    projectId: text(A_FIELD),
-    private: z.literal(false),
-    createdAt: text(A_FIELD),
-    closedAt: text(A_FIELD).nullable(),
-    weight: z.number().nullable(),
-    state: text(A_FIELD),
-    hasBlockingIssues: z.boolean(),
-    hasEpic: z.boolean(),
-    ...commentAggregateStatisticsSchema.shape,
-    ...commentItemisedStatisticsSchema.shape,
-    milestone: text(UNBOUNDED_TEXT).nullable(),
-    confidential: z.literal(false),
-    iid: text(A_FIELD),
-    assigneeUsernames: listOf(text(A_FIELD)),
-    id: text(A_FIELD),
-    title: text(A_FIELD),
-    webUrl: httpUrlSchema,
-    projectName: text(A_FIELD),
-    projectFullPath: text(A_FIELD),
-    authorUsername: text(A_FIELD),
-    labels: listOf(text(A_FIELD)),
-  })
-  .strict();
-
-export const privateIssueSchema = z
-  .object({
-    issueTypes: listOf(z.union([z.literal('Authored'), z.literal('Assigned')])),
-    projectId: text(A_FIELD),
-    private: z.literal(true),
-    createdAt: text(A_FIELD),
-    closedAt: text(A_FIELD).nullable(),
-    weight: z.number().nullable(),
-    state: text(A_FIELD),
-    hasBlockingIssues: z.boolean(),
-    hasEpic: z.boolean(),
-    ...commentAggregateStatisticsSchema.shape,
-    issueId: text(A_FIELD),
-    milestone: z.literal(PRIVATE_MILESTONE).nullable(),
-  })
-  .strict();
-
-export const issuesSchema = z
-  .object({
-    publicIssues: listOf(publicIssueSchema),
-    privateIssues: listOf(privateIssueSchema),
-  })
-  .strict();
-
-export type IssueWithType = Issue & {
-  issueType: 'Authored' | 'Assigned';
-};
+type Role = 'Authored' | 'Assigned';
 
 const projectOf = (project: ProjectInfo): Project => ({
   id: project.projectId,
@@ -95,91 +32,44 @@ const projectOf = (project: ProjectInfo): Project => ({
   group: project.group,
 });
 
-type UniqueIssue = Issue & { issueTypes: ('Authored' | 'Assigned')[] };
-
 interface IssueInProject {
   id: string;
   iid: string;
   projectFullPath: string;
 }
 
-const sharedFields = (issue: UniqueIssue, aggregate: z.infer<typeof commentAggregateStatisticsSchema>) => ({
-  issueTypes: issue.issueTypes,
-  projectId: issue.project?.id ?? `gid://gitlab/Project/${issue.projectId}`,
-  createdAt: issue.createdAt,
-  closedAt: issue.closedAt,
-  weight: issue.weight ?? null,
-  state: issue.state,
-  hasBlockingIssues: (issue.blockedByIssues?.nodes.length ?? 0) > 0,
-  hasEpic: !!issue.epic,
-  ...aggregate,
-});
-
-const ISSUES: Bucketing<UniqueIssue, z.infer<typeof publicIssueSchema>, z.infer<typeof privateIssueSchema>> = {
-  kind: ISSUE,
-  facts: (issue) => ({
-    confidential: issue.confidential,
-    projectPath: issue.project?.fullPath,
-    projectId: issue.project?.id,
-    groupRef: issue.project?.group?.fullPath,
-  }),
-  subject: (issue, ref) => `issue ${ref(issue.project?.fullPath)} ${issue.id}`,
-  publish: (issue) => {
-    const project = issue.project;
-    const group = project?.group;
-    if (!project || issue.confidential || project.visibility !== 'public' || (group && group.visibility !== 'public')) {
-      return null;
-    }
-    const stats = commentStatistics(issue.notes?.nodes);
-
-    return {
-      ...sharedFields(issue, stats.aggregate),
-      ...stats.itemised,
-      private: false,
-      milestone: issue.milestone?.title ?? null,
-      confidential: issue.confidential,
-      iid: issue.iid,
-      id: issue.id,
-      title: issue.title,
-      webUrl: issue.webUrl,
-      projectName: project.name,
-      projectFullPath: project.fullPath,
-      authorUsername: issue.author?.username ?? 'unknown',
-      assigneeUsernames: issue.assignees?.nodes.map((assignee) => assignee.username) ?? [],
-      labels: issue.labels.nodes.map((label) => label.title),
-    };
-  },
-  redact: (issue) => ({
-    ...sharedFields(issue, commentStatistics(issue.notes?.nodes).aggregate),
-    private: true,
-    issueId: issue.id,
-    milestone: issue.milestone ? PRIVATE_MILESTONE : null,
-  }),
-};
-
-export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typeof issuesSchema>> {
+export class IssueETLProcessor extends ETLProcessor<UniqueIssue[], z.infer<typeof issuesSchema>> {
   readonly takes = ['run_capabilities'] as const;
 
-  readonly gathers = { set: 'issues', schema: issuesSchema } as const;
+  readonly gathers = 'issues' as const;
 
-  #allAuthoredIssues: Map<string, IssueWithType> = new Map();
-  #allAssignedIssues: Map<string, IssueWithType> = new Map();
-  #issueDetails = oncePerKey<Issue>();
+  readonly #lookup: Pick<Lookup, 'projects'>;
 
-  protected async extract(): Promise<IssueWithType[]> {
-    const [authored, assigned] = await Promise.all([this.#walk('Authored'), this.#walk('Assigned')]);
-    await this.projectInfoClient.prefetchProjectsByProjectId(
-      [...authored, ...assigned].map((issue) => issue.projectId),
-    );
-    await Promise.all([this.#collect(authored, 'Authored'), this.#collect(assigned, 'Assigned')]);
+  constructor(options: ETLProcessorOptions & { lookup: Pick<Lookup, 'projects'> }) {
+    super(options);
+    this.#lookup = options.lookup;
+  }
 
-    const reached = [...this.#allAuthoredIssues.values(), ...this.#allAssignedIssues.values()];
+  protected async extract(): Promise<UniqueIssue[]> {
+    const walked = await Promise.all([this.#walk('Authored'), this.#walk('Assigned')]);
+    const unique = new Map<string, UniqueIssue>();
+    for (const [at, role] of (['Authored', 'Assigned'] as const).entries()) {
+      for (const issue of walked[at]) {
+        const held = unique.get(issue.id) ?? { ...issue, issueTypes: [] };
+        held.issueTypes.push(role);
+        unique.set(issue.id, held);
+      }
+    }
+
+    const issues = [...unique.values()];
+    const projects = await this.#lookup.projects(issues.map((issue) => issue.projectId));
+    const reached = issues.map((issue, at) => this.#inProject(issue, projects[at]));
     const comments = await this.#commentsByProject(reached);
 
     return reached.map((issue) => ({ ...issue, notes: { nodes: comments.get(issue.id) ?? [] } }));
   }
 
-  async #walk(type: 'Authored' | 'Assigned'): Promise<Issue[]> {
+  async #walk(type: Role): Promise<Issue[]> {
     const query = (type === 'Authored' ? issueAuthoredQuery : issueAssignedQuery)(this.take('run_capabilities'));
 
     const { startDate, endDate } = theYear(this.config.year);
@@ -197,23 +87,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     return walked;
   }
 
-  async #collect(issues: Issue[], type: 'Authored' | 'Assigned'): Promise<void> {
-    const collected = type === 'Authored' ? this.#allAuthoredIssues : this.#allAssignedIssues;
-    for (const issue of await Promise.all(issues.map((issue) => this.#processIssue(issue, type)))) {
-      collected.set(issue.id, issue);
-    }
-  }
-
-  async #processIssue(issue: Issue, type: 'Authored' | 'Assigned'): Promise<IssueWithType> {
-    this.logger.info(`Processing issue ${issue.id} of type ${type}`);
-
-    const details = await this.#issueDetails(issue.id, () => this.#fetchDetails(issue));
-
-    return { ...details, issueType: type };
-  }
-
-  async #fetchDetails(issue: Issue): Promise<Issue> {
-    const project = await this.projectInfoClient.getProjectInfoByProjectId(issue.projectId);
+  #inProject(issue: UniqueIssue, project: ProjectInfo | undefined): UniqueIssue {
     if (!project) {
       this.logger.warning(`No project found for ID ${this.logger.ref(issue.projectId)}; redacting the issue`);
     }
@@ -230,7 +104,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     pageAfterATimeout: (fullPath, iid) => this.#pagedComments(fullPath, iid),
   };
 
-  async #commentsByProject(issues: IssueWithType[]): Promise<Map<string, IssueNote[]>> {
+  async #commentsByProject(issues: UniqueIssue[]): Promise<Map<string, IssueNote[]>> {
     const asked = new Map<string, IssueInProject>();
     for (const issue of issues) {
       const projectFullPath = issue.project?.fullPath;
@@ -277,23 +151,8 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     ];
   }
 
-  #uniqueIssuesWithTypes(issues: IssueWithType[]) {
-    const uniqueIssues = new Map<string, UniqueIssue>();
-
-    for (const issue of issues) {
-      const existingIssue = uniqueIssues.get(issue.id);
-      if (existingIssue) {
-        existingIssue.issueTypes.push(issue.issueType);
-      } else {
-        uniqueIssues.set(issue.id, { ...issue, issueTypes: [issue.issueType] });
-      }
-    }
-
-    return Array.from(uniqueIssues.values());
-  }
-
-  protected async transform(data: IssueWithType[]): Promise<z.infer<typeof issuesSchema>> {
-    const { publicBucket, privateBucket } = await this.buckets(this.#uniqueIssuesWithTypes(data), ISSUES);
+  protected async transform(data: UniqueIssue[]): Promise<z.infer<typeof issuesSchema>> {
+    const { publicBucket, privateBucket } = await this.buckets(data, ISSUES);
 
     return {
       publicIssues: publicBucket,

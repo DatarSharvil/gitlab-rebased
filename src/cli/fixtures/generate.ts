@@ -81,7 +81,7 @@ const world = buildWorld({
   capabilities,
   seed,
 });
-const fixtures = buildFixtures(world);
+const fixtures = await buildFixtures(world);
 
 const REPORTED_ISSUES = 5;
 

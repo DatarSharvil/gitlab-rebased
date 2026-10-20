@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import type { mergeRequestsSchema } from '~/cli/merge_request/merge_request_etl';
+import type { mergeRequestsSchema } from '~/cli/merge_request/merge_request_bucketing';
 import { fields } from './fields';
 
 type PublicMergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];

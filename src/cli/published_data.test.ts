@@ -6,11 +6,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import astroConfig from '../../astro.config';
-import { privateEpicSchema, publicEpicSchema } from './epics/epics_etl';
+import { privateEpicSchema, publicEpicSchema } from './epics/epics_bucketing';
 import { buildFixtures } from './fixtures/builders';
 import { buildWorld } from './fixtures/world';
-import { privateIssueSchema, publicIssueSchema } from './issues/issue_etl';
-import { privateMergeRequestSchema, publicMergeRequestSchema } from './merge_request/merge_request_etl';
+import { privateIssueSchema, publicIssueSchema } from './issues/issue_bucketing';
+import { privateMergeRequestSchema, publicMergeRequestSchema } from './merge_request/merge_request_bucketing';
 import {
   checkPublishedData,
   describePublishedDataFailures,
@@ -27,7 +27,7 @@ import {
   readPublishedData,
 } from './published_data';
 
-const corpus = buildFixtures(
+const corpus = await buildFixtures(
   buildWorld({
     year: 2026,
     username: 'rebased-demo',

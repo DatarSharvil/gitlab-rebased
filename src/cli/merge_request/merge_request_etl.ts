@@ -1,13 +1,10 @@
-import { z } from 'zod';
-import { A_FIELD, count, listOf, text, UNBOUNDED_TEXT } from '~/shared/bounds';
-import { httpUrlSchema } from '~/shared/httpUrlSchema';
+import type { z } from 'zod';
 import { theYear } from '~/shared/years';
 import { CONNECTION_PAGE, type Connection, PAGE_AFTER_A_TIMEOUT, wholeConnection } from '../client';
-import type { Bucketing } from '../publishability/buckets';
-import { MERGE_REQUEST, type RecordFacts } from '../publishability/privacy';
-import { PRIVATE_MILESTONE } from '../publishability/redaction';
+import { MERGE_REQUEST } from '../publishability/privacy';
 import { askedByProject, BY_IID, MERGE_REQUEST_BATCH, type ProjectQuery } from '../run/batching';
-import { ETLProcessor, type ETLProcessorOptions, type Gathers } from '../run/etl_processor';
+import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
+import { MERGE_REQUESTS, type MergeRequestWithInfo, type mergeRequestsSchema } from './merge_request_bucketing';
 import type {
   ActivityLeg,
   AdditionalMRInfo,
@@ -26,73 +23,7 @@ import {
   mergeRequestActivityQuery,
   mergeRequestsQuery,
 } from './merge_request_fetch';
-import {
-  getMergeRequestStatistics,
-  mergeRequestAggregateStatisticsSchema,
-  mergeRequestItemisedStatisticsSchema,
-} from './merge_request_statistics';
 import type { MergeRequestVariant } from './merge_request_variants';
-
-// `satisfies` runs no excess-property check through a spread.
-export const publicMergeRequestSchema = z
-  .object({
-    projectId: text(A_FIELD),
-    private: z.literal(false),
-    projectVisibility: z.literal('public'),
-    createdAt: text(A_FIELD),
-    mergedAt: text(A_FIELD).nullable().optional(),
-    ...mergeRequestAggregateStatisticsSchema.shape,
-    ...mergeRequestItemisedStatisticsSchema.shape,
-    milestone: text(UNBOUNDED_TEXT).optional().nullable(),
-    iid: text(A_FIELD),
-    title: text(A_FIELD),
-    webUrl: httpUrlSchema,
-    projectName: text(A_FIELD),
-    projectFullPath: text(A_FIELD),
-    diffStats: listOf(
-      z.object({
-        additions: count,
-        deletions: count,
-        path: text(UNBOUNDED_TEXT),
-      }),
-    ),
-    authorUsername: text(A_FIELD),
-    reviewerUsernames: listOf(text(A_FIELD)),
-    labels: listOf(text(A_FIELD)).optional().nullable(),
-  })
-  .strict();
-
-export const privateMergeRequestSchema = z
-  .object({
-    projectId: text(A_FIELD),
-    private: z.literal(true),
-    createdAt: text(A_FIELD),
-    mergedAt: text(A_FIELD).nullable().optional(),
-    ...mergeRequestAggregateStatisticsSchema.shape,
-    milestone: z.literal(PRIVATE_MILESTONE).nullable(),
-  })
-  .strict();
-
-export const mergeRequestsSchema = z
-  .object({
-    publicMergeRequests: listOf(publicMergeRequestSchema),
-    privateMergeRequests: listOf(privateMergeRequestSchema),
-  })
-  .strict();
-
-const sharedFields = (mr: MergeRequest) => ({
-  createdAt: mr.createdAt,
-  mergedAt: mr.mergedAt,
-  projectId: mr.project.id,
-});
-
-const verdictFacts = (mr: MergeRequest): RecordFacts => ({
-  // A merge request carries no confidentiality flag of its own.
-  confidential: false,
-  projectPath: mr.project.fullPath,
-  projectId: mr.project.id,
-  groupRef: mr.project.group?.fullPath,
-});
 
 const ADDITIONAL_INFO: ProjectQuery<MergeRequest, AdditionalMRInfoResponse, AdditionalMRInfo & { iid: string }> = {
   atOnce: LABEL_BATCH,
@@ -103,7 +34,7 @@ const ADDITIONAL_INFO: ProjectQuery<MergeRequest, AdditionalMRInfoResponse, Addi
 };
 
 export class MergeRequestETLProcessor extends ETLProcessor<
-  { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> },
+  MergeRequestWithInfo[],
   z.infer<typeof mergeRequestsSchema>
 > {
   readonly #variant: MergeRequestVariant;
@@ -111,14 +42,14 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   constructor(options: ETLProcessorOptions & { variant: MergeRequestVariant }) {
     super(options);
     this.#variant = options.variant;
-    this.gathers = { set: options.variant.file, schema: mergeRequestsSchema };
+    this.gathers = options.variant.file;
   }
 
   readonly takes = ['run_capabilities'] as const;
 
-  readonly gathers: Gathers;
+  readonly gathers: MergeRequestVariant['file'];
 
-  protected async extract(): Promise<{ mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> }> {
+  protected async extract(): Promise<MergeRequestWithInfo[]> {
     const { startDate, endDate } = theYear(this.config.year);
 
     const mergeRequests = await this.#fetchMergeRequests(startDate, endDate);
@@ -127,7 +58,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     const additionalInfo = await this.#fetchAdditionalInfo(mergeRequests);
     await this.#attachActivity(mergeRequests);
 
-    return { mergeRequests, additionalInfo };
+    return mergeRequests.map((mr) => ({ ...mr, info: additionalInfo.get(`${mr.project.fullPath}:${mr.iid}`) }));
   }
 
   async #fetchMergeRequests(startDate: string, endDate: string): Promise<MergeRequest[]> {
@@ -166,16 +97,13 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   }
 
   async #attachActivity(mergeRequests: MergeRequest[]): Promise<void> {
-    await this.projectInfoClient.prefetchProjectsByProjectId(mergeRequests.map((mr) => mr.project.id));
-    const classified = await Promise.all(
-      mergeRequests.map(async (mr) => ({ mr, ...(await this.verdict(MERGE_REQUEST, verdictFacts(mr))) })),
-    );
+    const verdicts = await this.classifier.classifyAll(MERGE_REQUEST, mergeRequests.map(MERGE_REQUESTS.facts));
 
     await Promise.all(
       [false, true].map((isPrivate) =>
         this.#fetchActivity(
           isPrivate,
-          classified.filter((verdict) => verdict.isPrivate === isPrivate).map(({ mr }) => mr),
+          mergeRequests.filter((_, at) => verdicts[at].isPrivate === isPrivate),
         ),
       ),
     );
@@ -237,55 +165,8 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     };
   }
 
-  #bucketing(
-    additionalInfo: Map<string, AdditionalMRInfo>,
-  ): Bucketing<MergeRequest, z.infer<typeof publicMergeRequestSchema>, z.infer<typeof privateMergeRequestSchema>> {
-    const infoFor = (mr: MergeRequest) => additionalInfo.get(`${mr.project.fullPath}:${mr.iid}`);
-
-    return {
-      kind: MERGE_REQUEST,
-      facts: verdictFacts,
-      subject: (mr, ref) => `MR ${ref(mr.project.fullPath)}!${mr.iid}`,
-      publish: (mr) => {
-        if (mr.project.visibility !== 'public') return null;
-        const stats = getMergeRequestStatistics(mr);
-        const info = infoFor(mr);
-
-        return {
-          ...sharedFields(mr),
-          ...stats.aggregate,
-          ...stats.itemised,
-          private: false,
-          projectVisibility: mr.project.visibility,
-          iid: mr.iid,
-          authorUsername: mr.author.username,
-          diffStats: mr.diffStats,
-          projectName: mr.project.name,
-          projectFullPath: mr.project.fullPath,
-          title: mr.title,
-          webUrl: mr.webUrl,
-          reviewerUsernames: mr.reviewers.nodes.map((reviewer) => reviewer.username),
-          labels: info?.labels.nodes.map((label) => label.title),
-          milestone: info?.milestone?.title,
-        };
-      },
-      redact: (mr) => ({
-        ...sharedFields(mr),
-        ...getMergeRequestStatistics(mr).aggregate,
-        private: true,
-        milestone: infoFor(mr)?.milestone ? PRIVATE_MILESTONE : null,
-      }),
-    };
-  }
-
-  protected async transform(data: {
-    mergeRequests: MergeRequest[];
-    additionalInfo: Map<string, AdditionalMRInfo>;
-  }): Promise<z.infer<typeof mergeRequestsSchema>> {
-    const { publicBucket, privateBucket } = await this.buckets(
-      data.mergeRequests,
-      this.#bucketing(data.additionalInfo),
-    );
+  protected async transform(data: MergeRequestWithInfo[]): Promise<z.infer<typeof mergeRequestsSchema>> {
+    const { publicBucket, privateBucket } = await this.buckets(data, MERGE_REQUESTS);
 
     return {
       publicMergeRequests: publicBucket,
