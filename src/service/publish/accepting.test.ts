@@ -502,8 +502,6 @@ const THE_WORLD: World = {
       reviewers: [WORLD.username],
     },
   ],
-  collaborators: [{ username: A_COLLEAGUE, starred: [WORLD.openProject] }],
-  starred: [WORLD.openProject],
 };
 
 const theInstance = (): GitLabTransport => gitlabDouble(NOTHING_FOREIGN_IS_READABLE, THE_WORLD);
@@ -665,29 +663,6 @@ describe('a report checked against the instance', () => {
 
     expect(answer.status).toBe(422);
     expect(await store.list()).toEqual([]);
-  });
-
-  it('is stored as gathered, where two epics in one group each name several participants', async () => {
-    const store = holding();
-    const another: WorldEpic = { ...WORLD.epic, gid: 'gid://gitlab/Epic/1200', iid: '12', participants: [A_COLLEAGUE] };
-    const world: World = {
-      ...THE_WORLD,
-      epics: [
-        ...THE_WORLD.epics.map((epic) =>
-          epic.gid === WORLD.epic.gid ? { ...epic, participants: [WORLD.username, A_COLLEAGUE] } : epic,
-        ),
-        another,
-      ],
-    };
-    const through = gitlabDouble(NOTHING_FOREIGN_IS_READABLE, world);
-    const sink = toMemory();
-    const config = { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year, publicOnly: true };
-
-    await gather({ transport: through, config, sink, logger: silentLogger(), scope: UNSCOPED });
-    const report = sink.report();
-
-    expect(report.epics.publicEpics.map(({ participantUsernames }) => participantUsernames.length)).toEqual([2, 1]);
-    expect((await checked(report, { through, store })).status).toBe(200);
   });
 
   it.each([
@@ -886,16 +861,6 @@ describe('a report checked against the instance', () => {
         epics: { ...report.epics, publicEpics: withFirst(report.epics.publicEpics, { authorUsername: A_COLLEAGUE }) },
       }),
     ],
-    [
-      'an epic’s participants',
-      (report: PublishedData) => ({
-        ...report,
-        epics: {
-          ...report.epics,
-          publicEpics: withFirst(report.epics.publicEpics, { participantUsernames: [A_COLLEAGUE] }),
-        },
-      }),
-    ],
   ])('refuses a report naming people on a record differently from the instance: %s', async (_case, tampered) => {
     const store = holding();
 
@@ -986,10 +951,6 @@ describe('a report checked against the instance', () => {
                 ...user,
                 jobTitle: 'Chief of Everything',
                 organization: 'An organisation they never joined',
-                starredProjects: [
-                  ...user.starredProjects,
-                  { name: 'a-private-project', fullPath: A_PRIVATE_PROJECT.fullPath },
-                ],
               }
             : user,
         ),
@@ -999,9 +960,7 @@ describe('a report checked against the instance', () => {
 
     await checked({ ...gathered, user_details: claimed }, { store });
 
-    expect(gathered.user_details.users.find(({ username }) => username === A_COLLEAGUE)?.starredProjects).toEqual([
-      { name: WORLD.openProject.name, fullPath: WORLD.openProject.fullPath },
-    ]);
+    expect(gathered.user_details.users.map(({ username }) => username)).toContain(A_COLLEAGUE);
     expect((await publishedIn(store))?.user_details).toEqual(gathered.user_details);
   });
 

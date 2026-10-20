@@ -7,7 +7,7 @@ import { type Asked, type Asking, askedByProject, BY_IID, type ProjectQuery } fr
 import { itemised } from '~/web/projections/population';
 import type { PublicReport } from '../serving/publicReport';
 
-// Each scores under GitLab's authenticated complexity limit of 250 at a full batch: 65, 83 and 125, on 2026-09-29.
+// At a full batch each scores under GitLab's complexity limit of 250: 65, 83 and under 125, on 2026-09-29.
 const issuesQuery = gql`
   query PublishCheckIssues($fullPath: ID!, $iids: [String!]!) {
     project(fullPath: $fullPath) {
@@ -60,11 +60,6 @@ const epicsQuery = epicsByIid(
     confidential
     author {
       username
-    }
-    participants(first: ${CONNECTION_PAGE}) {
-      nodes {
-        username
-      }
     }
   `,
 );
@@ -141,7 +136,6 @@ interface EpicNode {
   readonly iid: string;
   readonly confidential: boolean;
   readonly author: Named | null;
-  readonly participants: Nodes<Named>;
 }
 
 const EPICS: Kind<{ group: AliasedEpics<EpicNode> | null }> = {
@@ -149,11 +143,11 @@ const EPICS: Kind<{ group: AliasedEpics<EpicNode> | null }> = {
   ask: askedByAlias(epicsQuery),
   read: ({ group }) =>
     group &&
-    answeredEpics(group).map(({ iid, confidential, author, participants }) => ({
+    answeredEpics(group).map(({ iid, confidential, author }) => ({
       iid,
       holderId: group.id,
       confidential,
-      people: peopleOf(author, participants.nodes),
+      people: peopleOf(author, []),
     })),
 };
 
@@ -193,8 +187,8 @@ const mergeRequestClaims = (report: PublicReport): Claim[] =>
   );
 
 const epicClaims = (report: PublicReport, instance: string): Claim[] =>
-  itemised(report.epics).map(({ webUrl, authorUsername, participantUsernames }) =>
-    epicAt(instance, webUrl, { author: authorUsername, others: participantUsernames }),
+  itemised(report.epics).map(({ webUrl, authorUsername }) =>
+    epicAt(instance, webUrl, { author: authorUsername, others: [] }),
   );
 
 const sorted = (names: readonly string[]): string => JSON.stringify([...names].sort());

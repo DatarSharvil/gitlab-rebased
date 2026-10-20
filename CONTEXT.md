@@ -59,14 +59,14 @@ and unlike every other run capability it is shown nowhere.
 flag or computation stands between the API and its value, which is why public schemas assert over these.
 
 **Verdict** — a computed privacy classification: the `isPrivate` returned by `classify` in
-`src/cli/publishability/privacy.ts`, which owns the check order for all five record kinds. Derived, so never all a
+`src/cli/publishability/privacy.ts`, which owns the check order for all four record kinds. Derived, so never all a
 public schema asserts on. `Verdicts` in `verdicts.ts` beside it is the one `Classifier` a run builds, in `gather()`,
 and hands every processor.
 
 **Bucketing** — how one record kind reaches its buckets: its fields, declared once as shared or one side's, from which
 both schemas derive; the facts its verdict and raw-fact check read; the values of each side. `bucket()` in
 `src/cli/publishability/buckets.ts` applies the raw-fact check and returns both buckets and the redaction log; every
-issue, merge request, epic, contribution and starred project goes through it.
+issue, merge request, epic and contribution goes through it.
 
 **Contribution** — one thing GitLab's contribution calendar counts, read off the Events API: a push, an issue
 opened or closed, a merge request opened, merged, closed or approved, a comment, a design changed. Published as its
@@ -182,7 +182,7 @@ year before the account was created or after this one, a record outside that yea
 instance's address for it. With `REBASED_PUBLISH_CHECK=on`, `checkedAgainst` asks as the service account, never the
 sender: about the sender's account id, refused under another name, and every record in a public bucket. It refuses
 the report where one is not returned, is returned confidential, sits where `classify` finds it private, or has another
-author, assignees, reviewers or participants than the instance names. Its profiles
+author, assignees or reviewers than the instance names. Its profiles
 are stored as the instance answers for them. That is all it vouches for: counts, diff stats,
 contributions and run capabilities stay the subject's own account of their own work.
 

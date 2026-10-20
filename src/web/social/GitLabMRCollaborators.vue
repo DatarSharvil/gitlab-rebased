@@ -5,7 +5,7 @@ import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/compone
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
-import type { userDetailsOutputSchema } from '~/cli/user_info/user_details_bucketing';
+import type { userDetailsOutputSchema } from '~/cli/user_info/user_schema';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { asAxisRows } from '../components/charts';
 import { useChart } from '../components/composables/useChart';

@@ -163,7 +163,6 @@ describe('checkPublishedData', () => {
     ['issues', STRAY, (data: Bag) => data],
     ['user_info', STRAY, (data: Bag) => data],
     ['user_details', `users.[].${STRAY}`, (data: Bag) => (data.users as Bag[])[0]],
-    ['user_details', `users.[].starredProjects.[].${STRAY}`, (data: Bag) => firstEntry(data.users, 'starredProjects')],
     [
       'issues',
       `publicIssues.[].commentCounts.[].${STRAY}`,
@@ -426,7 +425,6 @@ describe('the published record surface', () => {
       'id',
       'iid',
       'labels',
-      'participantUsernames',
       'projectFullPath',
       'projectName',
       'projectVisibility',

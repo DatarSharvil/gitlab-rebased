@@ -63,7 +63,6 @@ export type WalkedGroups = Record<`group${number}`, WalkedGroup | null>;
 
 const AN_ASKED_EPIC = /^epic\d+$/;
 
-// GitLab names fewer participants under `group.epics` than under `group.epic`, so each is asked by alias.
 export const epicsByIid =
   (operation: string, fields: string) =>
   (count: number): string => {
@@ -97,7 +96,7 @@ export const answeredEpics = <Node>(group: AliasedEpics<Node>): Node[] =>
     .filter((field): field is [string, Node] => AN_ASKED_EPIC.test(field[0]) && field[1] !== null)
     .map(([, epic]) => epic);
 
-/** Four score 205 of gitlab.com's complexity limit of 250, and five 255. Measured 2026-10-20. */
+/** Four score under 205 of gitlab.com's complexity limit of 250. Measured 2026-10-20. */
 export const EPIC_BATCH = 4;
 
 export const epicDetailsQuery = epicsByIid(
@@ -122,14 +121,6 @@ export const epicDetailsQuery = epicsByIid(
     title
     webUrl
     confidential
-    participants(first: 100) {
-      pageInfo {
-        hasNextPage
-      }
-      nodes {
-        username
-      }
-    }
     group {
       id
       fullPath
@@ -203,7 +194,6 @@ export interface Epic {
   title: string;
   webUrl: string;
   confidential: boolean;
-  participants: Bounded<{ username: string }>;
   labels?: Bounded<{ title: string }>;
   notes: Connection<EpicNote>;
   group: {

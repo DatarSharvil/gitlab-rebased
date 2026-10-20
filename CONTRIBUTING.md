@@ -158,7 +158,7 @@ and where a run against a double that times out publishes anything else.
 
 The world that run is driven through is calibrated: every volume in
 `src/cli/testing/world.ts` — merge requests per project, pipelines per merge request, jobs
-per pipeline, stars per collaborator — was measured off one recording of a real account,
+per pipeline, notes per issue — was measured off one recording of a real account,
 and each is quoted where it is declared. Changing one changes the output and the cost
 together, so it is a recalibration rather than a tweak: say which measurement it replaces.
 

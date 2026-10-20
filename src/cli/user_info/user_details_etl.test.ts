@@ -1,70 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { askedFor } from '../testing/asked_for';
-import { EVERYTHING_PRIVATE } from '../testing/classifier';
 import { collectStrings } from '../testing/collect_strings';
-import { onePage, PAGE_SIZE } from '../testing/connections';
-import { type ETLDependencies, liveDependencies, permissiveDependencies, testConfig } from '../testing/etl_harness';
-import { gitlabDouble } from '../testing/gitlab_double';
-import { openProjects, WORLD } from '../testing/world';
+import { permissiveDependencies } from '../testing/etl_harness';
 import { UserDetailsETLProcessor } from './user_details_etl';
-import type { StarredProject, UserDetailsResponse } from './user_details_fetch';
-
-type UserNode = UserDetailsResponse['users']['nodes'][number];
+import type { Profile } from './user_details_fetch';
 
 class TestableUserDetailsETLProcessor extends UserDetailsETLProcessor {
-  runTransform(nodes: UserNode[]) {
-    return this.transform({
-      collaborators: nodes.map((node) => ({ ...node, starred: node.starredProjects.nodes })),
-    });
-  }
-
-  runExtract() {
-    return this.extract();
-  }
-
-  async runExtractAndTransform() {
-    return this.transform(await this.extract());
+  runTransform(nodes: Profile[]) {
+    return this.transform(nodes);
   }
 }
 
-const aUser = (overrides: Partial<UserNode> = {}): UserNode => ({
+const aUser = (overrides: Partial<Profile> = {}): Profile => ({
   username: 'collaborator',
   bio: null,
   avatarUrl: '/uploads/-/system/user/avatar/2731/avatar.png',
   createdAt: '2020-06-02T11:04:00Z',
-  starredProjects: onePage([]),
   groupCount: 3,
   jobTitle: null,
   organization: null,
   ...overrides,
 });
 
-const aStarredProject = (overrides: Partial<StarredProject> = {}): StarredProject => ({
-  id: 'gid://gitlab/Project/1',
-  name: 'Open Project',
-  fullPath: 'open-group/open-project',
-  visibility: 'public',
-  group: { id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' },
-  ...overrides,
-});
-
-const theReader = (starred: StarredProject[]): UserNode =>
-  aUser({ username: testConfig().username, starredProjects: onePage(starred) });
-
-const processorFor = (nodes: UserNode[], dependencies: ETLDependencies = permissiveDependencies()) => {
-  const processor = new TestableUserDetailsETLProcessor(dependencies);
-  return processor.runTransform(nodes);
-};
-
-const publishedStars = async (nodes: UserNode[], dependencies?: ETLDependencies) => {
-  const { users } = await processorFor(nodes, dependencies);
-  return new Map(users.map((user) => [user.username, user.starredProjects]));
-};
-
-const starredProjectsOf = async (nodes: StarredProject[], dependencies?: ETLDependencies) =>
-  (await publishedStars([theReader(nodes), aUser({ starredProjects: onePage(nodes) })], dependencies)).get(
-    'collaborator',
-  );
+const processorFor = (nodes: Profile[]) =>
+  new TestableUserDetailsETLProcessor(permissiveDependencies()).runTransform(nodes);
 
 describe('UserDetailsETLProcessor', () => {
   it('resolves an avatar the instance serves against the instance', async () => {
@@ -101,156 +59,6 @@ describe('UserDetailsETLProcessor', () => {
       organization: 'Ordinary organization',
       createdAt: '2020-06-02T11:04:00Z',
       groupCount: 3,
-    });
-  });
-});
-
-describe('a collaborator’s starred projects', () => {
-  it('publishes the name and path of one whose project and group are both public', async () => {
-    expect(await starredProjectsOf([aStarredProject()])).toEqual([
-      { name: 'Open Project', fullPath: 'open-group/open-project' },
-    ]);
-  });
-
-  it('publishes one in no group at all, which a personal namespace project is', async () => {
-    expect(await starredProjectsOf([aStarredProject({ fullPath: 'someone/toy', group: null })])).toEqual([
-      { name: 'Open Project', fullPath: 'someone/toy' },
-    ]);
-  });
-
-  it('drops one whose project the run cannot prove public', async () => {
-    const dependencies = { ...permissiveDependencies(), classifier: EVERYTHING_PRIVATE };
-
-    expect(await starredProjectsOf([aStarredProject()], dependencies)).toEqual([]);
-  });
-
-  it.each([
-    ['the project is not public', { visibility: 'private' }],
-    ['its group is not public', { group: { id: 'gid://gitlab/Group/1', fullPath: 'closed-group', visibility: 'private' } }], // biome-ignore format: one case a line
-  ])('drops one the raw facts say %s', async (_case, overrides) => {
-    expect(await starredProjectsOf([aStarredProject(overrides)])).toEqual([]);
-  });
-
-  interface Stars {
-    readonly starred: number;
-    readonly shared: number;
-  }
-
-  const starring = ({ starred: count, shared }: Stars) => {
-    const starred = openProjects(count, 'starred');
-
-    return {
-      ...WORLD,
-      projects: [...WORLD.projects, ...starred],
-      collaborators: [{ username: 'ada-okoro', starred }],
-      starred: starred.slice(0, shared),
-    };
-  };
-
-  const lookups = ({ documents, urls }: { documents: readonly string[]; urls: readonly string[] }) => ({
-    byId: documents.filter((document) => document.includes('query projectDetailsGid(')).length,
-    byPath: documents.filter((document) => document.includes('query projectDetails(')).length,
-    routes: urls.filter((url) => url.includes('/api/v4/projects/')).length,
-  });
-
-  const processorOver = (stars: Stars) => {
-    const requests = askedFor(gitlabDouble({}, starring(stars)));
-    const dependencies = liveDependencies(requests.transport, {
-      instanceUrl: WORLD.instanceUrl,
-      username: WORLD.username,
-    });
-
-    dependencies.gathered.add('reviewed_merge_requests', {
-      publicMergeRequests: [
-        { authorUsername: 'ada-okoro', reviewerUsernames: [], commitCounts: [], commentCounts: [] },
-      ],
-    });
-    dependencies.gathered.add('authored_merge_requests', { publicMergeRequests: [] });
-    dependencies.gathered.add('issues', { publicIssues: [] });
-    dependencies.gathered.add('epics', { publicEpics: [] });
-
-    return {
-      processor: new TestableUserDetailsETLProcessor(dependencies),
-      requests,
-    };
-  };
-
-  it('asks for the reader’s own profile, which no record it reads need name', async () => {
-    const { processor } = processorOver({ starred: 1, shared: 1 });
-
-    const { collaborators } = await processor.runExtract();
-
-    expect(collaborators.map(({ username }) => username)).toContain(WORLD.username);
-  });
-
-  describe('one who stars more than a page holds', () => {
-    const STARS = PAGE_SIZE + 50;
-
-    const extractOver = async (count: number) => {
-      const { processor } = processorOver({ starred: count, shared: 0 });
-      return { collaborators: (await processor.runExtract()).collaborators };
-    };
-
-    it('walks on for the pages the profile query could not carry', async () => {
-      const { collaborators } = await extractOver(STARS);
-
-      expect(collaborators[0].starred).toHaveLength(STARS);
-    });
-  });
-
-  describe('the project lookups its stars cost', () => {
-    const STARS = 25;
-
-    it('asks for the projects by the batch rather than one at a time', async () => {
-      const { processor, requests } = processorOver({ starred: STARS, shared: STARS });
-
-      await processor.runExtractAndTransform();
-
-      expect(lookups(requests)).toEqual({ byId: 1, byPath: 0, routes: STARS });
-    });
-  });
-
-  describe('one the reader has not starred too', () => {
-    const shared = aStarredProject({ id: 'gid://gitlab/Project/1', name: 'Shared', fullPath: 'open-group/shared' });
-    const theirs = aStarredProject({ id: 'gid://gitlab/Project/2', name: 'Theirs', fullPath: 'open-group/theirs' });
-    const mine = aStarredProject({ id: 'gid://gitlab/Project/3', name: 'Mine', fullPath: 'open-group/mine' });
-
-    it('is not published, where the one they both starred is', async () => {
-      const published = await publishedStars([
-        theReader([shared, mine]),
-        aUser({ starredProjects: onePage([shared, theirs]) }),
-      ]);
-
-      expect(published.get('collaborator')).toEqual([{ name: 'Shared', fullPath: 'open-group/shared' }]);
-    });
-
-    it('leaves the reader’s own stars whole', async () => {
-      const published = await publishedStars([
-        theReader([shared, mine]),
-        aUser({ starredProjects: onePage([shared]) }),
-      ]);
-
-      expect(published.get(testConfig().username)).toEqual([
-        { name: 'Shared', fullPath: 'open-group/shared' },
-        { name: 'Mine', fullPath: 'open-group/mine' },
-      ]);
-    });
-
-    it('is every star there is, where no profile came back for the reader at all', async () => {
-      const dependencies = permissiveDependencies();
-
-      const { users } = await processorFor([aUser({ starredProjects: onePage([shared]) })], dependencies);
-
-      expect(users[0].starredProjects).toEqual([]);
-      expect(dependencies.logger.warnings).not.toEqual([]);
-    });
-
-    it('costs no lookup, where the five they both starred cost five', async () => {
-      const { processor, requests } = processorOver({ starred: 25, shared: 5 });
-
-      await processor.runExtractAndTransform();
-
-      expect(lookups(requests)).toEqual({ byId: 1, byPath: 0, routes: 5 });
     });
   });
 });

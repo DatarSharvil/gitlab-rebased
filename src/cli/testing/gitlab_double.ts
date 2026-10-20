@@ -114,10 +114,6 @@ export const gitlabDouble = (
   const issuesIn = byIid(world.issues, ({ project }) => project);
   const mergeRequestsIn = byIid(world.mergeRequests, ({ project }) => project);
   const epicsIn = byIid(world.epics, ({ group }) => group);
-  const starredBy = new Map([
-    ...world.collaborators.map(({ username, starred }) => [username, starred] as const),
-    [world.username, world.starred],
-  ]);
 
   const connection = (nodes: readonly unknown[], { after, first }: Args) => pageFrom(nodes, after, first);
   const named = (username: string) => ({ username });
@@ -186,7 +182,6 @@ export const gitlabDouble = (
     User: {
       createdAt: () => profile.createdAt,
       groupCount: () => 1,
-      starredProjects: ({ username }, args) => connection(starredBy.get(username) ?? [], args),
       groupMemberships: (_, args) =>
         connection(
           world.memberships.map((group) => ({ group })),
@@ -206,7 +201,6 @@ export const gitlabDouble = (
       state: () => 'opened',
       webUrl: (epic) => `${world.instanceUrl}/groups/${epic.group.fullPath}/-/epics/${epic.iid}`,
       confidential: (epic) => epic.confidential ?? false,
-      participants: (epic, args) => connection(epic.participants.map(named), args),
       labels: (_, args) => connection([], args),
     },
     WorkItem: {

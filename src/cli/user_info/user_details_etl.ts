@@ -5,33 +5,23 @@ import type { mergeRequestsSchema } from '../merge_request/merge_request_bucketi
 import { AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { askedInBatches, type BatchQuery } from '../run/batching';
 import { ETLProcessor } from '../run/etl_processor';
-import { STARRED_PROJECTS, type userDetailsOutputSchema } from './user_details_bucketing';
-import { type StarredProject, type UserDetailsResponse, userDetailsQuery } from './user_details_fetch';
-
-type Profile = UserDetailsResponse['users']['nodes'][number];
-
-type Collaborator = Profile & {
-  starred: StarredProject[];
-};
+import { type Profile, type UserDetailsResponse, userDetailsQuery } from './user_details_fetch';
+import type { userDetailsOutputSchema } from './user_schema';
 
 const PROFILES: BatchQuery<string, UserDetailsResponse, Profile> = {
-  // Scores 83 of gitlab.com's 250 at any batch, and a hundred answered in ten seconds. Measured 2026-10-20.
+  // Under gitlab.com's 250 at any batch, and a hundred answered in ten seconds. Measured 2026-10-20.
   atOnce: CONNECTION_PAGE,
-  ask: (usernames) => ({ query: userDetailsQuery, variables: { usernames, after: null } }),
+  ask: (usernames) => ({ query: userDetailsQuery, variables: { usernames } }),
   read: ({ users }) => users.nodes,
 };
 
-type UserDetailsData = {
-  collaborators: Collaborator[];
-};
-
-export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.infer<typeof userDetailsOutputSchema>> {
+export class UserDetailsETLProcessor extends ETLProcessor<Profile[], z.infer<typeof userDetailsOutputSchema>> {
   readonly takes = ['issues', 'epics', REVIEWED_MRS.file, AUTHORED_MRS.file] as const;
 
   readonly gathers = 'user_details' as const;
 
   #collectUniqueUsernames(): Set<string> {
-    const uniqueUsernames = new Set<string>([this.config.username]);
+    const uniqueUsernames = new Set<string>();
 
     const issuesData = this.take('issues');
     const epicsData = this.take('epics');
@@ -68,9 +58,6 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
 
     for (const epic of epicsData.publicEpics) {
       uniqueUsernames.add(epic.authorUsername);
-      for (const username of epic.participantUsernames) {
-        uniqueUsernames.add(username);
-      }
       for (const commentCount of epic.commentCounts) {
         uniqueUsernames.add(commentCount.author);
       }
@@ -79,51 +66,24 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
     return uniqueUsernames;
   }
 
-  protected async extract(): Promise<UserDetailsData> {
+  protected async extract(): Promise<Profile[]> {
     const uniqueUsernames = this.#collectUniqueUsernames();
     this.logger.info(`Found ${uniqueUsernames.size} unique usernames`);
 
-    const profiles = await askedInBatches(this.asking, PROFILES, Array.from(uniqueUsernames).sort());
-
-    const collaborators = await Promise.all(
-      profiles.map(async (user) => ({
-        ...user,
-        starred: await this.client.completeConnection<UserDetailsResponse, StarredProject>(
-          user.starredProjects,
-          userDetailsQuery,
-          { usernames: [user.username] },
-          (response) => response.users.nodes[0]?.starredProjects,
-        ),
-      })),
-    );
-
-    return { collaborators };
+    return askedInBatches(this.asking, PROFILES, Array.from(uniqueUsernames).sort());
   }
 
-  protected async transform(data: UserDetailsData): Promise<z.infer<typeof userDetailsOutputSchema>> {
-    const reader = data.collaborators.find((user) => user.username === this.config.username);
-    if (reader === undefined) {
-      this.logger.warning(
-        'No profile came back for the reader, so no star can be shared and the panel drawing them will be empty',
-      );
-    }
-
-    const { publicBucket } = await this.buckets(reader?.starred ?? [], STARRED_PROJECTS);
-    const publishable = new Map(publicBucket.map((project) => [project.fullPath, project]));
-
-    const users = data.collaborators.map((user) => ({
-      username: user.username,
-      bio: user.bio,
-      avatarUrl: instanceAvatarUrl(user.avatarUrl, this.config.instanceUrl),
-      createdAt: user.createdAt,
-      groupCount: user.groupCount,
-      jobTitle: user.jobTitle,
-      organization: user.organization,
-      starredProjects: user.starred.flatMap(({ fullPath }) => publishable.get(fullPath) ?? []),
-    }));
-
+  protected async transform(profiles: Profile[]): Promise<z.infer<typeof userDetailsOutputSchema>> {
     return {
-      users,
+      users: profiles.map((user) => ({
+        username: user.username,
+        bio: user.bio,
+        avatarUrl: instanceAvatarUrl(user.avatarUrl, this.config.instanceUrl),
+        createdAt: user.createdAt,
+        groupCount: user.groupCount,
+        jobTitle: user.jobTitle,
+        organization: user.organization,
+      })),
     };
   }
 }

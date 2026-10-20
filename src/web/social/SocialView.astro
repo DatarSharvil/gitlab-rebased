@@ -6,7 +6,6 @@ import type { socialData } from '../projections/socialSources';
 import GitLabMRCollaborators from './GitLabMRCollaborators.vue';
 import GitLabMRReviewCollaborations from './GitLabMRReviewCollaborations.vue';
 import GitLabSocialNetwork from './GitLabSocialNetwork.vue';
-import GitLabStarredProjectsNetwork from './GitLabStarredProjectsNetwork.vue';
 
 type Props = PageView<typeof socialData>;
 
@@ -28,12 +27,6 @@ const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
       instanceUrl={instanceUrl}
       {...data.network}
       capabilities={data.capabilities}
-      userDetails={data.userDetails}
-    />
-    <GitLabStarredProjectsNetwork
-      client:only="vue"
-      currentUser={data.userInfo.username}
-      instanceUrl={instanceUrl}
       userDetails={data.userDetails}
     />
     <GitLabMRCollaborators

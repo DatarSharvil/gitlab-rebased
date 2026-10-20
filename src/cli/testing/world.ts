@@ -81,16 +81,10 @@ export interface WorldEpic {
   readonly createdAt: string;
   readonly confidential?: boolean;
   readonly author: string;
-  readonly participants: readonly string[];
   readonly noteAuthors: readonly string[];
 }
 
 export type WorldEvent = Omit<GitLabEvent, 'project_id'> & { readonly project: WorldProject | null };
-
-interface WorldCollaborator {
-  readonly username: string;
-  readonly starred: readonly WorldProject[];
-}
 
 export interface World {
   readonly instanceUrl: string;
@@ -103,8 +97,6 @@ export interface World {
   readonly issues: readonly WorldIssue[];
   readonly epics: readonly WorldEpic[];
   readonly events: readonly WorldEvent[];
-  readonly collaborators: readonly WorldCollaborator[];
-  readonly starred: readonly WorldProject[];
   readonly openGroup: WorldGroup;
   readonly openProject: WorldProject;
   readonly closedGroup: WorldGroup;
@@ -131,8 +123,6 @@ interface WorldVolumes {
   readonly assignedIssues: number;
   readonly epics: number;
   readonly collaborators: number;
-  readonly starredProjects: number;
-  readonly subjectStarredProjects: number;
 }
 
 /** Over 144 merge requests, mean 4.81. */
@@ -155,8 +145,6 @@ const REVIEWERS_PER_MERGE_REQUEST: Measured = [0, 1, 1, 1, 2, 3, 3, 5, 5];
 const HOURS_OPEN: Measured = [0.1, 0.4, 1.1, 7.5, 25.9, 80.3, 227, 373.3, 1179.1];
 /** Over 45 issues, mean 4.29. */
 const NOTES_PER_ISSUE: Measured = [0, 0, 1, 3, 6, 10, 17, 25, 25];
-/** Over 53 collaborators, mean 6.42. */
-const STARRED_PROJECTS_PER_COLLABORATOR: Measured = [0, 0, 0, 1, 8, 15, 30, 41, 51];
 /** Over 506 changed files, mean 14.99 added and 8.00 deleted. */
 const ADDITIONS_PER_FILE: Measured = [0, 1, 1, 4, 12, 41, 75, 153, 437];
 const DELETIONS_PER_FILE: Measured = [0, 0, 0, 1, 4, 11, 29, 144, 309];
@@ -165,8 +153,6 @@ const LABELS_PER_ISSUE: Measured = [0, 1, 1, 3, 5, 7, 8, 9, 9];
 const LABELS_PER_MERGE_REQUEST: Measured = [0, 0, 1, 4, 4, 4, 5, 12, 13];
 /** Over 47 issues, mean 1.02. The subject is the first of them on an issue assigned to it. */
 const ASSIGNEES_PER_ISSUE: Measured = [0, 0, 0, 1, 1, 2, 3, 13, 13];
-/** The whole sample, which is two epics: they carried 5 participants and 11. */
-const PARTICIPANTS_PER_EPIC: Measured = [5, 5, 5, 5, 8, 11, 11, 11, 11];
 
 /** 186 merge requests over 10 projects: a merge request's own project is a cache hit after the first few. */
 const MERGE_REQUESTS_PER_PROJECT = [140, 14, 7, 6, 5, 4, 4, 3, 2, 1];
@@ -438,7 +424,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
       title: 'An ordinary epic title',
       createdAt: `${YEAR}-03-01T00:00:00Z`,
       author: USERNAME,
-      participants: [],
       noteAuthors: [],
     },
     ...times(volumes.epics - 1, (index): WorldEpic => {
@@ -453,7 +438,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
         title: `An ordinary epic title ${id}`,
         createdAt,
         author,
-        participants: times(drawnFrom(PARTICIPANTS_PER_EPIC, draw()), () => someone()),
         noteAuthors: times(drawnFrom(NOTES_PER_ISSUE, draw()), () => someone()),
       };
     }),
@@ -545,15 +529,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
       .slice(0, count)
       .map((mergeRequest) => ({ ...mergeRequest, variant }));
 
-  const starrable = projects.slice(Math.max(0, projects.length - volumes.starredProjects));
-  let star = 0;
-  const starring: WorldCollaborator[] = collaborators.map((username) => ({
-    username,
-    starred: times(drawnFrom(STARRED_PROJECTS_PER_COLLABORATOR, draw()), () => starrable[star++ % starrable.length]),
-  }));
-
-  const starred = times(volumes.subjectStarredProjects, () => starrable[star++ % starrable.length]);
-
   const everyMergeRequest = [
     ...mergeRequests,
     ...alsoAuthored('Assigned', volumes.authoredAndAssignedMergeRequests),
@@ -571,8 +546,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
     issues,
     epics,
     events: eventsIn(everyMergeRequest, issues),
-    collaborators: starring,
-    starred,
     openGroup,
     openProject,
     closedGroup,
@@ -600,8 +573,6 @@ const LANDMARKS_ONLY: WorldVolumes = {
   assignedIssues: 1,
   epics: 1,
   collaborators: 0,
-  starredProjects: 0,
-  subjectStarredProjects: 0,
 };
 
 /** The volumes of one recorded gather: gitlab.com, a full year, 2784 requests. */
@@ -621,9 +592,6 @@ const MEASURED: WorldVolumes = {
   assignedIssues: 18,
   epics: 3,
   collaborators: 53,
-  starredProjects: 240,
-  // The recording's subject starred one private project, so the collaborators' mean stands in.
-  subjectStarredProjects: 6,
 };
 
 export const WORLD = buildWorld(LANDMARKS_ONLY);

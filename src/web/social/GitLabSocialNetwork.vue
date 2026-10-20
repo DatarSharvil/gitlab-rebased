@@ -5,7 +5,7 @@ import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/compone
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
-import type { userDetailsOutputSchema } from '~/cli/user_info/user_details_bucketing';
+import type { userDetailsOutputSchema } from '~/cli/user_info/user_schema';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { asAxisRows } from '../components/charts';
@@ -48,10 +48,6 @@ interface UserData {
   createdAt: string;
   groupCount: number | null;
   avatarUrl: string | null;
-  starredProjects: Array<{
-    name: string;
-    fullPath: string;
-  }>;
 }
 
 const tooltipState = ref({
@@ -334,7 +330,6 @@ const groupedInteractions = computed(() => {
       :x="tooltipState.x"
       :y="tooltipState.y"
       :username="tooltipState.username"
-      :instance-url="instanceUrl"
       v-bind="tooltipState.userData"
     />
   </RebasedCard>

@@ -7,8 +7,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "ada-petrov",
@@ -17,8 +16,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "ada-quinn",
@@ -27,8 +25,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "ada-rios",
@@ -37,21 +34,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": [
-        {
-          "name": "api-gateway-168",
-          "fullPath": "acme-infra-38/api-gateway-168"
-        },
-        {
-          "name": "web-client-169",
-          "fullPath": "open-tooling-39/web-client-169"
-        },
-        {
-          "name": "design-system-170",
-          "fullPath": "acme-platform-40/design-system-170"
-        }
-      ]
+      "organization": null
     },
     {
       "username": "ada-sato",
@@ -60,8 +43,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "ada-tran",
@@ -70,8 +52,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "ada-ulloa",
@@ -80,8 +61,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "bo-okoro",
@@ -90,8 +70,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "bo-petrov",
@@ -100,8 +79,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "bo-quinn",
@@ -110,8 +88,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "bo-rios",
@@ -120,8 +97,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "bo-sato",
@@ -130,8 +106,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "bo-tran",
@@ -140,8 +115,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "bo-ulloa",
@@ -150,8 +124,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "cleo-okoro",
@@ -160,8 +133,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "cleo-petrov",
@@ -170,8 +142,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "cleo-quinn",
@@ -180,8 +151,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "cleo-rios",
@@ -190,8 +160,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "cleo-sato",
@@ -200,8 +169,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "cleo-tran",
@@ -210,8 +178,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "cleo-ulloa",
@@ -220,8 +187,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "dara-okoro",
@@ -230,8 +196,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "dara-petrov",
@@ -240,8 +205,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "dara-quinn",
@@ -250,8 +214,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "dara-rios",
@@ -260,8 +223,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "dara-sato",
@@ -270,8 +232,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "dara-tran",
@@ -280,8 +241,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "dara-ulloa",
@@ -290,8 +250,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "esme-okoro",
@@ -300,8 +259,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "esme-petrov",
@@ -310,8 +268,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "esme-quinn",
@@ -320,8 +277,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "esme-rios",
@@ -330,8 +286,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "esme-sato",
@@ -340,8 +295,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "esme-tran",
@@ -350,8 +304,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "esme-ulloa",
@@ -360,8 +313,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "finn-okoro",
@@ -370,8 +322,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "finn-petrov",
@@ -380,8 +331,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "finn-quinn",
@@ -390,17 +340,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": [
-        {
-          "name": "runner-images-165",
-          "fullPath": "open-tooling-35/runner-images-165"
-        },
-        {
-          "name": "docs-site-166",
-          "fullPath": "acme-platform-36/docs-site-166"
-        }
-      ]
+      "organization": null
     },
     {
       "username": "finn-rios",
@@ -409,8 +349,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "finn-sato",
@@ -419,8 +358,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "finn-tran",
@@ -429,8 +367,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "gita-okoro",
@@ -439,8 +376,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "gita-petrov",
@@ -449,8 +385,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "gita-quinn",
@@ -459,8 +394,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "gita-rios",
@@ -469,8 +403,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "gita-sato",
@@ -479,8 +412,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "gita-tran",
@@ -489,8 +421,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "hugo-okoro",
@@ -499,8 +430,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "hugo-petrov",
@@ -509,8 +439,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "hugo-quinn",
@@ -519,13 +448,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": [
-        {
-          "name": "auth-service-167",
-          "fullPath": "acme-frontend-37/auth-service-167"
-        }
-      ]
+      "organization": null
     },
     {
       "username": "hugo-rios",
@@ -534,8 +457,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "hugo-sato",
@@ -544,8 +466,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "hugo-tran",
@@ -554,8 +475,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": []
+      "organization": null
     },
     {
       "username": "test-user",
@@ -564,33 +484,7 @@
       "createdAt": "2023-01-01T00:00:00Z",
       "groupCount": 1,
       "jobTitle": null,
-      "organization": null,
-      "starredProjects": [
-        {
-          "name": "runner-images-165",
-          "fullPath": "open-tooling-35/runner-images-165"
-        },
-        {
-          "name": "docs-site-166",
-          "fullPath": "acme-platform-36/docs-site-166"
-        },
-        {
-          "name": "auth-service-167",
-          "fullPath": "acme-frontend-37/auth-service-167"
-        },
-        {
-          "name": "api-gateway-168",
-          "fullPath": "acme-infra-38/api-gateway-168"
-        },
-        {
-          "name": "web-client-169",
-          "fullPath": "open-tooling-39/web-client-169"
-        },
-        {
-          "name": "design-system-170",
-          "fullPath": "acme-platform-40/design-system-170"
-        }
-      ]
+      "organization": null
     }
   ]
 }

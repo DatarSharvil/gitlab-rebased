@@ -1,7 +1,5 @@
-import { z } from 'zod';
-
 export const userDetailsQuery = `
-  query Users($usernames: [String!]!, $after: String) {
+  query Users($usernames: [String!]!) {
     users(usernames: $usernames, first: 100) {
       pageInfo {
         hasNextPage
@@ -10,23 +8,6 @@ export const userDetailsQuery = `
         bio
         avatarUrl
         createdAt
-        starredProjects(first: 100, after: $after) {
-          pageInfo {
-            hasNextPage
-            endCursor
-          }
-          nodes {
-            id
-            name
-            fullPath
-            visibility
-            group {
-              id
-              fullPath
-              visibility
-            }
-          }
-        }
         username
         groupCount
         jobTitle
@@ -36,41 +17,16 @@ export const userDetailsQuery = `
   }
 `;
 
-const starredProjectSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  fullPath: z.string(),
-  visibility: z.string(),
-  group: z
-    .object({
-      id: z.string(),
-      fullPath: z.string(),
-      visibility: z.string(),
-    })
-    .nullable(),
-});
+export interface Profile {
+  bio: string | null;
+  avatarUrl: string | null;
+  createdAt: string;
+  username: string;
+  groupCount: number;
+  jobTitle: string | null;
+  organization: string | null;
+}
 
-export type StarredProject = z.infer<typeof starredProjectSchema>;
-
-const userDetailsSchema = z.object({
-  users: z.object({
-    pageInfo: z.object({ hasNextPage: z.boolean() }),
-    nodes: z.array(
-      z.object({
-        bio: z.string().nullable(),
-        avatarUrl: z.string().nullable(),
-        createdAt: z.string(),
-        starredProjects: z.object({
-          pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
-          nodes: z.array(starredProjectSchema),
-        }),
-        username: z.string(),
-        groupCount: z.number(),
-        jobTitle: z.string().nullable(),
-        organization: z.string().nullable(),
-      }),
-    ),
-  }),
-});
-
-export type UserDetailsResponse = z.infer<typeof userDetailsSchema>;
+export interface UserDetailsResponse {
+  users: { pageInfo: { hasNextPage: boolean }; nodes: Profile[] };
+}
