@@ -98,6 +98,7 @@ const SEEDED_MERGE_REQUESTS: WorldMergeRequest[] = MERGE_REQUEST_VARIANTS.flatMa
 const SEEDED_EPICS: WorldEpic[] = SEEDED.epics.publicEpics.map((epic) => ({
   gid: epic.id,
   iid: numberIn(epic.webUrl),
+  variant: epic.authorUsername === CALIBRATED_WORLD.username ? 'Authored' : 'Assigned',
   group: seeded(groupBy.get(epic.groupFullPath), 'a group'),
   title: epic.title,
   createdAt: epic.createdAt,

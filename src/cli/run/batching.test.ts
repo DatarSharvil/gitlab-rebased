@@ -9,6 +9,7 @@ import {
   issueNotesQuery,
 } from '../issues/issue_fetch';
 import { askedFor } from '../testing/asked_for';
+import { batchesOver, failing, ISSUE_COMMENTS, slowRecord, timingOut } from '../testing/failing';
 import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
 import { silentLogger } from '../testing/silent_logger';
 import { openProjects, WORLD, type World, type WorldIssue, type WorldProject } from '../testing/world';
@@ -104,7 +105,7 @@ describe('askedByProject', () => {
     ];
 
     const { answers, client, said } = await askingAbout(issues, {
-      options: { unreachable: [`project:${elsewhere.fullPath}`] },
+      options: { unreachable: [elsewhere] },
     });
 
     expect(answers).toEqual(['skipped', 'skipped', 'skipped', 0]);
@@ -119,7 +120,7 @@ describe('askedByProject', () => {
     const issues = ['1', '2', '3', '4'].map((iid) => issueIn(WORLD.openProject, iid, [`commenter-${iid}`]));
 
     const { answers, variables, warned } = await askingAbout(issues, {
-      options: { timesOutOver: 1 },
+      through: (transport) => timingOut(transport, batchesOver(1)),
       query: () => ({ ...COMMENTS, atOnce: 4 }),
     });
 
@@ -138,7 +139,9 @@ describe('askedByProject', () => {
           : transport.gql<T>(document, variables, signal),
     });
 
-    const { answers, said } = await askingAbout(issues, { options: { timesOutOver: 1 }, through: refusingTwo });
+    const { answers, said } = await askingAbout(issues, {
+      through: (transport) => refusingTwo(timingOut(transport, batchesOver(1))),
+    });
 
     expect(answers).toEqual([0, 'skipped']);
     expect(said).toEqual([expect.stringContaining('Skipping 1 record asked for in GQL (IssueNotes)')]);
@@ -147,9 +150,8 @@ describe('askedByProject', () => {
   it('asks no smaller where GitLab refuses for any reason but a timeout', async () => {
     const issues = [issueIn(WORLD.openProject, '1'), issueIn(WORLD.openProject, '2')];
     const refusal = new ApiRequestError('Refused', { status: 200, graphQLErrors: [{ message: 'Refused', extensions: {} }] }); // biome-ignore format: one refusal a line
-    const refusing = (transport: GitLabTransport): GitLabTransport => ({ ...transport, gql: () => Promise.reject(refusal) }); // biome-ignore format: one double a line
 
-    const asking = askingAbout(issues, { through: refusing });
+    const asking = askingAbout(issues, { through: (transport) => failing(transport, () => refusal) });
 
     await expect(asking).rejects.toThrow('Failed to fetch GQL (IssueNotes) after 1 attempts');
   });
@@ -157,7 +159,7 @@ describe('askedByProject', () => {
   it('stops, naming the query, where GitLab times out on one record and the query cannot page it', async () => {
     const issues = [issueIn(WORLD.openProject, '1')];
 
-    await expect(askingAbout(issues, { options: { timesOutOver: 0 } })).rejects.toThrow(
+    await expect(askingAbout(issues, { through: (transport) => timingOut(transport, batchesOver(0)) })).rejects.toThrow(
       'GitLab timed out answering GQL (IssueNotes)',
     );
   });
@@ -165,7 +167,7 @@ describe('askedByProject', () => {
   it('pages the one record GitLab still times out on, and no other', async () => {
     const commenters = Array.from({ length: 12 }, (_, at) => `commenter-${at}`);
     const issues = [issueIn(WORLD.openProject, '1', commenters), issueIn(WORLD.openProject, '2', ['one'])];
-    const slow = { record: issues[0].gid, connection: 'notes', timesOutOver: 5 } as const;
+    const slow = slowRecord(issues[0], 5, ISSUE_COMMENTS);
     const paging = (client: GitLabApiClient): ProjectQuery<IssueRef, IssueNotesResponse, IssueComments> => ({
       ...COMMENTS,
       pageAfterATimeout: async (fullPath, iid) => ({
@@ -181,7 +183,10 @@ describe('askedByProject', () => {
       }),
     });
 
-    const { answers, variables } = await askingAbout(issues, { options: { slowConnections: [slow] }, query: paging });
+    const { answers, variables } = await askingAbout(issues, {
+      through: (transport) => timingOut(transport, slow),
+      query: paging,
+    });
 
     expect(answers).toEqual([12, 1]);
     expect(variables.filter(({ iid }) => iid !== undefined).every(({ iid }) => iid === '1')).toBe(true);

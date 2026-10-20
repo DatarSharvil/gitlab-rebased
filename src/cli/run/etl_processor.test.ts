@@ -7,7 +7,7 @@ import type { ETLConfig } from '../config';
 import { GroupInfoClient } from '../groups/group_info_client';
 import { ProjectInfoClient } from '../projects/project_info_client';
 import { overBound, withinBound } from '../testing/connections';
-import { withoutRetryBackoff } from '../testing/etl_harness';
+import { ASKS_NOTHING, withoutRetryBackoff } from '../testing/etl_harness';
 import { type SilentLogger, silentLogger } from '../testing/silent_logger';
 import { ETLProcessor } from './etl_processor';
 import { Gathered } from './gathered';
@@ -221,10 +221,7 @@ describe('a processor handed a value a third party chose', () => {
       year: 2026,
       publicOnly: false,
     };
-    const client = new GitLabApiClient(logger, {
-      gql: () => Promise.reject(new Error('no GraphQL call expected')),
-      rest: () => Promise.reject(new Error('no REST call expected')),
-    });
+    const client = new GitLabApiClient(logger, ASKS_NOTHING);
 
     gathered = new Gathered();
 

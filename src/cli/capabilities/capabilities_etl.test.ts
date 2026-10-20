@@ -1,21 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
-import { GitLabApiClient, type GitLabTransport } from '../client';
+import type { GitLabTransport } from '../client';
 import type { ETLConfig } from '../config';
 import { issueAssignedQuery, issueAuthoredQuery } from '../issues/issue_fetch';
 import { mergeRequestsQuery } from '../merge_request/merge_request_fetch';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
 import { ApiRequestError } from '../run/request_failure';
+import { askedFor } from '../testing/asked_for';
 import { NO_CAPABILITY, permissiveDependencies } from '../testing/etl_harness';
-import { silentLogger } from '../testing/silent_logger';
-import {
-  type Answer,
-  describing,
-  NOT_A_PERSONAL_ACCESS_TOKEN,
-  NOT_AN_OAUTH_TOKEN,
-  OAUTH_TOKEN_INFO,
-  refusing,
-} from '../testing/token_endpoints';
+import { failing } from '../testing/failing';
+import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
 import { CapabilityETLProcessor, fieldIsAbsent } from './capabilities_etl';
 import { issueWeightProbe } from './capabilities_fetch';
 
@@ -34,58 +28,22 @@ const undefinedFieldError = (typeName: string, fieldName: string): ApiRequestErr
     },
   );
 
-const ENTERPRISE_FIELDS = [
-  { marker: 'weight', typeName: 'Issue', fieldName: 'weight' },
-  { marker: 'blockedByIssues', typeName: 'Issue', fieldName: 'blockedByIssues' },
-  { marker: 'group(fullPath: "")', typeName: 'Group', fieldName: 'epic' },
-  { marker: 'epic {', typeName: 'Issue', fieldName: 'epic' },
-];
+const COMMUNITY_EDITION = ['Issue.weight', 'Issue.blockedByIssues', 'Issue.epic', 'Group.epic'] as const;
 
-const communityEdition: GitLabTransport['gql'] = <T>(document: string): Promise<T> => {
-  const absent = ENTERPRISE_FIELDS.find((field) => document.includes(field.marker));
-  return absent ? Promise.reject(undefinedFieldError(absent.typeName, absent.fieldName)) : Promise.resolve({} as T);
-};
-
-const enterpriseEdition: GitLabTransport['gql'] = <T>(): Promise<T> => Promise.resolve({} as T);
-
-const tokenDescribedBy =
-  (self: Answer, tokenInfo: Answer = refusing(NOT_AN_OAUTH_TOKEN)): GitLabTransport['rest'] =>
-  <T>(url: string): Promise<T> =>
-    (url.endsWith('/oauth/token/info') ? tokenInfo() : self()) as Promise<T>;
-
-/** What `/personal_access_tokens/self` answers for a legacy token, which every scope may read. */
-const legacyToken = tokenDescribedBy(describing({ granular: false }));
-
-const grantedToken = tokenDescribedBy(describing({ granular: true }));
-
-const oauthToken = tokenDescribedBy(refusing(NOT_A_PERSONAL_ACCESS_TOKEN), describing(OAUTH_TOKEN_INFO));
-
-const probeAgainst = async (
-  gql: GitLabTransport['gql'],
-  rest: GitLabTransport['rest'] = legacyToken,
-  overrides: Partial<ETLConfig> = {},
-): Promise<RunCapabilities> => {
-  const dependencies = permissiveDependencies(overrides);
-  const client = new GitLabApiClient(dependencies.logger, {
-    gql,
-    rest,
-  });
-
-  return new CapabilityETLProcessor({ ...dependencies, client }).process();
-};
+const probeAgainst = (transport: GitLabTransport, overrides: Partial<ETLConfig> = {}): Promise<RunCapabilities> =>
+  new CapabilityETLProcessor(permissiveDependencies(overrides, transport)).process();
 
 describe('asking the instance what it can answer', () => {
   it('reports no enterprise capability on an instance that rejects the enterprise fields', async () => {
-    expect(await probeAgainst(communityEdition)).toEqual({ ...NO_CAPABILITY, diffStats: true, privateWork: true });
+    expect(await probeAgainst(gitlabDouble({ absentFields: COMMUNITY_EDITION }))).toEqual({
+      ...NO_CAPABILITY,
+      diffStats: true,
+      privateWork: true,
+    });
   });
 
   it('needs both the issue and the group half before it claims epics', async () => {
-    const withoutGroupEpic: GitLabTransport['gql'] = <T>(document: string): Promise<T> =>
-      document.includes('group(fullPath: "")')
-        ? Promise.reject(undefinedFieldError('Group', 'epic'))
-        : Promise.resolve({} as T);
-
-    expect(await probeAgainst(withoutGroupEpic)).toEqual({
+    expect(await probeAgainst(gitlabDouble({ absentFields: ['Group.epic'] }))).toEqual({
       ...EVERY_CAPABILITY,
       epics: false,
       assignedEpics: false,
@@ -98,51 +56,42 @@ describe('asking the token what it may read', () => {
   const FILTERED: RunCapabilities = { ...EVERY_CAPABILITY, diffStats: false, assignedEpics: false };
 
   it.each([
-    ['a legacy token', legacyToken, EVERY_CAPABILITY],
-    ['a fine-grained token', grantedToken, FILTERED],
+    ['a legacy token', {}, EVERY_CAPABILITY],
+    ['a fine-grained token', { granularToken: true }, FILTERED],
     // An OAuth token holds a legacy scope, so nothing a granular scope filters is filtered for it.
-    ['an OAuth token', oauthToken, EVERY_CAPABILITY],
-  ] satisfies [string, GitLabTransport['rest'], RunCapabilities][])(
+    ['an OAuth token', { oauthToken: true }, EVERY_CAPABILITY],
+  ] satisfies [string, DoubleOptions, RunCapabilities][])(
     'reports what %s collects',
-    async (_case, rest, expected) => {
-      expect(await probeAgainst(enterpriseEdition, rest)).toEqual(expected);
+    async (_case, token, expected) => {
+      expect(await probeAgainst(gitlabDouble(token))).toEqual(expected);
     },
   );
 });
 
 describe('asking the run what it was told to gather', () => {
   it('reports no private work for a run told to gather what is public', async () => {
-    expect(await probeAgainst(enterpriseEdition, legacyToken, { publicOnly: true })).toEqual({
+    expect(await probeAgainst(gitlabDouble(), { publicOnly: true })).toEqual({
       ...EVERY_CAPABILITY,
       privateWork: false,
     });
   });
 
   it('promises no notice of the private work a public-only run leaves out', async () => {
-    const dependencies = permissiveDependencies({ publicOnly: true });
-    const logger = silentLogger();
-    const client = new GitLabApiClient(logger, {
-      gql: communityEdition,
-      rest: legacyToken,
-    });
+    const dependencies = permissiveDependencies(
+      { publicOnly: true },
+      gitlabDouble({ absentFields: COMMUNITY_EDITION }),
+    );
 
-    await new CapabilityETLProcessor({ ...dependencies, logger, client }).process();
+    await new CapabilityETLProcessor(dependencies).process();
 
-    expect(logger.warnings).toEqual([expect.stringContaining('epics')]);
-    expect(logger.warnings).toEqual([expect.not.stringContaining('private work')]);
+    expect(dependencies.logger.warnings).toEqual([expect.stringContaining('epics')]);
+    expect(dependencies.logger.warnings).toEqual([expect.not.stringContaining('private work')]);
   });
 
   it('costs no request, so a public-only run asks for what any run asks for', async () => {
     const asked = async (publicOnly: boolean): Promise<string[]> => {
-      const documents: string[] = [];
-      await probeAgainst(
-        <T>(document: string): Promise<T> => {
-          documents.push(document);
-          return Promise.resolve({} as T);
-        },
-        legacyToken,
-        { publicOnly },
-      );
+      const { transport, documents } = askedFor(gitlabDouble());
+      await probeAgainst(transport, { publicOnly });
       return documents;
     };
 
@@ -151,8 +100,7 @@ describe('asking the run what it was told to gather', () => {
 });
 
 describe('a probe that could not reach the instance', () => {
-  const rejectsWith = (error: unknown): Promise<RunCapabilities> =>
-    probeAgainst(<T>(): Promise<T> => Promise.reject(error));
+  const rejectsWith = (error: unknown): Promise<RunCapabilities> => probeAgainst(failing(gitlabDouble(), () => error));
 
   it('throws rather than reporting the field absent, on an expired token', async () => {
     await expect(rejectsWith(new ApiRequestError('Invalid token', { status: 401 }))).rejects.toThrow(

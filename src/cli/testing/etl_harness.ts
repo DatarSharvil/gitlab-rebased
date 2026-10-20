@@ -6,8 +6,7 @@ import type { ETLConfig } from '../config';
 import { GroupInfoClient } from '../groups/group_info_client';
 import { ProjectInfoClient } from '../projects/project_info_client';
 import { Gathered } from '../run/gathered';
-import type { Logger } from '../run/logger';
-import { silentLogger } from './silent_logger';
+import { type SilentLogger, silentLogger } from './silent_logger';
 
 export const NO_CAPABILITY: RunCapabilities = {
   epics: false,
@@ -28,7 +27,7 @@ export const testConfig = (overrides: Partial<ETLConfig> = {}): ETLConfig => ({
 
 export interface ETLDependencies {
   client: GitLabApiClient;
-  logger: Logger;
+  logger: SilentLogger;
   config: ETLConfig;
   gathered: Gathered;
   projectInfoClient: ProjectInfoClient;

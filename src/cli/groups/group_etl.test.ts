@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { GitLabTransport } from '../client';
 import { type ETLDependencies, permissiveDependencies } from '../testing/etl_harness';
+import { gitlabDouble } from '../testing/gitlab_double';
+import { WORLD } from '../testing/world';
 import { GroupETLProcessor } from './group_etl';
 import type { GroupInfoArgs } from './group_info';
 import { GroupInfo } from './group_info';
@@ -16,21 +17,8 @@ const aGroup = (over: Partial<GroupInfoArgs>): GroupInfo =>
     ...over,
   });
 
-const belongingTo = (...fullPaths: string[]): GitLabTransport => ({
-  gql: <T>() =>
-    Promise.resolve({
-      user: {
-        groupMemberships: {
-          pageInfo: { hasNextPage: false, endCursor: null },
-          nodes: fullPaths.map((fullPath, index) => ({
-            id: `gid://gitlab/GroupMember/${index}`,
-            group: { id: `gid://gitlab/Group/${index}`, fullPath, visibility: 'public' },
-          })),
-        },
-      },
-    } as T),
-  rest: () => Promise.reject(new Error('no REST call expected')),
-});
+const belongingTo = (...fullPaths: string[]) =>
+  gitlabDouble({}, { ...WORLD, memberships: fullPaths.map((fullPath) => ({ ...WORLD.openGroup, fullPath })) });
 
 const answering = (groups: Record<string, GroupInfo>, dependencies: ETLDependencies): void => {
   const byPath = new Map(Object.values(groups).map((group) => [group.fullPath, group]));

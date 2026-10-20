@@ -6,6 +6,7 @@ import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_INSTANCE, publicCorpus, publishedCorpus } from '~/cli/published_data_double';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { toMemory } from '~/cli/run/sink';
+import { batchesOver, timingOut } from '~/cli/testing/failing';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
 import { silentLogger } from '~/cli/testing/silent_logger';
 import {
@@ -598,7 +599,7 @@ describe('a report checked against the instance', () => {
 
   it('is stored as gathered, where the instance times out on any batch of more than one record', async () => {
     const store = holding();
-    const instance = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, timesOutOver: 1 }, THE_WORLD);
+    const instance = timingOut(gitlabDouble(NOTHING_FOREIGN_IS_READABLE, THE_WORLD), batchesOver(1));
     let refused = 0;
     const through: GitLabTransport = {
       ...instance,

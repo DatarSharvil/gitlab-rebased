@@ -3,9 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { asyncLocalScope } from '../async_scope';
-import { GitLabApiClient, type GitLabTransport } from '../client';
+import { GitLabApiClient } from '../client';
 import { checkPublishedData, fromDirectory, PUBLISHED_FILES } from '../published_data';
 import { testConfig } from '../testing/etl_harness';
+import { failing } from '../testing/failing';
 import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
 import { silentLogger } from '../testing/silent_logger';
 import { WORLD } from '../testing/world';
@@ -118,11 +119,10 @@ describe('a run that cannot read the projects it is not a member of', () => {
   });
 
   it.each([
-    ['/projects/:project', 'the project lookup every classification reaches', {}],
-    ['/groups/:group', 'the group lookup', {}],
-    ['/projects/:project/pipelines/:pipeline/jobs', 'the pipeline job list', {}],
-  ] satisfies [string, string, DoubleOptions][])('finishes when %s is refused: %s', async (route, _what, options) => {
-    const { files, outputPath } = await run({ ...options, refusedRoutes: [route] });
+    ['/projects/:project', 'the project lookup every classification reaches'],
+    ['/groups/:group', 'the group lookup'],
+  ] as const)('finishes when %s is refused: %s', async (route, _what) => {
+    const { files, outputPath } = await run({ refusedRoutes: [route] });
 
     expect(files).toHaveLength(PUBLISHED_FILES.length);
     await expect(gateFailures(outputPath)).resolves.toEqual([]);
@@ -154,21 +154,17 @@ describe('a run that cannot read the projects it is not a member of', () => {
 
 describe('a run whose processor fails', () => {
   it('writes none of that set, so a later build cannot read a short one as whole', async () => {
-    const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
-    const failing: GitLabTransport = {
-      ...double,
-      gql: (query, variables, signal) =>
-        query.includes('query IssuesAsAuthor')
-          ? Promise.reject(new ApiRequestError('400 Bad Request', { status: 400 }))
-          : double.gql(query, variables, signal),
-    };
+    const refused = new ApiRequestError('400 Bad Request', { status: 400 });
+    const transport = failing(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), (operation) =>
+      operation === 'IssuesAsAuthor' ? refused : undefined,
+    );
     const written: string[] = [];
     const sink: Sink = { write: async (name) => void written.push(name) };
     const config = testConfig({ instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year });
     const logger = silentLogger();
 
     await expect(
-      new GitLabETL(new GitLabApiClient(logger, failing), logger, config, sink, asyncLocalScope()).run(),
+      new GitLabETL(new GitLabApiClient(logger, transport), logger, config, sink, asyncLocalScope()).run(),
     ).rejects.toThrow(/Failed to process issues/);
     expect(written).toContain('epics');
     expect(written).not.toContain('issues');

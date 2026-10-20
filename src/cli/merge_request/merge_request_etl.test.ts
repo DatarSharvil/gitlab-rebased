@@ -1,18 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
-import { GitLabApiClient } from '../client';
+import type { GitLabTransport } from '../client';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import type { ETLProcessorOptions } from '../run/etl_processor';
 import { errorChain } from '../run/logger';
 import { ApiRequestError, requestFailure } from '../run/request_failure';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
-import { onePage, PAGE_SIZE, pagesOf, withinBound } from '../testing/connections';
+import { onePage, PAGE_SIZE, withinBound } from '../testing/connections';
 import { permissiveDependencies } from '../testing/etl_harness';
-import { gitlabDouble } from '../testing/gitlab_double';
+import { failing } from '../testing/failing';
+import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
 import { clientErrorFrom } from '../testing/graphql_responses';
-import { WORLD, type World, type WorldMergeRequest, type WorldProject } from '../testing/world';
+import { WORLD, type WorldMergeRequest } from '../testing/world';
 import { MergeRequestETLProcessor, type mergeRequestsSchema, privateMergeRequestSchema } from './merge_request_etl';
 import {
   type AdditionalMRInfo,
@@ -22,7 +23,9 @@ import {
   mergeRequestActivityQuery,
   mergeRequestsQuery,
 } from './merge_request_fetch';
-import { AUTHORED_MRS, MERGE_REQUEST_VARIANTS, type MergeRequestVariant } from './merge_request_variants';
+import { AUTHORED_MRS, MERGE_REQUEST_VARIANTS } from './merge_request_variants';
+
+const A_PIPELINE = { duration: 60, status: 'SUCCESS', totalJobs: 3, failedJobsCount: 0 };
 
 class TestableMergeRequestETLProcessor extends MergeRequestETLProcessor {
   constructor(options: ETLProcessorOptions) {
@@ -254,155 +257,90 @@ describe('MergeRequestETLProcessor.transform', () => {
   });
 });
 
-const emptyConnection = onePage([]);
+const authored = (count: number, from: number, overrides: Partial<WorldMergeRequest> = {}): WorldMergeRequest[] =>
+  Array.from({ length: count }, (_, at) => ({
+    ...WORLD.openMergeRequest,
+    gid: `gid://gitlab/MergeRequest/${from + at}`,
+    iid: String(from + at),
+    ...overrides,
+  }));
 
-const activityAnswer = (variables: Record<string, unknown>) => ({
-  project: {
-    mergeRequests: withinBound(
-      ((variables.iids as string[] | undefined) ?? []).map((iid) => ({
-        iid,
-        notes: emptyConnection,
-        commits: emptyConnection,
-        pipelines: emptyConnection,
-      })),
-    ),
-  },
-});
+const people = (count: number, named: string): string[] =>
+  Array.from({ length: count }, (_, at) => `${named}-${at % 7}`);
 
-/** 100 / 100 / 97, the shape #46 measured: the unpaginated query answered 100 records, `200`, no error. */
-const mergeRequestPages = (sizes: number[]) => {
-  let next = 1;
-  const nodes = (size: number) =>
-    Array.from({ length: size }, () => aMergeRequest({ id: `gid://gitlab/MergeRequest/${next++}`, iid: String(next) }));
+interface Over {
+  readonly options?: DoubleOptions;
+  readonly through?: (transport: GitLabTransport) => GitLabTransport;
+}
 
-  return pagesOf(sizes.map(nodes));
+const over = (mergeRequests: readonly WorldMergeRequest[], { options = {}, through = (sent) => sent }: Over = {}) => {
+  const requests = askedFor(through(gitlabDouble(options, { ...WORLD, mergeRequests })));
+  const dependencies = permissiveDependencies({}, requests.transport);
+
+  return { requests, dependencies, warnings: dependencies.logger.warnings };
 };
 
 const LIST_QUERY = mergeRequestsQuery(AUTHORED_MRS, EVERY_CAPABILITY);
 
-const extractWith = (sizes: number[], activityFailure?: unknown) => {
-  const pages = mergeRequestPages(sizes);
-  const dependencies = permissiveDependencies();
-  let listRequests = 0;
-
-  const client = new GitLabApiClient(dependencies.logger, {
-    gql: <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
-      if (query === LIST_QUERY) {
-        return Promise.resolve({ user: { authoredMergeRequests: pages[listRequests++] } } as T);
-      }
-      if (query === additionalMRInfoQuery) {
-        return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
-      }
-      if (activityFailure !== undefined && query === mergeRequestActivityQuery) {
-        return Promise.reject(activityFailure);
-      }
-      return Promise.resolve(activityAnswer(variables) as T);
-    },
-    rest: () => Promise.reject(new Error('no REST call expected')),
-  });
-
-  return new TestableMergeRequestETLProcessor({ ...dependencies, client }).runExtract();
-};
-
-const activityRequestsWhen = async (
+const activityAsked = async (
   publishable: (projectPath: string) => boolean,
-  records: MergeRequest[] = mergeRequestPages([1])[0].nodes,
+  mergeRequests: readonly WorldMergeRequest[] = [WORLD.openMergeRequest],
 ): Promise<{ query: string; variables: Record<string, unknown> }[]> => {
-  const dependencies = permissiveDependencies();
+  const { requests, dependencies } = over(mergeRequests);
   vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockImplementation((input) => {
     const projectPublic = publishable(String(input));
     return Promise.resolve({ projectPublic, mrsPublic: projectPublic, issuesPublic: projectPublic });
   });
 
-  const activity: { query: string; variables: Record<string, unknown> }[] = [];
-  const client = new GitLabApiClient(dependencies.logger, {
-    gql: <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
-      if (query === LIST_QUERY) {
-        return Promise.resolve({ user: { authoredMergeRequests: onePage(records) } } as T);
-      }
-      if (query === additionalMRInfoQuery) {
-        return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
-      }
-      activity.push({ query, variables });
-      return Promise.resolve(activityAnswer(variables) as T);
-    },
-    rest: () => Promise.reject(new Error('no REST call expected')),
-  });
+  await new TestableMergeRequestETLProcessor(dependencies).process();
 
-  await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process();
-
-  return activity;
+  return requests.documents.flatMap((query, at) =>
+    query === LIST_QUERY || query === additionalMRInfoQuery ? [] : [{ query, variables: requests.variables[at] }],
+  );
 };
 
 describe('what a merge request is worth fetching', () => {
-  it('takes the comments, the commits and the pipelines of one it will publish in one request', async () => {
-    const [request, ...rest] = await activityRequestsWhen(() => true);
+  it.each([
+    ['takes the comments, the commits and the pipelines of one it will publish', true],
+    ['leaves the comments and the commits of one the verdict has redacted off', false],
+  ])('%s in one request', async (_, publishable) => {
+    const [request, ...rest] = await activityAsked(() => publishable);
 
     expect(rest).toEqual([]);
     expect(request.query).toBe(mergeRequestActivityQuery);
-    expect(request.variables).toMatchObject({ withNotes: true, withCommits: true });
-  });
-
-  it('leaves the comments and the commits of one the verdict has redacted off that same request', async () => {
-    const [request, ...rest] = await activityRequestsWhen(() => false);
-
-    expect(rest).toEqual([]);
-    expect(request.query).toBe(mergeRequestActivityQuery);
-    expect(request.variables).toMatchObject({ withNotes: false, withCommits: false });
+    expect(request.variables).toMatchObject({ withNotes: publishable, withCommits: publishable });
   });
 
   it('asks separately for records of each disposition, as each verdict says', async () => {
-    const closed = {
-      name: 'Closed Project',
-      visibility: 'public' as const,
-      fullPath: 'closed-group/closed-project',
-      id: 'gid://gitlab/Project/2',
-    };
-    const requests = await activityRequestsWhen(
-      (projectPath) => projectPath !== closed.fullPath,
-      [
-        aMergeRequest({ id: 'gid://gitlab/MergeRequest/1', iid: '1' }),
-        aMergeRequest({ id: 'gid://gitlab/MergeRequest/2', iid: '2', project: closed }),
-      ],
+    const closed = WORLD.closedProject.fullPath;
+    const requests = await activityAsked(
+      (projectPath) => projectPath !== closed,
+      [WORLD.openMergeRequest, { ...WORLD.closedMergeRequest, variant: 'Authored' }],
     );
 
     expect(requests.map(({ variables }) => [variables.fullPath, variables.withNotes])).toEqual([
-      ['open-group/open-project', true],
-      [closed.fullPath, false],
+      [WORLD.openProject.fullPath, true],
+      [closed, false],
     ]);
   });
 });
 
 describe('fetching merge requests', () => {
   it('collects every page, not just the first', async () => {
-    const { mergeRequests } = await extractWith([100, 100, 97]);
+    const { dependencies } = over(authored(2 * PAGE_SIZE + 97, 9000));
 
-    expect(mergeRequests).toHaveLength(297);
-    expect(new Set(mergeRequests.map((mr) => mr.id)).size).toBe(297);
+    const { mergeRequests } = await new TestableMergeRequestETLProcessor(dependencies).runExtract();
+
+    expect(new Set(mergeRequests.map((mr) => mr.id)).size).toBe(2 * PAGE_SIZE + 97);
   });
 });
 
 describe('the activity of a project\u2019s merge requests', () => {
-  const authored = (project: WorldProject, count: number, from: number, comments = 0): WorldMergeRequest[] =>
-    Array.from({ length: count }, (_, index) => ({
-      ...WORLD.openMergeRequest,
-      gid: `gid://gitlab/MergeRequest/${from + index}`,
-      iid: String(from + index),
-      variant: 'Authored' as const,
-      project,
-      noteAuthors: Array.from({ length: comments }, (_, at) => `commenter-${at % 7}`),
-    }));
-
   const gather = async (mergeRequests: WorldMergeRequest[]) => {
-    const world: World = { ...WORLD, mergeRequests };
-    const { transport, documents } = askedFor(gitlabDouble({}, world));
-    const dependencies = permissiveDependencies(
-      { instanceUrl: world.instanceUrl, username: world.username, year: world.year },
-      transport,
-    );
+    const { requests, dependencies } = over(mergeRequests);
 
     const extracted = await new TestableMergeRequestETLProcessor(dependencies).runExtract();
-    const sent = (document: string) => documents.filter((candidate) => candidate === document).length;
+    const sent = (document: string) => requests.documents.filter((candidate) => candidate === document).length;
 
     return {
       records: extracted.mergeRequests,
@@ -413,8 +351,8 @@ describe('the activity of a project\u2019s merge requests', () => {
 
   it('walks on for the merge request whose comments one page could not carry, and only for it', async () => {
     const { records, batches, commentPages } = await gather([
-      ...authored(WORLD.openProject, 1, 9000, PAGE_SIZE + 20),
-      ...authored(WORLD.openProject, 1, 9100, 4),
+      ...authored(1, 9000, { noteAuthors: people(PAGE_SIZE + 20, 'commenter') }),
+      ...authored(1, 9100, { noteAuthors: people(4, 'commenter') }),
     ]);
 
     expect(batches).toBe(1);
@@ -423,19 +361,13 @@ describe('the activity of a project\u2019s merge requests', () => {
   });
 
   it('walks each of the three connections on to its own end', async () => {
-    const [one] = authored(WORLD.openProject, 1, 9000, PAGE_SIZE + 20);
-    const { records } = await gather([
-      {
-        ...one,
-        commitAuthors: Array.from({ length: PAGE_SIZE + 5 }, (_, at) => `committer-${at % 5}`),
-        pipelines: Array.from({ length: PAGE_SIZE + 7 }, () => ({
-          duration: 60,
-          status: 'SUCCESS',
-          totalJobs: 3,
-          failedJobsCount: 0,
-        })),
-      },
-    ]);
+    const { records } = await gather(
+      authored(1, 9000, {
+        noteAuthors: people(PAGE_SIZE + 20, 'commenter'),
+        commitAuthors: people(PAGE_SIZE + 5, 'committer'),
+        pipelines: Array.from({ length: PAGE_SIZE + 7 }, () => A_PIPELINE),
+      }),
+    );
 
     expect(records.map((mr) => [mr.notes?.nodes.length, mr.commits?.nodes.length, mr.pipelines?.nodes.length])).toEqual(
       [[PAGE_SIZE + 20, PAGE_SIZE + 5, PAGE_SIZE + 7]],
@@ -444,45 +376,21 @@ describe('the activity of a project\u2019s merge requests', () => {
 });
 
 describe('each merge request variant', () => {
-  const gatheredBy = async (variant: MergeRequestVariant) => {
-    const dependencies = permissiveDependencies();
-    const listQuery = mergeRequestsQuery(variant, dependencies.capabilities);
-
-    const client = new GitLabApiClient(dependencies.logger, {
-      gql: <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
-        if (query === listQuery) {
-          return Promise.resolve({ user: { [variant.connection]: mergeRequestPages([1])[0] } } as T);
-        }
-        if (query === additionalMRInfoQuery) {
-          return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
-        }
-        return Promise.resolve(activityAnswer(variables) as T);
-      },
-      rest: () => Promise.reject(new Error('no REST call expected')),
-    });
-
-    await new MergeRequestETLProcessor({ ...dependencies, client, variant }).process();
-
-    return dependencies.gathered.take(variant.file);
-  };
+  const mergeRequests = MERGE_REQUEST_VARIANTS.flatMap(({ mrType }, at) => authored(1, 9000 + at, { variant: mrType }));
 
   it.each(MERGE_REQUEST_VARIANTS)('gathers $file from $connection', async (variant) => {
-    const gathered = await gatheredBy(variant);
+    const { dependencies } = over(mergeRequests);
 
-    expect(gathered.publicMergeRequests).toHaveLength(1);
+    await new MergeRequestETLProcessor({ ...dependencies, variant }).process();
+
+    expect(dependencies.gathered.take(variant.file).publicMergeRequests).toHaveLength(1);
   });
 });
 
 /** A field that raised beside fields that resolved is a `200` carrying both `data` and `errors`. */
 describe('when part of the merged query fails', () => {
   const partlyRaised = (part: 'notes' | 'commits' | 'pipelines') => {
-    const resolved = {
-      iid: '2',
-      notes: emptyConnection,
-      commits: emptyConnection,
-      pipelines: emptyConnection,
-      [part]: null,
-    };
+    const resolved = { iid: '1', notes: onePage([]), commits: onePage([]), pipelines: onePage([]), [part]: null };
     const data = { project: { mergeRequests: withinBound([resolved]) } };
     const errors = [
       {
@@ -497,11 +405,17 @@ describe('when part of the merged query fails', () => {
     });
   };
 
-  const failureFrom = (rejection: unknown): Promise<unknown> =>
-    extractWith([1], rejection).then(
+  const failureFrom = (rejection: unknown): Promise<unknown> => {
+    const { dependencies } = over([WORLD.openMergeRequest], {
+      through: (transport) =>
+        failing(transport, (operation) => (operation === 'GetMRActivity' ? rejection : undefined)),
+    });
+
+    return new TestableMergeRequestETLProcessor(dependencies).runExtract().then(
       () => null,
       (thrown: unknown) => thrown,
     );
+  };
 
   it.each(['notes'] as const)('fails the run when the %s part raised and the other two resolved', async (part) => {
     const error = await failureFrom(await partlyRaised(part));
@@ -526,29 +440,16 @@ describe('when part of the merged query fails', () => {
 
 /** A project outside the token's reach answers `403` over REST and a clean `200`, `"project": null`, over GraphQL. */
 describe('when a project answers with no project at all', () => {
-  const processWithNullProject = async () => {
-    const dependencies = permissiveDependencies();
-    const warnings: string[] = [];
-    vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
-      warnings.push(message);
+  const processWithNullProject = () => {
+    const { dependencies } = over(authored(1, 9000, { pipelines: [A_PIPELINE] }), {
+      options: { unreachable: [WORLD.openProject] },
     });
 
-    const client = new GitLabApiClient(dependencies.logger, {
-      gql: <T>(query: string): Promise<T> => {
-        if (query === LIST_QUERY) {
-          return Promise.resolve({ user: { authoredMergeRequests: mergeRequestPages([1])[0] } } as T);
-        }
-        return Promise.resolve({ project: null } as T);
-      },
-      rest: () => Promise.reject(new Error('no REST call expected')),
-    });
-
-    const published = await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process();
-    return { published, warnings };
+    return new TestableMergeRequestETLProcessor(dependencies).process();
   };
 
   it('finishes the run and publishes the merge request the list did answer for', async () => {
-    const { published } = await processWithNullProject();
+    const published = await processWithNullProject();
 
     expect(published.publicMergeRequests).toHaveLength(1);
     expect(published.publicMergeRequests[0]).toMatchObject({
@@ -559,7 +460,7 @@ describe('when a project answers with no project at all', () => {
   });
 
   it('publishes no label or milestone from a lookup that did not answer', async () => {
-    const { published } = await processWithNullProject();
+    const published = await processWithNullProject();
 
     expect(published.publicMergeRequests[0].labels).toBeUndefined();
     expect(published.publicMergeRequests[0].milestone).toBeUndefined();
@@ -568,26 +469,10 @@ describe('when a project answers with no project at all', () => {
 
 describe('when a project answers without a merge request it was asked about', () => {
   const processWithRecordMissing = async () => {
-    const dependencies = permissiveDependencies();
-    const warnings: string[] = [];
-    vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
-      warnings.push(message);
-    });
+    const [unread, read] = authored(2, 9000);
+    const { dependencies, warnings } = over([unread, read], { options: { unreachable: [unread] } });
 
-    const client = new GitLabApiClient(dependencies.logger, {
-      gql: <T>(query: string): Promise<T> => {
-        if (query === LIST_QUERY) {
-          return Promise.resolve({ user: { authoredMergeRequests: mergeRequestPages([2])[0] } } as T);
-        }
-        if (query === additionalMRInfoQuery) {
-          return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
-        }
-        return Promise.resolve(activityAnswer({ iids: ['3'] }) as T);
-      },
-      rest: () => Promise.reject(new Error('no REST call expected')),
-    });
-
-    const published = await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process();
+    const published = await new TestableMergeRequestETLProcessor(dependencies).process();
     return { published, warnings };
   };
 

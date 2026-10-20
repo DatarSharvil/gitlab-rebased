@@ -9,7 +9,8 @@ import type { PublishedFile } from '../published_data';
 import { ConsoleLogger, commandLineReader } from '../run/logger';
 import { toDirectory } from '../run/sink';
 import { type AskedFor, askedFor } from '../testing/asked_for';
-import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
+import { type Slow, timingOut } from '../testing/failing';
+import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
 import { CALIBRATED_WORLD } from '../testing/world';
 
 const REFERENCE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -23,9 +24,7 @@ export interface ReferenceRun extends RunCost {
   readonly asked: Omit<AskedFor, 'transport'>;
 }
 
-export const referenceRun = async (
-  timingOut: Pick<DoubleOptions, 'timesOutOver' | 'slowConnections'> = {},
-): Promise<ReferenceRun> => {
+export const referenceRun = async (slow: Slow = () => false): Promise<ReferenceRun> => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-reference-'));
   const logger = new ConsoleLogger(commandLineReader());
   const config = {
@@ -36,7 +35,7 @@ export const referenceRun = async (
   };
 
   const { transport, ...asked } = askedFor(
-    gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, ...timingOut }, CALIBRATED_WORLD),
+    timingOut(gitlabDouble(NOTHING_FOREIGN_IS_READABLE, CALIBRATED_WORLD), slow),
   );
 
   try {
