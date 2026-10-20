@@ -16,7 +16,7 @@ const PARTS = {
   browser: ['src/web', 'src/service', 'src/shared'],
   fork: ['src/web', 'src/shared'],
   compiled: ['src', CONFIGS],
-  written: ['src', 'e2e', 'scripts', CONFIGS],
+  written: ['src', 'e2e', 'scripts', '.storybook', CONFIGS],
 } as const satisfies Record<string, readonly string[]>;
 
 export type Part = keyof typeof PARTS;
