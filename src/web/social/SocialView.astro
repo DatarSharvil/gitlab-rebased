@@ -1,6 +1,6 @@
 ---
-import Footer from '../components/Footer.astro';
-import NavBar from '../components/NavBar.astro';
+import PageHeader from '../components/PageHeader.astro';
+import PageShell from '../components/PageShell.astro';
 import type { PageView } from '../components/pageView';
 import type { socialData } from '../projections/socialSources';
 import GitLabMRCollaborators from './GitLabMRCollaborators.vue';
@@ -13,52 +13,43 @@ type Props = PageView<typeof socialData>;
 const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
 ---
 
-<div id="container" class="gl-min-h-screen">
-  <NavBar currentPage="social" base={base} year={year}>
-    <slot name="controls" slot="controls" />
-    <slot name="viewer" slot="viewer" />
-  </NavBar>
+<PageShell currentPage="social" base={base} year={year} lastUpdated={lastUpdated}>
+  <slot name="controls" slot="controls" />
+  <slot name="viewer" slot="viewer" />
 
-  <main class="gl-pt-9 gl-px-5 gl-max-w-[96rem] gl-mx-auto">
-    <header class="gl-py-8">
-      <h1 class="gl-heading-1 gl-mb-3">Social & Collaboration</h1>
-      <p class="gl-text-400 gl-text-subtle gl-max-w-62">
-        Explore your collaboration network, see who you've worked with, and discover your social footprint across
-        GitLab.
-      </p>
-    </header>
-    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-      <GitLabSocialNetwork
-        client:only="vue"
-        currentUser={data.userInfo.username}
-        instanceUrl={instanceUrl}
-        {...data.network}
-        capabilities={data.capabilities}
-        userDetails={data.userDetails}
-      />
-      <GitLabStarredProjectsNetwork
-        client:only="vue"
-        currentUser={data.userInfo.username}
-        instanceUrl={instanceUrl}
-        userDetails={data.userDetails}
-      />
-      <GitLabMRCollaborators
-        client:only="vue"
-        currentUser={data.userInfo.username}
-        instanceUrl={instanceUrl}
-        {...data.collaborators}
-        userDetails={data.userDetails}
-        capabilities={data.capabilities}
-      />
-      <GitLabMRReviewCollaborations
-        client:only="vue"
-        currentUser={data.userInfo.username}
-        instanceUrl={instanceUrl}
-        {...data.reviewCollaborations}
-        capabilities={data.capabilities}
-      />
-    </div>
-  </main>
-
-  <Footer lastUpdated={lastUpdated} />
-</div>
+  <PageHeader
+    title="Social & Collaboration"
+    description="Explore your collaboration network, see who you've worked with, and discover your social footprint across GitLab."
+  />
+  <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+    <GitLabSocialNetwork
+      client:only="vue"
+      currentUser={data.userInfo.username}
+      instanceUrl={instanceUrl}
+      {...data.network}
+      capabilities={data.capabilities}
+      userDetails={data.userDetails}
+    />
+    <GitLabStarredProjectsNetwork
+      client:only="vue"
+      currentUser={data.userInfo.username}
+      instanceUrl={instanceUrl}
+      userDetails={data.userDetails}
+    />
+    <GitLabMRCollaborators
+      client:only="vue"
+      currentUser={data.userInfo.username}
+      instanceUrl={instanceUrl}
+      {...data.collaborators}
+      userDetails={data.userDetails}
+      capabilities={data.capabilities}
+    />
+    <GitLabMRReviewCollaborations
+      client:only="vue"
+      currentUser={data.userInfo.username}
+      instanceUrl={instanceUrl}
+      {...data.reviewCollaborations}
+      capabilities={data.capabilities}
+    />
+  </div>
+</PageShell>

@@ -1,20 +1,18 @@
 ---
-import NavBar from '../components/NavBar.astro';
+import PageShell from '../components/PageShell.astro';
 import type { PageView } from '../components/pageView';
 import type { impactData } from '../projections/impactSources';
 import GitLabNetworkGraphFilters from './GitLabNetworkGraphFilters.vue';
 
 type Props = PageView<typeof impactData> & { readonly withoutGraph?: boolean };
 
-const { data, year, base, withoutGraph = false } = Astro.props;
+const { data, year, lastUpdated, base, withoutGraph = false } = Astro.props;
 ---
 
-<div id="container" class="gl-min-h-screen">
-  <NavBar currentPage="impact" base={base} year={year}>
-    <slot name="controls" slot="controls" />
-    <slot name="viewer" slot="viewer" />
-  </NavBar>
-  <main class="gl-pt-12 gl-pb-7 gl-px-5">
+<PageShell currentPage="impact" base={base} year={year} lastUpdated={lastUpdated} bleed footer={false}>
+  <slot name="controls" slot="controls" />
+  <slot name="viewer" slot="viewer" />
+  <div class="gl-pt-7 gl-pb-7 gl-px-5">
     <div class="gl-w-full gl-h-[calc(100vh-7rem)] gl-flex gl-items-center gl-justify-center">
       {
         withoutGraph ? (
@@ -31,5 +29,5 @@ const { data, year, base, withoutGraph = false } = Astro.props;
         )
       }
     </div>
-  </main>
-</div>
+  </div>
+</PageShell>

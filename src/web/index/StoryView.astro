@@ -1,28 +1,24 @@
 ---
-import NavBar from '../components/NavBar.astro';
+import PageShell from '../components/PageShell.astro';
 import type { PageView } from '../components/pageView';
 import type { storyData } from '../projections/storySources';
 import GitLabRebasedStory from './GitLabRebasedStory.vue';
 
 type Props = PageView<typeof storyData>;
 
-const { data, year, base } = Astro.props;
+const { data, year, lastUpdated, base } = Astro.props;
 ---
 
-<div id="container" class="gl-min-h-screen">
-  <NavBar currentPage="" base={base} year={year}>
-    <slot name="controls" slot="controls" />
-    <slot name="viewer" slot="viewer" />
-  </NavBar>
+<PageShell currentPage="" base={base} year={year} lastUpdated={lastUpdated} bleed footer={false}>
+  <slot name="controls" slot="controls" />
+  <slot name="viewer" slot="viewer" />
 
-  <main class="gl-pt-9">
-    <GitLabRebasedStory
-      client:only="vue"
-      {...data.story}
-      capabilities={data.capabilities}
-      userInfo={data.userInfo}
-      gitlabYear={year}
-      base={base}
-    />
-  </main>
-</div>
+  <GitLabRebasedStory
+    client:only="vue"
+    {...data.story}
+    capabilities={data.capabilities}
+    userInfo={data.userInfo}
+    gitlabYear={year}
+    base={base}
+  />
+</PageShell>

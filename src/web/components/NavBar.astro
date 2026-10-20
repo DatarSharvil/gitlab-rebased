@@ -1,6 +1,7 @@
 ---
 import DarkModeToggle from './DarkModeToggle.astro';
 import NavBarLinks from './NavBarLinks.astro';
+import { PAGE_CONTAINER } from './pageContainer';
 import RebasedButton from './rebased/RebasedButton.vue';
 import { pageHref } from './sitePages';
 import Tanuki from './Tanuki.astro';
@@ -15,7 +16,7 @@ const { currentPage, base, year } = Astro.props;
 ---
 
 <nav id="main-navbar" class="gl-fixed gl-top-0 gl-left-0 gl-right-0 gl-z-200 gl-bg-application-chrome">
-  <div class="gl-mx-auto gl-px-5">
+  <div class={PAGE_CONTAINER}>
     <div class="gl-flex gl-items-center gl-justify-between gl-h-9">
       <div class="gl-flex gl-items-center gl-gap-5 lg:gl-gap-7">
         <a href={pageHref(base, '')} class="gl-flex gl-items-center gl-gap-4 group">
