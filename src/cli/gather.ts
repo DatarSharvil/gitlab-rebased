@@ -22,26 +22,36 @@ export interface GatherRequest {
 export interface RunCost {
   readonly requests: readonly ProcessorRequests[];
   readonly totalRequests: number;
+  readonly repeated: number;
   readonly occupancy: Occupancy;
 }
 
 export const gather = async (request: GatherRequest): Promise<RunCost> => {
   const { transport, config, sink, logger, scope, resuming } = request;
   const { pause = aPauseSaying(logger), census = new RequestCensus(scope) } = request;
-  const client = new GitLabApiClient(logger, census.counting(pause.through(transport)));
+  const client = new GitLabApiClient(logger, census.counting(transport, pause));
 
   const verdicts = new Verdicts(client, logger, config);
 
   await new GitLabETL(client, logger, config, sink, scope, verdicts, resuming).run();
 
-  return { requests: census.byProcessor(), totalRequests: census.total, occupancy: client.occupancy };
+  return {
+    requests: census.byProcessor(),
+    totalRequests: census.total,
+    repeated: census.repeated,
+    occupancy: client.occupancy,
+  };
 };
 
 export const describeRun = (run: RunCost): string[] => {
-  const column = String(run.totalRequests).length;
+  const row = (requests: number, named: string) =>
+    `  ${String(requests).padStart(String(run.totalRequests).length)}  ${named}`;
 
   return [
-    `${run.totalRequests} API requests over ${Math.round(run.occupancy.elapsedMs)}ms, at a mean of ${run.occupancy.mean.toFixed(2)} of ${GitLabApiClient.CONCURRENCY} concurrent`,
-    ...run.requests.map(({ processor, requests }) => `  ${String(requests).padStart(column)}  ${processor}`),
+    `${run.totalRequests} API requests and ${run.repeated} repeated after a 429, over ${Math.round(run.occupancy.elapsedMs)}ms, at a mean of ${run.occupancy.mean.toFixed(2)} of ${GitLabApiClient.CONCURRENCY} concurrent`,
+    ...run.requests.flatMap(({ processor, requests, operations }) => [
+      row(requests, processor),
+      ...Object.entries(operations).map(([operation, asked]) => row(asked, `  ${operation}`)),
+    ]),
   ];
 };

@@ -120,6 +120,8 @@ interface WorldVolumes {
   readonly authoredMergeRequests: number;
   readonly reviewedMergeRequests: number;
   readonly assignedMergeRequests: number;
+  readonly authoredAndAssignedMergeRequests: number;
+  readonly authoredAndReviewedMergeRequests: number;
   readonly issueProjects: number;
   readonly authoredIssues: number;
   readonly assignedIssues: number;
@@ -434,8 +436,8 @@ const buildWorld = (volumes: WorldVolumes): World => {
   const workedIn = projects.slice(0, Math.max(1, volumes.mergeRequestProjects));
   const variants: MergeRequestVariant[] = [
     ...times(volumes.authoredMergeRequests - 1, () => 'Authored' as const),
-    ...times(volumes.reviewedMergeRequests - 1, () => 'Reviewed' as const),
-    ...times(volumes.assignedMergeRequests, () => 'Assigned' as const),
+    ...times(volumes.reviewedMergeRequests - 1 - volumes.authoredAndReviewedMergeRequests, () => 'Reviewed' as const),
+    ...times(volumes.assignedMergeRequests - volumes.authoredAndAssignedMergeRequests, () => 'Assigned' as const),
   ];
   const placements = shuffled(
     dealt(variants.length, MERGE_REQUESTS_PER_PROJECT.slice(0, workedIn.length)).flatMap((count, index) =>
@@ -486,6 +488,12 @@ const buildWorld = (volumes: WorldVolumes): World => {
     }),
   ];
 
+  const alsoAuthored = (variant: MergeRequestVariant, count: number): WorldMergeRequest[] =>
+    mergeRequests
+      .filter((mergeRequest) => mergeRequest.variant === 'Authored')
+      .slice(0, count)
+      .map((mergeRequest) => ({ ...mergeRequest, variant }));
+
   const starrable = projects.slice(Math.max(0, projects.length - volumes.starredProjects));
   let star = 0;
   const starring: WorldCollaborator[] = collaborators.map((username) => ({
@@ -502,7 +510,11 @@ const buildWorld = (volumes: WorldVolumes): World => {
     memberships: groups.slice(0, Math.max(2, volumes.groupMemberships)),
     groups,
     projects,
-    mergeRequests,
+    mergeRequests: [
+      ...mergeRequests,
+      ...alsoAuthored('Assigned', volumes.authoredAndAssignedMergeRequests),
+      ...alsoAuthored('Reviewed', volumes.authoredAndReviewedMergeRequests),
+    ],
     issues,
     epics,
     collaborators: starring,
@@ -527,6 +539,8 @@ const LANDMARKS_ONLY: WorldVolumes = {
   authoredMergeRequests: 1,
   reviewedMergeRequests: 1,
   assignedMergeRequests: 0,
+  authoredAndAssignedMergeRequests: 0,
+  authoredAndReviewedMergeRequests: 0,
   issueProjects: 2,
   authoredIssues: 1,
   assignedIssues: 1,
@@ -545,6 +559,9 @@ const MEASURED: WorldVolumes = {
   authoredMergeRequests: 41,
   reviewedMergeRequests: 104,
   assignedMergeRequests: 41,
+  // Every merge request assigned to the subject was its own, and one was in all three roles.
+  authoredAndAssignedMergeRequests: 41,
+  authoredAndReviewedMergeRequests: 1,
   issueProjects: 13,
   authoredIssues: 29,
   assignedIssues: 18,

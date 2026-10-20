@@ -38,7 +38,20 @@
       "groupCount": 1,
       "jobTitle": null,
       "organization": null,
-      "starredProjects": []
+      "starredProjects": [
+        {
+          "name": "api-gateway-168",
+          "fullPath": "acme-infra-38/api-gateway-168"
+        },
+        {
+          "name": "web-client-169",
+          "fullPath": "open-tooling-39/web-client-169"
+        },
+        {
+          "name": "design-system-170",
+          "fullPath": "acme-platform-40/design-system-170"
+        }
+      ]
     },
     {
       "username": "ada-sato",
@@ -168,28 +181,7 @@
       "groupCount": 1,
       "jobTitle": null,
       "organization": null,
-      "starredProjects": [
-        {
-          "name": "runner-images-111",
-          "fullPath": "open-tooling-111/runner-images-111"
-        },
-        {
-          "name": "docs-site-112",
-          "fullPath": "acme-platform-112/docs-site-112"
-        },
-        {
-          "name": "api-gateway-114",
-          "fullPath": "acme-infra-114/api-gateway-114"
-        },
-        {
-          "name": "web-client-115",
-          "fullPath": "open-tooling-115/web-client-115"
-        },
-        {
-          "name": "design-system-116",
-          "fullPath": "acme-platform-116/design-system-116"
-        }
-      ]
+      "starredProjects": []
     },
     {
       "username": "cleo-rios",
@@ -399,7 +391,16 @@
       "groupCount": 1,
       "jobTitle": null,
       "organization": null,
-      "starredProjects": []
+      "starredProjects": [
+        {
+          "name": "runner-images-165",
+          "fullPath": "open-tooling-35/runner-images-165"
+        },
+        {
+          "name": "docs-site-166",
+          "fullPath": "acme-platform-36/docs-site-166"
+        }
+      ]
     },
     {
       "username": "finn-rios",
@@ -519,7 +520,12 @@
       "groupCount": 1,
       "jobTitle": null,
       "organization": null,
-      "starredProjects": []
+      "starredProjects": [
+        {
+          "name": "auth-service-167",
+          "fullPath": "acme-frontend-37/auth-service-167"
+        }
+      ]
     },
     {
       "username": "hugo-rios",
@@ -561,24 +567,28 @@
       "organization": null,
       "starredProjects": [
         {
-          "name": "runner-images-111",
-          "fullPath": "open-tooling-111/runner-images-111"
+          "name": "runner-images-165",
+          "fullPath": "open-tooling-35/runner-images-165"
         },
         {
-          "name": "docs-site-112",
-          "fullPath": "acme-platform-112/docs-site-112"
+          "name": "docs-site-166",
+          "fullPath": "acme-platform-36/docs-site-166"
         },
         {
-          "name": "api-gateway-114",
-          "fullPath": "acme-infra-114/api-gateway-114"
+          "name": "auth-service-167",
+          "fullPath": "acme-frontend-37/auth-service-167"
         },
         {
-          "name": "web-client-115",
-          "fullPath": "open-tooling-115/web-client-115"
+          "name": "api-gateway-168",
+          "fullPath": "acme-infra-38/api-gateway-168"
         },
         {
-          "name": "design-system-116",
-          "fullPath": "acme-platform-116/design-system-116"
+          "name": "web-client-169",
+          "fullPath": "open-tooling-39/web-client-169"
+        },
+        {
+          "name": "design-system-170",
+          "fullPath": "acme-platform-40/design-system-170"
         }
       ]
     }
