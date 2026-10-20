@@ -94,7 +94,7 @@ const directoryChartOption = computed<EChartsOption>(() => ({
 </script>
 
 <template>
-  <RebasedCard title="Directory Impact">
+  <RebasedCard title="Directory impact">
     <template v-if="capabilities.diffStats" #filters>
       <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
     </template>

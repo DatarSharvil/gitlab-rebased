@@ -44,7 +44,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <RebasedCard title="Contribution Activity" :description="`Your GitLab contributions throughout ${gitlabYear}`">
+  <RebasedCard title="Contribution activity" :description="`Your GitLab contributions throughout ${gitlabYear}`">
     <template #actions>
       <div class="gl-flex gl-gap-5">
         <div class="gl-text-center">

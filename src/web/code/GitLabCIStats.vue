@@ -8,7 +8,6 @@ import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import RebasedProgressBar from '../components/rebased/RebasedProgressBar.vue';
 import RebasedStat from '../components/rebased/RebasedStat.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { statFigure, statGridClasses } from '../components/rebased/stat';
 import { itemised, type MergeRequestBuckets } from '../projections/population';
 import { ciTotals, type PipelineRecord } from './ciStats';
@@ -22,8 +21,6 @@ const props = defineProps<{
   assignedMRs: CIMergeRequests;
   authoredMRs: CIMergeRequests;
   reviewedMRs: CIMergeRequests;
-  currentUser: string;
-  instanceUrl: string;
 }>();
 
 const showing = useShowing();
@@ -86,15 +83,11 @@ const statusVariant = (status: string): ProgressBarVariant => STATUS_VARIANTS[st
 </script>
 
 <template>
-  <RebasedCard>
-    <template #title>
-      <RebasedUserTitle :current-user="props.currentUser" title="CI/CD Impact" :instance-url="props.instanceUrl" />
-    </template>
-
+  <RebasedCard title="CI/CD impact">
     <template #filters>
       <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
-      <RebasedToggle v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" />
+      <RebasedToggle v-if="hasPrivateMRs" v-model="includePrivate" label="Include private" />
     </template>
 
     <div :class="[statGridClasses(3), 'gl-mb-7']">

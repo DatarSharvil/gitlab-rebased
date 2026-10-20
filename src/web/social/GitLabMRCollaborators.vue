@@ -16,8 +16,8 @@ import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
-import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { html } from '../components/tooltip';
+import { pluralize } from '../components/utils';
 import {
   type CommittedMergeRequest,
   commitCollaborators,
@@ -52,9 +52,9 @@ interface Props {
 }
 
 const ROLES = [
-  { value: 'authored', text: 'Your MRs' },
-  { value: 'reviewed', text: 'Reviewed MRs' },
-  { value: 'assigned', text: 'Assigned MRs' },
+  { value: 'authored', text: 'Authored' },
+  { value: 'reviewed', text: 'Reviewed' },
+  { value: 'assigned', text: 'Assigned' },
 ] as const;
 
 const selectedType = ref<MergeRequestRole>('authored');
@@ -76,13 +76,13 @@ const descriptionText = computed(() => {
   switch (selectedType.value) {
     case 'authored':
       return `${collaborators.value.length} people have contributed commits to merge requests you authored.
-      This shows everyone who committed directly to your MRs, helping you identify your closest code collaborators.`;
+      This shows everyone who committed directly to your merge requests, helping you identify your closest code collaborators.`;
     case 'reviewed':
       return `${collaborators.value.length} people have authored or contributed to merge requests you reviewed.
       This shows the developers whose code you've helped improve through code review.`;
     case 'assigned':
       return `${collaborators.value.length} people have contributed to merge requests assigned to you.
-      This shows everyone who committed to MRs you were responsible for.`;
+      This shows everyone who committed to merge requests you were responsible for.`;
     default:
       return '';
   }
@@ -91,11 +91,11 @@ const descriptionText = computed(() => {
 const chartTitle = computed(() => {
   switch (selectedType.value) {
     case 'authored':
-      return 'Top Contributors to Your MRs';
+      return 'Top contributors to your merge requests';
     case 'reviewed':
-      return "Top Developers You've Reviewed";
+      return "Top developers you've reviewed";
     case 'assigned':
-      return 'Top Contributors to Assigned MRs';
+      return 'Top contributors to assigned merge requests';
     default:
       return '';
   }
@@ -163,11 +163,7 @@ const userDetailsMap = computed(() => {
 </script>
 
 <template>
-  <RebasedCard>
-    <template #title>
-      <RebasedUserTitle :current-user="currentUser" title="MR Collaborators" :instance-url="instanceUrl" />
-    </template>
-
+  <RebasedCard title="Merge request collaborators">
     <template #filters>
       <RebasedSegmentedControl
         v-model="selectedType"
@@ -202,7 +198,8 @@ const userDetailsMap = computed(() => {
               {{ collaborator.username }}
             </p>
             <p class="gl-text-xs gl-text-subtle">
-              {{ collaborator.commitCount }} commits in {{ collaborator.mergeRequests.length }} MRs
+              {{ pluralize(collaborator.commitCount, 'commit') }} in
+              {{ pluralize(collaborator.mergeRequests.length, 'merge request') }}
             </p>
             <p class="gl-text-xs gl-text-subtle gl-truncate">
               {{ userDetailsMap.get(collaborator.username)?.organization || 'Independent' }}
@@ -217,8 +214,8 @@ const userDetailsMap = computed(() => {
         <MergeRequestList
           :title="
             selectedType === 'reviewed'
-              ? `MRs authored by ${collaborator.username}`
-              : `MRs with contributions from ${collaborator.username}`
+              ? `Merge requests authored by ${collaborator.username}`
+              : `Merge requests with contributions from ${collaborator.username}`
           "
           :instance-url="props.instanceUrl"
           :merge-requests="collaborator.mergeRequests"

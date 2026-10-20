@@ -15,7 +15,7 @@ const projectPaths = (...families: ProjectPathRecord[][]): string[] =>
   [...new Set(families.flat().map((record) => record.projectFullPath))].filter(Boolean).sort();
 
 export const projectFilterOptions = (...families: ProjectPathRecord[][]): ProjectFilterOption[] => [
-  { value: EVERY_PROJECT, label: 'All Projects' },
+  { value: EVERY_PROJECT, label: 'All projects' },
   ...[...projectLabels(projectPaths(...families))].map(([value, label]) => ({ value, label })),
 ];
 

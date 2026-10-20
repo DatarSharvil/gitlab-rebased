@@ -16,9 +16,9 @@ interface ContributionWeight {
 }
 
 const WEIGHT = {
-  authoredOpened: { label: 'MR created', weight: 2, capability: null },
-  authoredMerged: { label: 'MR merged', weight: 3, capability: null },
-  reviewedOpened: { label: 'MR reviewed', weight: 1, capability: null },
+  authoredOpened: { label: 'Merge request created', weight: 2, capability: null },
+  authoredMerged: { label: 'Merge request merged', weight: 3, capability: null },
+  reviewedOpened: { label: 'Merge request reviewed', weight: 1, capability: null },
   issueOpened: { label: 'Issue created', weight: 1, capability: null },
   issueClosed: { label: 'Issue closed', weight: 2, capability: null },
   epicOpened: { label: 'Epic created', weight: 2, capability: 'epics' },

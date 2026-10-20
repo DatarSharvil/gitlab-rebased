@@ -64,10 +64,10 @@ export const Header: Story = {
   render: (args) => ({
     setup: () => () =>
       h('div', { class: 'gl-grid gl-grid-cols-2 gl-gap-5' }, [
-        h(RebasedCard, { ...args, title: 'Merge Request Trends' }, () => args.text),
+        h(RebasedCard, { ...args, title: 'Merge request trends' }, () => args.text),
         h(
           RebasedCard,
-          { ...args, title: 'Weekly Activity Pattern', description: 'When you work during the week, in UTC' },
+          { ...args, title: 'Weekly activity pattern', description: 'When you work during the week, in UTC' },
           {
             filters: () => h(RebasedButton, null, () => 'A filter control'),
             default: () => args.text,

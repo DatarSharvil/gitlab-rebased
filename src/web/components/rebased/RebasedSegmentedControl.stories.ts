@@ -9,8 +9,8 @@ const LOOKS: Look[] = ['separate', 'joined', 'compact'];
 
 const OPTIONS = [
   { value: 'monthly', text: 'Monthly' },
-  { value: 'milestone', text: 'By Milestone' },
-  { value: 'weight', text: 'By Weight' },
+  { value: 'milestone', text: 'By milestone' },
+  { value: 'weight', text: 'By weight' },
 ] as const;
 
 type Choice = (typeof OPTIONS)[number]['value'];

@@ -104,7 +104,7 @@ const chartOption = computed(() => {
 
 <template>
   <RebasedCard
-    title="Languages Used"
+    title="Languages used"
     description="Your code by programming language"
     class="gl-h-full gl-flex gl-flex-col"
   >

@@ -52,7 +52,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
 | `id` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavbarUserProfile` |
-| `username` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | `collaborationSources`, handed whole | `CollaboratorRadar`, `GitLabCIStats`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicStats`, `LanguageBreakDown`, `Layout`, `MergeRequestStats`, `NavbarUserProfile` |
+| `username` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | `collaborationSources`, handed whole | `CollaboratorRadar`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork`, `Layout`, `NavbarUserProfile` |
 | `name` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavbarUserProfile` |
 | `avatarUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavbarUserProfile` |
 | `webUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavbarUserProfile` |
@@ -302,9 +302,9 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `NavbarUserProfile` | social | server | handed whole | `user_info` | 7 | 1 |
 | `Layout` | stats | server | handed whole | `user_info` | 1 | 1 |
 | `NavbarUserProfile` | stats | server | handed whole | `user_info` | 7 | 1 |
-| `GitLabCIStats` | code | browser | `ciSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `user_info` | 19 | 61 |
+| `GitLabCIStats` | code | browser | `ciSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 18 | 60 |
 | `GitLabDiffAnalytics` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 15 | 66 |
-| `LanguageBreakDown` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 16 | 67 |
+| `LanguageBreakDown` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 15 | 66 |
 | `DirectoryImpact` | code | browser | `directorySources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 12 | 66 |
 | `GitLabCodeImpactTimeline` | code | browser | `codeTimelineSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 21 | 66 |
 | `GitLabNetworkGraphFilters` | impact | browser | handed whole | `network_graph`, `run_capabilities` | 35 | 389 |
@@ -321,11 +321,11 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `GitLabStarredProjectsNetwork` | social | browser | handed whole | `user_details`, `user_info` | 9 | 7 |
 | `GitLabMRCollaborators` | social | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 36 | 73 |
 | `GitLabMRReviewCollaborations` | social | browser | `reviewCollaborationSources`, handed whole | `reviewed_merge_requests`, `run_capabilities`, `user_info` | 17 | 32 |
-| `MergeRequestStats` | stats | browser | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 43 | 67 |
+| `MergeRequestStats` | stats | browser | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 42 | 66 |
 | `MergeRequestSpline` | stats | browser | `mergeRequestTrendSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 30 | 66 |
-| `IssueEpicStats` | stats | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities`, `user_info` | 33 | 64 |
+| `IssueEpicStats` | stats | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 32 | 63 |
 | `IssueEpicSpline` | stats | browser | `issueEpicTrendSources`, handed whole | `epics`, `issues`, `run_capabilities` | 19 | 63 |
-| `IssueCycleTimeAnalytics` | stats | browser | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities`, `user_info` | 22 | 64 |
+| `IssueCycleTimeAnalytics` | stats | browser | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities` | 21 | 63 |
 | `MergeRequestCycleTimeAnalytics` | stats | browser | `mergeRequestCycleTimeSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 27 | 60 |
 
 The reference run made 526 API requests in all.

@@ -184,7 +184,7 @@ const breakdownOption = computed(() => ({
 </script>
 
 <template>
-  <RebasedCard title="Merge Speed" description="How fast your MRs get merged" class="gl-h-full">
+  <RebasedCard title="Merge speed" description="How fast your merge requests get merged" class="gl-h-full">
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
       <div class="gl-flex gl-flex-col gl-items-center">
         <div class="gl-w-full gl-h-20">
@@ -210,7 +210,7 @@ const breakdownOption = computed(() => ({
         <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-success">
           {{ mergeTimeStats.count }}
         </div>
-        <div class="gl-text-sm gl-leading-16 gl-text-subtle">MRs merged</div>
+        <div class="gl-text-sm gl-leading-16 gl-text-subtle">Merge requests merged</div>
       </div>
       <div class="gl-text-center gl-p-4 gl-rounded-lg gl-bg-feedback-warning">
         <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-warning">

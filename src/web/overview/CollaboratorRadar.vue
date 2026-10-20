@@ -90,7 +90,7 @@ const radarOption = computed(() => {
 </script>
 
 <template>
-  <RebasedCard title="Top Collaborators" description="People you work with most" class="gl-h-full gl-flex gl-flex-col">
+  <RebasedCard title="Top collaborators" description="People you work with most" class="gl-h-full gl-flex gl-flex-col">
     <div class="gl-flex-1 gl-min-h-37">
       <VChart :theme="theme" :option="radarOption" autoresize class="gl-w-full gl-h-full" />
     </div>

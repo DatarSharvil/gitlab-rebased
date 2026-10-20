@@ -19,13 +19,12 @@ const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
   <slot name="controls" slot="controls" />
   <slot name="viewer" slot="viewer" />
 
-  <PageHeader title="Your Stats" description="See your merge requests, issues, and epics stats." />
+  <PageHeader title="Stats" description="See your merge requests, issues, and epics stats." />
 
   <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
     <MergeRequestStats
       client:only="vue"
       instanceUrl={instanceUrl}
-      currentUser={data.userInfo.username}
       {...data.mergeRequestStats}
       capabilities={data.capabilities}
     />
@@ -39,7 +38,6 @@ const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
       capabilities={data.capabilities}
       client:only="vue"
       instanceUrl={instanceUrl}
-      currentUser={data.userInfo.username}
       {...data.issueEpicStats}
     />
     <IssueEpicSpline
@@ -48,13 +46,7 @@ const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
       {...data.issueEpicTrends}
       capabilities={data.capabilities}
     />
-    <IssueCycleTimeAnalytics
-      client:only="vue"
-      instanceUrl={instanceUrl}
-      currentUser={data.userInfo.username}
-      {...data.itemCycleTime}
-      capabilities={data.capabilities}
-    />
+    <IssueCycleTimeAnalytics client:only="vue" {...data.itemCycleTime} capabilities={data.capabilities} />
     <MergeRequestCycleTimeAnalytics client:only="vue" instanceUrl={instanceUrl} {...data.mergeRequestCycleTime} />
   </div>
 </PageShell>

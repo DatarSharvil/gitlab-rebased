@@ -27,4 +27,5 @@ export const projectLabels = (fullPaths: readonly string[]): Map<string, string>
   return labels;
 };
 
-export const pluralize = (count: number, singular: string): string => `${count} ${singular}${count === 1 ? '' : 's'}`;
+export const pluralize = (count: number, singular: string, plural = `${singular}s`): string =>
+  `${count} ${count === 1 ? singular : plural}`;

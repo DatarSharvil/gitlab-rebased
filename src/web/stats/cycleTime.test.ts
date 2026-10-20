@@ -90,7 +90,7 @@ describe('mergeRequestCycleTimePoints', () => {
     );
 
     expect(point.cycleTime).toBe(2);
-    expect(point.metadata).toMatchObject({ title: 'Private MR', url: undefined, isPrivate: true });
+    expect(point.metadata).toMatchObject({ title: 'Private merge request', url: undefined, isPrivate: true });
     expect(point.metadata).not.toHaveProperty('projectName');
   });
 });
@@ -156,7 +156,7 @@ describe('itemCycleTimePoints', () => {
     );
 
     expect(point.cycleTime).toBe(2);
-    expect(point.metadata).toMatchObject({ title: 'Private Item', url: undefined, projectName: undefined, weight: 3 });
+    expect(point.metadata).toMatchObject({ title: 'Private item', url: undefined, projectName: undefined, weight: 3 });
   });
 });
 

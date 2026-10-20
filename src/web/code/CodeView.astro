@@ -11,7 +11,7 @@ import LanguageBreakDown from './LanguageBreakDown.vue';
 
 type Props = PageView<typeof codeData>;
 
-const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
+const { data, year, lastUpdated, base } = Astro.props;
 ---
 
 <PageShell currentPage="code" base={base} year={year} lastUpdated={lastUpdated}>
@@ -19,19 +19,13 @@ const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
   <slot name="viewer" slot="viewer" />
 
   <PageHeader
-    title="Code Analytics"
+    title="Code"
     description="Dive deep into your code contributions, CI/CD pipelines, language breakdown, and directory impact analysis."
   />
   <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-    <GitLabCIStats client:only="vue" {...data.ci} currentUser={data.userInfo.username} instanceUrl={instanceUrl} />
+    <GitLabCIStats client:only="vue" {...data.ci} />
     <GitLabDiffAnalytics client:only="vue" {...data.fileTypes} capabilities={data.capabilities} />
-    <LanguageBreakDown
-      client:only="vue"
-      {...data.fileTypes}
-      currentUser={data.userInfo.username}
-      instanceUrl={instanceUrl}
-      capabilities={data.capabilities}
-    />
+    <LanguageBreakDown client:only="vue" {...data.fileTypes} capabilities={data.capabilities} />
     <DirectoryImpact client:only="vue" {...data.directories} capabilities={data.capabilities} />
     <GitLabCodeImpactTimeline client:only="vue" {...data.timeline} capabilities={data.capabilities} />
   </div>

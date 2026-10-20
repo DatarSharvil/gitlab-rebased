@@ -33,21 +33,21 @@ const selectedProjectOptions = ref<ProjectOption[]>([]);
 const epicOptions = computed(() =>
   props.epics.map((epic) => ({
     id: epic.id,
-    title: epic.isPrivate ? 'Private Epic' : epic.title,
+    title: epic.isPrivate ? 'Private epic' : epic.title,
   })),
 );
 
 const issueOptions = computed(() =>
   props.issues.map((issue) => ({
     id: issue.id,
-    title: issue.isPrivate ? 'Private Issue' : issue.title,
+    title: issue.isPrivate ? 'Private issue' : issue.title,
   })),
 );
 
 const mrOptions = computed(() =>
   props.mergeRequests.map((mr) => ({
     id: mr.id,
-    title: mr.isPrivate ? 'Private Merge Request' : mr.title,
+    title: mr.isPrivate ? 'Private merge request' : mr.title,
   })),
 );
 
@@ -96,11 +96,11 @@ watch(
 
 <template>
   <div class="gl-space-y-5">
-    <h3 class="gl-heading-5 gl-mb-4">Specific Filters</h3>
+    <h3 class="gl-heading-5 gl-mb-4">Specific filters</h3>
 
     <div>
       <label for="project-filter" class="gl-block gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-mb-3">
-        Filter by Projects
+        Filter by projects
       </label>
       <Multiselect
         id="project-filter"
@@ -116,7 +116,7 @@ watch(
 
     <div v-if="capabilities.epics">
       <label for="epic-search" class="gl-block gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-mb-3">
-        Search Epics
+        Search epics
       </label>
       <Multiselect
         id="epic-search"
@@ -132,7 +132,7 @@ watch(
 
     <div>
       <label for="issue-search" class="gl-block gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-mb-3">
-        Search Issues
+        Search issues
       </label>
       <Multiselect
         id="issue-search"
@@ -148,7 +148,7 @@ watch(
 
     <div>
       <label for="mr-search" class="gl-block gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-mb-3">
-        Search Merge Requests
+        Search merge requests
       </label>
       <Multiselect
         id="mr-search"

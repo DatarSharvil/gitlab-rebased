@@ -9,7 +9,7 @@ describe('projectFilterOptions', () => {
         [{ projectFullPath: 'acme/a' }, { projectFullPath: 'zebra/z' }],
       ),
     ).toEqual([
-      { value: EVERY_PROJECT, label: 'All Projects' },
+      { value: EVERY_PROJECT, label: 'All projects' },
       { value: 'acme/a', label: 'acme/a' },
       { value: 'zebra/z', label: 'zebra/z' },
     ]);
@@ -17,14 +17,14 @@ describe('projectFilterOptions', () => {
 
   it('leaves out a record that names no project', () => {
     expect(projectFilterOptions([{ projectFullPath: '' }, { projectFullPath: 'a/two' }])).toEqual([
-      { value: EVERY_PROJECT, label: 'All Projects' },
+      { value: EVERY_PROJECT, label: 'All projects' },
       { value: 'a/two', label: 'a/two' },
     ]);
   });
 
   it('elides the middle of a path too deep to show whole', () => {
     expect(projectFilterOptions([{ projectFullPath: 'acme/team/sub/deep' }])).toEqual([
-      { value: EVERY_PROJECT, label: 'All Projects' },
+      { value: EVERY_PROJECT, label: 'All projects' },
       { value: 'acme/team/sub/deep', label: 'acme/…/deep' },
     ]);
   });

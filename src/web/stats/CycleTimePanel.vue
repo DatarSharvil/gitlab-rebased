@@ -102,7 +102,7 @@ const {
     <template #filters>
       <RebasedSegmentedControl v-model="kind" :options="kinds" />
       <RebasedSegmentedControl v-model="timeUnit" :options="UNITS" />
-      <RebasedToggle v-if="offered" v-model="includePrivate" label="Include Private" />
+      <RebasedToggle v-if="offered" v-model="includePrivate" label="Include private" />
     </template>
 
     <CapabilityNotice v-if="unavailable" :capability="unavailable" class="gl-h-48" />
@@ -120,7 +120,7 @@ const {
     <div v-if="selectedItem && !unavailable" class="gl-mt-5 gl-border-t-1 gl-border-default gl-pt-6">
       <div class="gl-flex gl-justify-between gl-items-center gl-mb-5">
         <h3 class="gl-heading-4 gl-mb-0">
-          {{ selectedItem.type === 'individual' ? `${noun} Details` : '7-day Average Details' }}
+          {{ selectedItem.type === 'individual' ? `${noun} details` : '7-day average details' }}
         </h3>
         <RebasedButton category="tertiary" icon="close" aria-label="Clear selection" @click="selectedItem = null" />
       </div>
@@ -154,7 +154,7 @@ const {
             </div>
 
             <div>
-              <div class="gl-text-subtle">Cycle Time</div>
+              <div class="gl-text-subtle">Cycle time</div>
               <div class="gl-text-default gl-font-semibold">
                 {{ selectedItem.data.cycleTime.toFixed(1) }} {{ timeUnit }}
               </div>
@@ -196,7 +196,7 @@ const {
           </div>
 
           <div class="gl-mb-5">
-            <div class="gl-text-subtle">7-day Average</div>
+            <div class="gl-text-subtle">7-day average</div>
             <div class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-default">
               {{ selectedItem.data.average.toFixed(1) }} {{ timeUnit }}
             </div>
