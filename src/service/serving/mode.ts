@@ -22,6 +22,5 @@ export const theSending = (): Sending =>
     sessions: theStore(),
     reports: theReports(),
     application: applicationOffered(),
-    serviceAccount: () =>
-      theServiceAccount().then((account) => ('transport' in account ? account.transport : undefined)),
+    serviceAccount: () => theServiceAccount().then((account) => ('transport' in account ? account : undefined)),
   });

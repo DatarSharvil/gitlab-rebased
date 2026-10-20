@@ -147,6 +147,7 @@ export const gatherOnServer = async (
     const cost = await gather({
       transport: countingRetries(through, scope, meters),
       pause: handle.pause,
+      paced: (ms) => meters.paced(scope.current() ?? UNATTRIBUTED, ms / MS),
       census,
       config: { ...of, publicOnly: true },
       sink,

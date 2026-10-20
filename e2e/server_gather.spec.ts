@@ -10,7 +10,7 @@ import type { RunState } from '~/service/running/queue';
 import { databaseUrl, openStore } from '~/service/serving/store';
 import { accountIn } from '~/service/serving/viewing';
 import { EVERY_RUN } from '~/service/testing/memoryStore';
-import { instanceUrl, SERVICE_ACCOUNT_TOKEN } from './instance';
+import { instanceUrl, SERVICE_ACCOUNT_PER_MINUTE, SERVICE_ACCOUNT_TOKEN } from './instance';
 import { signedIn } from './signed_in';
 
 const run = promisify(execFile);
@@ -43,6 +43,7 @@ test.describe('a gather run on the server', () => {
           ...process.env,
           REBASED_INSTANCE_URL: instanceUrl(),
           REBASED_SERVICE_ACCOUNT_TOKEN: SERVICE_ACCOUNT_TOKEN,
+          REBASED_REQUESTS_PER_MINUTE: SERVICE_ACCOUNT_PER_MINUTE,
         },
       },
     );

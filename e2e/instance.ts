@@ -25,6 +25,8 @@ export const accountToken = (
 
 export const SERVICE_ACCOUNT_TOKEN = accountToken(9_000_001, 'rebased-service-account');
 
+export const SERVICE_ACCOUNT_PER_MINUTE = '10000';
+
 export const tokenIn = (presented: string): Token | undefined => {
   const [, account, username, secondsLeft] = A_TOKEN.exec(presented) ?? [];
 

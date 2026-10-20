@@ -16,6 +16,7 @@ export interface GatherRequest {
   readonly scope: CallScope;
   readonly resuming?: Resuming;
   readonly pause?: Pause;
+  readonly paced?: (ms: number) => void;
   readonly census?: RequestCensus;
 }
 
@@ -27,9 +28,12 @@ export interface RunCost {
 }
 
 export const gather = async (request: GatherRequest): Promise<RunCost> => {
-  const { transport, config, sink, logger, scope, resuming } = request;
+  const { transport, config, sink, logger, scope, resuming, paced } = request;
   const { pause = aPauseSaying(logger), census = new RequestCensus(scope) } = request;
-  const client = new GitLabApiClient(logger, census.counting(transport, pause));
+  const client = new GitLabApiClient(
+    logger,
+    census.counting(transport, (sent) => pause.through(sent, { paced })),
+  );
 
   const verdicts = new Verdicts(client, logger, config);
 

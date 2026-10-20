@@ -6,7 +6,7 @@ import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_varian
 import { ISSUE, MERGE_REQUEST, type RecordKind } from '~/cli/publishability/privacy';
 import { stripMarkupOpeners } from '~/cli/publishability/strip_markup';
 import { Verdicts } from '~/cli/publishability/verdicts';
-import { aPause } from '~/cli/rate_limit';
+import type { Pause } from '~/cli/rate_limit';
 import { Gathered } from '~/cli/run/gathered';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { UserDetailsETLProcessor } from '~/cli/user_info/user_details_etl';
@@ -129,8 +129,13 @@ const checking = async (
   return { report: { ...report, user_info: userInfo, user_details: userDetails } };
 };
 
+export interface Asking {
+  readonly transport: GitLabTransport;
+  readonly pause: Pause;
+}
+
 export const checkedAgainst = async (
-  instance: GitLabTransport,
+  { transport, pause }: Asking,
   sender: Viewing,
   report: PublicReport,
   year: number,
@@ -142,7 +147,7 @@ export const checkedAgainst = async (
   });
 
   const census = new RequestCensus(UNSCOPED);
-  const asking = census.counting(aPause().through(until(instance, deadline.signal), deadline.signal));
+  const asking = census.counting(pause.through(until(transport, deadline.signal), { abandoned: deadline.signal }));
 
   try {
     const checked = await Promise.race([checking(asking, sender, report, year), late]);

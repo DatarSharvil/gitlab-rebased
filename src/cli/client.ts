@@ -55,9 +55,11 @@ const pageInfoOf = <TNode>(connection: Connection<TNode>): Connection<TNode>['pa
 /** Which header carries the token: GitLab's own API reads either, Doorkeeper reads a bearer one alone. */
 export type TokenAuth = 'private-token' | 'bearer';
 
+export type Heard = (headers: Headers) => void;
+
 export interface GitLabTransport {
-  gql<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T>;
-  rest<T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T>;
+  gql<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal, heard?: Heard): Promise<T>;
+  rest<T>(url: string, signal: AbortSignal, auth: TokenAuth, heard?: Heard): Promise<T>;
 }
 
 export type GitLabRequest =
@@ -71,9 +73,10 @@ export type Around = <T>(
 ) => Promise<T>;
 
 export const around = (transport: GitLabTransport, each: Around): GitLabTransport => ({
-  gql: (query, variables, signal) =>
-    each((sent) => transport.gql(query, variables, sent), signal, { gql: query, variables }),
-  rest: (url, signal, auth) => each((sent) => transport.rest(url, sent, auth), signal, { rest: url, auth }),
+  gql: (query, variables, signal, heard) =>
+    each((sent) => transport.gql(query, variables, sent, heard), signal, { gql: query, variables }),
+  rest: (url, signal, auth, heard) =>
+    each((sent) => transport.rest(url, sent, auth, heard), signal, { rest: url, auth }),
 });
 
 export const responseStatus = (error: unknown): number | undefined => {
@@ -113,15 +116,18 @@ export const httpTransport = (token: string, instanceUrl: string, sentAs?: Token
   });
 
   return {
-    async gql<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> {
+    async gql<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal, heard?: Heard): Promise<T> {
       try {
-        return await gqlClient.request<T>({ document: query, variables, signal });
+        const { data, headers } = await gqlClient.rawRequest<T>({ query, variables, signal });
+
+        heard?.(headers);
+        return data;
       } catch (error) {
         throw await requestFailure({ gql: error });
       }
     },
 
-    async rest<T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> {
+    async rest<T>(url: string, signal: AbortSignal, auth: TokenAuth, heard?: Heard): Promise<T> {
       const response = await fetch(url, {
         headers: carrying(auth),
         signal,
@@ -131,6 +137,7 @@ export const httpTransport = (token: string, instanceUrl: string, sentAs?: Token
         throw await requestFailure({ rest: response });
       }
 
+      heard?.(response.headers);
       return response.json() as Promise<T>;
     },
   };

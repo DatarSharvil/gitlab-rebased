@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import { type GitLabTransport, httpTransport } from '~/cli/client';
+import { aPause, type Pause, requestsPerMinute } from '~/cli/rate_limit';
 import { instanceIn } from '../authorising/registration';
 import { log } from '../logging/serviceLog';
 
 const TOKEN = 'REBASED_SERVICE_ACCOUNT_TOKEN';
+
+const PER_MINUTE = 'REBASED_REQUESTS_PER_MINUTE';
 
 const SELF = '/api/v4/personal_access_tokens/self';
 
@@ -32,6 +35,7 @@ export type Withheld =
 export type ServiceAccount =
   | {
       readonly transport: GitLabTransport;
+      readonly pause: Pause;
       readonly instanceUrl: string;
       /** The day GitLab stops answering for the token, as it names it, or `null` for never. */
       readonly expiresAt: string | null;
@@ -98,7 +102,12 @@ export const serviceAccountIn = async (
 
     if (associations.groups.length > 0) return { withheld: 'member of a group' };
     if (associations.projects.length > 0) return { withheld: 'member of a project' };
-    return { transport: httpTransport(token, instanceUrl), instanceUrl, expiresAt: self.expires_at };
+    return {
+      transport: httpTransport(token, instanceUrl),
+      pause: aPause({ perMinute: requestsPerMinute(env[PER_MINUTE]) }),
+      instanceUrl,
+      expiresAt: self.expires_at,
+    };
   } catch (cause) {
     if (cause instanceof Refused) return { withheld: 'refused' };
     return { withheld: 'unanswered', detail: cause instanceof Unanswered ? cause.message : undefined };

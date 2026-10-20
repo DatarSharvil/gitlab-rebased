@@ -1,4 +1,3 @@
-import type { GitLabTransport } from '~/cli/client';
 import { checkPublishedData, describePublishedDataFailures, fromReport, problemPaths } from '~/cli/published_data';
 import { type Answered, sentReportSchema } from '~/shared/publishing';
 import { usernameKey } from '~/shared/usernames';
@@ -12,7 +11,7 @@ import type { Sessions } from '../serving/store';
 import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
 import { type Signing, sessionOf } from '../session/signing';
 import { A_REPORT, refusedUnread } from '../writing/admitting';
-import { type Checked, checkedAgainst, publishesChecked } from './checking';
+import { type Asking, type Checked, checkedAgainst, publishesChecked } from './checking';
 import { type Impossibility, whyImpossible } from './impossible';
 
 export interface Answer {
@@ -46,7 +45,7 @@ export const accepted = async (
   sender: Viewing | undefined | 'unanswered',
   reports: Reports,
   now: number = Date.now(),
-  serviceAccount: () => Promise<GitLabTransport | undefined> = async () => undefined,
+  serviceAccount: () => Promise<Asking | undefined> = async () => undefined,
   env?: Record<string, string | undefined>,
   rationing: Rationing = theRationing,
 ): Promise<Answer> => {
@@ -73,7 +72,7 @@ const judged = async (
   sender: Viewing,
   reports: Reports,
   now: number,
-  serviceAccount: () => Promise<GitLabTransport | undefined>,
+  serviceAccount: () => Promise<Asking | undefined>,
   env: Record<string, string | undefined> | undefined,
 ): Promise<Answer> => {
   const sent = await read();
@@ -131,15 +130,15 @@ const judged = async (
   let requests = 0;
 
   if (publishesChecked(env)) {
-    const instance = await serviceAccount();
+    const account = await serviceAccount();
 
-    if (instance === undefined) {
+    if (account === undefined) {
       return refusing('no service account', 503, 'The publish check cannot run here: there is no account to ask as.');
     }
     let checked: Checked;
 
     try {
-      checked = await checkedAgainst(instance, sender, parse.data, Number(year));
+      checked = await checkedAgainst(account, sender, parse.data, Number(year));
     } catch {
       return refusing('instance unanswered', 502, 'The instance did not answer for that report. Send it again later.');
     }
@@ -160,7 +159,7 @@ const judged = async (
 export interface Accepting extends Partial<Omit<Signing, 'sessions'>> {
   readonly sessions: Sessions;
   readonly reports: Reports;
-  readonly serviceAccount?: () => Promise<GitLabTransport | undefined>;
+  readonly serviceAccount?: () => Promise<Asking | undefined>;
 }
 
 export const acceptedFrom = async (request: Request, accepting: Accepting): Promise<Response> => {

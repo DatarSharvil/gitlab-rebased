@@ -71,10 +71,12 @@ In your fork, go to **Settings -> CI/CD -> Variables** and add one variable:
 | Value      | the token from step 1 |
 | Visibility | **Masked and hidden** |
 
-Three variables are optional:
+Four variables are optional:
 
 - `GITLAB_USERNAME`: the account to report on. Defaults to whoever runs the pipeline.
 - `GITLAB_YEAR`: a four-digit year, for example `2026`. Defaults to the year the pipeline runs.
+- `GITLAB_REQUESTS_PER_MINUTE`: the most API requests the run sends in a minute. Defaults to `90`,
+  under GitLab.com's limit for a Free user; raise it to what your plan allows.
 - `GITLAB_PRIVATE_WORK`: `true` adds the work your token can see that is not public, as counts,
   durations and dates.
 

@@ -9,7 +9,7 @@ import { type ETLConfig, INCLUDE_PRIVATE_OPTION } from './config';
 import { saveToDotEnv } from './dot_env';
 import { gather } from './gather';
 import { PUBLISHED_DATA_DIR } from './published_data';
-import { aPauseSaying } from './rate_limit';
+import { aPauseSaying, REQUESTS_PER_MINUTE, requestsPerMinute } from './rate_limit';
 import { errorChain, logger } from './run/logger';
 import { toDirectory } from './run/sink';
 import { verifyToken } from './token';
@@ -36,6 +36,7 @@ const programOptions = {
 type CommandLineOptions = Pick<ETLConfig, Exclude<(typeof programOptions)[keyof typeof programOptions], 'token'>> & {
   readonly token: string;
   readonly [INCLUDE_PRIVATE_OPTION]: boolean;
+  readonly requestsPerMinute: number;
 };
 
 program
@@ -55,11 +56,22 @@ program
     `--${INCLUDE_PRIVATE_OPTION}`,
     "Add the username's private work, as counts, with a token that must belong to it",
     false,
+  )
+  .option(
+    '--requestsPerMinute <requests>',
+    'Most API requests in any minute, which GitLab headers can only lower',
+    requestsPerMinute,
+    REQUESTS_PER_MINUTE,
   );
 
 program.parse();
 
-const { [INCLUDE_PRIVATE_OPTION]: includePrivate, token, ...given } = program.opts<CommandLineOptions>();
+const {
+  [INCLUDE_PRIVATE_OPTION]: includePrivate,
+  token,
+  requestsPerMinute: perMinute,
+  ...given
+} = program.opts<CommandLineOptions>();
 const options: ETLConfig = { ...given, publicOnly: !includePrivate };
 
 if (!token) {
@@ -77,9 +89,13 @@ logger.info(`Output is saved to ${chalk.green(PUBLISHED_DATA_DIR)}`);
 
 logger.info(`Using token starting with ${chalk.green(token.slice(0, 5))}...`);
 
+logger.safe(`Pacing at most ${perMinute} API requests a minute`);
+
 const transport = httpTransport(token, options.instanceUrl);
 
-const pause = aPauseSaying(logger);
+const pause = aPauseSaying(logger, perMinute);
+
+let pacedMs = 0;
 
 try {
   const client = new GitLabApiClient(logger, pause.through(transport));
@@ -96,11 +112,15 @@ try {
   await gather({
     transport,
     pause,
+    paced: (ms) => {
+      pacedMs += ms;
+    },
     config: options,
     sink: toDirectory(PUBLISHED_DATA_DIR),
     logger,
     scope: asyncLocalScope(),
   });
+  logger.safe(`Pacing added ${Math.round(pacedMs / 1000)}s`);
 } catch (error) {
   for (const line of errorChain(error)) {
     logger.error(line);

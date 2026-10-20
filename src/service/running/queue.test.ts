@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
 import { PUBLISHED_FILES } from '~/cli/published_files';
+import { aPause } from '~/cli/rate_limit';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
+import { mostInAMinute } from '~/cli/testing/most_in_a_minute';
 import { WORLD } from '~/cli/testing/world';
 import { type Meters, meters } from '../metrics/meters';
 import type { ServiceAccount } from '../serving/serviceAccount';
@@ -49,6 +51,11 @@ const requestsBefore = async (counted: Meters, set: string): Promise<Map<string,
   }
   return by;
 };
+
+const PACED = /^rebased_gather_paced_seconds_total\{processor="[^"]+"\} (\S+)$/gm;
+
+const pacedSeconds = async (counted: Meters): Promise<number> =>
+  [...(await counted.exposition()).matchAll(PACED)].reduce((sum, [, seconds]) => sum + Number(seconds), 0);
 
 const A_DAY_MS = 86_400_000;
 
@@ -271,6 +278,21 @@ describe('the run queue', () => {
 
       expect(written).toContainEqual(expect.objectContaining({ message: 'Gather ended', outcome: 'dropped' }));
       expect(queue.stateOf(YEARS[1].by)).toMatchObject({ state: 'waiting', until: '2027-01-02T04:04:05.000Z' });
+    });
+
+    it('paces two runs at once under the one ceiling of the account they share, counting the seconds paced', async () => {
+      const { sent, transport } = limitedOnce({}, 0);
+      const counted = meters();
+      const queue = aRunQueue(transport, aStore(), 2, Date.now, counted, aPause({ perMinute: 10 }));
+
+      for (const { by, of } of YEARS.slice(0, 2)) await queue.ask(of, by);
+      await vi.advanceTimersByTimeAsync(10 * A_MINUTE_MS);
+      for (const { by } of YEARS.slice(0, 2)) {
+        await vi.waitFor(() => expect(queue.stateOf(by)).toMatchObject({ state: 'stored' }));
+      }
+
+      expect(mostInAMinute(sent)).toBe(10);
+      expect(await pacedSeconds(counted)).toBeGreaterThan(A_MINUTE_MS / 1000);
     });
 
     it('stops a run GitLab asks to wait longer than an hour, saying why', async () => {
@@ -634,6 +656,7 @@ describe('a gather the command line asked for', () => {
   const AS_ASKED = { username: WORLD.username, year: WORLD.year };
   const THE_SERVICE_ACCOUNT: ServiceAccount = {
     transport: gitlabDouble(NOTHING_FOREIGN_IS_READABLE),
+    pause: aPause(),
     instanceUrl: WORLD.instanceUrl,
     expiresAt: null,
   };
