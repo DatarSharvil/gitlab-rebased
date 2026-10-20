@@ -1,14 +1,23 @@
 import { analyzeDocument } from 'graphql-request';
 import { around, type GitLabTransport } from '../client';
 import { ApiRequestError } from '../run/request_failure';
+import { operationsIn } from './asked_for';
 import { PAGE_SIZE } from './connections';
 import { timeoutErrors } from './graphql_responses';
 
 type Variables = Record<string, unknown>;
 
+export const everyRequest = (answer: () => Promise<never>): GitLabTransport => ({
+  gql: answer,
+  envelope: answer,
+  rest: answer,
+});
+
+export const NEVER_ANSWERING = everyRequest(() => new Promise(() => undefined));
+
 export const failing = (transport: GitLabTransport, failure: (operation: string, variables: Variables) => unknown) =>
   around(transport, (send, signal, request) => {
-    const failed = 'gql' in request ? failure(analyzeDocument(request.gql).operationName ?? '', request.variables) : undefined; // biome-ignore format: one failure a line
+    const failed = operationsIn(request).map(({ query, variables }) => failure(analyzeDocument(query).operationName ?? '', variables)).find((answer) => answer !== undefined); // biome-ignore format: one failure a line
     return failed === undefined ? send(signal) : Promise.reject(failed);
   });
 

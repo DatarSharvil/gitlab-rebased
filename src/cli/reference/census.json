@@ -1,5 +1,5 @@
 {
-  "total": 115,
+  "total": 87,
   "byProcessor": {
     "assigned_merge_requests": {
       "GQL (AssignedMergeRequests)": 1,
@@ -13,8 +13,8 @@
     },
     "epics": {
       "GQL (EpicDetails)": 3,
-      "GQL (EpicsAsAuthor)": 11,
-      "GQL (EpicsAsWorkItemAssignee)": 11
+      "GQL (EpicsAsAuthor)": 1,
+      "GQL (EpicsAsWorkItemAssignee)": 2
     },
     "groups": {
       "GQL (getUserGroups)": 1,
@@ -24,15 +24,12 @@
       "GQL (IssueNotes)": 12,
       "GQL (IssuesAsAssignee)": 1,
       "GQL (IssuesAsAuthor)": 1,
-      "GQL (projectDetailsGid)": 2,
+      "GQL (projectDetailsGid)": 1,
       "REST /groups/:group": 1,
       "REST /projects/:project": 12
     },
     "probed_capabilities": {
-      "GQL (ProbeGroupEpic)": 1,
-      "GQL (ProbeIssueBlocking)": 1,
-      "GQL (ProbeIssueEpic)": 1,
-      "GQL (ProbeIssueWeight)": 1,
+      "GQL (ProbeIssueWeight + ProbeIssueEpic + ProbeIssueBlocking + ProbeGroupEpic)": 1,
       "REST /personal_access_tokens/self": 1
     },
     "reviewed_merge_requests": {
@@ -40,7 +37,7 @@
       "GQL (ReviewedMergeRequests)": 2
     },
     "user_details": {
-      "GQL (Users)": 6,
+      "GQL (Users)": 1,
       "GQL (projectDetailsGid)": 1,
       "REST /groups/:group": 6,
       "REST /projects/:project": 6

@@ -1,3 +1,5 @@
+import { CONNECTION_PAGE } from '../client';
+
 export const projectDetailsFullPathQuery = `
 query projectDetails($fullPath: ID!) {
   project(fullPath: $fullPath) {
@@ -31,7 +33,8 @@ export type ProjectDetailsFullPathResponse = {
   };
 };
 
-export const PROJECT_BATCH = 10;
+// A full page scores 27 of gitlab.com's complexity limit of 250. Measured 2026-10-20.
+export const PROJECT_BATCH = CONNECTION_PAGE;
 
 export const projectDetailsGidQuery = `
 query projectDetailsGid($gid: [ID!]) {

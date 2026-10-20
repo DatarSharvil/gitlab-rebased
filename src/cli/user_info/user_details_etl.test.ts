@@ -206,7 +206,7 @@ describe('a collaborator’s starred projects', () => {
 
       await processor.runExtractAndTransform();
 
-      expect(lookups(requests)).toEqual({ byId: 3, byPath: 0, routes: STARS });
+      expect(lookups(requests)).toEqual({ byId: 1, byPath: 0, routes: STARS });
     });
   });
 

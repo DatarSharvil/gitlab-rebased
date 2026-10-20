@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GitLabTransport } from '~/cli/client';
+import { around, type GitLabTransport } from '~/cli/client';
 import { publishedCorpus } from '~/cli/published_data_double';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { ApiRequestError } from '~/cli/run/request_failure';
+import { everyRequest } from '~/cli/testing/failing';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
 import { WORLD } from '~/cli/testing/world';
 import { gatherInBrowser } from '../gather/gathering';
@@ -40,10 +41,7 @@ const stepping = (): (() => number) => {
 
 const REFUSED = new ApiRequestError('The instance would not answer this run', { status: 403 });
 
-const refusing = (): GitLabTransport => ({
-  gql: () => Promise.reject(REFUSED),
-  rest: () => Promise.reject(REFUSED),
-});
+const refusing = (): GitLabTransport => everyRequest(() => Promise.reject(REFUSED));
 
 interface Stored {
   readonly run: GatherRun;
@@ -183,7 +181,7 @@ describe('what a server run writes when it ends', () => {
         error_type: 'Error',
         error_message: [
           'Failed to process probed_capabilities',
-          '  caused by: Failed to fetch GQL (ProbeIssueWeight) after 1 attempts',
+          '  caused by: Failed to fetch GQL (ProbeIssueWeight + ProbeIssueEpic + ProbeIssueBlocking + ProbeGroupEpic) after 1 attempts',
           `    caused by: ${REFUSED.message}`,
         ].join('\n'),
       }),
@@ -196,7 +194,7 @@ describe('what a server run writes when it ends', () => {
       status: 403,
     });
 
-    await ran({ gql: () => Promise.reject(naming), rest: () => Promise.reject(naming) });
+    await ran(everyRequest(() => Promise.reject(naming)));
 
     expect(ended()[0]).toMatchObject({ outcome: 'stopped' });
     expect(ended()[0].error_message).toContain(`caused by: GET ${WORLD.instanceUrl} failed`);
@@ -234,10 +232,11 @@ describe('what a server run writes when it ends', () => {
     const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
     const naming = (asked: string) => WORLD.projects.some(({ fullPath }) => asked.includes(fullPath) || asked.includes(encodeURIComponent(fullPath))); // biome-ignore format: one check a line
     const failing = new ApiRequestError('400 Bad Request — 400 Bad request', { status: 400 });
-    const { run } = await ran({
-      gql: (query, variables, signal) => (naming(JSON.stringify(variables)) ? Promise.reject(failing) : double.gql(query, variables, signal)), // biome-ignore format: one double a line
-      rest: (url, signal, auth) => (naming(url) ? Promise.reject(failing) : double.rest(url, signal, auth)),
-    });
+    const { run } = await ran(
+      around(double, (send, signal, request) =>
+        naming(JSON.stringify(request)) ? Promise.reject(failing) : send(signal),
+      ),
+    );
 
     expect(ended()[0]).toMatchObject({ outcome: 'stopped', error_message: expect.stringContaining(failing.message) });
     expect(run.failure).toBe(failing.message);
@@ -271,7 +270,7 @@ describe('what a server run counts', () => {
       return Promise.reject(new ApiRequestError('Statement timeout', { status: 503, retryAfterMs: 0 }));
     };
 
-    return { gql: (q, v, s) => once(() => double.gql(q, v, s)), rest: (u, s, a) => once(() => double.rest(u, s, a)) };
+    return around(double, (send, signal) => once(() => send(signal)));
   };
 
   it('counts a run whose report it stored as stored, and each processor’s requests as the census charged them', async () => {

@@ -3,6 +3,7 @@ import { GitLabApiClient, type GitLabTransport } from '~/cli/client';
 import { PUBLISHED_FILES } from '~/cli/published_data';
 import { errorChain } from '~/cli/run/logger';
 import { ApiRequestError } from '~/cli/run/request_failure';
+import { everyRequest } from '~/cli/testing/failing';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { silentLogger } from '~/cli/testing/silent_logger';
 import { WORLD } from '~/cli/testing/world';
@@ -39,10 +40,7 @@ const stepping = (): (() => number) => {
 
 const REFUSED = new ApiRequestError('The instance would not answer for this authorisation', { status: 401 });
 
-const refusing = (): GitLabTransport => ({
-  gql: () => Promise.reject(REFUSED),
-  rest: () => Promise.reject(REFUSED),
-});
+const refusing = (): GitLabTransport => everyRequest(() => Promise.reject(REFUSED));
 
 const ran = async (through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE)) => {
   const shelf = aShelf();

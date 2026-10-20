@@ -72,24 +72,32 @@ const graphQLErrorMessage = (errors: GraphQLErrorDetail[], status: number): stri
     ? `GraphQL Error (Code: ${status})`
     : errors.map((error) => `${printable(error.message)}${extensionSummary(error.extensions)}`).join('; ');
 
-const graphQLFailure = (error: unknown): unknown => {
-  if (!(error instanceof ClientError)) {
-    return error;
-  }
+export interface OperationAnswer {
+  readonly data?: unknown;
+  readonly errors?: readonly { readonly message: unknown; readonly extensions?: Record<string, unknown> }[];
+}
 
-  const graphQLErrors = (error.response.errors ?? []).map((graphQLError) => ({
+export const operationFailure = ({
+  status,
+  errors = [],
+  headers = new Headers(),
+}: OperationAnswer & { readonly status: number; readonly headers?: Headers }): ApiRequestError => {
+  const graphQLErrors = errors.map((graphQLError) => ({
     message: String(graphQLError.message),
     extensions: { ...graphQLError.extensions },
   }));
 
-  // No `cause`: `ClientError.message` is the whole response serialised, `data` and `body` beside `errors`.
-  return new ApiRequestError(graphQLErrorMessage(graphQLErrors, error.response.status), {
-    status: error.response.status,
-    retryAfterMs: retryAfterMs(error.response.headers),
-    resetsAt: resetsAt(error.response.headers),
+  return new ApiRequestError(graphQLErrorMessage(graphQLErrors, status), {
+    status,
+    retryAfterMs: retryAfterMs(headers),
+    resetsAt: resetsAt(headers),
     graphQLErrors,
   });
 };
+
+// No `cause`: `ClientError.message` is the whole response serialised, `data` and `body` beside `errors`.
+const graphQLFailure = (error: unknown): unknown =>
+  error instanceof ClientError ? operationFailure(error.response) : error;
 
 /** A REST error body names the parameter, not the value: measured on 401/403/404 and a 400 handed `<script>`. */
 const MAX_ERROR_BODY_BYTES = 4096;
@@ -135,14 +143,20 @@ const restFailure = async (response: Response): Promise<ApiRequestError> => {
   });
 };
 
-const gqlLabel = (graphqlQuery: string): string => {
+const operationOf = (graphqlQuery: string): string | undefined => {
   const { operationName, isMutation } = analyzeDocument(graphqlQuery);
   if (isMutation) {
     throw new Error(
       `${operationName ?? 'This document'} is a mutation, and every request this client sends is retried`,
     );
   }
-  return operationName === undefined ? 'GQL' : `GQL (${operationName})`;
+  return operationName;
+};
+
+const gqlLabel = (graphqlQueries: readonly string[]): string => {
+  const named = graphqlQueries.map(operationOf).filter((name) => name !== undefined);
+
+  return named.length === 0 ? 'GQL' : `GQL (${named.join(' + ')})`;
 };
 
 const REST_ROUTES = [
@@ -188,8 +202,13 @@ const restRoute = (url: string): string => {
   return matched === undefined ? 'REST' : `REST ${matched}`;
 };
 
-export const requestLabel = (request: { gql: string } | { rest: string }): string =>
-  'gql' in request ? gqlLabel(request.gql) : restRoute(request.rest);
+export const requestLabel = (
+  request: { gql: string } | { envelope: readonly { query: string }[] } | { rest: string },
+): string => {
+  if ('gql' in request) return gqlLabel([request.gql]);
+  if ('envelope' in request) return gqlLabel(request.envelope.map(({ query }) => query));
+  return restRoute(request.rest);
+};
 
 export const requestFailure = async (failed: { gql: unknown } | { rest: Response }): Promise<unknown> =>
   'gql' in failed ? graphQLFailure(failed.gql) : restFailure(failed.rest);

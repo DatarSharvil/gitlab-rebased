@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { GitLabTransport } from '../client';
+import { requestLabel } from '../run/request_failure';
 import { askedFor } from '../testing/asked_for';
 import { permissiveDependencies } from '../testing/etl_harness';
 import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
@@ -14,13 +16,13 @@ describe('the comments a run asks for', () => {
   });
 });
 
-const GROUPS = { groups: [{ id: WORLD.openGroup.gid, fullPath: WORLD.openGroup.fullPath, visibility: 'public' as const }] }; // biome-ignore format: one group a line
+const GROUPS = { groups: [WORLD.openGroup, WORLD.closedGroup].map(({ gid, fullPath }) => ({ id: gid, fullPath, visibility: 'public' as const })) }; // biome-ignore format: one group a line
 
 const iidsAsked = (variables: Record<string, unknown>) =>
   Object.entries(variables).flatMap(([name, iid]) => (/^iid\d+$/.test(name) ? [iid] : []));
 
-const gatherOver = async (world: World, options: DoubleOptions = {}) => {
-  const { transport, documents, variables } = askedFor(gitlabDouble(options, world));
+const gatherOver = async (world: World, options: DoubleOptions = {}, through = (double: GitLabTransport) => double) => {
+  const { transport, documents, variables } = askedFor(through(gitlabDouble(options, world)));
   const dependencies = permissiveDependencies({}, transport);
   dependencies.gathered.add('groups', GROUPS);
 
@@ -28,7 +30,10 @@ const gatherOver = async (world: World, options: DoubleOptions = {}) => {
   const detailsAsked = documents.flatMap((document, at) =>
     document.includes('query EpicDetails') ? [iidsAsked(variables[at])] : [],
   );
-  return { published, warnings: dependencies.logger.warnings, detailsAsked };
+  const walks = documents
+    .map((document) => requestLabel({ gql: document }))
+    .filter((label) => label.includes('EpicsAs'));
+  return { published, warnings: dependencies.logger.warnings, detailsAsked, walks };
 };
 
 const createdOn = (createdAt: string, at: number): WorldEpic => ({
@@ -55,6 +60,17 @@ describe('the year an epic counts in', () => {
   });
 });
 
+describe('the groups epics are walked in', () => {
+  it('are asked for together, and walked on alone where a page promised more', async () => {
+    const pastAPage = Array.from({ length: 101 }, (_, at) => createdOn('2026-06-01T00:00:00Z', at));
+
+    const { published, walks } = await gatherOver({ ...WORLD, epics: pastAPage });
+
+    expect(published.publicEpics).toHaveLength(pastAPage.length);
+    expect(walks.sort()).toEqual(['GQL (EpicsAsAuthor)', 'GQL (EpicsAsAuthor)', 'GQL (EpicsAsWorkItemAssignee)']);
+  });
+});
+
 /** A group outside the token's reach answers a clean `200` carrying `"group": null`, with no error beside it. */
 describe('when a group answers with no group at all', () => {
   it('collects no epics from it, and finishes the run', async () => {
@@ -63,6 +79,21 @@ describe('when a group answers with no group at all', () => {
     expect(published).toEqual({ publicEpics: [], privateEpics: [] });
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('2 answered with no project or group');
+  });
+
+  it('collects no epics from a group whose connection answers null, and finishes the run', async () => {
+    const withoutConnections = (double: GitLabTransport): GitLabTransport => ({
+      ...double,
+      gql: async <T>(query: string, variables: Record<string, unknown>, signal: AbortSignal) => {
+        const answer = await double.gql<Record<string, object | null>>(query, variables, signal);
+        if (!query.includes('fragment Walked')) return answer as T;
+        return Object.fromEntries(Object.entries(answer).map(([alias, group]) => [alias, group && { ...group, walked: null }])) as T; // biome-ignore format: one group a line
+      },
+    });
+
+    const { published } = await gatherOver(WORLD, {}, withoutConnections);
+
+    expect(published).toEqual({ publicEpics: [], privateEpics: [] });
   });
 
   it('skips an epic whose details answer with no epic, and keeps the run', async () => {

@@ -10,7 +10,16 @@ import {
   type ValidationRule,
   validate,
 } from 'graphql';
-import { around, type GitLabTransport, type Heard, type TokenAuth } from '../client';
+import {
+  type Answered,
+  around,
+  charactersIn,
+  GitLabApiClient,
+  type GitLabTransport,
+  type Heard,
+  type Operation,
+  type TokenAuth,
+} from '../client';
 import { ApiRequestError, requestFailure, requestLabel } from '../run/request_failure';
 import { pageFrom } from './connections';
 import { GITLAB_SCHEMA } from './gitlab_schema';
@@ -253,6 +262,20 @@ export const gitlabDouble = (
     return Object.fromEntries(Object.keys(data as object).map((root) => [root, null])) as T;
   };
 
+  const envelope = async (operations: readonly Operation[]): Promise<Answered[]> => {
+    if (charactersIn(operations) > GitLabApiClient.ENVELOPE_CHARACTERS) {
+      throw new ApiRequestError('422 Unprocessable Entity', { status: 422 });
+    }
+    return Promise.all(
+      operations.map(({ query, variables }) =>
+        gql(query, variables).then(
+          (data) => ({ data }),
+          (error: ApiRequestError) => ({ error }),
+        ),
+      ),
+    );
+  };
+
   const restProfile = {
     id: Number(THE_SUBJECT_ID.split('/').pop()),
     username: profile.username,
@@ -342,7 +365,7 @@ export const gitlabDouble = (
     throw await requestFailure({ rest: new Response('Retry later\n', { status: 429, statusText: 'Too Many Requests', headers }) }); // biome-ignore format: one response a line
   };
 
-  return around({ gql, rest }, (send, signal) => unlessLimited(() => send(signal)));
+  return around({ gql, envelope, rest }, (send, signal) => unlessLimited(() => send(signal)));
 };
 
 export const NOTHING_FOREIGN_IS_READABLE: DoubleOptions = {

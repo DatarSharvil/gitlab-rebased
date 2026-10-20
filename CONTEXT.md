@@ -26,6 +26,10 @@ a `GatherRequest`; `main.ts` and the modules only it imports supply the Node run
 account shares its pause: the token check and the gather, the queue's server runs and the publish check. A gather built
 without one is not paced.
 
+**Envelope** — several GraphQL operations in one POST: `fetchEnvelope` in `src/cli/client.ts`. GitLab counts it as one
+request and answers each operation on its own, but sums complexity and query text across it, so going over either
+fails all of them.
+
 **Sink** — where a gather's output goes, chosen by whoever starts the run: `toDirectory` in `src/cli/run/sink.ts` is
 the command line's. A sink is handed a record set only after its schema has passed. Folding the sets back into one
 report is `reportFrom` in `src/cli/published_files.ts`, which answers with nothing where a run is a set short, and
