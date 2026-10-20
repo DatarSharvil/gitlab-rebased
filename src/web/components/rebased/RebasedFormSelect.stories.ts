@@ -1,13 +1,14 @@
-import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import type { ComponentPropsAndSlots, Meta, StoryObj } from '@storybook/vue3-vite';
 import { useArgs } from 'storybook/preview-api';
-import { h } from 'vue';
+import { type FunctionalComponent, h } from 'vue';
 import RebasedFormSelect from './RebasedFormSelect.vue';
 
-interface Args {
-  label: string;
-  selected: string;
-  disabled: boolean;
-}
+type Props = ComponentPropsAndSlots<typeof RebasedFormSelect<string>>;
+
+// Storybook's CSF3 types reject a generic component, and vue-tsc gives its props an index signature for attributes.
+const FormSelect = RebasedFormSelect as FunctionalComponent<{
+  [K in keyof Props as string extends K ? never : K]: Props[K];
+}>;
 
 const OPTIONS = [
   { value: 'month', text: 'Month' },
@@ -16,22 +17,20 @@ const OPTIONS = [
 ];
 
 const meta = {
-  args: { label: 'Group by', selected: 'month', disabled: false },
+  component: FormSelect,
+  argTypes: {
+    modelValue: { control: 'inline-radio', options: OPTIONS.map(({ value }) => value) },
+  },
+  args: { label: 'Group by', options: OPTIONS, modelValue: 'month' },
   render: (args) => {
-    const [, updateArgs] = useArgs<Args>();
+    const [, updateArgs] = useArgs();
 
     return {
       setup: () => () =>
-        h(RebasedFormSelect, {
-          label: args.label,
-          options: OPTIONS,
-          disabled: args.disabled,
-          modelValue: args.selected,
-          'onUpdate:modelValue': (selected: string) => updateArgs({ selected }),
-        }),
+        h(FormSelect, { ...args, 'onUpdate:modelValue': (modelValue: string) => updateArgs({ modelValue }) }),
     };
   },
-} satisfies Meta<Args>;
+} satisfies Meta<typeof FormSelect>;
 
 export default meta;
 

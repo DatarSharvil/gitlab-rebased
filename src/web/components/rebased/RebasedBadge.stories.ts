@@ -5,19 +5,11 @@ import RebasedBadge from './RebasedBadge.vue';
 
 const VARIANTS: BadgeVariant[] = ['neutral', 'info', 'success', 'danger', 'tier'];
 
-interface Args {
-  variant: BadgeVariant;
-  text: string;
-  href: string;
-}
-
 const meta = {
-  args: { variant: 'neutral', text: 'opened', href: '' },
-  argTypes: { variant: { control: 'inline-radio', options: VARIANTS } },
-  render: (args) => ({
-    setup: () => () => h(RebasedBadge, { variant: args.variant, href: args.href || undefined }, () => args.text),
-  }),
-} satisfies Meta<Args>;
+  component: RebasedBadge,
+  argTypes: { default: { control: 'text' } },
+  args: { default: 'opened' },
+} satisfies Meta<typeof RebasedBadge>;
 
 export default meta;
 
@@ -36,4 +28,4 @@ export const Variants: Story = {
   }),
 };
 
-export const Link: Story = { args: { variant: 'tier', text: '@reviewer', href: '#' } };
+export const Link: Story = { args: { variant: 'tier', default: '@reviewer', href: '#' } };

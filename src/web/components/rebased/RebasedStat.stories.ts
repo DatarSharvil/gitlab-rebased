@@ -3,30 +3,19 @@ import { h } from 'vue';
 import RebasedStat from './RebasedStat.vue';
 import { statGridClasses } from './stat';
 
-interface Args {
-  title: string;
-  value: number;
-  unit: string;
-  description: string;
-  countUp: boolean;
-  decimalPlaces: number;
-}
-
 const meta = {
-  args: { title: 'Total pipelines', value: 1372, unit: '', description: '', countUp: true, decimalPlaces: 0 },
-  render: (args) => ({
-    setup: () => () =>
-      h('div', { class: 'gl-w-26' }, [
-        h(RebasedStat, { ...args, unit: args.unit || undefined, description: args.description || undefined }),
-      ]),
-  }),
-} satisfies Meta<Args>;
+  component: RebasedStat,
+  argTypes: { value: { control: 'number' } },
+  args: { title: 'Total pipelines', value: 1372, countUp: true },
+} satisfies Meta<typeof RebasedStat>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+const narrow: Story['decorators'] = [() => ({ template: '<div class="gl-w-26"><story /></div>' })];
+
+export const Default: Story = { decorators: narrow };
 
 export const UnitAndDescription: Story = {
   args: {
@@ -36,6 +25,7 @@ export const UnitAndDescription: Story = {
     description: 'Share of all pipelines that passed',
     decimalPlaces: 1,
   },
+  decorators: narrow,
 };
 
 export const Grid: Story = {
