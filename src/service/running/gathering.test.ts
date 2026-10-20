@@ -257,6 +257,18 @@ describe('what a server run writes when it ends', () => {
     expect(ended()[0]).not.toHaveProperty('failed_in');
   });
 
+  it('is one line, counted, for a run whose saved sets do not parse, the row saying why without blaming the store', async () => {
+    const store = aStore();
+    const counted = meters();
+    const unparsed = new SyntaxError('Unexpected end of JSON input');
+    const { run } = await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), { ...store, setsOf: () => Promise.reject(unparsed) }, stepping(), counted); // biome-ignore format: one run a line
+
+    expect(run.failure).toBe(unparsed.message);
+    expect(await store.runs(EVERY_RUN)).toEqual([run]);
+    expect(ended()).toEqual([expect.objectContaining({ outcome: 'stopped', error_type: 'SyntaxError' })]);
+    expect(await scraped(counted, 'rebased_gathers_total{outcome="stopped"}')).toBe(1);
+  });
+
   it('names nobody whose work it read for a run that stopped at a project it had read, the run’s row saying why', async () => {
     const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
     const naming = (asked: string) => WORLD.projects.some(({ fullPath }) => asked.includes(fullPath) || asked.includes(encodeURIComponent(fullPath))); // biome-ignore format: one check a line
