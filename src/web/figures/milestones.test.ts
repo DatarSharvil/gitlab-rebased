@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busiestMilestone, byMilestoneName, milestoneAxis } from './milestones';
+import { busiestMilestone, byMilestoneName } from './milestones';
 
 describe('byMilestoneName', () => {
   it('orders numbered milestones by the number they start with', () => {
@@ -12,14 +12,6 @@ describe('byMilestoneName', () => {
 
   it('orders named milestones alphabetically', () => {
     expect(['Backlog', 'Alpha'].sort(byMilestoneName)).toStrictEqual(['Alpha', 'Backlog']);
-  });
-});
-
-describe('milestoneAxis', () => {
-  it('orders the milestones of every series together, each once', () => {
-    const series = (...milestones: string[]) => milestones.map((milestone): [string, number] => [milestone, 1]);
-
-    expect(milestoneAxis(series('16.0', '18.0'), series('17.0', '18.0'))).toStrictEqual(['16.0', '17.0', '18.0']);
   });
 });
 

@@ -4,7 +4,7 @@ import { BarChart } from 'echarts/charts';
 import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '~/cli/user_info/user_details_etl';
@@ -12,18 +12,14 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import { asAxisRows, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useIsMobile } from '../components/composables/useIsMobile';
+import { useRecordFilter } from '../components/composables/useRecordFilter';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import { html } from '../components/tooltip';
 import { pluralize } from '../components/utils';
-import {
-  type CommittedMergeRequest,
-  commitCollaborators,
-  type MergeRequestRole,
-  RANKED_COLLABORATORS,
-} from './mrCollaborators';
+import { type CommittedMergeRequest, commitCollaborators, RANKED_COLLABORATORS } from './mrCollaborators';
 
 const props = defineProps<Props>();
 
@@ -51,29 +47,24 @@ interface Props {
   capabilities: RunCapabilities;
 }
 
-const ROLES = [
-  { value: 'authored', text: 'Authored' },
-  { value: 'reviewed', text: 'Reviewed' },
-  { value: 'assigned', text: 'Assigned' },
-] as const;
-
-const selectedType = ref<MergeRequestRole>('authored');
-
-const mergeRequests = computed(() => {
-  const byType = {
-    assigned: props.publicAssignedMergeRequests,
-    reviewed: props.publicReviewedMergeRequests,
+const {
+  role,
+  roleOptions,
+  records: mergeRequests,
+} = useRecordFilter({
+  byRole: () => ({
     authored: props.publicAuthoredMergeRequests,
-  };
-  return byType[selectedType.value];
+    reviewed: props.publicReviewedMergeRequests,
+    assigned: props.publicAssignedMergeRequests,
+  }),
 });
 
-const collaborators = computed(() => commitCollaborators(mergeRequests.value, props.currentUser, selectedType.value));
+const collaborators = computed(() => commitCollaborators(mergeRequests.value, props.currentUser, role.value));
 
 const ranked = computed(() => collaborators.value.slice(0, RANKED_COLLABORATORS));
 
 const descriptionText = computed(() => {
-  switch (selectedType.value) {
+  switch (role.value) {
     case 'authored':
       return `${collaborators.value.length} people have contributed commits to merge requests you authored.
       This shows everyone who committed directly to your merge requests, helping you identify your closest code collaborators.`;
@@ -89,7 +80,7 @@ const descriptionText = computed(() => {
 });
 
 const chartTitle = computed(() => {
-  switch (selectedType.value) {
+  switch (role.value) {
     case 'authored':
       return 'Top contributors to your merge requests';
     case 'reviewed':
@@ -166,8 +157,8 @@ const userDetailsMap = computed(() => {
   <RebasedCard title="Merge request collaborators">
     <template #filters>
       <RebasedSegmentedControl
-        v-model="selectedType"
-        :options="ROLES"
+        v-model="role"
+        :options="roleOptions"
         look="joined"
         class="gl-w-full sm:gl-w-auto gl-overflow-x-auto"
       />
@@ -213,7 +204,7 @@ const userDetailsMap = computed(() => {
       <div v-for="collaborator in ranked" :key="collaborator.username">
         <MergeRequestList
           :title="
-            selectedType === 'reviewed'
+            role === 'reviewed'
               ? `Merge requests authored by ${collaborator.username}`
               : `Merge requests with contributions from ${collaborator.username}`
           "

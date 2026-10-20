@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useShowing } from '../components/composables/useShowing';
+import { type ProjectPathRecord, useRecordFilter } from '../components/composables/useRecordFilter';
 import CountUp from '../components/countup/CountUp.vue';
 import { countUpFigure } from '../components/countup/figure';
 import {
@@ -18,11 +18,9 @@ import RebasedProgressBar from '../components/rebased/RebasedProgressBar.vue';
 import RebasedStat from '../components/rebased/RebasedStat.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import { statGridClasses } from '../components/rebased/stat';
-import { itemised, type MergeRequestBuckets } from '../projections/population';
+import type { MergeRequestBuckets } from '../projections/population';
 import { ciTotals, type PipelineRecord } from './ciStats';
-import { EVERY_PROJECT, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
 import RoleProjectFilter from './RoleProjectFilter.vue';
-import { useRoleAndProject } from './useRoleAndProject';
 
 type CIMergeRequests = MergeRequestBuckets<PipelineRecord & ProjectPathRecord, PipelineRecord>;
 
@@ -32,36 +30,17 @@ const props = defineProps<{
   reviewedMRs: CIMergeRequests;
 }>();
 
-const showing = useShowing();
-const { includePrivate } = showing;
-
-const byRole = computed(() => ({
-  assigned: props.assignedMRs,
-  reviewed: props.reviewedMRs,
-  authored: props.authoredMRs,
-}));
-
 const {
   role,
+  roleOptions,
   project,
-  mergeRequests: inChosenProject,
-} = useRoleAndProject(() => ({
-  assigned: itemised(byRole.value.assigned),
-  reviewed: itemised(byRole.value.reviewed),
-  authored: itemised(byRole.value.authored),
-}));
-
-const projectOptions = computed(() =>
-  projectFilterOptions(itemised(props.assignedMRs), itemised(props.authoredMRs), itemised(props.reviewedMRs)),
-);
-
-const currentStats = computed(() => byRole.value[role.value]);
-
-const aProjectChosen = computed(() => project.value !== EVERY_PROJECT);
-
-const hasPrivateMRs = computed(() => !aProjectChosen.value && showing.offered(currentStats.value));
-
-const mergeRequests = computed(() => (aProjectChosen.value ? inChosenProject.value : showing.of(currentStats.value)));
+  projectOptions,
+  includePrivate,
+  withheld,
+  records: mergeRequests,
+} = useRecordFilter({
+  byRole: () => ({ authored: props.authoredMRs, reviewed: props.reviewedMRs, assigned: props.assignedMRs }),
+});
 
 const ciStats = computed(() => ciTotals(mergeRequests.value));
 
@@ -94,9 +73,14 @@ const statusVariant = (status: string): ProgressBarVariant => STATUS_VARIANTS[st
 <template>
   <RebasedCard title="CI/CD impact">
     <template #filters>
-      <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
+      <RoleProjectFilter
+        v-model:role="role"
+        v-model:project="project"
+        :role-options="roleOptions"
+        :project-options="projectOptions"
+      />
 
-      <RebasedToggle v-if="hasPrivateMRs" v-model="includePrivate" label="Include private" />
+      <RebasedToggle v-if="withheld" v-model="includePrivate" label="Include private" />
     </template>
 
     <div :class="[statGridClasses(3), 'gl-mb-7']">

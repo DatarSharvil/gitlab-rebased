@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import { useShowing } from '../components/composables/useShowing';
+import { useRecordFilter } from '../components/composables/useRecordFilter';
 import CountUp from '../components/countup/CountUp.vue';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
@@ -15,10 +15,9 @@ import { statGridClasses } from '../components/rebased/stat';
 import { pluralize } from '../components/utils';
 import { mean, median, storedDurationsInHours } from '../figures/mergeRequestDurations';
 import type { MergeRequestBuckets } from '../projections/population';
-import { allOr, BY_MONTH_OR_MILESTONE } from './filterChoices';
+import { BY_MONTH_OR_MILESTONE } from './filterChoices';
 import {
   byProject,
-  type FilterType,
   filterOptions,
   matchingFilter,
   mergeRequestTotals,
@@ -37,50 +36,36 @@ const props = defineProps<{
   capabilities: RunCapabilities;
 }>();
 
-type MRType = 'assigned' | 'reviewed' | 'authored';
-
 const TIME_METRICS = [
   { value: 'median', text: 'Median' },
   { value: 'average', text: 'Average' },
 ] as const;
 
-const ROLES = [
-  { value: 'authored', text: 'Authored' },
-  { value: 'assigned', text: 'Assigned' },
-  { value: 'reviewed', text: 'Reviewed' },
-] as const;
-
-const selectedType = ref<MRType>('authored');
 const timeMetric = ref<'median' | 'average'>('median');
-const filterType = ref<FilterType>('month');
-const selectedFilter = ref<string>('');
 const isMRItemOpen = ref<boolean>(false);
 
 const handleMRItemOpen = (open: boolean) => {
   isMRItemOpen.value = open;
 };
 
-const showing = useShowing();
-const { includePrivate } = showing;
-
-const currentStats = computed(() => {
-  const statsMap = {
-    assigned: props.assignedMergeRequests,
-    reviewed: props.reviewedMergeRequests,
+const {
+  role,
+  roleOptions,
+  groupBy,
+  groupByOptions,
+  show,
+  showOptions,
+  includePrivate,
+  withheld,
+  records: mergeRequests,
+} = useRecordFilter({
+  byRole: () => ({
     authored: props.authoredMergeRequests,
-  };
-  return statsMap[selectedType.value];
+    reviewed: props.reviewedMergeRequests,
+    assigned: props.assignedMergeRequests,
+  }),
+  grouping: { offered: () => BY_MONTH_OR_MILESTONE, options: filterOptions, matching: matchingFilter },
 });
-
-const hasPrivateMRs = computed(() => showing.offered(currentStats.value));
-
-const shown = computed(() => showing.of(currentStats.value));
-
-const mergeRequests = computed(() => matchingFilter(shown.value, filterType.value, selectedFilter.value));
-
-const options = computed(() => filterOptions(shown.value, filterType.value));
-
-const filterChoices = computed(() => allOr(options.value));
 
 const durations = computed(() => storedDurationsInHours(mergeRequests.value));
 
@@ -98,37 +83,32 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
   <RebasedCard title="Merge requests" class="gl-flex gl-flex-col">
     <template #filters>
       <RebasedSegmentedControl
-        v-model="selectedType"
-        :options="ROLES"
+        v-model="role"
+        :options="roleOptions"
         look="joined"
         class="gl-w-full sm:gl-w-auto gl-overflow-x-auto"
       />
 
       <div class="gl-flex gl-flex-wrap gl-gap-3 gl-w-full sm:gl-w-auto">
         <RebasedFormSelect
-          v-model="filterType"
+          v-model="groupBy"
           label="Group by"
-          :options="BY_MONTH_OR_MILESTONE"
+          :options="groupByOptions"
           class="gl-flex-1 sm:gl-flex-none gl-min-w-13"
         />
         <RebasedFormSelect
-          v-model="selectedFilter"
+          v-model="show"
           label="Show"
-          :options="filterChoices"
+          :options="showOptions"
           class="gl-flex-1 sm:gl-flex-none gl-min-w-15"
         />
       </div>
 
-      <RebasedToggle
-        v-if="hasPrivateMRs"
-        v-model="includePrivate"
-        label="Include private"
-        class="gl-w-full sm:gl-w-auto"
-      />
+      <RebasedToggle v-if="withheld" v-model="includePrivate" label="Include private" class="gl-w-full sm:gl-w-auto" />
     </template>
 
     <div :class="[statGridClasses(4), 'gl-mb-5']">
-      <RebasedStat :title="`Total ${selectedType}`" :value="stats.totalReviews" count-up />
+      <RebasedStat :title="`Total ${role}`" :value="stats.totalReviews" count-up />
       <RebasedStat
         title="Time to merge"
         :value="durations.length ? stats.timeToMerge : 'N/A'"

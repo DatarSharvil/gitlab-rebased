@@ -16,15 +16,14 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { asAxisRows, axisTooltip, legend, toolbox, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import { type ProjectPathRecord, useRecordFilter } from '../components/composables/useRecordFilter';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedStat from '../components/rebased/RebasedStat.vue';
 import { statGridClasses } from '../components/rebased/stat';
 import { type LanguageSource, languageTally } from '../figures/languageTally';
 import CalculationTooltip from './CalculationTooltip.vue';
 import { diffImpact, languageShare } from './diffImpact';
-import type { ProjectPathRecord } from './projectFilter';
 import RoleProjectFilter from './RoleProjectFilter.vue';
-import { useRoleAndProject } from './useRoleAndProject';
 
 const props = defineProps<{
   publicAssignedMergeRequests: (LanguageSource & ProjectPathRecord)[];
@@ -38,11 +37,19 @@ use([CanvasRenderer, BarChart, TooltipComponent, GridComponent, LegendComponent,
 const colors = useChartColors();
 const theme = useChartTheme();
 
-const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() => ({
-  assigned: props.publicAssignedMergeRequests,
-  reviewed: props.publicReviewedMergeRequests,
-  authored: props.publicAuthoredMergeRequests,
-}));
+const {
+  role,
+  roleOptions,
+  project,
+  projectOptions,
+  records: mergeRequests,
+} = useRecordFilter({
+  byRole: () => ({
+    authored: props.publicAuthoredMergeRequests,
+    reviewed: props.publicReviewedMergeRequests,
+    assigned: props.publicAssignedMergeRequests,
+  }),
+});
 
 const languages = computed(() => languageTally(mergeRequests.value));
 
@@ -120,7 +127,12 @@ const languageBands = computed(() => languageShare(languages.value));
 <template>
   <RebasedCard title="Merge request diff stats">
     <template v-if="capabilities.diffStats" #filters>
-      <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
+      <RoleProjectFilter
+        v-model:role="role"
+        v-model:project="project"
+        :role-options="roleOptions"
+        :project-options="projectOptions"
+      />
     </template>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>

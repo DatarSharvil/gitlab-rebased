@@ -35,13 +35,16 @@ export const itemised = <Public, Private>(family: BucketPair<Public, Private> | 
   return [...publicRecords];
 };
 
-export const withheld = <Public, Private>(
-  family: BucketPair<Public, Private> | undefined,
-  keep: (record: Private) => boolean = () => true,
-): number => {
-  const [, privateRecords] = buckets(family);
-  return privateRecords.filter(keep).length;
-};
+export const withheld = <Public, Private>(family: BucketPair<Public, Private> | undefined): number =>
+  buckets(family)[1].length;
+
+export const kept = <Public, Private>(
+  family: BucketPair<Public, Private>,
+  keep: (record: Public | Private) => boolean,
+): BucketPair<Public, Private> =>
+  Object.fromEntries(
+    Object.entries<(Public | Private)[]>(family).map(([bucket, records]) => [bucket, records.filter(keep)]),
+  ) as BucketPair<Public, Private>;
 
 type FamilyReading<Public, Private, Shared extends keyof Public & keyof Private, PublicOnly extends keyof Public> = {
   shared: Shared[];

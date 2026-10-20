@@ -3,7 +3,6 @@ import { publishedCorpus as corpus } from '~/cli/published_data_double';
 import { ciSources } from '../projections/codeSources';
 import { itemised, population } from '../projections/population';
 import { ciTotals } from './ciStats';
-import { projectFilterOptions } from './projectFilter';
 
 describe('ciTotals', () => {
   const record = (over: Partial<Parameters<typeof ciTotals>[0][number]> = {}) => ({
@@ -79,17 +78,12 @@ describe('ciSources', () => {
     expect(ciTotals(itemised(sources.reviewedMRs))).toEqual(ciTotals(itemised(corpus.reviewed_merge_requests)));
   });
 
-  it('leaves the project filter offering the same paths', () => {
+  it('leaves every project path in place for the project filter', () => {
     const sources = ciSources(corpus);
+    const paths = (records: { projectFullPath: string }[]) => records.map((record) => record.projectFullPath);
 
-    expect(
-      projectFilterOptions(itemised(sources.assignedMRs), itemised(sources.authoredMRs), itemised(sources.reviewedMRs)),
-    ).toEqual(
-      projectFilterOptions(
-        itemised(corpus.assigned_merge_requests),
-        itemised(corpus.authored_merge_requests),
-        itemised(corpus.reviewed_merge_requests),
-      ),
-    );
+    expect(paths(itemised(sources.assignedMRs))).toEqual(paths(itemised(corpus.assigned_merge_requests)));
+    expect(paths(itemised(sources.authoredMRs))).toEqual(paths(itemised(corpus.authored_merge_requests)));
+    expect(paths(itemised(sources.reviewedMRs))).toEqual(paths(itemised(corpus.reviewed_merge_requests)));
   });
 });

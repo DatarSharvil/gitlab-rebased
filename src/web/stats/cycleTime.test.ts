@@ -1,14 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { effectScope, shallowRef } from 'vue';
+import { chartColors } from '../components/charts';
 import {
   type CycleTimeItem,
   type CycleTimeMergeRequest,
   type CycleTimePoint,
+  type CycleTimeUnit,
   cycleTimeIn,
   itemCycleTimePoints,
   mergeRequestCycleTimePoints,
   movingAverages,
   nearestPointIndex,
+  type PixelReader,
   selectionFor,
+  useCycleTimeChart,
 } from './cycleTime';
 
 const point = (day: number, cycleTime: number): CycleTimePoint<{ title: string }> => ({
@@ -236,5 +241,54 @@ describe('selectionFor', () => {
 
   it('selects nothing when the click position resolves to no point either', () => {
     expect(select(1, undefined)).toBeNull();
+  });
+});
+
+describe('useCycleTimeChart', () => {
+  const scopes: ReturnType<typeof effectScope>[] = [];
+
+  afterEach(() => {
+    for (const scope of scopes.splice(0)) scope.stop();
+  });
+
+  const chartOf = (collect: (unit: CycleTimeUnit) => CycleTimePoint<{ title: string }>[], reader?: PixelReader) => {
+    const scope = effectScope();
+    scopes.push(scope);
+    const chart = scope.run(() =>
+      useCycleTimeChart({
+        collect,
+        chrome: { palette: () => ['', ''], dateAxisName: 'Merged', individualSeriesName: 'Merge request' },
+        colors: shallowRef(chartColors({ getPropertyValue: () => '' })),
+        chart: shallowRef(reader ?? null),
+      }),
+    );
+    if (!chart) throw new Error('the scope refused to run');
+    return chart;
+  };
+
+  it('collects the points again in the unit the reader picks', () => {
+    const chart = chartOf((unit) => [point(1, unit === 'days' ? 14 : 2)]);
+
+    expect(chart.longestCycleTime.value).toBe(14);
+
+    chart.timeUnit.value = 'weeks';
+
+    expect(chart.longestCycleTime.value).toBe(2);
+  });
+
+  it('names the longest and the shortest item', () => {
+    const chart = chartOf(() => [point(1, 5), point(2, 1), point(3, 9)]);
+
+    expect(chart.longestCycleTimeItem.value?.metadata.title).toBe('Day 3');
+    expect(chart.shortestCycleTimeItem.value?.metadata.title).toBe('Day 2');
+  });
+
+  it('selects the point nearest a click on the average line, and keeps it through a click that resolves nothing', () => {
+    const chart = chartOf(() => [point(1, 2), point(10, 8)], { convertFromPixel: () => [Date.UTC(2024, 0, 9)] });
+
+    chart.selectPoint({ seriesIndex: 1, event: { offsetX: 0, offsetY: 0 } });
+    chart.selectPoint({});
+
+    expect(chart.selectedItem.value).toMatchObject({ type: 'average', dataPointIndex: 1 });
   });
 });

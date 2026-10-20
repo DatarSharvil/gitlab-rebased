@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import { useShowing } from '../components/composables/useShowing';
+import { useRecordFilter } from '../components/composables/useRecordFilter';
 import CountUp from '../components/countup/CountUp.vue';
 import type { BadgeVariant } from '../components/rebased/badge';
 import type { FormSelectOption } from '../components/rebased/formSelect';
@@ -24,10 +24,9 @@ import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedContr
 import RebasedStat from '../components/rebased/RebasedStat.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import { statGridClasses } from '../components/rebased/stat';
-import { type EpicBuckets, type IssueBuckets, withheld } from '../projections/population';
-import { allOr, BY_MONTH_OR_MILESTONE } from './filterChoices';
+import { type BucketPair, type EpicBuckets, type IssueBuckets, kept } from '../projections/population';
+import { BY_MONTH_OR_MILESTONE } from './filterChoices';
 import {
-  type Assignment,
   byPath,
   type FilterType,
   filterOptions,
@@ -38,12 +37,10 @@ import {
   type PrivateStatsIssue,
   type PublicStatsEpic,
   type PublicStatsIssue,
-  type StatsItem,
   privateSummary as summarisePrivate,
   topLabels,
 } from './issueEpicStats';
-
-type IssueType = 'assigned' | 'authored';
+import { inRole } from './issueEpicTrends';
 
 const props = defineProps<{
   instanceUrl: string;
@@ -51,8 +48,6 @@ const props = defineProps<{
   epics: EpicBuckets<PublicStatsEpic, PrivateStatsEpic>;
   capabilities: RunCapabilities;
 }>();
-
-const ROLE: Record<IssueType, Assignment> = { assigned: 'Assigned', authored: 'Authored' };
 
 const STATE_BADGES: Partial<Record<string, BadgeVariant>> = { opened: 'success', closed: 'danger', merged: 'tier' };
 
@@ -67,15 +62,7 @@ const ITEM_TYPES = [
   { value: 'epics', text: 'Epics' },
 ] as const;
 
-const ROLES = [
-  { value: 'authored', text: 'Authored' },
-  { value: 'assigned', text: 'Assigned' },
-] as const;
-
-const selectedType = ref<IssueType>('authored');
 const selectedItemType = ref<'issues' | 'epics'>('issues');
-const selectedFilter = ref<string>('');
-const filterType = ref<FilterType>('month');
 const isItemOpen = ref<boolean>(false);
 
 const epicsUnavailable = computed(() => selectedItemType.value === 'epics' && !props.capabilities.epics);
@@ -84,32 +71,33 @@ const handleItemToggle = (event: Event) => {
   isItemOpen.value = (event.target as HTMLDetailsElement).open;
 };
 
-const showing = useShowing();
-const { includePrivate } = showing;
+const family = (): BucketPair<PublicStatsIssue | PublicStatsEpic, PrivateStatsIssue | PrivateStatsEpic> =>
+  selectedItemType.value === 'issues' ? props.issues : props.epics;
 
-const inRole = (item: StatsItem): boolean =>
-  ('issueTypes' in item ? item.issueTypes : item.epicTypes).includes(ROLE[selectedType.value]);
-
-const currentStats = computed<StatsItem[]>(() =>
-  selectedItemType.value === 'issues'
-    ? showing.of(props.issues).filter(inRole)
-    : showing.of(props.epics).filter(inRole),
-);
-
-const hasPrivateItems = computed(() =>
-  selectedItemType.value === 'issues' ? withheld(props.issues, inRole) > 0 : withheld(props.epics, inRole) > 0,
-);
-
-const items = computed(() => matchingFilter(currentStats.value, filterType.value, selectedFilter.value));
-
-const options = computed(() => filterOptions(currentStats.value, filterType.value));
-
-const filterTypes = computed<FormSelectOption<FilterType>[]>(() => [
-  ...BY_MONTH_OR_MILESTONE,
-  ...(props.capabilities.issueWeight ? [{ value: 'weight' as const, text: 'Weight' }] : []),
-]);
-
-const filterChoices = computed(() => allOr(options.value));
+const {
+  role,
+  roleOptions,
+  groupBy,
+  groupByOptions,
+  show,
+  showOptions,
+  includePrivate,
+  withheld,
+  records: items,
+} = useRecordFilter({
+  byRole: () => ({ authored: kept(family(), inRole('Authored')), assigned: kept(family(), inRole('Assigned')) }),
+  grouping: {
+    offered: (): FormSelectOption<FilterType>[] =>
+      selectedItemType.value === 'epics'
+        ? BY_MONTH_OR_MILESTONE.filter(({ value }) => value === 'month')
+        : [
+            ...BY_MONTH_OR_MILESTONE,
+            ...(props.capabilities.issueWeight ? [{ value: 'weight' as const, text: 'Weight' }] : []),
+          ],
+    options: filterOptions,
+    matching: matchingFilter,
+  },
+});
 
 const stats = computed(() => itemTotals(items.value));
 
@@ -127,20 +115,20 @@ const privateSummary = computed(() => summarisePrivate(items.value));
     <template #filters>
       <RebasedSegmentedControl v-model="selectedItemType" :options="ITEM_TYPES" look="joined" />
 
-      <RebasedSegmentedControl v-model="selectedType" :options="ROLES" look="joined" />
+      <RebasedSegmentedControl v-model="role" :options="roleOptions" look="joined" />
 
       <div class="gl-flex gl-flex-wrap gl-gap-3">
         <RebasedFormSelect
-          v-model="filterType"
+          v-model="groupBy"
           label="Group by"
-          :options="filterTypes"
+          :options="groupByOptions"
           :disabled="selectedItemType === 'epics'"
           class="gl-min-w-13"
         />
-        <RebasedFormSelect v-model="selectedFilter" label="Show" :options="filterChoices" class="gl-min-w-15" />
+        <RebasedFormSelect v-model="show" label="Show" :options="showOptions" class="gl-min-w-15" />
       </div>
 
-      <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include private" />
+      <RebasedToggle v-if="withheld" v-model="includePrivate" label="Include private" />
     </template>
 
     <div class="gl-flex-none gl-space-y-5">

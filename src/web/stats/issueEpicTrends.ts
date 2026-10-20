@@ -12,8 +12,13 @@ interface TrendItem {
 
 type Assigned = { issueTypes: Assignment[] } | { epicTypes: Assignment[] };
 
+export const inRole =
+  (assignment: Assignment) =>
+  (item: Assigned): boolean =>
+    ('issueTypes' in item ? item.issueTypes : item.epicTypes).includes(assignment);
+
 export const assignedTo = <Item extends Assigned>(items: Item[], assignment: Assignment): Item[] =>
-  items.filter((item) => ('issueTypes' in item ? item.issueTypes : item.epicTypes).includes(assignment));
+  items.filter(inRole(assignment));
 
 const weigh = (item: TrendItem, metric: ItemMetric): number => (metric === 'count' ? 1 : item.commentCount);
 
