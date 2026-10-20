@@ -235,6 +235,33 @@ export class GitLabApiClient {
     return this.#fetch(requestLabel({ rest: url }), (signal) => this.#transport.rest<T>(url, signal, auth));
   }
 
+  async drainPages<TNode>(url: string): Promise<TNode[]> {
+    const label = requestLabel({ rest: url });
+    const paged = new URL(url);
+    const nodes: TNode[] = [];
+
+    for (let page = '1'; page !== ''; ) {
+      if (Number(page) > GitLabApiClient.MAX_PAGES) {
+        throw new Error(
+          `The walk of ${label} exceeded ${GitLabApiClient.MAX_PAGES} pages without an X-Next-Page empty`,
+        );
+      }
+      let next = '';
+      paged.searchParams.set('page', page);
+      const asked = paged.href;
+
+      nodes.push(
+        ...(await this.#fetch(label, (signal) =>
+          this.#transport.rest<TNode[]>(asked, signal, 'private-token', (headers) => {
+            next = headers.get('x-next-page') ?? '';
+          }),
+        )),
+      );
+      page = next;
+    }
+    return nodes;
+  }
+
   readonly unreachable = new UnreachableTally();
 
   readonly truncated = new TruncationTally();

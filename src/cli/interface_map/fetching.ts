@@ -85,6 +85,12 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
           cost: 'free',
           fields: ['privateWork'],
         },
+        {
+          fetched:
+            'Whether the Events API answered any contribution, or the run holds no merge request or issue it would have',
+          cost: 'free',
+          fields: ['activityEvents'],
+        },
       ],
     },
   },
@@ -138,6 +144,17 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
       readBack: {
         assigneeUsernames: 'user_details',
       },
+    },
+  },
+  contributions: {
+    contributions: {
+      sources: [
+        {
+          fetched: 'The Events API on the user, walked once over the year a hundred events a page, keeping what GitLab\u2019s contribution calendar counts', // biome-ignore format: the fetch table reads a row at a time
+          cost: 'free',
+          fields: ['createdAt', 'action'],
+        },
+      ],
     },
   },
   assigned_merge_requests: { mergeRequests: MERGE_REQUESTS },

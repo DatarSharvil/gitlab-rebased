@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
+import { EVERY_CAPABILITY as EVERY_ONE, type RunCapabilities } from '~/shared/capabilities';
 import type { GitLabTransport } from '../client';
 import type { ETLConfig } from '../config';
 import { issueAssignedQuery, issueAuthoredQuery } from '../issues/issue_fetch';
@@ -27,6 +27,8 @@ const undefinedFieldError = (typeName: string, fieldName: string): ApiRequestErr
       ],
     },
   );
+
+const { activityEvents: _decidedLater, ...EVERY_CAPABILITY } = EVERY_ONE;
 
 const COMMUNITY_EDITION = ['Issue.weight', 'Issue.blockedByIssues', 'Issue.epic', 'Group.epic'] as const;
 
@@ -104,7 +106,7 @@ describe('a probe that could not reach the instance', () => {
 
   it('throws rather than reporting the field absent, on an expired token', async () => {
     await expect(rejectsWith(new ApiRequestError('Invalid token', { status: 401 }))).rejects.toThrow(
-      'Failed to process run_capabilities',
+      'Failed to process probed_capabilities',
     );
   });
 
@@ -116,7 +118,7 @@ describe('a probe that could not reach the instance', () => {
           graphQLErrors: [{ message: 'You must provide at least one filter argument for this query', extensions: {} }],
         }),
       ),
-    ).rejects.toThrow('Failed to process run_capabilities');
+    ).rejects.toThrow('Failed to process probed_capabilities');
   });
 });
 

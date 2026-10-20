@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import type { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
+import type { ContributionAction, contributionsSchema } from '../contributions/contribution_bucketing';
 import { EPICS, type epicsSchema, type UniqueEpic } from '../epics/epics_bucketing';
 import { ISSUES, type issuesSchema, type UniqueIssue } from '../issues/issue_bucketing';
 import {
@@ -32,6 +33,7 @@ import {
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
 type Epics = z.infer<typeof epicsSchema>;
+type Contributions = z.infer<typeof contributionsSchema>;
 type MrType = 'Authored' | 'Reviewed' | 'Assigned';
 
 export type FixtureBundle = {
@@ -42,6 +44,7 @@ export type FixtureBundle = {
   assigned_merge_requests: MergeRequests;
   reviewed_merge_requests: MergeRequests;
   authored_merge_requests: MergeRequests;
+  contributions: Contributions;
   user_details: z.infer<typeof userDetailsOutputSchema>;
 };
 
@@ -51,6 +54,8 @@ const VOLUMES = {
   assignedMergeRequests: 47,
   issues: 176,
   epics: 19,
+  comments: 240,
+  pushes: 160,
 } as const;
 
 const PRIVATE_SHARE = 0.3;
@@ -284,6 +289,37 @@ const buildIssues = async (world: FixtureWorld, ids: Ids, epics: Epics, count: n
   return { publicIssues: publicBucket, privateIssues: privateBucket };
 };
 
+const buildContributions = (
+  world: FixtureWorld,
+  issues: Issues,
+  authored: MergeRequests,
+  reviewed: MergeRequests,
+): Contributions => {
+  const at = (action: ContributionAction, createdAt?: string | null) =>
+    createdAt?.startsWith(`${world.year}-`) ? [{ action, createdAt }] : [];
+  const rows = [
+    ...[...authored.publicMergeRequests, ...authored.privateMergeRequests].flatMap(({ createdAt, mergedAt }) => [
+      ...at('mergeRequestOpened', createdAt),
+      ...at('mergeRequestMerged', mergedAt),
+    ]),
+    ...[...reviewed.publicMergeRequests, ...reviewed.privateMergeRequests].flatMap(({ createdAt }) =>
+      at('approved', laterTimestamp(createdAt, 48)),
+    ),
+    ...[...issues.publicIssues, ...issues.privateIssues].flatMap(({ createdAt, closedAt }) => [
+      ...at('issueOpened', createdAt),
+      ...at('issueClosed', closedAt),
+    ]),
+    ...times(VOLUMES.comments, () => at('commented', activityTimestamp(world.year))).flat(),
+    ...times(VOLUMES.pushes, () => at('pushed', activityTimestamp(world.year))).flat(),
+  ];
+  const kept = rows.map(() => visibilityOf(world) === 'public');
+
+  return {
+    publicContributions: rows.filter((_, row) => kept[row]),
+    privateContributions: rows.filter((_, row) => !kept[row]),
+  };
+};
+
 const userGid = (username: string): string => {
   let id = 0;
   for (const character of username) id = (id * 31 + (character.codePointAt(0) ?? 0)) % 1_000_003;
@@ -332,15 +368,18 @@ export const buildFixtures = async (world: FixtureWorld): Promise<FixtureBundle>
   const authored = await buildMergeRequests(world, ids, 'Authored', VOLUMES.authoredMergeRequests);
   const reviewed = await buildMergeRequests(world, ids, 'Reviewed', VOLUMES.reviewedMergeRequests);
   const assigned = await buildMergeRequests(world, ids, 'Assigned', VOLUMES.assignedMergeRequests);
+  const userInfo = buildUserInfo(world);
+  const userDetails = buildUserDetails(world);
 
   return {
     run_capabilities: world.capabilities,
-    user_info: buildUserInfo(world),
+    user_info: userInfo,
     epics,
     issues,
     assigned_merge_requests: assigned,
     reviewed_merge_requests: reviewed,
     authored_merge_requests: authored,
-    user_details: buildUserDetails(world),
+    contributions: buildContributions(world, issues, authored, reviewed),
+    user_details: userDetails,
   };
 };

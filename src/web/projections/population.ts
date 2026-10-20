@@ -1,3 +1,4 @@
+import type { PublishedData } from '~/cli/published_data';
 import { fields } from './fields';
 
 export type MergeRequestBuckets<Public, Private = Public> = {
@@ -6,11 +7,16 @@ export type MergeRequestBuckets<Public, Private = Public> = {
 };
 export type IssueBuckets<Public, Private = Public> = { publicIssues: Public[]; privateIssues: Private[] };
 export type EpicBuckets<Public, Private = Public> = { publicEpics: Public[]; privateEpics: Private[] };
+export type ContributionBuckets<Public, Private = Public> = {
+  publicContributions: Public[];
+  privateContributions: Private[];
+};
 
 export type BucketPair<Public, Private> =
   | MergeRequestBuckets<Public, Private>
   | IssueBuckets<Public, Private>
-  | EpicBuckets<Public, Private>;
+  | EpicBuckets<Public, Private>
+  | ContributionBuckets<Public, Private>;
 
 const buckets = <Public, Private>(family: BucketPair<Public, Private> | undefined): [Public[], Private[]] => {
   if (!family) {
@@ -21,6 +27,9 @@ const buckets = <Public, Private>(family: BucketPair<Public, Private> | undefine
   }
   if ('publicIssues' in family) {
     return [family.publicIssues, family.privateIssues];
+  }
+  if ('publicContributions' in family) {
+    return [family.publicContributions, family.privateContributions];
   }
   return [family.publicEpics, family.privateEpics];
 };
@@ -93,3 +102,6 @@ export const epicFields = <
   publicEpics: fields(family.publicEpics, ...publicKeys(reading)),
   privateEpics: fields(family.privateEpics, ...reading.shared),
 });
+
+export const contributionsOf = ({ run_capabilities, contributions }: PublishedData) =>
+  run_capabilities.activityEvents ? contributions : undefined;

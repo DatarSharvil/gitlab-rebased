@@ -40,6 +40,7 @@ also run the gather itself — see
 - `user_details.json`: collaborators' profiles and the public projects you both starred
 - `authored_merge_requests.json`, `assigned_merge_requests.json`, `reviewed_merge_requests.json`
 - `issues.json`, `epics.json`
+- `contributions.json`: the date and kind of each push, comment, approval and other contribution
 
 ## Rate Limiting
 

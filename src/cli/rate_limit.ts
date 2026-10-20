@@ -121,11 +121,19 @@ export const aPause = ({ waiting = () => undefined, perMinute = Number.POSITIVE_
     }
   };
 
+  const alsoHeard =
+    (also?: Heard): Heard =>
+    (headers) => {
+      heard(headers);
+      also?.(headers);
+    };
+
   return {
     through: (transport, observing = {}) => ({
-      gql: (query, variables, signal) =>
-        sending(signal, (sent) => transport.gql(query, variables, sent, heard), observing),
-      rest: (url, signal, auth) => sending(signal, (sent) => transport.rest(url, sent, auth, heard), observing),
+      gql: (query, variables, signal, also) =>
+        sending(signal, (sent) => transport.gql(query, variables, sent, alsoHeard(also)), observing),
+      rest: (url, signal, auth, also) =>
+        sending(signal, (sent) => transport.rest(url, sent, auth, alsoHeard(also)), observing),
     }),
     until: () => (until > Date.now() ? until : undefined),
   };

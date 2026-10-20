@@ -403,7 +403,7 @@ describe('the run queue', () => {
     await vi.waitFor(() => expect(before.stateOf(SESSIONS[0])).toMatchObject({ sets: PUBLISHED_FILES.length - 1 }));
     await before.stop();
     open();
-    await vi.waitFor(async () => expect(await store.setsOf(OF.username, String(OF.year), Date.now())).toHaveProperty('size', PUBLISHED_FILES.length + 1)); // biome-ignore format: one wait a line
+    await vi.waitFor(async () => expect(await store.setsOf(OF.username, String(OF.year), Date.now())).toHaveProperty('size', PUBLISHED_FILES.length + 2)); // biome-ignore format: one wait a line
     expect(await store.find(OF.username, String(OF.year))).toBeUndefined();
 
     await aRunQueue(double, store, 1, Date.now, counted).resume();

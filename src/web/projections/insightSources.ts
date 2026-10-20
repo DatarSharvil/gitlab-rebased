@@ -2,13 +2,14 @@ import type { PublishedData } from '~/cli/published_data';
 import type { ActivitySources } from '../figures/activity';
 import type { MergeRequestDurationSource } from '../figures/mergeRequestDurations';
 import { fields } from './fields';
-import { epicFields, issueFields, itemised, mergeRequestFields, population } from './population';
+import { contributionsOf, epicFields, issueFields, itemised, mergeRequestFields, population } from './population';
 
 export const activitySources = (data: PublishedData): ActivitySources => ({
   authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, { shared: ['createdAt', 'mergedAt'] }),
   reviewedMergeRequests: mergeRequestFields(data.reviewed_merge_requests, { shared: ['createdAt'] }),
   issues: issueFields(data.issues, { shared: ['createdAt', 'closedAt'] }),
   epics: epicFields(data.epics, { shared: ['createdAt', 'closedAt'] }),
+  contributions: contributionsOf(data),
 });
 
 export const mergeSpeedSources = (

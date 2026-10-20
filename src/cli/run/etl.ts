@@ -1,7 +1,8 @@
-import { CapabilityETLProcessor } from '../capabilities/capabilities_etl';
+import { CapabilityETLProcessor, RunCapabilityETLProcessor } from '../capabilities/capabilities_etl';
 import type { CallScope } from '../census';
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
+import { ContributionETLProcessor } from '../contributions/contribution_etl';
 import { EpicETLProcessor } from '../epics/epics_etl';
 import { GroupETLProcessor } from '../groups/group_etl';
 import { IssueETLProcessor } from '../issues/issue_etl';
@@ -76,5 +77,7 @@ export const processorsFor = (
         variant,
       }),
   ),
+  new ContributionETLProcessor({ ...dependencies, logger: logger.prefixed('[Contributions]') }),
+  new RunCapabilityETLProcessor({ ...dependencies, logger: logger.prefixed('[Run Capabilities]') }),
   new UserDetailsETLProcessor({ ...dependencies, logger: logger.prefixed('[User Details]') }),
 ];

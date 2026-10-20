@@ -1,5 +1,12 @@
+import type { ContributionAction } from '~/cli/contributions/contribution_bucketing';
 import type { Capability } from '~/shared/capabilities';
-import { type EpicBuckets, type IssueBuckets, type MergeRequestBuckets, population } from '../projections/population';
+import {
+  type ContributionBuckets,
+  type EpicBuckets,
+  type IssueBuckets,
+  type MergeRequestBuckets,
+  population,
+} from '../projections/population';
 import { sumBy } from './sums';
 
 export interface ActivitySources {
@@ -7,30 +14,40 @@ export interface ActivitySources {
   reviewedMergeRequests: MergeRequestBuckets<{ createdAt: string }>;
   issues: IssueBuckets<{ createdAt: string; closedAt: string | null }>;
   epics?: EpicBuckets<{ createdAt: string; closedAt: string | null }>;
+  contributions?: ContributionBuckets<{ createdAt: string; action: ContributionAction }>;
 }
 
-interface ContributionWeight {
+interface MomentWeight {
   label: string;
   weight: number;
   capability: Capability | null;
+  only?: 'contributions' | 'items';
 }
 
 const WEIGHT = {
-  authoredOpened: { label: 'Merge request created', weight: 2, capability: null },
-  authoredMerged: { label: 'Merge request merged', weight: 3, capability: null },
-  reviewedOpened: { label: 'Merge request reviewed', weight: 1, capability: null },
+  mergeRequestOpened: { label: 'Merge request created', weight: 2, capability: null },
+  mergeRequestMerged: { label: 'Merge request merged', weight: 3, capability: null },
+  mergeRequestClosed: { label: 'Merge request closed', weight: 1, capability: null, only: 'contributions' },
+  approved: { label: 'Merge request approved', weight: 1, capability: null, only: 'contributions' },
+  reviewedOpened: { label: 'Merge request reviewed', weight: 1, capability: null, only: 'items' },
   issueOpened: { label: 'Issue created', weight: 1, capability: null },
   issueClosed: { label: 'Issue closed', weight: 2, capability: null },
+  commented: { label: 'Comment', weight: 1, capability: null, only: 'contributions' },
+  pushed: { label: 'Push', weight: 1, capability: null, only: 'contributions' },
+  design: { label: 'Design added, updated or removed', weight: 1, capability: null, only: 'contributions' },
   epicOpened: { label: 'Epic created', weight: 2, capability: 'epics' },
   epicClosed: { label: 'Epic closed', weight: 3, capability: 'epics' },
-} satisfies Record<string, ContributionWeight>;
+} satisfies Record<string, MomentWeight>;
 
-type ActivityEvent = keyof typeof WEIGHT;
+type MomentKind = keyof typeof WEIGHT;
 
-export const CONTRIBUTION_WEIGHTS: readonly ContributionWeight[] = Object.values(WEIGHT);
+export const momentWeights = (sources: Pick<ActivitySources, 'contributions'>): MomentWeight[] =>
+  Object.values<MomentWeight>(WEIGHT).filter(
+    ({ only }) => only === undefined || (only === 'contributions') === (sources.contributions !== undefined),
+  );
 
 interface Moment {
-  event: ActivityEvent;
+  kind: MomentKind;
   day: string;
   hour: number;
 }
@@ -39,27 +56,33 @@ const moments = (sources: ActivitySources, year: string | number): Moment[] => {
   const prefix = `${Number(year)}-`;
   const found: Moment[] = [];
 
-  const add = (event: ActivityEvent, timestamp: string | null | undefined): void => {
+  const add = (kind: MomentKind, timestamp: string | null | undefined): void => {
     if (!timestamp?.startsWith(prefix)) {
       return;
     }
-    found.push({ event, day: timestamp.slice(0, 10), hour: Number(timestamp.slice(11, 13)) });
+    found.push({ kind, day: timestamp.slice(0, 10), hour: Number(timestamp.slice(11, 13)) });
   };
 
-  const { authoredMergeRequests, reviewedMergeRequests, issues, epics } = sources;
+  const { authoredMergeRequests, reviewedMergeRequests, issues, epics, contributions } = sources;
 
-  for (const mergeRequest of population(authoredMergeRequests)) {
-    add('authoredOpened', mergeRequest.createdAt);
-    add('authoredMerged', mergeRequest.mergedAt);
-  }
+  if (contributions === undefined) {
+    for (const mergeRequest of population(authoredMergeRequests)) {
+      add('mergeRequestOpened', mergeRequest.createdAt);
+      add('mergeRequestMerged', mergeRequest.mergedAt);
+    }
 
-  for (const mergeRequest of population(reviewedMergeRequests)) {
-    add('reviewedOpened', mergeRequest.createdAt);
-  }
+    for (const mergeRequest of population(reviewedMergeRequests)) {
+      add('reviewedOpened', mergeRequest.createdAt);
+    }
 
-  for (const issue of population(issues)) {
-    add('issueOpened', issue.createdAt);
-    add('issueClosed', issue.closedAt);
+    for (const issue of population(issues)) {
+      add('issueOpened', issue.createdAt);
+      add('issueClosed', issue.closedAt);
+    }
+  } else {
+    for (const contribution of population(contributions)) {
+      add(contribution.action, contribution.createdAt);
+    }
   }
 
   for (const epic of population(epics)) {
@@ -71,7 +94,7 @@ const moments = (sources: ActivitySources, year: string | number): Moment[] => {
 };
 
 const weighed = <Key>(events: Moment[], keyOf: (moment: Moment) => Key): Map<Key, number> =>
-  sumBy(events, keyOf, (moment) => WEIGHT[moment.event].weight);
+  sumBy(events, keyOf, (moment) => WEIGHT[moment.kind].weight);
 
 const counted = <Key>(keys: Key[]): Map<Key, number> => sumBy(keys, (key) => key);
 
@@ -260,12 +283,12 @@ export interface MonthlyFigures {
   trend: 'up' | 'down' | 'stable';
 }
 
-const monthlyCount = (events: Moment[], event: ActivityEvent): number[] =>
-  along(12, counted(events.filter((moment) => moment.event === event).map((moment) => monthOf(moment.day))));
+const monthlyCount = (events: Moment[], kind: MomentKind): number[] =>
+  along(12, counted(events.filter((moment) => moment.kind === kind).map((moment) => monthOf(moment.day))));
 
 export const monthlyFigures = (sources: ActivitySources, year: string | number): MonthlyFigures => {
-  const events = moments(sources, year);
-  const mergeRequestsMerged = monthlyCount(events, 'authoredMerged');
+  const events = moments({ ...sources, contributions: undefined }, year);
+  const mergeRequestsMerged = monthlyCount(events, 'mergeRequestMerged');
   const issuesClosed = monthlyCount(events, 'issueClosed');
   const epicsClosed = monthlyCount(events, 'epicClosed');
 

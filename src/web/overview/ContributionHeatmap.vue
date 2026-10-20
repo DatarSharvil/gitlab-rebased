@@ -3,10 +3,11 @@ import { computed, onMounted, ref } from 'vue';
 import { CalendarHeatmap } from 'vue3-calendar-heatmap';
 import 'vue3-calendar-heatmap/dist/style.css';
 import type { RunCapabilities } from '~/shared/capabilities';
+import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useChart } from '../components/composables/useChart';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
-import { type ActivitySources, activityDays, CONTRIBUTION_WEIGHTS } from '../figures/activity';
+import { type ActivitySources, activityDays, momentWeights } from '../figures/activity';
 
 const props = defineProps<ActivitySources & { gitlabYear: string; capabilities: RunCapabilities }>();
 
@@ -15,7 +16,7 @@ const isDark = useDarkMode();
 const { colors } = useChart([]);
 
 const describedWeights = computed(() =>
-  CONTRIBUTION_WEIGHTS.filter((entry) => entry.capability === null || props.capabilities[entry.capability]),
+  momentWeights(props).filter((entry) => entry.capability === null || props.capabilities[entry.capability]),
 );
 
 const contributionData = computed(() =>
@@ -95,6 +96,7 @@ onMounted(() => {
             </p>
           </div>
         </details>
+        <CapabilityNotice v-if="!capabilities.activityEvents" capability="activityEvents" layout="inline" />
       </div>
       <div class="gl-flex gl-items-center gl-gap-3 gl-text-sm gl-leading-16 gl-text-subtle">
         <span>Less</span>

@@ -4,5 +4,6 @@
   "issueWeight": true,
   "issueBlocking": true,
   "diffStats": true,
-  "privateWork": true
+  "privateWork": true,
+  "activityEvents": true
 }

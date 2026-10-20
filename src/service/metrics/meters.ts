@@ -27,6 +27,7 @@ const classOf = (status: number): string => `${Math.floor(status / 100)}xx`;
 const OUTCOMES: Record<Events['Gather ended']['outcome'], true> = { stored: true, stopped: true, dropped: true };
 
 const SETS: Record<keyof GatheredRecords, true> = {
+  probed_capabilities: true,
   run_capabilities: true,
   user_info: true,
   groups: true,
@@ -35,6 +36,7 @@ const SETS: Record<keyof GatheredRecords, true> = {
   assigned_merge_requests: true,
   reviewed_merge_requests: true,
   authored_merge_requests: true,
+  contributions: true,
   user_details: true,
 };
 

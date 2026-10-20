@@ -16,6 +16,7 @@ import {
   describePublishedDataFailures,
   fromDirectory,
   fromReport,
+  OPTIONAL_FILES,
   PUBLISHED_DATA_DIR,
   PUBLISHED_FILES,
   PUBLISHED_SCHEMAS,
@@ -271,7 +272,7 @@ describe('a report held whole', () => {
       failuresOf(parse)
         .map(({ file }) => file)
         .sort(),
-    ).toEqual([...PUBLISHED_FILES].sort());
+    ).toEqual(PUBLISHED_FILES.filter((file) => !OPTIONAL_FILES.includes(file)).sort());
   });
 });
 

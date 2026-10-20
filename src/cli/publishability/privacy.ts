@@ -7,7 +7,7 @@ export interface Verdict {
 }
 
 export interface RecordKind {
-  noun: 'Issue' | 'MR' | 'Epic' | 'Project';
+  noun: 'Issue' | 'MR' | 'Epic' | 'Project' | 'Contribution';
   hostedBy: 'project' | 'group';
   furtherSetting?: {
     name: 'issuesPublic' | 'mrsPublic';
@@ -66,6 +66,12 @@ export const EPIC: RecordKind = {
 
 export const PROJECT: RecordKind = {
   noun: 'Project',
+  hostedBy: 'project',
+  groupAddressedBy: 'fullPath',
+};
+
+export const CONTRIBUTION: RecordKind = {
+  noun: 'Contribution',
   hostedBy: 'project',
   groupAddressedBy: 'fullPath',
 };

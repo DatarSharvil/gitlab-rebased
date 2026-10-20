@@ -1,4 +1,5 @@
 import { CAPABILITY_LABELS, INSTANCE_CAPABILITIES, type RunCapabilities } from '~/shared/capabilities';
+import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
 import { ETLProcessor } from '../run/etl_processor';
 import { ApiRequestError } from '../run/request_failure';
 import { grantsAreFiltered, readTokenClass, type TokenClass } from '../token';
@@ -52,7 +53,7 @@ const capabilitiesFrom = ({ fields, tokenClass, publicOnly }: CapabilityEvidence
 export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, RunCapabilities> {
   readonly takes = [] as const;
 
-  readonly gathers = 'run_capabilities' as const;
+  readonly gathers = 'probed_capabilities' as const;
 
   protected async extract(): Promise<CapabilityEvidence> {
     const names = Object.keys(PROBES) as (keyof typeof PROBES)[];
@@ -91,6 +92,32 @@ export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, Run
       this.logger.warning(`This run does not collect ${missing.join(', ')}; the report will say so`);
     }
 
+    return capabilities;
+  }
+}
+
+const holds = (buckets: object): boolean => Object.values(buckets).some((records: unknown[]) => records.length > 0);
+
+export class RunCapabilityETLProcessor extends ETLProcessor<RunCapabilities, RunCapabilities> {
+  readonly takes = [
+    'probed_capabilities',
+    'contributions',
+    'issues',
+    ...MERGE_REQUEST_VARIANTS.map(({ file }) => file),
+  ] as const;
+
+  readonly gathers = 'run_capabilities' as const;
+
+  protected async extract(): Promise<RunCapabilities> {
+    const worked = ['issues' as const, ...MERGE_REQUEST_VARIANTS.map(({ file }) => file)].some((set) => holds(this.take(set))); // biome-ignore format: one line a set
+
+    return { ...this.take('probed_capabilities'), activityEvents: holds(this.take('contributions')) || !worked };
+  }
+
+  protected async transform(capabilities: RunCapabilities): Promise<RunCapabilities> {
+    if (!capabilities.activityEvents) {
+      this.logger.warning('GitLab answered no contributions for a year with work in it; the report will say so');
+    }
     return capabilities;
   }
 }

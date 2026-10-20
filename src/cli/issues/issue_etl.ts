@@ -39,7 +39,7 @@ interface IssueInProject {
 }
 
 export class IssueETLProcessor extends ETLProcessor<UniqueIssue[], z.infer<typeof issuesSchema>> {
-  readonly takes = ['run_capabilities'] as const;
+  readonly takes = ['probed_capabilities'] as const;
 
   readonly gathers = 'issues' as const;
 
@@ -70,7 +70,7 @@ export class IssueETLProcessor extends ETLProcessor<UniqueIssue[], z.infer<typeo
   }
 
   async #walk(type: Role): Promise<Issue[]> {
-    const query = (type === 'Authored' ? issueAuthoredQuery : issueAssignedQuery)(this.take('run_capabilities'));
+    const query = (type === 'Authored' ? issueAuthoredQuery : issueAssignedQuery)(this.take('probed_capabilities'));
 
     const { startDate, endDate } = theYear(this.config.year);
 

@@ -45,7 +45,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     this.gathers = options.variant.file;
   }
 
-  readonly takes = ['run_capabilities'] as const;
+  readonly takes = ['probed_capabilities'] as const;
 
   readonly gathers: MergeRequestVariant['file'];
 
@@ -62,7 +62,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   }
 
   async #fetchMergeRequests(startDate: string, endDate: string): Promise<MergeRequest[]> {
-    const capabilities = this.take('run_capabilities');
+    const capabilities = this.take('probed_capabilities');
     const seen = new Set<string>();
     const mergeRequests: MergeRequest[] = [];
 

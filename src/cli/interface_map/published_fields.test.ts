@@ -26,6 +26,7 @@ describe('the published fields', () => {
       'issueBlocking',
       'diffStats',
       'privateWork',
+      'activityEvents',
     ]);
     expect(forFile('user_info').map(label)).toEqual(['user_info']);
   });
