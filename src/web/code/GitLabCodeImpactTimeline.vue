@@ -105,12 +105,12 @@ const dailyChartOption = computed<EChartsOption>(() => ({
   series: [
     areaSeries(
       'Additions',
-      '#4ade80',
+      colors.value.change.additions,
       dailyData.value.map((point) => [point.label, point.additions] as ChartValue),
     ),
     areaSeries(
       'Deletions',
-      '#ef4444',
+      colors.value.change.deletions,
       dailyData.value.map((point) => [point.label, -point.deletions] as ChartValue),
     ),
   ],
@@ -128,12 +128,12 @@ const milestoneChartOption = computed<EChartsOption>(() => ({
   series: [
     areaSeries(
       'Additions',
-      '#4ade80',
+      colors.value.change.additions,
       milestoneData.value.map((point) => point.additions),
     ),
     areaSeries(
       'Deletions',
-      '#ef4444',
+      colors.value.change.deletions,
       milestoneData.value.map((point) => -point.deletions),
     ),
   ],

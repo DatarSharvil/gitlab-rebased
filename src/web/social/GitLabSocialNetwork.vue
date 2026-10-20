@@ -151,8 +151,6 @@ const seriesName = computed(() =>
       : 'Comments',
 );
 
-const barPalette = ['#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe'].reverse();
-
 const barChartOption = computed<EChartsOption>(() => ({
   textStyle: { color: colors.value.text },
   title: {
@@ -198,7 +196,10 @@ const barChartOption = computed<EChartsOption>(() => ({
       type: 'bar' as const,
       data: chartStats.value.map((stat, index) => ({
         value: stat.count,
-        itemStyle: { color: barPalette[index % barPalette.length], borderRadius: 4 },
+        itemStyle: {
+          color: colors.value.sequential.blue[index % colors.value.sequential.blue.length],
+          borderRadius: 4,
+        },
       })),
     },
   ],

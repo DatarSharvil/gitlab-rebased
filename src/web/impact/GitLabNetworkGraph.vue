@@ -16,7 +16,6 @@ const emit = defineEmits<{ 'graph-ready': []; 'layout-failed': [] }>();
 
 interface Props {
   computedGraphData: Graph.GraphData;
-  isDark: boolean;
 }
 
 const selectedNodes = shallowRef<string[]>([]);
@@ -109,13 +108,13 @@ const getNodeRadius = (iconSize: number): number => {
 const colorOf = (type: Graph.NodeType['data']['type'] | undefined): string => {
   switch (type) {
     case 'epic':
-      return props.isDark ? '#9333EA' : '#A855F7';
+      return colors.value.statusBrand;
     case 'issue':
-      return props.isDark ? '#2563EB' : '#3B82F6';
+      return colors.value.statusInfo;
     case 'mr':
-      return props.isDark ? '#16A34A' : '#22C55E';
+      return colors.value.statusSuccess;
     default:
-      return props.isDark ? '#4466cc' : '#6690ff';
+      return colors.value.statusNeutral;
   }
 };
 
@@ -134,26 +133,16 @@ const initialConfigs = defineConfigs({
       radius: (node: Node) => getNodeRadius(node.data.iconSize),
       color: (node: Node) => {
         if (!node.data.isDirectlyRelatedToUser) {
-          return props.isDark ? '#4B5563' : '#9CA3AF';
+          return colors.value.statusNeutral;
         }
         return colorOf(node.data.type);
       },
       strokeWidth: 2,
-      strokeColor: '#000000',
+      strokeColor: () => colors.value.surface,
     },
     hover: {
       radius: (node: Node) => getNodeRadius(node.data.iconSize) + 2,
-      color: (node: Node) => {
-        const type: Graph.NodeType['data']['type'] = node.data.type;
-        switch (type) {
-          case 'epic':
-            return props.isDark ? '#A855F7' : '#C084FC';
-          case 'issue':
-            return props.isDark ? '#3B82F6' : '#60A5FA';
-          case 'mr':
-            return props.isDark ? '#22C55E' : '#4ADE80';
-        }
-      },
+      color: (node: Node) => colorOf(node.data.type),
     },
   },
   edge: {

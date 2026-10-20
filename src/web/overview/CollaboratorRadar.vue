@@ -84,7 +84,7 @@ const radarOption = computed(() => {
         })),
       },
     ],
-    color: ['#fc6d26', '#fca326', '#6b4fbb', '#e24329', '#db3b21'],
+    color: colors.value.categorical.map(({ fill }) => fill),
   };
 });
 </script>

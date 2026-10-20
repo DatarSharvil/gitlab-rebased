@@ -5,9 +5,8 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
-import { tooltipShell } from '../components/charts';
+import { type ChartColors, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
-import { useDarkMode } from '../components/composables/useDarkMode';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import { type ActivitySources, type DayPart, dayPartOf, timeOfDayFigures } from '../figures/activity';
@@ -18,20 +17,17 @@ use([CanvasRenderer, PieChart, BarChart, TitleComponent, TooltipComponent, Legen
 
 type AxisTooltipParams = { dataIndex: number; value: number }[];
 
-const isDark = useDarkMode();
 const colors = useChartColors();
 const theme = useChartTheme();
 
 const figures = computed(() => timeOfDayFigures(props, props.gitlabYear));
 
-const PART_STYLE: Record<DayPart, { name: string; icon: string; bar: string; barDark?: string }> = {
-  night: { name: 'Night', icon: '🌙', bar: '#737373', barDark: '#525252' },
-  morning: { name: 'Morning', icon: '🌅', bar: '#fca326' },
-  afternoon: { name: 'Afternoon', icon: '☀️', bar: '#fc6d26' },
-  evening: { name: 'Evening', icon: '🌆', bar: '#6b4fbb' },
+const PART_STYLE: Record<DayPart, { name: string; icon: string; bar: (colors: ChartColors) => string }> = {
+  night: { name: 'Night', icon: '🌙', bar: ({ neutral }) => neutral },
+  morning: { name: 'Morning', icon: '🌅', bar: ({ step }) => step.orange[300] },
+  afternoon: { name: 'Afternoon', icon: '☀️', bar: ({ hue }) => hue.orange },
+  evening: { name: 'Evening', icon: '🌆', bar: ({ hue }) => hue.purple },
 };
-
-const PEAK_BAR = '#fc6d26';
 
 const parts = computed(() =>
   figures.value.parts.map((part) => ({ ...PART_STYLE[part.part], contributions: part.contributions })),
@@ -41,10 +37,9 @@ const busiestPart = computed(() => PART_STYLE[figures.value.busiestPart]);
 
 const barColor = (hour: number): string => {
   if (hour === figures.value.peakHour.hour) {
-    return PEAK_BAR;
+    return colors.value.step.orange[700];
   }
-  const style = PART_STYLE[dayPartOf(hour)];
-  return isDark.value ? (style.barDark ?? style.bar) : style.bar;
+  return PART_STYLE[dayPartOf(hour)].bar(colors.value);
 };
 
 const formatHour = (hour: number) => {

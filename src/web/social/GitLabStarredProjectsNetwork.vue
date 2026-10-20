@@ -10,7 +10,6 @@ import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '~/cli/user_info/user_details_etl';
 import { tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
-import { useDarkMode } from '../components/composables/useDarkMode';
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
@@ -22,7 +21,6 @@ const props = defineProps<Props>();
 
 use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridComponent, VisualMapComponent]);
 
-const isDark = useDarkMode();
 const colors = useChartColors();
 const theme = useChartTheme();
 
@@ -123,7 +121,7 @@ const heatmapData = computed(() =>
     return uniqueProjects.value.map((project, projectIndex) => ({
       value: [projectIndex, userIndex, userStars.has(project) ? 1 : 0] as [number, number, number],
       ...(userIndex === currentUserIndex.value
-        ? { itemStyle: { borderColor: isDark.value ? '#3b82f6' : '#60a5fa', borderWidth: 2 } }
+        ? { itemStyle: { borderColor: colors.value.step.blue[300], borderWidth: 2 } }
         : {}),
     }));
   }),
@@ -152,8 +150,8 @@ const chartOption = computed<EChartsOption>(() => ({
     bottom: 0,
     textStyle: { color: colors.value.axisText },
     pieces: [
-      { value: 0, label: 'Not starred', color: isDark.value ? '#1e293b' : '#f1f5f9' },
-      { value: 1, label: 'Starred', color: '#3b82f6' },
+      { value: 0, label: 'Not starred', color: colors.value.strong },
+      { value: 1, label: 'Starred', color: colors.value.hue.blue },
     ],
   },
   grid: { left: '3%', right: '5%', bottom: '18%', top: 60, containLabel: true },
@@ -179,7 +177,7 @@ const chartOption = computed<EChartsOption>(() => ({
       type: 'heatmap',
       data: heatmapData.value,
       itemStyle: { borderRadius: 2 },
-      emphasis: { itemStyle: { shadowBlur: 6, shadowColor: 'rgba(0, 0, 0, 0.3)' } },
+      emphasis: { itemStyle: { shadowBlur: 6, shadowColor: colors.value.axisPointer } },
     },
   ],
 }));

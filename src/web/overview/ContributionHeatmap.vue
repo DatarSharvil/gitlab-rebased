@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { CalendarHeatmap } from 'vue3-calendar-heatmap';
 import 'vue3-calendar-heatmap/dist/style.css';
 import type { RunCapabilities } from '~/shared/capabilities';
+import { useChartColors } from '../components/composables/useChartColors';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { type ActivitySources, activityDays, CONTRIBUTION_WEIGHTS } from '../figures/activity';
@@ -11,6 +12,7 @@ const props = defineProps<ActivitySources & { gitlabYear: string; capabilities: 
 
 const isVisible = ref(false);
 const isDark = useDarkMode();
+const colors = useChartColors();
 
 const describedWeights = computed(() =>
   CONTRIBUTION_WEIGHTS.filter((entry) => entry.capability === null || props.capabilities[entry.capability]),
@@ -29,12 +31,8 @@ const maxContributions = computed(() => Math.max(...contributionData.value.map((
 
 const endDate = computed(() => `${props.gitlabYear}-12-31`);
 
-const colorRange = computed(() => {
-  if (isDark.value) {
-    return ['#1a1a1a', '#5c2c1e', '#8b4513', '#c2410c', '#fc6d26', '#fca326'];
-  }
-  return ['#f5f5f5', '#fde8e0', '#fcd1c2', '#fca86a', '#fc6d26', '#e24329'];
-});
+// CalendarHeatmap takes six colours: a day with no data, a day with none, then four levels.
+const rangeColor = computed(() => [colors.value.contribution[0], ...colors.value.contribution]);
 
 onMounted(() => {
   setTimeout(() => {
@@ -77,7 +75,7 @@ onMounted(() => {
           v-else
           :values="contributionData"
           :end-date="endDate"
-          :range-color="colorRange"
+          :range-color="rangeColor"
           :dark-mode="isDark"
           :round="2"
           :max="Math.max(maxContributions, 10)"
@@ -102,7 +100,7 @@ onMounted(() => {
         <span>Less</span>
         <div class="gl-flex gl-gap-2">
           <div
-            v-for="(color, i) in colorRange"
+            v-for="(color, i) in colors.contribution"
             :key="i"
             class="gl-w-4 gl-h-4 gl-rounded-base"
             :style="{ backgroundColor: color }"

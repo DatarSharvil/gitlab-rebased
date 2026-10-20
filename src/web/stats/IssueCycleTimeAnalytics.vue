@@ -24,7 +24,7 @@ const KINDS = [
 ] as const;
 
 const CHROME: CycleTimeChrome = {
-  palette: ['#3B82F6', '#10B981'],
+  palette: ({ hue }) => [hue.blue, hue.green],
   dateAxisName: 'Closed date',
   individualSeriesName: 'Individual items',
 };
