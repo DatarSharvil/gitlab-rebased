@@ -100,7 +100,7 @@ const directoryChartOption = computed<EChartsOption>(() => ({
     </template>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
-      <div :class="isMobile ? 'gl-h-31' : 'gl-h-48'">
+      <div class="gl-h-31 sm:gl-h-48">
         <VChart :theme="theme" :option="directoryChartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
       <div
