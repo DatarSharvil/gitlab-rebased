@@ -7,7 +7,6 @@ import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import { tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
-import { useDarkMode } from '../components/composables/useDarkMode';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import { type ActivitySources, weekdayFigures } from '../figures/activity';
@@ -18,7 +17,6 @@ use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridCompone
 
 type HeatmapCellParams = { value: [number, number, number] };
 
-const isDark = useDarkMode();
 const colors = useChartColors();
 const theme = useChartTheme();
 
@@ -27,9 +25,14 @@ const hours = ['12AM', '3AM', '6AM', '9AM', '12PM', '3PM', '6PM', '9PM'];
 
 const figures = computed(() => weekdayFigures(props, props.gitlabYear));
 
-const heatmapData = computed(() => figures.value.cells.map((cell) => [cell.slot, cell.weekday, cell.contributions]));
-
 const maxValue = computed(() => Math.max(figures.value.peakCell, 1));
+
+const heatmapData = computed(() =>
+  figures.value.cells.map((cell) => ({
+    value: [cell.slot, cell.weekday, cell.contributions],
+    label: { color: cell.contributions / maxValue.value < 0.5 ? colors.value.text : colors.value.surface },
+  })),
+);
 
 const busiestDay = computed(() => days[figures.value.busiestWeekday.weekday]);
 
@@ -72,9 +75,7 @@ const chartOption = computed(() => ({
     bottom: '0%',
     show: false,
     inRange: {
-      color: isDark.value
-        ? ['#1a1a1a', '#5c2c1e', '#8b4513', '#c2410c', '#fc6d26', '#fca326']
-        : ['#fff5f0', '#fde8e0', '#fcd1c2', '#fca86a', '#fc6d26', '#e24329'],
+      color: colors.value.contribution,
     },
   },
   series: [
@@ -84,13 +85,12 @@ const chartOption = computed(() => ({
       label: {
         show: true,
         formatter: (params: HeatmapCellParams) => (params.value[2] > 0 ? params.value[2] : ''),
-        color: isDark.value ? '#e5e5e5' : '#fff',
         fontSize: 10,
       },
       emphasis: {
         itemStyle: {
           shadowBlur: 10,
-          shadowColor: isDark.value ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.5)',
+          shadowColor: colors.value.axisPointer,
         },
       },
       itemStyle: {

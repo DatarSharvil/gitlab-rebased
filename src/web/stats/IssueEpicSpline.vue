@@ -144,13 +144,11 @@ const itemsWithoutMilestone = computed(() => {
   return { assigned, authored, count: assigned.count + authored.count };
 });
 
-const seriesColors: Record<string, string> = { Assigned: '#3B82F6', Authored: '#10B981' };
-
-const areaSeries = (series: { name: string; data: number[] }[]) =>
-  series.map(({ name, data }) =>
+const areaSeries = (series: { name: string; role: 'assigned' | 'authored'; data: number[] }[]) =>
+  series.map(({ name, role, data }) =>
     gradientAreaSeries({
       name,
-      color: seriesColors[name],
+      color: colors.value.series[role],
       data,
       fade: ['b3', '4d'],
     }),
@@ -235,10 +233,12 @@ const monthlySeriesData = computed(() =>
   withoutMissingAssigned([
     {
       name: 'Assigned',
+      role: 'assigned' as const,
       data: monthlyData.value.assigned,
     },
     {
       name: 'Authored',
+      role: 'authored' as const,
       data: monthlyData.value.authored,
     },
   ]),
@@ -252,10 +252,12 @@ const milestoneSeriesData = computed(() => {
   return withoutMissingAssigned([
     {
       name: 'Assigned',
+      role: 'assigned' as const,
       data: allMilestones.map((milestone) => milestoneData.value.assigned.find(([m]) => m === milestone)?.[1] || 0),
     },
     {
       name: 'Authored',
+      role: 'authored' as const,
       data: allMilestones.map((milestone) => milestoneData.value.authored.find(([m]) => m === milestone)?.[1] || 0),
     },
   ]);
@@ -269,10 +271,12 @@ const weightSeriesData = computed(() => {
   return withoutMissingAssigned([
     {
       name: 'Assigned',
+      role: 'assigned' as const,
       data: allWeights.map((weight) => weightData.value.assigned.find(([w]) => w === weight)?.[1] || 0),
     },
     {
       name: 'Authored',
+      role: 'authored' as const,
       data: allWeights.map((weight) => weightData.value.authored.find(([w]) => w === weight)?.[1] || 0),
     },
   ]);

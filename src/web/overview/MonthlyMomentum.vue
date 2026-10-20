@@ -5,9 +5,8 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
-import { legend, tooltipShell } from '../components/charts';
+import { gradientAreaSeries, legend, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
-import { useDarkMode } from '../components/composables/useDarkMode';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { type ActivitySources, type MonthlyFigures, monthlyFigures } from '../figures/activity';
 
@@ -15,7 +14,6 @@ const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
 use([CanvasRenderer, LineChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
 
-const isDark = useDarkMode();
 const colors = useChartColors();
 const theme = useChartTheme();
 const isLoading = ref(true);
@@ -25,6 +23,20 @@ const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const TREND_EMOJI: Record<MonthlyFigures['trend'], string> = { up: '📈', down: '📉', stable: '➡️' };
 
 const figures = computed(() => monthlyFigures(props, props.gitlabYear));
+
+const momentumSeries = (name: string, color: string, data: number[], animationDelay: number) => {
+  const series = gradientAreaSeries({ name, color, data, fade: ['59', '00'] });
+  return {
+    ...series,
+    lineStyle: { ...series.lineStyle, width: 3 },
+    showSymbol: true,
+    symbol: 'circle',
+    symbolSize: 8,
+    animationDuration: 2000,
+    animationEasing: 'cubicOut' as const,
+    animationDelay,
+  };
+};
 
 const chartOption = computed(() => {
   const hasEpics = figures.value.epicsClosed.some((count) => count > 0);
@@ -62,90 +74,9 @@ const chartOption = computed(() => {
       },
     },
     series: [
-      {
-        name: 'Merge requests merged',
-        type: 'line',
-        smooth: true,
-        data: figures.value.mergeRequestsMerged,
-        lineStyle: { width: 3, color: '#fc6d26' },
-        itemStyle: { color: '#fc6d26' },
-        areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: isDark.value ? 'rgba(252, 109, 38, 0.4)' : 'rgba(252, 109, 38, 0.3)' },
-              { offset: 1, color: 'rgba(252, 109, 38, 0)' },
-            ],
-          },
-        },
-        symbol: 'circle',
-        symbolSize: 8,
-        animationDuration: 2000,
-        animationEasing: 'cubicOut',
-      },
-      {
-        name: 'Issues closed',
-        type: 'line',
-        smooth: true,
-        data: figures.value.issuesClosed,
-        lineStyle: { width: 3, color: '#6b4fbb' },
-        itemStyle: { color: '#6b4fbb' },
-        areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: isDark.value ? 'rgba(107, 79, 187, 0.4)' : 'rgba(107, 79, 187, 0.3)' },
-              { offset: 1, color: 'rgba(107, 79, 187, 0)' },
-            ],
-          },
-        },
-        symbol: 'circle',
-        symbolSize: 8,
-        animationDuration: 2000,
-        animationEasing: 'cubicOut',
-        animationDelay: 300,
-      },
-      ...(hasEpics
-        ? [
-            {
-              name: 'Epics closed',
-              type: 'line',
-              smooth: true,
-              data: figures.value.epicsClosed,
-              lineStyle: { width: 3, color: '#1aaa55' },
-              itemStyle: { color: '#1aaa55' },
-              areaStyle: {
-                color: {
-                  type: 'linear',
-                  x: 0,
-                  y: 0,
-                  x2: 0,
-                  y2: 1,
-                  colorStops: [
-                    {
-                      offset: 0,
-                      color: isDark.value ? 'rgba(26, 170, 85, 0.4)' : 'rgba(26, 170, 85, 0.3)',
-                    },
-                    { offset: 1, color: 'rgba(26, 170, 85, 0)' },
-                  ],
-                },
-              },
-              symbol: 'circle',
-              symbolSize: 8,
-              animationDuration: 2000,
-              animationEasing: 'cubicOut',
-              animationDelay: 600,
-            },
-          ]
-        : []),
+      momentumSeries('Merge requests merged', colors.value.hue.orange, figures.value.mergeRequestsMerged, 0),
+      momentumSeries('Issues closed', colors.value.hue.purple, figures.value.issuesClosed, 300),
+      ...(hasEpics ? [momentumSeries('Epics closed', colors.value.hue.green, figures.value.epicsClosed, 600)] : []),
     ],
   };
 });

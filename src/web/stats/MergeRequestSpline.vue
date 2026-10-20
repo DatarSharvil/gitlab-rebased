@@ -167,9 +167,9 @@ const monthlyChartOption = computed<EChartsOption>(() => ({
     axisLabel: { color: colors.value.axisText },
   },
   series: [
-    areaSeries('Assigned', '#3B82F6', monthlyData.value.assigned),
-    areaSeries('Authored', '#10B981', monthlyData.value.authored),
-    areaSeries('Reviewed', '#6366F1', monthlyData.value.reviewed),
+    areaSeries('Assigned', colors.value.series.assigned, monthlyData.value.assigned),
+    areaSeries('Authored', colors.value.series.authored, monthlyData.value.authored),
+    areaSeries('Reviewed', colors.value.series.reviewed, monthlyData.value.reviewed),
   ],
 }));
 
@@ -181,9 +181,9 @@ const milestoneChartOption = computed<EChartsOption>(() => ({
   grid: { left: 58, right: '4%', bottom: 110, top: '8%', containLabel: true },
   xAxis: categoryAxis({ data: allMilestones.value, name: 'Milestone', rotate: true, color: colors.value.axisText }),
   series: [
-    areaSeries('Assigned', '#3B82F6', byMilestone(milestoneData.value.assigned)),
-    areaSeries('Authored', '#10B981', byMilestone(milestoneData.value.authored)),
-    areaSeries('Reviewed', '#6366F1', byMilestone(milestoneData.value.reviewed)),
+    areaSeries('Assigned', colors.value.series.assigned, byMilestone(milestoneData.value.assigned)),
+    areaSeries('Authored', colors.value.series.authored, byMilestone(milestoneData.value.authored)),
+    areaSeries('Reviewed', colors.value.series.reviewed, byMilestone(milestoneData.value.reviewed)),
   ],
 }));
 

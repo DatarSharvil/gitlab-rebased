@@ -127,7 +127,7 @@ const barChartOption = computed<EChartsOption>(() => {
   };
 
   return {
-    color: ['#3b82f6'],
+    color: [colors.value.hue.blue],
     textStyle: { color: colors.value.text },
     title: { text: chartTitle.value, left: 'center', textStyle: { fontSize: 18, color: colors.value.text } },
     tooltip: {

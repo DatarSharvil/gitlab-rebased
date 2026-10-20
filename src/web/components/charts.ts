@@ -14,14 +14,107 @@ const TOKENS = {
   strong: '--gl-background-color-strong',
   overlap: '--gl-background-color-overlap',
   border: '--gl-border-color-default',
+  neutral: '--gl-color-neutral-400',
+  onFill: '--gl-color-neutral-0',
+  onFillDark: '--gl-color-neutral-1000',
+  onFillShadow: '--gl-color-alpha-dark-40',
+  statusBrand: '--gl-status-brand-icon-color',
+  statusInfo: '--gl-status-info-icon-color',
+  statusSuccess: '--gl-status-success-icon-color',
+  statusWarning: '--gl-status-warning-icon-color',
+  statusDanger: '--gl-status-danger-icon-color',
+  statusNeutral: '--gl-status-neutral-icon-color',
 } as const;
 
-export type ChartColors = Record<keyof typeof TOKENS, string>;
+const HUES = ['blue', 'green', 'purple', 'orange', 'red'] as const;
+export type Hue = (typeof HUES)[number];
 
-export const chartColors = (styles: Pick<CSSStyleDeclaration, 'getPropertyValue'>): ChartColors =>
-  Object.fromEntries(
-    Object.entries(TOKENS).map(([role, token]) => [role, styles.getPropertyValue(token).trim()]),
-  ) as ChartColors;
+const STEPS = [100, 300, 500, 700, 900] as const;
+export type Step = (typeof STEPS)[number];
+
+const palette = (hue: Hue | 'neutral', step: number) => `--gl-color-${hue}-${step}`;
+
+const SERIES = {
+  assigned: palette('blue', 500),
+  authored: palette('green', 500),
+  reviewed: palette('purple', 500),
+} as const;
+
+const CHANGE = {
+  additions: TOKENS.statusSuccess,
+  deletions: TOKENS.statusDanger,
+} as const;
+
+/** GitLab's contribution calendar: an empty cell, then orange 200 to 800, reversed on dark. */
+const CONTRIBUTION_STEPS = [200, 400, 600, 800] as const;
+
+const CATEGORICAL: [Hue, number][] = [
+  ...HUES.map((hue): [Hue, number] => [hue, 500]),
+  ...HUES.map((hue): [Hue, number] => [hue, 700]),
+];
+
+export type ChartColors = Record<keyof typeof TOKENS, string> & {
+  contribution: string[];
+  series: Record<keyof typeof SERIES, string>;
+  change: Record<keyof typeof CHANGE, string>;
+  categorical: { fill: string; label: string }[];
+  hue: Record<Hue, string>;
+  step: Record<Hue, Record<Step, string>>;
+  /** The palette as it is in both themes, for colours that name a thing rather than rank it. */
+  palette: Record<Hue, Record<Step, string>>;
+  sequential: Record<Hue, string[]>;
+};
+
+const channels = (hex: string) => {
+  const digits = hex.replace('#', '');
+  const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits;
+  return [0, 2, 4].map((at) => Number.parseInt(full.slice(at, at + 2), 16) / 255);
+};
+
+/** WCAG 2's relative luminance. */
+const luminance = (hex: string) => {
+  const [r, g, b] = channels(hex).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+export const contrastRatio = (a: string, b: string) => {
+  const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (lighter + 0.05) / (darker + 0.05);
+};
+
+export const readableOn = (fill: string, light: string, dark: string) =>
+  contrastRatio(fill, light) >= contrastRatio(fill, dark) ? light : dark;
+
+const fromEntries = <K extends PropertyKey, V>(entries: [K, V][]) => Object.fromEntries(entries) as Record<K, V>;
+
+export const chartColors = (styles: Pick<CSSStyleDeclaration, 'getPropertyValue'>): ChartColors => {
+  const read = (token: string) => styles.getPropertyValue(token).trim();
+  const readAll = <K extends string>(tokens: Record<K, string>) =>
+    fromEntries(Object.entries<string>(tokens).map(([role, token]) => [role as K, read(token)]));
+  const tokens = readAll(TOKENS);
+  // The palette doesn’t switch with the theme, so step 100 stays nearest the background by flipping on dark.
+  const onDark = luminance(tokens.surface) < 0.5;
+  const step = fromEntries(
+    HUES.map((hue) => [hue, fromEntries(STEPS.map((s) => [s, read(palette(hue, onDark ? 1000 - s : s))]))]),
+  );
+  return {
+    ...tokens,
+    series: readAll(SERIES),
+    change: readAll(CHANGE),
+    contribution: [
+      read(palette('neutral', onDark ? 900 : 50)),
+      ...CONTRIBUTION_STEPS.map((s) => read(palette('orange', onDark ? 1000 - s : s))),
+    ],
+    categorical: CATEGORICAL.map(([hue, s]) => {
+      const fill = read(palette(hue, s));
+      return { fill, label: readableOn(fill, tokens.onFill, tokens.onFillDark) };
+    }),
+    hue: fromEntries(HUES.map((hue) => [hue, step[hue][500]])),
+    step,
+    palette: fromEntries(HUES.map((hue) => [hue, fromEntries(STEPS.map((s) => [s, read(palette(hue, s))]))])),
+    sequential: fromEntries(HUES.map((hue) => [hue, STEPS.map((s) => step[hue][s])])),
+  };
+};
 
 type AreaSeriesOptions = {
   name: string;

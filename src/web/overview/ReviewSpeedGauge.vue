@@ -15,6 +15,7 @@ import {
   median,
   recomputedDurationsInHours,
 } from '../figures/mergeRequestDurations';
+import { breakdownColors, gaugeBands, speedTier } from './speedTiers';
 
 const props = defineProps<{
   authoredMergeRequests: MergeRequestDurationSource;
@@ -55,15 +56,11 @@ const formatDuration = (hours: number) => {
 };
 
 const speedRating = computed(() => {
-  const hours = mergeTimeStats.value.median;
-  if (hours === 0) return { label: 'N/A', color: '#9ca3af', score: 0 };
-  if (hours < 4) return { label: 'Lightning', color: '#1aaa55', score: 95 };
-  if (hours < 12) return { label: 'Fast', color: '#1f75cb', score: 80 };
-  if (hours < 24) return { label: 'Quick', color: '#6b4fbb', score: 65 };
-  if (hours < 48) return { label: 'Steady', color: '#fca326', score: 50 };
-  if (hours < 96) return { label: 'Moderate', color: '#fc6d26', score: 35 };
-  return { label: 'Thorough', color: '#e24329', score: 20 };
+  const tier = speedTier(mergeTimeStats.value.median);
+  return { ...tier, color: tier.paint(colors.value) };
 });
+
+const breakdown = computed(() => breakdownColors(colors.value));
 
 const gaugeOption = computed(() => ({
   series: [
@@ -88,13 +85,7 @@ const gaugeOption = computed(() => ({
       axisLine: {
         lineStyle: {
           width: 20,
-          color: [
-            [0.2, '#e24329'],
-            [0.4, '#fc6d26'],
-            [0.6, '#fca326'],
-            [0.8, '#1f75cb'],
-            [1, '#1aaa55'],
-          ],
+          color: gaugeBands(colors.value),
         },
       },
       axisTick: {
@@ -153,19 +144,19 @@ const breakdownOption = computed(() => ({
       data: [
         {
           value: mergeTimeStats.value.fastest,
-          itemStyle: { color: '#1aaa55', borderRadius: [0, 4, 4, 0] },
+          itemStyle: { color: breakdown.value.fastest, borderRadius: [0, 4, 4, 0] },
         },
         {
           value: mergeTimeStats.value.median,
-          itemStyle: { color: '#1f75cb', borderRadius: [0, 4, 4, 0] },
+          itemStyle: { color: breakdown.value.median, borderRadius: [0, 4, 4, 0] },
         },
         {
           value: mergeTimeStats.value.avg,
-          itemStyle: { color: '#6b4fbb', borderRadius: [0, 4, 4, 0] },
+          itemStyle: { color: breakdown.value.average, borderRadius: [0, 4, 4, 0] },
         },
         {
           value: mergeTimeStats.value.slowest,
-          itemStyle: { color: '#fc6d26', borderRadius: [0, 4, 4, 0] },
+          itemStyle: { color: breakdown.value.slowest, borderRadius: [0, 4, 4, 0] },
         },
       ],
       barWidth: '50%',

@@ -209,7 +209,7 @@ export const selectionFor = <Meta>({
 };
 
 export type CycleTimeChrome = {
-  palette: [string, string];
+  palette: (colors: ChartColors) => [string, string];
   dateAxisName: string;
   individualSeriesName: string;
 };
@@ -231,7 +231,7 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
     series.map((item) => [item.date.getTime(), Number(item.cycleTime.toFixed(1))]);
 
   return {
-    color: chrome.palette,
+    color: chrome.palette(colors),
     textStyle: { color: colors.text },
     toolbox: toolbox({ color: colors.icon, zoomAxis: 'x' }),
     dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 32 }],

@@ -9,7 +9,6 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
-import { useDarkMode } from '../components/composables/useDarkMode';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import { type LanguageSource, languageTally } from './languageTally';
@@ -23,7 +22,6 @@ use([CanvasRenderer, TreemapChart, TitleComponent, TooltipComponent]);
 
 type TreemapTooltipParams = { name: string; value: number; data: { lines: number } };
 
-const isDark = useDarkMode();
 const colors = useChartColors();
 const theme = useChartTheme();
 
@@ -78,8 +76,8 @@ const chartOption = computed(() => {
           formatter: '{b}',
           fontSize: 12,
           fontWeight: 'bold',
-          color: '#fff',
-          textShadowColor: isDark.value ? 'rgba(0,0,0,0.7)' : 'rgba(0,0,0,0.5)',
+          color: colors.value.onFill,
+          textShadowColor: colors.value.onFillShadow,
           textShadowBlur: 4,
         },
         upperLabel: { show: false },

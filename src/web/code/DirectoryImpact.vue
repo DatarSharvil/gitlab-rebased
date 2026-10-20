@@ -40,19 +40,6 @@ const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() =>
 
 const impact = computed(() => directoryImpact(mergeRequests.value));
 
-const treemapPalette = [
-  '#3B82F6',
-  '#10B981',
-  '#6366F1',
-  '#F59E0B',
-  '#EC4899',
-  '#8B5CF6',
-  '#14B8A6',
-  '#F97316',
-  '#06B6D4',
-  '#84CC16',
-];
-
 const directoryChartOption = computed<EChartsOption>(() => ({
   toolbox: toolbox({ color: colors.value.icon }),
   textStyle: { color: colors.value.text },
@@ -83,11 +70,10 @@ const directoryChartOption = computed<EChartsOption>(() => ({
         fontSize: isMobile.value ? 10 : 12,
         formatter: ({ name, value }: { name: string; value: unknown }) => `${name}\n${Number(value).toLocaleString()}`,
       },
-      data: impact.value.directories.map((stat, index) => ({
-        name: stat.directory,
-        value: stat.impact,
-        itemStyle: { color: treemapPalette[index % treemapPalette.length] },
-      })),
+      data: impact.value.directories.map((stat, index) => {
+        const { fill, label } = colors.value.categorical[index % colors.value.categorical.length];
+        return { name: stat.directory, value: stat.impact, itemStyle: { color: fill }, label: { color: label } };
+      }),
     },
   ],
 }));

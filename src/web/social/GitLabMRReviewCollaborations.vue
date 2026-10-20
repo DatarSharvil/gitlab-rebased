@@ -63,7 +63,7 @@ const selectProject = ({ dataIndex }: { dataIndex?: number }) => {
 };
 
 const chartOption = computed<EChartsOption>(() => ({
-  color: ['#22c55e', '#eab308', '#ec4899', '#8b5cf6', '#f97316', '#06b6d4', '#ef4444', '#14b8a6', '#d946ef', '#f43f5e'],
+  color: colors.value.categorical.map(({ fill }) => fill),
   textStyle: { color: colors.value.text },
   title: {
     text: 'Number of collaborators per reviewed merge request by project',

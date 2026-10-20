@@ -18,7 +18,7 @@ const KINDS = [
 ] as const;
 
 const CHROME: CycleTimeChrome = {
-  palette: ['#8B5CF6', '#F97316'],
+  palette: ({ hue }) => [hue.purple, hue.orange],
   dateAxisName: 'Merged date',
   individualSeriesName: 'Individual merge requests',
 };

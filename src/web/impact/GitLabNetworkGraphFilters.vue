@@ -80,7 +80,6 @@ const handleFilterUpdate = (filters: FilterState) => {
     <GitLabNetworkGraph
       :key="hash"
       :computed-graph-data="computedGraphData"
-      :is-dark="isDark"
       @graph-ready="layoutState = 'shown'"
       @layout-failed="layoutState = 'failed'"
     />

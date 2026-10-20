@@ -51,7 +51,7 @@ const topFileTypes = computed(() => fileTypeStats.value.slice(0, 10));
 const stackTotals = computed(() => topFileTypes.value.map((stat) => stat.total));
 
 const fileTypeChartOption = computed<EChartsOption>(() => ({
-  color: ['#4ade80', '#f87171'],
+  color: [colors.value.change.additions, colors.value.change.deletions],
   textStyle: { color: colors.value.text },
   toolbox: toolbox({ color: colors.value.icon, zoomAxis: 'y' }),
   dataZoom: [{ type: 'inside', orient: 'vertical' }],
