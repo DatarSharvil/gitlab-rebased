@@ -46,7 +46,7 @@ const privateLabel = computed(() => pluralize(props.withheld, props.privateNoun)
         />
       </summary>
       <div
-        class="gl-p-3 gl-space-y-3 gl-overflow-hidden gl-transition-all gl-duration-[300ms] gl-ease"
+        class="gl-p-3 gl-space-y-3 gl-overflow-hidden gl-transition-all gl-duration-medium gl-ease"
         :class="{ 'gl-h-0': !isOpen, 'gl-h-auto': isOpen }"
       >
         <RebasedCard v-for="record in records" :key="record.webUrl" variant="subtle" padding="compact">

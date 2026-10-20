@@ -28,7 +28,7 @@ const toggleVisibility = () => {
       <div class="impact-title">
         <div class="title-content" :class="{ mobile: isMobile }">
           <h1
-            class="gl-flex gl-flex-col gl-items-center gl-font-[900] gl-tracking-tight"
+            class="gl-flex gl-flex-col gl-items-center gl-font-bold gl-tracking-tight"
             :class="isMobile ? 'gl-text-size-h-display gl-leading-36' : 'gl-text-[3rem] gl-leading-44'"
           >
             <div class="gl-flex gl-items-center gl-gap-3 sm:gl-gap-5">
@@ -64,8 +64,8 @@ const toggleVisibility = () => {
   </Transition>
 
   <Transition
-    enter-active-class="gl-transition-all gl-duration-[300ms] gl-ease"
-    leave-active-class="gl-transition-all gl-duration-[300ms] gl-ease"
+    enter-active-class="gl-transition-all gl-duration-medium gl-ease"
+    leave-active-class="gl-transition-all gl-duration-medium gl-ease"
     enter-from-class="gl-opacity-0 gl-transform gl-translate-y-5"
     leave-to-class="gl-opacity-0 gl-transform gl-translate-y-5"
   >

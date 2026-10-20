@@ -23,7 +23,31 @@
   --color-neutral-925: #25232a;
   --color-neutral-950: #18171e;
   --color-gitlab-orange: #fc6d26;
+  --animate-float: float 2.5s ease-in-out infinite;
+  --animate-bounce-slow: bounce-slow 2s ease-in-out infinite;
   --font-mono:
     "GitLab Mono", "JetBrains Mono", Menlo, "DejaVu Sans Mono", "Liberation Mono", Consolas, "Ubuntu Mono",
     "Courier New", monospace;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    25% {
+      transform: translateY(-6px) rotate(2deg);
+    }
+    75% {
+      transform: translateY(-6px) rotate(-2deg);
+    }
+  }
+  @keyframes bounce-slow {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
 }
