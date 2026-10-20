@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import CycleTimePanel from './CycleTimePanel.vue';
 import { type CycleTimeChrome, type CycleTimeMergeRequests, mergeRequestCycleTimePoints } from './cycleTime';
 
@@ -66,40 +67,27 @@ const family = computed(
       <div v-if="metadata.labels && metadata.labels.length > 0" class="gl-mt-5">
         <div class="gl-text-subtle gl-mb-3">Labels</div>
         <div class="gl-flex gl-flex-wrap gl-gap-3">
-          <span
-            v-for="label in metadata.labels"
-            :key="label"
-            class="gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-bg-strong gl-text-default gl-rounded-full"
-          >
-            {{ label }}
-          </span>
+          <RebasedBadge v-for="label in metadata.labels" :key="label">{{ label }}</RebasedBadge>
         </div>
       </div>
 
       <div v-if="metadata.reviewerUsernames && metadata.reviewerUsernames.length > 0" class="gl-mt-5">
         <div class="gl-text-subtle gl-mb-3">Reviewers</div>
         <div class="gl-flex gl-flex-wrap gl-gap-3">
-          <a
+          <RebasedBadge
             v-for="username in metadata.reviewerUsernames"
             :key="username"
+            variant="tier"
             :href="`${instanceUrl}/${username}`"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-bg-status-brand gl-text-status-brand gl-rounded-full hover:bg-(--gl-badge-tier-background-color-hover) gl-transition-colors"
           >
             @{{ username }}
-          </a>
+          </RebasedBadge>
         </div>
       </div>
     </template>
 
     <template #chips="{ metadata }">
-      <span
-        v-if="metadata.authorUsername"
-        class="gl-text-sm gl-leading-16 gl-px-3 gl-py-2 gl-bg-status-neutral gl-text-default gl-rounded-full"
-      >
-        @{{ metadata.authorUsername }}
-      </span>
+      <RebasedBadge v-if="metadata.authorUsername">@{{ metadata.authorUsername }}</RebasedBadge>
     </template>
   </CycleTimePanel>
 </template>

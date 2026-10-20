@@ -22,6 +22,7 @@ export default defineConfig({
         'src/**/*_double.ts',
         'src/cli/fixtures/builders.ts',
         'src/cli/fixtures/world.ts',
+        'src/**/*.stories.ts',
       ],
       thresholds: {
         statements: 83,

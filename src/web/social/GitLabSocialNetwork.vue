@@ -14,6 +14,7 @@ import { asAxisRows, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import type { FormSelectOption } from '../components/rebased/formSelect';
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
+import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedFormSelect from '../components/rebased/RebasedFormSelect.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
@@ -327,9 +328,7 @@ const groupedInteractions = computed(() => {
                   <span class="gl-text-subtle">{{ user.organization || 'Independent' }}</span>
                 </div>
                 <div class="gl-mt-2 gl-flex gl-items-center gl-gap-3">
-                  <span
-                    class="gl-px-3 gl-py-1 gl-text-sm gl-leading-16 gl-bg-status-neutral gl-text-status-neutral gl-rounded-full"
-                  >
+                  <RebasedBadge>
                     {{
                       selectedActivity === 'comments'
                         ? `${user.count} comments`
@@ -337,7 +336,7 @@ const groupedInteractions = computed(() => {
                           ? `${user.count} reviews given`
                           : `${user.count} MRs reviewed`
                     }}
-                  </span>
+                  </RebasedBadge>
                 </div>
               </div>
             </div>

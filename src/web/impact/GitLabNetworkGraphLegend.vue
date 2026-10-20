@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
+import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import { icons } from './data';
@@ -114,31 +115,15 @@ const hasActiveFilters = computed(() => {
             <div v-if="selectedMrTypes.length > 0" class="gl-space-y-2">
               <span class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle">MR Types</span>
               <div class="gl-flex gl-flex-wrap gl-gap-3">
-                <span
-                  v-for="type in selectedMrTypes"
-                  :key="type"
-                  class="gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-rounded-full gl-bg-status-success gl-text-status-success"
-                >
-                  {{ type }}
-                </span>
+                <RebasedBadge v-for="type in selectedMrTypes" :key="type" variant="success">{{ type }}</RebasedBadge>
               </div>
             </div>
 
             <div v-if="showUserCreatedEpics || showUserCreatedIssues" class="gl-space-y-2">
               <span class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle">User Created Content</span>
               <div class="gl-flex gl-flex-wrap gl-gap-3">
-                <span
-                  v-if="showUserCreatedEpics"
-                  class="gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-rounded-full gl-bg-status-brand gl-text-status-brand"
-                >
-                  Created Epics Only
-                </span>
-                <span
-                  v-if="showUserCreatedIssues"
-                  class="gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-rounded-full gl-bg-status-info gl-text-status-info"
-                >
-                  Created Issues Only
-                </span>
+                <RebasedBadge v-if="showUserCreatedEpics" variant="tier">Created Epics Only</RebasedBadge>
+                <RebasedBadge v-if="showUserCreatedIssues" variant="info">Created Issues Only</RebasedBadge>
               </div>
             </div>
           </div>

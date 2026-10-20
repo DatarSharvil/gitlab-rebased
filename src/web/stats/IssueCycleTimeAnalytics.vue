@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
+import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import type { BucketPair } from '../projections/population';
 import CycleTimePanel from './CycleTimePanel.vue';
@@ -71,12 +72,7 @@ const family = computed<
     </template>
 
     <template #chips="{ metadata }">
-      <span
-        v-if="metadata.weight"
-        class="gl-text-sm gl-leading-16 gl-px-3 gl-py-2 gl-bg-status-neutral gl-text-default gl-rounded-full"
-      >
-        Weight: {{ metadata.weight }}
-      </span>
+      <RebasedBadge v-if="metadata.weight">Weight: {{ metadata.weight }}</RebasedBadge>
     </template>
   </CycleTimePanel>
 </template>
