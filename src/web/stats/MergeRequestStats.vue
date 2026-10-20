@@ -148,9 +148,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
     </div>
 
     <RebasedCard variant="subtle" class="gl-mb-5">
-      <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
-        Code changes
-      </p>
+      <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-mb-5">Code changes</p>
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
       <div v-else class="gl-flex gl-items-center gl-gap-5">
         <div class="gl-flex-1">
@@ -176,7 +174,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
 
     <div class="gl-flex-1 gl-overflow-hidden">
       <div class="gl-flex gl-flex-col gl-gap-5">
-        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">Projects</p>
+        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle">Projects</p>
       </div>
       <div
         :class="{
