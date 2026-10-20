@@ -1,6 +1,8 @@
 ---
 import CodeView from '~/web/code/CodeView.astro';
 import NavbarUserProfile from '~/web/components/NavbarUserProfile.astro';
+// biome-ignore lint/suspicious/noShadowRestrictedNames: site_pages.test.ts names a view for its page
+import DataView from '~/web/data/DataView.astro';
 import StoryView from '~/web/index/StoryView.astro';
 import Layout from '~/web/layouts/Layout.astro';
 import OverviewView from '~/web/overview/OverviewView.astro';
@@ -23,6 +25,7 @@ const VIEWS = {
   stats: StatsView,
   social: SocialView,
   code: CodeView,
+  data: DataView,
 } satisfies Record<PagePath, unknown>;
 
 const answer = await answerFor(
@@ -54,7 +57,7 @@ if (answer.kind === 'page') {
   allowTheInstance(Astro.csp, application?.instanceUrl, answer.served.provenance.instanceUrl);
 }
 
-// TypeScript checks `data` against all five views at once; `answer.page` names the one this data is for.
+// TypeScript checks `data` against every view at once; `answer.page` names the one this data is for.
 const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
 ---
 

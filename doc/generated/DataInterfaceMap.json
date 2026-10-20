@@ -1,0 +1,3884 @@
+{
+  "total": 158,
+  "files": [
+    {
+      "file": "run_capabilities",
+      "requests": 5,
+      "rows": [
+        {
+          "collection": "run_capabilities",
+          "field": "epics",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "DirectoryImpact",
+              "page": "code"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            },
+            {
+              "island": "LanguageTreemap",
+              "page": "overview"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "run_capabilities",
+          "field": "assignedEpics",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "DirectoryImpact",
+              "page": "code"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            },
+            {
+              "island": "LanguageTreemap",
+              "page": "overview"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "run_capabilities",
+          "field": "issueWeight",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "DirectoryImpact",
+              "page": "code"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            },
+            {
+              "island": "LanguageTreemap",
+              "page": "overview"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "run_capabilities",
+          "field": "issueBlocking",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "DirectoryImpact",
+              "page": "code"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            },
+            {
+              "island": "LanguageTreemap",
+              "page": "overview"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "run_capabilities",
+          "field": "diffStats",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "DirectoryImpact",
+              "page": "code"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            },
+            {
+              "island": "LanguageTreemap",
+              "page": "overview"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "run_capabilities",
+          "field": "privateWork",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "DirectoryImpact",
+              "page": "code"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            },
+            {
+              "island": "LanguageTreemap",
+              "page": "overview"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "user_info",
+      "requests": 1,
+      "rows": [
+        {
+          "collection": "user_info",
+          "field": "id",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "code"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "data"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "index"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "overview"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "social"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "user_info",
+          "field": "username",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "CollaboratorRadar",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "GitLabStarredProjectsNetwork",
+              "page": "social"
+            },
+            {
+              "island": "Layout",
+              "page": "code"
+            },
+            {
+              "island": "Layout",
+              "page": "data"
+            },
+            {
+              "island": "Layout",
+              "page": "index"
+            },
+            {
+              "island": "Layout",
+              "page": "overview"
+            },
+            {
+              "island": "Layout",
+              "page": "social"
+            },
+            {
+              "island": "Layout",
+              "page": "stats"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "code"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "data"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "index"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "overview"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "social"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "user_info",
+          "field": "name",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "code"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "data"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "index"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "overview"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "social"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "user_info",
+          "field": "avatarUrl",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "code"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "data"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "index"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "overview"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "social"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "user_info",
+          "field": "webUrl",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "code"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "data"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "index"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "overview"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "social"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "user_info",
+          "field": "joinedAt",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "code"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "data"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "index"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "overview"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "social"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "user_info",
+          "field": "bio",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "code"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "data"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "index"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "overview"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "social"
+            },
+            {
+              "island": "NavbarUserProfile",
+              "page": "stats"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "epics",
+      "requests": 28,
+      "rows": [
+        {
+          "collection": "epics",
+          "field": "epicTypes",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "epics",
+          "field": "id",
+          "cost": "per record",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "epics",
+          "field": "groupId",
+          "cost": "per record",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "epics",
+          "field": "private",
+          "cost": "once per group",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "epics",
+          "field": "createdAt",
+          "cost": "per record",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            },
+            {
+              "island": "MonthlyMomentum",
+              "page": "overview"
+            },
+            {
+              "island": "ProductivityStreak",
+              "page": "overview"
+            },
+            {
+              "island": "TimePatterns",
+              "page": "overview"
+            },
+            {
+              "island": "WeekdayHeatmap",
+              "page": "overview"
+            }
+          ]
+        },
+        {
+          "collection": "epics",
+          "field": "closedAt",
+          "cost": "per record",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MonthlyMomentum",
+              "page": "overview"
+            },
+            {
+              "island": "ProductivityStreak",
+              "page": "overview"
+            },
+            {
+              "island": "TimePatterns",
+              "page": "overview"
+            },
+            {
+              "island": "WeekdayHeatmap",
+              "page": "overview"
+            }
+          ]
+        },
+        {
+          "collection": "epics",
+          "field": "state",
+          "cost": "per record",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "epics",
+          "field": "commentCount",
+          "cost": "per record, paged",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "epics",
+          "field": "commentCounts",
+          "cost": "per record, paged",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            }
+          ]
+        },
+        {
+          "collection": "epics",
+          "field": "confidential",
+          "cost": "per record",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            }
+          ]
+        },
+        {
+          "collection": "epics",
+          "field": "participantUsernames",
+          "cost": "per record",
+          "readOn": []
+        },
+        {
+          "collection": "epics",
+          "field": "title",
+          "cost": "per record",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "epics",
+          "field": "webUrl",
+          "cost": "per record",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "epics",
+          "field": "groupFullPath",
+          "cost": "per record",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "epics",
+          "field": "authorUsername",
+          "cost": "per record",
+          "readOn": []
+        },
+        {
+          "collection": "epics",
+          "field": "labels",
+          "cost": "per record",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "issues",
+      "requests": 29,
+      "rows": [
+        {
+          "collection": "issues",
+          "field": "issueTypes",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "projectId",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "private",
+          "cost": "once per project",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "createdAt",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            },
+            {
+              "island": "MonthlyMomentum",
+              "page": "overview"
+            },
+            {
+              "island": "ProductivityStreak",
+              "page": "overview"
+            },
+            {
+              "island": "TimePatterns",
+              "page": "overview"
+            },
+            {
+              "island": "WeekdayHeatmap",
+              "page": "overview"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "closedAt",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MonthlyMomentum",
+              "page": "overview"
+            },
+            {
+              "island": "ProductivityStreak",
+              "page": "overview"
+            },
+            {
+              "island": "TimePatterns",
+              "page": "overview"
+            },
+            {
+              "island": "WeekdayHeatmap",
+              "page": "overview"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "weight",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "state",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "hasBlockingIssues",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "hasEpic",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "commentCount",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "commentCounts",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "milestone",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "confidential",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "iid",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "assigneeUsernames",
+          "cost": "free",
+          "readOn": []
+        },
+        {
+          "collection": "issues",
+          "field": "id",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "title",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "webUrl",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "projectName",
+          "cost": "once per project",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueCycleTimeAnalytics",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "projectFullPath",
+          "cost": "once per project",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "authorUsername",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueEpicSpline",
+              "page": "stats"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "labels",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "issues",
+          "field": "issueId",
+          "cost": "free",
+          "readOn": []
+        }
+      ]
+    },
+    {
+      "file": "assigned_merge_requests",
+      "requests": 20,
+      "rows": [
+        {
+          "collection": "mergeRequests",
+          "field": "projectId",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "private",
+          "cost": "once per project",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "projectVisibility",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "createdAt",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "mergedAt",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "mergeDurationSeconds",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "totalLinesAdded",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "totalLinesDeleted",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "commitCount",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "pipelineCount",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "pipelineDuration",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "jobCount",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "failedJobCount",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "pipelineStatusCounts",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "fileTypeCounts",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "commentCounts",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "commitCounts",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "milestone",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "iid",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "title",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "webUrl",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "projectName",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "projectFullPath",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "DirectoryImpact",
+              "page": "code"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "diffStats",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "DirectoryImpact",
+              "page": "code"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "authorUsername",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "reviewerUsernames",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "labels",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "reviewed_merge_requests",
+      "requests": 31,
+      "rows": [
+        {
+          "collection": "mergeRequests",
+          "field": "projectId",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "private",
+          "cost": "once per project",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "projectVisibility",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "createdAt",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MonthlyMomentum",
+              "page": "overview"
+            },
+            {
+              "island": "ProductivityStreak",
+              "page": "overview"
+            },
+            {
+              "island": "TimePatterns",
+              "page": "overview"
+            },
+            {
+              "island": "WeekdayHeatmap",
+              "page": "overview"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "mergedAt",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "mergeDurationSeconds",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "totalLinesAdded",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "totalLinesDeleted",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "commitCount",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "pipelineCount",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "pipelineDuration",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "jobCount",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "failedJobCount",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "pipelineStatusCounts",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "fileTypeCounts",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "commentCounts",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "commitCounts",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "milestone",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "iid",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "title",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "webUrl",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "projectName",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "projectFullPath",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "DirectoryImpact",
+              "page": "code"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "diffStats",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "DirectoryImpact",
+              "page": "code"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "authorUsername",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "CollaboratorRadar",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabMRReviewCollaborations",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "reviewerUsernames",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "labels",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "authored_merge_requests",
+      "requests": 13,
+      "rows": [
+        {
+          "collection": "mergeRequests",
+          "field": "projectId",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "private",
+          "cost": "once per project",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "projectVisibility",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "createdAt",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MonthlyMomentum",
+              "page": "overview"
+            },
+            {
+              "island": "ProductivityStreak",
+              "page": "overview"
+            },
+            {
+              "island": "ReviewSpeedGauge",
+              "page": "overview"
+            },
+            {
+              "island": "TimePatterns",
+              "page": "overview"
+            },
+            {
+              "island": "WeekdayHeatmap",
+              "page": "overview"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "mergedAt",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            },
+            {
+              "island": "MonthlyMomentum",
+              "page": "overview"
+            },
+            {
+              "island": "ProductivityStreak",
+              "page": "overview"
+            },
+            {
+              "island": "ReviewSpeedGauge",
+              "page": "overview"
+            },
+            {
+              "island": "TimePatterns",
+              "page": "overview"
+            },
+            {
+              "island": "WeekdayHeatmap",
+              "page": "overview"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "mergeDurationSeconds",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "totalLinesAdded",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "totalLinesDeleted",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "commitCount",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "pipelineCount",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "pipelineDuration",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "jobCount",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "failedJobCount",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "pipelineStatusCounts",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "fileTypeCounts",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "commentCounts",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "CollaboratorRadar",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "commitCounts",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "CollaboratorRadar",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "milestone",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "iid",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "title",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "webUrl",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "projectName",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "projectFullPath",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "DirectoryImpact",
+              "page": "code"
+            },
+            {
+              "island": "GitLabCIStats",
+              "page": "code"
+            },
+            {
+              "island": "GitLabCodeImpactTimeline",
+              "page": "code"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "diffStats",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "DirectoryImpact",
+              "page": "code"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "code"
+            },
+            {
+              "island": "LanguageBreakDown",
+              "page": "code"
+            },
+            {
+              "island": "LanguageTreemap",
+              "page": "overview"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "authorUsername",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestSpline",
+              "page": "stats"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "reviewerUsernames",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "CollaboratorRadar",
+              "page": "overview"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabRebasedStory",
+              "page": "index"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "labels",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "MergeRequestCycleTimeAnalytics",
+              "page": "stats"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "user_details",
+      "requests": 18,
+      "rows": [
+        {
+          "collection": "users",
+          "field": "username",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "GitLabStarredProjectsNetwork",
+              "page": "social"
+            }
+          ]
+        },
+        {
+          "collection": "users",
+          "field": "bio",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "GitLabStarredProjectsNetwork",
+              "page": "social"
+            }
+          ]
+        },
+        {
+          "collection": "users",
+          "field": "avatarUrl",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "GitLabStarredProjectsNetwork",
+              "page": "social"
+            }
+          ]
+        },
+        {
+          "collection": "users",
+          "field": "createdAt",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "GitLabStarredProjectsNetwork",
+              "page": "social"
+            }
+          ]
+        },
+        {
+          "collection": "users",
+          "field": "groupCount",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "GitLabStarredProjectsNetwork",
+              "page": "social"
+            }
+          ]
+        },
+        {
+          "collection": "users",
+          "field": "jobTitle",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "GitLabStarredProjectsNetwork",
+              "page": "social"
+            }
+          ]
+        },
+        {
+          "collection": "users",
+          "field": "organization",
+          "cost": "batched",
+          "readOn": [
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "GitLabStarredProjectsNetwork",
+              "page": "social"
+            }
+          ]
+        },
+        {
+          "collection": "users",
+          "field": "starredProjects",
+          "cost": "once per project",
+          "readOn": [
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "social"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "social"
+            },
+            {
+              "island": "GitLabStarredProjectsNetwork",
+              "page": "social"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "islands": [
+    {
+      "island": "Layout",
+      "page": "code",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 1,
+      "requests": 1
+    },
+    {
+      "island": "NavbarUserProfile",
+      "page": "code",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 7,
+      "requests": 1
+    },
+    {
+      "island": "Layout",
+      "page": "data",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 1,
+      "requests": 1
+    },
+    {
+      "island": "NavbarUserProfile",
+      "page": "data",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 7,
+      "requests": 1
+    },
+    {
+      "island": "Layout",
+      "page": "index",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 1,
+      "requests": 1
+    },
+    {
+      "island": "NavbarUserProfile",
+      "page": "index",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 7,
+      "requests": 1
+    },
+    {
+      "island": "Layout",
+      "page": "overview",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 1,
+      "requests": 1
+    },
+    {
+      "island": "NavbarUserProfile",
+      "page": "overview",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 7,
+      "requests": 1
+    },
+    {
+      "island": "Layout",
+      "page": "social",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 1,
+      "requests": 1
+    },
+    {
+      "island": "NavbarUserProfile",
+      "page": "social",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 7,
+      "requests": 1
+    },
+    {
+      "island": "Layout",
+      "page": "stats",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 1,
+      "requests": 1
+    },
+    {
+      "island": "NavbarUserProfile",
+      "page": "stats",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 7,
+      "requests": 1
+    },
+    {
+      "island": "GitLabCIStats",
+      "page": "code",
+      "hydrated": true,
+      "files": [
+        "assigned_merge_requests",
+        "authored_merge_requests",
+        "reviewed_merge_requests"
+      ],
+      "fields": 18,
+      "requests": 64
+    },
+    {
+      "island": "GitLabDiffAnalytics",
+      "page": "code",
+      "hydrated": true,
+      "files": [
+        "assigned_merge_requests",
+        "authored_merge_requests",
+        "reviewed_merge_requests",
+        "run_capabilities"
+      ],
+      "fields": 15,
+      "requests": 69
+    },
+    {
+      "island": "LanguageBreakDown",
+      "page": "code",
+      "hydrated": true,
+      "files": [
+        "assigned_merge_requests",
+        "authored_merge_requests",
+        "reviewed_merge_requests",
+        "run_capabilities"
+      ],
+      "fields": 15,
+      "requests": 69
+    },
+    {
+      "island": "DirectoryImpact",
+      "page": "code",
+      "hydrated": true,
+      "files": [
+        "assigned_merge_requests",
+        "authored_merge_requests",
+        "reviewed_merge_requests",
+        "run_capabilities"
+      ],
+      "fields": 12,
+      "requests": 69
+    },
+    {
+      "island": "GitLabCodeImpactTimeline",
+      "page": "code",
+      "hydrated": true,
+      "files": [
+        "assigned_merge_requests",
+        "authored_merge_requests",
+        "reviewed_merge_requests",
+        "run_capabilities"
+      ],
+      "fields": 21,
+      "requests": 69
+    },
+    {
+      "island": "DataTables",
+      "page": "data",
+      "hydrated": false,
+      "files": [
+        "assigned_merge_requests",
+        "authored_merge_requests",
+        "epics",
+        "issues",
+        "reviewed_merge_requests",
+        "run_capabilities",
+        "user_info"
+      ],
+      "fields": 129,
+      "requests": 127
+    },
+    {
+      "island": "GitLabRebasedStory",
+      "page": "index",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests",
+        "epics",
+        "issues",
+        "reviewed_merge_requests",
+        "run_capabilities",
+        "user_info"
+      ],
+      "fields": 30,
+      "requests": 107
+    },
+    {
+      "island": "ContributionHeatmap",
+      "page": "overview",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests",
+        "epics",
+        "issues",
+        "reviewed_merge_requests",
+        "run_capabilities"
+      ],
+      "fields": 13,
+      "requests": 106
+    },
+    {
+      "island": "ProductivityStreak",
+      "page": "overview",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests",
+        "epics",
+        "issues",
+        "reviewed_merge_requests"
+      ],
+      "fields": 7,
+      "requests": 101
+    },
+    {
+      "island": "TimePatterns",
+      "page": "overview",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests",
+        "epics",
+        "issues",
+        "reviewed_merge_requests"
+      ],
+      "fields": 7,
+      "requests": 101
+    },
+    {
+      "island": "WeekdayHeatmap",
+      "page": "overview",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests",
+        "epics",
+        "issues",
+        "reviewed_merge_requests"
+      ],
+      "fields": 7,
+      "requests": 101
+    },
+    {
+      "island": "MonthlyMomentum",
+      "page": "overview",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests",
+        "epics",
+        "issues",
+        "reviewed_merge_requests"
+      ],
+      "fields": 7,
+      "requests": 101
+    },
+    {
+      "island": "CollaboratorRadar",
+      "page": "overview",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests",
+        "reviewed_merge_requests",
+        "user_info"
+      ],
+      "fields": 5,
+      "requests": 45
+    },
+    {
+      "island": "LanguageTreemap",
+      "page": "overview",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests",
+        "run_capabilities"
+      ],
+      "fields": 7,
+      "requests": 18
+    },
+    {
+      "island": "ReviewSpeedGauge",
+      "page": "overview",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests"
+      ],
+      "fields": 2,
+      "requests": 13
+    },
+    {
+      "island": "GitLabSocialNetwork",
+      "page": "social",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests",
+        "epics",
+        "issues",
+        "reviewed_merge_requests",
+        "run_capabilities",
+        "user_details",
+        "user_info"
+      ],
+      "fields": 25,
+      "requests": 125
+    },
+    {
+      "island": "GitLabStarredProjectsNetwork",
+      "page": "social",
+      "hydrated": true,
+      "files": [
+        "user_details",
+        "user_info"
+      ],
+      "fields": 9,
+      "requests": 19
+    },
+    {
+      "island": "GitLabMRCollaborators",
+      "page": "social",
+      "hydrated": true,
+      "files": [
+        "assigned_merge_requests",
+        "authored_merge_requests",
+        "reviewed_merge_requests",
+        "run_capabilities",
+        "user_details",
+        "user_info"
+      ],
+      "fields": 36,
+      "requests": 88
+    },
+    {
+      "island": "GitLabMRReviewCollaborations",
+      "page": "social",
+      "hydrated": true,
+      "files": [
+        "reviewed_merge_requests",
+        "run_capabilities",
+        "user_info"
+      ],
+      "fields": 17,
+      "requests": 37
+    },
+    {
+      "island": "MergeRequestStats",
+      "page": "stats",
+      "hydrated": true,
+      "files": [
+        "assigned_merge_requests",
+        "authored_merge_requests",
+        "reviewed_merge_requests",
+        "run_capabilities"
+      ],
+      "fields": 42,
+      "requests": 69
+    },
+    {
+      "island": "MergeRequestSpline",
+      "page": "stats",
+      "hydrated": true,
+      "files": [
+        "assigned_merge_requests",
+        "authored_merge_requests",
+        "reviewed_merge_requests",
+        "run_capabilities"
+      ],
+      "fields": 30,
+      "requests": 69
+    },
+    {
+      "island": "IssueEpicStats",
+      "page": "stats",
+      "hydrated": true,
+      "files": [
+        "epics",
+        "issues",
+        "run_capabilities"
+      ],
+      "fields": 32,
+      "requests": 62
+    },
+    {
+      "island": "IssueEpicSpline",
+      "page": "stats",
+      "hydrated": true,
+      "files": [
+        "epics",
+        "issues",
+        "run_capabilities"
+      ],
+      "fields": 19,
+      "requests": 62
+    },
+    {
+      "island": "IssueCycleTimeAnalytics",
+      "page": "stats",
+      "hydrated": true,
+      "files": [
+        "epics",
+        "issues",
+        "run_capabilities"
+      ],
+      "fields": 21,
+      "requests": 62
+    },
+    {
+      "island": "MergeRequestCycleTimeAnalytics",
+      "page": "stats",
+      "hydrated": true,
+      "files": [
+        "assigned_merge_requests",
+        "authored_merge_requests",
+        "reviewed_merge_requests"
+      ],
+      "fields": 27,
+      "requests": 64
+    }
+  ]
+}

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { declared, fetchingOf, sourceOf } from '~/cli/interface_map/fetching';
-import { interfaceMap, MAP_FILE } from '~/cli/interface_map/map';
+import { interfaceMap, MAP_FILE, MAP_JSON_FILE } from '~/cli/interface_map/map';
 import { publishedRecords } from '~/cli/interface_map/published_fields';
-import { render } from '~/cli/interface_map/render';
+import { render, renderJson } from '~/cli/interface_map/render';
 import { sourcesOf } from './tree';
 
 const committed = (): string => readFileSync(MAP_FILE, 'utf8');
@@ -47,22 +47,8 @@ const mapped = (source: string): Set<string> => {
   return named;
 };
 
-const KEPT_FOR_THE_PUBLISH_CHECK = 'The service asks GitLab for the record by it before it stores a sent report';
-
-const A_PUBLIC_BUCKET_ASSERTION = 'Its schema is a literal, so a record that is not public fails to parse';
-
 const UNREAD: Record<string, string> = {
-  'assigned_merge_requests.mergeRequests.commentCounts': 'One schema serves all three merge request files, and pages read this off the other two', // biome-ignore format: one reason a line
-  'assigned_merge_requests.mergeRequests.iid': KEPT_FOR_THE_PUBLISH_CHECK,
-  'assigned_merge_requests.mergeRequests.projectVisibility': A_PUBLIC_BUCKET_ASSERTION,
-  'authored_merge_requests.mergeRequests.iid': KEPT_FOR_THE_PUBLISH_CHECK,
-  'authored_merge_requests.mergeRequests.projectVisibility': A_PUBLIC_BUCKET_ASSERTION,
-  'epics.epics.confidential': A_PUBLIC_BUCKET_ASSERTION,
-  'issues.issues.confidential': A_PUBLIC_BUCKET_ASSERTION,
-  'issues.issues.iid': KEPT_FOR_THE_PUBLISH_CHECK,
   'issues.issues.issueId': 'The one identifier a redacted issue carries',
-  'reviewed_merge_requests.mergeRequests.iid': KEPT_FOR_THE_PUBLISH_CHECK,
-  'reviewed_merge_requests.mergeRequests.projectVisibility': A_PUBLIC_BUCKET_ASSERTION,
 };
 
 /** What a processor is written in, found by the file it publishes: every one is named for it. */
@@ -75,6 +61,13 @@ describe('the data interface map', () => {
       committed(),
       'doc/generated/DataInterfaceMap.md is not what the code would generate. Run `pnpm map:generate`, and let the new rows be reviewed as part of this change.',
     ).toBe(render(await interfaceMap()));
+  });
+
+  it('is what the code would generate today as JSON too, which /data reads', async () => {
+    expect(
+      readFileSync(MAP_JSON_FILE, 'utf8'),
+      'doc/generated/DataInterfaceMap.json is not what the code would generate. Run `pnpm map:generate`.',
+    ).toBe(renderJson(await interfaceMap()));
   });
 
   it('leaves no published field with no consumer anywhere', async () => {

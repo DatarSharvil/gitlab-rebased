@@ -1,5 +1,5 @@
 import { expect, type Page, type Request, test } from '@playwright/test';
-import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
+import { NAVIGATED_PAGES, pageHref } from '~/web/components/sitePages';
 import { gatedUrl } from './gated';
 import { instanceUrl } from './instance';
 import { paintedIslands, subject, year } from './served_pages';
@@ -48,7 +48,7 @@ const SECURITY_HEADERS: Record<string, RegExp> = {
 const servicePages = async (): Promise<string[]> => {
   const at = `/${await subject()}/${year()}`;
 
-  return ['/', '/authorised', ...SITE_PAGES.map(({ path }) => pageHref(at, path))];
+  return ['/', '/authorised', ...NAVIGATED_PAGES.map(({ path }) => pageHref(at, path))];
 };
 
 const watching = async (page: Page): Promise<string[]> => {
@@ -133,7 +133,7 @@ test.describe('the images a page loads', () => {
     page.on('requestfailed', (request) => {
       if (/csp/i.test(request.failure()?.errorText ?? '')) loaded.delete(request);
     });
-    for (const { path } of SITE_PAGES) {
+    for (const { path } of NAVIGATED_PAGES) {
       await page.goto(pageHref(at, path), { waitUntil: 'load' });
       await expect.poll(() => page.evaluate(paintedIslands), { timeout: 20_000 }).toBeGreaterThan(0);
     }

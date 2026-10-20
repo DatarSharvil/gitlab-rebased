@@ -10,6 +10,7 @@ const row = (over: Partial<InterfaceMap['files'][number]['rows'][number]> = {}) 
   cost: 'free' as const,
   takenBy: ['activitySources'],
   islands: ['ContributionHeatmap'],
+  readOn: [{ island: 'ContributionHeatmap', page: 'overview' }],
   ...over,
 });
 

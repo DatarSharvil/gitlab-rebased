@@ -13,7 +13,7 @@ const AN_HOUR_IN_SECONDS = 3_600;
 
 export const CACHING = `public, max-age=0, s-maxage=${AN_HOUR_IN_SECONDS}`;
 
-export const PAGES_VERSION = 'RoWhpB-w2Z5cpVG9';
+export const PAGES_VERSION = 'cfQh8hditzcJCeE4';
 
 const readReport = async (stored: StoredReport, at = `a stored report of ${stored.year}`): Promise<PublicReport> =>
   publicReport(await readPublishedData(fromReport(stored.report, at)), at);
