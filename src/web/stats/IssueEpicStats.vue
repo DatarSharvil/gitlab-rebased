@@ -13,8 +13,10 @@ import RebasedFormSelect from '../components/rebased/RebasedFormSelect.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import RebasedProgressBar from '../components/rebased/RebasedProgressBar.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
+import RebasedStat from '../components/rebased/RebasedStat.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
+import { statGridClasses } from '../components/rebased/stat';
 import { type EpicBuckets, type IssueBuckets, withheld } from '../projections/population';
 import { allOr, BY_MONTH_OR_MILESTONE } from './filterChoices';
 import {
@@ -141,43 +143,20 @@ const privateSummary = computed(() => summarisePrivate(items.value));
 
     <div class="gl-flex-none gl-space-y-5">
       <template v-if="!epicsUnavailable">
-        <div class="gl-grid gl-grid-cols-3 gl-gap-5">
-          <RebasedCard variant="subtle" class="gl-text-center">
-            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
-              {{ selectedItemType.charAt(0).toUpperCase() + selectedItemType.slice(1) }}
-            </p>
-            <p
-              class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
-            >
-              <CountUp :end-val="stats.totalItems" :duration="2" />
-            </p>
-          </RebasedCard>
-          <RebasedCard variant="subtle" class="gl-text-center">
-            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
-              Comments
-            </p>
-            <p
-              class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
-            >
-              <CountUp :end-val="stats.totalComments" :duration="2" />
-            </p>
-          </RebasedCard>
-          <RebasedCard variant="subtle" class="gl-text-center">
-            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
-              Projects
-            </p>
-            <p
-              class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
-            >
-              <CountUp :end-val="stats.projectCount" :duration="2" />
-            </p>
-          </RebasedCard>
+        <div :class="statGridClasses(3)">
+          <RebasedStat
+            :title="selectedItemType.charAt(0).toUpperCase() + selectedItemType.slice(1)"
+            :value="stats.totalItems"
+            count-up
+          />
+          <RebasedStat title="Comments" :value="stats.totalComments" count-up />
+          <RebasedStat title="Projects" :value="stats.projectCount" count-up />
         </div>
 
         <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-2 gl-gap-5">
           <RebasedCard variant="subtle">
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
-              State Distribution
+              State distribution
             </p>
             <div class="gl-space-y-4">
               <div
@@ -206,11 +185,11 @@ const privateSummary = computed(() => summarisePrivate(items.value));
 
           <RebasedCard variant="subtle">
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
-              Additional Stats
+              Additional stats
             </p>
             <div class="gl-space-y-5">
               <div v-if="selectedItemType === 'issues'" class="gl-flex gl-justify-between gl-items-center">
-                <span class="gl-text-base gl-leading-20 gl-text-default">Total Weight</span>
+                <span class="gl-text-base gl-leading-20 gl-text-default">Total weight</span>
                 <CapabilityNotice v-if="!capabilities.issueWeight" capability="issueWeight" layout="inline" />
                 <span
                   v-else
@@ -220,7 +199,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
                 </span>
               </div>
               <div v-if="selectedItemType === 'issues'" class="gl-flex gl-justify-between gl-items-center">
-                <span class="gl-text-base gl-leading-20 gl-text-default">Blocking Issues</span>
+                <span class="gl-text-base gl-leading-20 gl-text-default">Blocking issues</span>
                 <CapabilityNotice v-if="!capabilities.issueBlocking" capability="issueBlocking" layout="inline" />
                 <span
                   v-else
@@ -235,7 +214,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
 
         <RebasedCard variant="subtle">
           <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
-            Top Labels
+            Top labels
           </p>
           <div class="gl-space-y-4">
             <div v-for="[label, count] in labelTally" :key="label" class="gl-flex gl-items-center gl-justify-between">

@@ -6,8 +6,10 @@ import type { ProgressBarVariant } from '../components/rebased/progressBar';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import RebasedProgressBar from '../components/rebased/RebasedProgressBar.vue';
+import RebasedStat from '../components/rebased/RebasedStat.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
+import { statFigure, statGridClasses } from '../components/rebased/stat';
 import { itemised, type MergeRequestBuckets } from '../projections/population';
 import { ciTotals, type PipelineRecord } from './ciStats';
 import { EVERY_PROJECT, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
@@ -95,44 +97,32 @@ const statusVariant = (status: string): ProgressBarVariant => STATUS_VARIANTS[st
       <RebasedToggle v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" />
     </template>
 
-    <div class="gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 lg:gl-grid-cols-3 gl-gap-5 gl-mb-7">
-      <RebasedCard variant="subtle" class="gl-text-center">
-        <p class="gl-text-base gl-leading-20 gl-text-subtle">Total Pipelines</p>
-        <p
-          class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
-        >
-          <CountUp :end-val="ciStats.totalPipelines" :duration="1" />
-        </p>
-        <p class="gl-text-base gl-leading-20 gl-text-subtle">
-          Avg. Duration: {{ formatDuration(ciStats.averagePipelineDuration) }}
-        </p>
-      </RebasedCard>
-      <RebasedCard variant="subtle" class="gl-text-center">
-        <p class="gl-text-base gl-leading-20 gl-text-subtle">Total Jobs</p>
-        <p
-          class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
-        >
-          <CountUp :end-val="ciStats.totalJobs" :duration="1" />
-        </p>
-        <p class="gl-text-base gl-leading-20 gl-text-subtle">
-          <CountUp :end-val="ciStats.totalFailedJobs" :duration="1" /> failed
-        </p>
-      </RebasedCard>
-      <RebasedCard variant="subtle" class="gl-text-center">
-        <p class="gl-text-base gl-leading-20 gl-text-subtle">Success Rate</p>
-        <p
-          class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
-        >
-          <CountUp :end-val="ciStats.successRate" :duration="1" :decimal-places="1" />
-          <span class="gl-ml-2">%</span>
-        </p>
-        <p class="gl-text-base gl-leading-20 gl-text-subtle">Share of all pipelines that passed</p>
-      </RebasedCard>
+    <div :class="[statGridClasses(3), 'gl-mb-7']">
+      <RebasedStat
+        title="Total pipelines"
+        :value="ciStats.totalPipelines"
+        :description="`Average duration: ${formatDuration(ciStats.averagePipelineDuration)}`"
+        count-up
+      />
+      <RebasedStat
+        title="Total jobs"
+        :value="ciStats.totalJobs"
+        :description="`${statFigure(ciStats.totalFailedJobs, 0)} failed`"
+        count-up
+      />
+      <RebasedStat
+        title="Success rate"
+        :value="ciStats.successRate"
+        :decimal-places="1"
+        unit="%"
+        description="Share of all pipelines that passed"
+        count-up
+      />
     </div>
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5 gl-mb-7">
       <RebasedCard variant="subtle">
-        <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Pipeline Status Distribution</p>
+        <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Pipeline status distribution</p>
         <div class="gl-space-y-3">
           <div
             v-for="(count, status) in ciStats.pipelineStatusCounts"
@@ -157,7 +147,7 @@ const statusVariant = (status: string): ProgressBarVariant => STATUS_VARIANTS[st
       </RebasedCard>
 
       <RebasedCard variant="subtle">
-        <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Total Pipeline Duration</p>
+        <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Total pipeline duration</p>
         <div class="gl-text-center">
           <div
             class="gl-inline-flex gl-items-center gl-justify-center gl-w-8 gl-h-8 gl-rounded-full gl-bg-feedback-info gl-mb-5"
