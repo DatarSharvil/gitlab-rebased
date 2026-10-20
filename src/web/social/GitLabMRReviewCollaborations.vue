@@ -143,7 +143,7 @@ const groupedMergeRequests = computed(() => {
 <template>
   <RebasedCard title="Review collaborations">
     <div>
-      <p class="gl-text-default gl-mb-5">
+      <p class="gl-text-base gl-leading-20 gl-text-default gl-mb-5">
         {{ descriptionText }}
       </p>
 
