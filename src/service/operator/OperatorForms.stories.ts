@@ -1,21 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { h } from 'vue';
 import type { GatherRun } from '../serving/store';
 import OperatorForms from './OperatorForms.vue';
-import type { Outcome } from './operating';
-
-interface Args {
-  outcome?: Outcome;
-  recent?: { readonly runs: readonly GatherRun[]; readonly of: number };
-  runsPath: string;
-  recentPath: string;
-  wipePath: string;
-  usernamesField: string;
-  yearsField: string;
-  passwordField: string;
-  mostRuns: number;
-  mostRecent: number;
-}
 
 const RUNS: GatherRun[] = [
   {
@@ -49,6 +34,7 @@ const RUNS: GatherRun[] = [
 ];
 
 const meta = {
+  component: OperatorForms,
   args: {
     runsPath: '/operator/runs',
     recentPath: '/operator',
@@ -59,10 +45,8 @@ const meta = {
     mostRuns: 1000,
     mostRecent: 100,
   },
-  render: (args) => ({
-    setup: () => () => h('div', { class: 'gl-w-full gl-max-w-62 gl-space-y-6' }, [h(OperatorForms, { ...args })]),
-  }),
-} satisfies Meta<Args>;
+  decorators: [() => ({ template: '<div class="gl-w-full gl-max-w-62 gl-space-y-6"><story /></div>' })],
+} satisfies Meta<typeof OperatorForms>;
 
 export default meta;
 

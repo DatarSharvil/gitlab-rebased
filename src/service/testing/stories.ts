@@ -1,4 +1,5 @@
-import type { Answers } from '../../../.storybook/answering';
+import type { StoryContext } from '@storybook/vue3-vite';
+import type { Replies } from '../../../.storybook/replying';
 import type { Application, Viewer } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import type { YearHeld } from '../serving/yourYears';
@@ -21,17 +22,21 @@ export const YEARS: YearHeld[] = [
 
 export const IN_AN_HOUR = new Date(Date.now() + 3_600_000).toISOString();
 
-export const ASKING: Answers = { '/session': 'pending' };
+export const ASKING: Replies = { '/session': 'pending' };
 
-export const SIGNED_OUT: Answers = { '/session': { status: 204 } };
+export const SIGNED_OUT: Replies = { '/session': { status: 204 } };
 
-export const SIGNED_IN: Answers = {
+export const SIGNED_IN: Replies = {
   'GET /session': { json: { viewer: A_VIEWER, expiresIn: 3600 } },
   '/session': { status: 204 },
 };
 
-export const holding = (years: readonly YearHeld[]): Answers => ({ '/years': { json: { years } } });
+export const holding = (years: readonly YearHeld[]): Replies => ({ '/years': { json: { years } } });
 
-export const theQueue = (run: RunState): Answers => ({ '/runs': { json: run } });
+export const theQueue = (run: RunState): Replies => ({ '/runs': { json: run } });
 
-export const refusing = (status: number, refused: string): Answers => ({ '/runs': { status, json: { refused } } });
+export const refusing = (status: number, refused: string): Replies => ({ '/runs': { status, json: { refused } } });
+
+export const askedForAGather = async ({ canvas, userEvent }: StoryContext): Promise<void> => {
+  await userEvent.click(await canvas.findByRole('button', { name: /^Gather my \d{4}$/ }));
+};

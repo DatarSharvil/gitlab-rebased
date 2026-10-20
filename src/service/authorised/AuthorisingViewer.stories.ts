@@ -1,17 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { h } from 'vue';
-import type { Application } from '../authorising/authorisation';
-import { AN_APPLICATION } from '../testing/storyAnswers';
+import { AN_APPLICATION } from '../testing/stories';
 import AuthorisingViewer from './AuthorisingViewer.vue';
 
-interface Args {
-  application: Application;
-}
-
 const meta = {
+  component: AuthorisingViewer,
   args: { application: AN_APPLICATION },
-  render: (args) => ({ setup: () => () => h(AuthorisingViewer, { ...args }) }),
-} satisfies Meta<Args>;
+} satisfies Meta<typeof AuthorisingViewer>;
 
 export default meta;
 

@@ -1,17 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { h } from 'vue';
-import { A_VIEWER } from '../testing/storyAnswers';
-import type { Viewer } from './authorisation';
+import { A_VIEWER } from '../testing/stories';
 import SignedInAs from './SignedInAs.vue';
 
-interface Args {
-  viewer: Viewer;
-}
-
 const meta = {
+  component: SignedInAs,
   args: { viewer: A_VIEWER },
-  render: (args) => ({ setup: () => () => h('div', { class: 'gl-max-w-31' }, h(SignedInAs, { ...args })) }),
-} satisfies Meta<Args>;
+  decorators: [() => ({ template: '<div class="gl-max-w-31"><story /></div>' })],
+} satisfies Meta<typeof SignedInAs>;
 
 export default meta;
 

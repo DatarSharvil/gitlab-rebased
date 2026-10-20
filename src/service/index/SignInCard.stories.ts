@@ -1,67 +1,53 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { h } from 'vue';
-import type { Application } from '../authorising/authorisation';
 import {
   A_VIEWER,
   AN_APPLICATION,
   ASKING,
+  askedForAGather,
   holding,
   SIGNED_IN,
   SIGNED_OUT,
   theQueue,
   YEARS,
-} from '../testing/storyAnswers';
+} from '../testing/stories';
 import SignInCard from './SignInCard.vue';
 
-interface Args {
-  application?: Application;
-  offersAGather: boolean;
-}
-
 const meta = {
+  component: SignInCard,
   args: { application: AN_APPLICATION, offersAGather: false },
-  parameters: { answers: SIGNED_OUT },
-  render: (args) => ({ setup: () => () => h(SignInCard, { ...args }) }),
-} satisfies Meta<Args>;
+  parameters: { replies: SIGNED_OUT },
+} satisfies Meta<typeof SignInCard>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const asked: Story['play'] = async ({ canvas, userEvent }) => {
-  await userEvent.click(await canvas.findByRole('button', { name: /^Gather my \d{4}$/ }));
-};
+const NOTHING_HELD = { ...SIGNED_IN, ...holding([]) };
 
 export const Default: Story = {};
 
-export const Asking: Story = { parameters: { answers: ASKING } };
+export const Asking: Story = { parameters: { replies: ASKING } };
 
 export const NoSignIn: Story = { args: { application: undefined } };
 
-export const SignedInNothingHeld: Story = { parameters: { answers: { ...SIGNED_IN, ...holding([]) } } };
+export const SignedInNothingHeld: Story = { parameters: { replies: NOTHING_HELD } };
 
 export const SignedInYearsHeld: Story = {
-  parameters: { answers: { ...SIGNED_IN, ...holding(YEARS) } },
+  parameters: { replies: { ...SIGNED_IN, ...holding(YEARS) } },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByText('My years (2)'));
   },
 };
 
-export const LookingForYears: Story = { parameters: { answers: { ...SIGNED_IN, '/years': 'pending' } } };
+export const LookingForYears: Story = { parameters: { replies: { ...SIGNED_IN, '/years': 'pending' } } };
 
 export const RunQueued: Story = {
   args: { offersAGather: true },
-  parameters: { answers: { ...SIGNED_IN, ...holding([]), ...theQueue({ state: 'queued', position: 3 }) } },
-  play: asked,
+  parameters: { replies: { ...NOTHING_HELD, ...theQueue({ state: 'queued', position: 3 }) } },
+  play: askedForAGather,
 };
 
 export const RunStored: Story = {
-  parameters: {
-    answers: {
-      ...SIGNED_IN,
-      ...holding([]),
-      ...theQueue({ state: 'stored', at: `/${A_VIEWER.username}/2026` }),
-    },
-  },
-  play: asked,
+  parameters: { replies: { ...NOTHING_HELD, ...theQueue({ state: 'stored', at: `/${A_VIEWER.username}/2026` }) } },
+  play: askedForAGather,
 };

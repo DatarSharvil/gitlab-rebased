@@ -1,22 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { h } from 'vue';
 import NoReportMessage from './NoReportMessage.vue';
 
-interface Args {
-  subject: string;
-  year?: string;
-  years: string[];
-}
-
 const meta = {
+  component: NoReportMessage,
   args: { subject: 'rebased-demo', year: '2019', years: ['2026', '2025'] },
-  render: (args) => ({
-    setup: () => () =>
-      h('div', { class: 'gl-text-center gl-text-base gl-leading-20 gl-text-default' }, [
-        h(NoReportMessage, { ...args }),
-      ]),
-  }),
-} satisfies Meta<Args>;
+  decorators: [
+    () => ({ template: '<div class="gl-text-center gl-text-base gl-leading-20 gl-text-default"><story /></div>' }),
+  ],
+} satisfies Meta<typeof NoReportMessage>;
 
 export default meta;
 
