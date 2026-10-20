@@ -11,7 +11,10 @@ interface Args {
 const meta = {
   args: { subject: 'rebased-demo', year: '2019', years: ['2026', '2025'] },
   render: (args) => ({
-    setup: () => () => h('div', { class: 'gl-text-center gl-text-default' }, [h(NoReportMessage, { ...args })]),
+    setup: () => () =>
+      h('div', { class: 'gl-text-center gl-text-base gl-leading-20 gl-text-default' }, [
+        h(NoReportMessage, { ...args }),
+      ]),
   }),
 } satisfies Meta<Args>;
 
