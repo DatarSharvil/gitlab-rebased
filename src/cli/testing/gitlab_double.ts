@@ -193,7 +193,7 @@ export const gitlabDouble = (
     },
     Group: {
       epic: (group, { iid }) => epicsIn(group, [iid])[0] ?? null,
-      epics: (group, args) => connection(epicsOf(group, 'Authored'), args),
+      epics: (group, args) => connection(args.iids ? epicsIn(group, args.iids) : epicsOf(group, 'Authored'), args),
       workItems: (group, args) => connection(epicsOf(group, 'Assigned'), args),
     },
     Epic: {
