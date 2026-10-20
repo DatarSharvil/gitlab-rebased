@@ -142,26 +142,26 @@ export const askedByProject = async <TRecord extends { readonly iid: string }, T
         batch,
         async (part) => {
           const { query: document, variables } = asked(part);
-          return query.read(await client.fetchGql<TData>(document, variables));
+          return { part, nodes: query.read(await client.fetchGql<TData>(document, variables)) };
         },
-        pageAfterATimeout && (async ({ iid }) => [await pageAfterATimeout(projectFullPath, iid)]),
+        pageAfterATimeout &&
+          (async (record) => ({ part: [record], nodes: [await pageAfterATimeout(projectFullPath, record.iid)] })),
       );
 
-      const refusals = parts.filter((nodes) => nodes === null || nodes === undefined).length;
-      if (refusals > 0) {
-        for (let refusal = 0; refusal < refusals; refusal++) {
+      for (const { part, nodes } of parts) {
+        if (nodes === null || nodes === undefined) {
           client.unreachable.record('absent');
+          const label = requestLabel({ gql: asked(batch).query });
+          logger.info(
+            `Skipping ${part.length} record${part.length === 1 ? '' : 's'} asked for in ${label}: project ${logger.ref(projectFullPath)} answered with no project`,
+          );
+          continue;
         }
-        const label = requestLabel({ gql: asked(batch).query });
-        logger.info(
-          `Skipping ${batch.length} record${batch.length === 1 ? '' : 's'} asked for in ${label}: project ${logger.ref(projectFullPath)} answered with no project`,
-        );
-        return;
-      }
 
-      const byKey = new Map(parts.flatMap((nodes) => nodes ?? []).map((node) => [matchedBy.node(node), node]));
-      for (const record of batch) {
-        answered.set(record, byKey.get(matchedBy.record(record)));
+        const byKey = new Map(nodes.map((node) => [matchedBy.node(node), node]));
+        for (const record of part) {
+          answered.set(record, byKey.get(matchedBy.record(record)));
+        }
       }
     }),
   );
