@@ -59,26 +59,26 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `joinedAt` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples`, `storyCardSources` | `DataTables`, `GitLabRebasedStory`, `NavbarUserProfile` |
 | `bio` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `GitLabRebasedStory`, `NavbarUserProfile` |
 
-### `epics` — 28 API requests
+### `epics` — 25 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
 | `epicTypes` | public, private | Which of the two group walks found the epic | free | `issueEpicStatSources`, `issueEpicTrendSources`, `publishedFileExamples` | `DataTables`, `IssueEpicSpline`, `IssueEpicStats` |
-| `id` | public, private | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
-| `groupId` | public, private | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
+| `id` | public, private | One request for the details of four of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
+| `groupId` | public, private | One request for the details of four of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
 | `private` | public, private | The publishability verdict, off a group lookup and one per ancestor | once per group | `issueEpicStatSources`, `itemCycleTimeSources`, `publishedFileExamples` | `DataTables`, `IssueCycleTimeAnalytics`, `IssueEpicStats` |
-| `createdAt` | public, private | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `activitySources`, `issueEpicStatSources`, `issueEpicTrendSources`, `itemCycleTimeSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `GitLabRebasedStory`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
-| `closedAt` | public, private | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `activitySources`, `itemCycleTimeSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `GitLabRebasedStory`, `IssueCycleTimeAnalytics`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
-| `state` | public, private | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `issueEpicStatSources`, `itemCycleTimeSources`, `publishedFileExamples` | `DataTables`, `IssueCycleTimeAnalytics`, `IssueEpicStats` |
-| `commentCount` | public, private | A walk over the epic’s comments | per record, paged | `issueEpicStatSources`, `issueEpicTrendSources`, `publishedFileExamples` | `DataTables`, `IssueEpicSpline`, `IssueEpicStats` |
-| `commentCounts` | public | A walk over the epic’s comments | per record, paged | `publishedFileExamples`, `socialNetworkSources`, `storyCardSources` | `DataTables`, `GitLabSocialNetwork` |
-| `confidential` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `publishedFileExamples` | `DataTables` |
-| `participantUsernames` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | read back by `user_details` | — |
-| `title` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `issueEpicStatSources`, `issueEpicTrendSources`, `itemCycleTimeSources`, `publishedFileExamples` | `DataTables`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats` |
-| `webUrl` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `issueEpicStatSources`, `issueEpicTrendSources`, `itemCycleTimeSources`, `publishedFileExamples` | `DataTables`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats` |
-| `groupFullPath` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
-| `authorUsername` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | read back by `user_details` | — |
-| `labels` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
+| `createdAt` | public, private | One request for the details of four of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `activitySources`, `issueEpicStatSources`, `issueEpicTrendSources`, `itemCycleTimeSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `GitLabRebasedStory`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
+| `closedAt` | public, private | One request for the details of four of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `activitySources`, `itemCycleTimeSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `GitLabRebasedStory`, `IssueCycleTimeAnalytics`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
+| `state` | public, private | One request for the details of four of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `itemCycleTimeSources`, `publishedFileExamples` | `DataTables`, `IssueCycleTimeAnalytics`, `IssueEpicStats` |
+| `commentCount` | public, private | A page of comments selected on that same query, and a walk on for an epic whose page promised more | batched | `issueEpicStatSources`, `issueEpicTrendSources`, `publishedFileExamples` | `DataTables`, `IssueEpicSpline`, `IssueEpicStats` |
+| `commentCounts` | public | A page of comments selected on that same query, and a walk on for an epic whose page promised more | batched | `publishedFileExamples`, `socialNetworkSources`, `storyCardSources` | `DataTables`, `GitLabSocialNetwork` |
+| `confidential` | public | One request for the details of four of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `publishedFileExamples` | `DataTables` |
+| `participantUsernames` | public | One request for the details of four of a group’s epics of the year, which is where an epic’s every fact comes from | batched | read back by `user_details` | — |
+| `title` | public | One request for the details of four of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `issueEpicTrendSources`, `itemCycleTimeSources`, `publishedFileExamples` | `DataTables`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats` |
+| `webUrl` | public | One request for the details of four of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `issueEpicTrendSources`, `itemCycleTimeSources`, `publishedFileExamples` | `DataTables`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats` |
+| `groupFullPath` | public | One request for the details of four of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
+| `authorUsername` | public | One request for the details of four of a group’s epics of the year, which is where an epic’s every fact comes from | batched | read back by `user_details` | — |
+| `labels` | public | One request for the details of four of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
 
 ### `issues` — 29 API requests
 
@@ -249,28 +249,28 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `LanguageBreakDown` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 15 | 69 |
 | `DirectoryImpact` | code | browser | `directorySources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 12 | 69 |
 | `GitLabCodeImpactTimeline` | code | browser | `codeTimelineSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 21 | 69 |
-| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 129 | 127 |
-| `GitLabRebasedStory` | index | browser | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 30 | 107 |
-| `ContributionHeatmap` | overview | browser | `activitySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 13 | 106 |
-| `ProductivityStreak` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 101 |
-| `TimePatterns` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 101 |
-| `WeekdayHeatmap` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 101 |
-| `MonthlyMomentum` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 101 |
+| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 129 | 124 |
+| `GitLabRebasedStory` | index | browser | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 30 | 104 |
+| `ContributionHeatmap` | overview | browser | `activitySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 13 | 103 |
+| `ProductivityStreak` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 98 |
+| `TimePatterns` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 98 |
+| `WeekdayHeatmap` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 98 |
+| `MonthlyMomentum` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 98 |
 | `CollaboratorRadar` | overview | browser | `collaborationSources` | `authored_merge_requests`, `reviewed_merge_requests`, `user_info` | 5 | 45 |
 | `LanguageTreemap` | overview | browser | `languageSources`, handed whole | `authored_merge_requests`, `run_capabilities` | 7 | 18 |
 | `ReviewSpeedGauge` | overview | browser | `mergeSpeedSources` | `authored_merge_requests` | 2 | 13 |
-| `GitLabSocialNetwork` | social | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 25 | 125 |
+| `GitLabSocialNetwork` | social | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 25 | 122 |
 | `GitLabStarredProjectsNetwork` | social | browser | handed whole | `user_details`, `user_info` | 9 | 19 |
 | `GitLabMRCollaborators` | social | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 36 | 88 |
 | `GitLabMRReviewCollaborations` | social | browser | `reviewCollaborationSources`, handed whole | `reviewed_merge_requests`, `run_capabilities`, `user_info` | 17 | 37 |
 | `MergeRequestStats` | stats | browser | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 42 | 69 |
 | `MergeRequestSpline` | stats | browser | `mergeRequestTrendSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 30 | 69 |
-| `IssueEpicStats` | stats | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 32 | 62 |
-| `IssueEpicSpline` | stats | browser | `issueEpicTrendSources`, handed whole | `epics`, `issues`, `run_capabilities` | 19 | 62 |
-| `IssueCycleTimeAnalytics` | stats | browser | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities` | 21 | 62 |
+| `IssueEpicStats` | stats | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 32 | 59 |
+| `IssueEpicSpline` | stats | browser | `issueEpicTrendSources`, handed whole | `epics`, `issues`, `run_capabilities` | 19 | 59 |
+| `IssueCycleTimeAnalytics` | stats | browser | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities` | 21 | 59 |
 | `MergeRequestCycleTimeAnalytics` | stats | browser | `mergeRequestCycleTimeSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 27 | 64 |
 
-The reference run made 158 API requests in all.
+The reference run made 155 API requests in all.
 
 ## Fields nothing reads
 

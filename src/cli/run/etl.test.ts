@@ -143,8 +143,7 @@ describe('a run that cannot read the projects it is not a member of', () => {
     'IssueNotes',
     'EpicsAsAuthor',
     'EpicsAsWorkItemAssignee',
-    'EpicInfo',
-    'EpicNotes',
+    'EpicDetails',
   ])('finishes when %s answers with no project or group', async (operation) => {
     const { files, outputPath } = await run({ nullRoots: [operation] });
 

@@ -103,12 +103,12 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     epics: {
       sources: [
         {
-          fetched: 'A details query per epic the group walks found, which is where an epic\u2019s every fact comes from', // biome-ignore format: the fetch table reads a row at a time
-          cost: 'per record',
+          fetched: 'One request for the details of four of a group\u2019s epics of the year, which is where an epic\u2019s every fact comes from', // biome-ignore format: the fetch table reads a row at a time
+          cost: 'batched',
           fields: ['id', 'groupId', 'createdAt', 'closedAt', 'state', 'confidential', 'participantUsernames', 'title', 'webUrl', 'groupFullPath', 'authorUsername', 'labels'], // biome-ignore format: the fetch table reads a row at a time
         },
         { fetched: 'Which of the two group walks found the epic', cost: 'free', fields: ['epicTypes'] },
-        { fetched: 'A walk over the epic\u2019s comments', cost: 'per record, paged', fields: ['commentCount', 'commentCounts'] }, // biome-ignore format: the fetch table reads a row at a time
+        { fetched: 'A page of comments selected on that same query, and a walk on for an epic whose page promised more', cost: 'batched', fields: ['commentCount', 'commentCounts'] }, // biome-ignore format: the fetch table reads a row at a time
         verdict(['private'], 'group'),
       ],
       readBack: {

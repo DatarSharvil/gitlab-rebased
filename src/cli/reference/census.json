@@ -1,9 +1,9 @@
 {
-  "total": 158,
+  "total": 155,
   "byProcessor": {
     "assigned_merge_requests": 20,
     "authored_merge_requests": 13,
-    "epics": 28,
+    "epics": 25,
     "groups": 13,
     "issues": 29,
     "reviewed_merge_requests": 31,

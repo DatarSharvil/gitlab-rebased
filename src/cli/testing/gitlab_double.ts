@@ -301,6 +301,7 @@ export const gitlabDouble = (
     participants: withinBound(epic.participants.map((username) => ({ username }))),
     labels: withinBound([]),
     group: groupRef(epic.group),
+    notes: pageFrom(noteNodes(epic.noteAuthors), undefined),
   });
 
   const noteNodes = (authors: readonly string[]) =>
@@ -336,6 +337,17 @@ export const gitlabDouble = (
       held.mergeRequestsIn.get(path ?? '')?.get(String(variables.iid ?? ''));
     const epic = (): WorldEpic | undefined =>
       held.epicsIn.get(path ?? '')?.get(String(variables.iid ?? variables.epicIid ?? ''));
+    const byAlias = (answer: (epic: WorldEpic) => unknown) => {
+      const group = path === undefined ? undefined : held.groupsByPath.get(path);
+      if (withheld || !group) {
+        return { group: null };
+      }
+      const aliases = [...document.matchAll(/(\w+): epic\(iid: \$(\w+)\)/g)].map(([, alias, asked]) => {
+        const found = held.epicsIn.get(group.fullPath)?.get(String(variables[asked]));
+        return [alias, found === undefined ? null : answer(found)];
+      });
+      return { group: { id: group.gid, ...Object.fromEntries(aliases) } };
+    };
     const ofVariant = (variant: WorldMergeRequest['variant']) =>
       pageFrom(world.mergeRequests.filter((candidate) => candidate.variant === variant).map(mergeRequestNode), after);
 
@@ -369,7 +381,7 @@ export const gitlabDouble = (
               epics: pageFrom(
                 [...(held.epicsIn.get(path ?? '')?.values() ?? [])]
                   .filter((candidate) => candidate.author === world.username)
-                  .map(({ gid, iid, title }) => ({ id: gid, iid, title })),
+                  .map(({ iid, createdAt }) => ({ iid, createdAt })),
                 after,
               ),
             },
@@ -383,15 +395,13 @@ export const gitlabDouble = (
               workItems: pageFrom(
                 [...(held.epicsIn.get(path ?? '')?.values() ?? [])]
                   .filter((candidate) => candidate.author !== world.username)
-                  .map(({ gid, iid, title }) => ({ id: gid, iid, title })),
+                  .map(({ iid, createdAt }) => ({ iid, createdAt })),
                 after,
               ),
             },
           };
-        case 'EpicInfo': {
-          const found = epic();
-          return withheld || !found ? { group: null } : { group: { epic: epicRecord(found) } };
-        }
+        case 'EpicDetails':
+          return byAlias(epicRecord);
         case 'EpicNotes': {
           const found = epic();
           if (withheld || !found) {
@@ -554,34 +564,13 @@ export const gitlabDouble = (
             },
           };
         }
-        case 'PublishCheckEpics': {
-          const group = path === undefined ? undefined : held.groupsByPath.get(path);
-          if (withheld || !group) {
-            return { group: null };
-          }
-          const alone = (iid: unknown) => {
-            const found = held.epicsIn.get(group.fullPath)?.get(String(iid));
-            return found === undefined
-              ? null
-              : {
-                  iid: found.iid,
-                  confidential: found.confidential ?? false,
-                  author: { username: found.author },
-                  participants: withinBound(found.participants.map((username) => ({ username }))),
-                };
-          };
-          return {
-            group: {
-              id: group.gid,
-              ...Object.fromEntries(
-                [...document.matchAll(/(\w+): epic\(iid: \$(\w+)\)/g)].map(([, alias, asked]) => [
-                  alias,
-                  alone(variables[asked]),
-                ]),
-              ),
-            },
-          };
-        }
+        case 'PublishCheckEpics':
+          return byAlias((found) => ({
+            iid: found.iid,
+            confidential: found.confidential ?? false,
+            author: { username: found.author },
+            participants: withinBound(found.participants.map((username) => ({ username }))),
+          }));
         case 'Users':
           return {
             users: withinBound(
