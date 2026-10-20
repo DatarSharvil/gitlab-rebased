@@ -125,12 +125,12 @@ export const gatherOnServer = async (
     },
   };
 
-  const held = await into.setsOf(of.username, run.year, started);
-
-  for (const [set, records] of held) await collected.write(set, records);
-  await keep({ ...run, sets: PUBLISHED_FILES.filter((set) => held.has(set)).length });
-
   try {
+    const held = await into.setsOf(of.username, run.year, started);
+
+    for (const [set, records] of held) await collected.write(set, records);
+    await keep({ ...run, sets: PUBLISHED_FILES.filter((set) => held.has(set)).length });
+
     const cost = await gather({
       transport: countingRetries(through, scope, meters),
       pause,
