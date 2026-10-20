@@ -194,9 +194,10 @@ left and at most a day, or until signing out. `sessionsLapsed` deletes a lapsed 
 reference names a session and never whose it is.
 
 **Rationing** — what the service lets itself ask the instance, in `src/service/serving/rationing.ts`,
-held in memory because the service runs one replica. An answer about a token is reused for a minute
-or until the token expires, and at most four sessions' tokens are asked about at once. A token a request
-presents spends a budget per client and one across all, and a refusal is remembered for a minute. A
+held in memory because the service runs one replica. An answer about a session's token is reused for ten
+minutes, and about a token a request presents for a minute, never past the token expiring. Starting a run,
+publishing and taking a year down ask again. At most four sessions' tokens are asked about at once. A token
+a request presents spends a budget per client and one across all. A refusal is remembered for a minute. A
 sign-in over budget, or a second publish within the cooldown, is answered 429.
 
 **Shelf** — where a browser puts a gather down, in `src/service/gather/shelf.ts`. Each record set is written as it

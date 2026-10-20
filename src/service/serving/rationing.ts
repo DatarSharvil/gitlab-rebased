@@ -13,7 +13,11 @@ interface Lasting {
 }
 
 export interface Rationing {
-  held<Answer extends Lasting>(key: string, ask: () => Promise<Asked<Answer>>): Promise<Answer | undefined>;
+  held<Answer extends Lasting>(
+    key: string,
+    ask: () => Promise<Asked<Answer>>,
+    afresh?: boolean,
+  ): Promise<Answer | undefined>;
   presented<Answer extends Lasting>(
     key: string,
     client: string,
@@ -23,6 +27,8 @@ export interface Rationing {
 }
 
 const A_MINUTE_MS = 60_000;
+
+const SESSION_VOUCHED_MS = 10 * A_MINUTE_MS;
 
 const SECOND_MS = 1000;
 
@@ -53,18 +59,6 @@ const forgetting = <Key, Value>(entries: Map<Key, Value>, stale: (value: Value) 
     if (!stale(value)) return;
     entries.delete(key);
   }
-};
-
-const aMinutesMemory = <Held>(clock: () => number) => {
-  const held = new Map<string, { readonly at: number; readonly held: Held }>();
-
-  return {
-    recalled: (key: string): { readonly at: number; readonly held: Held } | undefined => {
-      forgetting(held, ({ at }) => clock() - at >= A_MINUTE_MS);
-      return held.get(key);
-    },
-    remember: (key: string, remembered: Held) => renewed(held, key, { at: clock(), held: remembered }),
-  };
 };
 
 const aMinutesAsks = (clock: () => number) => {
@@ -103,21 +97,24 @@ const inTurn = (atOnce: number) => {
 export const aRationing = (clock: () => number = Date.now): Rationing => {
   const acrossAll = aMinutesAsks(clock);
   const byClient = new Map<string, ReturnType<typeof aMinutesAsks>>();
-  const refused = aMinutesMemory<true>(clock);
-  const vouched = aMinutesMemory<Lasting>(clock);
+  const answered = new Map<string, { readonly at: number; readonly answer: Lasting | 'refused' }>();
   const underway = new Map<string, Promise<Asked<Lasting>>>();
   const heldInTurn = inTurn(AT_ONCE);
   const accepted = new Map<string, number>();
   const publishing = new Set<string>();
 
-  const stillVouched = <Answer extends Lasting>(hash: string): Answer | undefined => {
-    const remembered = vouched.recalled(hash);
+  const recalled = <Answer extends Lasting>(hash: string, lastsMs: number): Answer | 'refused' | undefined => {
+    forgetting(answered, ({ at }) => clock() - at >= SESSION_VOUCHED_MS);
+    const remembered = answered.get(hash);
 
     if (remembered === undefined) return undefined;
-    const { secondsLeft } = remembered.held;
-    const left = secondsLeft === null ? null : secondsLeft - Math.ceil((clock() - remembered.at) / SECOND_MS);
+    const age = clock() - remembered.at;
+    const { answer } = remembered;
 
-    return left !== null && left <= 0 ? undefined : { ...(remembered.held as Answer), secondsLeft: left };
+    if (answer === 'refused') return age < A_MINUTE_MS ? answer : undefined;
+    const left = answer.secondsLeft === null ? null : answer.secondsLeft - Math.ceil(age / SECOND_MS);
+
+    return age >= lastsMs || (left !== null && left <= 0) ? undefined : { ...(answer as Answer), secondsLeft: left };
   };
 
   const once = async <Answer extends Lasting>(hash: string, ask: () => Promise<Asked<Answer>>) => {
@@ -127,30 +124,28 @@ export const aRationing = (clock: () => number = Date.now): Rationing => {
     try {
       const asked = (await asking) as Asked<Answer>;
 
-      if (typeof asked === 'object') vouched.remember(hash, asked.answer);
-      return asked;
+      if (asked !== 'unanswered') {
+        renewed(answered, hash, { at: clock(), answer: asked === 'refused' ? asked : asked.answer });
+      }
+      return typeof asked === 'object' ? asked.answer : undefined;
     } finally {
       underway.delete(hash);
     }
   };
 
   return {
-    held: async <Answer extends Lasting>(key: string, ask: () => Promise<Asked<Answer>>) => {
+    held: async <Answer extends Lasting>(key: string, ask: () => Promise<Asked<Answer>>, afresh?: boolean) => {
       const hash = hashed(key);
-      const remembered = stillVouched<Answer>(hash);
+      const remembered = afresh ? undefined : recalled<Answer>(hash, SESSION_VOUCHED_MS);
 
-      if (remembered !== undefined) return remembered;
-
-      const asked = await once(hash, () => heldInTurn(ask));
-
-      return typeof asked === 'object' ? asked.answer : undefined;
+      if (remembered !== undefined) return remembered === 'refused' ? undefined : remembered;
+      return once(hash, () => heldInTurn(ask));
     },
     presented: async <Answer extends Lasting>(key: string, client: string, ask: () => Promise<Asked<Answer>>) => {
       const hash = hashed(key);
-      const remembered = stillVouched<Answer>(hash);
+      const remembered = recalled<Answer>(hash, A_MINUTE_MS);
 
-      if (remembered !== undefined) return remembered;
-      if (refused.recalled(hash) !== undefined) return undefined;
+      if (remembered !== undefined) return remembered === 'refused' ? undefined : remembered;
 
       if (!underway.has(hash)) {
         forgetting(byClient, (asks) => asks.idle());
@@ -162,10 +157,7 @@ export const aRationing = (clock: () => number = Date.now): Rationing => {
         renewed(byClient, client, fromClient);
       }
 
-      const asked = await once(hash, ask);
-
-      if (asked === 'refused') refused.remember(hash, true);
-      return typeof asked === 'object' ? asked.answer : undefined;
+      return once(hash, ask);
     },
     publishing: (viewer) => {
       forgetting(accepted, (at) => clock() - at >= COOLDOWN_MS);

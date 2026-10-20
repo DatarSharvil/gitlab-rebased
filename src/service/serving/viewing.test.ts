@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Health, type InstanceFailure, instanceHealth } from '../logging/health';
+import { acceptedFrom } from '../publish/accepting';
+import { askForARun } from '../running/asking';
+import { SESSION } from '../session/jar';
 import {
   ANOTHER_APPLICATIONS,
   anInstance,
@@ -8,8 +11,11 @@ import {
   THE_INSTANCE,
   TOKEN_INFO,
 } from '../testing/authorisationDouble';
+import { aStore } from '../testing/memoryStore';
 import { writtenLines } from '../testing/stdout';
+import { takeDownAYear } from '../years/takingDown';
 import { aRationing, RATIONED, type Rationing } from './rationing';
+import { reportsIn } from './reports';
 import { sameInstance, whoPresentsIt, whoseSessionItIs } from './viewing';
 
 const NOW = Date.parse('2027-01-02T03:04:05.000Z');
@@ -97,9 +103,80 @@ const presentedBy = (instance: Instance, rationing: Rationing, token: string, cl
 const tokensAsked = ({ sent }: Instance): string[] =>
   sent.filter(({ url }) => url.endsWith('/oauth/token/info')).map(({ headers }) => headers.Authorization);
 
+const heldBy = (instance: Instance, rationing: Rationing) =>
+  whoseSessionItIs(THE_INSTANCE, credential(), instance.send, instanceHealth(), rationing);
+
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('what a session’s token costs at the instance', () => {
+  it('asks the instance once about a session browsing five pages within ten minutes, and again after', async () => {
+    let at = NOW;
+    const instance = anInstance();
+    const rationing = aRationing(() => at);
+
+    for (let page = 0; page < 5; page++) {
+      expect((await heldBy(instance, rationing))?.viewer.id).toBe(THE_VIEWER_ID);
+      at += 2 * A_MINUTE - 1;
+    }
+    expect(tokensAsked(instance)).toHaveLength(1);
+
+    at = NOW + 10 * A_MINUTE;
+    await heldBy(instance, rationing);
+
+    expect(tokensAsked(instance)).toHaveLength(2);
+  });
+
+  it.each([
+    ['a session holds', heldBy],
+    ['a request presents', (instance: Instance, rationing: Rationing) => presentedBy(instance, rationing, 'expiring', '203.0.113.1')], // biome-ignore format: one case a line
+  ])('asks the instance again about a token %s once the instance said it has expired', async (_case, lookingUp) => {
+    let at = NOW;
+    const rationing = aRationing(() => at);
+    const instance = anInstance({ tokenInfo: { body: { ...TOKEN_INFO, expires_in: 10 } } });
+
+    await lookingUp(instance, rationing);
+    at += 10_000;
+    await lookingUp(instance, rationing);
+
+    expect(tokensAsked(instance)).toHaveLength(2);
+  });
+
+  it('asks the instance about a session’s refused token once a minute', async () => {
+    let at = NOW;
+    const rationing = aRationing(() => at);
+    const instance = anInstance(ANOTHER_APPLICATIONS);
+
+    expect([await heldBy(instance, rationing), await heldBy(instance, rationing)]).toEqual([undefined, undefined]);
+    expect(tokensAsked(instance)).toHaveLength(1);
+
+    at += A_MINUTE;
+    await heldBy(instance, rationing);
+
+    expect(tokensAsked(instance)).toHaveLength(2);
+  });
+
+  it.each([
+    ['asks for a run', askForARun, 'POST', '/runs'],
+    ['sends a report', acceptedFrom, 'POST', '/publish'],
+    ['takes a year down', takeDownAYear, 'DELETE', '/years'],
+  ] as const)('asks the instance about a session every time it %s', async (_case, route, method, path) => {
+    const instance = anInstance();
+    const store = aStore();
+    const deps = { application: THE_INSTANCE, sessions: store, store, queue: undefined, reports: reportsIn(store), send: instance.send, now: NOW, rationing: aRationing(() => NOW) }; // biome-ignore format: one wiring a line
+    const cookie = `${SESSION}=${await store.open(credential())}`;
+    const request = () =>
+      new Request(`https://rebased.example.com${path}`, {
+        method,
+        headers: { cookie, 'content-type': 'application/json', 'content-length': '2' },
+        body: '{}',
+      });
+
+    await route(request(), deps);
+    await route(request(), deps);
+
+    expect(tokensAsked(instance)).toHaveLength(2);
+  });
+
   it('asks the instance once about a session’s token looked up twice at once', async () => {
     const instance = anInstance();
     const rationing = aRationing(() => NOW);
@@ -111,9 +188,8 @@ describe('what a session’s token costs at the instance', () => {
     expect(tokensAsked(instance)).toHaveLength(1);
   });
 
-  it('asks the instance about one verified token at most once a minute, and about at most four at once', async () => {
-    let at = NOW;
-    const rationing = aRationing(() => at);
+  it('asks the instance about at most four sessions’ tokens at once', async () => {
+    const rationing = aRationing(() => NOW);
     const references = Array.from({ length: 6 }, (_, n) => `held-${n}`);
     const instance = anInstance();
     const answering: { readonly url: string; readonly answer: () => void }[] = [];
@@ -137,38 +213,10 @@ describe('what a session’s token costs at the instance', () => {
     expect(atOnce).toBe(4);
     expect((await everyone).every((who) => who?.viewer.id === THE_VIEWER_ID)).toBe(true);
     expect(tokensAsked(instance)).toHaveLength(6);
-
-    const again = lookingAt(references[0]);
-    await settled();
-    answerAll();
-
-    expect((await again)?.viewer.id).toBe(THE_VIEWER_ID);
-    expect(tokensAsked(instance)).toHaveLength(6);
-
-    at += A_MINUTE;
-    const aMinuteOn = lookingAt(references[0]);
-    await settled();
-    answerAll();
-    await aMinuteOn;
-
-    expect(tokensAsked(instance)).toHaveLength(7);
   });
 });
 
 describe('what a presented token costs at the instance', () => {
-  it('asks the instance again about a token it vouched for once the instance said the token has expired', async () => {
-    let at = NOW;
-    const rationing = aRationing(() => at);
-    const instance = anInstance({ tokenInfo: { body: { ...TOKEN_INFO, expires_in: 10 } } });
-    const sending = () => presentedBy(instance, rationing, 'expiring', '203.0.113.1');
-
-    await sending();
-    at += 10_000;
-    await sending();
-
-    expect(tokensAsked(instance)).toHaveLength(2);
-  });
-
   it('asks the instance once about a token presented twice at once', async () => {
     const rationing = aRationing(() => NOW);
     const instance = anInstance();
@@ -236,6 +284,11 @@ describe('what a presented token costs at the instance', () => {
 
     expect(tokensAsked(instance)).toHaveLength(1);
     expect(later).toMatchObject({ secondsLeft: LIFETIME_SECONDS - 21 });
+
+    at = NOW + A_MINUTE;
+    await sending();
+
+    expect(tokensAsked(instance)).toHaveLength(2);
   });
 
   it('asks again about a token the instance did not answer for, that being no refusal', async () => {

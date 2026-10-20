@@ -15,8 +15,8 @@ const NO_STORE = { 'cache-control': 'no-store' };
 
 const yearSchema = z.object({ year: z.number().int().min(1000).max(9999) });
 
-const signedIn = async (request: Request, deps: TakingDown) => {
-  const session = await sessionOf(request, deps);
+const signedIn = async (request: Request, deps: TakingDown, asking?: { readonly afresh: boolean }) => {
+  const session = await sessionOf(request, deps, asking);
 
   if (session === undefined) return refused(401, 'Sign in to see and take down your own years.');
   if (session === 'unanswered') return refused(503, 'The instance did not say who is signed in. Ask again later.');
@@ -35,7 +35,7 @@ export const yearsYouHold = async (request: Request, deps: TakingDown): Promise<
 };
 
 export const takeDownAYear = async (request: Request, deps: TakingDown): Promise<Response> => {
-  const viewer = await signedIn(request, deps);
+  const viewer = await signedIn(request, deps, { afresh: true });
 
   if (viewer instanceof Response) return viewer;
 
