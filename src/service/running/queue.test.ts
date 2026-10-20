@@ -5,12 +5,13 @@ import { ApiRequestError } from '~/cli/run/request_failure';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { WORLD } from '~/cli/testing/world';
 import { type Meters, meters } from '../metrics/meters';
-import type { Store } from '../serving/store';
-import { aStore, EVERY_RUN, NO_PAGES } from '../testing/memoryStore';
+import type { ServiceAccount } from '../serving/serviceAccount';
+import { openStore, type Store } from '../serving/store';
+import { aStore, EVERY_RUN } from '../testing/memoryStore';
 import { scraped } from '../testing/scraped';
 import { writtenLines } from '../testing/stdout';
-import { gatherOnServer } from './gathering';
-import { aRunQueue, runsAtOnce } from './queue';
+import { onOneSchema } from '../testing/storeDouble';
+import { aRunQueue, gatherAsAsked, runsAtOnce } from './queue';
 
 const OF = { username: WORLD.username, instanceUrl: WORLD.instanceUrl, year: WORLD.year };
 
@@ -72,12 +73,7 @@ const askedAgainAfterStoppingInTheLastSet = async (laterMs: number) => {
   await queue.ask(OF, SESSIONS[0]);
   await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'stored' }));
 
-  return {
-    finished,
-    again: await requestsBefore(counted, 'user_details'),
-    report: (await store.find(OF.username, String(OF.year)))?.report,
-    saved: await store.setsOf(OF.username, String(OF.year), at),
-  };
+  return { finished, again: await requestsBefore(counted, 'user_details') };
 };
 
 let written: Record<string, unknown>[] = [];
@@ -374,7 +370,7 @@ describe('the run queue', () => {
     expect(await scraped(resuming, 'rebased_gathers_total{outcome="stopped"}')).toBe(0);
   });
 
-  it('stores no report once shutdown began, the run queued again storing it from the sets it finished', async () => {
+  it('stores no report once shutdown began, the run queued again storing it from the sets it finished and letting them go', async () => {
     const store = aStore();
     const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
     const { open, transport } = held();
@@ -391,17 +387,7 @@ describe('the run queue', () => {
     await aRunQueue(double, store, 1, Date.now, counted).resume();
     await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
     expect(await counted.exposition()).not.toMatch(/^rebased_gather_requests_total\{.*\} [1-9]/m);
-  });
-
-  it('resumes a run that stopped in its last set, asking nothing for the sets it finished, and stores the whole report', async () => {
-    const { finished, again, report, saved } = await askedAgainAfterStoppingInTheLastSet(0);
-    const whole = aStore();
-
-    await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), whole);
-    expect(finished.size).toBeGreaterThan(0);
-    expect(again).toEqual(finished);
-    expect(report).toEqual((await whole.find(OF.username, String(OF.year)))?.report);
-    expect(saved).toEqual(new Map());
+    expect(await store.setsOf(OF.username, String(OF.year), Date.now())).toEqual(new Map());
   });
 
   it('gathers every set again where those a stopped run saved are a day old', async () => {
@@ -583,10 +569,10 @@ describe('the run queue', () => {
     let saving = false;
     const slow: Store = {
       ...store,
-      write: async (stored) => {
+      writeReport: async (stored, pages) => {
         saving = true;
         await landing;
-        await store.write(stored, NO_PAGES);
+        await store.writeReport(stored, pages);
       },
     };
     const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), slow, 1);
@@ -640,5 +626,102 @@ describe('the run queue', () => {
     expect(await queue.ask(OF)).toEqual({ state: 'running', sets: 0, of: PUBLISHED_FILES.length });
     await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
     expect(queue.stateOf('')).toBeUndefined();
+  });
+});
+
+describe('a gather the command line asked for', () => {
+  const YEAR = String(WORLD.year);
+  const AS_ASKED = { username: WORLD.username, year: WORLD.year };
+  const THE_SERVICE_ACCOUNT: ServiceAccount = {
+    transport: gitlabDouble(NOTHING_FOREIGN_IS_READABLE),
+    instanceUrl: WORLD.instanceUrl,
+    expiresAt: null,
+  };
+
+  const opening = (store: Store = aStore()) => {
+    const counted = { opened: 0, closed: 0 };
+
+    return {
+      counted,
+      open: (): Store => {
+        counted.opened += 1;
+
+        return {
+          ...store,
+          close: async () => {
+            counted.closed += 1;
+          },
+        };
+      },
+    };
+  };
+
+  it('gathers the subject’s public work as the service account, stores the run, and closes the store', async () => {
+    const store = aStore();
+    const { counted, open } = opening(store);
+    const { run } = await gatherAsAsked(AS_ASKED, THE_SERVICE_ACCOUNT, open);
+
+    expect(await store.runs(EVERY_RUN)).toEqual([run]);
+    expect((await store.find(WORLD.username, YEAR))?.report).toMatchObject({
+      run_capabilities: { privateWork: false },
+    });
+    expect(counted.closed).toBe(1);
+  });
+
+  it('is read by another connection while it is still going, not merely once it is over', async () => {
+    await onOneSchema(async (url) => {
+      const gathering = openStore(url);
+      const watching = openStore(url);
+      const seen: number[] = [];
+      const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
+      const reading = async <T>(send: () => Promise<T>): Promise<T> => {
+        seen.push((await watching.runs(EVERY_RUN))[0]?.sets ?? -1);
+        return send();
+      };
+      const transport: GitLabTransport = { gql: (q, v, s) => reading(() => double.gql(q, v, s)), rest: (u, s, a) => reading(() => double.rest(u, s, a)) }; // biome-ignore format: the records read a row at a time
+
+      try {
+        await gatherAsAsked(AS_ASKED, { ...THE_SERVICE_ACCOUNT, transport }, () => gathering);
+
+        expect(Math.max(...seen)).toBeGreaterThan(0);
+        expect(Math.max(...seen)).toBeLessThan(PUBLISHED_FILES.length);
+        expect((await watching.runs(EVERY_RUN))[0]).toMatchObject({ sets: PUBLISHED_FILES.length });
+      } finally {
+        await watching.close();
+      }
+    });
+  });
+
+  it('records a run whose report it stored as stored, even where the store would not let go of its saved sets', async () => {
+    const store = aStore();
+    const holding: Store = { ...store, dropSets: () => Promise.reject(new Error('The store did not answer')) };
+    const { run } = await gatherAsAsked(AS_ASKED, THE_SERVICE_ACCOUNT, () => holding);
+
+    expect(run.failure).toBeUndefined();
+    expect(await store.find(WORLD.username, YEAR)).toBeDefined();
+  });
+
+  it('waits out a 429 with no queue to pause it, and stores the year', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: Date.parse('2027-01-02T03:04:05.000Z') });
+    const limited = { every: 5, times: 1, headers: () => ({ 'retry-after': '60' }) };
+    const store = aStore();
+    const transport = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, rateLimited: limited });
+
+    try {
+      const running = gatherAsAsked(AS_ASKED, { ...THE_SERVICE_ACCOUNT, transport }, opening(store).open);
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect((await running).run.failure).toBeUndefined();
+      expect(await store.find(WORLD.username, YEAR)).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('fails saying why where the service account is withheld, and opens no store', async () => {
+    const { counted, open } = opening();
+
+    await expect(gatherAsAsked(AS_ASKED, { withheld: 'member of a group' }, open)).rejects.toThrow('member of a group');
+    expect(counted.opened).toBe(0);
   });
 });

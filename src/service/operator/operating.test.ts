@@ -3,10 +3,10 @@ import type { GitLabTransport } from '~/cli/client';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { WORLD } from '~/cli/testing/world';
 import { aRunQueue, type RunQueue } from '../running/queue';
-import type { GatherRun, StoredReport } from '../serving/store';
+import type { GatherRun } from '../serving/store';
 import { aStore, EVERY_RUN } from '../testing/memoryStore';
 import { writtenLines } from '../testing/stdout';
-import { GATHERED } from '../testing/storeDouble';
+import { report } from '../testing/storeContract';
 import {
   type Listing,
   OPERATOR_PATH,
@@ -31,17 +31,9 @@ const ORIGIN = 'https://rebased.example.com';
 
 const NEVER_ANSWERING: GitLabTransport = { gql: () => new Promise(() => undefined), rest: () => new Promise(() => undefined) }; // biome-ignore format: one double a line
 
-const REPORT: StoredReport = {
-  subjectId: 'gid://gitlab/User/1',
-  username: 'alice',
-  year: '2026',
-  provenance: GATHERED,
-  report: { user_info: { username: 'alice' } },
-};
-
 const operating = (gated = true) => {
   const password = gated ? PASSWORD : undefined;
-  const store = aStore(REPORT);
+  const store = aStore(report());
   const queue = aRunQueue(NEVER_ANSWERING, store, 1, () => NOW);
   const wiping: Wiping = { password, holding: async () => ({ store, queue }) };
   const queueing = (over: Partial<Queueing> = {}): Queueing => ({

@@ -94,10 +94,10 @@ describe('the report a load puts in the store', () => {
 
 describe('a field the command line and the .env both speak for', () => {
   it('is the command line’s, the flag standing in for what the file recorded', async () => {
-    const { stored } = await loading({ env: recording(A_RUN), ...ON_THE_COMMAND_LINE });
+    const { held } = await loading({ env: recording(A_RUN), ...ON_THE_COMMAND_LINE });
 
-    expect(stored.year).toBe(ON_THE_COMMAND_LINE.year);
-    expect(stored.provenance).toEqual({
+    expect(held?.year).toBe(ON_THE_COMMAND_LINE.year);
+    expect(held?.provenance).toEqual({
       instanceUrl: ON_THE_COMMAND_LINE.instanceUrl,
       gatheredAt: ON_THE_COMMAND_LINE.gatheredAt,
     });
@@ -133,7 +133,7 @@ describe('the store a load is given', () => {
   });
 
   it('is closed even where the row would not go in, a connection outliving the script being the worse end', async () => {
-    const { counted, open } = opening({ write: () => Promise.reject(new Error('the column would not take it')) });
+    const { counted, open } = opening({ writeReport: () => Promise.reject(new Error('the column would not take it')) });
 
     await expect(loadReport({ env: recording(A_RUN) }, REPORT, open)).rejects.toThrow('would not take it');
     expect(counted.closed).toBe(1);

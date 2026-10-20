@@ -3,7 +3,7 @@ import { importsOf, packageOf, reachedFrom, type SourceFile, sourcesOf } from '.
 
 const SERVICE = 'src/service';
 
-/** The one module that answers for a subject, and so the only one that may read a report at all. */
+/** The one module that stores a report, and so the only one that computes its page data. */
 const REPORTS = `${SERVICE}/serving/reports.ts`;
 
 /** The one module that reads the mode, and so the only one that may take what a sent report is answered by. */
@@ -28,9 +28,10 @@ const takes =
       bindings.some(({ imported, typeOnly }) => imported === value && !typeOnly),
     );
 
-const takesTheReader = takes('readPublishedData');
-const takesTheReading = takes('pageFor');
 const takesTheAcceptor = takes('acceptedFrom');
+
+/** A report or its page data written to the store, as anything but the adapters answering for it calls it. */
+const WRITES_A_REPORT = /\.\s*(?:writeReport|savePages)\s*\(/;
 
 const opensADatabase = (source: string): boolean =>
   importsOf(source).some(({ specifier, typeOnly }) => !typeOnly && packageOf(specifier) === 'pg');
@@ -39,6 +40,9 @@ const opensADatabase = (source: string): boolean =>
 const READS_A_RUN = /\.\s*(?:runs|setsOf)\s*\(/;
 
 const OPERATING = `${SERVICE}/operator/operating.ts`;
+
+/** What a server run reads its saved sets through, so that it resumes. */
+const QUEUE = `${SERVICE}/running/queue.ts`;
 
 /** What a response says a cache may not ignore. */
 const SAYS_WHAT_IT_VARIES_BY = /\bheaders\s*\.\s*set\s*\(\s*['"]vary['"]/i;
@@ -90,24 +94,15 @@ const reachedByEveryRoute = (): string[] =>
   reachedFrom(sourcesOf('routes').map(({ name }) => name)).map(({ name }) => name);
 
 describe('a report the service serves', () => {
-  it('is put through the gate by the module that answers for a subject, and by nothing else a route reaches', () => {
-    expect(reachedByRoutes().length).toBeGreaterThan(20);
-
-    const readers = reachedByRoutes().filter((name) => takesTheReader(sourceOf(name)));
+  it('is stored through save, and by nothing else outside the store’s own adapters', () => {
+    const writers = sourcesOf('compiled').filter(
+      ({ name, source }) => !name.startsWith(STANDING_IN) && WRITES_A_REPORT.test(source),
+    );
 
     expect(
-      readers,
-      'the store keeps a blob an older CLI may have written, so what comes out of it is parsed against the schemas the site is built from rather than trusted.',
+      writers.map(({ name }) => name),
+      `a report written past \`save\` in ${REPORTS} is stored without the page data it is served from: call \`save\` on \`theReports()\`.`,
     ).toEqual([REPORTS]);
-  });
-
-  it('is read by the module that answers for a subject, and by nothing else a route reaches', () => {
-    const takers = reachedByEveryRoute().filter((name) => takesTheReading(sourceOf(name)));
-
-    expect(
-      takers,
-      `a route that reads a report itself answers without the licence ${ANSWERS_FOR_A_SUBJECT} decides: call \`answerFor\`.`,
-    ).toEqual([ANSWERS_FOR_A_SUBJECT]);
   });
 
   it('is accepted through the module that reads the mode, and through nothing else a route reaches', () => {
@@ -167,12 +162,12 @@ describe('a report the service serves', () => {
   });
 
   it('is what a route reads out of the store, no route but the operator’s reaching the runs or the sets they saved', () => {
-    const readers = reachedByRoutes().filter((name) => READS_A_RUN.test(sourceOf(name)));
+    const readers = reachedByEveryRoute().filter((name) => READS_A_RUN.test(sourceOf(name)));
 
     expect(
       readers,
-      `a run names whose year was gathered, which only an operator who gave the gate's password is shown: list runs through recentBy in ${OPERATING}.`,
-    ).toEqual([OPERATING]);
+      `a run names whose year was gathered, which only an operator who gave the gate's password is shown: list runs through recentBy in ${OPERATING}, and resume one through ${QUEUE}.`,
+    ).toEqual([OPERATING, QUEUE]);
   });
 
   it('is what the layout names its subject, its year and its instance from', () => {
@@ -230,18 +225,16 @@ describe('a report the service serves', () => {
     ['a layout rendered', RENDERS_THE_LAYOUT, '<Layout report={page.report} year={asked.year} instanceUrl={url}>', true], // biome-ignore format: one case a line
     ['not one named in prose', RENDERS_THE_LAYOUT, '// The chrome is Layout, which every route renders.', false],
     ['a report served', SERVES_A_REPORT, 'const served = await pageFor(asked);', true],
+    ['a report written', WRITES_A_REPORT, 'await store.writeReport(stored, pages);', true],
+    ['its page data written', WRITES_A_REPORT, 'await into.savePages(of, pages);', true],
+    ['not the adapter answering for it', WRITES_A_REPORT, 'savePages: (of, pages) =>', false],
     ['not the module it is taken from', SERVES_A_REPORT, "import { pageFor } from '../../../reports';", false],
   ])('finds %s', (_case, pattern, line, expected) => {
     expect(pattern.test(line)).toBe(expected);
   });
 
   it.each([
-    ['the reader taken by a module', takesTheReader, "import { readPublishedData } from '~/cli/published_data';", true], // biome-ignore format: one case a line
-    ['one taken beside a type', takesTheReader, "import { type PublishedData, readPublishedData } from '~/cli/published_data';", true], // biome-ignore format: one case a line
-    ['not the type alone', takesTheReader, "import type { PublishedData } from '~/cli/published_data';", false],
-    ['not the module that exports it', takesTheReader, 'export const readPublishedData = async (path) => {};', false], // biome-ignore format: one case a line
-    ['the reading taken by a module', takesTheReading, "import { type Asked, pageFor } from './reports';", true],
-    ['not what it serves', takesTheReading, "import { CACHING_FOR_NO_REPORT, type Served } from './reports';", false], // biome-ignore format: one case a line
+    ['not its type alone', takesTheAcceptor, "import type { Accepting } from '../publish/accepting';", false],
     ['the acceptor taken', takesTheAcceptor, "import { type Accepting, acceptedFrom } from '../publish/accepting';", true], // biome-ignore format: one case a line
     ['not the mode read', takesTheAcceptor, "import { theSending } from '../serving/mode';", false],
     ['a database opened', opensADatabase, "import { Pool } from 'pg';", true],

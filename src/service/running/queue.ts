@@ -1,13 +1,15 @@
 import { around, type GitLabTransport } from '~/cli/client';
-import { aPause, type Pause } from '~/cli/rate_limit';
+import type { ETLConfig } from '~/cli/config';
+import { aPause } from '~/cli/rate_limit';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { usernameKey } from '~/shared/usernames';
 import { EVERY_SET } from '../gather/gathering';
 import { theStoreHealth } from '../logging/health';
 import { type Meters, theMeters } from '../metrics/meters';
-import { theServiceAccount } from '../serving/serviceAccount';
+import { reportsIn } from '../serving/reports';
+import { type ServiceAccount, theServiceAccount } from '../serving/serviceAccount';
 import { type GatherRun, type Store, theStore, type Wiped } from '../serving/store';
-import { aRun, gatherOnServer, type RunOf } from './gathering';
+import { aRun, gatherOnServer, type Ran, type RunHandle, type RunOf } from './gathering';
 
 const AT_ONCE = 'REBASED_SERVER_RUNS_AT_ONCE';
 
@@ -71,6 +73,36 @@ export const runsAtOnce = (env: Record<string, string | undefined> = process.env
   return Number.isInteger(set) && set > 0 ? set : DEFAULT_AT_ONCE;
 };
 
+const straightTo = (into: Store): RunHandle => {
+  const reports = reportsIn(into);
+
+  return {
+    heldSets: ({ username, year }, at) => into.setsOf(username, year, at),
+    started: (run) => into.keep(run),
+    setArrived: (run) => into.keep(run),
+    setFinished: (saved) => into.saveSet(saved),
+    stored: async ({ username, year, instanceUrl }, report, gatheredAt) => {
+      await reports.save(report, year, { instanceUrl, gatheredAt });
+      await into.dropSets(username, year).catch((cause: unknown) => theStoreHealth.failed(cause));
+    },
+    ended: (run) => into.keep(run),
+  };
+};
+
+export const gatherAsAsked = async (
+  asked: Pick<ETLConfig, 'username' | 'year'>,
+  account: ServiceAccount,
+  opening: () => Store,
+): Promise<Ran> => {
+  if ('withheld' in account) throw new Error(`The service account is withheld: ${account.withheld}`);
+
+  const into = opening();
+
+  return gatherOnServer({ ...asked, instanceUrl: account.instanceUrl }, account.transport, straightTo(into)).finally(
+    () => into.close(),
+  );
+};
+
 export const aRunQueue = (
   instance: GitLabTransport,
   into: Store,
@@ -87,6 +119,7 @@ export const aRunQueue = (
   let wipes = 0;
   let running = 0;
   let stopping = false;
+  const straight = straightTo(into);
 
   const written = (each: Held, write: () => Promise<void>): Promise<void> => {
     if (each.dropped) return Promise.resolve();
@@ -97,37 +130,36 @@ export const aRunQueue = (
   };
 
   const start = (each: Held): void => {
-    const watched: Store = {
-      ...into,
-      keep: (run) =>
+    const unlessStopping =
+      <Args extends unknown[]>(write: (...args: Args) => Promise<void>) =>
+      (...args: Args): Promise<void> =>
         written(each, async () => {
-          if (stopping) return;
-          each.run = run;
-          await into.keep(run);
-        }),
-      write: (stored, pages) =>
-        written(each, async () => {
-          if (!stopping) await into.write(stored, pages);
-        }),
-      dropSets: (subject, year) =>
-        written(each, async () => {
-          if (!stopping) await into.dropSets(subject, year);
-        }),
-      saveSet: (saved, at) => written(each, () => into.saveSet(saved, at)),
+          if (!stopping) await write(...args);
+        });
+    const keep = unlessStopping(async (run: GatherRun) => {
+      each.run = run;
+      await into.keep(run);
+    });
+    const handle: RunHandle = {
+      ...straight,
+      queued: each.run,
+      pause: { through: (transport) => pause.through(transport, each.abandoned.signal), until: pause.until },
+      dropped: () => each.dropped,
+      started: keep,
+      setArrived: keep,
+      setFinished: (saved) => written(each, () => straight.setFinished(saved)),
+      stored: unlessStopping(straight.stored),
+      ended: keep,
     };
     const unlessDropped = around(instance, (send, signal) =>
       each.dropped
         ? Promise.reject(new ApiRequestError(DROPPED, { status: NEITHER_RETRIED_NOR_REDACTED }))
         : send(signal),
     );
-    const pausing: Pause = {
-      through: (transport) => pause.through(transport, each.abandoned.signal),
-      until: pause.until,
-    };
 
     running += 1;
     each.started = true;
-    gatherOnServer(each.of, unlessDropped, watched, now, meters, each.run, () => each.dropped, pausing)
+    gatherOnServer(each.of, unlessDropped, handle, now, meters)
       .catch((cause: unknown) => {
         each.run = { ...each.run, endedAt: new Date(now()).toISOString(), failure: 'The store did not answer' };
         theStoreHealth.failed(cause);

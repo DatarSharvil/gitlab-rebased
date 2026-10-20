@@ -4,20 +4,12 @@ import { failureOf } from '../logging/serviceLog';
 import { digestOf } from '../session/sealing';
 import { NO_PAGES } from '../testing/memoryStore';
 import { aSessionKey, sealedUnder } from '../testing/sealingDouble';
-import { theStoreContract } from '../testing/storeContract';
-import { GATHERED, onOneSchema, rowsOf, storing } from '../testing/storeDouble';
+import { report, theStoreContract } from '../testing/storeContract';
+import { onOneSchema, rowsOf, storing } from '../testing/storeDouble';
+import type { PublicReport } from './publicReport';
 import { databaseUrl, openStore, type Store, type StoredReport, theStore } from './store';
 
 const AUTHORISATION = { accessToken: 'a-token', expiresAt: Date.now() + 3_600_000 };
-
-const report = (over: Partial<StoredReport> = {}): StoredReport => ({
-  subjectId: 'gid://gitlab/User/1',
-  username: 'alice',
-  year: '2026',
-  provenance: GATHERED,
-  report: { user_info: { username: 'alice' } },
-  ...over,
-});
 
 describe('the connection the store opens', () => {
   const RUNWAY = 'RUNWAY_PG_USER_POSTGRES_PASSWORD_REBASED';
@@ -45,7 +37,7 @@ describe('the connection the store opens', () => {
 
 const opened: Store[] = [];
 
-const stored = async (...reports: StoredReport[]): Promise<Store> => {
+const stored = async (...reports: StoredReport<PublicReport>[]): Promise<Store> => {
   const store = await storing(...reports);
 
   opened.push(store);
@@ -62,7 +54,7 @@ describe('the store the service answers out of', () => {
   it('keeps what it was given, so the process that loads a report is not the one that serves it', async () => {
     await onOneSchema(async (url) => {
       const writing = openStore(url);
-      await writing.write(report(), NO_PAGES);
+      await writing.writeReport(report(), NO_PAGES);
       await writing.close();
 
       const reading = openStore(url);
@@ -79,7 +71,7 @@ describe('the store the service answers out of', () => {
       const store = openStore(url);
       const writing = new Client({ connectionString: url });
 
-      await store.write(report(), NO_PAGES);
+      await store.writeReport(report(), NO_PAGES);
       await writing.connect();
       try {
         await writing.query(`UPDATE reports SET report = '{"bio": what alice wrote}' WHERE username = 'alice'`);
@@ -100,7 +92,7 @@ describe('the store the service answers out of', () => {
     await onOneSchema(async (url) => {
       const store = openStore(url);
 
-      await store.write(report(), NO_PAGES);
+      await store.writeReport(report(), NO_PAGES);
       await rowsOf(url, `UPDATE reports SET report = 'not a report' WHERE username = 'alice'`);
       try {
         await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' });
@@ -115,7 +107,7 @@ describe('the store the service answers out of', () => {
     await onOneSchema(async (url) => {
       const store = openStore(url);
 
-      await store.write(report(), { version: 'v1', byPage: { code: { ci: [] } } });
+      await store.writeReport(report(), { version: 'v1', byPage: { code: { ci: [] } } });
       await rowsOf(url, `UPDATE reports SET report = 'not a report' WHERE username = 'alice'`);
       try {
         expect((await store.pageOf('alice', '2026', 'code'))?.page).toEqual({ version: 'v1', computed: { ci: [] } });
@@ -130,8 +122,8 @@ describe('the store the service answers out of', () => {
       const store = openStore(url);
       const PAGES = { version: 'v1', byPage: { code: { ci: [] } } };
 
-      await store.write(report(), PAGES);
-      await store.write(report({ subjectId: 'gid://gitlab/User/2', username: 'bob' }), PAGES);
+      await store.writeReport(report(), PAGES);
+      await store.writeReport(report({ subjectId: 'gid://gitlab/User/2', username: 'bob' }), PAGES);
       try {
         await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' });
         expect(await rowsOf(url, 'SELECT subject_id FROM pages')).toEqual([{ subject_id: 'gid://gitlab/User/2' }]);

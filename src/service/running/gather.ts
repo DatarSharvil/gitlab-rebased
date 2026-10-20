@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { parseYear } from '~/cli/command_line';
 import { serviceAccountIn } from '../serving/serviceAccount';
 import { fail, opening } from './failing';
-import { gatherAsAsked } from './gathering';
+import { gatherAsAsked } from './queue';
 
 const program = new Command()
   .name('gather-report')

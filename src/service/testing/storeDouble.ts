@@ -1,4 +1,5 @@
 import { Client } from 'pg';
+import type { PublicReport } from '../serving/publicReport';
 import { databaseUrl, openStore, type Provenance, type Store, type StoredReport } from '../serving/store';
 import { NO_PAGES } from './memoryStore';
 import { sealedUnder } from './sealingDouble';
@@ -53,7 +54,7 @@ export const onOneSchema = async (assert: (url: string) => Promise<void>): Promi
   }
 };
 
-export const storing = async (...reports: StoredReport[]): Promise<Store> => {
+export const storing = async (...reports: StoredReport<PublicReport>[]): Promise<Store> => {
   const schema = await ownSchema();
   const store = openStore(schema.url, sealedUnder());
   const closing = async (): Promise<void> => {
@@ -62,7 +63,7 @@ export const storing = async (...reports: StoredReport[]): Promise<Store> => {
   };
 
   try {
-    for (const report of reports) await store.write(report, NO_PAGES);
+    for (const report of reports) await store.writeReport(report, NO_PAGES);
   } catch (cause) {
     await closing();
     throw cause;
