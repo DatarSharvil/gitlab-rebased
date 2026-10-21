@@ -14,7 +14,7 @@ export const languagesFrameCopy = (topLanguages: TopLanguages) => {
   return {
     figure,
     statement: leader ? `${leading} changed` : 'files changed',
-    ariaLabel: leader
+    visualisationLabel: leader
       ? `A grid lit in proportion to ${formatFigure(figure)} ${leading}`
       : 'An empty grid: no files changed',
     runnersUp: rest.map(([extension, count], index) => ({
@@ -28,10 +28,13 @@ export const languagesFrameCopy = (topLanguages: TopLanguages) => {
 export const languagesVisualisation = (
   topLanguages: TopLanguages,
   { diffStats }: Pick<RunCapabilities, 'diffStats'>,
-): { value: number; ariaLabel: string } => {
+): { value: number; visualisationLabel: string } => {
   if (!diffStats) {
-    return { value: 0, ariaLabel: `An empty grid: this report does not include ${CAPABILITY_LABELS.diffStats}` };
+    return {
+      value: 0,
+      visualisationLabel: `An empty grid: this report does not include ${CAPABILITY_LABELS.diffStats}`,
+    };
   }
-  const { figure, ariaLabel } = languagesFrameCopy(topLanguages);
-  return { value: figure, ariaLabel };
+  const { figure, visualisationLabel } = languagesFrameCopy(topLanguages);
+  return { value: figure, visualisationLabel };
 };

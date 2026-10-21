@@ -13,15 +13,15 @@ describe('the top-project frame copy', () => {
   });
 
   it('labels the visualisation with the grouped count and the project', () => {
-    expect(topProjectFrameCopy(['gitlab-rebased', 1_000_000]).ariaLabel).toBe(
+    expect(topProjectFrameCopy(['gitlab-rebased', 1_000_000]).visualisationLabel).toBe(
       'A grid lit in proportion to 1,000,000 merge requests in gitlab-rebased',
     );
-    expect(topProjectFrameCopy(['gitlab-rebased', 1]).ariaLabel).toBe(
+    expect(topProjectFrameCopy(['gitlab-rebased', 1]).visualisationLabel).toBe(
       'A grid lit in proportion to 1 merge request in gitlab-rebased',
     );
   });
 
   it('labels the visualisation without a project when no public project led', () => {
-    expect(topProjectFrameCopy(['N/A', 0]).ariaLabel).toBe('A grid lit in proportion to 0 merge requests');
+    expect(topProjectFrameCopy(['N/A', 0]).visualisationLabel).toBe('A grid lit in proportion to 0 merge requests');
   });
 });

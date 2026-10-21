@@ -8,14 +8,14 @@ describe('the personality frame visualisation', () => {
   });
 
   it('says what the grid stands for', () => {
-    expect(personalityVisualisation(FIGURES.typical).ariaLabel).toBe(
+    expect(personalityVisualisation(FIGURES.typical).visualisationLabel).toBe(
       'A grid lit in proportion to 142 merge requests authored or reviewed',
     );
   });
 
   it('names one merge request in the singular', () => {
     const one = { ...FIGURES.zero, totalAuthoredMRs: 1 };
-    expect(personalityVisualisation(one).ariaLabel).toBe(
+    expect(personalityVisualisation(one).visualisationLabel).toBe(
       'A grid lit in proportion to 1 merge request authored or reviewed',
     );
     expect(personalityVisualisation(one).caption).toBe('1 merge request authored, 0 reviewed');
@@ -27,8 +27,8 @@ describe('the personality frame visualisation', () => {
   });
 
   it('groups large figures as the frame figures do', () => {
-    const { ariaLabel, caption } = personalityVisualisation(FIGURES.large);
-    expect(ariaLabel).toBe('A grid lit in proportion to 2,000,000 merge requests authored or reviewed');
+    const { visualisationLabel, caption } = personalityVisualisation(FIGURES.large);
+    expect(visualisationLabel).toBe('A grid lit in proportion to 2,000,000 merge requests authored or reviewed');
     expect(caption).toBe('1,000,000 merge requests authored, 1,000,000 reviewed');
   });
 });

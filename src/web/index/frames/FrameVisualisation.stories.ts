@@ -11,7 +11,7 @@ const { negativeNetLines } = EDGE_CASES;
 
 const mergeRequests = (value: number) => ({
   value,
-  ariaLabel: `A grid lit in proportion to ${value.toLocaleString('en-US')} merge requests`,
+  label: `A grid lit in proportion to ${value.toLocaleString('en-US')} merge requests`,
   caption: 'Each lit cell is a share of a million',
 });
 
@@ -49,7 +49,7 @@ export const LargeWide: Story = { args: mergeRequests(large.totalAuthoredMRs), g
 export const NegativeNetLines: Story = {
   args: {
     value: negativeNetLines.totalLinesAdded - negativeNetLines.totalLinesDeleted,
-    ariaLabel: 'A grid lit in proportion to 871 more lines deleted than added',
+    label: 'A grid lit in proportion to 871 more lines deleted than added',
     caption: 'Each lit cell is a share of a million',
   },
 };

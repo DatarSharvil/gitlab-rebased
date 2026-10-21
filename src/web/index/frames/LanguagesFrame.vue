@@ -53,7 +53,7 @@ const visualisation = computed(() => languagesVisualisation(topLanguages, capabi
       </template>
     </template>
     <template #visualisation>
-      <FrameVisualisation v-bind="visualisation" :progress="progress" />
+      <FrameVisualisation :value="visualisation.value" :progress="progress" :label="visualisation.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

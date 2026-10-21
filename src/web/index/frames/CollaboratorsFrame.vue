@@ -29,7 +29,7 @@ const copy = computed(() => collaboratorsFrameCopy(uniqueCollaborators));
       </p>
     </template>
     <template #visualisation>
-      <FrameVisualisation v-bind="{ value: uniqueCollaborators, progress, ariaLabel: copy.ariaLabel }" />
+      <FrameVisualisation :value="uniqueCollaborators" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

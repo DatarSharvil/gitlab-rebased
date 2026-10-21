@@ -11,7 +11,7 @@ const {
 } = defineProps<{
   value: number;
   progress: number;
-  ariaLabel: string;
+  label: string;
   caption?: string;
 }>();
 
@@ -24,7 +24,7 @@ const lit = computed(() => litCells(value, shownProgress(progress, reducedMotion
   <div class="gl-relative gl-size-full">
     <div
       role="img"
-      :aria-label="ariaLabel"
+      :aria-label="label"
       class="gl-grid gl-size-full gl-grid-cols-10 gl-grid-rows-10 gl-gap-2 md:gl-gap-3"
     >
       <span

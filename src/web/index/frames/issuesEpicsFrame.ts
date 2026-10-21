@@ -9,7 +9,7 @@ interface IssuesEpicsFigures {
 interface IssuesEpicsFrameCopy {
   issues: string;
   epics: string | null;
-  visualisation: string;
+  visualisationLabel: string;
 }
 
 const noun = (count: number, singular: string): string => (count === 1 ? singular : `${singular}s`);
@@ -17,5 +17,5 @@ const noun = (count: number, singular: string): string => (count === 1 ? singula
 export const issuesEpicsFrameCopy = ({ totalIssues, totalEpics, epics }: IssuesEpicsFigures): IssuesEpicsFrameCopy => ({
   issues: noun(totalIssues, 'issue'),
   epics: epics ? `and ${formatFigure(totalEpics)} ${noun(totalEpics, 'epic')}` : null,
-  visualisation: `A grid lit in proportion to ${formatFigure(totalIssues)} ${noun(totalIssues, 'issue')}`,
+  visualisationLabel: `A grid lit in proportion to ${formatFigure(totalIssues)} ${noun(totalIssues, 'issue')}`,
 });

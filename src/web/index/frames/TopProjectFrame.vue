@@ -17,13 +17,6 @@ const {
 }>();
 
 const copy = computed(() => topProjectFrameCopy(mostActiveProject));
-
-// Bound as an object: vue-tsc reads a hyphenated `aria-label` as the attribute, not the `ariaLabel` prop.
-const visualisation = computed(() => ({
-  value: mostActiveProject[1],
-  progress,
-  ariaLabel: copy.value.ariaLabel,
-}));
 </script>
 
 <template>
@@ -39,7 +32,7 @@ const visualisation = computed(() => ({
       <p class="gl-mb-0 gl-mt-3 gl-text-size-h2 gl-leading-28 gl-text-neutral-0">{{ copy.noun }}</p>
     </template>
     <template #visualisation>
-      <FrameVisualisation v-bind="visualisation" />
+      <FrameVisualisation :value="mostActiveProject[1]" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

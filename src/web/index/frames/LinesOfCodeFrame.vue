@@ -25,8 +25,8 @@ const copy = computed(() => linesOfCodeCopy(totalLinesAdded, totalLinesDeleted))
 
 const visualisation = computed(() =>
   capabilities.diffStats
-    ? { value: totalLinesAdded, ariaLabel: copy.value.visualisation }
-    : { value: 0, ariaLabel: WITHHELD_VISUALISATION },
+    ? { value: totalLinesAdded, visualisationLabel: copy.value.visualisationLabel }
+    : { value: 0, visualisationLabel: WITHHELD_VISUALISATION },
 );
 </script>
 
@@ -55,7 +55,7 @@ const visualisation = computed(() =>
       </template>
     </template>
     <template #visualisation>
-      <FrameVisualisation v-bind="visualisation" :progress="progress" />
+      <FrameVisualisation :value="visualisation.value" :progress="progress" :label="visualisation.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

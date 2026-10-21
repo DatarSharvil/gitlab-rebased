@@ -7,7 +7,7 @@ export const personalityVisualisation = ({ totalAuthoredMRs, totalReviewedMRs }:
   const value = totalAuthoredMRs + totalReviewedMRs;
   return {
     value,
-    ariaLabel: `A grid lit in proportion to ${mergeRequests(value)} authored or reviewed`,
+    visualisationLabel: `A grid lit in proportion to ${mergeRequests(value)} authored or reviewed`,
     caption: `${mergeRequests(totalAuthoredMRs)} authored, ${formatFigure(totalReviewedMRs)} reviewed`,
   };
 };

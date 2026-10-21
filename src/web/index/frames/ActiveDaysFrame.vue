@@ -18,9 +18,6 @@ const {
 }>();
 
 const copy = computed(() => activeDaysFrameCopy(activeDays, activeDaysPercent));
-
-// Bound as an object: `aria-label` in the template reads as the native attribute to vue-tsc, `:ariaLabel` fails lint.
-const visualisation = computed(() => ({ value: activeDays, progress, ariaLabel: copy.value.visualisationLabel }));
 </script>
 
 <template>
@@ -32,7 +29,7 @@ const visualisation = computed(() => ({ value: activeDays, progress, ariaLabel: 
       <p class="gl-text-base gl-leading-20 gl-text-brand-gray-02 gl-mb-0">{{ copy.share }}</p>
     </template>
     <template #visualisation>
-      <FrameVisualisation v-bind="visualisation" />
+      <FrameVisualisation :value="activeDays" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

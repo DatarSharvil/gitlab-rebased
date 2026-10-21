@@ -34,7 +34,7 @@ const copy = computed(() => codeReviewsFrameCopy({ totalReviewedMRs, totalCommen
       <p v-if="copy.cheer" class="gl-mb-0 gl-mt-2 gl-text-brand-gray-02 md:gl-text-lg">{{ copy.cheer }}</p>
     </template>
     <template #visualisation>
-      <FrameVisualisation v-bind="{ value: totalReviewedMRs, progress, ariaLabel: copy.visualisationLabel }" />
+      <FrameVisualisation :value="totalReviewedMRs" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

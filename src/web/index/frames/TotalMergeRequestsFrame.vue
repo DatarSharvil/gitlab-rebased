@@ -43,7 +43,7 @@ const copy = computed(() => totalMergeRequestsCopy({ totalAuthoredMRs, totalRevi
       </ul>
     </template>
     <template #visualisation>
-      <FrameVisualisation v-bind="{ value: totalAuthoredMRs, progress, ariaLabel: copy.visualisationLabel }" />
+      <FrameVisualisation :value="totalAuthoredMRs" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

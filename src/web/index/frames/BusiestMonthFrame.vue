@@ -34,7 +34,7 @@ const copy = computed(() => busiestMonthCopy(busiestMonth));
       <p v-if="copy.cheer" class="gl-mb-0 gl-mt-6 gl-text-500-fixed gl-leading-28">{{ copy.cheer }}</p>
     </template>
     <template #visualisation>
-      <FrameVisualisation v-bind="{ value: busiestMonth.count, progress, ariaLabel: copy.visualisationLabel }" />
+      <FrameVisualisation :value="busiestMonth.count" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

@@ -22,14 +22,6 @@ const {
 }>();
 
 const copy = computed(() => issuesEpicsFrameCopy({ totalIssues, totalEpics, epics: capabilities.epics }));
-
-// `aria-label` in a template is typed as the attribute, not FrameVisualisation's required `ariaLabel` prop.
-const visualisation = computed(() => ({
-  value: totalIssues,
-  progress,
-  ariaLabel: copy.value.visualisation,
-  caption: 'Each lit cell is a share of a million',
-}));
 </script>
 
 <template>
@@ -47,7 +39,12 @@ const visualisation = computed(() => ({
       </p>
     </template>
     <template #visualisation>
-      <FrameVisualisation v-bind="visualisation" />
+      <FrameVisualisation
+        :value="totalIssues"
+        :progress="progress"
+        :label="copy.visualisationLabel"
+        :caption="'Each lit cell is a share of a million'"
+      />
     </template>
   </ContentFrame>
 </template>

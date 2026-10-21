@@ -4,7 +4,7 @@ interface LinesOfCodeCopy {
   added: string;
   deleted: string;
   net: string;
-  visualisation: string;
+  visualisationLabel: string;
 }
 
 const noun = (count: number, singular: string, plural: string): string => (Math.abs(count) === 1 ? singular : plural);
@@ -16,7 +16,7 @@ export const linesOfCodeCopy = (added: number, deleted: number): LinesOfCodeCopy
     added: addedNoun,
     deleted: `${formatFigure(deleted)} ${noun(deleted, 'line deleted', 'lines deleted')}`,
     net: `Net impact: ${formatFigure(net)} ${noun(net, 'line', 'lines')}`,
-    visualisation: `A grid lit in proportion to ${formatFigure(added)} ${addedNoun}`,
+    visualisationLabel: `A grid lit in proportion to ${formatFigure(added)} ${addedNoun}`,
   };
 };
 

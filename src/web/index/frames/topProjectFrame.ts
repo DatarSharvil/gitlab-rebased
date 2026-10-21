@@ -3,7 +3,7 @@ import { formatFigure } from './frameFigure';
 
 interface TopProjectFrameCopy {
   noun: string;
-  ariaLabel: string;
+  visualisationLabel: string;
 }
 
 export const topProjectFrameCopy = ([
@@ -15,6 +15,6 @@ export const topProjectFrameCopy = ([
 
   return {
     noun,
-    ariaLabel: `A grid lit in proportion to ${project === NOT_AVAILABLE ? counted : `${counted} in ${project}`}`,
+    visualisationLabel: `A grid lit in proportion to ${project === NOT_AVAILABLE ? counted : `${counted} in ${project}`}`,
   };
 };

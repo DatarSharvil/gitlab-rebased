@@ -30,11 +30,7 @@ const copy = computed(() => cycleTimeFrameCopy(averageMRCycleTime, totalMergedMR
       <p class="gl-mb-0 gl-text-sm gl-text-brand-gray-02">{{ copy.basis }}</p>
     </template>
     <template #visualisation>
-      <FrameVisualisation
-        :value="averageMRCycleTime"
-        :progress="progress"
-        v-bind="{ ariaLabel: copy.visualisationLabel }"
-      />
+      <FrameVisualisation :value="averageMRCycleTime" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

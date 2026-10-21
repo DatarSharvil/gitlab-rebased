@@ -39,7 +39,12 @@ const visualisation = computed(() => personalityVisualisation(figures.value));
       <p class="gl-mb-0 gl-mt-5 gl-text-size-h2 gl-leading-28">{{ personality.desc }}</p>
     </template>
     <template #visualisation>
-      <FrameVisualisation v-bind="visualisation" :progress="progress" />
+      <FrameVisualisation
+        :value="visualisation.value"
+        :progress="progress"
+        :label="visualisation.visualisationLabel"
+        :caption="visualisation.caption"
+      />
     </template>
   </ContentFrame>
 </template>
