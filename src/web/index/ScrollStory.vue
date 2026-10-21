@@ -82,24 +82,6 @@ onUnmounted(() => {
 
 <template>
   <div ref="root" class="gl-relative gl-bg-brand-charcoal gl-text-neutral-0">
-    <div
-      v-for="(frame, index) in frames"
-      :key="frame.id"
-      data-frame
-      class="gl-relative"
-      :style="{ height: frameSection(index, frame.length).height }"
-    >
-      <span
-        data-landing
-        aria-hidden="true"
-        class="gl-absolute gl-left-0"
-        :style="{ top: frameSection(index, frame.length).landing }"
-      />
-      <div class="gl-sticky gl-top-0 gl-h-svh gl-overflow-hidden">
-        <component :is="frame.component" v-bind="bindings(frame, index)" />
-      </div>
-    </div>
-
     <nav
       aria-label="Frames"
       class="gl-fixed gl-right-2 gl-top-1/2 -gl-translate-y-1/2 gl-z-3 gl-flex gl-flex-col gl-gap-2 md:gl-right-5"
@@ -119,6 +101,24 @@ onUnmounted(() => {
         />
       </button>
     </nav>
+
+    <div
+      v-for="(frame, index) in frames"
+      :key="frame.id"
+      data-frame
+      class="gl-relative"
+      :style="{ height: frameSection(index, frame.length).height }"
+    >
+      <span
+        data-landing
+        aria-hidden="true"
+        class="gl-absolute gl-left-0"
+        :style="{ top: frameSection(index, frame.length).landing }"
+      />
+      <div class="gl-sticky gl-top-0 gl-h-svh gl-overflow-hidden">
+        <component :is="frame.component" v-bind="bindings(frame, index)" />
+      </div>
+    </div>
 
     <div aria-hidden="true" class="gl-fixed gl-inset-x-0 gl-bottom-0 gl-z-3 gl-h-px gl-bg-alpha-light-16">
       <div class="gl-h-full gl-origin-left gl-bg-brand-orange-02p" :style="{ transform: `scaleX(${page})` }" />
