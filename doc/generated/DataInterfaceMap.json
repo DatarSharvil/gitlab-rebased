@@ -39,12 +39,12 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
-              "page": "index"
-            },
-            {
               "island": "GitLabSocialNetwork",
               "page": "social"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
             },
             {
               "island": "IssueCycleTimeAnalytics",
@@ -110,12 +110,12 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
-              "page": "index"
-            },
-            {
               "island": "GitLabSocialNetwork",
               "page": "social"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
             },
             {
               "island": "IssueCycleTimeAnalytics",
@@ -181,12 +181,12 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
-              "page": "index"
-            },
-            {
               "island": "GitLabSocialNetwork",
               "page": "social"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
             },
             {
               "island": "IssueCycleTimeAnalytics",
@@ -252,12 +252,12 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
-              "page": "index"
-            },
-            {
               "island": "GitLabSocialNetwork",
               "page": "social"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
             },
             {
               "island": "IssueCycleTimeAnalytics",
@@ -323,12 +323,12 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
-              "page": "index"
-            },
-            {
               "island": "GitLabSocialNetwork",
               "page": "social"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
             },
             {
               "island": "IssueCycleTimeAnalytics",
@@ -394,12 +394,12 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
-              "page": "index"
-            },
-            {
               "island": "GitLabSocialNetwork",
               "page": "social"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
             },
             {
               "island": "IssueCycleTimeAnalytics",
@@ -465,12 +465,12 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
-              "page": "index"
-            },
-            {
               "island": "GitLabSocialNetwork",
               "page": "social"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
             },
             {
               "island": "IssueCycleTimeAnalytics",
@@ -518,7 +518,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -569,12 +569,12 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
-              "page": "index"
-            },
-            {
               "island": "GitLabSocialNetwork",
               "page": "social"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
             },
             {
               "island": "Layout",
@@ -636,7 +636,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -675,7 +675,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -714,7 +714,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -753,7 +753,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -792,7 +792,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -909,7 +909,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -956,7 +956,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -1204,7 +1204,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -1251,7 +1251,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -2099,7 +2099,7 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -2152,7 +2152,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -2404,12 +2404,12 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
-              "page": "index"
-            },
-            {
               "island": "GitLabSocialNetwork",
               "page": "social"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
             }
           ]
         },
@@ -2635,12 +2635,12 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
-              "page": "index"
-            },
-            {
               "island": "GitLabSocialNetwork",
               "page": "social"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
             },
             {
               "island": "MergeRequestCycleTimeAnalytics",
@@ -2702,7 +2702,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -2755,7 +2755,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -2810,7 +2810,7 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -2880,7 +2880,7 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -2911,7 +2911,7 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -3024,7 +3024,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             }
           ]
@@ -3066,7 +3066,7 @@
               "page": "social"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             }
           ]
@@ -3169,7 +3169,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -3285,12 +3285,12 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
-              "page": "index"
-            },
-            {
               "island": "GitLabSocialNetwork",
               "page": "social"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
             },
             {
               "island": "MergeRequestCycleTimeAnalytics",
@@ -3333,7 +3333,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -3368,7 +3368,7 @@
               "page": "data"
             },
             {
-              "island": "GitLabRebasedStory",
+              "island": "HomepageStory",
               "page": "index"
             },
             {
@@ -3706,7 +3706,7 @@
       "requests": 57
     },
     {
-      "island": "GitLabRebasedStory",
+      "island": "HomepageStory",
       "page": "index",
       "hydrated": true,
       "files": [
