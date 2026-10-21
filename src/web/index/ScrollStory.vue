@@ -8,7 +8,17 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { nextTick, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import BlockLayer from './BlockLayer.vue';
-import { type BlockScene, blockShape, NO_BLOCKS, shownBlocks, squareIn } from './blockLayer';
+import {
+  type Block,
+  type BlockScene,
+  blockShape,
+  litBlocks,
+  NO_BLOCKS,
+  type Square,
+  shownBlocks,
+  squareIn,
+} from './blockLayer';
+import { passageAt, tweenBlocks } from './blockTween';
 import { shownProgress } from './frames/frameProgress';
 import { currentFrame, frameFlip, frameSection, railBehavior, SCRUB, type StoryFrame, takesFlip } from './scrollStory';
 
@@ -24,7 +34,15 @@ const shown = ref<number>();
 const scene = shallowRef<BlockScene>(NO_BLOCKS);
 const root = useTemplateRef<HTMLElement>('root');
 const layer = useTemplateRef<HTMLElement>('layer');
+const blockLayer = useTemplateRef<InstanceType<typeof BlockLayer>>('blockLayer');
 let context: gsap.Context | undefined;
+let triggers: (ScrollTrigger | undefined)[] = [];
+let pageTrigger: ScrollTrigger | undefined;
+let squares: (Square | undefined)[] | undefined;
+let composing = 0;
+const outgoing: Block[] = [];
+const incoming: Block[] = [];
+const between: Block[] = [];
 
 const bindings = (frame: StoryFrame, index: number) => ({
   ...frame.props,
@@ -36,26 +54,67 @@ const update = () => ScrollTrigger.update();
 
 const sections = () => gsap.utils.toArray<HTMLElement>('[data-frame]', root.value);
 
-const redraw = () => {
-  const index = shown.value;
-  const blocks = index === undefined ? undefined : frames[index]?.blocks;
-  const cell = index === undefined ? undefined : sections()[index]?.querySelector('[data-blocks]');
-  if (index === undefined || !blocks || !cell || !layer.value) {
-    scene.value = NO_BLOCKS;
-    return;
-  }
-  scene.value = {
-    label: blocks.label,
-    blocks: blockShape({
-      value: blocks.value,
-      index,
-      progress: shownProgress(progress.value[index] ?? 0, reduced.value),
-      square: squareIn(cell.getBoundingClientRect(), layer.value.getBoundingClientRect()),
-    }),
-  };
+const stageOf = (section: HTMLElement | undefined) => section?.querySelector<HTMLElement>(':scope > .gl-sticky');
+
+// Where each frame's grid sits while its stage is stuck, which is where the sticky layer is.
+const stuckSquares = () =>
+  sections().map((section) => {
+    const cell = section.querySelector('[data-blocks]');
+    const stage = stageOf(section);
+    return cell && stage ? squareIn(cell.getBoundingClientRect(), stage.getBoundingClientRect()) : undefined;
+  });
+
+const shapeOf = (index: number, square: Square | undefined, out: Block[]) => {
+  const blocks = frames[index]?.blocks;
+  if (!blocks || !square) return undefined;
+  const shown = shownProgress(progress.value[index] ?? 0, reduced.value);
+  return blockShape({ value: blocks.value, index, progress: shown, square }, out);
 };
 
-watch([reduced, () => frames], redraw);
+const liveSquare = (index: number): Square | undefined => {
+  const square = squares?.[index];
+  const stage = stageOf(sections()[index])?.getBoundingClientRect();
+  const origin = layer.value?.getBoundingClientRect();
+  if (!square || !stage || !origin) return undefined;
+  return { ...square, x: square.x + stage.left - origin.left, y: square.y + stage.top - origin.top };
+};
+
+const tweened = () => {
+  const passage = passageAt(
+    pageTrigger?.scroll() ?? 0,
+    triggers.map((trigger) => ({ start: trigger?.start ?? 0, end: trigger?.end ?? 0 })),
+  );
+  const from = shapeOf(passage.from, squares?.[passage.from], outgoing);
+  if (passage.from === passage.to) return from;
+  const to = shapeOf(passage.to, squares?.[passage.to], incoming);
+  const coming = frames[passage.to]?.blocks;
+  const arriving = coming ? litBlocks(coming.value, 1) : 0;
+  return from || to ? tweenBlocks({ from, to, arriving }, passage.progress, between) : undefined;
+};
+
+const cut = (index: number | undefined) =>
+  index === undefined ? undefined : shapeOf(index, liveSquare(index), between);
+
+const compose = () => {
+  composing = 0;
+  squares ??= stuckSquares();
+  const index = shown.value;
+  const label = (index === undefined ? undefined : frames[index]?.blocks?.label) ?? '';
+  const blocks = reduced.value ? cut(index) : tweened();
+  if (scene.value.label !== label || scene.value.blocks !== (blocks ?? NO_BLOCKS.blocks)) {
+    scene.value = blocks ? { label, blocks } : NO_BLOCKS;
+  }
+  blockLayer.value?.draw();
+};
+
+const redraw = () => {
+  if (!composing) composing = requestAnimationFrame(compose);
+};
+
+watch([reduced, () => frames], () => {
+  squares = undefined;
+  redraw();
+});
 
 const goTo = (index: number) =>
   root.value
@@ -67,14 +126,14 @@ onMounted(() => {
   // gsap's viewport reads the <body> it first saw, and the client router swaps <body> on every navigation.
   const scroller = document.body;
   context = gsap.context(() => {
-    const triggers = sections().map((section, index) => {
+    triggers = sections().map((section, index) => {
       const proxy = { progress: 0 };
       return gsap.to(proxy, {
         progress: 1,
         ease: 'none',
         onUpdate: () => {
           progress.value[index] = proxy.progress;
-          if (index === shown.value) redraw();
+          redraw();
         },
         scrollTrigger: { trigger: section, scroller, start: 'top top', end: 'bottom bottom', scrub: SCRUB },
       }).scrollTrigger;
@@ -86,13 +145,16 @@ onMounted(() => {
       shown.value = shownBlocks(frames, self.scroll(), window.innerHeight, starts);
       redraw();
     };
-    ScrollTrigger.create({
+    pageTrigger = ScrollTrigger.create({
       trigger: root.value,
       scroller,
       start: 'top top',
       end: 'bottom bottom',
       onUpdate: follow,
-      onRefresh: follow,
+      onRefresh: (self) => {
+        squares = undefined;
+        follow(self);
+      },
     });
   }, root.value ?? undefined);
   // The site's layout makes <body> the scroll container, whose scroll events never reach window.
@@ -101,6 +163,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  cancelAnimationFrame(composing);
   document.body.removeEventListener('scroll', update);
   context?.revert();
   // ScrollTrigger keeps its window listeners after its last trigger, and the client router keeps the window.
@@ -133,7 +196,7 @@ onUnmounted(() => {
 
     <div class="gl-pointer-events-none gl-absolute gl-inset-0 gl-z-1">
       <div ref="layer" class="gl-sticky gl-top-0 gl-h-svh">
-        <BlockLayer v-bind="scene" />
+        <BlockLayer ref="blockLayer" v-bind="scene" />
       </div>
     </div>
 
