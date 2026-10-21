@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { activeDaysFrameCopy } from './activeDaysFrame';
+import { activeDaysBlocks, activeDaysFrameCopy } from './activeDaysFrame';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
@@ -18,6 +18,7 @@ const {
 }>();
 
 const copy = computed(() => activeDaysFrameCopy(activeDays, gitlabYear));
+const blocks = computed(() => activeDaysBlocks({ activeDays }));
 </script>
 
 <template>
@@ -29,7 +30,7 @@ const copy = computed(() => activeDaysFrameCopy(activeDays, gitlabYear));
       <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-0">{{ copy.share }}</p>
     </template>
     <template #visualisation>
-      <FrameVisualisation :value="activeDays" :progress="progress" :label="copy.visualisationLabel" />
+      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>

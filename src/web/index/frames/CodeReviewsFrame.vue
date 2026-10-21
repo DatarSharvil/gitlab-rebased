@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ContentFrame from './ContentFrame.vue';
-import { codeReviewsFrameCopy } from './codeReviewsFrame';
+import { codeReviewsBlocks, codeReviewsFrameCopy } from './codeReviewsFrame';
 import FrameFigure from './FrameFigure.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
 
@@ -18,6 +18,7 @@ const {
 }>();
 
 const copy = computed(() => codeReviewsFrameCopy({ totalReviewedMRs, totalComments }));
+const blocks = computed(() => codeReviewsBlocks({ totalReviewedMRs }));
 </script>
 
 <template>
@@ -34,7 +35,7 @@ const copy = computed(() => codeReviewsFrameCopy({ totalReviewedMRs, totalCommen
       <p v-if="copy.cheer" class="gl-mb-0 gl-mt-2 gl-text-subtle md:gl-text-lg">{{ copy.cheer }}</p>
     </template>
     <template #visualisation>
-      <FrameVisualisation :value="totalReviewedMRs" :progress="progress" :label="copy.visualisationLabel" />
+      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>

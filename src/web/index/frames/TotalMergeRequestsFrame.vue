@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
-import { totalMergeRequestsCopy } from './totalMergeRequestsFrame';
+import { totalMergeRequestsBlocks, totalMergeRequestsCopy } from './totalMergeRequestsFrame';
 
 const {
   totalAuthoredMRs,
@@ -20,6 +20,7 @@ const {
 }>();
 
 const copy = computed(() => totalMergeRequestsCopy({ totalAuthoredMRs, totalReviewedMRs, uniqueProjects }));
+const blocks = computed(() => totalMergeRequestsBlocks({ totalAuthoredMRs }));
 </script>
 
 <template>
@@ -41,7 +42,7 @@ const copy = computed(() => totalMergeRequestsCopy({ totalAuthoredMRs, totalRevi
       </ul>
     </template>
     <template #visualisation>
-      <FrameVisualisation :value="totalAuthoredMRs" :progress="progress" :label="copy.visualisationLabel" />
+      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>

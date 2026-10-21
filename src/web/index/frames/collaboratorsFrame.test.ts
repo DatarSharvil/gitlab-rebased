@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collaboratorsFrameCopy } from './collaboratorsFrame';
+import { collaboratorsBlocks, collaboratorsFrameCopy } from './collaboratorsFrame';
 
 describe('the collaborators frame copy', () => {
   it('names one collaborator in the singular', () => {
@@ -11,11 +11,12 @@ describe('the collaborators frame copy', () => {
     expect(collaboratorsFrameCopy(22).unit).toBe('amazing developers');
   });
 
-  it('describes the visualisation with the figure grouped as the frame shows it', () => {
-    expect(collaboratorsFrameCopy(1_000_000).visualisationLabel).toBe(
-      'A grid lit in proportion to 1,000,000 developers you collaborated with',
-    );
-    expect(collaboratorsFrameCopy(1).visualisationLabel).toBe(
+  it('lights the blocks for the collaborators, labelled as the frame shows the figure', () => {
+    expect(collaboratorsBlocks({ uniqueCollaborators: 1_000_000 })).toEqual({
+      value: 1_000_000,
+      label: 'A grid lit in proportion to 1,000,000 developers you collaborated with',
+    });
+    expect(collaboratorsBlocks({ uniqueCollaborators: 1 }).label).toBe(
       'A grid lit in proportion to 1 developer you collaborated with',
     );
   });

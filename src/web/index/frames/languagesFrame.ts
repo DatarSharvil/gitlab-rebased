@@ -1,5 +1,6 @@
 import type { RunCapabilities } from '~/shared/capabilities';
 import { languageName } from '../../figures/languages';
+import type { FrameBlocks } from '../blockLayer';
 import type { StoryFigures } from '../storyFigures';
 import { gridLabel, plural, withheldGridLabel } from './frameCopy';
 import { formatFigure } from './frameFigure';
@@ -13,7 +14,6 @@ export const languagesFrameCopy = (topLanguages: TopLanguages) => {
   return {
     figure,
     statement: leader ? `${leading} changed` : 'files changed',
-    visualisationLabel: gridLabel(leader ? `${formatFigure(figure)} ${leading}` : '0 files changed'),
     runnersUp: rest.map(([extension, count], index) => ({
       rank: index + 2,
       name: languageName(extension),
@@ -22,13 +22,19 @@ export const languagesFrameCopy = (topLanguages: TopLanguages) => {
   };
 };
 
-export const languagesVisualisation = (
-  topLanguages: TopLanguages,
-  { diffStats }: Pick<RunCapabilities, 'diffStats'>,
-): { value: number; visualisationLabel: string } => {
-  if (!diffStats) {
-    return { value: 0, visualisationLabel: withheldGridLabel('diffStats') };
-  }
-  const { figure, visualisationLabel } = languagesFrameCopy(topLanguages);
-  return { value: figure, visualisationLabel };
+export const languagesBlocks = ({
+  topLanguages,
+  capabilities,
+}: {
+  topLanguages: TopLanguages;
+  capabilities: Pick<RunCapabilities, 'diffStats'>;
+}): FrameBlocks => {
+  if (!capabilities.diffStats) return { value: 0, label: withheldGridLabel('diffStats') };
+  const [leader] = topLanguages;
+  if (!leader) return { value: 0, label: gridLabel('0 files changed') };
+  const [extension, files] = leader;
+  return {
+    value: files,
+    label: gridLabel(`${formatFigure(files)} ${languageName(extension)} ${plural(files, 'file')}`),
+  };
 };

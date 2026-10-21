@@ -4,7 +4,7 @@ import type { StoryFigures } from '../storyFigures';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
-import { topProjectFrameCopy } from './topProjectFrame';
+import { topProjectBlocks, topProjectFrameCopy } from './topProjectFrame';
 
 const {
   mostActiveProject,
@@ -17,6 +17,7 @@ const {
 }>();
 
 const copy = computed(() => topProjectFrameCopy(mostActiveProject));
+const blocks = computed(() => topProjectBlocks({ mostActiveProject }));
 </script>
 
 <template>
@@ -33,7 +34,7 @@ const copy = computed(() => topProjectFrameCopy(mostActiveProject));
       <p class="gl-mb-0 gl-mt-3 gl-text-size-h2 gl-leading-28 gl-text-default">{{ copy.noun }}</p>
     </template>
     <template #visualisation>
-      <FrameVisualisation :value="mostActiveProject[1]" :progress="progress" :label="copy.visualisationLabel" />
+      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>

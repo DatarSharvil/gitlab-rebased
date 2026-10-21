@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { linesOfCodeCopy } from './linesOfCodeFrame';
+import { EVERY_CAPABILITY } from '~/shared/capabilities';
+import { withheld } from './figureFixtures';
+import { linesOfCodeBlocks, linesOfCodeCopy } from './linesOfCodeFrame';
 
 describe('the lines-of-code frame copy', () => {
   it('names a single added line in the singular', () => {
@@ -25,10 +27,16 @@ describe('the lines-of-code frame copy', () => {
     ]);
   });
 
-  it('describes the visualisation by the lines added it illustrates', () => {
-    expect([linesOfCodeCopy(1, 1).visualisationLabel, linesOfCodeCopy(1_000_000, 0).visualisationLabel]).toEqual([
-      'A grid lit in proportion to 1 line added',
-      'A grid lit in proportion to 1,000,000 lines added',
-    ]);
+  it('lights the blocks for the lines added, labelled by them', () => {
+    const blocks = (totalLinesAdded: number) => linesOfCodeBlocks({ totalLinesAdded, capabilities: EVERY_CAPABILITY });
+    expect(blocks(1)).toEqual({ value: 1, label: 'A grid lit in proportion to 1 line added' });
+    expect(blocks(1_000_000).label).toBe('A grid lit in proportion to 1,000,000 lines added');
+  });
+
+  it('leaves the blocks unlit, and says why, when diff statistics are withheld', () => {
+    expect(linesOfCodeBlocks({ totalLinesAdded: 2289, capabilities: withheld('diffStats') })).toEqual({
+      value: 0,
+      label: 'An unlit grid: this report does not include diff statistics',
+    });
   });
 });

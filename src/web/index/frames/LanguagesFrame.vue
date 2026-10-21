@@ -6,7 +6,7 @@ import type { StoryFigures } from '../storyFigures';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
-import { languagesFrameCopy, languagesVisualisation } from './languagesFrame';
+import { languagesBlocks, languagesFrameCopy } from './languagesFrame';
 
 const {
   topLanguages,
@@ -22,7 +22,7 @@ const {
 
 const copy = computed(() => languagesFrameCopy(topLanguages));
 
-const visualisation = computed(() => languagesVisualisation(topLanguages, capabilities));
+const blocks = computed(() => languagesBlocks({ topLanguages, capabilities }));
 </script>
 
 <template>
@@ -51,7 +51,7 @@ const visualisation = computed(() => languagesVisualisation(topLanguages, capabi
       </template>
     </template>
     <template #visualisation>
-      <FrameVisualisation :value="visualisation.value" :progress="progress" :label="visualisation.visualisationLabel" />
+      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>

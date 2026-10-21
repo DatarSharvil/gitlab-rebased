@@ -1,49 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { FIGURES, PERSONALITIES, withheld } from './figureFixtures';
-import { framePersonality, personalityVisualisation } from './personalityFrame';
+import { framePersonality, personalityBlocks } from './personalityFrame';
 
 const WITHOUT_DIFF_STATS = withheld('diffStats');
 
-describe('the personality frame visualisation', () => {
-  it('fills with every merge request the reader authored or reviewed', () => {
-    expect(personalityVisualisation(FIGURES.typical, EVERY_CAPABILITY).value).toBe(142);
+describe('the personality frame blocks', () => {
+  const blocks = (figures: typeof FIGURES.typical, capabilities = EVERY_CAPABILITY) =>
+    personalityBlocks({ ...figures, capabilities });
+
+  it('light every merge request the reader authored or reviewed, and say so', () => {
+    expect(blocks(FIGURES.typical)).toEqual({
+      value: 142,
+      label: 'A grid lit in proportion to 142 merge requests authored or reviewed',
+    });
   });
 
-  it('says what the grid stands for', () => {
-    expect(personalityVisualisation(FIGURES.typical, EVERY_CAPABILITY).visualisationLabel).toBe(
-      'A grid lit in proportion to 142 merge requests authored or reviewed',
-    );
-  });
-
-  it('names one merge request in the singular', () => {
-    const one = { ...FIGURES.zero, totalAuthoredMRs: 1 };
-    expect(personalityVisualisation(one, EVERY_CAPABILITY).visualisationLabel).toBe(
+  it('name one merge request in the singular', () => {
+    expect(blocks({ ...FIGURES.zero, totalAuthoredMRs: 1 }).label).toBe(
       'A grid lit in proportion to 1 merge request authored or reviewed',
     );
-    expect(personalityVisualisation(one, EVERY_CAPABILITY).caption).toBe('1 merge request authored, 0 reviewed');
   });
 
-  it('splits the total into authored and reviewed under the grid', () => {
-    expect(personalityVisualisation(FIGURES.typical, EVERY_CAPABILITY).caption).toBe(
-      '39 merge requests authored, 103 reviewed',
-    );
-    expect(personalityVisualisation(FIGURES.one, EVERY_CAPABILITY).caption).toBe(
-      '1 merge request authored, 1 reviewed',
+  it('group large figures as the frame figures do', () => {
+    expect(blocks(FIGURES.large).label).toBe(
+      'A grid lit in proportion to 2,000,000 merge requests authored or reviewed',
     );
   });
 
-  it('groups large figures as the frame figures do', () => {
-    const { visualisationLabel, caption } = personalityVisualisation(FIGURES.large, EVERY_CAPABILITY);
-    expect(visualisationLabel).toBe('A grid lit in proportion to 2,000,000 merge requests authored or reviewed');
-    expect(caption).toBe('1,000,000 merge requests authored, 1,000,000 reviewed');
-  });
-
-  it('leaves the grid unlit, and says why, when diff statistics are withheld', () => {
-    expect(personalityVisualisation(FIGURES.typical, WITHOUT_DIFF_STATS)).toEqual({
+  it('stay unlit, and say why, when diff statistics are withheld', () => {
+    expect(blocks(FIGURES.typical, WITHOUT_DIFF_STATS)).toEqual({
       value: 0,
-      visualisationLabel: 'An unlit grid: this report does not include diff statistics',
-      caption: '',
+      label: 'An unlit grid: this report does not include diff statistics',
     });
   });
 });

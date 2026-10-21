@@ -5,7 +5,7 @@ import CapabilityNotice from '../../components/CapabilityNotice.vue';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
-import { issuesEpicsFrameCopy } from './issuesEpicsFrame';
+import { issuesEpicsBlocks, issuesEpicsFrameCopy } from './issuesEpicsFrame';
 
 const {
   totalIssues,
@@ -22,6 +22,7 @@ const {
 }>();
 
 const copy = computed(() => issuesEpicsFrameCopy({ totalIssues, totalEpics, epics: capabilities.epics }));
+const blocks = computed(() => issuesEpicsBlocks({ totalIssues }));
 </script>
 
 <template>
@@ -35,7 +36,7 @@ const copy = computed(() => issuesEpicsFrameCopy({ totalIssues, totalEpics, epic
       <p class="gl-hidden gl-text-subtle gl-mt-5 gl-mb-0 md:gl-block">Planning and tracking the big picture! 🎯</p>
     </template>
     <template #visualisation>
-      <FrameVisualisation :value="totalIssues" :progress="progress" :label="copy.visualisationLabel" />
+      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>

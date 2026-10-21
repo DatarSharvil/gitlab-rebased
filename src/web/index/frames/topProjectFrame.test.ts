@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { topProjectFrameCopy } from './topProjectFrame';
+import { topProjectBlocks, topProjectFrameCopy } from './topProjectFrame';
 
 describe('the top-project frame copy', () => {
   it('counts one merge request in the singular', () => {
@@ -12,17 +12,20 @@ describe('the top-project frame copy', () => {
     expect(topProjectFrameCopy(['gitlab-rebased', 1_000_000]).noun).toBe('merge requests');
   });
 
-  it('labels the visualisation with the grouped count and the project', () => {
-    expect(topProjectFrameCopy(['gitlab-rebased', 1_000_000]).visualisationLabel).toBe(
-      'A grid lit in proportion to 1,000,000 merge requests in gitlab-rebased',
-    );
-    expect(topProjectFrameCopy(['gitlab-rebased', 1]).visualisationLabel).toBe(
+  it('lights the blocks for the project’s merge requests, labelled with the count and the project', () => {
+    expect(topProjectBlocks({ mostActiveProject: ['gitlab-rebased', 1_000_000] })).toEqual({
+      value: 1_000_000,
+      label: 'A grid lit in proportion to 1,000,000 merge requests in gitlab-rebased',
+    });
+    expect(topProjectBlocks({ mostActiveProject: ['gitlab-rebased', 1] }).label).toBe(
       'A grid lit in proportion to 1 merge request in gitlab-rebased',
     );
   });
 
-  it('labels the visualisation without a project when no public project led', () => {
-    expect(topProjectFrameCopy(['N/A', 0]).visualisationLabel).toBe('A grid lit in proportion to 0 merge requests');
+  it('labels the blocks without a project when no public project led', () => {
+    expect(topProjectBlocks({ mostActiveProject: ['N/A', 0] }).label).toBe(
+      'A grid lit in proportion to 0 merge requests',
+    );
   });
 
   it('leads with the project that led the year', () => {

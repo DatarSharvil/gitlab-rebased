@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { StoryFigures } from '../storyFigures';
-import { busiestMonthCopy } from './busiestMonthFrame';
+import { busiestMonthBlocks, busiestMonthCopy } from './busiestMonthFrame';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
@@ -17,6 +17,7 @@ const {
 }>();
 
 const copy = computed(() => busiestMonthCopy(busiestMonth));
+const blocks = computed(() => busiestMonthBlocks({ busiestMonth }));
 </script>
 
 <template>
@@ -34,7 +35,7 @@ const copy = computed(() => busiestMonthCopy(busiestMonth));
       <p v-if="copy.cheer" class="gl-mb-0 gl-mt-6 gl-text-500-fixed gl-leading-28">{{ copy.cheer }}</p>
     </template>
     <template #visualisation>
-      <FrameVisualisation :value="busiestMonth.count" :progress="progress" :label="copy.visualisationLabel" />
+      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>

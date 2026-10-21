@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ContentFrame from './ContentFrame.vue';
-import { cycleTimeFrameCopy } from './cycleTimeFrame';
+import { cycleTimeBlocks, cycleTimeFrameCopy } from './cycleTimeFrame';
 import FrameFigure from './FrameFigure.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
 
@@ -18,6 +18,7 @@ const {
 }>();
 
 const copy = computed(() => cycleTimeFrameCopy(averageMRCycleTime, totalMergedMRs));
+const blocks = computed(() => cycleTimeBlocks({ averageMRCycleTime }));
 </script>
 
 <template>
@@ -30,7 +31,7 @@ const copy = computed(() => cycleTimeFrameCopy(averageMRCycleTime, totalMergedMR
       <p class="gl-mb-0 gl-text-sm gl-text-subtle">{{ copy.basis }}</p>
     </template>
     <template #visualisation>
-      <FrameVisualisation :value="averageMRCycleTime" :progress="progress" :label="copy.visualisationLabel" />
+      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>

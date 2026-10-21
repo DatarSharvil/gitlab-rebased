@@ -5,8 +5,7 @@ import CapabilityNotice from '../../components/CapabilityNotice.vue';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
-import { withheldGridLabel } from './frameCopy';
-import { linesOfCodeCopy } from './linesOfCodeFrame';
+import { linesOfCodeBlocks, linesOfCodeCopy } from './linesOfCodeFrame';
 
 const {
   totalLinesAdded,
@@ -24,11 +23,7 @@ const {
 
 const copy = computed(() => linesOfCodeCopy(totalLinesAdded, totalLinesDeleted));
 
-const visualisation = computed(() =>
-  capabilities.diffStats
-    ? { value: totalLinesAdded, visualisationLabel: copy.value.visualisationLabel }
-    : { value: 0, visualisationLabel: withheldGridLabel('diffStats') },
-);
+const blocks = computed(() => linesOfCodeBlocks({ totalLinesAdded, capabilities }));
 </script>
 
 <template>
@@ -56,7 +51,7 @@ const visualisation = computed(() =>
       </template>
     </template>
     <template #visualisation>
-      <FrameVisualisation :value="visualisation.value" :progress="progress" :label="visualisation.visualisationLabel" />
+      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>

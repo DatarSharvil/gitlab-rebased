@@ -4,7 +4,7 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../../components/CapabilityNotice.vue';
 import ContentFrame from './ContentFrame.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
-import { framePersonality, personalityVisualisation } from './personalityFrame';
+import { personalityBlocks, framePersonality } from './personalityFrame';
 
 const {
   totalAuthoredMRs,
@@ -26,7 +26,7 @@ const {
 
 const figures = computed(() => ({ totalAuthoredMRs, totalReviewedMRs, totalLinesAdded, totalLinesDeleted }));
 const personality = computed(() => framePersonality(figures.value, capabilities));
-const visualisation = computed(() => personalityVisualisation(figures.value, capabilities));
+const blocks = computed(() => personalityBlocks({ totalAuthoredMRs, totalReviewedMRs, capabilities }));
 </script>
 
 <template>
@@ -45,12 +45,7 @@ const visualisation = computed(() => personalityVisualisation(figures.value, cap
       </template>
     </template>
     <template #visualisation>
-      <FrameVisualisation
-        :value="visualisation.value"
-        :progress="progress"
-        :label="visualisation.visualisationLabel"
-        :caption="visualisation.caption"
-      />
+      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>

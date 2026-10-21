@@ -1,6 +1,18 @@
 import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import type { RunCapabilities } from '~/shared/capabilities';
+import type { FrameBlocks } from './blockLayer';
+import { activeDaysBlocks } from './frames/activeDaysFrame';
+import { busiestMonthBlocks } from './frames/busiestMonthFrame';
+import { codeReviewsBlocks } from './frames/codeReviewsFrame';
+import { collaboratorsBlocks } from './frames/collaboratorsFrame';
+import { cycleTimeBlocks } from './frames/cycleTimeFrame';
+import { issuesEpicsBlocks } from './frames/issuesEpicsFrame';
+import { languagesBlocks } from './frames/languagesFrame';
+import { linesOfCodeBlocks } from './frames/linesOfCodeFrame';
+import { personalityBlocks } from './frames/personalityFrame';
+import { topProjectBlocks } from './frames/topProjectFrame';
+import { totalMergeRequestsBlocks } from './frames/totalMergeRequestsFrame';
 import type { StoryFrame } from './scrollStory';
 import type { StoryFigures } from './storyFigures';
 
@@ -28,6 +40,14 @@ export interface StoryContext {
 
 export const COVER_LENGTH = 0.6;
 
+const content = <P extends Record<string, unknown>>(
+  id: string,
+  label: string,
+  component: FrameComponent,
+  props: P,
+  blocks: (props: P) => FrameBlocks,
+): StoryFrame<FrameComponent> => ({ id, label, component, props, blocks: blocks(props) });
+
 export const storyFrames = (figures: StoryFigures, context: StoryContext): StoryFrame<FrameComponent>[] => {
   const { userInfo, capabilities, gitlabYear, base } = context;
 
@@ -39,86 +59,97 @@ export const storyFrames = (figures: StoryFigures, context: StoryContext): Story
       props: { userInfo, gitlabYear },
       length: COVER_LENGTH,
     },
-    {
-      id: 'total-mrs',
-      label: 'Merge requests',
-      component: 'TotalMergeRequestsFrame',
-      props: {
+    content(
+      'total-mrs',
+      'Merge requests',
+      'TotalMergeRequestsFrame',
+      {
         totalAuthoredMRs: figures.totalAuthoredMRs,
         totalReviewedMRs: figures.totalReviewedMRs,
         uniqueProjects: figures.uniqueProjects,
       },
-    },
-    {
-      id: 'lines-of-code',
-      label: 'Lines of code',
-      component: 'LinesOfCodeFrame',
-      props: {
+      totalMergeRequestsBlocks,
+    ),
+    content(
+      'lines-of-code',
+      'Lines of code',
+      'LinesOfCodeFrame',
+      {
         totalLinesAdded: figures.totalLinesAdded,
         totalLinesDeleted: figures.totalLinesDeleted,
         capabilities,
       },
-    },
-    {
-      id: 'active-days',
-      label: 'Active days',
-      component: 'ActiveDaysFrame',
-      props: { activeDays: figures.activeDays, gitlabYear },
-    },
-    {
-      id: 'busiest-month',
-      label: 'Busiest month',
-      component: 'BusiestMonthFrame',
-      props: { busiestMonth: figures.busiestMonth },
-    },
-    {
-      id: 'collaborators',
-      label: 'Collaborators',
-      component: 'CollaboratorsFrame',
-      props: { uniqueCollaborators: figures.uniqueCollaborators },
-    },
-    {
-      id: 'top-project',
-      label: 'Top project',
-      component: 'TopProjectFrame',
-      props: { mostActiveProject: figures.mostActiveProject },
-    },
-    {
-      id: 'languages',
-      label: 'Languages',
-      component: 'LanguagesFrame',
-      props: { topLanguages: figures.topLanguages, capabilities },
-    },
-    {
-      id: 'code-reviews',
-      label: 'Code reviews',
-      component: 'CodeReviewsFrame',
-      props: { totalReviewedMRs: figures.totalReviewedMRs, totalComments: figures.totalComments },
-    },
-    {
-      id: 'issues-epics',
-      label: 'Issues and epics',
-      component: 'IssuesEpicsFrame',
-      props: { totalIssues: figures.totalIssues, totalEpics: figures.totalEpics, capabilities },
-    },
-    {
-      id: 'cycle-time',
-      label: 'Cycle time',
-      component: 'CycleTimeFrame',
-      props: { averageMRCycleTime: figures.averageMRCycleTime, totalMergedMRs: figures.totalMergedMRs },
-    },
-    {
-      id: 'personality',
-      label: 'Code personality',
-      component: 'PersonalityFrame',
-      props: {
+      linesOfCodeBlocks,
+    ),
+    content(
+      'active-days',
+      'Active days',
+      'ActiveDaysFrame',
+      { activeDays: figures.activeDays, gitlabYear },
+      activeDaysBlocks,
+    ),
+    content(
+      'busiest-month',
+      'Busiest month',
+      'BusiestMonthFrame',
+      { busiestMonth: figures.busiestMonth },
+      busiestMonthBlocks,
+    ),
+    content(
+      'collaborators',
+      'Collaborators',
+      'CollaboratorsFrame',
+      { uniqueCollaborators: figures.uniqueCollaborators },
+      collaboratorsBlocks,
+    ),
+    content(
+      'top-project',
+      'Top project',
+      'TopProjectFrame',
+      { mostActiveProject: figures.mostActiveProject },
+      topProjectBlocks,
+    ),
+    content(
+      'languages',
+      'Languages',
+      'LanguagesFrame',
+      { topLanguages: figures.topLanguages, capabilities },
+      languagesBlocks,
+    ),
+    content(
+      'code-reviews',
+      'Code reviews',
+      'CodeReviewsFrame',
+      { totalReviewedMRs: figures.totalReviewedMRs, totalComments: figures.totalComments },
+      codeReviewsBlocks,
+    ),
+    content(
+      'issues-epics',
+      'Issues and epics',
+      'IssuesEpicsFrame',
+      { totalIssues: figures.totalIssues, totalEpics: figures.totalEpics, capabilities },
+      issuesEpicsBlocks,
+    ),
+    content(
+      'cycle-time',
+      'Cycle time',
+      'CycleTimeFrame',
+      { averageMRCycleTime: figures.averageMRCycleTime, totalMergedMRs: figures.totalMergedMRs },
+      cycleTimeBlocks,
+    ),
+    content(
+      'personality',
+      'Code personality',
+      'PersonalityFrame',
+      {
         totalAuthoredMRs: figures.totalAuthoredMRs,
         totalReviewedMRs: figures.totalReviewedMRs,
         totalLinesAdded: figures.totalLinesAdded,
         totalLinesDeleted: figures.totalLinesDeleted,
         capabilities,
       },
-    },
+      personalityBlocks,
+    ),
     {
       id: 'closing',
       label: 'Closing',
