@@ -1,5 +1,4 @@
 import type { ContributionAction } from '~/cli/contributions/contribution_bucketing';
-import type { Capability } from '~/shared/capabilities';
 import {
   type ContributionBuckets,
   type EpicBuckets,
@@ -17,34 +16,22 @@ export interface ActivitySources {
   contributions?: ContributionBuckets<{ createdAt: string; action: ContributionAction }>;
 }
 
-interface MomentWeight {
-  label: string;
-  weight: number;
-  capability: Capability | null;
-  only?: 'contributions' | 'items';
-}
-
 const WEIGHT = {
-  mergeRequestOpened: { label: 'Merge request created', weight: 2, capability: null },
-  mergeRequestMerged: { label: 'Merge request merged', weight: 3, capability: null },
-  mergeRequestClosed: { label: 'Merge request closed', weight: 1, capability: null, only: 'contributions' },
-  approved: { label: 'Merge request approved', weight: 1, capability: null, only: 'contributions' },
-  reviewedOpened: { label: 'Merge request reviewed', weight: 1, capability: null, only: 'items' },
-  issueOpened: { label: 'Issue created', weight: 1, capability: null },
-  issueClosed: { label: 'Issue closed', weight: 2, capability: null },
-  commented: { label: 'Comment', weight: 1, capability: null, only: 'contributions' },
-  pushed: { label: 'Push', weight: 1, capability: null, only: 'contributions' },
-  design: { label: 'Design added, updated or removed', weight: 1, capability: null, only: 'contributions' },
-  epicOpened: { label: 'Epic created', weight: 2, capability: 'epics' },
-  epicClosed: { label: 'Epic closed', weight: 3, capability: 'epics' },
-} satisfies Record<string, MomentWeight>;
+  mergeRequestOpened: 2,
+  mergeRequestMerged: 3,
+  mergeRequestClosed: 1,
+  approved: 1,
+  reviewedOpened: 1,
+  issueOpened: 1,
+  issueClosed: 2,
+  commented: 1,
+  pushed: 1,
+  design: 1,
+  epicOpened: 2,
+  epicClosed: 3,
+};
 
 type MomentKind = keyof typeof WEIGHT;
-
-export const momentWeights = (sources: Pick<ActivitySources, 'contributions'>): MomentWeight[] =>
-  Object.values<MomentWeight>(WEIGHT).filter(
-    ({ only }) => only === undefined || (only === 'contributions') === (sources.contributions !== undefined),
-  );
 
 interface Moment {
   kind: MomentKind;
@@ -94,7 +81,7 @@ const moments = (sources: ActivitySources, year: string | number): Moment[] => {
 };
 
 const weighed = <Key>(events: Moment[], keyOf: (moment: Moment) => Key): Map<Key, number> =>
-  sumBy(events, keyOf, (moment) => WEIGHT[moment.kind].weight);
+  sumBy(events, keyOf, (moment) => WEIGHT[moment.kind]);
 
 const counted = <Key>(keys: Key[]): Map<Key, number> => sumBy(keys, (key) => key);
 
@@ -115,7 +102,7 @@ const weekdayOf = (day: string): number => new Date(`${day}T00:00:00Z`).getUTCDa
 const dayNumber = (day: string): number => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
 
 export const activityDays = (sources: ActivitySources, year: string | number): Map<string, number> =>
-  weighed(moments(sources, year), (moment) => moment.day);
+  counted(moments(sources, year).map((moment) => moment.day));
 
 export const activeDayCount = (sources: ActivitySources, year: string | number): number =>
   activityDays(sources, year).size;
