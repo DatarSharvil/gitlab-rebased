@@ -84,7 +84,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="gl-relative gl-bg-brand-charcoal gl-text-neutral-0">
+  <div ref="root" class="gl-relative gl-bg-application-chrome gl-text-default">
     <nav
       aria-label="Frames"
       class="gl-fixed gl-right-2 gl-top-1/2 -gl-translate-y-1/2 gl-z-3 gl-flex gl-flex-col gl-gap-2 md:gl-right-5"
@@ -99,7 +99,7 @@ onUnmounted(() => {
         @click="goTo(index)"
       >
         <span
-          class="size-[5px] gl-bg-neutral-0 gl-transition-all gl-duration-slow motion-reduce:gl-transition-none"
+          class="size-[5px] bg-current gl-transition-all gl-duration-slow motion-reduce:gl-transition-none"
           :class="index === current ? 'opacity-[.95] gl-scale-150' : 'opacity-[.22] group-hover:opacity-[.6]'"
         />
       </button>
@@ -123,7 +123,7 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div aria-hidden="true" class="gl-fixed gl-inset-x-0 gl-bottom-0 gl-z-3 gl-h-px gl-bg-alpha-light-16">
+    <div aria-hidden="true" class="gl-fixed gl-inset-x-0 gl-bottom-0 gl-z-3 gl-h-px gl-bg-strong">
       <div class="gl-h-full gl-origin-left gl-bg-brand-orange-02p" :style="{ transform: `scaleX(${page})` }" />
     </div>
   </div>

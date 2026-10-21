@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import ContentFrame from './ContentFrame.vue';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, WIDE } from './frameStorybook';
+import { FRAME_PARAMETERS, NARROW, WIDE } from './frameStorybook';
 
 const placeholder = () => ({
   lead: () => 'This year you shipped',
@@ -9,14 +9,13 @@ const placeholder = () => ({
     h('p', { class: 'gl-text-[clamp(60px,min(19vw,11vh),100px)] gl-font-bold gl-leading-1 gl-mb-5' }, '39'),
     h('p', { class: 'gl-text-600 gl-font-semibold gl-mb-0' }, 'Merge requests you opened this year.'),
   ],
-  visualisation: () => h('div', { class: 'gl-size-full gl-bg-alpha-light-16', 'aria-label': 'Visualisation' }),
+  visualisation: () => h('div', { class: 'gl-size-full gl-bg-strong', 'aria-label': 'Visualisation' }),
 });
 
 const meta = {
   component: ContentFrame,
   args: { flip: false },
   parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
   render: (args) => ({ setup: () => () => h(ContentFrame, args, placeholder()) }),
 } satisfies Meta<typeof ContentFrame>;
 

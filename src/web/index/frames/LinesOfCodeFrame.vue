@@ -35,21 +35,21 @@ const visualisation = computed(() =>
   <ContentFrame :flip="flip">
     <template #lead>Your fingers typed</template>
     <template #copy>
-      <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" layout="stacked" tone="inverse" />
+      <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" layout="stacked" />
       <template v-else>
         <FrameFigure :value="totalLinesAdded" :progress="progress" />
         <p
-          class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-neutral-0 gl-mt-3 gl-mb-0 md:gl-text-size-h-display md:gl-leading-36 md:gl-mt-4"
+          class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-default gl-mt-3 gl-mb-0 md:gl-text-size-h-display md:gl-leading-36 md:gl-mt-4"
         >
           {{ copy.added }}
         </p>
         <p
-          class="gl-text-base gl-leading-20 gl-text-brand-pink-01g gl-mt-4 gl-mb-0 md:gl-text-size-h2 md:gl-leading-28 md:gl-mt-5"
+          class="gl-text-base gl-leading-20 gl-text-subtle gl-mt-4 gl-mb-0 md:gl-text-size-h2 md:gl-leading-28 md:gl-mt-5"
         >
           {{ copy.deleted }}
         </p>
         <p
-          class="gl-text-base gl-leading-20 gl-text-neutral-0 gl-mt-2 gl-mb-0 md:gl-text-500-fixed md:gl-leading-28 md:gl-mt-3"
+          class="gl-text-base gl-leading-20 gl-text-default gl-mt-2 gl-mb-0 md:gl-text-500-fixed md:gl-leading-28 md:gl-mt-3"
         >
           {{ copy.net }}
         </p>

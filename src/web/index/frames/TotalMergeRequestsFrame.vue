@@ -33,10 +33,10 @@ const copy = computed(() => totalMergeRequestsCopy({ totalAuthoredMRs, totalRevi
         {{ copy.unit }}
       </p>
       <ul
-        class="gl-mb-0 gl-mt-4 gl-flex gl-list-none gl-flex-wrap gl-gap-x-6 gl-gap-y-2 gl-p-0 gl-text-brand-gray-02 md:gl-mt-6 md:gl-text-lg"
+        class="gl-mb-0 gl-mt-4 gl-flex gl-list-none gl-flex-wrap gl-gap-x-6 gl-gap-y-2 gl-p-0 gl-text-subtle md:gl-mt-6 md:gl-text-lg"
       >
         <li v-for="detail in copy.details" :key="detail.label">
-          <span class="gl-font-bold gl-tabular-nums gl-text-neutral-0">{{ detail.figure }}</span> {{ detail.label }}
+          <span class="gl-font-bold gl-tabular-nums gl-text-default">{{ detail.figure }}</span> {{ detail.label }}
         </li>
       </ul>
     </template>

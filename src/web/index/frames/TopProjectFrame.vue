@@ -25,12 +25,12 @@ const copy = computed(() => topProjectFrameCopy(mostActiveProject));
     <template #copy>
       <p
         v-if="copy.project"
-        class="gl-mb-4 gl-text-size-h2 gl-font-bold gl-leading-24 gl-text-neutral-0 gl-wrap-break-word sm:gl-text-size-h2-xl sm:gl-leading-28 md:gl-mb-6 md:gl-text-[3rem] md:gl-leading-1"
+        class="gl-mb-4 gl-text-size-h2 gl-font-bold gl-leading-24 gl-text-default gl-wrap-break-word sm:gl-text-size-h2-xl sm:gl-leading-28 md:gl-mb-6 md:gl-text-[3rem] md:gl-leading-1"
       >
         {{ copy.project }}
       </p>
       <FrameFigure :value="mostActiveProject[1]" :progress="progress" />
-      <p class="gl-mb-0 gl-mt-3 gl-text-size-h2 gl-leading-28 gl-text-neutral-0">{{ copy.noun }}</p>
+      <p class="gl-mb-0 gl-mt-3 gl-text-size-h2 gl-leading-28 gl-text-default">{{ copy.noun }}</p>
     </template>
     <template #visualisation>
       <FrameVisualisation :value="mostActiveProject[1]" :progress="progress" :label="copy.visualisationLabel" />
