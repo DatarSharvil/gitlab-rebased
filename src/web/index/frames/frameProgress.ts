@@ -2,8 +2,9 @@ export const COUNTED_BY = 0.3;
 
 const clamp = (progress: number) => Math.min(Math.max(progress, 0), 1);
 
-export const figureAt = (value: number, progress: number): number =>
-  Math.round(value * Math.min(clamp(progress) / COUNTED_BY, 1));
+export const entered = (progress: number): number => Math.min(clamp(progress) / COUNTED_BY, 1);
+
+export const figureAt = (value: number, progress: number): number => Math.round(value * entered(progress));
 
 export const formatFigure = (value: number): string => value.toLocaleString('en-US');
 
