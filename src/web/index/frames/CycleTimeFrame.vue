@@ -22,8 +22,8 @@ const copy = computed(() => cycleTimeFrameCopy(averageMRCycleTime, totalMergedMR
 
 <template>
   <ContentFrame :flip="flip">
+    <template #lead>Your average MR cycle time</template>
     <template #copy>
-      <p class="gl-mb-5 gl-text-sm gl-text-brand-gray-02 md:gl-mb-7">Your average MR cycle time</p>
       <FrameFigure :value="averageMRCycleTime" :progress="progress" />
       <p class="gl-mb-3 gl-mt-4 gl-text-brand-gray-02 md:gl-mb-6 md:gl-mt-6">{{ copy.unit }}</p>
       <p class="gl-mb-3 gl-text-600 gl-font-semibold md:gl-mb-5">From opening to merging ⚡</p>

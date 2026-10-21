@@ -21,8 +21,8 @@ const copy = computed(() => busiestMonthCopy(busiestMonth));
 
 <template>
   <ContentFrame :flip="flip">
+    <template #lead>{{ copy.lead }}</template>
     <template #copy>
-      <p class="gl-mb-3 gl-text-600 gl-font-semibold gl-leading-28">{{ copy.lead }}</p>
       <p
         v-if="copy.month"
         class="gl-mb-6 gl-text-[2.5rem] gl-font-bold gl-leading-1 gl-wrap-break-word md:gl-text-[3.75rem]"

@@ -26,8 +26,8 @@ const copy = computed(() => issuesEpicsFrameCopy({ totalIssues, totalEpics, epic
 
 <template>
   <ContentFrame :flip="flip">
+    <template #lead>Beyond code, you managed</template>
     <template #copy>
-      <p class="gl-text-brand-gray-02 gl-mb-5">Beyond code, you managed</p>
       <FrameFigure :value="totalIssues" :progress="progress" />
       <p class="gl-text-600 gl-leading-28 gl-font-semibold gl-mt-5 gl-mb-0">{{ copy.issues }}</p>
       <p v-if="copy.epics" class="gl-text-600 gl-leading-28 gl-font-semibold gl-mb-0">{{ copy.epics }}</p>

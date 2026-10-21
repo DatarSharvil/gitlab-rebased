@@ -33,10 +33,10 @@ const visualisation = computed(() =>
 
 <template>
   <ContentFrame :flip="flip">
+    <template #lead>Your fingers typed</template>
     <template #copy>
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" tone="inverse" />
       <template v-else>
-        <p class="gl-text-size-h2 gl-leading-28 gl-text-neutral-0 gl-mb-3 md:gl-mb-5">Your fingers typed</p>
         <FrameFigure :value="totalLinesAdded" :progress="progress" />
         <p
           class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-neutral-0 gl-mt-3 gl-mb-0 md:gl-text-size-h-display md:gl-leading-36 md:gl-mt-4"
