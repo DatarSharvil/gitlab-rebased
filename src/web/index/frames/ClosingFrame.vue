@@ -4,8 +4,8 @@ import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import RebasedButton from '../../components/rebased/RebasedButton.vue';
 import { pageUrl } from '../../components/sitePages';
-import { BRACKET_FRAME } from './bracketFrame';
 import { entered } from './frameProgress';
+import { FRAME_STAGE } from './frameStage';
 
 const { userInfo, gitlabYear, base, progress } = defineProps<{
   userInfo: z.infer<typeof userInfoSchema>;
@@ -25,7 +25,7 @@ const entrance = computed(() => ({ '--entrance': entered(progress) }));
 </script>
 
 <template>
-  <div :class="BRACKET_FRAME">
+  <div :class="['gl-flex gl-flex-col gl-items-center gl-justify-center gl-text-center', FRAME_STAGE]">
     <div class="entrance gl-flex gl-max-w-full gl-flex-col gl-items-center" :style="entrance">
       <div class="gl-text-[2.5rem] gl-leading-1 gl-mb-4 md:gl-text-[3.75rem] md:gl-mb-5">🎉</div>
       <h2

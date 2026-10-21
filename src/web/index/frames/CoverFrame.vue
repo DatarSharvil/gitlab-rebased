@@ -5,8 +5,8 @@ import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
 import RebasedAvatar from '../../components/rebased/RebasedAvatar.vue';
 import RebasedIcon from '../../components/rebased/RebasedIcon.vue';
-import { BRACKET_FRAME } from './bracketFrame';
 import { entered } from './frameProgress';
+import { FRAME_STAGE } from './frameStage';
 
 const { userInfo, gitlabYear, progress } = defineProps<{
   userInfo: z.infer<typeof userInfoSchema>;
@@ -21,7 +21,7 @@ const cue = computed(() => ({ opacity: reducedMotion.value ? 1 : 1 - entered(pro
 </script>
 
 <template>
-  <div :class="BRACKET_FRAME">
+  <div :class="['gl-flex gl-flex-col gl-items-center gl-justify-center gl-text-center', FRAME_STAGE]">
     <h1
       class="gl-flex gl-flex-col gl-items-center gl-gap-2 gl-text-[3rem] gl-leading-1 md:gl-text-[4.5rem] md:gl-leading-1 gl-font-bold gl-tracking-tight gl-text-default"
     >
