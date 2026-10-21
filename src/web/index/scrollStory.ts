@@ -32,8 +32,3 @@ export const frameSection = (index: number, length = SECTION_LENGTH) => ({
   height: svh(1 + length),
   landing: svh(index === 0 ? 0 : length * RAIL_LANDING),
 });
-
-export const takesFlip = (component: object): boolean => {
-  const props = 'props' in component ? component.props : undefined;
-  return Array.isArray(props) ? props.includes('flip') : typeof props === 'object' && props !== null && 'flip' in props;
-};

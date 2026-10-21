@@ -2,8 +2,7 @@ import type { Decorator } from '@storybook/vue3-vite';
 import { defineComponent, h, onMounted, onUnmounted, type PropType, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
 import BlockLayer from '../BlockLayer.vue';
-import { type BlockScene, blockShape, type FrameBlocks, NO_BLOCKS, squareIn } from '../blockLayer';
-import { shownProgress } from './frameProgress';
+import { type BlockScene, type FrameBlocks, NO_BLOCKS, sceneIn, squareIn } from '../blockLayer';
 
 export const PROGRESS_ARG_TYPES = { progress: { control: { type: 'range', min: 0, max: 1, step: 0.01 } } } as const;
 
@@ -29,15 +28,13 @@ const HeldBlocks = defineComponent({
     const measure = () => {
       const cell = root.value?.querySelector('[data-blocks]');
       if (!root.value || !cell) return;
-      scene.value = {
-        label: props.blocks.label,
-        blocks: blockShape({
-          value: props.blocks.value,
-          index: props.index,
-          progress: shownProgress(props.progress, reduced.value),
-          square: squareIn(cell.getBoundingClientRect(), root.value.getBoundingClientRect()),
-        }),
-      };
+      scene.value = sceneIn({
+        blocks: props.blocks,
+        index: props.index,
+        progress: props.progress,
+        reduced: reduced.value,
+        square: squareIn(cell.getBoundingClientRect(), root.value.getBoundingClientRect()),
+      });
     };
 
     watch(() => [props.blocks, props.index, props.progress, reduced.value], measure, { flush: 'post' });

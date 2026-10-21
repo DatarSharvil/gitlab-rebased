@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentFrame, frameFlip, frameSection, railBehavior, takesFlip } from './scrollStory';
+import { currentFrame, frameFlip, frameSection, railBehavior } from './scrollStory';
 
 describe('the scroll story', () => {
   it('alternates the halves frame by frame, the first after the cover keeping copy on the left as the mockup does', () => {
@@ -47,12 +47,5 @@ describe('the scroll story', () => {
     it('that the cover’s dot lands at its start', () => {
       expect(frameSection(0, 0.6).landing).toBe('0svh');
     });
-  });
-
-  it('hands flip only to a frame that declares it, so the cover and closing get no stray attribute', () => {
-    expect(takesFlip({ props: { flip: { type: Boolean } } })).toBe(true);
-    expect(takesFlip({ props: ['progress', 'flip'] })).toBe(true);
-    expect(takesFlip({ props: { progress: { type: Number } } })).toBe(false);
-    expect(takesFlip({})).toBe(false);
   });
 });

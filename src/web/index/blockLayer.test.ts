@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK_COUNT, type Block, blockColour, blockShape, litBlocks, shownBlocks, squareIn } from './blockLayer';
+import { BLOCK_COUNT, type Block, blockColour, blockShape, litBlocks, sceneIn, squareIn } from './blockLayer';
 
 describe('the block layer', () => {
   describe('lights, for a frame’s figure', () => {
@@ -77,19 +77,19 @@ describe('the block layer', () => {
     });
   });
 
-  describe('shows at a scroll position', () => {
+  describe('holds a frame', () => {
     const blocks = { value: 39, label: 'A grid lit in proportion to 39 merge requests shipped' };
-    const frames = [{}, { blocks }, { blocks }, {}];
-    const starts = [0, 1440, 3240, 5040];
+    const square = { x: 0, y: 0, size: 200 };
+    const lit = (reduced: boolean) =>
+      sceneIn({ blocks, index: 1, progress: 0.5, reduced, square }).blocks.filter((block) => block.lit).length;
 
-    it('the blocks of the content frame on screen', () => {
-      expect(shownBlocks(frames, 1440 + 450, 900, starts)).toBe(1);
-      expect(shownBlocks(frames, 3240 - 450, 900, starts)).toBe(2);
+    it('at its progress, labelled as the frame labels its blocks', () => {
+      expect(sceneIn({ blocks, index: 1, progress: 0.5, reduced: false, square }).label).toBe(blocks.label);
+      expect(lit(false)).toBe(53);
     });
 
-    it('no blocks on the cover or the closing frame', () => {
-      expect(shownBlocks(frames, 0, 900, starts)).toBeUndefined();
-      expect(shownBlocks(frames, 5040, 900, starts)).toBeUndefined();
+    it('finished under reduced motion, wherever the scroll is', () => {
+      expect(lit(true)).toBe(106);
     });
   });
 
