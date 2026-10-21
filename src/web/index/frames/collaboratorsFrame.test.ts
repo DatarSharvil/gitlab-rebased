@@ -19,4 +19,12 @@ describe('the collaborators frame copy', () => {
       'A grid lit in proportion to 1 developer you collaborated with',
     );
   });
+
+  it('credits the teamwork behind the collaborators', () => {
+    expect(collaboratorsFrameCopy(22).cheer).toBe('Through code reviews, commits, and teamwork! 🤝');
+  });
+
+  it('cheers no teamwork when there was nobody to collaborate with', () => {
+    expect(collaboratorsFrameCopy(0).cheer).toBeNull();
+  });
 });
