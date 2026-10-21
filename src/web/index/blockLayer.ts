@@ -54,20 +54,24 @@ interface ShapeOf {
   square: Square;
 }
 
-export const blockShape = ({ value, index, progress, square }: ShapeOf): Block[] => {
+export const blockShape = ({ value, index, progress, square }: ShapeOf, out: Block[] = []): Block[] => {
   const cell = square.size / BLOCK_SIDE;
   const size = cell * BLOCK_FILL;
   const inset = (cell - size) / 2;
   const lit = litBlocks(value, progress);
   const colour = blockColour(index);
-  return Array.from({ length: BLOCK_COUNT }, (_, block) => ({
-    x: square.x + (block % BLOCK_SIDE) * cell + inset,
-    y: square.y + Math.floor(block / BLOCK_SIDE) * cell + inset,
-    size,
-    colour,
-    lit: block < lit ? 1 : 0,
-    opacity: 1,
-  }));
+  out.length = BLOCK_COUNT;
+  for (let block = 0; block < BLOCK_COUNT; block++) {
+    const shaped = out[block] ?? { x: 0, y: 0, size: 0, colour: '', lit: 0, opacity: 0 };
+    out[block] = shaped;
+    shaped.x = square.x + (block % BLOCK_SIDE) * cell + inset;
+    shaped.y = square.y + Math.floor(block / BLOCK_SIDE) * cell + inset;
+    shaped.size = size;
+    shaped.colour = colour;
+    shaped.lit = block < lit ? 1 : 0;
+    shaped.opacity = 1;
+  }
+  return out;
 };
 
 export const shownBlocks = (

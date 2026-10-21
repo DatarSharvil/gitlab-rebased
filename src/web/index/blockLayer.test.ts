@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK_COUNT, blockColour, blockShape, litBlocks, shownBlocks, squareIn } from './blockLayer';
+import { BLOCK_COUNT, type Block, blockColour, blockShape, litBlocks, shownBlocks, squareIn } from './blockLayer';
 
 describe('the block layer', () => {
   describe('lights, for a frame’s figure', () => {
@@ -59,6 +59,16 @@ describe('the block layer', () => {
 
     it('with every block opaque, so only a transition between frames fades them', () => {
       expect(shape.every((block) => block.opacity === 1)).toBe(true);
+    });
+
+    it('into the array given, reusing its blocks, so a scrolled frame allocates none', () => {
+      const out: Block[] = [];
+      const first = blockShape({ value: 39, index: 2, progress: 0.5, square: { x: 0, y: 0, size: 200 } }, out);
+      const block = first[7];
+      const again = blockShape({ value: 39, index: 2, progress: 1, square: { x: 100, y: 50, size: 200 } }, out);
+      expect(again).toBe(out);
+      expect(again[7]).toBe(block);
+      expect(again).toEqual(shape);
     });
 
     it('filling as the frame progresses', () => {
