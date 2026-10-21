@@ -11,6 +11,7 @@ import {
   railBehavior,
   SCRUB,
   type StoryFrame,
+  takesFlip,
 } from './scrollStory';
 
 const { frames } = defineProps<{ frames: readonly StoryFrame[] }>();
@@ -23,6 +24,12 @@ const page = ref(0);
 const current = ref(0);
 const root = useTemplateRef<HTMLElement>('root');
 let context: gsap.Context | undefined;
+
+const bindings = (frame: StoryFrame, index: number) => ({
+  ...frame.props,
+  progress: frameProgress(progress.value[index] ?? 0, reduced.value),
+  ...(takesFlip(frame.component) ? { flip: frameFlip(index) } : {}),
+});
 
 const update = () => ScrollTrigger.update();
 
@@ -89,12 +96,7 @@ onUnmounted(() => {
         :style="{ top: frameSection(index, frame.length).landing }"
       />
       <div class="gl-sticky gl-top-0 gl-h-svh gl-overflow-hidden">
-        <component
-          :is="frame.component"
-          v-bind="frame.props"
-          :progress="frameProgress(progress[index] ?? 0, reduced)"
-          :flip="frameFlip(index)"
-        />
+        <component :is="frame.component" v-bind="bindings(frame, index)" />
       </div>
     </div>
 
