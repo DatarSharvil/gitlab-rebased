@@ -1,6 +1,6 @@
 import type { FrameBlocks } from '../blockLayer';
 import type { StoryFigures } from '../storyFigures';
-import { gridLabel, plural } from './frameCopy';
+import { counted, gridLabel, plural } from './frameCopy';
 import { formatFigure } from './frameFigure';
 
 type TotalMergeRequestsFigures = Pick<StoryFigures, 'totalAuthoredMRs' | 'totalReviewedMRs' | 'uniqueProjects'>;
@@ -21,5 +21,5 @@ export const totalMergeRequestsBlocks = ({
   totalAuthoredMRs,
 }: Pick<StoryFigures, 'totalAuthoredMRs'>): FrameBlocks => ({
   value: totalAuthoredMRs,
-  label: gridLabel(`${formatFigure(totalAuthoredMRs)} ${plural(totalAuthoredMRs, 'merge request')} shipped`),
+  label: gridLabel(`${counted(totalAuthoredMRs, 'merge request')} shipped`),
 });

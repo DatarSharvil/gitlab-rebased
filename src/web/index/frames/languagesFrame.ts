@@ -2,8 +2,7 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import { languageName } from '../../figures/languages';
 import type { FrameBlocks } from '../blockLayer';
 import type { StoryFigures } from '../storyFigures';
-import { gridLabel, plural, withheldGridLabel } from './frameCopy';
-import { formatFigure } from './frameFigure';
+import { counted, gridLabel, plural, withheldGridLabel } from './frameCopy';
 
 type TopLanguages = StoryFigures['topLanguages'];
 
@@ -17,7 +16,7 @@ export const languagesFrameCopy = (topLanguages: TopLanguages) => {
     runnersUp: rest.map(([extension, count], index) => ({
       rank: index + 2,
       name: languageName(extension),
-      files: `${formatFigure(count)} ${plural(count, 'file')}`,
+      files: counted(count, 'file'),
     })),
   };
 };
@@ -35,6 +34,6 @@ export const languagesBlocks = ({
   const [extension, files] = leader;
   return {
     value: files,
-    label: gridLabel(`${formatFigure(files)} ${languageName(extension)} ${plural(files, 'file')}`),
+    label: gridLabel(counted(files, `${languageName(extension)} file`)),
   };
 };

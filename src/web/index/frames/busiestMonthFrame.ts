@@ -1,7 +1,6 @@
 import type { FrameBlocks } from '../blockLayer';
 import { NOT_AVAILABLE, type StoryFigures } from '../storyFigures';
-import { gridLabel, plural } from './frameCopy';
-import { formatFigure } from './frameFigure';
+import { counted, gridLabel, plural } from './frameCopy';
 
 export const busiestMonthCopy = ({ month, count }: StoryFigures['busiestMonth']) => {
   const hasMonth = month !== NOT_AVAILABLE;
@@ -17,6 +16,6 @@ export const busiestMonthCopy = ({ month, count }: StoryFigures['busiestMonth'])
 export const busiestMonthBlocks = ({
   busiestMonth: { month, count },
 }: Pick<StoryFigures, 'busiestMonth'>): FrameBlocks => {
-  const shipped = `${formatFigure(count)} ${plural(count, 'merge request shipped', 'merge requests shipped')}`;
+  const shipped = `${counted(count, 'merge request')} shipped`;
   return { value: count, label: gridLabel(month === NOT_AVAILABLE ? shipped : `${shipped} in ${month}`) };
 };

@@ -1,8 +1,7 @@
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { FrameBlocks } from '../blockLayer';
 import { codePersonality, type PersonalityFigures } from '../codePersonality';
-import { gridLabel, plural, withheldGridLabel } from './frameCopy';
-import { formatFigure } from './frameFigure';
+import { counted, gridLabel, withheldGridLabel } from './frameCopy';
 
 type DiffStats = Pick<RunCapabilities, 'diffStats'>;
 
@@ -16,5 +15,5 @@ export const personalityBlocks = ({
 }: Pick<PersonalityFigures, 'totalAuthoredMRs' | 'totalReviewedMRs'> & { capabilities: DiffStats }): FrameBlocks => {
   if (!capabilities.diffStats) return { value: 0, label: withheldGridLabel('diffStats') };
   const value = totalAuthoredMRs + totalReviewedMRs;
-  return { value, label: gridLabel(`${formatFigure(value)} ${plural(value, 'merge request')} authored or reviewed`) };
+  return { value, label: gridLabel(`${counted(value, 'merge request')} authored or reviewed`) };
 };

@@ -1,6 +1,5 @@
 import type { FrameBlocks } from '../blockLayer';
-import { gridLabel, plural } from './frameCopy';
-import { formatFigure } from './frameFigure';
+import { counted, gridLabel, plural } from './frameCopy';
 
 export const collaboratorsFrameCopy = (uniqueCollaborators: number) => {
   return {
@@ -11,7 +10,5 @@ export const collaboratorsFrameCopy = (uniqueCollaborators: number) => {
 
 export const collaboratorsBlocks = ({ uniqueCollaborators }: { uniqueCollaborators: number }): FrameBlocks => ({
   value: uniqueCollaborators,
-  label: gridLabel(
-    `${formatFigure(uniqueCollaborators)} ${plural(uniqueCollaborators, 'developer')} you collaborated with`,
-  ),
+  label: gridLabel(`${counted(uniqueCollaborators, 'developer')} you collaborated with`),
 });

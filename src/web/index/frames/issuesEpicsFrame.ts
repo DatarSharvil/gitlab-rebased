@@ -1,6 +1,5 @@
 import type { FrameBlocks } from '../blockLayer';
-import { gridLabel, plural } from './frameCopy';
-import { formatFigure } from './frameFigure';
+import { counted, gridLabel, plural } from './frameCopy';
 
 interface IssuesEpicsFigures {
   totalIssues: number;
@@ -15,10 +14,10 @@ interface IssuesEpicsFrameCopy {
 
 export const issuesEpicsFrameCopy = ({ totalIssues, totalEpics, epics }: IssuesEpicsFigures): IssuesEpicsFrameCopy => ({
   issues: plural(totalIssues, 'issue'),
-  epics: epics ? `and ${formatFigure(totalEpics)} ${plural(totalEpics, 'epic')}` : null,
+  epics: epics ? `and ${counted(totalEpics, 'epic')}` : null,
 });
 
 export const issuesEpicsBlocks = ({ totalIssues }: { totalIssues: number }): FrameBlocks => ({
   value: totalIssues,
-  label: gridLabel(`${formatFigure(totalIssues)} ${plural(totalIssues, 'issue')}`),
+  label: gridLabel(counted(totalIssues, 'issue')),
 });

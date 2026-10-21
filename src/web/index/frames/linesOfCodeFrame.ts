@@ -1,7 +1,6 @@
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { FrameBlocks } from '../blockLayer';
-import { gridLabel, plural, withheldGridLabel } from './frameCopy';
-import { formatFigure } from './frameFigure';
+import { counted, gridLabel, plural, withheldGridLabel } from './frameCopy';
 
 interface LinesOfCodeCopy {
   added: string;
@@ -14,8 +13,8 @@ export const linesOfCodeCopy = (added: number, deleted: number): LinesOfCodeCopy
   const addedNoun = plural(added, 'line added', 'lines added');
   return {
     added: addedNoun,
-    deleted: `${formatFigure(deleted)} ${plural(deleted, 'line deleted', 'lines deleted')}`,
-    net: `Net impact: ${formatFigure(net)} ${plural(net, 'line')}`,
+    deleted: `${counted(deleted, 'line')} deleted`,
+    net: `Net impact: ${counted(net, 'line')}`,
   };
 };
 
@@ -29,6 +28,6 @@ export const linesOfCodeBlocks = ({
   capabilities.diffStats
     ? {
         value: totalLinesAdded,
-        label: gridLabel(`${formatFigure(totalLinesAdded)} ${plural(totalLinesAdded, 'line added', 'lines added')}`),
+        label: gridLabel(`${counted(totalLinesAdded, 'line')} added`),
       }
     : { value: 0, label: withheldGridLabel('diffStats') };

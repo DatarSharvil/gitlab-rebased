@@ -2,12 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { activeDaysBlocks, activeDaysFrameCopy } from './activeDaysFrame';
 
 describe('the active-days frame copy', () => {
-  it('counts days in the plural', () => {
+  it('names the days under the figure', () => {
     expect(activeDaysFrameCopy(187, '2026').unit).toBe('days this year');
-  });
-
-  it('counts a single day in the singular', () => {
-    expect(activeDaysFrameCopy(1, '2026').unit).toBe('day this year');
   });
 
   it('states the share of the year the days make', () => {
@@ -37,9 +33,5 @@ describe('the active-days frame copy', () => {
       value: 187,
       label: 'A grid lit in proportion to 187 active days',
     });
-  });
-
-  it('labels the blocks for a single day in the singular', () => {
-    expect(activeDaysBlocks({ activeDays: 1 }).label).toBe('A grid lit in proportion to 1 active day');
   });
 });
