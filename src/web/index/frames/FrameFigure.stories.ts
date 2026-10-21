@@ -17,7 +17,6 @@ const meta = {
     setup: () => () =>
       h(ContentFrame, null, {
         copy: () => h(FrameFigure, args),
-        visualisation: () => h('div', { class: 'gl-size-full gl-bg-strong' }),
       }),
   }),
 } satisfies Meta<typeof FrameFigure>;

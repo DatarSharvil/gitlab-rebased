@@ -2,8 +2,9 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import type { PersonalityFigures } from '../codePersonality';
 import { FIGURES, PERSONALITIES, withheld } from './figureFixtures';
-import { FRAME_META, NARROW, WIDE } from './frameStorybook';
+import { contentFrameMeta, NARROW, WIDE } from './frameStorybook';
 import PersonalityFrame from './PersonalityFrame.vue';
+import { personalityBlocks } from './personalityFrame';
 
 const personalityOf = ({
   totalAuthoredMRs,
@@ -18,7 +19,7 @@ const personalityOf = ({
 });
 
 const meta = {
-  ...FRAME_META,
+  ...contentFrameMeta(personalityBlocks),
   component: PersonalityFrame,
   args: { ...personalityOf(FIGURES.typical), capabilities: EVERY_CAPABILITY, progress: 1, flip: false },
 } satisfies Meta<typeof PersonalityFrame>;

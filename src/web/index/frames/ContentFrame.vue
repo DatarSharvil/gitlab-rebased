@@ -4,7 +4,7 @@ import { contentFrameCells } from './contentFrame';
 
 const { flip = false } = defineProps<{ flip?: boolean }>();
 
-const slots = defineSlots<{ lead?(): unknown; copy(): unknown; visualisation(): unknown }>();
+const slots = defineSlots<{ lead?(): unknown; copy(): unknown }>();
 
 const cells = computed(() => contentFrameCells(flip));
 </script>
@@ -19,8 +19,6 @@ const cells = computed(() => contentFrameCells(flip));
       </p>
       <slot name="copy" />
     </div>
-    <div :class="cells.visualisation">
-      <slot name="visualisation" />
-    </div>
+    <div data-blocks :class="cells.visualisation" />
   </div>
 </template>

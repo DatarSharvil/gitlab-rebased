@@ -4,8 +4,7 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../../components/CapabilityNotice.vue';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
-import FrameVisualisation from './FrameVisualisation.vue';
-import { linesOfCodeBlocks, linesOfCodeCopy } from './linesOfCodeFrame';
+import { linesOfCodeCopy } from './linesOfCodeFrame';
 
 const {
   totalLinesAdded,
@@ -22,8 +21,6 @@ const {
 }>();
 
 const copy = computed(() => linesOfCodeCopy(totalLinesAdded, totalLinesDeleted));
-
-const blocks = computed(() => linesOfCodeBlocks({ totalLinesAdded, capabilities }));
 </script>
 
 <template>
@@ -49,9 +46,6 @@ const blocks = computed(() => linesOfCodeBlocks({ totalLinesAdded, capabilities 
           {{ copy.net }}
         </p>
       </template>
-    </template>
-    <template #visualisation>
-      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>

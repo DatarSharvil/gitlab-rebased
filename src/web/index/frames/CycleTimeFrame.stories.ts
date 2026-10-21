@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import type { StoryFigures } from '../storyFigures';
 import CycleTimeFrame from './CycleTimeFrame.vue';
+import { cycleTimeBlocks } from './cycleTimeFrame';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { FRAME_META, NARROW, WIDE } from './frameStorybook';
+import { contentFrameMeta, NARROW, WIDE } from './frameStorybook';
 
 const cycleTime = ({ averageMRCycleTime, totalMergedMRs }: StoryFigures) => ({ averageMRCycleTime, totalMergedMRs });
 
 const meta = {
-  ...FRAME_META,
+  ...contentFrameMeta(cycleTimeBlocks),
   component: CycleTimeFrame,
   args: { ...cycleTime(FIGURES.typical), progress: 1, flip: false },
 } satisfies Meta<typeof CycleTimeFrame>;

@@ -5,8 +5,10 @@ let disabled = false;
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
+import BlockLayer from './BlockLayer.vue';
+import { type BlockScene, blockShape, NO_BLOCKS, shownBlocks, squareIn } from './blockLayer';
 import { shownProgress } from './frames/frameProgress';
 import { currentFrame, frameFlip, frameSection, railBehavior, SCRUB, type StoryFrame, takesFlip } from './scrollStory';
 
@@ -18,7 +20,10 @@ const reduced = useReducedMotion();
 const progress = ref<number[]>([]);
 const page = ref(0);
 const current = ref(0);
+const shown = ref<number>();
+const scene = shallowRef<BlockScene>(NO_BLOCKS);
 const root = useTemplateRef<HTMLElement>('root');
+const layer = useTemplateRef<HTMLElement>('layer');
 let context: gsap.Context | undefined;
 
 const bindings = (frame: StoryFrame, index: number) => ({
@@ -30,6 +35,27 @@ const bindings = (frame: StoryFrame, index: number) => ({
 const update = () => ScrollTrigger.update();
 
 const sections = () => gsap.utils.toArray<HTMLElement>('[data-frame]', root.value);
+
+const redraw = () => {
+  const index = shown.value;
+  const blocks = index === undefined ? undefined : frames[index]?.blocks;
+  const cell = index === undefined ? undefined : sections()[index]?.querySelector('[data-blocks]');
+  if (index === undefined || !blocks || !cell || !layer.value) {
+    scene.value = NO_BLOCKS;
+    return;
+  }
+  scene.value = {
+    label: blocks.label,
+    blocks: blockShape({
+      value: blocks.value,
+      index,
+      progress: shownProgress(progress.value[index] ?? 0, reduced.value),
+      square: squareIn(cell.getBoundingClientRect(), layer.value.getBoundingClientRect()),
+    }),
+  };
+};
+
+watch([reduced, () => frames], redraw);
 
 const goTo = (index: number) =>
   root.value
@@ -48,17 +74,17 @@ onMounted(() => {
         ease: 'none',
         onUpdate: () => {
           progress.value[index] = proxy.progress;
+          if (index === shown.value) redraw();
         },
         scrollTrigger: { trigger: section, scroller, start: 'top top', end: 'bottom bottom', scrub: SCRUB },
       }).scrollTrigger;
     });
     const follow = (self: ScrollTrigger) => {
+      const starts = triggers.map((trigger) => trigger?.start ?? 0);
       page.value = self.progress;
-      current.value = currentFrame(
-        self.scroll(),
-        window.innerHeight,
-        triggers.map((trigger) => trigger?.start ?? 0),
-      );
+      current.value = currentFrame(self.scroll(), window.innerHeight, starts);
+      shown.value = shownBlocks(frames, self.scroll(), window.innerHeight, starts);
+      redraw();
     };
     ScrollTrigger.create({
       trigger: root.value,
@@ -104,6 +130,12 @@ onUnmounted(() => {
         />
       </button>
     </nav>
+
+    <div class="gl-pointer-events-none gl-absolute gl-inset-0 gl-z-1">
+      <div ref="layer" class="gl-sticky gl-top-0 gl-h-svh">
+        <BlockLayer v-bind="scene" />
+      </div>
+    </div>
 
     <div
       v-for="(frame, index) in frames"

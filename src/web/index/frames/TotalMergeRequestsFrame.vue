@@ -2,8 +2,7 @@
 import { computed } from 'vue';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
-import FrameVisualisation from './FrameVisualisation.vue';
-import { totalMergeRequestsBlocks, totalMergeRequestsCopy } from './totalMergeRequestsFrame';
+import { totalMergeRequestsCopy } from './totalMergeRequestsFrame';
 
 const {
   totalAuthoredMRs,
@@ -20,7 +19,6 @@ const {
 }>();
 
 const copy = computed(() => totalMergeRequestsCopy({ totalAuthoredMRs, totalReviewedMRs, uniqueProjects }));
-const blocks = computed(() => totalMergeRequestsBlocks({ totalAuthoredMRs }));
 </script>
 
 <template>
@@ -40,9 +38,6 @@ const blocks = computed(() => totalMergeRequestsBlocks({ totalAuthoredMRs }));
           <span class="gl-font-bold gl-tabular-nums gl-text-default">{{ detail.figure }}</span> {{ detail.label }}
         </li>
       </ul>
-    </template>
-    <template #visualisation>
-      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>

@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import CollaboratorsFrame from './CollaboratorsFrame.vue';
+import { collaboratorsBlocks } from './collaboratorsFrame';
 import { FIGURES } from './figureFixtures';
-import { FRAME_META, NARROW, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
+import { contentFrameMeta, NARROW, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
 
 const meta = {
-  ...FRAME_META,
+  ...contentFrameMeta(collaboratorsBlocks),
   component: CollaboratorsFrame,
   argTypes: { ...PROGRESS_ARG_TYPES, uniqueCollaborators: { control: 'number' } },
   args: { uniqueCollaborators: FIGURES.typical.uniqueCollaborators, progress: 1, flip: false },

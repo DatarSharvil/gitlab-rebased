@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ContentFrame from './ContentFrame.vue';
-import { collaboratorsBlocks, collaboratorsFrameCopy } from './collaboratorsFrame';
+import { collaboratorsFrameCopy } from './collaboratorsFrame';
 import FrameFigure from './FrameFigure.vue';
-import FrameVisualisation from './FrameVisualisation.vue';
 
 const {
   uniqueCollaborators,
@@ -16,7 +15,6 @@ const {
 }>();
 
 const copy = computed(() => collaboratorsFrameCopy(uniqueCollaborators));
-const blocks = computed(() => collaboratorsBlocks({ uniqueCollaborators }));
 </script>
 
 <template>
@@ -28,9 +26,6 @@ const blocks = computed(() => collaboratorsBlocks({ uniqueCollaborators }));
       <p v-if="copy.cheer" class="gl-mb-0 gl-max-w-[26ch] gl-text-600 gl-font-semibold gl-leading-28">
         {{ copy.cheer }}
       </p>
-    </template>
-    <template #visualisation>
-      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>

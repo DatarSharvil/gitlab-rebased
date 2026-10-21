@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { EDGE_CASES, FIGURES, withheld } from './figureFixtures';
-import { FRAME_META, NARROW, WIDE } from './frameStorybook';
+import { contentFrameMeta, NARROW, WIDE } from './frameStorybook';
 import LanguagesFrame from './LanguagesFrame.vue';
+import { languagesBlocks } from './languagesFrame';
 
 const meta = {
-  ...FRAME_META,
+  ...contentFrameMeta(languagesBlocks),
   component: LanguagesFrame,
   args: { topLanguages: FIGURES.typical.topLanguages, capabilities: EVERY_CAPABILITY, progress: 1, flip: false },
 } satisfies Meta<typeof LanguagesFrame>;

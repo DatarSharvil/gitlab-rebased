@@ -5,8 +5,7 @@ import CapabilityNotice from '../../components/CapabilityNotice.vue';
 import type { StoryFigures } from '../storyFigures';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
-import FrameVisualisation from './FrameVisualisation.vue';
-import { languagesBlocks, languagesFrameCopy } from './languagesFrame';
+import { languagesFrameCopy } from './languagesFrame';
 
 const {
   topLanguages,
@@ -21,8 +20,6 @@ const {
 }>();
 
 const copy = computed(() => languagesFrameCopy(topLanguages));
-
-const blocks = computed(() => languagesBlocks({ topLanguages, capabilities }));
 </script>
 
 <template>
@@ -49,9 +46,6 @@ const blocks = computed(() => languagesBlocks({ topLanguages, capabilities }));
           </li>
         </ol>
       </template>
-    </template>
-    <template #visualisation>
-      <FrameVisualisation v-bind="blocks" :progress="progress" />
     </template>
   </ContentFrame>
 </template>
