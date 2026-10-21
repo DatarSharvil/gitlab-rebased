@@ -10,9 +10,9 @@ export interface StoryFrame<C = Component> {
   blocks?: FrameBlocks;
 }
 
-export const SECTION_LENGTH = 1;
+const SECTION_LENGTH = 1;
 
-export const RAIL_LANDING = 0.6;
+const RAIL_LANDING = 0.6;
 
 export const SCRUB = 0.5;
 

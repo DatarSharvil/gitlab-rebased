@@ -38,7 +38,7 @@ export interface StoryContext {
   base: string;
 }
 
-export const COVER_LENGTH = 0.6;
+const COVER_LENGTH = 0.6;
 
 const content = <P extends Record<string, unknown>>(
   id: string,
