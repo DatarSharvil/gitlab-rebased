@@ -7,7 +7,9 @@ import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useChart } from '../components/composables/useChart';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
-import { type ActivitySources, activityDays, momentWeights } from '../figures/activity';
+import { pluralize } from '../components/utils';
+import { type ActivitySources, activityDays } from '../figures/activity';
+import { contributionLevel } from './contributionLevels';
 
 const props = defineProps<ActivitySources & { gitlabYear: string; capabilities: RunCapabilities }>();
 
@@ -15,20 +17,22 @@ const isVisible = ref(false);
 const isDark = useDarkMode();
 const { colors } = useChart([]);
 
-const describedWeights = computed(() =>
-  momentWeights(props).filter((entry) => entry.capability === null || props.capabilities[entry.capability]),
-);
+const days = computed(() => activityDays(props, props.gitlabYear));
 
+// CalendarHeatmap shades a day by its share of `max`, so it is handed the level and the tooltip the count.
 const contributionData = computed(() =>
-  Array.from(activityDays(props, props.gitlabYear).entries()).map(([date, count]) => ({
-    date,
-    count,
-  })),
+  [...days.value].map(([day, count]) => ({ date: new Date(`${day}T00:00:00`), count: contributionLevel(count) })),
 );
 
-const totalContributions = computed(() => contributionData.value.reduce((sum, d) => sum + d.count, 0));
-const activeDays = computed(() => contributionData.value.length);
-const maxContributions = computed(() => Math.max(...contributionData.value.map((d) => d.count), 0));
+const dayOf = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+const tooltip = ({ date }: { date: Date }): string =>
+  `<b>${pluralize(days.value.get(dayOf(date)) ?? 0, 'contribution')}</b> on ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+
+const totalContributions = computed(() => [...days.value.values()].reduce((sum, count) => sum + count, 0));
+const activeDays = computed(() => days.value.size);
+const maxContributions = computed(() => Math.max(...days.value.values(), 0));
 
 const endDate = computed(() => `${props.gitlabYear}-12-31`);
 
@@ -43,7 +47,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <RebasedCard title="Contribution activity" :description="`Your GitLab contributions throughout ${gitlabYear}`">
+  <RebasedCard
+    title="Contribution activity"
+    :description="`Your GitLab contributions throughout ${gitlabYear} (in UTC)`"
+  >
     <template #actions>
       <div class="gl-flex gl-gap-5">
         <div class="gl-text-center">
@@ -79,8 +86,8 @@ onMounted(() => {
           :range-color="rangeColor"
           :dark-mode="isDark"
           :round="2"
-          :max="Math.max(maxContributions, 10)"
-          tooltip-unit="contributions"
+          :max="4"
+          :tooltip-formatter="tooltip"
           class="contribution-heatmap"
         />
       </div>
@@ -88,14 +95,6 @@ onMounted(() => {
 
     <div class="gl-flex gl-items-center gl-justify-between gl-mt-5">
       <div class="gl-text-sm gl-leading-16 gl-text-subtle gl-max-w-62">
-        <details class="gl-cursor-pointer">
-          <summary class="hover:gl-text-default">How are contributions calculated?</summary>
-          <div class="gl-mt-3 gl-pl-3 gl-border-l-2 gl-border-default">
-            <p v-for="entry in describedWeights" :key="entry.label" class="gl-mb-2">
-              • {{ entry.label }}: <span class="gl-font-monospace">+{{ entry.weight }}</span>
-            </p>
-          </div>
-        </details>
         <CapabilityNotice v-if="!capabilities.activityEvents" capability="activityEvents" layout="inline" />
       </div>
       <div class="gl-flex gl-items-center gl-gap-3 gl-text-sm gl-leading-16 gl-text-subtle">

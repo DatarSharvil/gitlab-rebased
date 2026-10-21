@@ -91,18 +91,18 @@ describe('activityDays', () => {
     });
 
     expect(activeDayCount(busy, 2026)).toBe(1);
-    expect(activityDays(busy, 2026).get('2026-06-01')).toBe(2 + 2 + 1);
+    expect(activityDays(busy, 2026).get('2026-06-01')).toBe(3);
   });
 
-  it('weighs each of the seven events it walks', () => {
+  it('counts each of the seven events it walks as one, as GitLab’s contribution calendar does', () => {
     expect(Object.fromEntries(activityDays(everyEvent, 2026))).toEqual({
-      '2026-01-01': 2,
-      '2026-01-02': 3,
+      '2026-01-01': 1,
+      '2026-01-02': 1,
       '2026-01-03': 1,
       '2026-01-04': 1,
-      '2026-01-05': 2,
-      '2026-01-06': 2,
-      '2026-01-07': 3,
+      '2026-01-05': 1,
+      '2026-01-06': 1,
+      '2026-01-07': 1,
     });
   });
 });
@@ -117,17 +117,17 @@ describe('activityDays, where the run read contributions', () => {
       },
     });
 
-  it('counts a day with only a comment, or only a push, as active, and weighs each action', () => {
-    const weighed = ['mergeRequestMerged', 'mergeRequestOpened', 'issueClosed', 'issueOpened', 'approved', 'commented', 'pushed', 'design']; // biome-ignore format: one action each
-    const days = activityDays(contributed(weighed.map((action, day) => [action, `2026-02-0${day + 1}T09:00:00Z`])), 2026); // biome-ignore format: one day each
+  it('counts a day with only a comment, or only a push, as active, and each action as one', () => {
+    const actions = ['mergeRequestMerged', 'mergeRequestOpened', 'issueClosed', 'issueOpened', 'approved', 'commented', 'pushed', 'design']; // biome-ignore format: one action each
+    const days = activityDays(contributed(actions.map((action, day) => [action, `2026-02-0${day + 1}T09:00:00Z`])), 2026); // biome-ignore format: one day each
 
-    expect([...days.values()]).toEqual([3, 2, 2, 1, 1, 1, 1, 1]);
+    expect([...days.values()]).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
   });
 
   it('dates merge requests and issues by contributions alone, and epics by their own dates', () => {
     const days = activityDays(contributed([], everyEvent), 2026);
 
-    expect(Object.fromEntries(days)).toEqual({ '2026-01-06': 2, '2026-01-07': 3 });
+    expect(Object.fromEntries(days)).toEqual({ '2026-01-06': 1, '2026-01-07': 1 });
   });
 
   it('names a month of only comments and approvals the busiest, leaving the strongest on what was delivered', () => {
