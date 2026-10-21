@@ -1,6 +1,6 @@
 import { type Capability, EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { daysInYear } from '../../figures/activity';
-import type { StoryFigures } from '../storyFigures';
+import { NOT_AVAILABLE, type StoryFigures } from '../storyFigures';
 
 export const FIXTURE_YEAR = '2026';
 
@@ -20,8 +20,8 @@ const ZERO: StoryFigures = {
   topLanguages: [],
   activeDays: 0,
   activeDaysPercent: 0,
-  busiestMonth: { month: 'N/A', count: 0 },
-  mostActiveProject: ['N/A', 0],
+  busiestMonth: { month: NOT_AVAILABLE, count: 0 },
+  mostActiveProject: [NOT_AVAILABLE, 0],
   totalComments: 0,
   averageMRCycleTime: 0,
   totalMergedMRs: 0,
@@ -109,8 +109,8 @@ export const EDGE_CASES = {
     { activeDays: daysInYear(LEAP_YEAR), busiestMonth: { month: 'March 2028', count: 8 } },
     LEAP_YEAR,
   ),
-  noBusiestMonth: typicalWith({ busiestMonth: { month: 'N/A', count: 0 } }),
-  noProject: typicalWith({ mostActiveProject: ['N/A', 0] }),
+  noBusiestMonth: typicalWith({ busiestMonth: { month: NOT_AVAILABLE, count: 0 } }),
+  noProject: typicalWith({ mostActiveProject: [NOT_AVAILABLE, 0] }),
   longProjectName: typicalWith({
     mostActiveProject: ['frontend-platform-design-system-component-library-migration-tooling', 21],
   }),

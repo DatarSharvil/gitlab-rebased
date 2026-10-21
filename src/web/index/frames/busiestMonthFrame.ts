@@ -1,10 +1,8 @@
-import type { StoryFigures } from '../storyFigures';
+import { NOT_AVAILABLE, type StoryFigures } from '../storyFigures';
 import { formatFigure } from './frameFigure';
 
-const NO_MONTH = 'N/A';
-
 export const busiestMonthCopy = ({ month, count }: StoryFigures['busiestMonth']) => {
-  const hasMonth = month !== NO_MONTH;
+  const hasMonth = month !== NOT_AVAILABLE;
   const unit = count === 1 ? 'merge request shipped' : 'merge requests shipped';
   const shipped = `${formatFigure(count)} ${unit}`;
   return {

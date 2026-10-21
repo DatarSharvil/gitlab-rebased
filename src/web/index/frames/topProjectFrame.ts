@@ -1,12 +1,10 @@
-import type { StoryFigures } from '../storyFigures';
+import { NOT_AVAILABLE, type StoryFigures } from '../storyFigures';
 import { formatFigure } from './frameFigure';
 
 interface TopProjectFrameCopy {
   noun: string;
   ariaLabel: string;
 }
-
-const NO_PROJECT = 'N/A';
 
 export const topProjectFrameCopy = ([
   project,
@@ -17,6 +15,6 @@ export const topProjectFrameCopy = ([
 
   return {
     noun,
-    ariaLabel: `A grid lit in proportion to ${project === NO_PROJECT ? counted : `${counted} in ${project}`}`,
+    ariaLabel: `A grid lit in proportion to ${project === NOT_AVAILABLE ? counted : `${counted} in ${project}`}`,
   };
 };

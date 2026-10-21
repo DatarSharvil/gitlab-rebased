@@ -62,6 +62,8 @@ export interface StoryFigures {
   totalMergedMRs: number;
 }
 
+export const NOT_AVAILABLE = 'N/A';
+
 const TOP_LANGUAGES = 6;
 
 const ranked = (counts: Map<string, number>): [string, number][] => [...counts.entries()].sort((a, b) => b[1] - a[1]);
@@ -117,8 +119,8 @@ export const storyFigures = (sources: StorySources, year: string | number): Stor
     topLanguages: ranked(languages).slice(0, TOP_LANGUAGES),
     activeDays,
     activeDaysPercent: Math.round((activeDays / daysInYear(year)) * 100),
-    busiestMonth: busiest ? { month: monthName(busiest[0]), count: busiest[1] } : { month: 'N/A', count: 0 },
-    mostActiveProject: leadingProject ?? ['N/A', 0],
+    busiestMonth: busiest ? { month: monthName(busiest[0]), count: busiest[1] } : { month: NOT_AVAILABLE, count: 0 },
+    mostActiveProject: leadingProject ?? [NOT_AVAILABLE, 0],
     totalComments,
     averageMRCycleTime: Math.round(mean(cycleTimes)),
     totalMergedMRs: cycleTimes.length,
