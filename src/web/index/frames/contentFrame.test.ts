@@ -29,4 +29,11 @@ describe('the content frame layout', () => {
     expect(belowMd(contentFrameCells(true).copy)).toEqual(belowMd(contentFrameCells(false).copy));
     expect(belowMd(contentFrameCells(true).visualisation)).toEqual(belowMd(contentFrameCells(false).visualisation));
   });
+
+  it('keeps the blocks’ square light: at most 28vh tall below md, and min(100%, 44vh) from md', () => {
+    const widths = contentFrameCells(false)
+      .visualisation.split(' ')
+      .filter((name) => /gl-w-/.test(name));
+    expect(widths).toEqual(['gl-w-[min(100%,28vh)]', 'md:gl-w-[min(100%,44vh)]']);
+  });
 });
