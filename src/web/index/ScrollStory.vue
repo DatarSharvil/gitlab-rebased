@@ -1,3 +1,7 @@
+<script lang="ts">
+let disabled = false;
+</script>
+
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -41,6 +45,7 @@ const goTo = (index: number) =>
     [index]?.scrollIntoView({ behavior: railBehavior(reduced.value), block: 'start' });
 
 onMounted(() => {
+  if (disabled) ScrollTrigger.enable();
   context = gsap.context(() => {
     const triggers = sections().map((section, index) => {
       const proxy = { progress: 0 };
@@ -77,6 +82,9 @@ onMounted(() => {
 onUnmounted(() => {
   document.body.removeEventListener('scroll', update);
   context?.revert();
+  // ScrollTrigger keeps its window listeners after its last trigger, and the client router keeps the window.
+  ScrollTrigger.disable();
+  disabled = true;
 });
 </script>
 
