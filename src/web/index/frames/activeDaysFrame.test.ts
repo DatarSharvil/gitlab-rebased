@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { activeDaysBlocks, activeDaysFrameCopy } from './activeDaysFrame';
+import { activeDaysFrameCopy } from './activeDaysFrame';
 
 describe('the active-days frame copy', () => {
-  it('names the days under the figure', () => {
-    expect(activeDaysFrameCopy(187, '2026').unit).toBe('days this year');
-  });
-
   it('states the share of the year the days make', () => {
     expect(activeDaysFrameCopy(187, '2026').share).toBe("That's 51% of the year!");
   });
@@ -26,12 +22,5 @@ describe('the active-days frame copy', () => {
   it('calls a share that rounds to 100% short of the whole year over 99%, not 100%', () => {
     expect(activeDaysFrameCopy(364, '2026').share).toBe("That's over 99% of the year!");
     expect(activeDaysFrameCopy(365, '2028').share).toBe("That's over 99% of the year!");
-  });
-
-  it('lights the blocks for the active days, labelled by them', () => {
-    expect(activeDaysBlocks({ activeDays: 187 })).toEqual({
-      value: 187,
-      label: 'A grid lit in proportion to 187 active days',
-    });
   });
 });

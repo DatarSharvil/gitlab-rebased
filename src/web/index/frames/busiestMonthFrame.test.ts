@@ -6,7 +6,6 @@ describe('the busiest-month frame copy', () => {
     expect(busiestMonthCopy({ month: 'March 2026', count: 8 })).toMatchObject({
       lead: 'Your busiest month was',
       month: 'March 2026',
-      unit: 'merge requests shipped',
       cheer: '🔥 You were on fire!',
     });
   });

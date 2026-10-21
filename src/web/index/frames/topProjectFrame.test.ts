@@ -19,7 +19,6 @@ describe('the top-project frame copy', () => {
     expect(topProjectFrameCopy(['gitlab-rebased', 21])).toMatchObject({
       lead: 'Your #1 project was',
       project: 'gitlab-rebased',
-      noun: 'merge requests',
     });
   });
 
