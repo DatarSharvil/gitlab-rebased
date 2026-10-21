@@ -21,7 +21,7 @@ const held = async (): Promise<ReportAddress[]> => {
 const servedPage = async (): Promise<string> => `/${await subject()}/${year()}`;
 
 const PAGE_READS: Record<PagePath, string> = {
-  '': 'GitLabRebasedStory',
+  '': 'HomepageStory',
   overview: 'Discover your contributions',
   stats: 'See your merge requests, issues, and epics stats',
   social: 'Explore your collaboration network',

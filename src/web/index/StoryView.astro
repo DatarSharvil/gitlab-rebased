@@ -2,7 +2,7 @@
 import PageShell from '../components/PageShell.astro';
 import type { PageView } from '../components/pageView';
 import type { storyData } from '../projections/storySources';
-import GitLabRebasedStory from './GitLabRebasedStory.vue';
+import HomepageStory from './HomepageStory.vue';
 
 type Props = PageView<typeof storyData>;
 
@@ -13,7 +13,7 @@ const { data, year, lastUpdated, base } = Astro.props;
   <slot name="controls" slot="controls" />
   <slot name="viewer" slot="viewer" />
 
-  <GitLabRebasedStory
+  <HomepageStory
     client:only="vue"
     {...data.story}
     capabilities={data.capabilities}

@@ -1,0 +1,31 @@
+import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import type { StoryFigures } from '../storyFigures';
+import CycleTimeFrame from './CycleTimeFrame.vue';
+import { EDGE_CASES, FIGURES } from './figureFixtures';
+import { cycleTimeBlocks } from './frameBlocks';
+import { contentFrameMeta } from './frameStorybook';
+
+const cycleTime = ({ averageMRCycleTime, totalMergedMRs }: StoryFigures) => ({ averageMRCycleTime, totalMergedMRs });
+
+const meta = {
+  title: 'Frames/Cycle time',
+  ...contentFrameMeta(cycleTimeBlocks),
+  component: CycleTimeFrame,
+  args: { ...cycleTime(FIGURES.typical), progress: 1, flip: false },
+} satisfies Meta<typeof CycleTimeFrame>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Zero: Story = { args: cycleTime(FIGURES.zero) };
+
+export const One: Story = { args: cycleTime(FIGURES.one) };
+
+export const Typical: Story = {};
+
+export const Large: Story = { args: cycleTime(FIGURES.large) };
+
+export const NoMergedMrs: Story = { args: cycleTime(EDGE_CASES.noMergedMRs) };
+
+export const ZeroCycleTime: Story = { args: cycleTime(EDGE_CASES.zeroCycleTime) };
