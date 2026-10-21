@@ -7,6 +7,7 @@ const ARTWORK = new Set([
   'src/web/overview/RebasedTitle.astro',
   'src/web/index/GitLabRebasedStory.vue',
   'src/web/index/frames/CoverFrame.vue',
+  'src/web/index/frames/ClosingFrame.vue',
 ]);
 
 describe('the Rebased icon and button', () => {
