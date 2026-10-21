@@ -31,9 +31,7 @@ const copy = computed(() => issuesEpicsFrameCopy({ totalIssues, totalEpics, epic
       <FrameFigure :value="totalIssues" :progress="progress" />
       <p class="gl-text-600 gl-leading-28 gl-font-semibold gl-mt-5 gl-mb-0">{{ copy.issues }}</p>
       <p v-if="copy.epics" class="gl-text-600 gl-leading-28 gl-font-semibold gl-mb-0">{{ copy.epics }}</p>
-      <p v-else class="gl-mt-3 gl-mb-0 gl-text-base gl-leading-20">
-        Epics: <CapabilityNotice capability="epics" layout="inline" tone="inverse" />
-      </p>
+      <CapabilityNotice v-else class="gl-mt-3" capability="epics" layout="stacked" tone="inverse" />
       <p class="gl-hidden gl-text-brand-gray-02 gl-mt-5 gl-mb-0 md:gl-block">
         Planning and tracking the big picture! 🎯
       </p>
