@@ -6,7 +6,7 @@ import { useReducedMotion } from '../../components/composables/useReducedMotion'
 import RebasedAvatar from '../../components/rebased/RebasedAvatar.vue';
 import RebasedIcon from '../../components/rebased/RebasedIcon.vue';
 import { BRACKET_FRAME } from './bracketFrame';
-import { scrollCueOpacity } from './coverFrame';
+import { entered } from './frameProgress';
 
 const { userInfo, gitlabYear, progress } = defineProps<{
   userInfo: z.infer<typeof userInfoSchema>;
@@ -16,7 +16,8 @@ const { userInfo, gitlabYear, progress } = defineProps<{
 
 const reducedMotion = useReducedMotion();
 
-const cue = computed(() => ({ opacity: scrollCueOpacity(progress, reducedMotion.value) }));
+// The cue fades out as the reader starts scrolling, gone by 0.3; under reduced motion it stays.
+const cue = computed(() => ({ opacity: reducedMotion.value ? 1 : 1 - entered(progress) }));
 </script>
 
 <template>
