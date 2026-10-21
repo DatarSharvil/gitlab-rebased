@@ -5,6 +5,7 @@ import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
 import RebasedAvatar from '../../components/rebased/RebasedAvatar.vue';
 import RebasedIcon from '../../components/rebased/RebasedIcon.vue';
+import { BRACKET_FRAME } from './bracketFrame';
 import { scrollCueOpacity } from './coverFrame';
 
 const { userInfo, gitlabYear, progress } = defineProps<{
@@ -19,9 +20,7 @@ const cue = computed(() => ({ opacity: scrollCueOpacity(progress, reducedMotion.
 </script>
 
 <template>
-  <div
-    class="gl-flex gl-h-svh gl-flex-col gl-items-center gl-justify-center gl-overflow-hidden gl-pt-[max(9vh,58px)] gl-pb-[max(11vh,96px)] gl-px-[max(6vw,1rem)] gl-text-center md:gl-pt-[max(11vh,70px)] md:gl-pb-[max(10vh,96px)]"
-  >
+  <div :class="BRACKET_FRAME">
     <h1
       class="gl-flex gl-flex-col gl-items-center gl-gap-2 gl-text-[3rem] gl-leading-1 md:gl-text-[4.5rem] md:gl-leading-1 gl-font-bold gl-tracking-tight gl-text-neutral-0"
     >

@@ -1,10 +1,10 @@
 import type { Component } from 'vue';
 
-export interface StoryFrame {
+export interface StoryFrame<C = Component> {
   id: string;
   label: string;
-  component: Component;
-  props?: Record<string, unknown>;
+  component: C;
+  props: Record<string, unknown>;
   length?: number;
 }
 

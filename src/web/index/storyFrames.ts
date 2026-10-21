@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import type { RunCapabilities } from '~/shared/capabilities';
+import type { StoryFrame } from './scrollStory';
 import type { StoryFigures } from './storyFigures';
 
 export type FrameComponent =
@@ -25,17 +26,9 @@ export interface StoryContext {
   base: string;
 }
 
-export interface ListedFrame {
-  id: string;
-  label: string;
-  component: FrameComponent;
-  props: Record<string, unknown>;
-  length?: number;
-}
-
 export const COVER_LENGTH = 0.6;
 
-export const storyFrames = (figures: StoryFigures, context: StoryContext): ListedFrame[] => {
+export const storyFrames = (figures: StoryFigures, context: StoryContext): StoryFrame<FrameComponent>[] => {
   const { userInfo, capabilities, gitlabYear, base } = context;
 
   return [

@@ -8,15 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import { shownProgress } from './frames/frameProgress';
-import {
-  currentFrame,
-  frameFlip,
-  frameSection,
-  railBehavior,
-  SCRUB,
-  type StoryFrame,
-  takesFlip,
-} from './scrollStory';
+import { currentFrame, frameFlip, frameSection, railBehavior, SCRUB, type StoryFrame, takesFlip } from './scrollStory';
 
 const { frames } = defineProps<{ frames: readonly StoryFrame[] }>();
 
