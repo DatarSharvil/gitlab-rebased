@@ -1,3 +1,4 @@
+import { gridLabel, plural } from './frameCopy';
 import { formatFigure } from './frameFigure';
 
 interface ActiveDaysFrameCopy {
@@ -6,8 +7,6 @@ interface ActiveDaysFrameCopy {
   visualisationLabel: string;
 }
 
-const days = (activeDays: number): string => (activeDays === 1 ? 'day' : 'days');
-
 const shareOfYear = (activeDays: number, activeDaysPercent: number): string => {
   if (activeDays === 0) return "That's 0% of the year.";
   const percent = activeDaysPercent === 0 ? 'under 1%' : `${activeDaysPercent}%`;
@@ -15,7 +14,7 @@ const shareOfYear = (activeDays: number, activeDaysPercent: number): string => {
 };
 
 export const activeDaysFrameCopy = (activeDays: number, activeDaysPercent: number): ActiveDaysFrameCopy => ({
-  unit: `${days(activeDays)} this year`,
+  unit: `${plural(activeDays, 'day')} this year`,
   share: shareOfYear(activeDays, activeDaysPercent),
-  visualisationLabel: `A grid lit in proportion to ${formatFigure(activeDays)} active ${days(activeDays)}`,
+  visualisationLabel: gridLabel(`${formatFigure(activeDays)} active ${plural(activeDays, 'day')}`),
 });

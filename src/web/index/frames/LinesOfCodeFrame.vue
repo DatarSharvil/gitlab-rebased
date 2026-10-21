@@ -5,7 +5,8 @@ import CapabilityNotice from '../../components/CapabilityNotice.vue';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
-import { linesOfCodeCopy, WITHHELD_VISUALISATION } from './linesOfCodeFrame';
+import { withheldGridLabel } from './frameCopy';
+import { linesOfCodeCopy } from './linesOfCodeFrame';
 
 const {
   totalLinesAdded,
@@ -26,7 +27,7 @@ const copy = computed(() => linesOfCodeCopy(totalLinesAdded, totalLinesDeleted))
 const visualisation = computed(() =>
   capabilities.diffStats
     ? { value: totalLinesAdded, visualisationLabel: copy.value.visualisationLabel }
-    : { value: 0, visualisationLabel: WITHHELD_VISUALISATION },
+    : { value: 0, visualisationLabel: withheldGridLabel('diffStats') },
 );
 </script>
 

@@ -1,4 +1,5 @@
 import { NOT_AVAILABLE, type StoryFigures } from '../storyFigures';
+import { gridLabel, plural } from './frameCopy';
 import { formatFigure } from './frameFigure';
 
 interface TopProjectFrameCopy {
@@ -10,11 +11,11 @@ export const topProjectFrameCopy = ([
   project,
   mergeRequests,
 ]: StoryFigures['mostActiveProject']): TopProjectFrameCopy => {
-  const noun = mergeRequests === 1 ? 'merge request' : 'merge requests';
+  const noun = plural(mergeRequests, 'merge request');
   const counted = `${formatFigure(mergeRequests)} ${noun}`;
 
   return {
     noun,
-    visualisationLabel: `A grid lit in proportion to ${project === NOT_AVAILABLE ? counted : `${counted} in ${project}`}`,
+    visualisationLabel: gridLabel(project === NOT_AVAILABLE ? counted : `${counted} in ${project}`),
   };
 };

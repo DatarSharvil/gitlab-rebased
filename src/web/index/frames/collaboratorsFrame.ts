@@ -1,9 +1,10 @@
+import { gridLabel, plural } from './frameCopy';
 import { formatFigure } from './frameFigure';
 
 export const collaboratorsFrameCopy = (uniqueCollaborators: number) => {
-  const developers = uniqueCollaborators === 1 ? 'developer' : 'developers';
+  const developers = plural(uniqueCollaborators, 'developer');
   return {
     unit: `amazing ${developers}`,
-    visualisationLabel: `A grid lit in proportion to ${formatFigure(uniqueCollaborators)} ${developers} you collaborated with`,
+    visualisationLabel: gridLabel(`${formatFigure(uniqueCollaborators)} ${developers} you collaborated with`),
   };
 };
