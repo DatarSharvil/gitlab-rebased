@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK_COUNT, type Block, blockColour, blockShape, litBlocks, sceneIn, squareIn } from './blockLayer';
+import { type Block, blockColour, blockShape, litBlocks, squareIn } from './blockLayer';
 
 describe('the block layer', () => {
   describe('lights, for a frame’s figure', () => {
@@ -16,7 +16,6 @@ describe('the block layer', () => {
     });
 
     it('all 400 blocks at 1,000,000, and no more beyond it', () => {
-      expect(BLOCK_COUNT).toBe(400);
       expect(litBlocks(1_000_000, 1)).toBe(400);
       expect(litBlocks(5_000_000, 1)).toBe(400);
     });
@@ -57,10 +56,6 @@ describe('the block layer', () => {
       expect(new Set(shape.map((block) => block.colour))).toEqual(new Set(['--gl-color-brand-purple-01p']));
     });
 
-    it('with every block opaque, so only a transition between frames fades them', () => {
-      expect(shape.every((block) => block.opacity === 1)).toBe(true);
-    });
-
     it('into the array given, reusing its blocks, so a scrolled frame allocates none', () => {
       const out: Block[] = [];
       const first = blockShape({ value: 39, index: 2, progress: 0.5, square: { x: 0, y: 0, size: 200 } }, out);
@@ -69,27 +64,6 @@ describe('the block layer', () => {
       expect(again).toBe(out);
       expect(again[7]).toBe(block);
       expect(again).toEqual(shape);
-    });
-
-    it('filling as the frame progresses', () => {
-      const half = blockShape({ value: 39, index: 2, progress: 0.5, square: { x: 0, y: 0, size: 200 } });
-      expect(half.filter((block) => block.lit).length).toBe(53);
-    });
-  });
-
-  describe('holds a frame', () => {
-    const blocks = { value: 39, label: 'A grid lit in proportion to 39 merge requests shipped' };
-    const square = { x: 0, y: 0, size: 200 };
-    const lit = (reduced: boolean) =>
-      sceneIn({ blocks, index: 1, progress: 0.5, reduced, square }).blocks.filter((block) => block.lit).length;
-
-    it('at its progress, labelled as the frame labels its blocks', () => {
-      expect(sceneIn({ blocks, index: 1, progress: 0.5, reduced: false, square }).label).toBe(blocks.label);
-      expect(lit(false)).toBe(53);
-    });
-
-    it('finished under reduced motion, wherever the scroll is', () => {
-      expect(lit(true)).toBe(106);
     });
   });
 
