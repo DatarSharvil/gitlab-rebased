@@ -1,6 +1,5 @@
-import type { FrameBlocks } from '../blockLayer';
 import type { StoryFigures } from '../storyFigures';
-import { counted, gridLabel, plural } from './frameCopy';
+import { counted, plural } from './frameCopy';
 
 type CodeReviewsFigures = Pick<StoryFigures, 'totalReviewedMRs' | 'totalComments'>;
 
@@ -17,9 +16,4 @@ export const codeReviewsFrameCopy = ({
   noun: plural(totalReviewedMRs, 'merge request'),
   comments: `${counted(totalComments, 'comment')} left`,
   cheer: totalReviewedMRs > 0 ? 'Helping teammates ship better code!\u00a0💪' : '',
-});
-
-export const codeReviewsBlocks = ({ totalReviewedMRs }: Pick<StoryFigures, 'totalReviewedMRs'>): FrameBlocks => ({
-  value: totalReviewedMRs,
-  label: gridLabel(`${counted(totalReviewedMRs, 'merge request')} reviewed`),
 });

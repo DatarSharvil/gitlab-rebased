@@ -1,6 +1,5 @@
-import type { FrameBlocks } from '../blockLayer';
 import { NOT_AVAILABLE, type StoryFigures } from '../storyFigures';
-import { counted, gridLabel, plural } from './frameCopy';
+import { plural } from './frameCopy';
 
 interface TopProjectFrameCopy {
   lead: string;
@@ -19,11 +18,4 @@ export const topProjectFrameCopy = ([
     project: led ? project : null,
     noun: plural(mergeRequests, 'merge request'),
   };
-};
-
-export const topProjectBlocks = ({
-  mostActiveProject: [project, mergeRequests],
-}: Pick<StoryFigures, 'mostActiveProject'>): FrameBlocks => {
-  const shipped = counted(mergeRequests, 'merge request');
-  return { value: mergeRequests, label: gridLabel(project === NOT_AVAILABLE ? shipped : `${shipped} in ${project}`) };
 };

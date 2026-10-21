@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import type { StoryFigures } from '../storyFigures';
 import { EDGE_CASES, FIGURES, withheld } from './figureFixtures';
+import { linesOfCodeBlocks } from './frameBlocks';
 import { contentFrameMeta } from './frameStorybook';
 import LinesOfCodeFrame from './LinesOfCodeFrame.vue';
-import { linesOfCodeBlocks } from './linesOfCodeFrame';
 
 const lines = ({ totalLinesAdded, totalLinesDeleted }: StoryFigures) => ({ totalLinesAdded, totalLinesDeleted });
 

@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { daysInYear } from '../../figures/activity';
 import ActiveDaysFrame from './ActiveDaysFrame.vue';
-import { activeDaysBlocks } from './activeDaysFrame';
 import { FIGURES, FIXTURE_YEAR, LEAP_YEAR } from './figureFixtures';
+import { activeDaysBlocks } from './frameBlocks';
 import { contentFrameMeta, PROGRESS_ARG_TYPES } from './frameStorybook';
 
 const activeDays = ({ activeDays }: { activeDays: number }, gitlabYear = FIXTURE_YEAR) => ({ activeDays, gitlabYear });

@@ -2,17 +2,19 @@ import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { FrameBlocks } from './blockLayer';
-import { activeDaysBlocks } from './frames/activeDaysFrame';
-import { busiestMonthBlocks } from './frames/busiestMonthFrame';
-import { codeReviewsBlocks } from './frames/codeReviewsFrame';
-import { collaboratorsBlocks } from './frames/collaboratorsFrame';
-import { cycleTimeBlocks } from './frames/cycleTimeFrame';
-import { issuesEpicsBlocks } from './frames/issuesEpicsFrame';
-import { languagesBlocks } from './frames/languagesFrame';
-import { linesOfCodeBlocks } from './frames/linesOfCodeFrame';
-import { personalityBlocks } from './frames/personalityFrame';
-import { topProjectBlocks } from './frames/topProjectFrame';
-import { totalMergeRequestsBlocks } from './frames/totalMergeRequestsFrame';
+import {
+  activeDaysBlocks,
+  busiestMonthBlocks,
+  codeReviewsBlocks,
+  collaboratorsBlocks,
+  cycleTimeBlocks,
+  issuesEpicsBlocks,
+  languagesBlocks,
+  linesOfCodeBlocks,
+  personalityBlocks,
+  topProjectBlocks,
+  totalMergeRequestsBlocks,
+} from './frames/frameBlocks';
 import type { StoryFigures } from './storyFigures';
 
 export type FrameComponent =

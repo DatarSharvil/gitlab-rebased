@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
+import { topProjectBlocks } from './frameBlocks';
 import { contentFrameMeta } from './frameStorybook';
 import TopProjectFrame from './TopProjectFrame.vue';
-import { topProjectBlocks } from './topProjectFrame';
 
 const project = (figures: { mostActiveProject: [string, number] }) => ({
   mostActiveProject: figures.mostActiveProject,

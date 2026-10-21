@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import type { PersonalityFigures } from '../codePersonality';
 import { FIGURES, PERSONALITIES, withheld } from './figureFixtures';
+import { personalityBlocks } from './frameBlocks';
 import { contentFrameMeta } from './frameStorybook';
 import PersonalityFrame from './PersonalityFrame.vue';
-import { personalityBlocks } from './personalityFrame';
 
 const personalityOf = ({
   totalAuthoredMRs,

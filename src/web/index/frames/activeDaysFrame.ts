@@ -1,6 +1,5 @@
 import { daysInYear } from '../../figures/activity';
-import type { FrameBlocks } from '../blockLayer';
-import { counted, gridLabel, plural } from './frameCopy';
+import { plural } from './frameCopy';
 
 interface ActiveDaysFrameCopy {
   unit: string;
@@ -21,9 +20,4 @@ const shareOfYear = (activeDays: number, gitlabYear: string): string =>
 export const activeDaysFrameCopy = (activeDays: number, gitlabYear: string): ActiveDaysFrameCopy => ({
   unit: `${plural(activeDays, 'day')} this year`,
   share: shareOfYear(activeDays, gitlabYear),
-});
-
-export const activeDaysBlocks = ({ activeDays }: { activeDays: number }): FrameBlocks => ({
-  value: activeDays,
-  label: gridLabel(counted(activeDays, 'active day')),
 });

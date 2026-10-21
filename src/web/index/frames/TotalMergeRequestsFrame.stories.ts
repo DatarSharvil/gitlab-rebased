@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import type { StoryFigures } from '../storyFigures';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
+import { totalMergeRequestsBlocks } from './frameBlocks';
 import { contentFrameMeta } from './frameStorybook';
 import TotalMergeRequestsFrame from './TotalMergeRequestsFrame.vue';
-import { totalMergeRequestsBlocks } from './totalMergeRequestsFrame';
 
 const slice = ({ totalAuthoredMRs, totalReviewedMRs, uniqueProjects }: StoryFigures) => ({
   totalAuthoredMRs,

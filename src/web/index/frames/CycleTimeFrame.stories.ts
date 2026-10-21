@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import type { StoryFigures } from '../storyFigures';
 import CycleTimeFrame from './CycleTimeFrame.vue';
-import { cycleTimeBlocks } from './cycleTimeFrame';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
+import { cycleTimeBlocks } from './frameBlocks';
 import { contentFrameMeta } from './frameStorybook';
 
 const cycleTime = ({ averageMRCycleTime, totalMergedMRs }: StoryFigures) => ({ averageMRCycleTime, totalMergedMRs });
