@@ -8,6 +8,7 @@ import { contentFrameMeta, NARROW, WIDE } from './frameStorybook';
 const cycleTime = ({ averageMRCycleTime, totalMergedMRs }: StoryFigures) => ({ averageMRCycleTime, totalMergedMRs });
 
 const meta = {
+  title: 'Frames/Cycle time',
   ...contentFrameMeta(cycleTimeBlocks),
   component: CycleTimeFrame,
   args: { ...cycleTime(FIGURES.typical), progress: 1, flip: false },

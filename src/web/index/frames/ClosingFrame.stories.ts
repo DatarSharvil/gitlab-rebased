@@ -5,6 +5,7 @@ import { FRAME_META, NARROW, WIDE } from './frameStorybook';
 import { SUBJECTS } from './subjectFixtures';
 
 const meta = {
+  title: 'Frames/Closing',
   ...FRAME_META,
   component: ClosingFrame,
   args: { userInfo: SUBJECTS.typical, gitlabYear: FIXTURE_YEAR, base: '', progress: 1 },

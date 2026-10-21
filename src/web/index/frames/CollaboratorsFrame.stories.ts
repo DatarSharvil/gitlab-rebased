@@ -5,6 +5,7 @@ import { FIGURES } from './figureFixtures';
 import { contentFrameMeta, NARROW, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
 
 const meta = {
+  title: 'Frames/Collaborators',
   ...contentFrameMeta(collaboratorsBlocks),
   component: CollaboratorsFrame,
   argTypes: { ...PROGRESS_ARG_TYPES, uniqueCollaborators: { control: 'number' } },

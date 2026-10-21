@@ -9,6 +9,7 @@ import { linesOfCodeBlocks } from './linesOfCodeFrame';
 const lines = ({ totalLinesAdded, totalLinesDeleted }: StoryFigures) => ({ totalLinesAdded, totalLinesDeleted });
 
 const meta = {
+  title: 'Frames/Lines of code',
   ...contentFrameMeta(linesOfCodeBlocks),
   component: LinesOfCodeFrame,
   args: { ...lines(FIGURES.typical), capabilities: EVERY_CAPABILITY, progress: 1, flip: true },

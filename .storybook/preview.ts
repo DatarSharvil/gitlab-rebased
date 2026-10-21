@@ -4,6 +4,34 @@ import { replying } from './replying';
 import './preview.css';
 
 const preview: Preview = {
+  parameters: {
+    options: {
+      // The frames in the order the homepage tells them, under their rail labels (storyFrames.ts).
+      storySort: {
+        order: [
+          'Frames',
+          [
+            'Cover',
+            'Merge requests',
+            'Lines of code',
+            'Active days',
+            'Busiest month',
+            'Collaborators',
+            'Top project',
+            'Languages',
+            'Code reviews',
+            'Issues and epics',
+            'Cycle time',
+            'Code personality',
+            'Closing',
+          ],
+          'Homepage story',
+          'Components',
+          'Service',
+        ],
+      },
+    },
+  },
   globalTypes: {
     theme: {
       description: 'GitLab’s light or dark tokens',

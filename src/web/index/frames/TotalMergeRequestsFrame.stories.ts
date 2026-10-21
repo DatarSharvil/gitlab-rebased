@@ -12,6 +12,7 @@ const slice = ({ totalAuthoredMRs, totalReviewedMRs, uniqueProjects }: StoryFigu
 });
 
 const meta = {
+  title: 'Frames/Merge requests',
   ...contentFrameMeta(totalMergeRequestsBlocks),
   component: TotalMergeRequestsFrame,
   args: { ...slice(FIGURES.typical), progress: 1, flip: false },

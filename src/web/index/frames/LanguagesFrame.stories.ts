@@ -6,6 +6,7 @@ import LanguagesFrame from './LanguagesFrame.vue';
 import { languagesBlocks } from './languagesFrame';
 
 const meta = {
+  title: 'Frames/Languages',
   ...contentFrameMeta(languagesBlocks),
   component: LanguagesFrame,
   args: { topLanguages: FIGURES.typical.topLanguages, capabilities: EVERY_CAPABILITY, progress: 1, flip: false },

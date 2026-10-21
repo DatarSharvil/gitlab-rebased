@@ -5,6 +5,7 @@ import { EDGE_CASES, FIGURES } from './figureFixtures';
 import { contentFrameMeta, NARROW, WIDE } from './frameStorybook';
 
 const meta = {
+  title: 'Frames/Busiest month',
   ...contentFrameMeta(busiestMonthBlocks),
   component: BusiestMonthFrame,
   args: { busiestMonth: FIGURES.typical.busiestMonth, progress: 1, flip: false },

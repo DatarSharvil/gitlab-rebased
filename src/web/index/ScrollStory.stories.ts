@@ -1,63 +1,23 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { defineComponent, h } from 'vue';
-import ClosingFrame from './frames/ClosingFrame.vue';
-import ContentFrame from './frames/ContentFrame.vue';
-import CoverFrame from './frames/CoverFrame.vue';
-import { FIXTURE_YEAR } from './frames/figureFixtures';
-import { FRAME_PARAMETERS, NARROW, WIDE } from './frames/frameStorybook';
+import { EVERY_CAPABILITY } from '~/shared/capabilities';
+import { FIGURES, FIXTURE_YEAR } from './frames/figureFixtures';
+import { FRAME_PARAMETERS } from './frames/frameStorybook';
 import { SUBJECTS } from './frames/subjectFixtures';
 import ScrollStory from './ScrollStory.vue';
-import type { StoryFrame } from './scrollStory';
+import { withComponents } from './storyFrameComponents';
+import { storyFrames } from './storyFrames';
 
-const percent = (progress: number) => `${Math.round(progress * 100)}%`;
-
-const StubContent = defineComponent({
-  props: { progress: { type: Number, required: true }, flip: Boolean, title: { type: String, required: true } },
-  setup: (props) => () =>
-    h(
-      ContentFrame,
-      { flip: props.flip, 'data-stub': props.title },
-      {
-        copy: () => [
-          h('p', { class: 'gl-text-subtle gl-mb-5' }, props.title),
-          h(
-            'p',
-            { class: 'gl-text-[clamp(60px,min(19vw,11vh),100px)] gl-font-bold gl-leading-1 gl-mb-5 gl-tabular-nums' },
-            Math.round(Math.min(1, props.progress / 0.3) * 39).toString(),
-          ),
-          h('p', { class: 'gl-text-600 gl-font-semibold gl-mb-0', 'data-progress': props.progress }, [
-            `Progress ${percent(props.progress)}, `,
-            props.flip ? 'flipped' : 'not flipped',
-          ]),
-        ],
-      },
-    ),
-});
-
-const frames: StoryFrame[] = [
-  {
-    id: 'cover',
-    label: 'Cover',
-    component: CoverFrame,
-    props: { userInfo: SUBJECTS.typical, gitlabYear: FIXTURE_YEAR },
-    length: 0.6,
-  },
-  ...['Merge requests', 'Lines of code', 'Active days', 'Busiest month'].map((title, index) => ({
-    id: title,
-    label: title,
-    component: StubContent,
-    props: { title },
-    blocks: { value: 39 * 10 ** index, label: `A grid lit in proportion to ${title.toLowerCase()}` },
-  })),
-  {
-    id: 'closing',
-    label: 'Closing',
-    component: ClosingFrame,
-    props: { userInfo: SUBJECTS.typical, gitlabYear: FIXTURE_YEAR, base: '' },
-  },
-];
+const frames = withComponents(
+  storyFrames(FIGURES.typical, {
+    userInfo: SUBJECTS.typical,
+    capabilities: EVERY_CAPABILITY,
+    gitlabYear: FIXTURE_YEAR,
+    base: '',
+  }),
+);
 
 const meta = {
+  title: 'Homepage story/Typical year',
   component: ScrollStory,
   args: { frames },
   parameters: FRAME_PARAMETERS,
@@ -67,8 +27,4 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
-
-export const Narrow: Story = { globals: NARROW };
-
-export const Wide: Story = { globals: WIDE };
+export const TypicalYear: Story = { name: 'Typical year' };

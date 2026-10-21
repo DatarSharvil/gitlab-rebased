@@ -5,6 +5,7 @@ import { FRAME_META, NARROW, WIDE } from './frameStorybook';
 import { SUBJECTS } from './subjectFixtures';
 
 const meta = {
+  title: 'Frames/Cover',
   ...FRAME_META,
   component: CoverFrame,
   args: { userInfo: SUBJECTS.typical, gitlabYear: FIXTURE_YEAR, progress: 0 },

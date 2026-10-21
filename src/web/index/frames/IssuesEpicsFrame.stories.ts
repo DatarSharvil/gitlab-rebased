@@ -9,6 +9,7 @@ import { issuesEpicsBlocks } from './issuesEpicsFrame';
 const slice = ({ totalIssues, totalEpics }: StoryFigures) => ({ totalIssues, totalEpics });
 
 const meta = {
+  title: 'Frames/Issues and epics',
   ...contentFrameMeta(issuesEpicsBlocks),
   component: IssuesEpicsFrame,
   args: { ...slice(FIGURES.typical), capabilities: EVERY_CAPABILITY, progress: 1, flip: false },

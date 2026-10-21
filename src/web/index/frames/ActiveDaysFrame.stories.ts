@@ -8,6 +8,7 @@ import { contentFrameMeta, NARROW, PROGRESS_ARG_TYPES, WIDE } from './frameStory
 const activeDays = ({ activeDays }: { activeDays: number }, gitlabYear = FIXTURE_YEAR) => ({ activeDays, gitlabYear });
 
 const meta = {
+  title: 'Frames/Active days',
   ...contentFrameMeta(activeDaysBlocks),
   component: ActiveDaysFrame,
   argTypes: { ...PROGRESS_ARG_TYPES, activeDays: { control: 'number' }, gitlabYear: { control: 'text' } },

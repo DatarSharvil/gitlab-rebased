@@ -8,6 +8,7 @@ import { contentFrameMeta, NARROW, WIDE } from './frameStorybook';
 const reviews = ({ totalReviewedMRs, totalComments }: StoryFigures) => ({ totalReviewedMRs, totalComments });
 
 const meta = {
+  title: 'Frames/Code reviews',
   ...contentFrameMeta(codeReviewsBlocks),
   component: CodeReviewsFrame,
   args: { ...reviews(FIGURES.typical), progress: 1, flip: false },

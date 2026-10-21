@@ -9,6 +9,7 @@ const project = (figures: { mostActiveProject: [string, number] }) => ({
 });
 
 const meta = {
+  title: 'Frames/Top project',
   ...contentFrameMeta(topProjectBlocks),
   component: TopProjectFrame,
   args: { ...project(FIGURES.typical), progress: 1, flip: false },
