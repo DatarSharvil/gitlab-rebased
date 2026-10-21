@@ -45,7 +45,11 @@ const HeldBlocks = defineComponent({
     });
     onUnmounted(() => resizing?.disconnect());
 
-    return () => h('div', { ref: 'root', class: 'gl-relative' }, [slots.default?.(), h(BlockLayer, scene.value)]);
+    return () =>
+      h('div', { ref: 'root', class: 'gl-relative' }, [
+        slots.default?.(),
+        h(BlockLayer, { blocks: scene.value.blocks, label: scene.value.label }),
+      ]);
   },
 });
 
