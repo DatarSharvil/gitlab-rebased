@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import type { StoryFigures } from '../storyFigures';
 import { EDGE_CASES, FIGURES, withheld } from './figureFixtures';
-import { contentFrameMeta, NARROW, WIDE } from './frameStorybook';
+import { contentFrameMeta } from './frameStorybook';
 import IssuesEpicsFrame from './IssuesEpicsFrame.vue';
 import { issuesEpicsBlocks } from './issuesEpicsFrame';
 
@@ -27,12 +27,6 @@ export const Typical: Story = {};
 
 export const Large: Story = { args: slice(FIGURES.large) };
 
-export const LargeNarrow: Story = { args: slice(FIGURES.large), globals: NARROW };
-
-export const LargeWide: Story = { args: slice(FIGURES.large), globals: WIDE };
-
 export const EpicsWithheld: Story = { args: { capabilities: withheld('epics') } };
 
 export const IssuesWithoutEpics: Story = { args: slice(EDGE_CASES.issuesWithoutEpics) };
-
-export const Flipped: Story = { args: { flip: true } };
