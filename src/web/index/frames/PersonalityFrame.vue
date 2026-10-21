@@ -33,7 +33,7 @@ const visualisation = computed(() => personalityVisualisation(figures.value, cap
   <ContentFrame :flip="flip">
     <template #lead>Your code personality is</template>
     <template #copy>
-      <CapabilityNotice v-if="!personality" capability="diffStats" tone="inverse" />
+      <CapabilityNotice v-if="!personality" capability="diffStats" layout="stacked" tone="inverse" />
       <template v-else>
         <p class="gl-mb-5 gl-text-[4rem] gl-leading-1 md:gl-text-[6rem]" aria-hidden="true">{{ personality.emoji }}</p>
         <h2

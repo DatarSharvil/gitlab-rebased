@@ -35,7 +35,7 @@ const visualisation = computed(() =>
   <ContentFrame :flip="flip">
     <template #lead>Your fingers typed</template>
     <template #copy>
-      <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" tone="inverse" />
+      <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" layout="stacked" tone="inverse" />
       <template v-else>
         <FrameFigure :value="totalLinesAdded" :progress="progress" />
         <p

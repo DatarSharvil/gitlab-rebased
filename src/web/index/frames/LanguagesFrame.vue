@@ -29,7 +29,7 @@ const visualisation = computed(() => languagesVisualisation(topLanguages, capabi
   <ContentFrame :flip="flip">
     <template #lead>Your top languages</template>
     <template #copy>
-      <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" tone="inverse" />
+      <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" layout="stacked" tone="inverse" />
       <template v-else>
         <FrameFigure :value="copy.figure" :progress="progress" />
         <p
