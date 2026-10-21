@@ -6,7 +6,7 @@ import { itemised } from '../../projections/population';
 import { languageTally } from './languageTally';
 
 describe('languageTally', () => {
-  it('counts the files and lines of each language, commonest first', () => {
+  it('counts the files and lines of each language, and its share of the files, commonest first', () => {
     const tally = languageTally([
       {
         diffStats: [
@@ -18,8 +18,8 @@ describe('languageTally', () => {
     ]);
 
     expect(tally).toEqual([
-      { name: 'TypeScript', color: '#3178c6', files: 2, additions: 15, deletions: 3, lines: 18 },
-      { name: 'Markdown', color: '#083fa1', files: 1, additions: 3, deletions: 0, lines: 3 },
+      { name: 'TypeScript', color: '#3178c6', files: 2, additions: 15, deletions: 3, lines: 18, share: (2 / 3) * 100 },
+      { name: 'Markdown', color: '#083fa1', files: 1, additions: 3, deletions: 0, lines: 3, share: (1 / 3) * 100 },
     ]);
   });
 

@@ -14,8 +14,8 @@ import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import RebasedSegmentedControl from '../../components/rebased/RebasedSegmentedControl.vue';
 import { html } from '../../components/tooltip';
 import { pluralize } from '../../components/utils';
-import MergeRequestList from '../MergeRequestList.vue';
 import { useRecordFilter } from '../useRecordFilter';
+import MergeRequestList from './MergeRequestList.vue';
 import { type CommittedMergeRequest, commitCollaborators, RANKED_COLLABORATORS } from './mrCollaborators';
 import { useIsMobile } from './useIsMobile';
 

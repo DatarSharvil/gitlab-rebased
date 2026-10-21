@@ -6,7 +6,7 @@ import {
   type MergeRequestBuckets,
   population,
 } from '../projections/population';
-import { sumBy } from './sums';
+import { sum, sumBy } from './sums';
 
 export interface ActivitySources {
   authoredMergeRequests: MergeRequestBuckets<{ createdAt: string; mergedAt?: string | null }>;
@@ -87,8 +87,6 @@ const counted = <Key>(keys: Key[]): Map<Key, number> => sumBy(keys, (key) => key
 
 const along = (slots: number, buckets: Map<number, number>): number[] =>
   Array.from({ length: slots }, (_, slot) => buckets.get(slot) ?? 0);
-
-const sum = (numbers: number[]): number => numbers.reduce((total, number) => total + number, 0);
 
 const peak = (slots: number[]): { slot: number; total: number } => {
   const total = Math.max(...slots, 0);

@@ -1,94 +1,97 @@
-import { percentageOf } from '../../figures/percentage';
-import { monthNameOf, monthsInOrder } from '../months';
+import { spanSeconds } from '~/shared/recordSpan';
+import { pluralize } from '../../components/utils';
+import { sum } from '../../figures/sums';
+import { type Highlight, highlightOf, pick, type Titled, type Untitled } from '../highlights';
+import { type TrendView, trendSeries } from '../trendSeries';
 
 type Counted = {
   projectId: string;
   mergedAt?: string | null;
-  mergeDurationSeconds: number | null;
+  milestone?: string | null;
   totalLinesAdded: number;
   totalLinesDeleted: number;
-  commitCount: number;
 };
 
-export type PublicStatsMergeRequest = Counted & {
-  private: false;
-  milestone?: string | null;
-  projectName: string;
-  title: string;
-  webUrl: string;
-  authorUsername: string;
-};
-export type PrivateStatsMergeRequest = Counted & { private: true };
-export type StatsMergeRequest = PublicStatsMergeRequest | PrivateStatsMergeRequest;
+type CountedAuthored = Counted & { createdAt: string; commitCount: number };
 
-export type FilterType = 'month' | 'milestone';
+export type PublicAuthoredMergeRequest = CountedAuthored & Titled & { commentCounts: { numberOfComments: number }[] };
+export type PrivateAuthoredMergeRequest = CountedAuthored & Untitled;
+export type AuthoredMergeRequest = PublicAuthoredMergeRequest | PrivateAuthoredMergeRequest;
 
-export const filterOptions = (mergeRequests: StatsMergeRequest[], filterType: FilterType): string[] => {
-  if (filterType === 'milestone') {
-    return [...new Set(mergeRequests.flatMap((mr) => (!mr.private && mr.milestone ? [mr.milestone] : [])))];
-  }
+export type PublicReviewedMergeRequest = Counted & Titled;
+export type PrivateReviewedMergeRequest = Counted & Untitled;
+export type ReviewedMergeRequest = PublicReviewedMergeRequest | PrivateReviewedMergeRequest;
 
-  return monthsInOrder(mergeRequests.flatMap((mr) => (mr.mergedAt ? [mr.mergedAt] : [])));
-};
+const linesChanged = (mr: Counted): number => mr.totalLinesAdded + mr.totalLinesDeleted;
 
-export const matchingFilter = <MergeRequest extends StatsMergeRequest>(
-  mergeRequests: MergeRequest[],
-  filterType: FilterType,
-  selected: string,
-): MergeRequest[] => {
-  if (!selected) {
-    return mergeRequests;
-  }
+export const mergeRequestTotals = (authored: AuthoredMergeRequest[], reviewed: ReviewedMergeRequest[]) => ({
+  authored: authored.length,
+  reviewed: reviewed.length,
+  commits: sum(authored.map((mr) => mr.commitCount)),
+  projects: new Set([...authored, ...reviewed].map((mr) => mr.projectId)).size,
+  added: sum(authored.map((mr) => mr.totalLinesAdded)),
+  deleted: sum(authored.map((mr) => mr.totalLinesDeleted)),
+});
 
-  return mergeRequests.filter((mr) => {
-    if (filterType === 'milestone') {
-      return !mr.private && mr.milestone === selected;
-    }
-    return Boolean(mr.mergedAt) && monthNameOf(mr.mergedAt as string) === selected;
-  });
-};
+export const mergeRequestTrend = (
+  authored: AuthoredMergeRequest[],
+  reviewed: ReviewedMergeRequest[],
+  view: TrendView,
+  metric: 'count' | 'lines',
+) =>
+  trendSeries<'authored' | 'reviewed', Counted>(
+    { authored, reviewed },
+    {
+      view,
+      dateOf: (mr) => mr.mergedAt,
+      milestoneOf: (mr) => (mr.mergedAt ? mr.milestone : null),
+      weightOf: metric === 'lines' ? linesChanged : undefined,
+    },
+  );
 
-export const mergeRequestTotals = (mergeRequests: StatsMergeRequest[]) => {
-  const totalAdditions = mergeRequests.reduce((total, mr) => total + mr.totalLinesAdded, 0);
-  const totalDeletions = mergeRequests.reduce((total, mr) => total + mr.totalLinesDeleted, 0);
-  const linesChanged = totalAdditions + totalDeletions;
-
-  return {
-    totalReviews: mergeRequests.length,
-    totalAdditions,
-    totalDeletions,
-    totalCommits: mergeRequests.reduce((total, mr) => total + mr.commitCount, 0),
-    projectCount: new Set(mergeRequests.map((mr) => mr.projectId)).size,
-    additionShare: percentageOf(totalAdditions, linesChanged),
-    deletionShare: percentageOf(totalDeletions, linesChanged),
-  };
+export const formatDuration = (hours: number): string => {
+  if (hours < 1) return `${Math.round(hours * 60)}m`;
+  if (hours < 24) return `${Math.round(hours)}h`;
+  const days = Math.floor(hours / 24);
+  const remainingHours = Math.round(hours % 24);
+  return remainingHours === 0 ? `${days}d` : `${days}d ${remainingHours}h`;
 };
 
-export const byProject = (mergeRequests: StatsMergeRequest[]): Map<string, PublicStatsMergeRequest[]> => {
-  const projects = new Map<string, PublicStatsMergeRequest[]>();
+const changed = (mr: Counted) => linesChanged(mr) || null;
 
-  for (const mr of mergeRequests) {
-    if (mr.private) {
-      continue;
-    }
-    const existing = projects.get(mr.projectId);
-    if (existing) {
-      existing.push(mr);
-    } else {
-      projects.set(mr.projectId, [mr]);
-    }
-  }
+const openFor = (mr: AuthoredMergeRequest) => spanSeconds(mr.createdAt, mr.mergedAt);
 
-  return new Map([...projects.entries()].sort(([, a], [, b]) => b.length - a.length));
-};
+const discussed = (mr: AuthoredMergeRequest) =>
+  mr.private ? null : sum(mr.commentCounts.map((count) => count.numberOfComments)) || null;
 
-export const privateSummary = (mergeRequests: StatsMergeRequest[]) => {
-  const redacted = mergeRequests.filter((mr) => mr.private);
+const linesFigure = (lines: number) => `${pluralize(lines, 'line')} changed`;
 
-  return {
-    count: redacted.length,
-    projectCount: new Set(redacted.map((mr) => mr.projectId)).size,
-    linesChanged: redacted.reduce((total, mr) => total + mr.totalLinesAdded + mr.totalLinesDeleted, 0),
-    commits: redacted.reduce((total, mr) => total + mr.commitCount, 0),
-  };
+const mergedIn = (seconds: number) => `merged in ${formatDuration(seconds / 3600)}`;
+
+export const mergeRequestHighlights = (
+  authored: AuthoredMergeRequest[],
+  reviewed: ReviewedMergeRequest[],
+  diffStats: boolean,
+): Highlight[] => {
+  const biggest = diffStats ? pick(authored, changed) : undefined;
+  const smallest = diffStats ? pick(authored, changed, true) : undefined;
+  const quickest = pick(authored, openFor, true);
+  const slowest = pick(authored, openFor);
+  const mostDiscussed = pick(authored, discussed);
+  const largestReview = diffStats ? pick(reviewed, changed) : undefined;
+
+  return [
+    biggest && highlightOf('Biggest', biggest.record, linesFigure(biggest.value)),
+    smallest &&
+      (smallest.ties > 1
+        ? {
+            label: 'Smallest',
+            figure: `${smallest.ties} merge requests changed just ${pluralize(smallest.value, 'line')}`,
+          }
+        : highlightOf('Smallest', smallest.record, linesFigure(smallest.value))),
+    quickest && highlightOf('Quickest', quickest.record, mergedIn(quickest.value)),
+    slowest && highlightOf('Slowest', slowest.record, mergedIn(slowest.value)),
+    mostDiscussed && highlightOf('Most discussed', mostDiscussed.record, pluralize(mostDiscussed.value, 'comment')),
+    largestReview && highlightOf('Largest review', largestReview.record, linesFigure(largestReview.value)),
+  ].filter((highlight) => highlight !== undefined);
 };

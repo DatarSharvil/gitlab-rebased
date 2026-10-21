@@ -14,7 +14,7 @@ const AN_HOUR_IN_SECONDS = 3_600;
 
 export const CACHING = `public, max-age=0, s-maxage=${AN_HOUR_IN_SECONDS}`;
 
-export const PAGES_VERSION = 'hhEnc3wzX3qAcZOu';
+export const PAGES_VERSION = 'DYj_HYnuavEZHi-M';
 
 interface Page {
   readonly data: PageData;

@@ -10,10 +10,7 @@ import TimePatterns from './activity/TimePatterns.vue';
 import WeekdayHeatmap from './activity/WeekdayHeatmap.vue';
 import GitLabCIStats from './code/GitLabCIStats.vue';
 import GitLabDiffAnalytics from './code/GitLabDiffAnalytics.vue';
-import LanguageBreakDown from './code/LanguageBreakDown.vue';
-import IssueEpicSpline from './issues/IssueEpicSpline.vue';
 import IssueEpicStats from './issues/IssueEpicStats.vue';
-import MergeRequestSpline from './mergeRequests/MergeRequestSpline.vue';
 import MergeRequestStats from './mergeRequests/MergeRequestStats.vue';
 import ReviewSpeedGauge from './mergeRequests/ReviewSpeedGauge.vue';
 import GitLabMRCollaborators from './people/GitLabMRCollaborators.vue';
@@ -45,42 +42,15 @@ const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
       <MonthlyMomentum client:only="vue" {...data.activity} gitlabYear={year} />
     </div>
 
-    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-      <MergeRequestStats
-        client:only="vue"
-        instanceUrl={instanceUrl}
-        {...data.mergeRequestStats}
-        capabilities={data.capabilities}
-      />
-      <MergeRequestSpline
-        client:only="vue"
-        instanceUrl={instanceUrl}
-        {...data.mergeRequestTrends}
-        capabilities={data.capabilities}
-      />
-    </div>
+    <MergeRequestStats client:only="vue" {...data.mergeRequestStats} capabilities={data.capabilities} />
 
     <ReviewSpeedGauge client:only="vue" {...data.mergeSpeed} />
 
-    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-      <IssueEpicStats
-        capabilities={data.capabilities}
-        client:only="vue"
-        instanceUrl={instanceUrl}
-        {...data.issueEpicStats}
-      />
-      <IssueEpicSpline
-        client:only="vue"
-        instanceUrl={instanceUrl}
-        {...data.issueEpicTrends}
-        capabilities={data.capabilities}
-      />
-    </div>
+    <IssueEpicStats client:only="vue" {...data.issueEpicStats} capabilities={data.capabilities} />
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
       <GitLabCIStats client:only="vue" {...data.ci} />
       <GitLabDiffAnalytics client:only="vue" {...data.diffs} capabilities={data.capabilities} />
-      <LanguageBreakDown client:only="vue" {...data.diffs} capabilities={data.capabilities} />
     </div>
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">

@@ -1,5 +1,6 @@
 import { extensionOf } from '~/shared/fileExtension';
 import { type Language, languageOf } from '../../figures/languages';
+import { percentageOf } from '../../figures/percentage';
 
 export interface LanguageSource {
   diffStats: { path: string; additions: number; deletions: number }[];
@@ -10,10 +11,12 @@ export interface LanguageTally extends Language {
   additions: number;
   deletions: number;
   lines: number;
+  share: number;
 }
 
 export const languageTally = (mergeRequests: readonly LanguageSource[]): LanguageTally[] => {
-  const totals = new Map<string, LanguageTally>();
+  const totals = new Map<string, Omit<LanguageTally, 'share'>>();
+  let files = 0;
 
   for (const mergeRequest of mergeRequests) {
     for (const diff of mergeRequest.diffStats) {
@@ -24,8 +27,11 @@ export const languageTally = (mergeRequests: readonly LanguageSource[]): Languag
       current.additions += diff.additions;
       current.deletions += diff.deletions;
       current.lines += diff.additions + diff.deletions;
+      files += 1;
     }
   }
 
-  return [...totals.values()].sort((a, b) => b.files - a.files);
+  return [...totals.values()]
+    .map((tally) => ({ ...tally, share: percentageOf(tally.files, files) }))
+    .sort((a, b) => b.files - a.files);
 };

@@ -11,13 +11,6 @@ export type MergeRequestDurationSource = MergeRequestBuckets<{ createdAt: string
 export const recomputedDurationsInHours = (mergeRequests: MergeRequestDurationSource): number[] =>
   inHours(population(mergeRequests).map((mr) => spanSeconds(mr.createdAt, mr.mergedAt)));
 
-export interface StoredDuration {
-  mergeDurationSeconds: number | null;
-}
-
-export const storedDurationsInHours = (mergeRequests: StoredDuration[]): number[] =>
-  inHours(mergeRequests.map((mr) => mr.mergeDurationSeconds));
-
 export const mean = (sorted: number[]): number =>
   sorted.length === 0 ? 0 : sorted.reduce((total, value) => total + value, 0) / sorted.length;
 

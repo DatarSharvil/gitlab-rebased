@@ -112,7 +112,7 @@ directive. Astro serialises its props into the HTML, so what it is handed is wha
 offered only where `withheld()` in `src/web/projections/population.ts` counts a private record, and no toggle can widen
 a page — it publishes both buckets either way.
 
-**Record filter** — an island's choices over a family by role: the role, the project, Group by and Show, and Showing, in
+**Record filter** — an island's choices over a family by role: the role, the project and Showing, in
 `useRecordFilter()` in `src/web/dashboard/useRecordFilter.ts`. A choice no longer offered resets to "All".
 
 **Trend series** — the series of each role laid on one category axis, in order, by `trendSeries()` in

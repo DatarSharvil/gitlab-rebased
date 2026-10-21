@@ -17,36 +17,18 @@ export type ProjectPathRecord = { projectFullPath: string };
 
 type Family<Public, Private> = BucketPair<Public, Private> | Public[];
 
-interface RecordFilterOptions<
-  Shown extends Role,
-  Public extends object,
-  Private extends object,
-  Grouped extends string,
-> {
+interface RecordFilterOptions<Shown extends Role, Public extends object, Private extends object> {
   byRole: () => Record<Shown, Family<Public, Private>>;
-  grouping?: {
-    offered: () => readonly FormSelectOption<Grouped>[];
-    options: (records: (Public | Private)[], by: Grouped) => string[];
-    matching: (records: (Public | Private)[], by: Grouped, selected: string) => (Public | Private)[];
-  };
 }
 
 const values = <Choice extends string>(options: readonly FormSelectOption<Choice>[]) =>
   options.map(({ value }) => value);
 
-const everythingOr = (everything: string, options: [string, string][]): FormSelectOption[] => [
-  { value: '', text: everything },
-  ...options.map(([value, text]) => ({ value, text })),
-];
-
 const projectOf = (record: object) => (record as Partial<ProjectPathRecord>).projectFullPath;
 
-export function useRecordFilter<
-  Shown extends Role,
-  Public extends object,
-  Private extends object = never,
-  Grouped extends string = never,
->({ byRole, grouping }: RecordFilterOptions<Shown, Public, Private, Grouped>) {
+export function useRecordFilter<Shown extends Role, Public extends object, Private extends object = never>({
+  byRole,
+}: RecordFilterOptions<Shown, Public, Private>) {
   const showing = useShowing();
 
   const roleOptions = computed(() => ROLES.filter(({ value }) => value in byRole()) as FormSelectOption<Shown>[]);
@@ -57,41 +39,21 @@ export function useRecordFilter<
 
   const projectOptions = computed(() => {
     const paths = [...new Set(shown.value.flatMap((record) => projectOf(record) || []))].sort();
-    return everythingOr('All projects', [...projectLabels(paths)]);
+    return [
+      { value: '', text: 'All projects' },
+      ...[...projectLabels(paths)].map(([value, text]) => ({ value, text })),
+    ];
   });
   const project = useChoice(() => values(projectOptions.value), '');
   const inProject = (record: object) => !project.value || projectOf(record) === project.value;
-
-  const groupByOptions = computed(() => grouping?.offered() ?? []);
-  const groupBy = useChoice(() => values(groupByOptions.value), groupByOptions.value[0]?.value);
-
-  const inChosenProject = computed(() => shown.value.filter(inProject));
-
-  const showOptions = computed(() =>
-    everythingOr(
-      'All',
-      grouping && groupBy.value
-        ? grouping.options(inChosenProject.value, groupBy.value).map((option) => [option, option])
-        : [],
-    ),
-  );
-  const show = useChoice(() => values(showOptions.value), '');
 
   return {
     role,
     roleOptions,
     project,
     projectOptions,
-    groupBy,
-    groupByOptions,
-    show,
-    showOptions,
     includePrivate: showing.includePrivate,
     withheld: computed(() => (Array.isArray(family.value) ? 0 : withheld(kept(family.value, inProject)))),
-    records: computed(() =>
-      grouping && groupBy.value && show.value
-        ? grouping.matching(inChosenProject.value, groupBy.value, show.value)
-        : inChosenProject.value,
-    ),
+    records: computed(() => shown.value.filter(inProject)),
   };
 }

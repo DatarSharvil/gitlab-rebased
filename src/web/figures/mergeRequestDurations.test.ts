@@ -1,17 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MergeRequest } from '~/cli/merge_request/merge_request_fetch';
-import {
-  getMergeRequestStatistics,
-  mergeRequestAggregateStatisticsSchema,
-} from '~/cli/merge_request/merge_request_statistics';
-import { withinBound } from '~/cli/testing/connections';
-import {
-  mean,
-  median,
-  recomputedDurationsInHours,
-  type StoredDuration,
-  storedDurationsInHours,
-} from './mergeRequestDurations';
+import { mean, median, recomputedDurationsInHours } from './mergeRequestDurations';
 
 const mr = (createdAt: string | null, mergedAt: string | null) => ({ createdAt, mergedAt });
 
@@ -49,47 +37,6 @@ describe('recomputedDurationsInHours', () => {
     );
 
     expect(durations).toEqual([24, 48, 72]);
-  });
-});
-
-describe('storedDurationsInHours', () => {
-  const hours = (...durations: (number | null)[]) =>
-    durations.map((duration) => ({ mergeDurationSeconds: duration === null ? null : duration * 3600 }));
-
-  it('reads the duration the CLI measured, in hours and ascending', () => {
-    expect(storedDurationsInHours(hours(6, 1, 2))).toEqual([1, 2, 6]);
-  });
-});
-
-describe('the CLI and the browser, over the same records', () => {
-  const fetched = (createdAt: string, mergedAt: string | null): MergeRequest => ({
-    id: 'gid://gitlab/MergeRequest/1',
-    iid: '1',
-    title: 'A merge request',
-    webUrl: 'https://gitlab.example/mr/1',
-    createdAt,
-    mergedAt,
-    commitCount: 0,
-    diffStats: [],
-    project: { id: 'gid://gitlab/Project/1', name: 'a project', visibility: 'public', fullPath: 'group/project' },
-    author: { username: 'someone' },
-    reviewers: withinBound([]),
-  });
-
-  const published = (createdAt: string, mergedAt: string | null): StoredDuration =>
-    mergeRequestAggregateStatisticsSchema.parse(getMergeRequestStatistics(fetched(createdAt, mergedAt)).aggregate);
-
-  const RECORDS = [
-    ['merged a day and a half after it opened', '2026-03-01T00:00:00Z', '2026-03-02T12:00:00Z'],
-    ['merged in the instant it opened', '2026-03-01T00:00:00Z', '2026-03-01T00:00:00Z'],
-    ['never merged', '2026-03-01T00:00:00Z', null],
-    ['merged before it was created', '2026-03-02T00:00:00Z', '2026-03-01T00:00:00Z'],
-  ] as const;
-
-  it.each(RECORDS)('agree on one %s', (_case, createdAt, mergedAt) => {
-    expect(storedDurationsInHours([published(createdAt, mergedAt)])).toEqual(
-      recomputedDurationsInHours(set([mr(createdAt, mergedAt)])),
-    );
   });
 });
 

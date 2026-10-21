@@ -1,3 +1,5 @@
+export const sum = (numbers: readonly number[]): number => numbers.reduce((total, number) => total + number, 0);
+
 export const sumBy = <Record, Key>(
   records: Iterable<Record>,
   keyOf: (record: Record) => Key | null | undefined,

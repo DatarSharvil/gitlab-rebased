@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type InteractionSources, interactionPaths, interactions } from './interactions';
+import { type InteractionDimension, type InteractionSources, interactionPaths, interactions } from './interactions';
 
 const commented = (author: string, numberOfComments = 1) => ({ author, numberOfComments });
 
@@ -22,7 +22,8 @@ describe('interactionPaths', () => {
     });
 
     expect(interactionPaths(sources, 'all')).toEqual(['acme', 'acme/docs', 'acme/web', 'all']);
-    expect(interactionPaths(sources, 'merge_requests')).toEqual(['acme/web', 'all']);
+    expect(interactionPaths(sources, 'authored_merge_requests')).toEqual(['acme/web', 'all']);
+    expect(interactionPaths(sources, 'reviewed_merge_requests')).toEqual(['all']);
     expect(interactionPaths(sources, 'issues')).toEqual(['acme/docs', 'all']);
     expect(interactionPaths(sources, 'epics')).toEqual(['acme', 'all']);
   });
@@ -58,9 +59,36 @@ describe('interactions', () => {
     expect(interactions(sources, 'comments', { dimension: 'issues', path: 'all' }, 'reader')).toEqual([
       { username: 'grace', count: 1 },
     ]);
-    expect(interactions(sources, 'comments', { dimension: 'merge_requests', path: 'all' }, 'reader')).toEqual([
+    expect(interactions(sources, 'comments', { dimension: 'authored_merge_requests', path: 'all' }, 'reader')).toEqual([
       { username: 'ada', count: 1 },
     ]);
+  });
+
+  it('counts a merge request the reader authored and reviewed once under each dimension, and once under all', () => {
+    const comments = [commented('ada', 2)];
+    const sources = interactionSources({
+      publicAuthoredMergeRequests: [{ projectFullPath: 'acme/web', commentCounts: comments, reviewerUsernames: [] }],
+      publicReviewedMergeRequests: [{ projectFullPath: 'acme/web', commentCounts: comments, authorUsername: 'reader' }],
+    });
+
+    for (const dimension of ['authored_merge_requests', 'reviewed_merge_requests', 'all'] as const) {
+      expect(interactions(sources, 'comments', { dimension, path: 'all' }, 'reader')).toEqual([
+        { username: 'ada', count: 2 },
+      ]);
+    }
+  });
+
+  it('counts the author commenting on a merge request the reader reviewed under that dimension alone', () => {
+    const sources = interactionSources({
+      publicReviewedMergeRequests: [
+        { projectFullPath: 'acme/web', commentCounts: [commented('alice')], authorUsername: 'alice' },
+      ],
+    });
+    const commenters = (dimension: InteractionDimension) =>
+      interactions(sources, 'comments', { dimension, path: 'all' }, 'reader');
+
+    expect(commenters('reviewed_merge_requests')).toEqual([{ username: 'alice', count: 1 }]);
+    expect(commenters('authored_merge_requests')).toEqual([]);
   });
 
   it('counts comments under the chosen path alone', () => {

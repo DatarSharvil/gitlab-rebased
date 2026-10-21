@@ -10,6 +10,7 @@ import {
 } from '../projections/population';
 import { streakFigures, timeOfDayFigures, weekdayFigures } from './activity';
 import { median, recomputedDurationsInHours } from './mergeRequestDurations';
+import { sum } from './sums';
 
 interface Comments {
   commentCounts: { author: string; numberOfComments: number }[];
@@ -128,8 +129,6 @@ const MARKDOWN = '.md';
 const rounded = (value: number, places: number): number => Math.round(value * 10 ** places) / 10 ** places;
 
 const shareOf = (part: number, whole: number): number | null => (whole === 0 ? null : rounded(part / whole, 3));
-
-const sum = (numbers: number[]): number => numbers.reduce((total, number) => total + number, 0);
 
 const ownComments = (records: Comments[], username: string): number =>
   sum(
