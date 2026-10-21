@@ -7,10 +7,10 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
+import { shownProgress } from './frames/frameProgress';
 import {
   currentFrame,
   frameFlip,
-  frameProgress,
   frameSection,
   railBehavior,
   SCRUB,
@@ -31,7 +31,7 @@ let context: gsap.Context | undefined;
 
 const bindings = (frame: StoryFrame, index: number) => ({
   ...frame.props,
-  progress: frameProgress(progress.value[index] ?? 0, reduced.value),
+  progress: shownProgress(progress.value[index] ?? 0, reduced.value),
   ...(takesFlip(frame.component) ? { flip: frameFlip(index) } : {}),
 });
 
