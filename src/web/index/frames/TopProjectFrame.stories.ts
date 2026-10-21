@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStories';
+import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
 import TopProjectFrame from './TopProjectFrame.vue';
 
 const project = (figures: { mostActiveProject: [string, number] }) => ({

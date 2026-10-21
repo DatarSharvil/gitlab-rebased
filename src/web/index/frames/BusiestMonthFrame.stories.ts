@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import BusiestMonthFrame from './BusiestMonthFrame.vue';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStories';
+import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
 
 const meta = {
   component: BusiestMonthFrame,

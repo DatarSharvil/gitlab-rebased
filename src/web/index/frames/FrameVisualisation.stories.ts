@@ -4,7 +4,7 @@ import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStories';
+import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
 
 const { large } = FIGURES;
 const { negativeNetLines } = EDGE_CASES;

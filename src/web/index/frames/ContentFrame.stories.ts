@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import ContentFrame from './ContentFrame.vue';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, WIDE } from './frameStories';
+import { FRAME_PARAMETERS, NARROW, onStoryBackground, WIDE } from './frameStorybook';
 
 const placeholder = () => ({
   copy: () => [
