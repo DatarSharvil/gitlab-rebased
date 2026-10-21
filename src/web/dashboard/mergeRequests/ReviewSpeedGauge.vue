@@ -12,6 +12,7 @@ import {
   median,
   recomputedDurationsInHours,
 } from '../../figures/mergeRequestDurations';
+import { formatDuration } from './mergeRequestStats';
 import { breakdownColors, gaugeBands, speedTier } from './speedTiers';
 
 const props = defineProps<{
@@ -39,15 +40,6 @@ const mergeTimeStats = computed(() => {
     count: mergeTimes.length,
   };
 });
-
-const formatDuration = (hours: number) => {
-  if (hours < 1) return `${Math.round(hours * 60)}m`;
-  if (hours < 24) return `${Math.round(hours)}h`;
-  const days = Math.floor(hours / 24);
-  const remainingHours = Math.round(hours % 24);
-  if (remainingHours === 0) return `${days}d`;
-  return `${days}d ${remainingHours}h`;
-};
 
 const speedRating = computed(() => {
   const tier = speedTier(mergeTimeStats.value.median);

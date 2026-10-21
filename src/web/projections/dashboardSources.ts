@@ -15,36 +15,24 @@ export const activitySources = (data: PublishedData): ActivitySources => ({
   contributions: contributionsOf(data),
 });
 
-const mergeRequestStatFields = (family: PublishedData['assigned_merge_requests']) =>
-  mergeRequestFields(family, {
-    shared: [
-      'private',
-      'projectId',
-      'mergedAt',
-      'mergeDurationSeconds',
-      'totalLinesAdded',
-      'totalLinesDeleted',
-      'commitCount',
-    ], // biome-ignore format: the field list reads as one list
-    publicOnly: ['milestone', 'projectName', 'title', 'webUrl', 'authorUsername'],
-  });
+const MERGE_REQUEST_STAT_FIELDS = [
+  'private',
+  'projectId',
+  'mergedAt',
+  'milestone',
+  'totalLinesAdded',
+  'totalLinesDeleted',
+] as const; // biome-ignore format: the field list reads as one list
 
 export const mergeRequestStatSources = (data: PublishedData) => ({
-  assignedMergeRequests: mergeRequestStatFields(data.assigned_merge_requests),
-  authoredMergeRequests: mergeRequestStatFields(data.authored_merge_requests),
-  reviewedMergeRequests: mergeRequestStatFields(data.reviewed_merge_requests),
-});
-
-const trendFields = (family: PublishedData['assigned_merge_requests']) =>
-  mergeRequestFields(family, {
-    shared: ['createdAt', 'mergedAt', 'milestone', 'totalLinesAdded', 'totalLinesDeleted'],
-    publicOnly: ['title', 'webUrl', 'authorUsername'],
-  });
-
-export const mergeRequestTrendSources = (data: PublishedData) => ({
-  assignedMRs: trendFields(data.assigned_merge_requests),
-  authoredMRs: trendFields(data.authored_merge_requests),
-  reviewedMRs: trendFields(data.reviewed_merge_requests),
+  authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, {
+    shared: [...MERGE_REQUEST_STAT_FIELDS, 'createdAt', 'commitCount'],
+    publicOnly: ['title', 'webUrl', 'commentCounts'],
+  }),
+  reviewedMergeRequests: mergeRequestFields(data.reviewed_merge_requests, {
+    shared: [...MERGE_REQUEST_STAT_FIELDS],
+    publicOnly: ['title', 'webUrl'],
+  }),
 });
 
 export const mergeSpeedSources = (
@@ -67,22 +55,11 @@ export const issueEpicStatSources = (data: PublishedData) => ({
       'hasBlockingIssues',
       'projectId',
     ], // biome-ignore format: the field list reads as one list
-    publicOnly: ['projectFullPath', 'labels', 'id', 'title', 'webUrl', 'authorUsername'],
+    publicOnly: ['labels', 'title', 'webUrl'],
   }),
   epics: epicFields(data.epics, {
     shared: ['epicTypes', 'private', 'createdAt', 'commentCount', 'state', 'groupId'],
-    publicOnly: ['groupFullPath', 'labels', 'title', 'webUrl', 'id'],
-  }),
-});
-
-export const issueEpicTrendSources = (data: PublishedData) => ({
-  issues: issueFields(data.issues, {
-    shared: ['issueTypes', 'createdAt', 'commentCount', 'milestone', 'weight'],
-    publicOnly: ['title', 'webUrl', 'authorUsername'],
-  }),
-  epics: epicFields(data.epics, {
-    shared: ['epicTypes', 'createdAt', 'commentCount'],
-    publicOnly: ['title', 'webUrl'],
+    publicOnly: ['labels', 'title', 'webUrl'],
   }),
 });
 
@@ -143,10 +120,8 @@ export const dashboardData = (report: PublishedData) => ({
   userDetails: report.user_details,
   activity: activitySources(report),
   mergeRequestStats: mergeRequestStatSources(report),
-  mergeRequestTrends: mergeRequestTrendSources(report),
   mergeSpeed: mergeSpeedSources(report),
   issueEpicStats: issueEpicStatSources(report),
-  issueEpicTrends: issueEpicTrendSources(report),
   ci: ciSources(report),
   diffs: diffSources(report),
   network: socialNetworkSources(report),

@@ -82,12 +82,21 @@ const ACTIVITIES: FormSelectOption<InteractionActivity>[] = [
 
 const DIMENSIONS: FormSelectOption<InteractionDimension>[] = [
   { value: 'all', text: 'All dimensions' },
-  { value: 'merge_requests', text: 'Your merge requests' },
+  { value: 'authored_merge_requests', text: 'Merge requests you authored' },
+  { value: 'reviewed_merge_requests', text: 'Merge requests you reviewed' },
   { value: 'issues', text: 'Your issues' },
   { value: 'epics', text: 'Your epics' },
 ];
 
 const selectedDimension = ref<InteractionDimension>('all');
+
+const DIMENSION_SUBTITLES: Record<InteractionDimension, string> = {
+  all: 'across all dimensions',
+  authored_merge_requests: 'on merge requests you authored',
+  reviewed_merge_requests: 'on merge requests you reviewed',
+  issues: 'on your issues',
+  epics: 'on your epics',
+};
 
 const ACTIVITY_NOUNS: Record<InteractionActivity, readonly [string, string]> = {
   comments: ['comment', 'comments'],
@@ -198,21 +207,12 @@ const groupedInteractions = computed(() => {
       ? 'People who reviewed your work'
       : selectedActivity.value === 'reviews_given'
         ? 'People whose work you reviewed'
-        : 'People who commented on your work';
-
-  const subtitle =
-    selectedDimension.value === 'all'
-      ? 'across all dimensions'
-      : selectedDimension.value === 'merge_requests'
-        ? 'on your merge requests'
-        : selectedDimension.value === 'issues'
-          ? 'on your issues'
-          : 'on your epics';
+        : 'People who commented';
 
   const projectFilter = selectedProject.value === 'all' ? '' : ` in ${selectedProject.value}`;
 
   return {
-    title: `${title} ${subtitle}${projectFilter}`,
+    title: `${title} ${DIMENSION_SUBTITLES[selectedDimension.value]}${projectFilter}`,
     stats: interactionStats.value,
   };
 });

@@ -290,7 +290,7 @@ test.describe('every published page', () => {
 
   test('keeps each card’s filters behind a Filter button that says whether they are shown', async ({ page }) => {
     await page.goto('/dashboard.html', { waitUntil: 'load' });
-    await expect(filterButtons(page)).toHaveCount(9);
+    await expect(filterButtons(page)).toHaveCount(6);
 
     const controls = await filterButtons(page).first().getAttribute('aria-controls');
     const filter = page.locator(`[aria-controls="${controls}"]`);
@@ -306,7 +306,7 @@ test.describe('every published page', () => {
 
   test('labels every toggle a switch that says whether it is on, and flips when pressed', async ({ page }) => {
     await page.goto('/dashboard.html', { waitUntil: 'load' });
-    await expect(filterButtons(page)).toHaveCount(9);
+    await expect(filterButtons(page)).toHaveCount(6);
     for (const filter of await filterButtons(page).all()) await filter.click();
 
     const switches = page.getByRole('switch');

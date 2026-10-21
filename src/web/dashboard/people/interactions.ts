@@ -17,7 +17,7 @@ export interface InteractionSources {
   publicEpicRecords: { groupFullPath: string; commentCounts: CommentCount[] }[];
 }
 
-export type InteractionDimension = 'all' | 'merge_requests' | 'issues' | 'epics';
+export type InteractionDimension = 'all' | 'authored_merge_requests' | 'reviewed_merge_requests' | 'issues' | 'epics';
 
 export type InteractionActivity = 'comments' | 'reviews_received' | 'reviews_given';
 
@@ -38,12 +38,19 @@ const EVERYTHING = 'all';
 const commentedOn = (
   sources: InteractionSources,
   dimension: InteractionDimension,
+  reader?: string,
 ): { commentCounts: CommentCount[]; path: string }[] => {
   const within = (family: InteractionDimension) => dimension === EVERYTHING || dimension === family;
   const commented: { commentCounts: CommentCount[]; path: string }[] = [];
 
-  if (within('merge_requests')) {
-    for (const mr of [...sources.publicAuthoredMergeRequests, ...sources.publicReviewedMergeRequests]) {
+  if (within('authored_merge_requests')) {
+    for (const mr of sources.publicAuthoredMergeRequests) {
+      commented.push({ commentCounts: mr.commentCounts, path: mr.projectFullPath });
+    }
+  }
+  if (within('reviewed_merge_requests')) {
+    for (const mr of sources.publicReviewedMergeRequests) {
+      if (dimension === EVERYTHING && mr.authorUsername === reader) continue;
       commented.push({ commentCounts: mr.commentCounts, path: mr.projectFullPath });
     }
   }
@@ -74,7 +81,7 @@ export const interactions = (
   const credits: Interaction[] = [];
 
   if (activity === 'comments') {
-    for (const { commentCounts, path } of commentedOn(sources, filter.dimension)) {
+    for (const { commentCounts, path } of commentedOn(sources, filter.dimension, reader)) {
       if (under(path)) {
         credits.push(
           ...commentCounts.map((comment) => ({ username: comment.author, count: comment.numberOfComments })),

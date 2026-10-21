@@ -1,17 +1,49 @@
-import { byMilestoneName } from './milestones';
+import { MONTHS } from '../components/charts';
+import type { FormSelectOption } from '../components/rebased/formSelect';
+import { sumBy } from '../figures/sums';
 
-export const trendSeries = <Shown extends string>(byRole: Record<Shown, [string | number, number][]>) => {
-  const roles = Object.entries(byRole) as [Shown, [string | number, number][]][];
-  const categories = [...new Set(roles.flatMap(([, series]) => series.map(([category]) => String(category))))].sort(
-    byMilestoneName,
+export const byMilestoneName = (a: string, b: string): number => a.localeCompare(b, undefined, { numeric: true });
+
+export type TrendView = 'monthly' | 'milestone';
+
+export const TREND_VIEWS: readonly FormSelectOption<TrendView>[] = [
+  { value: 'monthly', text: 'Monthly' },
+  { value: 'milestone', text: 'By milestone' },
+];
+
+interface TrendReading<Record> {
+  view: TrendView;
+  dateOf: (record: Record) => string | null | undefined;
+  milestoneOf: (record: Record) => string | null | undefined;
+  weightOf?: (record: Record) => number;
+}
+
+interface Trend<Role extends string> {
+  categories: string[];
+  data: { [Shown in Role]: number[] };
+}
+
+export const trendSeries = <Role extends string, Record>(
+  byRole: { [Shown in Role]: Record[] },
+  { view, dateOf, milestoneOf, weightOf = () => 1 }: TrendReading<Record>,
+): Trend<Role> => {
+  const monthly = view === 'monthly';
+  const monthOf = (record: Record) => {
+    const date = dateOf(record);
+    return date ? MONTHS[new Date(date).getMonth()] : null;
+  };
+  const totals = (Object.entries<Record[]>(byRole) as [Role, Record[]][]).map(
+    ([role, records]) => [role, sumBy(records, monthly ? monthOf : milestoneOf, weightOf)] as const,
   );
 
-  const data = Object.fromEntries(
-    roles.map(([role, series]) => {
-      const totals = new Map(series.map(([category, total]) => [String(category), total]));
-      return [role, categories.map((category) => totals.get(category) ?? 0)];
-    }),
-  ) as Record<Shown, number[]>;
+  const categories = monthly
+    ? MONTHS
+    : [...new Set(totals.flatMap(([, sums]) => [...sums.keys()]))].sort(byMilestoneName);
 
-  return { categories, data };
+  return {
+    categories,
+    data: Object.fromEntries(
+      totals.map(([role, sums]) => [role, categories.map((category) => sums.get(category) ?? 0)]),
+    ) as Trend<Role>['data'],
+  };
 };

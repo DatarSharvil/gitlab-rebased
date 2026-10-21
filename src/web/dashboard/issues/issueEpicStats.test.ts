@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  byPath,
-  filterOptions,
-  itemTotals,
-  matchingFilter,
-  privateSummary,
-  type StatsEpic,
-  type StatsIssue,
-  topLabels,
-} from './issueEpicStats';
+import { issueEpicHighlights, itemTotals, type StatsEpic, type StatsIssue, topLabels } from './issueEpicStats';
 
 const countedIssue = {
   issueTypes: ['Authored' as const],
@@ -24,12 +15,9 @@ const countedIssue = {
 const listedIssue = (over: Partial<Extract<StatsIssue, { private: false }>> = {}): StatsIssue => ({
   ...countedIssue,
   private: false,
-  projectFullPath: 'group/a-project',
   labels: [],
-  id: 'issue/1',
   title: 'An issue',
   webUrl: 'https://gitlab.example/issue/1',
-  authorUsername: 'someone',
   ...over,
 });
 
@@ -39,182 +27,84 @@ const redactedIssue = (over: Partial<Extract<StatsIssue, { private: true }>> = {
   ...over,
 });
 
-const countedEpic = {
-  epicTypes: ['Authored' as const],
+const listedEpic = (over: Partial<Extract<StatsEpic, { private: false }>> = {}): StatsEpic => ({
+  epicTypes: ['Authored'],
   createdAt: '2024-03-15T00:00:00Z',
   commentCount: 0,
   state: 'opened',
   groupId: 'group/1',
-};
-
-const listedEpic = (over: Partial<Extract<StatsEpic, { private: false }>> = {}): StatsEpic => ({
-  ...countedEpic,
   private: false,
-  groupFullPath: 'a-group',
   labels: [],
-  id: 'epic/1',
   title: 'An epic',
   webUrl: 'https://gitlab.example/epic/1',
   ...over,
 });
 
-const redactedEpic = (over: Partial<Extract<StatsEpic, { private: true }>> = {}): StatsEpic => ({
-  ...countedEpic,
-  private: true,
-  ...over,
-});
-
-describe('filterOptions', () => {
-  it('offers each month a record opened in, in calendar order', () => {
-    const records = [listedIssue(), listedIssue({ createdAt: '2024-01-02T00:00:00Z' }), listedIssue()];
-
-    expect(filterOptions(records, 'month')).toStrictEqual(['January', 'March']);
-  });
-
-  it('offers each weight an issue carries, lightest first', () => {
-    const records = [listedIssue({ weight: 5 }), listedIssue({ weight: 2 }), listedIssue(), listedIssue({ weight: 5 })];
-
-    expect(filterOptions(records, 'weight')).toStrictEqual(['2', '5']);
-  });
-
-  it('offers each milestone an issue names, in order', () => {
-    const records = [listedIssue({ milestone: '17.1' }), listedIssue(), listedIssue({ milestone: '17.0' })];
-
-    expect(filterOptions(records, 'milestone')).toStrictEqual(['17.0', '17.1']);
-  });
-
-  it('offers an epic no weight and no milestone', () => {
-    const records = [listedEpic(), redactedEpic()];
-
-    expect(filterOptions(records, 'weight')).toStrictEqual([]);
-    expect(filterOptions(records, 'milestone')).toStrictEqual([]);
-  });
-});
-
-describe('matchingFilter', () => {
-  const records = [
-    listedIssue({ milestone: '17.0', weight: 3 }),
-    listedIssue({ createdAt: '2024-01-02T00:00:00Z' }),
-    redactedIssue(),
-  ];
-
-  it('keeps every record when the reader has selected nothing', () => {
-    expect(matchingFilter(records, 'month', '')).toHaveLength(3);
-  });
-
-  it('keeps the records opened in the month selected', () => {
-    expect(matchingFilter(records, 'month', 'January')).toHaveLength(1);
-    expect(matchingFilter(records, 'month', 'March')).toHaveLength(2);
-  });
-
-  it('keeps the issues under the milestone selected', () => {
-    expect(matchingFilter(records, 'milestone', '17.0')).toHaveLength(1);
-  });
-
-  it('keeps the issues of the weight selected', () => {
-    expect(matchingFilter(records, 'weight', '3')).toHaveLength(1);
-  });
-
-  it('keeps no epic under a weight or a milestone, which an epic has neither of', () => {
-    expect(matchingFilter([listedEpic()], 'weight', '3')).toHaveLength(0);
-    expect(matchingFilter([listedEpic()], 'milestone', '17.0')).toHaveLength(0);
-  });
-});
-
 describe('itemTotals', () => {
-  it('counts the records, their comments and their projects across both buckets', () => {
-    const totals = itemTotals([
-      listedIssue({ commentCount: 4, state: 'opened' }),
-      redactedIssue({ commentCount: 2, state: 'closed', projectId: 'project/2' }),
-    ]);
+  it('counts each role, and the closed records, comments, projects, weight and blockers of both buckets', () => {
+    expect(
+      itemTotals([
+        listedIssue({ issueTypes: ['Authored', 'Assigned'], commentCount: 2, weight: 3, state: 'closed' }),
+        redactedIssue({ issueTypes: ['Assigned'], commentCount: 1, hasBlockingIssues: true, projectId: 'project/2' }),
+        listedIssue({ weight: null }),
+      ]),
+    ).toEqual({ authored: 2, assigned: 2, closed: 1, comments: 3, places: 2, weight: 3, blocking: 1 });
+  });
 
-    expect(totals).toStrictEqual({
-      totalItems: 2,
-      totalComments: 6,
-      totalWeight: 0,
-      stateCount: { opened: 1, closed: 1 },
-      blockingIssuesCount: 0,
-      projectCount: 2,
+  it('reads the role of an epic off `epicTypes`, and counts the group it hangs under', () => {
+    expect(itemTotals([listedEpic(), listedEpic({ groupId: 'group/2', epicTypes: ['Assigned'] })])).toMatchObject({
+      authored: 1,
+      assigned: 1,
+      places: 2,
     });
-  });
-
-  it('counts a project once however many issues it holds', () => {
-    expect(itemTotals([listedIssue(), listedIssue()]).projectCount).toBe(1);
-  });
-
-  it('counts the group an epic hangs under where an issue counts its project', () => {
-    expect(itemTotals([listedEpic(), listedEpic({ groupId: 'group/2' })]).projectCount).toBe(2);
-  });
-
-  it('counts the blocked issues of both buckets', () => {
-    const totals = itemTotals([
-      listedIssue({ hasBlockingIssues: true }),
-      redactedIssue({ hasBlockingIssues: true }),
-      listedIssue(),
-    ]);
-
-    expect(totals.blockingIssuesCount).toBe(2);
-  });
-
-  it('sums the weight of both buckets, unweighted issues counting nothing', () => {
-    const totals = itemTotals([listedIssue({ weight: 5 }), redactedIssue({ weight: 2 }), listedIssue()]);
-
-    expect(totals.totalWeight).toBe(7);
   });
 });
 
 describe('topLabels', () => {
-  it('tallies the labels of the public records over a population holding both', () => {
-    const tally = topLabels([
-      listedIssue({ labels: ['bug', 'frontend'] }),
+  it('tallies the labels of the public records, the five busiest first', () => {
+    const records = [
+      listedIssue({ labels: ['bug', 'a', 'b', 'c', 'd', 'e'] }),
       listedIssue({ labels: ['bug'] }),
       redactedIssue(),
-      listedEpic({ labels: ['bug', 'roadmap'] }),
+    ];
+
+    expect(topLabels(records)).toEqual([
+      ['bug', 2],
+      ['a', 1],
+      ['b', 1],
+      ['c', 1],
+      ['d', 1],
     ]);
-
-    expect(tally).toStrictEqual([
-      ['bug', 3],
-      ['frontend', 1],
-      ['roadmap', 1],
-    ]);
-  });
-
-  it('names the five busiest labels and no more', () => {
-    const records = ['a', 'b', 'c', 'd', 'e', 'f'].map((label) => listedIssue({ labels: [label] }));
-
-    expect(topLabels([...records, listedIssue({ labels: ['f'] })])).toHaveLength(5);
-    expect(topLabels([...records, listedIssue({ labels: ['f'] })])[0]).toStrictEqual(['f', 2]);
   });
 });
 
-describe('byPath', () => {
-  it('groups the public issues under their project, busiest project first', () => {
-    const grouped = byPath([
-      listedIssue({ projectFullPath: 'group/quiet' }),
-      listedIssue({ projectFullPath: 'group/busy' }),
-      listedIssue({ projectFullPath: 'group/busy' }),
+describe('issueEpicHighlights', () => {
+  it('names the public record with the most comments as the hottest', () => {
+    const records = [listedIssue({ commentCount: 4, title: 'Hot' }), redactedIssue({ commentCount: 9 })];
+
+    expect(issueEpicHighlights(records, 'issue')[0]).toEqual({
+      label: 'Hottest issue',
+      named: 'Hot',
+      webUrl: 'https://gitlab.example/issue/1',
+      figure: '4 comments',
+    });
+  });
+
+  it('names the milestone with the most authored issues, the first in order on a tie', () => {
+    const records = [
+      listedIssue({ milestone: '17.1' }),
+      listedIssue({ milestone: '17.0' }),
+      listedIssue({ milestone: '17.1', issueTypes: ['Assigned'] }),
+      redactedIssue({ milestone: 'Private milestone' }),
+      listedIssue({ milestone: null }),
+    ];
+
+    expect(issueEpicHighlights(records, 'issue')).toEqual([
+      { label: 'Busiest milestone', named: '17.0', figure: '1 issue authored' },
     ]);
-
-    expect([...grouped.keys()]).toStrictEqual(['group/busy', 'group/quiet']);
-    expect(grouped.get('group/busy')).toHaveLength(2);
   });
 
-  it('groups the public epics under their group instead', () => {
-    expect([...byPath([listedEpic({ groupFullPath: 'a-group' })]).keys()]).toStrictEqual(['a-group']);
-  });
-
-  it('puts the newest record of a project at the top of its group', () => {
-    const grouped = byPath([
-      listedIssue({ id: 'older', createdAt: '2024-01-02T00:00:00Z' }),
-      listedIssue({ id: 'newer', createdAt: '2024-06-02T00:00:00Z' }),
-    ]);
-
-    expect(grouped.get('group/a-project')?.map((item) => item.id)).toStrictEqual(['newer', 'older']);
-  });
-});
-
-describe('privateSummary', () => {
-  it('counts the private half without naming any of it', () => {
-    expect(privateSummary([listedIssue(), redactedIssue(), redactedEpic()])).toStrictEqual({ count: 2 });
+  it('has nothing to name without comments or milestones', () => {
+    expect(issueEpicHighlights([listedEpic()], 'epic')).toEqual([]);
   });
 });
