@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CORPUS_YEAR, publicCorpus as corpus } from '~/cli/published_data_double';
 import { pageHref } from '~/web/components/sitePages';
-import { codeData } from '~/web/projections/codeSources';
+import { dashboardData } from '~/web/projections/dashboardSources';
 import { publicReport } from '../serving/publicReport';
 import { CACHING, PAGES_VERSION, pagesOf, reportsIn } from '../serving/reports';
 import type { Provenance, Store } from '../serving/store';
@@ -61,9 +61,9 @@ const answering = (path: string, rest: string | undefined, deps: Answering, head
 describe('what the rest of an address asked for', () => {
   it.each([
     ['a year alone, which is the story of it', '2025', { year: '2025', page: '' }],
-    ['a year and a page of it', '2025/overview', { year: '2025', page: 'overview' }],
+    ['a year and a page of it', '2025/dashboard', { year: '2025', page: 'dashboard' }],
     ['a year with nothing after the separator', '2025/', { year: '2025', page: '' }],
-    ['a page with nothing after it', '2025/overview/', { year: '2025', page: 'overview' }],
+    ['a page with nothing after it', '2025/dashboard/', { year: '2025', page: 'dashboard' }],
   ])('is %s', (_case, rest, expected) => {
     expect(askedFor(rest)).toEqual(expected);
   });
@@ -72,9 +72,9 @@ describe('what the rest of an address asked for', () => {
     ['a link carrying only the person', undefined],
     ['something that is not a year', 'last'],
     ['one two digits short of a year', '25'],
-    ['a page of no year', 'overview'],
+    ['a page of no year', 'dashboard'],
     ['a page this site does not have', '2025/bio'],
-    ['more path than a page of a year', '2025/overview/2024'],
+    ['more path than a page of a year', '2025/dashboard/2024'],
   ])('is no year and no page, given %s', (_case, rest) => {
     expect(askedFor(rest)).toEqual({ page: '' });
   });
@@ -120,20 +120,20 @@ describe('what the service answers at a subject’s address', () => {
   });
 
   it('answers with the page at the one address that page has', async () => {
-    const answer = await answering(`/${SUBJECT}/${YEAR}/code`, `${YEAR}/code`, asAnyone(await storeOf(YEAR)));
+    const answer = await answering(`/${SUBJECT}/${YEAR}/dashboard`, `${YEAR}/dashboard`, asAnyone(await storeOf(YEAR)));
 
     expect(answer.kind).toBe('page');
-    expect(answer.kind === 'page' && answer.page).toBe('code');
+    expect(answer.kind === 'page' && answer.page).toBe('dashboard');
     expect(answer.kind === 'page' && answer.base).toBe(`/${SUBJECT}/${YEAR}`);
   });
 
   it.each([
-    ['a username spelled another way', `/${SUBJECT.toUpperCase()}/${YEAR}/code`, `${YEAR}/code`],
-    ['a path ending in a separator', `/${SUBJECT}/${YEAR}/code/`, `${YEAR}/code/`],
+    ['a username spelled another way', `/${SUBJECT.toUpperCase()}/${YEAR}/dashboard`, `${YEAR}/dashboard`],
+    ['a path ending in a separator', `/${SUBJECT}/${YEAR}/dashboard/`, `${YEAR}/dashboard/`],
   ])('sends %s to the one address that page has', async (_case, path, rest) => {
     expect(await answering(path, rest, asAnyone(await storeOf(YEAR)))).toEqual({
       kind: 'elsewhere',
-      at: `/${SUBJECT}/${YEAR}/code`,
+      at: `/${SUBJECT}/${YEAR}/dashboard`,
     });
   });
 
@@ -149,9 +149,9 @@ describe('what the service answers at a subject’s address', () => {
 });
 
 describe('what a page of a report is answered out of', () => {
-  const PATH = `/${SUBJECT}/${YEAR}/code`;
-  const REST = `${YEAR}/code`;
-  const asTheForkComputesIt = codeData(publicCorpus);
+  const PATH = `/${SUBJECT}/${YEAR}/dashboard`;
+  const REST = `${YEAR}/dashboard`;
+  const asTheForkComputesIt = dashboardData(publicCorpus);
   const served = (answer: Answer) => (answer.kind === 'page' ? answer.served : undefined);
 
   it('is its own page data, as the fork computes it, and no report', async () => {
@@ -179,7 +179,7 @@ describe('what a page of a report is answered out of', () => {
 
   it('is computed again once however many of its pages are asked for before it is', async () => {
     const { store, asked } = watched(aStore(UNPAGED));
-    const pages = ['', 'overview', 'code'].map((page) => [pageHref(`/${SUBJECT}/${YEAR}`, page), [YEAR, page].filter(Boolean).join('/')]); // biome-ignore format: one list a line
+    const pages = ['', 'dashboard', 'data'].map((page) => [pageHref(`/${SUBJECT}/${YEAR}`, page), [YEAR, page].filter(Boolean).join('/')]); // biome-ignore format: one list a line
 
     await Promise.all(pages.map(([path, rest]) => answering(path, rest, asAnyone(store))));
 
@@ -224,8 +224,8 @@ describe('what a cache may do with what the service answered', () => {
 
 describe('what a reader’s browser revalidates a page it holds against', () => {
   const A_DEPLOY = 'a-deploy';
-  const PATH = `/${SUBJECT}/${YEAR}/code`;
-  const REST = `${YEAR}/code`;
+  const PATH = `/${SUBJECT}/${YEAR}/dashboard`;
+  const REST = `${YEAR}/dashboard`;
 
   const deployed = (store: Store, deploy = A_DEPLOY): Answering => ({ reports: reportsIn(store), deploy });
 

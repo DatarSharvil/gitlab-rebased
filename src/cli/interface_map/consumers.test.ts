@@ -63,10 +63,10 @@ describe('what the pages hand their islands', () => {
 
   it('credits each field to the prop that carried it', async () => {
     const { islands } = await consumption(wiring());
-    const radar = islands.find(({ island }) => island === 'CollaboratorRadar');
+    const ci = islands.find(({ island }) => island === 'GitLabCIStats');
 
-    expect(radar?.handed).toHaveLength(1);
-    expect(radar?.handed[0].projection).toBe('collaborationSources');
+    expect(ci?.handed).toHaveLength(1);
+    expect(ci?.handed[0].projection).toBe('ciSources');
 
     const heatmap = islands.find(({ island }) => island === 'ContributionHeatmap');
     const capabilities = heatmap?.handed.find(({ projection }) => projection === undefined);
@@ -80,7 +80,7 @@ describe('what the pages hand their islands', () => {
   describe('says so when it cannot', () => {
     const page = (body: string): SourceFile => ({
       path: '',
-      name: 'src/web/pages/code.astro',
+      name: 'src/web/pages/dashboard.astro',
       source: `---\nconst { run_capabilities: capabilities } = await readPublishedData();\n---\n${body}\n`,
     });
 
@@ -101,7 +101,7 @@ describe('what the pages hand their islands', () => {
   describe('over a component Astro renders on the server', () => {
     const page = (body: string): SourceFile => ({
       path: '',
-      name: 'src/web/pages/code.astro',
+      name: 'src/web/pages/dashboard.astro',
       source: `---\nimport NavBar from '../components/NavBar.astro';\nconst published = await readPublishedData();\n---\n${body}\n`,
     });
 
@@ -124,14 +124,14 @@ describe('what the pages hand their islands', () => {
     it('follows one the walk reads for itself, rather than crediting it with everything', async () => {
       const shell: SourceFile = {
         path: '',
-        name: 'src/web/pages/code.astro',
+        name: 'src/web/pages/dashboard.astro',
         source:
-          "---\nimport CodeView from '../code/CodeView.astro';\nimport { codeData } from '../projections/codeSources';\nconst data = codeData(await readPublishedData());\n---\n<CodeView data={data} />\n",
+          "---\nimport DashboardView from '../dashboard/DashboardView.astro';\nimport { dashboardData } from '../projections/dashboardSources';\nconst data = dashboardData(await readPublishedData());\n---\n<DashboardView data={data} />\n",
       };
       const view: SourceFile = {
         path: '',
-        name: 'src/web/code/CodeView.astro',
-        source: "---\nimport type { codeData } from '../projections/codeSources';\ntype Props = PageView<typeof codeData>;\nconst { data } = Astro.props;\n---\n<Panel client:only=\"vue\" {...data.ci} />\n", // biome-ignore format: one page source a line
+        name: 'src/web/dashboard/DashboardView.astro',
+        source: "---\nimport type { dashboardData } from '../projections/dashboardSources';\ntype Props = PageView<typeof dashboardData>;\nconst { data } = Astro.props;\n---\n<Panel client:only=\"vue\" {...data.ci} />\n", // biome-ignore format: one page source a line
       };
       const { islands, unfollowed } = await consumption([shell, view]);
 
@@ -143,12 +143,12 @@ describe('what the pages hand their islands', () => {
     it('reports a slice of page data that is no entry of it, rather than crediting it with nothing', async () => {
       const view: SourceFile = {
         path: '',
-        name: 'src/web/code/CodeView.astro',
-        source: "---\nimport type { codeData } from '../projections/codeSources';\ntype Props = PageView<typeof codeData>;\nconst { data } = Astro.props;\n---\n<Panel client:only=\"vue\" {...data.elsewhere} />\n", // biome-ignore format: one page source a line
+        name: 'src/web/dashboard/DashboardView.astro',
+        source: "---\nimport type { dashboardData } from '../projections/dashboardSources';\ntype Props = PageView<typeof dashboardData>;\nconst { data } = Astro.props;\n---\n<Panel client:only=\"vue\" {...data.elsewhere} />\n", // biome-ignore format: one page source a line
       };
 
       expect((await consumption([view])).unfollowed).toEqual([
-        'src/web/code/CodeView.astro → Panel: `data.elsewhere` is no entry of its page data',
+        'src/web/dashboard/DashboardView.astro → Panel: `data.elsewhere` is no entry of its page data',
       ]);
     });
   });

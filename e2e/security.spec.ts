@@ -87,7 +87,7 @@ test.describe('the policy a page is rendered with', () => {
         );
         await expect.poll(() => page.evaluate(paintedIslands), { timeout: 20_000 }).toBeGreaterThan(0);
       }
-      await page.getByRole('link', { name: 'Stats' }).first().click();
+      await page.getByRole('link', { name: 'Dashboard' }).first().click();
       await expect.poll(() => page.evaluate(paintedIslands), { timeout: 20_000 }).toBeGreaterThan(0);
       expect((await page.goto(`/not-${await subject()}/${year()}`))?.status(), 'nobody’s report').toBe(404);
 
@@ -137,7 +137,7 @@ test.describe('the images a page loads', () => {
       await page.goto(pageHref(at, path), { waitUntil: 'load' });
       await expect.poll(() => page.evaluate(paintedIslands), { timeout: 20_000 }).toBeGreaterThan(0);
     }
-    await page.goto(pageHref(at, 'social'), { waitUntil: 'load' });
+    await page.goto(pageHref(at, 'dashboard'), { waitUntil: 'load' });
     await expect(page.locator(`img[src^="${A_THIRD_PARTY}/"]`).first(), 'the people the report names').toBeAttached();
 
     // Chromium announces a request the policy refuses, and only then fails it as `csp`.

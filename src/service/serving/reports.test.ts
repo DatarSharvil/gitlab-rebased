@@ -32,7 +32,7 @@ describe('a report saved', () => {
     await reportsIn(store).save(publicCorpus, YEAR, GATHERED);
 
     expect(await store.find(SUBJECT, YEAR)).toEqual(held(publicCorpus));
-    expect((await store.pageOf(SUBJECT, YEAR, 'code'))?.page?.version).toBe(PAGES_VERSION);
+    expect((await store.pageOf(SUBJECT, YEAR, 'dashboard'))?.page?.version).toBe(PAGES_VERSION);
   });
 
   it('is refused naming its subject by no account number, and nothing is written', async () => {

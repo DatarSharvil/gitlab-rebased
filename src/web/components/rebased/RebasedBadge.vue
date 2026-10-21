@@ -1,17 +1,11 @@
 <script setup lang="ts">
 import { type BadgeVariant, badgeClasses } from './badge';
 
-const { variant = 'neutral', href = undefined } = defineProps<{ variant?: BadgeVariant; href?: string }>();
+const { variant = 'neutral' } = defineProps<{ variant?: BadgeVariant }>();
 </script>
 
 <template>
-  <component
-    :is="href ? 'a' : 'span'"
-    :href="href"
-    :target="href && '_blank'"
-    :rel="href && 'noopener noreferrer'"
-    :class="badgeClasses({ variant, linked: Boolean(href) })"
-  >
+  <span :class="badgeClasses(variant)">
     <slot />
-  </component>
+  </span>
 </template>

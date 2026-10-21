@@ -11,17 +11,4 @@ const VARIANTS = {
   tier: 'bg-(--gl-badge-tier-background-color-default) text-(--gl-badge-tier-text-color-default)',
 } as const;
 
-type LinkedVariant = Extract<BadgeVariant, 'neutral' | 'tier'>;
-
-const LINKED: Record<LinkedVariant, string> = {
-  neutral:
-    'hover:bg-(--gl-badge-neutral-background-color-hover) hover:text-(--gl-badge-neutral-text-color-hover) hover:inset-ring hover:inset-ring-(--gl-badge-neutral-border-color-hover)',
-  tier: 'hover:bg-(--gl-badge-tier-background-color-hover) hover:text-(--gl-badge-tier-text-color-hover) hover:inset-ring hover:inset-ring-(--gl-badge-tier-border-color-hover)',
-};
-
-const isLinkedVariant = (variant: BadgeVariant): variant is LinkedVariant => variant in LINKED;
-
-export const badgeClasses = ({ variant, linked }: { variant: BadgeVariant; linked: boolean }): string =>
-  [BASE, VARIANTS[variant], linked && isLinkedVariant(variant) && LINKED[variant], linked && 'focus-visible:gl-focus']
-    .filter(Boolean)
-    .join(' ');
+export const badgeClasses = (variant: BadgeVariant): string => `${BASE} ${VARIANTS[variant]}`;

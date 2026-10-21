@@ -1,0 +1,300 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import type { RunCapabilities } from '~/shared/capabilities';
+import CapabilityNotice from '../../components/CapabilityNotice.vue';
+import CountUp from '../../components/countup/CountUp.vue';
+import type { BadgeVariant } from '../../components/rebased/badge';
+import type { FormSelectOption } from '../../components/rebased/formSelect';
+import {
+  PROGRESS_ROW,
+  PROGRESS_ROW_BAR,
+  PROGRESS_ROW_COUNT,
+  PROGRESS_ROW_LABEL,
+  PROGRESS_ROWS,
+  PROGRESS_ROWS_STYLE,
+  type ProgressBarVariant,
+} from '../../components/rebased/progressBar';
+import RebasedBadge from '../../components/rebased/RebasedBadge.vue';
+import RebasedCard from '../../components/rebased/RebasedCard.vue';
+import RebasedFormSelect from '../../components/rebased/RebasedFormSelect.vue';
+import RebasedIcon from '../../components/rebased/RebasedIcon.vue';
+import RebasedProgressBar from '../../components/rebased/RebasedProgressBar.vue';
+import RebasedSegmentedControl from '../../components/rebased/RebasedSegmentedControl.vue';
+import RebasedStat from '../../components/rebased/RebasedStat.vue';
+import RebasedToggle from '../../components/rebased/RebasedToggle.vue';
+import { statGridClasses } from '../../components/rebased/stat';
+import { type BucketPair, type EpicBuckets, type IssueBuckets, kept } from '../../projections/population';
+import { BY_MONTH_OR_MILESTONE } from '../filterChoices';
+import { useRecordFilter } from '../useRecordFilter';
+import {
+  byPath,
+  type FilterType,
+  filterOptions,
+  isIssue,
+  itemTotals,
+  matchingFilter,
+  type PrivateStatsEpic,
+  type PrivateStatsIssue,
+  type PublicStatsEpic,
+  type PublicStatsIssue,
+  privateSummary as summarisePrivate,
+  topLabels,
+} from './issueEpicStats';
+import { inRole } from './issueEpicTrends';
+
+const props = defineProps<{
+  instanceUrl: string;
+  issues: IssueBuckets<PublicStatsIssue, PrivateStatsIssue>;
+  epics: EpicBuckets<PublicStatsEpic, PrivateStatsEpic>;
+  capabilities: RunCapabilities;
+}>();
+
+const STATE_BADGES: Partial<Record<string, BadgeVariant>> = { opened: 'success', closed: 'danger', merged: 'tier' };
+
+const STATE_VARIANTS: Partial<Record<string, ProgressBarVariant>> = {
+  opened: 'success',
+  closed: 'danger',
+  merged: 'brand',
+};
+
+const ITEM_TYPES = [
+  { value: 'issues', text: 'Issues' },
+  { value: 'epics', text: 'Epics' },
+] as const;
+
+const selectedItemType = ref<'issues' | 'epics'>('issues');
+const isItemOpen = ref<boolean>(false);
+
+const epicsUnavailable = computed(() => selectedItemType.value === 'epics' && !props.capabilities.epics);
+
+const handleItemToggle = (event: Event) => {
+  isItemOpen.value = (event.target as HTMLDetailsElement).open;
+};
+
+const family = (): BucketPair<PublicStatsIssue | PublicStatsEpic, PrivateStatsIssue | PrivateStatsEpic> =>
+  selectedItemType.value === 'issues' ? props.issues : props.epics;
+
+const {
+  role,
+  roleOptions,
+  groupBy,
+  groupByOptions,
+  show,
+  showOptions,
+  includePrivate,
+  withheld,
+  records: items,
+} = useRecordFilter({
+  byRole: () => ({ authored: kept(family(), inRole('Authored')), assigned: kept(family(), inRole('Assigned')) }),
+  grouping: {
+    offered: (): FormSelectOption<FilterType>[] =>
+      selectedItemType.value === 'epics'
+        ? BY_MONTH_OR_MILESTONE.filter(({ value }) => value === 'month')
+        : [
+            ...BY_MONTH_OR_MILESTONE,
+            ...(props.capabilities.issueWeight ? [{ value: 'weight' as const, text: 'Weight' }] : []),
+          ],
+    options: filterOptions,
+    matching: matchingFilter,
+  },
+});
+
+const stats = computed(() => itemTotals(items.value));
+
+const labelTally = computed(() => topLabels(items.value));
+
+const busiestLabel = computed(() => labelTally.value[0]?.[1] ?? 0);
+
+const groupedItems = computed(() => byPath(items.value));
+
+const privateSummary = computed(() => summarisePrivate(items.value));
+</script>
+
+<template>
+  <RebasedCard title="Issues and epics" class="gl-flex gl-flex-col gl-min-h-0 gl-h-full">
+    <template #filters>
+      <RebasedSegmentedControl v-model="selectedItemType" :options="ITEM_TYPES" look="joined" />
+
+      <RebasedSegmentedControl v-model="role" :options="roleOptions" look="joined" />
+
+      <div class="gl-flex gl-flex-wrap gl-gap-3">
+        <RebasedFormSelect
+          v-model="groupBy"
+          label="Group by"
+          :options="groupByOptions"
+          :disabled="selectedItemType === 'epics'"
+          class="gl-min-w-13"
+        />
+        <RebasedFormSelect v-model="show" label="Show" :options="showOptions" class="gl-min-w-15" />
+      </div>
+
+      <RebasedToggle v-if="withheld" v-model="includePrivate" label="Include private" />
+    </template>
+
+    <div class="gl-flex-none gl-space-y-5">
+      <template v-if="!epicsUnavailable">
+        <div :class="statGridClasses(3)">
+          <RebasedStat
+            :title="selectedItemType.charAt(0).toUpperCase() + selectedItemType.slice(1)"
+            :value="stats.totalItems"
+            count-up
+          />
+          <RebasedStat title="Comments" :value="stats.totalComments" count-up />
+          <RebasedStat title="Projects" :value="stats.projectCount" count-up />
+        </div>
+
+        <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-2 gl-gap-5">
+          <RebasedCard variant="subtle">
+            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-mb-5">State distribution</p>
+            <div :class="[PROGRESS_ROWS, 'gl-gap-y-4']" :style="PROGRESS_ROWS_STYLE">
+              <div v-for="(count, state) in stats.stateCount" :key="state" :class="PROGRESS_ROW">
+                <span :class="PROGRESS_ROW_LABEL">{{ state }}</span>
+                <RebasedProgressBar
+                  :class="PROGRESS_ROW_BAR"
+                  :value="count"
+                  :max="stats.totalItems"
+                  :variant="STATE_VARIANTS[state] ?? 'neutral'"
+                  :label="state"
+                />
+                <span :class="PROGRESS_ROW_COUNT">
+                  <CountUp :end-val="count" :duration="2" />
+                </span>
+              </div>
+            </div>
+          </RebasedCard>
+
+          <RebasedCard variant="subtle">
+            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-mb-5">Additional stats</p>
+            <div class="gl-space-y-5">
+              <div v-if="selectedItemType === 'issues'" class="gl-flex gl-justify-between gl-items-center">
+                <span class="gl-text-base gl-leading-20 gl-text-default">Total weight</span>
+                <CapabilityNotice v-if="!capabilities.issueWeight" capability="issueWeight" layout="inline" />
+                <span
+                  v-else
+                  class="gl-text-base gl-leading-20 gl-font-semibold gl-text-strong gl-flex gl-items-center gl-tabular-nums"
+                >
+                  <CountUp :end-val="stats.totalWeight" :duration="2" />
+                </span>
+              </div>
+              <div v-if="selectedItemType === 'issues'" class="gl-flex gl-justify-between gl-items-center">
+                <span class="gl-text-base gl-leading-20 gl-text-default">Blocking issues</span>
+                <CapabilityNotice v-if="!capabilities.issueBlocking" capability="issueBlocking" layout="inline" />
+                <span
+                  v-else
+                  class="gl-text-base gl-leading-20 gl-font-semibold gl-text-strong gl-flex gl-items-center gl-tabular-nums"
+                >
+                  <CountUp :end-val="stats.blockingIssuesCount" :duration="2" />
+                </span>
+              </div>
+            </div>
+          </RebasedCard>
+        </div>
+
+        <RebasedCard variant="subtle">
+          <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-mb-5">Top labels</p>
+          <div :class="[PROGRESS_ROWS, 'gl-gap-y-4']" :style="PROGRESS_ROWS_STYLE">
+            <div v-for="[label, count] in labelTally" :key="label" :class="PROGRESS_ROW">
+              <span :class="PROGRESS_ROW_LABEL">{{ label }}</span>
+              <RebasedProgressBar :class="PROGRESS_ROW_BAR" :value="count" :max="busiestLabel" :label="label" />
+              <span :class="PROGRESS_ROW_COUNT">
+                <CountUp :end-val="count" :duration="2" />
+              </span>
+            </div>
+          </div>
+        </RebasedCard>
+      </template>
+    </div>
+
+    <CapabilityNotice v-if="epicsUnavailable" capability="epics" class="gl-flex-1 gl-min-h-0 gl-mt-5" />
+    <div v-else class="gl-flex-1 gl-min-h-0 gl-mt-5">
+      <div class="gl-flex gl-flex-col gl-gap-5">
+        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle">
+          {{ selectedItemType === 'issues' ? 'Issues' : 'Epics' }} by
+          {{ selectedItemType === 'issues' ? 'project' : 'group' }}
+        </p>
+      </div>
+      <div
+        class="gl-overflow-y-auto gl-space-y-2 gl-mt-3"
+        :class="{
+          'gl-max-h-20': !isItemOpen,
+          'gl-max-h-80': isItemOpen,
+        }"
+      >
+        <div v-for="[path, grouped] in groupedItems" :key="path" class="gl-border-1 gl-border-default gl-rounded-lg">
+          <details class="group [&_summary::-webkit-details-marker]:gl-hidden" @toggle="handleItemToggle">
+            <summary
+              class="gl-flex gl-items-center gl-justify-between gl-p-3 gl-action-neutral-colors gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer focus-visible:gl-focus gl-transition-colors"
+            >
+              <div class="gl-flex gl-items-center gl-min-w-0">
+                <span class="gl-font-semibold gl-text-strong gl-truncate">{{ path }}</span>
+                <span class="gl-ml-3 gl-text-subtle gl-flex-shrink-0"> ({{ grouped.length }}) </span>
+              </div>
+              <RebasedIcon
+                name="chevron-down"
+                class="gl-transition-transform group-open:gl-rotate-180 gl-text-subtle gl-flex-shrink-0"
+              />
+            </summary>
+            <div class="gl-p-3 gl-space-y-3">
+              <RebasedCard v-for="item in grouped" :key="item.id" variant="subtle" padding="compact">
+                <div class="gl-flex gl-items-start gl-justify-between">
+                  <div class="gl-flex-1 gl-min-w-0">
+                    <a
+                      :href="item.webUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="gl-text-base gl-leading-20 gl-text-link gl-font-semibold gl-transition-colors"
+                    >
+                      {{ item.title }}
+                    </a>
+                    <div class="gl-mt-2 gl-flex gl-flex-wrap gl-gap-2">
+                      <RebasedBadge :variant="STATE_BADGES[item.state] ?? 'neutral'">{{ item.state }}</RebasedBadge>
+                      <RebasedBadge v-if="isIssue(item) && item.weight" variant="tier">
+                        Weight: {{ item.weight }}
+                      </RebasedBadge>
+                      <RebasedBadge v-if="isIssue(item) && item.hasBlockingIssues" variant="danger"
+                        >Blocking</RebasedBadge
+                      >
+                      <RebasedBadge v-for="label in (item.labels || []).slice(0, 3)" :key="label">
+                        {{ label }}
+                      </RebasedBadge>
+                    </div>
+                    <div class="gl-mt-2 gl-text-sm gl-leading-16 gl-text-subtle gl-flex gl-items-center gl-gap-3">
+                      <span class="gl-flex gl-items-center gl-gap-2">
+                        <RebasedIcon name="comment" /><span class="gl-sr-only">Comments</span>
+                        {{ item.commentCount }}
+                      </span>
+                      <span class="gl-text-subtle">|</span>
+                      <span>{{ new Date(item.createdAt).toLocaleDateString() }}</span>
+                      <template v-if="isIssue(item)">
+                        <span class="gl-text-subtle">|</span>
+                        <a
+                          :href="`${props.instanceUrl}/${item.authorUsername}`"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="gl-text-link gl-transition-colors"
+                        >
+                          @{{ item.authorUsername }}
+                        </a>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+              </RebasedCard>
+            </div>
+          </details>
+        </div>
+
+        <div v-if="privateSummary.count > 0" class="gl-border-1 gl-border-default gl-rounded-lg">
+          <div class="gl-flex gl-items-center gl-justify-between gl-p-3 gl-text-base gl-leading-20">
+            <div class="gl-flex gl-items-center gl-min-w-0">
+              <span class="gl-font-semibold gl-text-strong gl-truncate">
+                {{ selectedItemType === 'issues' ? 'Private projects' : 'Private groups' }}
+              </span>
+              <span class="gl-ml-3 gl-text-subtle gl-flex-shrink-0"> ({{ privateSummary.count }}) </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </RebasedCard>
+</template>

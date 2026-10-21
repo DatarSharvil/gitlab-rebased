@@ -13,7 +13,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const OnAPage: Story = {
-  args: { page: 'stats' },
+  args: { page: 'dashboard' },
 };
 
 export const NoneCurrent: Story = {

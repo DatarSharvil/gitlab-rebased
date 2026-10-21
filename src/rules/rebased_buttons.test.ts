@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ICONS } from '../web/components/rebased/icon';
 import { markupOutsideRebased as markup } from './rebased_markup';
 
-const ARTWORK = new Set(['src/web/components/Tanuki.astro', 'src/web/overview/RebasedTitle.astro']);
+const ARTWORK = new Set(['src/web/components/Tanuki.astro', 'src/web/dashboard/RebasedTitle.astro']);
 
 describe('the Rebased icon and button', () => {
   it('leave inline SVG to artwork, every icon coming from the @gitlab/svgs sprite', () => {

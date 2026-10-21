@@ -26,7 +26,7 @@ function findPublishedPages(): string[] {
 
 const publishedPages = findPublishedPages();
 
-// The stats cards are client:only islands, which mount after load.
+// The dashboard cards are client:only islands, which mount after load.
 const filterButtons = (page: Page) => page.getByRole('button', { name: 'Filter', exact: true });
 
 interface Island {
@@ -200,7 +200,7 @@ test.describe('every published page', () => {
     test('switches the GitLab tokens with gl-dark from the toggle, and keeps the choice over a reload', async ({
       page,
     }) => {
-      await page.goto('/stats.html', { waitUntil: 'load' });
+      await page.goto('/dashboard.html', { waitUntil: 'load' });
       const light = await defaultBackground(page);
 
       await toggle(page).click();
@@ -223,7 +223,7 @@ test.describe('every published page', () => {
         test.use({ colorScheme });
 
         test('follows the system setting, no choice being stored', async ({ page }) => {
-          await page.goto('/stats.html', { waitUntil: 'load' });
+          await page.goto('/dashboard.html', { waitUntil: 'load' });
 
           expect(await glDark(page), `gl-dark on a machine asking for ${colorScheme}`).toBe(colorScheme === 'dark');
         });
@@ -232,7 +232,7 @@ test.describe('every published page', () => {
   });
 
   test('names the subject it published behind the navbar avatar, having no reader to name there', async ({ page }) => {
-    await page.goto('/stats.html', { waitUntil: 'load' });
+    await page.goto('/dashboard.html', { waitUntil: 'load' });
 
     const subject = /@(\S+)$/.exec(await page.title())?.[1];
 
@@ -249,7 +249,7 @@ test.describe('every published page', () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
     test('opens the menu on the first tap, and closes it again on Escape wherever the focus is', async ({ page }) => {
-      await page.goto('/stats.html', { waitUntil: 'load' });
+      await page.goto('/dashboard.html', { waitUntil: 'load' });
       const menuButton = page.getByRole('button', { name: 'Open main menu' });
       const menu = page.locator('#mobile-menu');
 
@@ -267,10 +267,10 @@ test.describe('every published page', () => {
     });
 
     test('opens the menu on the first tap after a navigation', async ({ page }) => {
-      await page.goto('/stats.html', { waitUntil: 'load' });
+      await page.goto('/index.html', { waitUntil: 'load' });
       await page.getByRole('button', { name: 'Open main menu' }).click();
-      await page.locator('#mobile-menu').getByRole('link', { name: 'Social' }).click();
-      await expect(page).toHaveURL(/social/);
+      await page.locator('#mobile-menu').getByRole('link', { name: 'Dashboard' }).click();
+      await expect(page).toHaveURL(/dashboard/);
 
       const menuButton = page.getByRole('button', { name: 'Open main menu' });
       await menuButton.click();
@@ -283,14 +283,14 @@ test.describe('every published page', () => {
   test('leaves the story by the navbar', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'load' });
 
-    await page.getByRole('link', { name: 'Stats' }).first().click();
+    await page.getByRole('link', { name: 'Dashboard' }).first().click();
 
-    await expect(page).toHaveURL(/stats/);
+    await expect(page).toHaveURL(/dashboard/);
   });
 
   test('keeps each card’s filters behind a Filter button that says whether they are shown', async ({ page }) => {
-    await page.goto('/stats.html', { waitUntil: 'load' });
-    await expect(filterButtons(page)).toHaveCount(6);
+    await page.goto('/dashboard.html', { waitUntil: 'load' });
+    await expect(filterButtons(page)).toHaveCount(9);
 
     const controls = await filterButtons(page).first().getAttribute('aria-controls');
     const filter = page.locator(`[aria-controls="${controls}"]`);
@@ -305,8 +305,8 @@ test.describe('every published page', () => {
   });
 
   test('labels every toggle a switch that says whether it is on, and flips when pressed', async ({ page }) => {
-    await page.goto('/stats.html', { waitUntil: 'load' });
-    await expect(filterButtons(page)).toHaveCount(6);
+    await page.goto('/dashboard.html', { waitUntil: 'load' });
+    await expect(filterButtons(page)).toHaveCount(9);
     for (const filter of await filterButtons(page).all()) await filter.click();
 
     const switches = page.getByRole('switch');
@@ -366,7 +366,7 @@ test.describe('every published page', () => {
     expect.soft(counted.filter(({ documentElement }) => documentElement > 1)).toEqual([]);
     expect.soft(counted.filter(({ resize }) => resize > 1)).toEqual([]);
     expect.soft(followed, 'nav links followed').toEqual(links);
-    expect.soft(links.length).toBeGreaterThan(2);
+    expect.soft(links.length).toBeGreaterThan(1);
     expect(counted.some(({ documentElement, resize }) => documentElement === 1 && resize === 1)).toBe(true);
   });
 });
