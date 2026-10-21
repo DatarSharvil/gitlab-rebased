@@ -3,17 +3,16 @@ import { h } from 'vue';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
+import { FRAME_META, NARROW, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
 
 const { large } = FIGURES;
 const { negativeNetLines } = EDGE_CASES;
 
 const meta = {
+  ...FRAME_META,
   component: FrameFigure,
   argTypes: { ...PROGRESS_ARG_TYPES, value: { control: 'number' } },
   args: { value: FIGURES.typical.totalAuthoredMRs, progress: 1 },
-  parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
   render: (args) => ({
     setup: () => () =>
       h(ContentFrame, null, {

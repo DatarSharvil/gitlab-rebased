@@ -4,7 +4,7 @@ import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
+import { FRAME_META, NARROW, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
 
 const { large } = FIGURES;
 const { negativeNetLines } = EDGE_CASES;
@@ -16,11 +16,10 @@ const mergeRequests = (value: number) => ({
 });
 
 const meta = {
+  ...FRAME_META,
   component: FrameVisualisation,
   argTypes: { ...PROGRESS_ARG_TYPES, value: { control: 'number' } },
   args: { ...mergeRequests(FIGURES.typical.totalAuthoredMRs), progress: 1 },
-  parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
   render: (args) => ({
     setup: () => () =>
       h(ContentFrame, null, {

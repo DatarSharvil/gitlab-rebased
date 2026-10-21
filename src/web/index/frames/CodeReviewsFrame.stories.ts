@@ -2,16 +2,14 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import type { StoryFigures } from '../storyFigures';
 import CodeReviewsFrame from './CodeReviewsFrame.vue';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
+import { FRAME_META, NARROW, WIDE } from './frameStorybook';
 
 const reviews = ({ totalReviewedMRs, totalComments }: StoryFigures) => ({ totalReviewedMRs, totalComments });
 
 const meta = {
+  ...FRAME_META,
   component: CodeReviewsFrame,
-  argTypes: PROGRESS_ARG_TYPES,
   args: { ...reviews(FIGURES.typical), progress: 1, flip: false },
-  parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
 } satisfies Meta<typeof CodeReviewsFrame>;
 
 export default meta;

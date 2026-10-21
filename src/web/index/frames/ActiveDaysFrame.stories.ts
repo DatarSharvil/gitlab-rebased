@@ -2,16 +2,15 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { daysInYear } from '../../figures/activity';
 import ActiveDaysFrame from './ActiveDaysFrame.vue';
 import { FIGURES, FIXTURE_YEAR, LEAP_YEAR } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
+import { FRAME_META, NARROW, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
 
 const activeDays = ({ activeDays }: { activeDays: number }, gitlabYear = FIXTURE_YEAR) => ({ activeDays, gitlabYear });
 
 const meta = {
+  ...FRAME_META,
   component: ActiveDaysFrame,
   argTypes: { ...PROGRESS_ARG_TYPES, activeDays: { control: 'number' }, gitlabYear: { control: 'text' } },
   args: { ...activeDays(FIGURES.typical), progress: 1, flip: false },
-  parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
 } satisfies Meta<typeof ActiveDaysFrame>;
 
 export default meta;

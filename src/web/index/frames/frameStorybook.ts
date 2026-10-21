@@ -11,3 +11,9 @@ export const FRAME_PARAMETERS = { layout: 'fullscreen' } as const;
 export const onStoryBackground: Decorator = () => ({
   template: '<div class="gl-bg-brand-charcoal gl-text-neutral-0"><story /></div>',
 });
+
+export const FRAME_META = {
+  argTypes: PROGRESS_ARG_TYPES,
+  parameters: FRAME_PARAMETERS,
+  decorators: [onStoryBackground],
+};

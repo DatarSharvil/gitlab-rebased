@@ -2,17 +2,15 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import type { StoryFigures } from '../storyFigures';
 import { EDGE_CASES, FIGURES, withheld } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
+import { FRAME_META, NARROW, WIDE } from './frameStorybook';
 import LinesOfCodeFrame from './LinesOfCodeFrame.vue';
 
 const lines = ({ totalLinesAdded, totalLinesDeleted }: StoryFigures) => ({ totalLinesAdded, totalLinesDeleted });
 
 const meta = {
+  ...FRAME_META,
   component: LinesOfCodeFrame,
-  argTypes: PROGRESS_ARG_TYPES,
   args: { ...lines(FIGURES.typical), capabilities: EVERY_CAPABILITY, progress: 1, flip: true },
-  parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
 } satisfies Meta<typeof LinesOfCodeFrame>;
 
 export default meta;

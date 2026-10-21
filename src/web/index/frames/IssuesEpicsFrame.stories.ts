@@ -2,17 +2,15 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import type { StoryFigures } from '../storyFigures';
 import { EDGE_CASES, FIGURES, withheld } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
+import { FRAME_META, NARROW, WIDE } from './frameStorybook';
 import IssuesEpicsFrame from './IssuesEpicsFrame.vue';
 
 const slice = ({ totalIssues, totalEpics }: StoryFigures) => ({ totalIssues, totalEpics });
 
 const meta = {
+  ...FRAME_META,
   component: IssuesEpicsFrame,
-  argTypes: PROGRESS_ARG_TYPES,
   args: { ...slice(FIGURES.typical), capabilities: EVERY_CAPABILITY, progress: 1, flip: false },
-  parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
 } satisfies Meta<typeof IssuesEpicsFrame>;
 
 export default meta;

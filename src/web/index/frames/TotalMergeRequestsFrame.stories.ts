@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import type { StoryFigures } from '../storyFigures';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
+import { FRAME_META, NARROW, WIDE } from './frameStorybook';
 import TotalMergeRequestsFrame from './TotalMergeRequestsFrame.vue';
 
 const slice = ({ totalAuthoredMRs, totalReviewedMRs, uniqueProjects }: StoryFigures) => ({
@@ -11,11 +11,9 @@ const slice = ({ totalAuthoredMRs, totalReviewedMRs, uniqueProjects }: StoryFigu
 });
 
 const meta = {
+  ...FRAME_META,
   component: TotalMergeRequestsFrame,
-  argTypes: PROGRESS_ARG_TYPES,
   args: { ...slice(FIGURES.typical), progress: 1, flip: false },
-  parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
 } satisfies Meta<typeof TotalMergeRequestsFrame>;
 
 export default meta;

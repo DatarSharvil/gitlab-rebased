@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import type { PersonalityFigures } from '../codePersonality';
 import { FIGURES, PERSONALITIES, withheld } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
+import { FRAME_META, NARROW, WIDE } from './frameStorybook';
 import PersonalityFrame from './PersonalityFrame.vue';
 
 const personalityOf = ({
@@ -18,11 +18,9 @@ const personalityOf = ({
 });
 
 const meta = {
+  ...FRAME_META,
   component: PersonalityFrame,
-  argTypes: PROGRESS_ARG_TYPES,
   args: { ...personalityOf(FIGURES.typical), capabilities: EVERY_CAPABILITY, progress: 1, flip: false },
-  parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
 } satisfies Meta<typeof PersonalityFrame>;
 
 export default meta;
