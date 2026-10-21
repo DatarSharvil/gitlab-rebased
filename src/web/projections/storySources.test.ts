@@ -20,7 +20,7 @@ const keepsEveryRecord = (projected: BucketPair<object, object>, family: BucketP
 };
 
 describe('storySources', () => {
-  it('leaves every figure the slides show unchanged, so the story reads the same', () => {
+  it('leaves every figure the frames show unchanged, so the story reads the same', () => {
     const projected = { ...storySources(corpus), username: corpus.user_info.username };
 
     expect(storyFigures(projected, YEAR)).toEqual(storyFigures(whole, YEAR));

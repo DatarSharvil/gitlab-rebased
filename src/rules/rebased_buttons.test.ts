@@ -5,7 +5,6 @@ import { markupOutsideRebased as markup } from './rebased_markup';
 const ARTWORK = new Set([
   'src/web/components/Tanuki.astro',
   'src/web/overview/RebasedTitle.astro',
-  'src/web/index/GitLabRebasedStory.vue',
   'src/web/index/frames/CoverFrame.vue',
   'src/web/index/frames/ClosingFrame.vue',
 ]);
