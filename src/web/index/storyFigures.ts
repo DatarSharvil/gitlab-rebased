@@ -1,4 +1,4 @@
-import { type ActivitySources, activeDayCount, daysInYear } from '../figures/activity';
+import { type ActivitySources, activeDayCount } from '../figures/activity';
 import { mean, recomputedDurationsInHours } from '../figures/mergeRequestDurations';
 import { isCollaborator } from '../figures/people';
 import { sumBy } from '../figures/sums';
@@ -54,7 +54,6 @@ export interface StoryFigures {
   uniqueCollaborators: number;
   topLanguages: [string, number][];
   activeDays: number;
-  activeDaysPercent: number;
   busiestMonth: { month: string; count: number };
   mostActiveProject: [string, number];
   totalComments: number;
@@ -105,7 +104,6 @@ export const storyFigures = (sources: StorySources, year: string | number): Stor
   const [busiest] = ranked(sumBy(authored, (mr) => mr.mergedAt?.substring(0, 7) || null));
   const [leadingProject] = ranked(sumBy(publicAuthored, (mr) => mr.projectName || null));
   const cycleTimes = recomputedDurationsInHours(authoredMergeRequests);
-  const activeDays = activeDayCount(sources, year);
 
   return {
     totalAuthoredMRs: authored.length,
@@ -117,8 +115,7 @@ export const storyFigures = (sources: StorySources, year: string | number): Stor
     uniqueProjects: new Set([...authored, ...reviewed].map((mr) => mr.projectId)).size,
     uniqueCollaborators: [...collaborators].filter((name) => isCollaborator(name, username)).length,
     topLanguages: ranked(languages).slice(0, TOP_LANGUAGES),
-    activeDays,
-    activeDaysPercent: Math.round((activeDays / daysInYear(year)) * 100),
+    activeDays: activeDayCount(sources, year),
     busiestMonth: busiest ? { month: monthName(busiest[0]), count: busiest[1] } : { month: NOT_AVAILABLE, count: 0 },
     mostActiveProject: leadingProject ?? [NOT_AVAILABLE, 0],
     totalComments,

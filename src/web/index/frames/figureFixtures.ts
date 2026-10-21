@@ -19,7 +19,6 @@ const ZERO: StoryFigures = {
   uniqueCollaborators: 0,
   topLanguages: [],
   activeDays: 0,
-  activeDaysPercent: 0,
   busiestMonth: { month: NOT_AVAILABLE, count: 0 },
   mostActiveProject: [NOT_AVAILABLE, 0],
   totalComments: 0,
@@ -27,13 +26,7 @@ const ZERO: StoryFigures = {
   totalMergedMRs: 0,
 };
 
-export const figures = (
-  overrides: Partial<Omit<StoryFigures, 'activeDaysPercent'>> = {},
-  year: string | number = FIXTURE_YEAR,
-): StoryFigures => {
-  const built = { ...ZERO, ...overrides };
-  return { ...built, activeDaysPercent: Math.round((built.activeDays / daysInYear(year)) * 100) };
-};
+export const figures = (overrides: Partial<StoryFigures> = {}): StoryFigures => ({ ...ZERO, ...overrides });
 
 export const FIGURES = {
   zero: figures(),
