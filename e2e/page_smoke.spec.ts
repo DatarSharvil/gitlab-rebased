@@ -322,6 +322,22 @@ test.describe('every published page', () => {
     await expect(first).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
   });
 
+  test('opens the work behind a person in Top interactions on a press, and closes it on the next', async ({ page }) => {
+    await page.goto('/dashboard.html', { waitUntil: 'load' });
+    const person = page.getByRole('button', { name: /items? together/ }).first();
+    const work = page.locator('section', { has: page.getByRole('heading', { name: /^Work with @/ }) });
+
+    await person.click();
+
+    await expect(person).toHaveAttribute('aria-pressed', 'true');
+    await expect(work).toBeFocused();
+    await expect(work.getByRole('link').first()).toHaveAttribute('href', /^https?:\/\//);
+
+    await person.click();
+
+    await expect(work).toBeHidden();
+  });
+
   test('draws every icon from the sprite it publishes, asking no other host for one', async ({ page, baseURL }) => {
     if (baseURL === undefined) throw new Error('playwright.config.ts must set use.baseURL');
     for (const file of publishedPages) {

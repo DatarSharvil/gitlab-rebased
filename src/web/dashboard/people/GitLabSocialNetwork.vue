@@ -2,7 +2,7 @@
 import type { EChartsOption } from 'echarts';
 import { BarChart } from 'echarts/charts';
 import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '~/cli/user_info/user_schema';
@@ -14,6 +14,7 @@ import { useChoice } from '../../components/composables/useChoice';
 import type { FormSelectOption } from '../../components/rebased/formSelect';
 import RebasedAvatar from '../../components/rebased/RebasedAvatar.vue';
 import RebasedBadge from '../../components/rebased/RebasedBadge.vue';
+import RebasedButton from '../../components/rebased/RebasedButton.vue';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import RebasedFormSelect from '../../components/rebased/RebasedFormSelect.vue';
 import { html } from '../../components/tooltip';
@@ -144,6 +145,19 @@ const interactionStats = computed(() =>
 
 const chartStats = computed(() => interactionStats.value.slice(0, RANKED_INTERACTIONS));
 
+const selected = useChoice<string | null>(
+  () => [null, ...interactionStats.value.map(({ username }) => username)],
+  null,
+);
+const selectedPerson = computed(() => interactionStats.value.find((stat) => stat.username === selected.value));
+const workPanel = ref<HTMLElement | null>(null);
+
+const select = async (username: string) => {
+  selected.value = selected.value === username ? null : username;
+  await nextTick();
+  workPanel.value?.focus();
+};
+
 const seriesName = computed(() =>
   selectedActivity.value === 'reviews_received'
     ? 'Reviews given'
@@ -248,7 +262,13 @@ const groupedInteractions = computed(() => {
         <div class="gl-min-w-37 sm:gl-min-w-62 lg:gl-min-w-75 gl-min-h-26 sm:gl-min-h-31">
           <CapabilityNotice v-if="epicsUnavailable" capability="epics" />
           <div v-else class="gl-h-48">
-            <VChart :theme="theme" :option="barChartOption" autoresize class="gl-w-full gl-h-full" />
+            <VChart
+              :theme="theme"
+              :option="barChartOption"
+              autoresize
+              class="gl-w-full gl-h-full"
+              @click="select($event.name)"
+            />
           </div>
         </div>
       </div>
@@ -260,21 +280,51 @@ const groupedInteractions = computed(() => {
           @mouseenter="showTooltip($event, stat.username)"
           @mouseleave="hideTooltip"
         >
-          <RebasedAvatar :entity-name="stat.username" :src="stat.avatarUrl" :size="24" />
-          <div class="gl-min-w-0 gl-flex-1">
-            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-default gl-truncate">
-              {{ truncate(stat.username, 20) }}
-            </p>
+          <button
+            type="button"
+            class="gl-flex gl-flex-1 gl-items-center gl-gap-3 gl-min-w-0 gl-text-left focus-visible:gl-focus"
+            :aria-pressed="selected === stat.username"
+            @click="select(stat.username)"
+          >
+            <RebasedAvatar :entity-name="stat.username" :src="stat.avatarUrl" :size="24" />
+            <div class="gl-min-w-0 gl-flex-1">
+              <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-default gl-truncate">
+                {{ truncate(stat.username, 20) }}
+              </p>
 
-            <p class="gl-text-xs gl-text-subtle">
-              {{ truncate(stat.organization || 'Independent', 20) }}
-            </p>
-            <p class="gl-text-xs gl-text-subtle">
-              {{ activityCount(stat.count) }}
-            </p>
-          </div>
+              <p class="gl-text-xs gl-text-subtle">
+                {{ truncate(stat.organization || 'Independent', 20) }}
+              </p>
+              <p class="gl-text-xs gl-text-subtle">
+                {{ activityCount(stat.count) }}
+              </p>
+              <p class="gl-text-xs gl-text-subtle">{{ pluralize(stat.items.length, 'item') }} together</p>
+            </div>
+          </button>
         </li>
       </ul>
+
+      <section v-if="selectedPerson" ref="workPanel" tabindex="-1" class="gl-mt-5 focus-visible:gl-focus">
+        <h3 class="gl-heading-4">Work with @{{ selectedPerson.username }}</h3>
+        <ul class="gl-max-h-48 gl-overflow-y-auto gl-space-y-3">
+          <li v-for="item in selectedPerson.items" :key="item.webUrl">
+            <RebasedCard variant="subtle" padding="compact">
+              <a
+                :href="item.webUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="gl-text-base gl-leading-20 gl-text-link hover:gl-underline gl-wrap-break-word gl-font-semibold"
+              >
+                {{ item.title }}
+              </a>
+              <div class="gl-mt-2 gl-flex gl-flex-wrap gl-items-center gl-gap-3 gl-text-sm gl-text-subtle">
+                <span>{{ pluralize(item.comments, 'comment') }} from @{{ selectedPerson.username }}</span>
+                <RebasedBadge v-if="item.conversation" variant="info">Conversation</RebasedBadge>
+              </div>
+            </RebasedCard>
+          </li>
+        </ul>
+      </section>
     </div>
 
     <div v-if="!epicsUnavailable" class="gl-mt-7 gl-space-y-5">
@@ -316,6 +366,15 @@ const groupedInteractions = computed(() => {
                   <RebasedBadge>
                     {{ activityCount(user.count) }}
                   </RebasedBadge>
+                  <RebasedButton
+                    size="small"
+                    category="tertiary"
+                    :selected="selected === user.username"
+                    :aria-pressed="selected === user.username"
+                    @click="select(user.username)"
+                  >
+                    {{ pluralize(user.items.length, 'item') }} together
+                  </RebasedButton>
                 </div>
               </div>
             </div>

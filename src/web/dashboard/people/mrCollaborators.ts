@@ -1,4 +1,4 @@
-import { isCollaborator } from '../../figures/people';
+import { isCollaborator, rankPeople } from '../../figures/people';
 import { sumBy } from '../../figures/sums';
 
 export interface CommittedMergeRequest {
@@ -7,12 +7,6 @@ export interface CommittedMergeRequest {
 }
 
 export type MergeRequestRole = 'assigned' | 'authored' | 'reviewed';
-
-interface CommitCollaborator<MergeRequest> {
-  username: string;
-  commitCount: number;
-  mergeRequests: MergeRequest[];
-}
 
 export const RANKED_COLLABORATORS = 10;
 
@@ -38,20 +32,9 @@ export const commitCollaborators = <MergeRequest extends CommittedMergeRequest>(
   mergeRequests: MergeRequest[],
   reader: string,
   role: MergeRequestRole,
-): CommitCollaborator<MergeRequest>[] => {
-  const collaborators = new Map<string, CommitCollaborator<MergeRequest>>();
-
-  for (const mr of mergeRequests) {
-    for (const [username, commitCount] of creditedBy(mr, reader, role)) {
-      const existing = collaborators.get(username);
-      if (existing) {
-        existing.commitCount += commitCount;
-        existing.mergeRequests.push(mr);
-      } else {
-        collaborators.set(username, { username, commitCount, mergeRequests: [mr] });
-      }
-    }
-  }
-
-  return [...collaborators.values()].sort((a, b) => b.commitCount - a.commitCount);
-};
+) =>
+  rankPeople(
+    mergeRequests.flatMap((mr) =>
+      [...creditedBy(mr, reader, role)].map(([username, count]) => ({ username, count, item: mr })),
+    ),
+  ).map(({ username, count, items }) => ({ username, commitCount: count, mergeRequests: items }));
