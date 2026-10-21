@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { FRAME_STAGE } from './frameStage';
+import { FRAME_STAGE } from './frameClasses';
 
 const { flip = false } = defineProps<{ flip?: boolean }>();
 
