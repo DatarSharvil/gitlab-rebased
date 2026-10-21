@@ -5,7 +5,17 @@ let disabled = false;
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { type Component, computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import {
+  type Component,
+  computed,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import BlockLayer from './BlockLayer.vue';
 import { type Block, type BlockScene, litBlocks, NO_BLOCKS, type Square, sceneIn, squareIn } from './blockLayer';
@@ -24,7 +34,7 @@ import LinesOfCodeFrame from './frames/LinesOfCodeFrame.vue';
 import PersonalityFrame from './frames/PersonalityFrame.vue';
 import TopProjectFrame from './frames/TopProjectFrame.vue';
 import TotalMergeRequestsFrame from './frames/TotalMergeRequestsFrame.vue';
-import { currentFrame, frameFlip, frameSection, railBehavior, SCRUB } from './scrollStory';
+import { currentFrame, frameSection, SCRUB } from './scrollStory';
 import type { FrameComponent, StoryFrame } from './storyFrames';
 
 const { frames } = defineProps<{ frames: readonly StoryFrame[] }>();
@@ -70,7 +80,7 @@ const bindings = (frame: StoryFrame, index: number) => ({
   ...frame.props,
   progress: shownProgress(progress.value[index] ?? 0, reduced.value),
   // Only content frames split into copy and blocks, so only they take a side.
-  ...(frame.blocks ? { flip: frameFlip(index) } : {}),
+  ...(frame.blocks ? { flip: index % 2 === 0 } : {}),
 });
 
 const update = () => ScrollTrigger.update();
@@ -141,7 +151,7 @@ watch([reduced, () => frames], () => {
 const goTo = (index: number) =>
   root.value
     ?.querySelectorAll<HTMLElement>('[data-landing]')
-    [index]?.scrollIntoView({ behavior: railBehavior(reduced.value), block: 'start' });
+    [index]?.scrollIntoView({ behavior: reduced.value ? 'auto' : 'smooth', block: 'start' });
 
 onMounted(() => {
   if (disabled) ScrollTrigger.enable();

@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { FIGURES, FIXTURE_YEAR } from './frames/figureFixtures';
-import { FRAME_PARAMETERS } from './frames/frameStorybook';
 import { SUBJECTS } from './frames/subjectFixtures';
 import ScrollStory from './ScrollStory.vue';
 import { storyFrames } from './storyFrames';
@@ -17,7 +16,7 @@ const meta = {
   title: 'Homepage story/Typical year',
   component: ScrollStory,
   args: { frames },
-  parameters: FRAME_PARAMETERS,
+  parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof ScrollStory>;
 
 export default meta;

@@ -9,22 +9,11 @@ export const BURST_DISTANCE = 0.08;
 
 export const SCATTER_RADIUS = 0.5;
 
-interface Stretch {
-  start: number;
-  end: number;
-}
-
-interface Passage {
-  from: number;
-  to: number;
-  progress: number;
-}
-
 export const passageAt = (
   scroll: number,
-  stretches: readonly Stretch[],
-  stretch: number = TRANSITION_STRETCH,
-): Passage => {
+  stretches: readonly { start: number; end: number }[],
+  stretch = TRANSITION_STRETCH,
+): { from: number; to: number; progress: number } => {
   const index = Math.max(
     0,
     stretches.findLastIndex(({ start }) => start <= scroll),
@@ -37,12 +26,6 @@ export const passageAt = (
   const progress = half > 0 ? clampProgress((scroll - middle + half) / (2 * half)) : scroll < middle ? 0 : 1;
   return { from: index, to: index + 1, progress };
 };
-
-interface Between {
-  from?: readonly Block[];
-  to?: readonly Block[];
-  arriving: number;
-}
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -79,7 +62,11 @@ const place = (block: Block, from: Block, x: number, y: number, opacity: number)
 
 const blank = (): Block => ({ x: 0, y: 0, size: 0, colour: '', lit: 0, opacity: 0 });
 
-export const tweenBlocks = ({ from, to, arriving }: Between, progress: number, out: Block[]): Block[] => {
+export const tweenBlocks = (
+  { from, to, arriving }: { from?: readonly Block[]; to?: readonly Block[]; arriving: number },
+  progress: number,
+  out: Block[],
+): Block[] => {
   const t = clampProgress(progress);
   const count = Math.max(from?.length ?? 0, to?.length ?? 0);
   const first = from?.[0];

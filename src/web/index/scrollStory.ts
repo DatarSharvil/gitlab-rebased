@@ -4,15 +4,11 @@ const RAIL_LANDING = 0.6;
 
 export const SCRUB = 0.5;
 
-export const frameFlip = (index: number): boolean => index % 2 === 0;
-
 export const currentFrame = (scroll: number, viewport: number, starts: readonly number[]): number =>
   Math.max(
     0,
     starts.findLastIndex((start) => start <= scroll + viewport / 2),
   );
-
-export const railBehavior = (reduced: boolean): ScrollBehavior => (reduced ? 'auto' : 'smooth');
 
 const svh = (screens: number) => `${Math.round(screens * 100)}svh`;
 

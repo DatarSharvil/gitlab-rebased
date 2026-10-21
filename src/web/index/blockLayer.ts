@@ -46,14 +46,10 @@ export const litBlocks = (value: number, progress: number): number =>
 export const blockColour = (index: number): string =>
   index % 2 === 1 ? '--gl-color-brand-orange-01p' : '--gl-color-brand-purple-01p';
 
-interface ShapeOf {
-  value: number;
-  index: number;
-  progress: number;
-  square: Square;
-}
-
-export const blockShape = ({ value, index, progress, square }: ShapeOf, out: Block[] = []): Block[] => {
+export const blockShape = (
+  { value, index, progress, square }: { value: number; index: number; progress: number; square: Square },
+  out: Block[] = [],
+): Block[] => {
   const cell = square.size / BLOCK_SIDE;
   const size = cell * BLOCK_FILL;
   const inset = (cell - size) / 2;
@@ -73,16 +69,16 @@ export const blockShape = ({ value, index, progress, square }: ShapeOf, out: Blo
   return out;
 };
 
-interface HeldFrame {
-  blocks: FrameBlocks;
-  index: number;
-  progress: number;
-  reduced: boolean;
-  square: Square;
-}
-
-// A frame's blocks as they stand at its progress, as ScrollStory cuts to them and Storybook holds them.
-export const sceneIn = ({ blocks, index, progress, reduced, square }: HeldFrame, out?: Block[]): BlockScene => ({
+export const sceneIn = (
+  {
+    blocks,
+    index,
+    progress,
+    reduced,
+    square,
+  }: { blocks: FrameBlocks; index: number; progress: number; reduced: boolean; square: Square },
+  out?: Block[],
+): BlockScene => ({
   label: blocks.label,
   blocks: blockShape({ value: blocks.value, index, progress: shownProgress(progress, reduced), square }, out),
 });

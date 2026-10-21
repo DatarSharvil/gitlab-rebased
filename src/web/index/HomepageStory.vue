@@ -17,21 +17,9 @@ const props = defineProps<{
   base: string;
 }>();
 
-const figures = computed(() =>
-  storyFigures(
-    {
-      authoredMergeRequests: props.authoredMergeRequests,
-      reviewedMergeRequests: props.reviewedMergeRequests,
-      issues: props.issues,
-      epics: props.epics,
-      contributions: props.contributions,
-      username: props.userInfo.username,
-    },
-    props.gitlabYear,
-  ),
+const frames = computed(() =>
+  storyFrames(storyFigures({ ...props, username: props.userInfo.username }, props.gitlabYear), props),
 );
-
-const frames = computed(() => storyFrames(figures.value, props));
 </script>
 
 <template>

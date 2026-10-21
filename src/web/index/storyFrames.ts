@@ -52,9 +52,6 @@ const COVER_LENGTH = 0.6;
 
 type FrameSources = StoryFigures & Pick<StoryContext, 'capabilities' | 'gitlabYear'>;
 
-const pick = <K extends keyof FrameSources>(sources: FrameSources, keys: readonly K[]): Pick<FrameSources, K> =>
-  Object.fromEntries(keys.map((key) => [key, sources[key]])) as Pick<FrameSources, K>;
-
 const content =
   <K extends keyof FrameSources>(
     id: string,
@@ -64,7 +61,7 @@ const content =
     blocks: (props: Pick<FrameSources, K>) => FrameBlocks,
   ) =>
   (sources: FrameSources): StoryFrame => {
-    const props = pick(sources, keys);
+    const props = Object.fromEntries(keys.map((key) => [key, sources[key]])) as Pick<FrameSources, K>;
     return { id, label, component, props, blocks: blocks(props) };
   };
 
