@@ -40,16 +40,65 @@ export interface StoryContext {
 
 const COVER_LENGTH = 0.6;
 
-const content = <P extends Record<string, unknown>>(
-  id: string,
-  label: string,
-  component: FrameComponent,
-  props: P,
-  blocks: (props: P) => FrameBlocks,
-): StoryFrame<FrameComponent> => ({ id, label, component, props, blocks: blocks(props) });
+type FrameSources = StoryFigures & Pick<StoryContext, 'capabilities' | 'gitlabYear'>;
+
+const pick = <K extends keyof FrameSources>(sources: FrameSources, keys: readonly K[]): Pick<FrameSources, K> =>
+  Object.fromEntries(keys.map((key) => [key, sources[key]])) as Pick<FrameSources, K>;
+
+const content =
+  <K extends keyof FrameSources>(
+    id: string,
+    label: string,
+    component: FrameComponent,
+    keys: readonly K[],
+    blocks: (props: Pick<FrameSources, K>) => FrameBlocks,
+  ) =>
+  (sources: FrameSources): StoryFrame<FrameComponent> => {
+    const props = pick(sources, keys);
+    return { id, label, component, props, blocks: blocks(props) };
+  };
+
+const CONTENT_FRAMES = [
+  content(
+    'total-mrs',
+    'Merge requests',
+    'TotalMergeRequestsFrame',
+    ['totalAuthoredMRs', 'totalReviewedMRs', 'uniqueProjects'],
+    totalMergeRequestsBlocks,
+  ),
+  content(
+    'lines-of-code',
+    'Lines of code',
+    'LinesOfCodeFrame',
+    ['totalLinesAdded', 'totalLinesDeleted', 'capabilities'],
+    linesOfCodeBlocks,
+  ),
+  content('active-days', 'Active days', 'ActiveDaysFrame', ['activeDays', 'gitlabYear'], activeDaysBlocks),
+  content('busiest-month', 'Busiest month', 'BusiestMonthFrame', ['busiestMonth'], busiestMonthBlocks),
+  content('collaborators', 'Collaborators', 'CollaboratorsFrame', ['uniqueCollaborators'], collaboratorsBlocks),
+  content('top-project', 'Top project', 'TopProjectFrame', ['mostActiveProject'], topProjectBlocks),
+  content('languages', 'Languages', 'LanguagesFrame', ['topLanguages', 'capabilities'], languagesBlocks),
+  content('code-reviews', 'Code reviews', 'CodeReviewsFrame', ['totalReviewedMRs', 'totalComments'], codeReviewsBlocks),
+  content(
+    'issues-epics',
+    'Issues and epics',
+    'IssuesEpicsFrame',
+    ['totalIssues', 'totalEpics', 'capabilities'],
+    issuesEpicsBlocks,
+  ),
+  content('cycle-time', 'Cycle time', 'CycleTimeFrame', ['averageMRCycleTime', 'totalMergedMRs'], cycleTimeBlocks),
+  content(
+    'personality',
+    'Code personality',
+    'PersonalityFrame',
+    ['totalAuthoredMRs', 'totalReviewedMRs', 'totalLinesAdded', 'totalLinesDeleted', 'capabilities'],
+    personalityBlocks,
+  ),
+];
 
 export const storyFrames = (figures: StoryFigures, context: StoryContext): StoryFrame<FrameComponent>[] => {
   const { userInfo, capabilities, gitlabYear, base } = context;
+  const sources = { ...figures, capabilities, gitlabYear };
 
   return [
     {
@@ -59,97 +108,7 @@ export const storyFrames = (figures: StoryFigures, context: StoryContext): Story
       props: { userInfo, gitlabYear },
       length: COVER_LENGTH,
     },
-    content(
-      'total-mrs',
-      'Merge requests',
-      'TotalMergeRequestsFrame',
-      {
-        totalAuthoredMRs: figures.totalAuthoredMRs,
-        totalReviewedMRs: figures.totalReviewedMRs,
-        uniqueProjects: figures.uniqueProjects,
-      },
-      totalMergeRequestsBlocks,
-    ),
-    content(
-      'lines-of-code',
-      'Lines of code',
-      'LinesOfCodeFrame',
-      {
-        totalLinesAdded: figures.totalLinesAdded,
-        totalLinesDeleted: figures.totalLinesDeleted,
-        capabilities,
-      },
-      linesOfCodeBlocks,
-    ),
-    content(
-      'active-days',
-      'Active days',
-      'ActiveDaysFrame',
-      { activeDays: figures.activeDays, gitlabYear },
-      activeDaysBlocks,
-    ),
-    content(
-      'busiest-month',
-      'Busiest month',
-      'BusiestMonthFrame',
-      { busiestMonth: figures.busiestMonth },
-      busiestMonthBlocks,
-    ),
-    content(
-      'collaborators',
-      'Collaborators',
-      'CollaboratorsFrame',
-      { uniqueCollaborators: figures.uniqueCollaborators },
-      collaboratorsBlocks,
-    ),
-    content(
-      'top-project',
-      'Top project',
-      'TopProjectFrame',
-      { mostActiveProject: figures.mostActiveProject },
-      topProjectBlocks,
-    ),
-    content(
-      'languages',
-      'Languages',
-      'LanguagesFrame',
-      { topLanguages: figures.topLanguages, capabilities },
-      languagesBlocks,
-    ),
-    content(
-      'code-reviews',
-      'Code reviews',
-      'CodeReviewsFrame',
-      { totalReviewedMRs: figures.totalReviewedMRs, totalComments: figures.totalComments },
-      codeReviewsBlocks,
-    ),
-    content(
-      'issues-epics',
-      'Issues and epics',
-      'IssuesEpicsFrame',
-      { totalIssues: figures.totalIssues, totalEpics: figures.totalEpics, capabilities },
-      issuesEpicsBlocks,
-    ),
-    content(
-      'cycle-time',
-      'Cycle time',
-      'CycleTimeFrame',
-      { averageMRCycleTime: figures.averageMRCycleTime, totalMergedMRs: figures.totalMergedMRs },
-      cycleTimeBlocks,
-    ),
-    content(
-      'personality',
-      'Code personality',
-      'PersonalityFrame',
-      {
-        totalAuthoredMRs: figures.totalAuthoredMRs,
-        totalReviewedMRs: figures.totalReviewedMRs,
-        totalLinesAdded: figures.totalLinesAdded,
-        totalLinesDeleted: figures.totalLinesDeleted,
-        capabilities,
-      },
-      personalityBlocks,
-    ),
+    ...CONTENT_FRAMES.map((frame) => frame(sources)),
     {
       id: 'closing',
       label: 'Closing',
