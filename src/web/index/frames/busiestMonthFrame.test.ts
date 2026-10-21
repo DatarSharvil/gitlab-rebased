@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { busiestMonthCopy } from './busiestMonthFrame';
+
+describe('the busiest-month frame copy', () => {
+  it('names one merge request in the singular', () => {
+    expect(busiestMonthCopy({ month: 'March 2026', count: 1 }).unit).toBe('merge request shipped');
+  });
+
+  it('names a million merge requests in the plural', () => {
+    expect(busiestMonthCopy({ month: 'September 2026', count: 1_000_000 }).unit).toBe('merge requests shipped');
+  });
+
+  it('leads with the month and cheers a month that had merge requests', () => {
+    expect(busiestMonthCopy({ month: 'March 2026', count: 8 })).toMatchObject({
+      lead: 'Your busiest month was',
+      month: 'March 2026',
+      cheer: '🔥 You were on fire!',
+    });
+  });
+
+  it('says there was no busiest month instead of printing N/A, and cheers nothing', () => {
+    expect(busiestMonthCopy({ month: 'N/A', count: 0 })).toMatchObject({
+      lead: 'No month stood out this year',
+      month: null,
+      cheer: null,
+    });
+  });
+
+  it('labels the visualisation with the figure the copy states, grouped as the figure shows it', () => {
+    expect(busiestMonthCopy({ month: 'September 2026', count: 1_000_000 }).visualisationLabel).toBe(
+      '1,000,000 merge requests shipped in September 2026',
+    );
+    expect(busiestMonthCopy({ month: 'March 2026', count: 1 }).visualisationLabel).toBe(
+      '1 merge request shipped in March 2026',
+    );
+  });
+
+  it('labels the visualisation without a month when no month stood out', () => {
+    expect(busiestMonthCopy({ month: 'N/A', count: 0 }).visualisationLabel).toBe('0 merge requests shipped');
+  });
+});
