@@ -15,7 +15,6 @@ describe('the scroll story', () => {
   });
 
   describe('marks as current', () => {
-    // Sections of 200svh in a 900px viewport start every 1800px.
     const starts = [0, 1800, 3600];
 
     it('the frame on screen while its stage is pinned', () => {

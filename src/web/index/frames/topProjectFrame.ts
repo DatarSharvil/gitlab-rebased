@@ -6,7 +6,6 @@ interface TopProjectFrameCopy {
   ariaLabel: string;
 }
 
-// What `storyFigures()` names the project when no public project led the year.
 const NO_PROJECT = 'N/A';
 
 export const topProjectFrameCopy = ([
