@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../../components/CapabilityNotice.vue';
+import { codePersonality } from '../codePersonality';
 import ContentFrame from './ContentFrame.vue';
-import { framePersonality } from './personalityFrame';
 
 const {
   totalAuthoredMRs,
@@ -22,8 +22,11 @@ const {
   flip?: boolean;
 }>();
 
-const figures = computed(() => ({ totalAuthoredMRs, totalReviewedMRs, totalLinesAdded, totalLinesDeleted }));
-const personality = computed(() => framePersonality(figures.value, capabilities));
+const personality = computed(() =>
+  capabilities.diffStats
+    ? codePersonality({ totalAuthoredMRs, totalReviewedMRs, totalLinesAdded, totalLinesDeleted })
+    : null,
+);
 </script>
 
 <template>

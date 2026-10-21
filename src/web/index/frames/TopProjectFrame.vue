@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import type { StoryFigures } from '../storyFigures';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
+import { plural } from './frameCopy';
 import { topProjectFrameCopy } from './topProjectFrame';
 
 const {
@@ -15,7 +16,7 @@ const {
   flip?: boolean;
 }>();
 
-const copy = computed(() => topProjectFrameCopy(mostActiveProject));
+const copy = computed(() => topProjectFrameCopy(mostActiveProject[0]));
 </script>
 
 <template>
@@ -29,7 +30,9 @@ const copy = computed(() => topProjectFrameCopy(mostActiveProject));
         {{ copy.project }}
       </p>
       <FrameFigure :value="mostActiveProject[1]" :progress="progress" />
-      <p class="gl-mb-0 gl-mt-3 gl-text-size-h2 gl-leading-28 gl-text-default">{{ copy.noun }}</p>
+      <p class="gl-mb-0 gl-mt-3 gl-text-size-h2 gl-leading-28 gl-text-default">
+        {{ plural(mostActiveProject[1], 'merge request') }}
+      </p>
     </template>
   </ContentFrame>
 </template>

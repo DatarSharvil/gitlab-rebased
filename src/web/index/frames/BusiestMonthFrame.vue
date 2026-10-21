@@ -4,6 +4,7 @@ import type { StoryFigures } from '../storyFigures';
 import { busiestMonthCopy } from './busiestMonthFrame';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
+import { plural } from './frameCopy';
 
 const {
   busiestMonth,
@@ -15,7 +16,7 @@ const {
   flip?: boolean;
 }>();
 
-const copy = computed(() => busiestMonthCopy(busiestMonth));
+const copy = computed(() => busiestMonthCopy(busiestMonth.month));
 </script>
 
 <template>
@@ -29,7 +30,9 @@ const copy = computed(() => busiestMonthCopy(busiestMonth));
         {{ copy.month }}
       </p>
       <FrameFigure :value="busiestMonth.count" :progress="progress" />
-      <p class="gl-mb-0 gl-mt-4 gl-text-subtle">{{ copy.unit }}</p>
+      <p class="gl-mb-0 gl-mt-4 gl-text-subtle">
+        {{ plural(busiestMonth.count, 'merge request shipped', 'merge requests shipped') }}
+      </p>
       <p v-if="copy.cheer" class="gl-mb-0 gl-mt-6 gl-text-500-fixed gl-leading-28">{{ copy.cheer }}</p>
     </template>
   </ContentFrame>

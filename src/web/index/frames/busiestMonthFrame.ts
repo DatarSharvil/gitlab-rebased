@@ -1,13 +1,10 @@
-import { NOT_AVAILABLE, type StoryFigures } from '../storyFigures';
-import { plural } from './frameCopy';
+import { NOT_AVAILABLE } from '../storyFigures';
 
-export const busiestMonthCopy = ({ month, count }: StoryFigures['busiestMonth']) => {
+export const busiestMonthCopy = (month: string) => {
   const hasMonth = month !== NOT_AVAILABLE;
-  const unit = plural(count, 'merge request shipped', 'merge requests shipped');
   return {
     lead: hasMonth ? 'Your busiest month was' : 'No month stood out this year',
     month: hasMonth ? month : null,
-    unit,
     cheer: hasMonth ? '🔥 You were on fire!' : null,
   };
 };

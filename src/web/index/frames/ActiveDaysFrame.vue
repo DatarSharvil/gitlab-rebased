@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { activeDaysFrameCopy } from './activeDaysFrame';
+import { shareOfYear } from './activeDaysFrame';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
+import { plural } from './frameCopy';
 
 const {
   activeDays,
@@ -15,8 +15,6 @@ const {
   progress: number;
   flip?: boolean;
 }>();
-
-const copy = computed(() => activeDaysFrameCopy(activeDays, gitlabYear));
 </script>
 
 <template>
@@ -24,8 +22,10 @@ const copy = computed(() => activeDaysFrameCopy(activeDays, gitlabYear));
     <template #lead>You were active on</template>
     <template #copy>
       <FrameFigure :value="activeDays" :progress="progress" />
-      <p class="gl-text-600 gl-leading-28 gl-font-semibold gl-text-default gl-mt-5 gl-mb-3">{{ copy.unit }}</p>
-      <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-0">{{ copy.share }}</p>
+      <p class="gl-text-600 gl-leading-28 gl-font-semibold gl-text-default gl-mt-5 gl-mb-3">
+        {{ plural(activeDays, 'day') }} this year
+      </p>
+      <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-0">{{ shareOfYear(activeDays, gitlabYear) }}</p>
     </template>
   </ContentFrame>
 </template>

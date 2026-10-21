@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import ContentFrame from './ContentFrame.vue';
-import { codeReviewsFrameCopy } from './codeReviewsFrame';
 import FrameFigure from './FrameFigure.vue';
+import { counted, plural } from './frameCopy';
 
 const {
   totalReviewedMRs,
@@ -15,8 +14,6 @@ const {
   progress: number;
   flip?: boolean;
 }>();
-
-const copy = computed(() => codeReviewsFrameCopy({ totalReviewedMRs, totalComments }));
 </script>
 
 <template>
@@ -27,10 +24,14 @@ const copy = computed(() => codeReviewsFrameCopy({ totalReviewedMRs, totalCommen
       <p
         class="gl-mb-0 gl-mt-4 gl-text-size-h2 gl-font-semibold gl-leading-28 md:gl-mt-6 md:gl-text-size-h-display md:gl-leading-36"
       >
-        {{ copy.noun }}
+        {{ plural(totalReviewedMRs, 'merge request') }}
       </p>
-      <p class="gl-mb-0 gl-mt-4 gl-font-bold gl-tabular-nums md:gl-mt-6 md:gl-text-lg">{{ copy.comments }}</p>
-      <p v-if="copy.cheer" class="gl-mb-0 gl-mt-2 gl-text-subtle md:gl-text-lg">{{ copy.cheer }}</p>
+      <p class="gl-mb-0 gl-mt-4 gl-font-bold gl-tabular-nums md:gl-mt-6 md:gl-text-lg">
+        {{ counted(totalComments, 'comment') }} left
+      </p>
+      <p v-if="totalReviewedMRs > 0" class="gl-mb-0 gl-mt-2 gl-text-subtle md:gl-text-lg">
+        Helping teammates ship better code!&nbsp;💪
+      </p>
     </template>
   </ContentFrame>
 </template>
