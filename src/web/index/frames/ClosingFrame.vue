@@ -27,21 +27,6 @@ const entrance = computed(() => ({ '--entrance': entered(progress) }));
 <template>
   <div :class="BRACKET_FRAME">
     <div class="entrance gl-flex gl-max-w-full gl-flex-col gl-items-center" :style="entrance">
-      <svg
-        aria-hidden="true"
-        class="gl-hidden gl-text-default gl-w-12 gl-h-12 md:gl-block md:gl-w-13 md:gl-h-13 gl-mx-auto gl-mb-3"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-      >
-        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-        <path d="M4 22h16" />
-        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-      </svg>
       <div class="gl-text-[2.5rem] gl-leading-1 gl-mb-4 md:gl-text-[3.75rem] md:gl-mb-5">🎉</div>
       <h2
         class="gl-text-size-h1-xl gl-leading-42 md:gl-text-[3rem] md:gl-leading-1 gl-font-bold gl-text-default gl-mb-5"
