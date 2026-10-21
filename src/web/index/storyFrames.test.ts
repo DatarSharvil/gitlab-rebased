@@ -34,7 +34,7 @@ describe('the Rebased story frames', () => {
     },
   );
 
-  it('opens on the cover, lights the shared blocks for each content frame’s figure in the slides’ order, and closes', () => {
+  it('opens on the cover, lights the shared blocks for each content frame’s figure in the story’s order, and closes', () => {
     expect(frames.map((frame) => [frame.id, frame.blocks?.value])).toEqual([
       ['cover', undefined],
       ['total-mrs', 39],

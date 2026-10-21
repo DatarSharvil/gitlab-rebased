@@ -1,9 +1,9 @@
 import { BLOCK_COUNT, BLOCK_FILL, BLOCK_SIDE, type Block } from './blockLayer';
 import { clampProgress } from './frames/frameProgress';
 
-export const TRANSITION_STRETCH = 1;
+const TRANSITION_STRETCH = 1;
 
-export const STAGGER_SPREAD = 0.35;
+const STAGGER_SPREAD = 0.35;
 
 export const BURST_DISTANCE = 0.08;
 
