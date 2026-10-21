@@ -29,7 +29,7 @@ const visualisation = computed(() => languagesVisualisation(topLanguages, capabi
   <ContentFrame :flip="flip">
     <template #lead>Your top languages</template>
     <template #copy>
-      <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" layout="stacked" tone="inverse" />
+      <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" layout="stacked" />
       <template v-else>
         <FrameFigure :value="copy.figure" :progress="progress" />
         <p
@@ -42,10 +42,10 @@ const visualisation = computed(() => languagesVisualisation(topLanguages, capabi
           class="gl-m-0 gl-mt-3 gl-flex gl-list-none gl-flex-wrap gl-gap-x-4 gl-gap-y-1 gl-p-0 gl-text-sm gl-leading-20 md:gl-mt-6 md:gl-grid md:gl-grid-cols-2 md:gl-gap-x-5 md:gl-gap-y-3 md:gl-text-base"
         >
           <li v-for="language in copy.runnersUp" :key="language.rank" class="gl-min-w-0 gl-wrap-break-word">
-            <span class="gl-text-brand-gray-02">#{{ language.rank }}</span
+            <span class="gl-text-subtle">#{{ language.rank }}</span
             >{{ ' ' }} <span class="gl-font-semibold">{{ language.name }}</span
             >{{ ' ' }}
-            <span class="gl-whitespace-nowrap gl-text-brand-gray-02">{{ language.files }}</span>
+            <span class="gl-whitespace-nowrap gl-text-subtle">{{ language.files }}</span>
           </li>
         </ol>
       </template>

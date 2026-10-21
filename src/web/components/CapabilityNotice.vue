@@ -5,19 +5,11 @@ import { CAPABILITY_LABELS, type Capability } from '~/shared/capabilities';
 interface Props {
   capability: Capability;
   layout?: 'block' | 'stacked' | 'inline';
-  tone?: 'muted' | 'inverse';
 }
 
-const props = withDefaults(defineProps<Props>(), { layout: 'block', tone: 'muted' });
+const props = withDefaults(defineProps<Props>(), { layout: 'block' });
 
 const detail = computed(() => `This report does not include ${CAPABILITY_LABELS[props.capability]}.`);
-
-const TONES = {
-  muted: { lead: 'gl-text-subtle', detail: 'gl-text-subtle' },
-  inverse: { lead: 'gl-text-neutral-0', detail: 'gl-text-neutral-0' },
-} as const;
-
-const tones = computed(() => TONES[props.tone]);
 
 const LAYOUTS = {
   block:
@@ -28,10 +20,10 @@ const LAYOUTS = {
 
 <template>
   <div v-if="layout !== 'inline'" :class="LAYOUTS[layout]">
-    <span :class="['gl-text-base gl-leading-20 gl-font-semibold', tones.lead]">Not available in this report</span>
-    <span :class="['gl-text-sm gl-leading-16', tones.detail]">{{ detail }}</span>
+    <span class="gl-text-base gl-leading-20 gl-font-semibold gl-text-subtle">Not available in this report</span>
+    <span class="gl-text-sm gl-leading-16 gl-text-subtle">{{ detail }}</span>
   </div>
-  <span v-else :title="detail" :class="['gl-text-base gl-leading-20 gl-font-normal', tones.lead]"
+  <span v-else :title="detail" class="gl-text-base gl-leading-20 gl-font-normal gl-text-subtle"
     >Not available in this report</span
   >
 </template>

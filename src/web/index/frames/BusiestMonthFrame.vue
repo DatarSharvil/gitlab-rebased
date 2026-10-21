@@ -30,7 +30,7 @@ const copy = computed(() => busiestMonthCopy(busiestMonth));
         {{ copy.month }}
       </p>
       <FrameFigure :value="busiestMonth.count" :progress="progress" />
-      <p class="gl-mb-0 gl-mt-4 gl-text-brand-gray-02">{{ copy.unit }}</p>
+      <p class="gl-mb-0 gl-mt-4 gl-text-subtle">{{ copy.unit }}</p>
       <p v-if="copy.cheer" class="gl-mb-0 gl-mt-6 gl-text-500-fixed gl-leading-28">{{ copy.cheer }}</p>
     </template>
     <template #visualisation>

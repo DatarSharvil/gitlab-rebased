@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_schema';
-import RebasedIcon from '../../components/rebased/RebasedIcon.vue';
+import RebasedButton from '../../components/rebased/RebasedButton.vue';
 import { pageUrl } from '../../components/sitePages';
 import { BRACKET_FRAME } from './bracketFrame';
 import { closingFrameCopy, linkedInShareUrl } from './closingFrame';
@@ -29,7 +29,7 @@ const entrance = computed(() => ({ '--entrance': entered(progress) }));
     <div class="entrance gl-flex gl-max-w-full gl-flex-col gl-items-center" :style="entrance">
       <svg
         aria-hidden="true"
-        class="gl-hidden gl-text-neutral-0 gl-w-12 gl-h-12 md:gl-block md:gl-w-13 md:gl-h-13 gl-mx-auto gl-mb-3"
+        class="gl-hidden gl-text-default gl-w-12 gl-h-12 md:gl-block md:gl-w-13 md:gl-h-13 gl-mx-auto gl-mb-3"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -44,29 +44,18 @@ const entrance = computed(() => ({ '--entrance': entered(progress) }));
       </svg>
       <div class="gl-text-[2.5rem] gl-leading-1 gl-mb-4 md:gl-text-[3.75rem] md:gl-mb-5">🎉</div>
       <h2
-        class="gl-text-size-h1-xl gl-leading-42 md:gl-text-[3rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0 gl-mb-5"
+        class="gl-text-size-h1-xl gl-leading-42 md:gl-text-[3rem] md:gl-leading-1 gl-font-bold gl-text-default gl-mb-5"
       >
         What a year!
       </h2>
-      <p class="gl-text-size-h2 gl-leading-28 gl-text-neutral-0 gl-max-w-62 gl-mb-0">{{ copy.thanks }}</p>
+      <p class="gl-text-size-h2 gl-leading-28 gl-text-default gl-max-w-62 gl-mb-0">{{ copy.thanks }}</p>
       <div class="gl-mt-5 gl-flex gl-flex-col md:gl-mt-7 gl-gap-5 gl-items-center gl-justify-center">
-        <a
-          :href="dashboard"
-          class="gl-inline-block gl-px-6 gl-py-5 md:gl-px-7 gl-bg-brand-white gl-text-brand-purple-02p gl-rounded-full gl-font-bold gl-text-500-fixed gl-leading-28 hover:gl-scale-105 gl-transition-transform"
-        >
-          Explore Full Dashboard →
-        </a>
-        <a
-          :href="shareUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="gl-inline-flex gl-items-center gl-gap-3 gl-px-6 gl-py-4 bg-[#0A66C2] gl-text-neutral-0 gl-rounded-full gl-font-bold hover:gl-scale-105 gl-transition-transform"
-        >
-          <RebasedIcon name="linkedin" />
+        <RebasedButton :href="dashboard" variant="confirm">Explore Full Dashboard →</RebasedButton>
+        <RebasedButton :href="shareUrl" target="_blank" rel="noopener noreferrer" icon="linkedin">
           Share on LinkedIn
-        </a>
+        </RebasedButton>
       </div>
-      <p class="gl-mt-5 gl-mb-0 md:gl-mt-7 gl-text-neutral-0 gl-text-base gl-leading-20 gl-wrap-break-word">
+      <p class="gl-mt-5 gl-mb-0 md:gl-mt-7 gl-text-subtle gl-text-base gl-leading-20 gl-wrap-break-word">
         {{ copy.signOff }}
       </p>
     </div>

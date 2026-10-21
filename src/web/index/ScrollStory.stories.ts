@@ -19,7 +19,7 @@ const StubContent = defineComponent({
       { flip: props.flip, 'data-stub': props.title },
       {
         copy: () => [
-          h('p', { class: 'gl-text-brand-gray-02 gl-mb-5' }, props.title),
+          h('p', { class: 'gl-text-subtle gl-mb-5' }, props.title),
           h(
             'p',
             { class: 'gl-text-[clamp(60px,min(19vw,11vh),100px)] gl-font-bold gl-leading-1 gl-mb-5 gl-tabular-nums' },
@@ -31,7 +31,7 @@ const StubContent = defineComponent({
           ]),
         ],
         visualisation: () =>
-          h('div', { class: 'gl-relative gl-size-full gl-bg-alpha-light-16', 'aria-label': props.title }, [
+          h('div', { class: 'gl-relative gl-size-full gl-bg-strong', 'aria-label': props.title }, [
             h('div', {
               class: 'gl-absolute gl-inset-x-0 gl-bottom-0 gl-bg-brand-orange-02p',
               style: { height: percent(props.progress) },
