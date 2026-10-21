@@ -88,18 +88,22 @@ export const diffSources = (data: PublishedData) => publicMergeRequestFamilies(d
 export const socialNetworkSources = (data: PublishedData): InteractionSources => ({
   publicAuthoredMergeRequests: fields(
     itemised(data.authored_merge_requests),
+    'title',
+    'webUrl',
     'projectFullPath',
     'commentCounts',
     'reviewerUsernames',
   ),
   publicReviewedMergeRequests: fields(
     itemised(data.reviewed_merge_requests),
+    'title',
+    'webUrl',
     'projectFullPath',
     'commentCounts',
     'authorUsername',
   ),
-  publicIssueRecords: fields(itemised(data.issues), 'projectFullPath', 'commentCounts'),
-  publicEpicRecords: fields(itemised(data.epics), 'groupFullPath', 'commentCounts'),
+  publicIssueRecords: fields(itemised(data.issues), 'title', 'webUrl', 'projectFullPath', 'commentCounts'),
+  publicEpicRecords: fields(itemised(data.epics), 'title', 'webUrl', 'groupFullPath', 'commentCounts'),
 });
 
 export const mrCollaboratorSources = (data: PublishedData) =>

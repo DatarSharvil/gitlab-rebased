@@ -1,20 +1,21 @@
-import { isCollaborator } from '../../figures/people';
-import { sumBy } from '../../figures/sums';
+import { isCollaborator, rankPeople } from '../../figures/people';
 
 interface CommentCount {
   author: string;
   numberOfComments: number;
 }
 
+interface InteractionRecord {
+  title: string;
+  webUrl: string;
+  commentCounts: CommentCount[];
+}
+
 export interface InteractionSources {
-  publicAuthoredMergeRequests: {
-    projectFullPath: string;
-    commentCounts: CommentCount[];
-    reviewerUsernames: string[];
-  }[];
-  publicReviewedMergeRequests: { projectFullPath: string; commentCounts: CommentCount[]; authorUsername: string }[];
-  publicIssueRecords: { projectFullPath: string; commentCounts: CommentCount[] }[];
-  publicEpicRecords: { groupFullPath: string; commentCounts: CommentCount[] }[];
+  publicAuthoredMergeRequests: (InteractionRecord & { projectFullPath: string; reviewerUsernames: string[] })[];
+  publicReviewedMergeRequests: (InteractionRecord & { projectFullPath: string; authorUsername: string })[];
+  publicIssueRecords: (InteractionRecord & { projectFullPath: string })[];
+  publicEpicRecords: (InteractionRecord & { groupFullPath: string })[];
 }
 
 export type InteractionDimension = 'all' | 'authored_merge_requests' | 'reviewed_merge_requests' | 'issues' | 'epics';
@@ -26,11 +27,6 @@ interface InteractionFilter {
   path: string;
 }
 
-interface Interaction {
-  username: string;
-  count: number;
-}
-
 export const RANKED_INTERACTIONS = 10;
 
 const EVERYTHING = 'all';
@@ -39,29 +35,29 @@ const commentedOn = (
   sources: InteractionSources,
   dimension: InteractionDimension,
   reader?: string,
-): { commentCounts: CommentCount[]; path: string }[] => {
+): { record: InteractionRecord; path: string }[] => {
   const within = (family: InteractionDimension) => dimension === EVERYTHING || dimension === family;
-  const commented: { commentCounts: CommentCount[]; path: string }[] = [];
+  const commented: { record: InteractionRecord; path: string }[] = [];
 
   if (within('authored_merge_requests')) {
     for (const mr of sources.publicAuthoredMergeRequests) {
-      commented.push({ commentCounts: mr.commentCounts, path: mr.projectFullPath });
+      commented.push({ record: mr, path: mr.projectFullPath });
     }
   }
   if (within('reviewed_merge_requests')) {
     for (const mr of sources.publicReviewedMergeRequests) {
       if (dimension === EVERYTHING && mr.authorUsername === reader) continue;
-      commented.push({ commentCounts: mr.commentCounts, path: mr.projectFullPath });
+      commented.push({ record: mr, path: mr.projectFullPath });
     }
   }
   if (within('issues')) {
     for (const issue of sources.publicIssueRecords) {
-      commented.push({ commentCounts: issue.commentCounts, path: issue.projectFullPath });
+      commented.push({ record: issue, path: issue.projectFullPath });
     }
   }
   if (within('epics')) {
     for (const epic of sources.publicEpicRecords) {
-      commented.push({ commentCounts: epic.commentCounts, path: epic.groupFullPath });
+      commented.push({ record: epic, path: epic.groupFullPath });
     }
   }
 
@@ -71,20 +67,27 @@ const commentedOn = (
 export const interactionPaths = (sources: InteractionSources, dimension: InteractionDimension): string[] =>
   [...new Set([EVERYTHING, ...commentedOn(sources, dimension).map(({ path }) => path)])].sort();
 
+const commentsBy = (record: InteractionRecord, username: string): number =>
+  record.commentCounts.find((comment) => comment.author === username)?.numberOfComments ?? 0;
+
 export const interactions = (
   sources: InteractionSources,
   activity: InteractionActivity,
   filter: InteractionFilter,
   reader: string,
-): Interaction[] => {
+) => {
   const under = (path: string) => filter.path === EVERYTHING || filter.path === path;
-  const credits: Interaction[] = [];
+  const credits: { username: string; count: number; record: InteractionRecord }[] = [];
 
   if (activity === 'comments') {
-    for (const { commentCounts, path } of commentedOn(sources, filter.dimension, reader)) {
+    for (const { record, path } of commentedOn(sources, filter.dimension, reader)) {
       if (under(path)) {
         credits.push(
-          ...commentCounts.map((comment) => ({ username: comment.author, count: comment.numberOfComments })),
+          ...record.commentCounts.map((comment) => ({
+            username: comment.author,
+            count: comment.numberOfComments,
+            record,
+          })),
         );
       }
     }
@@ -93,7 +96,7 @@ export const interactions = (
   if (activity === 'reviews_received') {
     for (const mr of sources.publicAuthoredMergeRequests) {
       if (under(mr.projectFullPath)) {
-        credits.push(...mr.reviewerUsernames.map((username) => ({ username, count: 1 })));
+        credits.push(...mr.reviewerUsernames.map((username) => ({ username, count: 1, record: mr })));
       }
     }
   }
@@ -101,16 +104,23 @@ export const interactions = (
   if (activity === 'reviews_given') {
     for (const mr of sources.publicReviewedMergeRequests) {
       if (under(mr.projectFullPath)) {
-        credits.push({ username: mr.authorUsername, count: 1 });
+        credits.push({ username: mr.authorUsername, count: 1, record: mr });
       }
     }
   }
 
-  const counts = sumBy(
-    credits.filter(({ username }) => isCollaborator(username, reader)),
-    ({ username }) => username,
-    ({ count }) => count,
+  const people = rankPeople(
+    credits
+      .filter(({ username }) => isCollaborator(username, reader))
+      .map(({ username, count, record }) => {
+        const comments = commentsBy(record, username);
+        const conversation = comments > 0 && commentsBy(record, reader) > 0;
+        return { username, count, item: { title: record.title, webUrl: record.webUrl, comments, conversation } };
+      }),
   );
 
-  return [...counts].sort(([, a], [, b]) => b - a).map(([username, count]) => ({ username, count }));
+  for (const person of people) {
+    person.items.sort((a, b) => b.comments - a.comments);
+  }
+  return people;
 };

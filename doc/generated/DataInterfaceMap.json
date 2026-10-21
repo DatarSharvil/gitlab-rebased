@@ -695,6 +695,10 @@
               "page": "data"
             },
             {
+              "island": "GitLabSocialNetwork",
+              "page": "dashboard"
+            },
+            {
               "island": "IssueEpicStats",
               "page": "dashboard"
             }
@@ -708,6 +712,10 @@
             {
               "island": "DataTables",
               "page": "data"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
@@ -1026,6 +1034,10 @@
               "page": "data"
             },
             {
+              "island": "GitLabSocialNetwork",
+              "page": "dashboard"
+            },
+            {
               "island": "IssueEpicStats",
               "page": "dashboard"
             }
@@ -1039,6 +1051,10 @@
             {
               "island": "DataTables",
               "page": "data"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
@@ -1792,6 +1808,10 @@
               "page": "dashboard"
             },
             {
+              "island": "GitLabSocialNetwork",
+              "page": "dashboard"
+            },
+            {
               "island": "MergeRequestStats",
               "page": "dashboard"
             }
@@ -1808,6 +1828,10 @@
             },
             {
               "island": "GitLabMRCollaborators",
+              "page": "dashboard"
+            },
+            {
+              "island": "GitLabSocialNetwork",
               "page": "dashboard"
             },
             {
@@ -2291,6 +2315,10 @@
               "page": "dashboard"
             },
             {
+              "island": "GitLabSocialNetwork",
+              "page": "dashboard"
+            },
+            {
               "island": "MergeRequestStats",
               "page": "dashboard"
             }
@@ -2307,6 +2335,10 @@
             },
             {
               "island": "GitLabMRCollaborators",
+              "page": "dashboard"
+            },
+            {
+              "island": "GitLabSocialNetwork",
               "page": "dashboard"
             },
             {
@@ -2807,7 +2839,7 @@
         "user_details",
         "user_info"
       ],
-      "fields": 25,
+      "fields": 33,
       "requests": 51
     },
     {
