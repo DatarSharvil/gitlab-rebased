@@ -5,7 +5,8 @@ import CapabilityNotice from '../../components/CapabilityNotice.vue';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import FrameVisualisation from './FrameVisualisation.vue';
-import { linesOfCodeCopy, WITHHELD_VISUALISATION } from './linesOfCodeFrame';
+import { withheldGridLabel } from './frameCopy';
+import { linesOfCodeCopy } from './linesOfCodeFrame';
 
 const {
   totalLinesAdded,
@@ -25,17 +26,17 @@ const copy = computed(() => linesOfCodeCopy(totalLinesAdded, totalLinesDeleted))
 
 const visualisation = computed(() =>
   capabilities.diffStats
-    ? { value: totalLinesAdded, ariaLabel: copy.value.visualisation }
-    : { value: 0, ariaLabel: WITHHELD_VISUALISATION },
+    ? { value: totalLinesAdded, visualisationLabel: copy.value.visualisationLabel }
+    : { value: 0, visualisationLabel: withheldGridLabel('diffStats') },
 );
 </script>
 
 <template>
   <ContentFrame :flip="flip">
+    <template #lead>Your fingers typed</template>
     <template #copy>
-      <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" tone="inverse" />
+      <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" layout="stacked" tone="inverse" />
       <template v-else>
-        <p class="gl-text-size-h2 gl-leading-28 gl-text-neutral-0 gl-mb-3 md:gl-mb-5">Your fingers typed</p>
         <FrameFigure :value="totalLinesAdded" :progress="progress" />
         <p
           class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-neutral-0 gl-mt-3 gl-mb-0 md:gl-text-size-h-display md:gl-leading-36 md:gl-mt-4"
@@ -55,7 +56,7 @@ const visualisation = computed(() =>
       </template>
     </template>
     <template #visualisation>
-      <FrameVisualisation v-bind="visualisation" :progress="progress" />
+      <FrameVisualisation :value="visualisation.value" :progress="progress" :label="visualisation.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

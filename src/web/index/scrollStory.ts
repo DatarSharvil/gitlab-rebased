@@ -1,10 +1,10 @@
 import type { Component } from 'vue';
 
-export interface StoryFrame {
+export interface StoryFrame<C = Component> {
   id: string;
   label: string;
-  component: Component;
-  props?: Record<string, unknown>;
+  component: C;
+  props: Record<string, unknown>;
   length?: number;
 }
 
@@ -15,8 +15,6 @@ export const RAIL_LANDING = 0.6;
 export const SCRUB = 0.5;
 
 export const frameFlip = (index: number): boolean => index % 2 === 0;
-
-export const frameProgress = (raw: number, reduced: boolean): number => (reduced ? 1 : Math.min(1, Math.max(0, raw)));
 
 export const currentFrame = (scroll: number, viewport: number, starts: readonly number[]): number =>
   Math.max(

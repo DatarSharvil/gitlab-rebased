@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStories';
+import { FRAME_META, NARROW, WIDE } from './frameStorybook';
 import TopProjectFrame from './TopProjectFrame.vue';
 
 const project = (figures: { mostActiveProject: [string, number] }) => ({
@@ -8,11 +8,9 @@ const project = (figures: { mostActiveProject: [string, number] }) => ({
 });
 
 const meta = {
+  ...FRAME_META,
   component: TopProjectFrame,
-  argTypes: PROGRESS_ARG_TYPES,
   args: { ...project(FIGURES.typical), progress: 1, flip: false },
-  parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
 } satisfies Meta<typeof TopProjectFrame>;
 
 export default meta;

@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import RebasedIcon from '../../components/rebased/RebasedIcon.vue';
 import { pageUrl } from '../../components/sitePages';
+import { BRACKET_FRAME } from './bracketFrame';
 import { closingFrameCopy, linkedInShareUrl } from './closingFrame';
 import { entered } from './frameProgress';
 
@@ -24,9 +25,7 @@ const entrance = computed(() => ({ '--entrance': entered(progress) }));
 </script>
 
 <template>
-  <div
-    class="gl-flex gl-h-svh gl-flex-col gl-items-center gl-justify-center gl-overflow-hidden gl-pt-[max(9vh,58px)] gl-pb-[max(11vh,96px)] gl-px-[max(6vw,1rem)] gl-text-center md:gl-pt-[max(11vh,70px)] md:gl-pb-[max(10vh,96px)]"
-  >
+  <div :class="BRACKET_FRAME">
     <div class="entrance gl-flex gl-max-w-full gl-flex-col gl-items-center" :style="entrance">
       <svg
         aria-hidden="true"

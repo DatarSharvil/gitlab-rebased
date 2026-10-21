@@ -52,32 +52,32 @@ describe('the languages frame copy', () => {
   });
 
   it('describes the visualisation by the leading language', () => {
-    expect(languagesFrameCopy(FIGURES.typical.topLanguages).ariaLabel).toBe(
+    expect(languagesFrameCopy(FIGURES.typical.topLanguages).visualisationLabel).toBe(
       'A grid lit in proportion to 412 TypeScript files',
     );
-    expect(languagesFrameCopy(FIGURES.one.topLanguages).ariaLabel).toBe(
+    expect(languagesFrameCopy(FIGURES.one.topLanguages).visualisationLabel).toBe(
       'A grid lit in proportion to 1 TypeScript file',
     );
-    expect(languagesFrameCopy(FIGURES.large.topLanguages).ariaLabel).toBe(
+    expect(languagesFrameCopy(FIGURES.large.topLanguages).visualisationLabel).toBe(
       'A grid lit in proportion to 1,000,000 TypeScript files',
     );
   });
 
-  it('describes an empty grid when no language leads', () => {
-    expect(languagesFrameCopy([]).ariaLabel).toBe('An empty grid: no files changed');
+  it('labels the grid by no files changed when no language leads', () => {
+    expect(languagesFrameCopy([]).visualisationLabel).toBe('A grid lit in proportion to 0 files changed');
   });
 
   it('leaves the grid empty, and says why, when diff statistics are withheld', () => {
     expect(languagesVisualisation(FIGURES.typical.topLanguages, { diffStats: false })).toEqual({
       value: 0,
-      ariaLabel: 'An empty grid: this report does not include diff statistics',
+      visualisationLabel: 'An unlit grid: this report does not include diff statistics',
     });
   });
 
   it('lights the grid for the leading language when diff statistics are there', () => {
     expect(languagesVisualisation(FIGURES.typical.topLanguages, { diffStats: true })).toEqual({
       value: 412,
-      ariaLabel: 'A grid lit in proportion to 412 TypeScript files',
+      visualisationLabel: 'A grid lit in proportion to 412 TypeScript files',
     });
   });
 });

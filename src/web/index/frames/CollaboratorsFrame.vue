@@ -20,16 +20,16 @@ const copy = computed(() => collaboratorsFrameCopy(uniqueCollaborators));
 
 <template>
   <ContentFrame :flip="flip">
+    <template #lead>You collaborated with</template>
     <template #copy>
-      <p class="gl-mb-5 gl-text-sm gl-text-brand-gray-02">You collaborated with</p>
       <FrameFigure :value="uniqueCollaborators" :progress="progress" />
       <p class="gl-mb-5 gl-mt-5 gl-text-brand-gray-02">{{ copy.unit }}</p>
-      <p class="gl-mb-0 gl-max-w-[26ch] gl-text-600 gl-font-semibold gl-leading-28">
-        Through code reviews, commits, and teamwork! 🤝
+      <p v-if="copy.cheer" class="gl-mb-0 gl-max-w-[26ch] gl-text-600 gl-font-semibold gl-leading-28">
+        {{ copy.cheer }}
       </p>
     </template>
     <template #visualisation>
-      <FrameVisualisation v-bind="{ value: uniqueCollaborators, progress, ariaLabel: copy.ariaLabel }" />
+      <FrameVisualisation :value="uniqueCollaborators" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import ContentFrame from './ContentFrame.vue';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, WIDE } from './frameStories';
+import { FRAME_PARAMETERS, NARROW, onStoryBackground, WIDE } from './frameStorybook';
 
 const placeholder = () => ({
+  lead: () => 'This year you shipped',
   copy: () => [
-    h('p', { class: 'gl-text-brand-gray-02 gl-mb-5' }, 'Merge requests'),
     h('p', { class: 'gl-text-[clamp(60px,min(19vw,11vh),100px)] gl-font-bold gl-leading-1 gl-mb-5' }, '39'),
     h('p', { class: 'gl-text-600 gl-font-semibold gl-mb-0' }, 'Merge requests you opened this year.'),
   ],

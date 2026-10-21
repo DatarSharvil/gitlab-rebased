@@ -58,6 +58,7 @@ describe('the Rebased story frames', () => {
     expect(byId['total-mrs']).toMatchObject({ totalAuthoredMRs: 39, totalReviewedMRs: 103, uniqueProjects: 9 });
     expect(byId['cycle-time']).toMatchObject({ averageMRCycleTime: 31, totalMergedMRs: 34 });
     expect(byId['issues-epics']).toMatchObject({ totalIssues: 17, totalEpics: 4, capabilities: EVERY_CAPABILITY });
+    expect(byId.personality).toMatchObject({ totalLinesAdded: 2289, capabilities: EVERY_CAPABILITY });
   });
 
   it('gives every frame a distinct sentence-case label for its rail dot', () => {

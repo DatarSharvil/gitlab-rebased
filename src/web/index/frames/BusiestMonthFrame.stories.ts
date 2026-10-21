@@ -1,14 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import BusiestMonthFrame from './BusiestMonthFrame.vue';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStories';
+import { FRAME_META, NARROW, WIDE } from './frameStorybook';
 
 const meta = {
+  ...FRAME_META,
   component: BusiestMonthFrame,
-  argTypes: PROGRESS_ARG_TYPES,
   args: { busiestMonth: FIGURES.typical.busiestMonth, progress: 1, flip: false },
-  parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
 } satisfies Meta<typeof BusiestMonthFrame>;
 
 export default meta;

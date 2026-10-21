@@ -1,17 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import type { StoryFigures } from '../storyFigures';
+import { daysInYear } from '../../figures/activity';
 import ActiveDaysFrame from './ActiveDaysFrame.vue';
-import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStories';
+import { FIGURES, FIXTURE_YEAR, LEAP_YEAR } from './figureFixtures';
+import { FRAME_META, NARROW, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
 
-const activeDays = ({ activeDays, activeDaysPercent }: StoryFigures) => ({ activeDays, activeDaysPercent });
+const activeDays = ({ activeDays }: { activeDays: number }, gitlabYear = FIXTURE_YEAR) => ({ activeDays, gitlabYear });
 
 const meta = {
+  ...FRAME_META,
   component: ActiveDaysFrame,
-  argTypes: { ...PROGRESS_ARG_TYPES, activeDays: { control: 'number' }, activeDaysPercent: { control: 'number' } },
+  argTypes: { ...PROGRESS_ARG_TYPES, activeDays: { control: 'number' }, gitlabYear: { control: 'text' } },
   args: { ...activeDays(FIGURES.typical), progress: 1, flip: false },
-  parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
 } satisfies Meta<typeof ActiveDaysFrame>;
 
 export default meta;
@@ -30,9 +29,11 @@ export const LargeNarrow: Story = { args: activeDays(FIGURES.large), globals: NA
 
 export const LargeWide: Story = { args: activeDays(FIGURES.large), globals: WIDE };
 
-export const EveryDayActive: Story = { args: activeDays(EDGE_CASES.everyDayActive) };
+export const EveryDayActive: Story = { args: activeDays({ activeDays: daysInYear(FIXTURE_YEAR) }) };
 
-export const EveryDayOfLeapYear: Story = { args: activeDays(EDGE_CASES.everyDayOfLeapYear) };
+export const AllButOneDay: Story = { args: activeDays({ activeDays: daysInYear(FIXTURE_YEAR) - 1 }) };
+
+export const EveryDayOfLeapYear: Story = { args: activeDays({ activeDays: daysInYear(LEAP_YEAR) }, LEAP_YEAR) };
 
 export const Flipped: Story = { args: { flip: true } };
 

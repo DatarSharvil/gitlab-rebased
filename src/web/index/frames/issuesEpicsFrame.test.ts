@@ -22,13 +22,13 @@ describe('the issues-epics frame copy', () => {
   });
 
   it('labels the visualisation with the issues it illustrates', () => {
-    expect(issuesEpicsFrameCopy({ totalIssues: 17, totalEpics: 4, epics: true }).visualisation).toBe(
+    expect(issuesEpicsFrameCopy({ totalIssues: 17, totalEpics: 4, epics: true }).visualisationLabel).toBe(
       'A grid lit in proportion to 17 issues',
     );
-    expect(issuesEpicsFrameCopy({ totalIssues: 1, totalEpics: 1, epics: true }).visualisation).toBe(
+    expect(issuesEpicsFrameCopy({ totalIssues: 1, totalEpics: 1, epics: true }).visualisationLabel).toBe(
       'A grid lit in proportion to 1 issue',
     );
-    expect(issuesEpicsFrameCopy({ totalIssues: 1_000_000, totalEpics: 0, epics: false }).visualisation).toBe(
+    expect(issuesEpicsFrameCopy({ totalIssues: 1_000_000, totalEpics: 0, epics: false }).visualisationLabel).toBe(
       'A grid lit in proportion to 1,000,000 issues',
     );
   });

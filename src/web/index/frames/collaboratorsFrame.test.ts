@@ -12,9 +12,19 @@ describe('the collaborators frame copy', () => {
   });
 
   it('describes the visualisation with the figure grouped as the frame shows it', () => {
-    expect(collaboratorsFrameCopy(1_000_000).ariaLabel).toBe(
+    expect(collaboratorsFrameCopy(1_000_000).visualisationLabel).toBe(
       'A grid lit in proportion to 1,000,000 developers you collaborated with',
     );
-    expect(collaboratorsFrameCopy(1).ariaLabel).toBe('A grid lit in proportion to 1 developer you collaborated with');
+    expect(collaboratorsFrameCopy(1).visualisationLabel).toBe(
+      'A grid lit in proportion to 1 developer you collaborated with',
+    );
+  });
+
+  it('credits the teamwork behind the collaborators', () => {
+    expect(collaboratorsFrameCopy(22).cheer).toBe('Through code reviews, commits, and teamwork! 🤝');
+  });
+
+  it('cheers no teamwork when there was nobody to collaborate with', () => {
+    expect(collaboratorsFrameCopy(0).cheer).toBeNull();
   });
 });

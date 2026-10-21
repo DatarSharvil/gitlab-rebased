@@ -4,7 +4,7 @@ import ClosingFrame from './frames/ClosingFrame.vue';
 import ContentFrame from './frames/ContentFrame.vue';
 import CoverFrame from './frames/CoverFrame.vue';
 import { FIXTURE_YEAR } from './frames/figureFixtures';
-import { FRAME_PARAMETERS, NARROW, WIDE } from './frames/frameStories';
+import { FRAME_PARAMETERS, NARROW, WIDE } from './frames/frameStorybook';
 import { SUBJECTS } from './frames/subjectFixtures';
 import ScrollStory from './ScrollStory.vue';
 import type { StoryFrame } from './scrollStory';

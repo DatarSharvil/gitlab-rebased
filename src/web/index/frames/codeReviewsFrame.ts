@@ -1,5 +1,6 @@
 import type { StoryFigures } from '../storyFigures';
-import { formatFigure } from './frameProgress';
+import { gridLabel, plural } from './frameCopy';
+import { formatFigure } from './frameFigure';
 
 type CodeReviewsFigures = Pick<StoryFigures, 'totalReviewedMRs' | 'totalComments'>;
 
@@ -10,16 +11,14 @@ interface CodeReviewsFrameCopy {
   visualisationLabel: string;
 }
 
-const mergeRequests = (count: number) => (count === 1 ? 'merge request' : 'merge requests');
-
-const comments = (count: number) => (count === 1 ? 'comment' : 'comments');
-
 export const codeReviewsFrameCopy = ({
   totalReviewedMRs,
   totalComments,
 }: CodeReviewsFigures): CodeReviewsFrameCopy => ({
-  noun: mergeRequests(totalReviewedMRs),
-  comments: `${formatFigure(totalComments)} ${comments(totalComments)} left`,
+  noun: plural(totalReviewedMRs, 'merge request'),
+  comments: `${formatFigure(totalComments)} ${plural(totalComments, 'comment')} left`,
   cheer: totalReviewedMRs > 0 ? 'Helping teammates ship better code!\u00a0💪' : '',
-  visualisationLabel: `A grid lit in proportion to ${formatFigure(totalReviewedMRs)} ${mergeRequests(totalReviewedMRs)} reviewed`,
+  visualisationLabel: gridLabel(
+    `${formatFigure(totalReviewedMRs)} ${plural(totalReviewedMRs, 'merge request')} reviewed`,
+  ),
 });

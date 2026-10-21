@@ -1,13 +1,24 @@
-import type { PersonalityFigures } from '../codePersonality';
-import { formatFigure } from './frameProgress';
+import type { RunCapabilities } from '~/shared/capabilities';
+import { codePersonality, type PersonalityFigures } from '../codePersonality';
+import { gridLabel, plural, withheldGridLabel } from './frameCopy';
+import { formatFigure } from './frameFigure';
 
-const mergeRequests = (count: number) => `${formatFigure(count)} ${count === 1 ? 'merge request' : 'merge requests'}`;
+type DiffStats = Pick<RunCapabilities, 'diffStats'>;
 
-export const personalityVisualisation = ({ totalAuthoredMRs, totalReviewedMRs }: PersonalityFigures) => {
+const mergeRequests = (count: number) => `${formatFigure(count)} ${plural(count, 'merge request')}`;
+
+export const framePersonality = (figures: PersonalityFigures, { diffStats }: DiffStats) =>
+  diffStats ? codePersonality(figures) : null;
+
+export const personalityVisualisation = (
+  { totalAuthoredMRs, totalReviewedMRs }: PersonalityFigures,
+  { diffStats }: DiffStats,
+) => {
+  if (!diffStats) return { value: 0, visualisationLabel: withheldGridLabel('diffStats'), caption: '' };
   const value = totalAuthoredMRs + totalReviewedMRs;
   return {
     value,
-    ariaLabel: `A grid lit in proportion to ${mergeRequests(value)} authored or reviewed`,
+    visualisationLabel: gridLabel(`${mergeRequests(value)} authored or reviewed`),
     caption: `${mergeRequests(totalAuthoredMRs)} authored, ${formatFigure(totalReviewedMRs)} reviewed`,
   };
 };

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
-import { figureAt, figureWidth, formatFigure, shownProgress } from './frameProgress';
+import { figureAt, figureWidth, formatFigure } from './frameFigure';
+import { shownProgress } from './frameProgress';
 
 const { value, progress } = defineProps<{ value: number; progress: number }>();
 

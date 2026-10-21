@@ -1,15 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import CoverFrame from './CoverFrame.vue';
 import { FIXTURE_YEAR } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStories';
+import { FRAME_META, NARROW, WIDE } from './frameStorybook';
 import { SUBJECTS } from './subjectFixtures';
 
 const meta = {
+  ...FRAME_META,
   component: CoverFrame,
-  argTypes: PROGRESS_ARG_TYPES,
   args: { userInfo: SUBJECTS.typical, gitlabYear: FIXTURE_YEAR, progress: 0 },
-  parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
 } satisfies Meta<typeof CoverFrame>;
 
 export default meta;

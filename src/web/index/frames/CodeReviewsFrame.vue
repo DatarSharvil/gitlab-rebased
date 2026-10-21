@@ -22,8 +22,8 @@ const copy = computed(() => codeReviewsFrameCopy({ totalReviewedMRs, totalCommen
 
 <template>
   <ContentFrame :flip="flip">
+    <template #lead>You reviewed</template>
     <template #copy>
-      <p class="gl-mb-5 gl-text-lg gl-leading-24 md:gl-mb-7 md:gl-text-size-h2 md:gl-leading-28">You reviewed</p>
       <FrameFigure :value="totalReviewedMRs" :progress="progress" />
       <p
         class="gl-mb-0 gl-mt-4 gl-text-size-h2 gl-font-semibold gl-leading-28 md:gl-mt-6 md:gl-text-size-h-display md:gl-leading-36"
@@ -34,7 +34,7 @@ const copy = computed(() => codeReviewsFrameCopy({ totalReviewedMRs, totalCommen
       <p v-if="copy.cheer" class="gl-mb-0 gl-mt-2 gl-text-brand-gray-02 md:gl-text-lg">{{ copy.cheer }}</p>
     </template>
     <template #visualisation>
-      <FrameVisualisation v-bind="{ value: totalReviewedMRs, progress, ariaLabel: copy.visualisationLabel }" />
+      <FrameVisualisation :value="totalReviewedMRs" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

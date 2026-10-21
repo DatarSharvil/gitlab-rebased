@@ -1,15 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { EDGE_CASES, FIGURES, withheld } from './figureFixtures';
-import { FRAME_PARAMETERS, NARROW, onStoryBackground, PROGRESS_ARG_TYPES, WIDE } from './frameStories';
+import { FRAME_META, NARROW, WIDE } from './frameStorybook';
 import LanguagesFrame from './LanguagesFrame.vue';
 
 const meta = {
+  ...FRAME_META,
   component: LanguagesFrame,
-  argTypes: PROGRESS_ARG_TYPES,
   args: { topLanguages: FIGURES.typical.topLanguages, capabilities: EVERY_CAPABILITY, progress: 1, flip: false },
-  parameters: FRAME_PARAMETERS,
-  decorators: [onStoryBackground],
 } satisfies Meta<typeof LanguagesFrame>;
 
 export default meta;

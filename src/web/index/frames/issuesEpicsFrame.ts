@@ -1,4 +1,5 @@
-import { formatFigure } from './frameProgress';
+import { gridLabel, plural } from './frameCopy';
+import { formatFigure } from './frameFigure';
 
 interface IssuesEpicsFigures {
   totalIssues: number;
@@ -9,13 +10,11 @@ interface IssuesEpicsFigures {
 interface IssuesEpicsFrameCopy {
   issues: string;
   epics: string | null;
-  visualisation: string;
+  visualisationLabel: string;
 }
 
-const noun = (count: number, singular: string): string => (count === 1 ? singular : `${singular}s`);
-
 export const issuesEpicsFrameCopy = ({ totalIssues, totalEpics, epics }: IssuesEpicsFigures): IssuesEpicsFrameCopy => ({
-  issues: noun(totalIssues, 'issue'),
-  epics: epics ? `and ${formatFigure(totalEpics)} ${noun(totalEpics, 'epic')}` : null,
-  visualisation: `A grid lit in proportion to ${formatFigure(totalIssues)} ${noun(totalIssues, 'issue')}`,
+  issues: plural(totalIssues, 'issue'),
+  epics: epics ? `and ${formatFigure(totalEpics)} ${plural(totalEpics, 'epic')}` : null,
+  visualisationLabel: gridLabel(`${formatFigure(totalIssues)} ${plural(totalIssues, 'issue')}`),
 });

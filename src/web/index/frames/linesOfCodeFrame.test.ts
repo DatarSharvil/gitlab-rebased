@@ -26,7 +26,7 @@ describe('the lines-of-code frame copy', () => {
   });
 
   it('describes the visualisation by the lines added it illustrates', () => {
-    expect([linesOfCodeCopy(1, 1).visualisation, linesOfCodeCopy(1_000_000, 0).visualisation]).toEqual([
+    expect([linesOfCodeCopy(1, 1).visualisationLabel, linesOfCodeCopy(1_000_000, 0).visualisationLabel]).toEqual([
       'A grid lit in proportion to 1 line added',
       'A grid lit in proportion to 1,000,000 lines added',
     ]);
