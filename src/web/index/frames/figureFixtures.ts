@@ -99,16 +99,10 @@ export const FIGURES = {
 
 const { typical } = FIGURES;
 
-const typicalWith = (overrides: Partial<StoryFigures>, year: string = FIXTURE_YEAR): StoryFigures =>
-  figures({ ...typical, ...overrides }, year);
+const typicalWith = (overrides: Partial<StoryFigures>): StoryFigures => figures({ ...typical, ...overrides });
 
 export const EDGE_CASES = {
   negativeNetLines: typicalWith({ totalLinesAdded: 1418, totalLinesDeleted: 2289 }),
-  everyDayActive: typicalWith({ activeDays: daysInYear(FIXTURE_YEAR) }),
-  everyDayOfLeapYear: typicalWith(
-    { activeDays: daysInYear(LEAP_YEAR), busiestMonth: { month: 'March 2028', count: 8 } },
-    LEAP_YEAR,
-  ),
   noBusiestMonth: typicalWith({ busiestMonth: { month: NOT_AVAILABLE, count: 0 } }),
   noProject: typicalWith({ mostActiveProject: [NOT_AVAILABLE, 0] }),
   longProjectName: typicalWith({
