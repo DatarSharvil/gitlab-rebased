@@ -1,20 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { defineComponent, h } from 'vue';
+import ClosingFrame from './frames/ClosingFrame.vue';
 import ContentFrame from './frames/ContentFrame.vue';
+import CoverFrame from './frames/CoverFrame.vue';
+import { FIXTURE_YEAR } from './frames/figureFixtures';
 import { FRAME_PARAMETERS, NARROW, WIDE } from './frames/frameStories';
+import { SUBJECTS } from './frames/subjectFixtures';
 import ScrollStory from './ScrollStory.vue';
 import type { StoryFrame } from './scrollStory';
 
 const percent = (progress: number) => `${Math.round(progress * 100)}%`;
-
-const StubBookend = defineComponent({
-  props: { progress: { type: Number, required: true }, flip: Boolean, title: { type: String, required: true } },
-  setup: (props) => () =>
-    h('div', { class: 'gl-flex gl-h-svh gl-flex-col gl-justify-end gl-p-[6vw]', 'data-stub': props.title }, [
-      h('p', { class: 'gl-text-[clamp(48px,12vw,140px)] gl-font-bold gl-leading-1 gl-mb-5' }, props.title),
-      h('p', { class: 'gl-text-brand-gray-02 gl-mb-0', 'data-progress': props.progress }, percent(props.progress)),
-    ]),
-});
 
 const StubContent = defineComponent({
   props: { progress: { type: Number, required: true }, flip: Boolean, title: { type: String, required: true } },
@@ -47,14 +42,25 @@ const StubContent = defineComponent({
 });
 
 const frames: StoryFrame[] = [
-  { id: 'cover', label: 'Cover', component: StubBookend, props: { title: 'Rebased' }, length: 0.6 },
+  {
+    id: 'cover',
+    label: 'Cover',
+    component: CoverFrame,
+    props: { userInfo: SUBJECTS.typical, gitlabYear: FIXTURE_YEAR },
+    length: 0.6,
+  },
   ...['Merge requests', 'Lines of code', 'Active days', 'Busiest month'].map((title) => ({
     id: title,
     label: title,
     component: StubContent,
     props: { title },
   })),
-  { id: 'closing', label: 'Closing', component: StubBookend, props: { title: 'What a year' } },
+  {
+    id: 'closing',
+    label: 'Closing',
+    component: ClosingFrame,
+    props: { userInfo: SUBJECTS.typical, gitlabYear: FIXTURE_YEAR, base: '' },
+  },
 ];
 
 const meta = {
