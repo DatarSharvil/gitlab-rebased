@@ -5,7 +5,7 @@ import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import RebasedIcon from '../../components/rebased/RebasedIcon.vue';
 import { pageUrl } from '../../components/sitePages';
 import { closingFrameCopy, linkedInShareUrl } from './closingFrame';
-import { entered } from './frameEntrance';
+import { entered } from './frameProgress';
 
 const { userInfo, gitlabYear, base, progress } = defineProps<{
   userInfo: z.infer<typeof userInfoSchema>;
