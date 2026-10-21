@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeReviewsFrameCopy } from './codeReviewsFrame';
+import { codeReviewsBlocks, codeReviewsFrameCopy } from './codeReviewsFrame';
 
 describe('the code-reviews frame copy', () => {
   it('names one reviewed merge request in the singular and any other count in the plural', () => {
@@ -23,11 +23,12 @@ describe('the code-reviews frame copy', () => {
     expect(codeReviewsFrameCopy({ totalReviewedMRs: 0, totalComments: 0 }).cheer).toBe('');
   });
 
-  it('labels the visualisation with the number of reviews, since it illustrates that figure', () => {
-    expect(codeReviewsFrameCopy({ totalReviewedMRs: 1, totalComments: 1 }).visualisationLabel).toBe(
-      'A grid lit in proportion to 1 merge request reviewed',
-    );
-    expect(codeReviewsFrameCopy({ totalReviewedMRs: 1_000_000, totalComments: 0 }).visualisationLabel).toBe(
+  it('lights the blocks for the reviews, labelled by them', () => {
+    expect(codeReviewsBlocks({ totalReviewedMRs: 1 })).toEqual({
+      value: 1,
+      label: 'A grid lit in proportion to 1 merge request reviewed',
+    });
+    expect(codeReviewsBlocks({ totalReviewedMRs: 1_000_000 }).label).toBe(
       'A grid lit in proportion to 1,000,000 merge requests reviewed',
     );
   });

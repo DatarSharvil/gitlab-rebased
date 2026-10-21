@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { languagesFrameCopy, languagesVisualisation } from './languagesFrame';
+import { languagesBlocks, languagesFrameCopy } from './languagesFrame';
 
 describe('the languages frame copy', () => {
   it("counts the leading language's files as the frame's figure", () => {
@@ -51,33 +51,26 @@ describe('the languages frame copy', () => {
     expect(languagesFrameCopy(EDGE_CASES.noLanguages.topLanguages).runnersUp).toEqual([]);
   });
 
-  it('describes the visualisation by the leading language', () => {
-    expect(languagesFrameCopy(FIGURES.typical.topLanguages).visualisationLabel).toBe(
-      'A grid lit in proportion to 412 TypeScript files',
-    );
-    expect(languagesFrameCopy(FIGURES.one.topLanguages).visualisationLabel).toBe(
-      'A grid lit in proportion to 1 TypeScript file',
-    );
-    expect(languagesFrameCopy(FIGURES.large.topLanguages).visualisationLabel).toBe(
-      'A grid lit in proportion to 1,000,000 TypeScript files',
-    );
-  });
+  const blocks = (topLanguages: (typeof FIGURES)['typical']['topLanguages'], diffStats = true) =>
+    languagesBlocks({ topLanguages, capabilities: { diffStats } });
 
-  it('labels the grid by no files changed when no language leads', () => {
-    expect(languagesFrameCopy([]).visualisationLabel).toBe('A grid lit in proportion to 0 files changed');
-  });
-
-  it('leaves the grid empty, and says why, when diff statistics are withheld', () => {
-    expect(languagesVisualisation(FIGURES.typical.topLanguages, { diffStats: false })).toEqual({
-      value: 0,
-      visualisationLabel: 'An unlit grid: this report does not include diff statistics',
-    });
-  });
-
-  it('lights the grid for the leading language when diff statistics are there', () => {
-    expect(languagesVisualisation(FIGURES.typical.topLanguages, { diffStats: true })).toEqual({
+  it('lights the blocks for the leading language when diff statistics are there', () => {
+    expect(blocks(FIGURES.typical.topLanguages)).toEqual({
       value: 412,
-      visualisationLabel: 'A grid lit in proportion to 412 TypeScript files',
+      label: 'A grid lit in proportion to 412 TypeScript files',
+    });
+    expect(blocks(FIGURES.one.topLanguages).label).toBe('A grid lit in proportion to 1 TypeScript file');
+    expect(blocks(FIGURES.large.topLanguages).label).toBe('A grid lit in proportion to 1,000,000 TypeScript files');
+  });
+
+  it('labels the blocks by no files changed when no language leads', () => {
+    expect(blocks([])).toEqual({ value: 0, label: 'A grid lit in proportion to 0 files changed' });
+  });
+
+  it('leaves the blocks unlit, and says why, when diff statistics are withheld', () => {
+    expect(blocks(FIGURES.typical.topLanguages, false)).toEqual({
+      value: 0,
+      label: 'An unlit grid: this report does not include diff statistics',
     });
   });
 });

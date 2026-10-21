@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
-import FrameVisualisation from './FrameVisualisation.vue';
 import { totalMergeRequestsCopy } from './totalMergeRequestsFrame';
 
 const {
@@ -39,9 +38,6 @@ const copy = computed(() => totalMergeRequestsCopy({ totalAuthoredMRs, totalRevi
           <span class="gl-font-bold gl-tabular-nums gl-text-default">{{ detail.figure }}</span> {{ detail.label }}
         </li>
       </ul>
-    </template>
-    <template #visualisation>
-      <FrameVisualisation :value="totalAuthoredMRs" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

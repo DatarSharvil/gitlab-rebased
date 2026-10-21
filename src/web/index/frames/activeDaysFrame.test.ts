@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeDaysFrameCopy } from './activeDaysFrame';
+import { activeDaysBlocks, activeDaysFrameCopy } from './activeDaysFrame';
 
 describe('the active-days frame copy', () => {
   it('counts days in the plural', () => {
@@ -32,11 +32,14 @@ describe('the active-days frame copy', () => {
     expect(activeDaysFrameCopy(365, '2028').share).toBe("That's over 99% of the year!");
   });
 
-  it('labels the visualisation with the days it illustrates', () => {
-    expect(activeDaysFrameCopy(187, '2026').visualisationLabel).toBe('A grid lit in proportion to 187 active days');
+  it('lights the blocks for the active days, labelled by them', () => {
+    expect(activeDaysBlocks({ activeDays: 187 })).toEqual({
+      value: 187,
+      label: 'A grid lit in proportion to 187 active days',
+    });
   });
 
-  it('labels the visualisation of a single day in the singular', () => {
-    expect(activeDaysFrameCopy(1, '2026').visualisationLabel).toBe('A grid lit in proportion to 1 active day');
+  it('labels the blocks for a single day in the singular', () => {
+    expect(activeDaysBlocks({ activeDays: 1 }).label).toBe('A grid lit in proportion to 1 active day');
   });
 });

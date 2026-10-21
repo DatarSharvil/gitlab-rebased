@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import ContentFrame from './ContentFrame.vue';
 import { codeReviewsFrameCopy } from './codeReviewsFrame';
 import FrameFigure from './FrameFigure.vue';
-import FrameVisualisation from './FrameVisualisation.vue';
 
 const {
   totalReviewedMRs,
@@ -32,9 +31,6 @@ const copy = computed(() => codeReviewsFrameCopy({ totalReviewedMRs, totalCommen
       </p>
       <p class="gl-mb-0 gl-mt-4 gl-font-bold gl-tabular-nums md:gl-mt-6 md:gl-text-lg">{{ copy.comments }}</p>
       <p v-if="copy.cheer" class="gl-mb-0 gl-mt-2 gl-text-subtle md:gl-text-lg">{{ copy.cheer }}</p>
-    </template>
-    <template #visualisation>
-      <FrameVisualisation :value="totalReviewedMRs" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

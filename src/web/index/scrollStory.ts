@@ -1,4 +1,5 @@
 import type { Component } from 'vue';
+import type { FrameBlocks } from './blockLayer';
 
 export interface StoryFrame<C = Component> {
   id: string;
@@ -6,6 +7,7 @@ export interface StoryFrame<C = Component> {
   component: C;
   props: Record<string, unknown>;
   length?: number;
+  blocks?: FrameBlocks;
 }
 
 export const SECTION_LENGTH = 1;

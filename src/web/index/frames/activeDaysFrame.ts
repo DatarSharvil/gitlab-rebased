@@ -1,11 +1,11 @@
 import { daysInYear } from '../../figures/activity';
+import type { FrameBlocks } from '../blockLayer';
 import { gridLabel, plural } from './frameCopy';
 import { formatFigure } from './frameFigure';
 
 interface ActiveDaysFrameCopy {
   unit: string;
   share: string;
-  visualisationLabel: string;
 }
 
 const percentOf = (activeDays: number, yearLength: number): string => {
@@ -22,5 +22,9 @@ const shareOfYear = (activeDays: number, gitlabYear: string): string =>
 export const activeDaysFrameCopy = (activeDays: number, gitlabYear: string): ActiveDaysFrameCopy => ({
   unit: `${plural(activeDays, 'day')} this year`,
   share: shareOfYear(activeDays, gitlabYear),
-  visualisationLabel: gridLabel(`${formatFigure(activeDays)} active ${plural(activeDays, 'day')}`),
+});
+
+export const activeDaysBlocks = ({ activeDays }: { activeDays: number }): FrameBlocks => ({
+  value: activeDays,
+  label: gridLabel(`${formatFigure(activeDays)} active ${plural(activeDays, 'day')}`),
 });

@@ -4,8 +4,6 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../../components/CapabilityNotice.vue';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
-import FrameVisualisation from './FrameVisualisation.vue';
-import { withheldGridLabel } from './frameCopy';
 import { linesOfCodeCopy } from './linesOfCodeFrame';
 
 const {
@@ -23,12 +21,6 @@ const {
 }>();
 
 const copy = computed(() => linesOfCodeCopy(totalLinesAdded, totalLinesDeleted));
-
-const visualisation = computed(() =>
-  capabilities.diffStats
-    ? { value: totalLinesAdded, visualisationLabel: copy.value.visualisationLabel }
-    : { value: 0, visualisationLabel: withheldGridLabel('diffStats') },
-);
 </script>
 
 <template>
@@ -54,9 +46,6 @@ const visualisation = computed(() =>
           {{ copy.net }}
         </p>
       </template>
-    </template>
-    <template #visualisation>
-      <FrameVisualisation :value="visualisation.value" :progress="progress" :label="visualisation.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

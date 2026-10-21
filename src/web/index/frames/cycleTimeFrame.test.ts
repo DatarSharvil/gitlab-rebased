@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cycleTimeFrameCopy } from './cycleTimeFrame';
+import { cycleTimeBlocks, cycleTimeFrameCopy } from './cycleTimeFrame';
 
 describe('the cycle-time frame copy', () => {
   it('says hours under the figure, and hour at exactly 1', () => {
@@ -21,14 +21,15 @@ describe('the cycle-time frame copy', () => {
     expect(cycleTimeFrameCopy(0, 0).basis).toBe('No merged MRs to average yet');
   });
 
-  it('labels the visualisation with the figure it illustrates, so a screen reader hears what it shows', () => {
-    expect(cycleTimeFrameCopy(31, 34).visualisationLabel).toBe(
-      'A grid lit in proportion to 31 hours from opening to merging',
-    );
-    expect(cycleTimeFrameCopy(1, 1).visualisationLabel).toBe(
+  it('lights the blocks for the hours, labelled so a screen reader hears what they show', () => {
+    expect(cycleTimeBlocks({ averageMRCycleTime: 31 })).toEqual({
+      value: 31,
+      label: 'A grid lit in proportion to 31 hours from opening to merging',
+    });
+    expect(cycleTimeBlocks({ averageMRCycleTime: 1 }).label).toBe(
       'A grid lit in proportion to 1 hour from opening to merging',
     );
-    expect(cycleTimeFrameCopy(1_000_000, 1_000_000).visualisationLabel).toBe(
+    expect(cycleTimeBlocks({ averageMRCycleTime: 1_000_000 }).label).toBe(
       'A grid lit in proportion to 1,000,000 hours from opening to merging',
     );
   });

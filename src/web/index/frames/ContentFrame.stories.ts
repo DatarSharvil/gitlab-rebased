@@ -9,7 +9,6 @@ const placeholder = () => ({
     h('p', { class: 'gl-text-[clamp(60px,min(19vw,11vh),100px)] gl-font-bold gl-leading-1 gl-mb-5' }, '39'),
     h('p', { class: 'gl-text-600 gl-font-semibold gl-mb-0' }, 'Merge requests you opened this year.'),
   ],
-  visualisation: () => h('div', { class: 'gl-size-full gl-bg-strong', 'aria-label': 'Visualisation' }),
 });
 
 const meta = {

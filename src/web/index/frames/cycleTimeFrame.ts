@@ -1,3 +1,4 @@
+import type { FrameBlocks } from '../blockLayer';
 import { gridLabel, plural } from './frameCopy';
 import { formatFigure } from './frameFigure';
 
@@ -7,10 +8,13 @@ const basisOf = (totalMergedMRs: number): string => {
 };
 
 export const cycleTimeFrameCopy = (averageMRCycleTime: number, totalMergedMRs: number) => {
-  const unit = plural(averageMRCycleTime, 'hour');
   return {
-    unit,
+    unit: plural(averageMRCycleTime, 'hour'),
     basis: basisOf(totalMergedMRs),
-    visualisationLabel: gridLabel(`${formatFigure(averageMRCycleTime)} ${unit} from opening to merging`),
   };
 };
+
+export const cycleTimeBlocks = ({ averageMRCycleTime }: { averageMRCycleTime: number }): FrameBlocks => ({
+  value: averageMRCycleTime,
+  label: gridLabel(`${formatFigure(averageMRCycleTime)} ${plural(averageMRCycleTime, 'hour')} from opening to merging`),
+});

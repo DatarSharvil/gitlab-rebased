@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { issuesEpicsFrameCopy } from './issuesEpicsFrame';
+import { issuesEpicsBlocks, issuesEpicsFrameCopy } from './issuesEpicsFrame';
 
 describe('the issues-epics frame copy', () => {
   it('names the issues under the figure, singular at one', () => {
@@ -21,15 +21,12 @@ describe('the issues-epics frame copy', () => {
     expect(issuesEpicsFrameCopy({ totalIssues: 17, totalEpics: 0, epics: false }).epics).toBeNull();
   });
 
-  it('labels the visualisation with the issues it illustrates', () => {
-    expect(issuesEpicsFrameCopy({ totalIssues: 17, totalEpics: 4, epics: true }).visualisationLabel).toBe(
-      'A grid lit in proportion to 17 issues',
-    );
-    expect(issuesEpicsFrameCopy({ totalIssues: 1, totalEpics: 1, epics: true }).visualisationLabel).toBe(
-      'A grid lit in proportion to 1 issue',
-    );
-    expect(issuesEpicsFrameCopy({ totalIssues: 1_000_000, totalEpics: 0, epics: false }).visualisationLabel).toBe(
-      'A grid lit in proportion to 1,000,000 issues',
-    );
+  it('lights the blocks for the issues, labelled by them', () => {
+    expect(issuesEpicsBlocks({ totalIssues: 17 })).toEqual({
+      value: 17,
+      label: 'A grid lit in proportion to 17 issues',
+    });
+    expect(issuesEpicsBlocks({ totalIssues: 1 }).label).toBe('A grid lit in proportion to 1 issue');
+    expect(issuesEpicsBlocks({ totalIssues: 1_000_000 }).label).toBe('A grid lit in proportion to 1,000,000 issues');
   });
 });

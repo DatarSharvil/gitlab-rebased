@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { totalMergeRequestsCopy } from './totalMergeRequestsFrame';
+import { totalMergeRequestsBlocks, totalMergeRequestsCopy } from './totalMergeRequestsFrame';
 
 describe('the total merge requests frame copy', () => {
   it('names one merge request in the singular, where today’s slide said "1 Merge Requests"', () => {
@@ -34,14 +34,13 @@ describe('the total merge requests frame copy', () => {
     ]);
   });
 
-  it('labels the visualisation with the figure the copy states, since it is an image and not a chart', () => {
-    expect(totalMergeRequestsCopy(FIGURES.typical).visualisationLabel).toBe(
-      'A grid lit in proportion to 39 merge requests shipped',
-    );
-    expect(totalMergeRequestsCopy(FIGURES.one).visualisationLabel).toBe(
-      'A grid lit in proportion to 1 merge request shipped',
-    );
-    expect(totalMergeRequestsCopy(FIGURES.large).visualisationLabel).toBe(
+  it('lights the blocks for the merge requests shipped, labelled with the figure the copy states', () => {
+    expect(totalMergeRequestsBlocks(FIGURES.typical)).toEqual({
+      value: 39,
+      label: 'A grid lit in proportion to 39 merge requests shipped',
+    });
+    expect(totalMergeRequestsBlocks(FIGURES.one).label).toBe('A grid lit in proportion to 1 merge request shipped');
+    expect(totalMergeRequestsBlocks(FIGURES.large).label).toBe(
       'A grid lit in proportion to 1,000,000 merge requests shipped',
     );
   });

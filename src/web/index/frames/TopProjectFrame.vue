@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import type { StoryFigures } from '../storyFigures';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
-import FrameVisualisation from './FrameVisualisation.vue';
 import { topProjectFrameCopy } from './topProjectFrame';
 
 const {
@@ -31,9 +30,6 @@ const copy = computed(() => topProjectFrameCopy(mostActiveProject));
       </p>
       <FrameFigure :value="mostActiveProject[1]" :progress="progress" />
       <p class="gl-mb-0 gl-mt-3 gl-text-size-h2 gl-leading-28 gl-text-default">{{ copy.noun }}</p>
-    </template>
-    <template #visualisation>
-      <FrameVisualisation :value="mostActiveProject[1]" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

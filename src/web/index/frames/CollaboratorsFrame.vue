@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import ContentFrame from './ContentFrame.vue';
 import { collaboratorsFrameCopy } from './collaboratorsFrame';
 import FrameFigure from './FrameFigure.vue';
-import FrameVisualisation from './FrameVisualisation.vue';
 
 const {
   uniqueCollaborators,
@@ -27,9 +26,6 @@ const copy = computed(() => collaboratorsFrameCopy(uniqueCollaborators));
       <p v-if="copy.cheer" class="gl-mb-0 gl-max-w-[26ch] gl-text-600 gl-font-semibold gl-leading-28">
         {{ copy.cheer }}
       </p>
-    </template>
-    <template #visualisation>
-      <FrameVisualisation :value="uniqueCollaborators" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>

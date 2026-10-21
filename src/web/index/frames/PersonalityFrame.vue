@@ -3,8 +3,7 @@ import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../../components/CapabilityNotice.vue';
 import ContentFrame from './ContentFrame.vue';
-import FrameVisualisation from './FrameVisualisation.vue';
-import { framePersonality, personalityVisualisation } from './personalityFrame';
+import { framePersonality } from './personalityFrame';
 
 const {
   totalAuthoredMRs,
@@ -12,7 +11,6 @@ const {
   totalLinesAdded,
   totalLinesDeleted,
   capabilities,
-  progress,
   flip = false,
 } = defineProps<{
   totalAuthoredMRs: number;
@@ -26,7 +24,6 @@ const {
 
 const figures = computed(() => ({ totalAuthoredMRs, totalReviewedMRs, totalLinesAdded, totalLinesDeleted }));
 const personality = computed(() => framePersonality(figures.value, capabilities));
-const visualisation = computed(() => personalityVisualisation(figures.value, capabilities));
 </script>
 
 <template>
@@ -43,14 +40,6 @@ const visualisation = computed(() => personalityVisualisation(figures.value, cap
         </h2>
         <p class="gl-mb-0 gl-mt-5 gl-text-size-h2 gl-leading-28">{{ personality.desc }}</p>
       </template>
-    </template>
-    <template #visualisation>
-      <FrameVisualisation
-        :value="visualisation.value"
-        :progress="progress"
-        :label="visualisation.visualisationLabel"
-        :caption="visualisation.caption"
-      />
     </template>
   </ContentFrame>
 </template>

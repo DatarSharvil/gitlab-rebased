@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { compileScript, parse } from 'vue/compiler-sfc';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
-import { FIGURES, FIXTURE_YEAR } from './frames/figureFixtures';
+import { FIGURES, FIXTURE_YEAR, withheld } from './frames/figureFixtures';
 import { SUBJECTS } from './frames/subjectFixtures';
 import { storyFrames } from './storyFrames';
 
@@ -59,6 +59,36 @@ describe('the Rebased story frames', () => {
     expect(byId['cycle-time']).toMatchObject({ averageMRCycleTime: 31, totalMergedMRs: 34 });
     expect(byId['issues-epics']).toMatchObject({ totalIssues: 17, totalEpics: 4, capabilities: EVERY_CAPABILITY });
     expect(byId.personality).toMatchObject({ totalLinesAdded: 2289, capabilities: EVERY_CAPABILITY });
+  });
+
+  it('lights the shared blocks for every content frame’s figure, and none on the cover or the closing frame', () => {
+    expect(frames.map((frame) => [frame.id, frame.blocks?.value])).toEqual([
+      ['cover', undefined],
+      ['total-mrs', 39],
+      ['lines-of-code', 2289],
+      ['active-days', 187],
+      ['busiest-month', 8],
+      ['collaborators', 22],
+      ['top-project', 21],
+      ['languages', 412],
+      ['code-reviews', 103],
+      ['issues-epics', 17],
+      ['cycle-time', 31],
+      ['personality', 142],
+      ['closing', undefined],
+    ]);
+    expect(frames[1]?.blocks?.label).toBe('A grid lit in proportion to 39 merge requests shipped');
+  });
+
+  it('leaves the blocks unlit for the frames whose figures a withheld capability hides', () => {
+    const withheldFrames = storyFrames(FIGURES.typical, {
+      userInfo: SUBJECTS.typical,
+      capabilities: withheld('diffStats'),
+      gitlabYear: FIXTURE_YEAR,
+      base: '/',
+    });
+    const unlit = withheldFrames.filter((frame) => frame.blocks?.value === 0).map((frame) => frame.id);
+    expect(unlit).toEqual(['lines-of-code', 'languages', 'personality']);
   });
 
   it('gives every frame a distinct sentence-case label for its rail dot', () => {

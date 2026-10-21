@@ -30,13 +30,6 @@ const StubContent = defineComponent({
             props.flip ? 'flipped' : 'not flipped',
           ]),
         ],
-        visualisation: () =>
-          h('div', { class: 'gl-relative gl-size-full gl-bg-strong', 'aria-label': props.title }, [
-            h('div', {
-              class: 'gl-absolute gl-inset-x-0 gl-bottom-0 gl-bg-brand-orange-02p',
-              style: { height: percent(props.progress) },
-            }),
-          ]),
       },
     ),
 });
@@ -49,11 +42,12 @@ const frames: StoryFrame[] = [
     props: { userInfo: SUBJECTS.typical, gitlabYear: FIXTURE_YEAR },
     length: 0.6,
   },
-  ...['Merge requests', 'Lines of code', 'Active days', 'Busiest month'].map((title) => ({
+  ...['Merge requests', 'Lines of code', 'Active days', 'Busiest month'].map((title, index) => ({
     id: title,
     label: title,
     component: StubContent,
     props: { title },
+    blocks: { value: 39 * 10 ** index, label: `A grid lit in proportion to ${title.toLowerCase()}` },
   })),
   {
     id: 'closing',

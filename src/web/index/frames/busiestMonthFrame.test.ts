@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busiestMonthCopy } from './busiestMonthFrame';
+import { busiestMonthBlocks, busiestMonthCopy } from './busiestMonthFrame';
 
 describe('the busiest-month frame copy', () => {
   it('names one merge request in the singular', () => {
@@ -26,17 +26,18 @@ describe('the busiest-month frame copy', () => {
     });
   });
 
-  it('labels the visualisation with the figure the copy states, grouped as the figure shows it', () => {
-    expect(busiestMonthCopy({ month: 'September 2026', count: 1_000_000 }).visualisationLabel).toBe(
-      'A grid lit in proportion to 1,000,000 merge requests shipped in September 2026',
-    );
-    expect(busiestMonthCopy({ month: 'March 2026', count: 1 }).visualisationLabel).toBe(
+  it('lights the blocks for the month’s merge requests, labelled as the figure shows them', () => {
+    expect(busiestMonthBlocks({ busiestMonth: { month: 'September 2026', count: 1_000_000 } })).toEqual({
+      value: 1_000_000,
+      label: 'A grid lit in proportion to 1,000,000 merge requests shipped in September 2026',
+    });
+    expect(busiestMonthBlocks({ busiestMonth: { month: 'March 2026', count: 1 } }).label).toBe(
       'A grid lit in proportion to 1 merge request shipped in March 2026',
     );
   });
 
-  it('labels the visualisation without a month when no month stood out', () => {
-    expect(busiestMonthCopy({ month: 'N/A', count: 0 }).visualisationLabel).toBe(
+  it('labels the blocks without a month when no month stood out', () => {
+    expect(busiestMonthBlocks({ busiestMonth: { month: 'N/A', count: 0 } }).label).toBe(
       'A grid lit in proportion to 0 merge requests shipped',
     );
   });
