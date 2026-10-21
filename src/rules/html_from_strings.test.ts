@@ -20,8 +20,6 @@ const CHARTS = 'src/web/components/charts.ts';
 
 const ESCAPING: Record<string, string> = {
   html: TOOLTIP,
-  cycleTimeTooltip: TOOLTIP,
-  averageCycleTimeTooltip: TOOLTIP,
   axisTooltip: CHARTS,
 };
 
@@ -125,7 +123,7 @@ describe('the markup the web app and the service write', () => {
   it('every chart tooltip escapes what it interpolates', () => {
     const formatters = webAndService().flatMap(tooltipFormattersIn);
 
-    expect(formatters.length).toBeGreaterThan(10);
+    expect(formatters.length).toBeGreaterThan(5);
     expect(
       formatters.filter(({ escapes: escaped }) => !escaped).map(({ at }) => at),
       `ECharts writes what a tooltip formatter returns as HTML. Return an \`html\` template imported from ${TOOLTIP}, or a call to a helper named in ESCAPING in this file, from every branch. A helper joins ESCAPING only with a test beside it that shows an injection escaped.`,

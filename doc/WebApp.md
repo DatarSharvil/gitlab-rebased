@@ -21,10 +21,9 @@ common with the CLI.
 ```
 src/web/
 ├── components/          # What more than one page reads that is not a figure
-│   ├── composables/     # Page-wide state: dark mode, the mobile breakpoint, which bucket is showing
+│   ├── composables/     # Page-wide state: dark mode, reduced motion
 │   └── countup/         # Counter
-├── code/, index/, overview/, social/, stats/
-│                        # One per page: its view, its islands, the figures only it reads
+├── dashboard/, index/   # One per page: its view, its islands, the figures only it reads
 ├── projections/         # What each page publishes: the published data cut down to a reading
 ├── figures/             # The figures more than one page reads, computed over a projection
 ├── pages/               # Astro page routes

@@ -27,5 +27,3 @@ export const Variants: Story = {
       ),
   }),
 };
-
-export const Link: Story = { args: { variant: 'tier', default: '@reviewer', href: '#' } };

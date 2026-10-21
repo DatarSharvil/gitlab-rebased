@@ -11,7 +11,7 @@ const PRIVATE_SPREAD = /\.\.\.[^,;)\]]*\.private(MergeRequests|Issues|Epics)\b/g
 
 const NAMES_A_NON_PERSON = /'(gitlab-bot|ghost1|unknown)'|project_\\d\+_bot/g;
 
-const SHOWING = 'src/web/components/composables/useShowing.ts';
+const SHOWING = 'src/web/dashboard/useShowing.ts';
 
 const declares = (source: string) => /\bconst includePrivate = ref\(/.test(source);
 const binds = (source: string) => source.includes('v-model="includePrivate"');

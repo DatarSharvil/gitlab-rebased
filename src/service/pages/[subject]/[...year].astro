@@ -1,14 +1,11 @@
 ---
-import CodeView from '~/web/code/CodeView.astro';
 import NavbarUserProfile from '~/web/components/NavbarUserProfile.astro';
+import DashboardView from '~/web/dashboard/DashboardView.astro';
 // biome-ignore lint/suspicious/noShadowRestrictedNames: site_pages.test.ts names a view for its page
 import DataView from '~/web/data/DataView.astro';
 import StoryView from '~/web/index/StoryView.astro';
 import Layout from '~/web/layouts/Layout.astro';
-import OverviewView from '~/web/overview/OverviewView.astro';
 import type { PagePath } from '~/web/projections/pageData';
-import SocialView from '~/web/social/SocialView.astro';
-import StatsView from '~/web/stats/StatsView.astro';
 import { allowTheInstance } from '../../authorising/instancePolicy';
 import { applicationOffered } from '../../authorising/registration';
 import CookiePreferences from '../../measuring/CookiePreferences.astro';
@@ -21,10 +18,7 @@ import YearsHeld from '../../report/YearsHeld.vue';
 
 const VIEWS = {
   '': StoryView,
-  overview: OverviewView,
-  stats: StatsView,
-  social: SocialView,
-  code: CodeView,
+  dashboard: DashboardView,
   data: DataView,
 } satisfies Record<PagePath, unknown>;
 

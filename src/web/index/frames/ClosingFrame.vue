@@ -14,7 +14,7 @@ const { userInfo, gitlabYear, base, progress } = defineProps<{
   progress: number;
 }>();
 
-const dashboard = computed(() => pageUrl(base, 'overview', window.location.href));
+const dashboardUrl = computed(() => pageUrl(base, 'dashboard', window.location.href));
 
 const shareUrl = computed(
   () =>
@@ -33,7 +33,7 @@ const entrance = computed(() => ({ '--entrance': entered(progress) }));
         Thanks for being an amazing contributor. Here's to an even more impactful {{ Number(gitlabYear) + 1 }}!
       </p>
       <div class="gl-mt-5 gl-flex gl-flex-col md:gl-mt-7 gl-gap-5 gl-items-center gl-justify-center">
-        <RebasedButton :href="dashboard" variant="confirm">Explore Full Dashboard →</RebasedButton>
+        <RebasedButton :href="dashboardUrl" variant="confirm">Explore Full Dashboard →</RebasedButton>
         <RebasedButton :href="shareUrl" target="_blank" rel="noopener noreferrer" icon="linkedin">
           Share on LinkedIn
         </RebasedButton>

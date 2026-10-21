@@ -1,16 +1,14 @@
 import sprite from '@gitlab/svgs/dist/icons.svg?url';
 
 export const ICONS = [
-  'chart',
   'chevron-down',
   'clock',
   'close',
-  'code',
   'comment',
+  'dashboard',
   'external-link',
   'filter',
   'hamburger',
-  'home',
   'information-o',
   'leave',
   'linkedin',
@@ -20,7 +18,6 @@ export const ICONS = [
   'sun',
   'tanuki',
   'user',
-  'users',
 ] as const;
 
 export type IconName = (typeof ICONS)[number];

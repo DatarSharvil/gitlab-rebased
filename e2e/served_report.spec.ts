@@ -22,10 +22,7 @@ const servedPage = async (): Promise<string> => `/${await subject()}/${year()}`;
 
 const PAGE_READS: Record<PagePath, string> = {
   '': 'HomepageStory',
-  overview: 'Discover your contributions',
-  stats: 'See your merge requests, issues, and epics stats',
-  social: 'Explore your collaboration network',
-  code: 'Dive deep into your code contributions',
+  dashboard: 'Discover your contributions',
   data: 'Story figures',
 };
 
@@ -98,7 +95,7 @@ test.describe('a report served at a URL', () => {
 
   test('keeps the subject in every link a reader moves by', async ({ request }) => {
     const at = `/${await subject()}/${year()}`;
-    const source = await (await request.get(`${at}/stats`)).text();
+    const source = await (await request.get(`${at}/dashboard`)).text();
     const moving = [...source.matchAll(/<a\s[^>]*data-astro-prefetch[^>]*>/g)].flatMap(
       ([link]) => /href="([^"]*)"/.exec(link)?.[1] ?? [],
     );
@@ -118,7 +115,7 @@ test.describe('a report served at a URL', () => {
     const { username, years } = SOMEBODY_WITH_TWO_YEARS;
     const [held] = years;
     const built = await subject();
-    const source = await (await request.get(`/${username}/${held}/social`)).text();
+    const source = await (await request.get(`/${username}/${held}/dashboard`)).text();
 
     expect(built).not.toBe(username);
     expect(source).toContain(`<title>GitLab Rebased ${held} - @${username}`);
@@ -135,14 +132,14 @@ test.describe('a report served at a URL', () => {
   });
 
   for (const { of, spelled, at } of [
-    { of: 'a path ending in a separator', spelled: (username: string) => username, at: '/code/' },
+    { of: 'a path ending in a separator', spelled: (username: string) => username, at: '/dashboard/' },
   ]) {
     test(`sends ${of} to the one address that page has`, async ({ request }) => {
       const username = await subject();
       const response = await request.get(`/${spelled(username)}/${year()}${at}`, { maxRedirects: 0 });
 
       expect(response.status()).toBe(302);
-      expect(response.headers().location).toBe(`/${username}/${year()}/code`);
+      expect(response.headers().location).toBe(`/${username}/${year()}/dashboard`);
     });
   }
 
@@ -223,10 +220,10 @@ test.describe('a report served at a URL', () => {
   test('offers those years as the page of them a reader is on', async ({ request }) => {
     const { username, years } = SOMEBODY_WITH_TWO_YEARS;
     const [newest, older] = years;
-    const source = await (await request.get(`/${username}/${older}/stats`)).text();
+    const source = await (await request.get(`/${username}/${older}/dashboard`)).text();
 
-    expect(navbar(source)).toContain(`href="/${username}/${newest}/stats"`);
-    expect(navbar(source)).toContain(`href="/${username}/${older}/stats"`);
+    expect(navbar(source)).toContain(`href="/${username}/${newest}/dashboard"`);
+    expect(navbar(source)).toContain(`href="/${username}/${older}/dashboard"`);
   });
 
   test('offers those years at an address no report of theirs is at', async ({ request }) => {
@@ -272,8 +269,8 @@ test.describe('a report served at a URL', () => {
 
     const onward = page.locator('main a', { hasText: 'Explore Full Dashboard' });
 
-    await expect(onward).toHaveAttribute('href', pageHref(at, 'overview'));
-    expect((await page.request.get(pageHref(at, 'overview'))).status()).toBe(200);
+    await expect(onward).toHaveAttribute('href', pageHref(at, 'dashboard'));
+    expect((await page.request.get(pageHref(at, 'dashboard'))).status()).toBe(200);
   });
 
   test('shows its subject the story, on the screen rather than merely in the document', async ({ page }) => {
@@ -322,7 +319,7 @@ test('answers every redirect with a path on this origin', async ({ request, base
   const asked: [string, string, () => Promise<APIResponse>][] = [
     [served, 'a person alone', () => request.get(`/${SOMEBODY_WITH_TWO_YEARS.username}`, { maxRedirects: 0 })],
     [served, 'another spelling', () => request.get(`/${username.toUpperCase()}/${year()}`, { maxRedirects: 0 })],
-    [served, 'a trailing separator', () => request.get(`/${username}/${year()}/code/`, { maxRedirects: 0 })],
+    [served, 'a trailing separator', () => request.get(`/${username}/${year()}/dashboard/`, { maxRedirects: 0 })],
     [gated, 'a locked page', () => request.get(`${gated}/${username}/${year()}`, { maxRedirects: 0 })],
     [gated, 'a locked path of two slashes', () => request.get(`${gated}//example.com`, { maxRedirects: 0 })],
     [gated, 'an unlock sent back to a dot segment', () => unlocking('/.//example.com')],

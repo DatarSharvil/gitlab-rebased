@@ -108,24 +108,27 @@ publishes.
 directive. Astro serialises its props into the HTML, so what it is handed is what the page publishes.
 
 **Showing** — which of a family's two buckets a reader has asked an island for, in `useShowing()` in
-`src/web/components/composables/useShowing.ts`. It holds the choice and draws the records off it. The control is
+`src/web/dashboard/useShowing.ts`. It holds the choice and draws the records off it. The control is
 offered only where `withheld()` in `src/web/projections/population.ts` counts a private record, and no toggle can widen
 a page — it publishes both buckets either way.
 
 **Record filter** — an island's choices over a family by role: the role, the project, Group by and Show, and Showing, in
-`useRecordFilter()` in `src/web/components/composables/useRecordFilter.ts`. A choice no longer offered resets to "All".
+`useRecordFilter()` in `src/web/dashboard/useRecordFilter.ts`. A choice no longer offered resets to "All".
 
 **Trend series** — the series of each role laid on one category axis, in order, by `trendSeries()` in
-`src/web/stats/trendSeries.ts`.
+`src/web/dashboard/trendSeries.ts`.
 
-**View** — the body of one page, in that page's own directory and named for it: `OverviewView.astro` is `/overview`.
+**View** — the body of one page, in that page's own directory and named for it: `DashboardView.astro` is `/dashboard`.
 The fork's route and the service's render the same one, held by `site_pages.test.ts`.
 
 **Page data** — what one page's islands are handed, computed off a report by that page's function beside its
-projections: `codeData` in `src/web/projections/codeSources.ts` is `/code`'s. A view takes it and no report, and the
+projections: `dashboardData` in `src/web/projections/dashboardSources.ts` is `/dashboard`'s. A view takes it and no report, and the
 fork's route computes it at build time. The service computes every page's when a report is stored, keeps it
 per report and page with the `PAGES_VERSION` that computed it, and computes it again from the stored report the first
 time a page of another version is asked for.
+
+**Dashboard** — every figure of a year on one page, `/dashboard`, its cards in five sections: activity, merge
+requests, issues and epics, code, people.
 
 **Chrome** — what is drawn around a view: the layout, the navbar, the footer. None of it reads a report or an
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
@@ -284,7 +287,8 @@ In the web app and in the service, how many pages or routes reach a module decid
 reads sits in that page's or route's own directory, what two read has nowhere to sit but a shared one. Astro routes
 every `.ts` under a `pages/` directory, so what one route reads sits in a directory named for that route
 (`src/service/report/` for a subject's address), with its test beside it. `src/rules/routed_directories.test.ts` holds
-`pages/` to routes alone; nothing checks the count.
+`pages/` to routes alone; nothing checks the count. The Dashboard counts its sections the same way: what one reads sits
+in its folder under `src/web/dashboard/`, and what two read sits in `src/web/dashboard/`.
 
 The CLI is not held to a count — its directories are the record kinds a run gathers, each holding the processor that
 gathers one, and the run's own parts are named in the rule instead. Held by `src/rules/cli_directories.test.ts`. A

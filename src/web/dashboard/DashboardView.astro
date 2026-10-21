@@ -1,0 +1,105 @@
+---
+import PageHeader from '../components/PageHeader.astro';
+import PageShell from '../components/PageShell.astro';
+import type { PageView } from '../components/pageView';
+import type { dashboardData } from '../projections/dashboardSources';
+import ContributionHeatmap from './activity/ContributionHeatmap.vue';
+import MonthlyMomentum from './activity/MonthlyMomentum.vue';
+import ProductivityStreak from './activity/ProductivityStreak.vue';
+import TimePatterns from './activity/TimePatterns.vue';
+import WeekdayHeatmap from './activity/WeekdayHeatmap.vue';
+import GitLabCIStats from './code/GitLabCIStats.vue';
+import GitLabDiffAnalytics from './code/GitLabDiffAnalytics.vue';
+import LanguageBreakDown from './code/LanguageBreakDown.vue';
+import IssueEpicSpline from './issues/IssueEpicSpline.vue';
+import IssueEpicStats from './issues/IssueEpicStats.vue';
+import MergeRequestSpline from './mergeRequests/MergeRequestSpline.vue';
+import MergeRequestStats from './mergeRequests/MergeRequestStats.vue';
+import ReviewSpeedGauge from './mergeRequests/ReviewSpeedGauge.vue';
+import GitLabMRCollaborators from './people/GitLabMRCollaborators.vue';
+import GitLabSocialNetwork from './people/GitLabSocialNetwork.vue';
+import RebasedTitle from './RebasedTitle.astro';
+
+type Props = PageView<typeof dashboardData>;
+
+const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
+---
+
+<PageShell currentPage="dashboard" base={base} year={year} lastUpdated={lastUpdated}>
+  <slot name="controls" slot="controls" />
+  <slot name="viewer" slot="viewer" />
+  <PageHeader
+    description="Your year at GitLab, rebased. Discover your contributions, collaborations, and impact."
+    centred
+  >
+    <RebasedTitle slot="title" year={year} />
+  </PageHeader>
+
+  <div class="gl-flex gl-flex-col gl-gap-5">
+    <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />
+
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+      <ProductivityStreak client:only="vue" {...data.activity} gitlabYear={year} />
+      <TimePatterns client:only="vue" {...data.activity} gitlabYear={year} />
+      <WeekdayHeatmap client:only="vue" {...data.activity} gitlabYear={year} />
+      <MonthlyMomentum client:only="vue" {...data.activity} gitlabYear={year} />
+    </div>
+
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+      <MergeRequestStats
+        client:only="vue"
+        instanceUrl={instanceUrl}
+        {...data.mergeRequestStats}
+        capabilities={data.capabilities}
+      />
+      <MergeRequestSpline
+        client:only="vue"
+        instanceUrl={instanceUrl}
+        {...data.mergeRequestTrends}
+        capabilities={data.capabilities}
+      />
+    </div>
+
+    <ReviewSpeedGauge client:only="vue" {...data.mergeSpeed} />
+
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+      <IssueEpicStats
+        capabilities={data.capabilities}
+        client:only="vue"
+        instanceUrl={instanceUrl}
+        {...data.issueEpicStats}
+      />
+      <IssueEpicSpline
+        client:only="vue"
+        instanceUrl={instanceUrl}
+        {...data.issueEpicTrends}
+        capabilities={data.capabilities}
+      />
+    </div>
+
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+      <GitLabCIStats client:only="vue" {...data.ci} />
+      <GitLabDiffAnalytics client:only="vue" {...data.diffs} capabilities={data.capabilities} />
+      <LanguageBreakDown client:only="vue" {...data.diffs} capabilities={data.capabilities} />
+    </div>
+
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+      <GitLabSocialNetwork
+        client:only="vue"
+        currentUser={data.userInfo.username}
+        instanceUrl={instanceUrl}
+        {...data.network}
+        capabilities={data.capabilities}
+        userDetails={data.userDetails}
+      />
+      <GitLabMRCollaborators
+        client:only="vue"
+        currentUser={data.userInfo.username}
+        instanceUrl={instanceUrl}
+        {...data.collaborators}
+        userDetails={data.userDetails}
+        capabilities={data.capabilities}
+      />
+    </div>
+  </div>
+</PageShell>

@@ -160,26 +160,16 @@ export const chartTheme = (colors: ChartColors) => ({
   },
 });
 
-export const toolbox = ({ zoomAxis }: { zoomAxis?: 'x' | 'y' } = {}) => ({
+export const toolbox = ({ zoomAxis }: { zoomAxis: 'x' | 'y' }) => ({
   feature: {
-    ...(zoomAxis ? { dataZoom: { [zoomAxis === 'x' ? 'yAxisIndex' : 'xAxisIndex']: 'none' }, restore: {} } : {}),
+    dataZoom: { [zoomAxis === 'x' ? 'yAxisIndex' : 'xAxisIndex']: 'none' },
+    restore: {},
     saveAsImage: {},
   },
 });
 
-export const legend = ({
-  place = 'bottom',
-  fontSize,
-  scroll = false,
-}: {
-  place?: 'bottom' | 'top-left';
-  fontSize?: number;
-  scroll?: boolean;
-} = {}) => ({
-  ...(place === 'bottom' ? { bottom: 0 } : { top: 0, left: 0 }),
-  ...(scroll ? { type: 'scroll' as const } : {}),
-  ...(fontSize ? { textStyle: { fontSize } } : {}),
-});
+export const legend = ({ place = 'bottom' }: { place?: 'bottom' | 'top-left' } = {}) =>
+  place === 'bottom' ? { bottom: 0 } : { top: 0, left: 0 };
 
 type AxisTooltipRow = { axisValueLabel?: string; seriesName?: string; value?: unknown };
 

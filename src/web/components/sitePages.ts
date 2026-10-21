@@ -9,10 +9,7 @@ interface SitePage {
 
 export const SITE_PAGES: Readonly<Record<PagePath, SitePage>> = {
   '': { label: 'Rebased', icon: 'tanuki' },
-  overview: { label: 'Overview', icon: 'home' },
-  stats: { label: 'Stats', icon: 'chart' },
-  social: { label: 'Social', icon: 'users' },
-  code: { label: 'Code', icon: 'code' },
+  dashboard: { label: 'Dashboard', icon: 'dashboard' },
   data: { label: 'Data', icon: 'information-o', inNav: false },
 };
 

@@ -12,67 +12,47 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
               "page": "data"
             },
             {
-              "island": "DirectoryImpact",
-              "page": "code"
-            },
-            {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabDiffAnalytics",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
               "page": "index"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "LanguageBreakDown",
-              "page": "code"
-            },
-            {
-              "island": "LanguageTreemap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -83,67 +63,47 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
               "page": "data"
             },
             {
-              "island": "DirectoryImpact",
-              "page": "code"
-            },
-            {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabDiffAnalytics",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
               "page": "index"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "LanguageBreakDown",
-              "page": "code"
-            },
-            {
-              "island": "LanguageTreemap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -154,67 +114,47 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
               "page": "data"
             },
             {
-              "island": "DirectoryImpact",
-              "page": "code"
-            },
-            {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabDiffAnalytics",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
               "page": "index"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "LanguageBreakDown",
-              "page": "code"
-            },
-            {
-              "island": "LanguageTreemap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -225,67 +165,47 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
               "page": "data"
             },
             {
-              "island": "DirectoryImpact",
-              "page": "code"
-            },
-            {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabDiffAnalytics",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
               "page": "index"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "LanguageBreakDown",
-              "page": "code"
-            },
-            {
-              "island": "LanguageTreemap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -296,67 +216,47 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
               "page": "data"
             },
             {
-              "island": "DirectoryImpact",
-              "page": "code"
-            },
-            {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabDiffAnalytics",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
               "page": "index"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "LanguageBreakDown",
-              "page": "code"
-            },
-            {
-              "island": "LanguageTreemap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -367,67 +267,47 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
               "page": "data"
             },
             {
-              "island": "DirectoryImpact",
-              "page": "code"
-            },
-            {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabDiffAnalytics",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
               "page": "index"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "LanguageBreakDown",
-              "page": "code"
-            },
-            {
-              "island": "LanguageTreemap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -438,67 +318,47 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
               "page": "data"
             },
             {
-              "island": "DirectoryImpact",
-              "page": "code"
-            },
-            {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabDiffAnalytics",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
               "page": "index"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "LanguageBreakDown",
-              "page": "code"
-            },
-            {
-              "island": "LanguageTreemap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         }
@@ -523,7 +383,7 @@
             },
             {
               "island": "NavbarUserProfile",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "NavbarUserProfile",
@@ -532,18 +392,6 @@
             {
               "island": "NavbarUserProfile",
               "page": "index"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "overview"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "social"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "stats"
             }
           ]
         },
@@ -553,24 +401,16 @@
           "cost": "free",
           "readOn": [
             {
-              "island": "CollaboratorRadar",
-              "page": "overview"
-            },
-            {
               "island": "DataTables",
               "page": "data"
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
@@ -578,7 +418,7 @@
             },
             {
               "island": "Layout",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "Layout",
@@ -589,20 +429,8 @@
               "page": "index"
             },
             {
-              "island": "Layout",
-              "page": "overview"
-            },
-            {
-              "island": "Layout",
-              "page": "social"
-            },
-            {
-              "island": "Layout",
-              "page": "stats"
-            },
-            {
               "island": "NavbarUserProfile",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "NavbarUserProfile",
@@ -611,18 +439,6 @@
             {
               "island": "NavbarUserProfile",
               "page": "index"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "overview"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "social"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "stats"
             }
           ]
         },
@@ -641,7 +457,7 @@
             },
             {
               "island": "NavbarUserProfile",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "NavbarUserProfile",
@@ -650,18 +466,6 @@
             {
               "island": "NavbarUserProfile",
               "page": "index"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "overview"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "social"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "stats"
             }
           ]
         },
@@ -680,7 +484,7 @@
             },
             {
               "island": "NavbarUserProfile",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "NavbarUserProfile",
@@ -689,18 +493,6 @@
             {
               "island": "NavbarUserProfile",
               "page": "index"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "overview"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "social"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "stats"
             }
           ]
         },
@@ -719,7 +511,7 @@
             },
             {
               "island": "NavbarUserProfile",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "NavbarUserProfile",
@@ -728,18 +520,6 @@
             {
               "island": "NavbarUserProfile",
               "page": "index"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "overview"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "social"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "stats"
             }
           ]
         },
@@ -758,7 +538,7 @@
             },
             {
               "island": "NavbarUserProfile",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "NavbarUserProfile",
@@ -767,18 +547,6 @@
             {
               "island": "NavbarUserProfile",
               "page": "index"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "overview"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "social"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "stats"
             }
           ]
         },
@@ -797,7 +565,7 @@
             },
             {
               "island": "NavbarUserProfile",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "NavbarUserProfile",
@@ -806,18 +574,6 @@
             {
               "island": "NavbarUserProfile",
               "page": "index"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "overview"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "social"
-            },
-            {
-              "island": "NavbarUserProfile",
-              "page": "stats"
             }
           ]
         }
@@ -838,11 +594,11 @@
             },
             {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -857,7 +613,7 @@
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -872,7 +628,7 @@
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -886,12 +642,8 @@
               "page": "data"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -902,7 +654,7 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
@@ -913,32 +665,28 @@
               "page": "index"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MonthlyMomentum",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "ProductivityStreak",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "TimePatterns",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "WeekdayHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             }
           ]
         },
@@ -949,7 +697,7 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
@@ -960,24 +708,20 @@
               "page": "index"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "MonthlyMomentum",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "ProductivityStreak",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "TimePatterns",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "WeekdayHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             }
           ]
         },
@@ -991,12 +735,8 @@
               "page": "data"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1011,11 +751,11 @@
             },
             {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1030,7 +770,7 @@
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             }
           ]
         },
@@ -1055,16 +795,12 @@
               "page": "data"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1078,16 +814,12 @@
               "page": "data"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1102,11 +834,11 @@
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1127,7 +859,7 @@
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         }
@@ -1148,11 +880,11 @@
             },
             {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1167,7 +899,7 @@
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1181,12 +913,8 @@
               "page": "data"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1197,7 +925,7 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
@@ -1208,32 +936,28 @@
               "page": "index"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MonthlyMomentum",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "ProductivityStreak",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "TimePatterns",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "WeekdayHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             }
           ]
         },
@@ -1244,7 +968,7 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
@@ -1255,24 +979,20 @@
               "page": "index"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "MonthlyMomentum",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "ProductivityStreak",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "TimePatterns",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "WeekdayHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             }
           ]
         },
@@ -1286,16 +1006,12 @@
               "page": "data"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1309,12 +1025,8 @@
               "page": "data"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1329,7 +1041,7 @@
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1341,10 +1053,6 @@
             {
               "island": "DataTables",
               "page": "data"
-            },
-            {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
             }
           ]
         },
@@ -1359,11 +1067,11 @@
             },
             {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1378,7 +1086,7 @@
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             }
           ]
         },
@@ -1393,11 +1101,11 @@
             },
             {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1440,7 +1148,7 @@
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1454,16 +1162,12 @@
               "page": "data"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1477,16 +1181,12 @@
               "page": "data"
             },
             {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1498,10 +1198,6 @@
             {
               "island": "DataTables",
               "page": "data"
-            },
-            {
-              "island": "IssueCycleTimeAnalytics",
-              "page": "stats"
             }
           ]
         },
@@ -1516,11 +1212,11 @@
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1535,11 +1231,11 @@
             },
             {
               "island": "IssueEpicSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1554,7 +1250,7 @@
             },
             {
               "island": "IssueEpicStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1581,7 +1277,7 @@
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1595,12 +1291,8 @@
               "page": "data"
             },
             {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1625,12 +1317,8 @@
               "page": "data"
             },
             {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1644,24 +1332,16 @@
               "page": "data"
             },
             {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1676,7 +1356,7 @@
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1690,20 +1370,16 @@
               "page": "data"
             },
             {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1717,20 +1393,16 @@
               "page": "data"
             },
             {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1745,7 +1417,7 @@
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1760,7 +1432,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -1775,7 +1447,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -1790,7 +1462,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -1805,7 +1477,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -1820,7 +1492,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -1857,7 +1529,7 @@
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             }
           ]
         },
@@ -1871,16 +1543,12 @@
               "page": "data"
             },
             {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1906,19 +1574,15 @@
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1933,19 +1597,15 @@
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1959,12 +1619,8 @@
               "page": "data"
             },
             {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -1978,24 +1634,16 @@
               "page": "data"
             },
             {
-              "island": "DirectoryImpact",
-              "page": "code"
-            },
-            {
               "island": "GitLabCIStats",
-              "page": "code"
-            },
-            {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "GitLabDiffAnalytics",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "LanguageBreakDown",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -2009,16 +1657,12 @@
               "page": "data"
             },
             {
-              "island": "DirectoryImpact",
-              "page": "code"
-            },
-            {
               "island": "GitLabDiffAnalytics",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "LanguageBreakDown",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -2033,19 +1677,15 @@
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2057,10 +1697,6 @@
             {
               "island": "DataTables",
               "page": "data"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
             }
           ]
         },
@@ -2072,10 +1708,6 @@
             {
               "island": "DataTables",
               "page": "data"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
             }
           ]
         }
@@ -2095,16 +1727,12 @@
               "page": "data"
             },
             {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
-            },
-            {
               "island": "HomepageStory",
               "page": "index"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2118,12 +1746,8 @@
               "page": "data"
             },
             {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2145,7 +1769,7 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
@@ -2156,28 +1780,24 @@
               "page": "index"
             },
             {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MonthlyMomentum",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "ProductivityStreak",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "TimePatterns",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "WeekdayHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             }
           ]
         },
@@ -2191,28 +1811,16 @@
               "page": "data"
             },
             {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2227,7 +1835,7 @@
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2241,24 +1849,16 @@
               "page": "data"
             },
             {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2272,24 +1872,16 @@
               "page": "data"
             },
             {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2304,7 +1896,7 @@
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2319,7 +1911,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -2334,7 +1926,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -2349,7 +1941,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -2364,7 +1956,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -2379,7 +1971,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -2405,7 +1997,7 @@
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
@@ -2424,11 +2016,7 @@
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
+              "page": "dashboard"
             }
           ]
         },
@@ -2442,16 +2030,12 @@
               "page": "data"
             },
             {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2477,23 +2061,15 @@
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2508,23 +2084,15 @@
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2538,16 +2106,8 @@
               "page": "data"
             },
             {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2561,32 +2121,20 @@
               "page": "data"
             },
             {
-              "island": "DirectoryImpact",
-              "page": "code"
-            },
-            {
               "island": "GitLabCIStats",
-              "page": "code"
-            },
-            {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "GitLabDiffAnalytics",
-              "page": "code"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "LanguageBreakDown",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -2600,16 +2148,12 @@
               "page": "data"
             },
             {
-              "island": "DirectoryImpact",
-              "page": "code"
-            },
-            {
               "island": "GitLabDiffAnalytics",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "LanguageBreakDown",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -2619,40 +2163,28 @@
           "cost": "free",
           "readOn": [
             {
-              "island": "CollaboratorRadar",
-              "page": "overview"
-            },
-            {
               "island": "DataTables",
               "page": "data"
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "GitLabMRReviewCollaborations",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
               "page": "index"
             },
             {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2664,10 +2196,6 @@
             {
               "island": "DataTables",
               "page": "data"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
             }
           ]
         },
@@ -2679,10 +2207,6 @@
             {
               "island": "DataTables",
               "page": "data"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
             }
           ]
         }
@@ -2707,7 +2231,7 @@
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2721,12 +2245,8 @@
               "page": "data"
             },
             {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2748,7 +2268,7 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
@@ -2759,32 +2279,28 @@
               "page": "index"
             },
             {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MonthlyMomentum",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "ProductivityStreak",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "ReviewSpeedGauge",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "TimePatterns",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "WeekdayHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             }
           ]
         },
@@ -2795,55 +2311,47 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
               "page": "data"
             },
             {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
               "page": "index"
             },
             {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MonthlyMomentum",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "ProductivityStreak",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "ReviewSpeedGauge",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "TimePatterns",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "WeekdayHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             }
           ]
         },
@@ -2858,7 +2366,7 @@
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2872,12 +2380,8 @@
               "page": "data"
             },
             {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
@@ -2885,11 +2389,11 @@
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2903,12 +2407,8 @@
               "page": "data"
             },
             {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
@@ -2916,11 +2416,11 @@
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2935,7 +2435,7 @@
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -2950,7 +2450,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -2965,7 +2465,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -2980,7 +2480,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -2995,7 +2495,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -3010,7 +2510,7 @@
             },
             {
               "island": "GitLabCIStats",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -3035,16 +2535,12 @@
           "cost": "batched",
           "readOn": [
             {
-              "island": "CollaboratorRadar",
-              "page": "overview"
-            },
-            {
               "island": "DataTables",
               "page": "data"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             }
           ]
         },
@@ -3054,16 +2550,12 @@
           "cost": "batched",
           "readOn": [
             {
-              "island": "CollaboratorRadar",
-              "page": "overview"
-            },
-            {
               "island": "DataTables",
               "page": "data"
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
@@ -3081,16 +2573,12 @@
               "page": "data"
             },
             {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
-            },
-            {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -3116,19 +2604,15 @@
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -3143,19 +2627,15 @@
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -3173,12 +2653,8 @@
               "page": "index"
             },
             {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
-            },
-            {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -3192,28 +2668,20 @@
               "page": "data"
             },
             {
-              "island": "DirectoryImpact",
-              "page": "code"
-            },
-            {
               "island": "GitLabCIStats",
-              "page": "code"
-            },
-            {
-              "island": "GitLabCodeImpactTimeline",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "GitLabDiffAnalytics",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "LanguageBreakDown",
-              "page": "code"
+              "page": "dashboard"
             }
           ]
         },
@@ -3227,20 +2695,12 @@
               "page": "data"
             },
             {
-              "island": "DirectoryImpact",
-              "page": "code"
-            },
-            {
               "island": "GitLabDiffAnalytics",
-              "page": "code"
+              "page": "dashboard"
             },
             {
               "island": "LanguageBreakDown",
-              "page": "code"
-            },
-            {
-              "island": "LanguageTreemap",
-              "page": "overview"
+              "page": "dashboard"
             }
           ]
         },
@@ -3255,19 +2715,15 @@
             },
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestSpline",
-              "page": "stats"
+              "page": "dashboard"
             },
             {
               "island": "MergeRequestStats",
-              "page": "stats"
+              "page": "dashboard"
             }
           ]
         },
@@ -3277,24 +2733,16 @@
           "cost": "free",
           "readOn": [
             {
-              "island": "CollaboratorRadar",
-              "page": "overview"
-            },
-            {
               "island": "DataTables",
               "page": "data"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "HomepageStory",
               "page": "index"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
             }
           ]
         },
@@ -3306,10 +2754,6 @@
             {
               "island": "DataTables",
               "page": "data"
-            },
-            {
-              "island": "MergeRequestCycleTimeAnalytics",
-              "page": "stats"
             }
           ]
         }
@@ -3326,7 +2770,7 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
@@ -3338,19 +2782,19 @@
             },
             {
               "island": "MonthlyMomentum",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "ProductivityStreak",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "TimePatterns",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "WeekdayHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             }
           ]
         },
@@ -3361,7 +2805,7 @@
           "readOn": [
             {
               "island": "ContributionHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "DataTables",
@@ -3373,19 +2817,19 @@
             },
             {
               "island": "MonthlyMomentum",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "ProductivityStreak",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "TimePatterns",
-              "page": "overview"
+              "page": "dashboard"
             },
             {
               "island": "WeekdayHeatmap",
-              "page": "overview"
+              "page": "dashboard"
             }
           ]
         }
@@ -3402,11 +2846,11 @@
           "readOn": [
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             }
           ]
         },
@@ -3417,11 +2861,11 @@
           "readOn": [
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             }
           ]
         },
@@ -3432,11 +2876,11 @@
           "readOn": [
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             }
           ]
         },
@@ -3447,11 +2891,11 @@
           "readOn": [
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             }
           ]
         },
@@ -3462,11 +2906,11 @@
           "readOn": [
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             }
           ]
         },
@@ -3477,11 +2921,11 @@
           "readOn": [
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             }
           ]
         },
@@ -3492,11 +2936,11 @@
           "readOn": [
             {
               "island": "GitLabMRCollaborators",
-              "page": "social"
+              "page": "dashboard"
             },
             {
               "island": "GitLabSocialNetwork",
-              "page": "social"
+              "page": "dashboard"
             }
           ]
         }
@@ -3506,7 +2950,7 @@
   "islands": [
     {
       "island": "Layout",
-      "page": "code",
+      "page": "dashboard",
       "hydrated": false,
       "files": [
         "user_info"
@@ -3516,7 +2960,7 @@
     },
     {
       "island": "NavbarUserProfile",
-      "page": "code",
+      "page": "dashboard",
       "hydrated": false,
       "files": [
         "user_info"
@@ -3565,68 +3009,139 @@
       "requests": 1
     },
     {
-      "island": "Layout",
-      "page": "overview",
-      "hydrated": false,
+      "island": "ContributionHeatmap",
+      "page": "dashboard",
+      "hydrated": true,
       "files": [
-        "user_info"
+        "authored_merge_requests",
+        "contributions",
+        "epics",
+        "issues",
+        "reviewed_merge_requests",
+        "run_capabilities"
       ],
-      "fields": 1,
+      "fields": 16,
+      "requests": 52
+    },
+    {
+      "island": "ProductivityStreak",
+      "page": "dashboard",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests",
+        "contributions",
+        "epics",
+        "issues",
+        "reviewed_merge_requests"
+      ],
+      "fields": 9,
+      "requests": 50
+    },
+    {
+      "island": "TimePatterns",
+      "page": "dashboard",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests",
+        "contributions",
+        "epics",
+        "issues",
+        "reviewed_merge_requests"
+      ],
+      "fields": 9,
+      "requests": 50
+    },
+    {
+      "island": "WeekdayHeatmap",
+      "page": "dashboard",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests",
+        "contributions",
+        "epics",
+        "issues",
+        "reviewed_merge_requests"
+      ],
+      "fields": 9,
+      "requests": 50
+    },
+    {
+      "island": "MonthlyMomentum",
+      "page": "dashboard",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests",
+        "contributions",
+        "epics",
+        "issues",
+        "reviewed_merge_requests"
+      ],
+      "fields": 9,
+      "requests": 50
+    },
+    {
+      "island": "MergeRequestStats",
+      "page": "dashboard",
+      "hydrated": true,
+      "files": [
+        "assigned_merge_requests",
+        "authored_merge_requests",
+        "reviewed_merge_requests",
+        "run_capabilities"
+      ],
+      "fields": 43,
+      "requests": 19
+    },
+    {
+      "island": "MergeRequestSpline",
+      "page": "dashboard",
+      "hydrated": true,
+      "files": [
+        "assigned_merge_requests",
+        "authored_merge_requests",
+        "reviewed_merge_requests",
+        "run_capabilities"
+      ],
+      "fields": 31,
+      "requests": 19
+    },
+    {
+      "island": "ReviewSpeedGauge",
+      "page": "dashboard",
+      "hydrated": true,
+      "files": [
+        "authored_merge_requests"
+      ],
+      "fields": 2,
       "requests": 1
     },
     {
-      "island": "NavbarUserProfile",
-      "page": "overview",
-      "hydrated": false,
+      "island": "IssueEpicStats",
+      "page": "dashboard",
+      "hydrated": true,
       "files": [
-        "user_info"
+        "epics",
+        "issues",
+        "run_capabilities"
       ],
-      "fields": 7,
-      "requests": 1
+      "fields": 33,
+      "requests": 36
     },
     {
-      "island": "Layout",
-      "page": "social",
-      "hydrated": false,
+      "island": "IssueEpicSpline",
+      "page": "dashboard",
+      "hydrated": true,
       "files": [
-        "user_info"
+        "epics",
+        "issues",
+        "run_capabilities"
       ],
-      "fields": 1,
-      "requests": 1
-    },
-    {
-      "island": "NavbarUserProfile",
-      "page": "social",
-      "hydrated": false,
-      "files": [
-        "user_info"
-      ],
-      "fields": 7,
-      "requests": 1
-    },
-    {
-      "island": "Layout",
-      "page": "stats",
-      "hydrated": false,
-      "files": [
-        "user_info"
-      ],
-      "fields": 1,
-      "requests": 1
-    },
-    {
-      "island": "NavbarUserProfile",
-      "page": "stats",
-      "hydrated": false,
-      "files": [
-        "user_info"
-      ],
-      "fields": 7,
-      "requests": 1
+      "fields": 20,
+      "requests": 36
     },
     {
       "island": "GitLabCIStats",
-      "page": "code",
+      "page": "dashboard",
       "hydrated": true,
       "files": [
         "assigned_merge_requests",
@@ -3638,7 +3153,7 @@
     },
     {
       "island": "GitLabDiffAnalytics",
-      "page": "code",
+      "page": "dashboard",
       "hydrated": true,
       "files": [
         "assigned_merge_requests",
@@ -3651,7 +3166,7 @@
     },
     {
       "island": "LanguageBreakDown",
-      "page": "code",
+      "page": "dashboard",
       "hydrated": true,
       "files": [
         "assigned_merge_requests",
@@ -3663,30 +3178,35 @@
       "requests": 19
     },
     {
-      "island": "DirectoryImpact",
-      "page": "code",
+      "island": "GitLabSocialNetwork",
+      "page": "dashboard",
       "hydrated": true,
       "files": [
-        "assigned_merge_requests",
         "authored_merge_requests",
+        "epics",
+        "issues",
         "reviewed_merge_requests",
-        "run_capabilities"
+        "run_capabilities",
+        "user_details",
+        "user_info"
       ],
-      "fields": 13,
-      "requests": 19
+      "fields": 25,
+      "requests": 51
     },
     {
-      "island": "GitLabCodeImpactTimeline",
-      "page": "code",
+      "island": "GitLabMRCollaborators",
+      "page": "dashboard",
       "hydrated": true,
       "files": [
         "assigned_merge_requests",
         "authored_merge_requests",
         "reviewed_merge_requests",
-        "run_capabilities"
+        "run_capabilities",
+        "user_details",
+        "user_info"
       ],
-      "fields": 22,
-      "requests": 19
+      "fields": 36,
+      "requests": 21
     },
     {
       "island": "DataTables",
@@ -3720,227 +3240,6 @@
       ],
       "fields": 33,
       "requests": 53
-    },
-    {
-      "island": "ContributionHeatmap",
-      "page": "overview",
-      "hydrated": true,
-      "files": [
-        "authored_merge_requests",
-        "contributions",
-        "epics",
-        "issues",
-        "reviewed_merge_requests",
-        "run_capabilities"
-      ],
-      "fields": 16,
-      "requests": 52
-    },
-    {
-      "island": "ProductivityStreak",
-      "page": "overview",
-      "hydrated": true,
-      "files": [
-        "authored_merge_requests",
-        "contributions",
-        "epics",
-        "issues",
-        "reviewed_merge_requests"
-      ],
-      "fields": 9,
-      "requests": 50
-    },
-    {
-      "island": "TimePatterns",
-      "page": "overview",
-      "hydrated": true,
-      "files": [
-        "authored_merge_requests",
-        "contributions",
-        "epics",
-        "issues",
-        "reviewed_merge_requests"
-      ],
-      "fields": 9,
-      "requests": 50
-    },
-    {
-      "island": "WeekdayHeatmap",
-      "page": "overview",
-      "hydrated": true,
-      "files": [
-        "authored_merge_requests",
-        "contributions",
-        "epics",
-        "issues",
-        "reviewed_merge_requests"
-      ],
-      "fields": 9,
-      "requests": 50
-    },
-    {
-      "island": "MonthlyMomentum",
-      "page": "overview",
-      "hydrated": true,
-      "files": [
-        "authored_merge_requests",
-        "contributions",
-        "epics",
-        "issues",
-        "reviewed_merge_requests"
-      ],
-      "fields": 9,
-      "requests": 50
-    },
-    {
-      "island": "CollaboratorRadar",
-      "page": "overview",
-      "hydrated": true,
-      "files": [
-        "authored_merge_requests",
-        "reviewed_merge_requests",
-        "user_info"
-      ],
-      "fields": 5,
-      "requests": 14
-    },
-    {
-      "island": "LanguageTreemap",
-      "page": "overview",
-      "hydrated": true,
-      "files": [
-        "authored_merge_requests",
-        "run_capabilities"
-      ],
-      "fields": 8,
-      "requests": 3
-    },
-    {
-      "island": "ReviewSpeedGauge",
-      "page": "overview",
-      "hydrated": true,
-      "files": [
-        "authored_merge_requests"
-      ],
-      "fields": 2,
-      "requests": 1
-    },
-    {
-      "island": "GitLabSocialNetwork",
-      "page": "social",
-      "hydrated": true,
-      "files": [
-        "authored_merge_requests",
-        "epics",
-        "issues",
-        "reviewed_merge_requests",
-        "run_capabilities",
-        "user_details",
-        "user_info"
-      ],
-      "fields": 25,
-      "requests": 51
-    },
-    {
-      "island": "GitLabMRCollaborators",
-      "page": "social",
-      "hydrated": true,
-      "files": [
-        "assigned_merge_requests",
-        "authored_merge_requests",
-        "reviewed_merge_requests",
-        "run_capabilities",
-        "user_details",
-        "user_info"
-      ],
-      "fields": 36,
-      "requests": 21
-    },
-    {
-      "island": "GitLabMRReviewCollaborations",
-      "page": "social",
-      "hydrated": true,
-      "files": [
-        "reviewed_merge_requests",
-        "run_capabilities",
-        "user_info"
-      ],
-      "fields": 18,
-      "requests": 15
-    },
-    {
-      "island": "MergeRequestStats",
-      "page": "stats",
-      "hydrated": true,
-      "files": [
-        "assigned_merge_requests",
-        "authored_merge_requests",
-        "reviewed_merge_requests",
-        "run_capabilities"
-      ],
-      "fields": 43,
-      "requests": 19
-    },
-    {
-      "island": "MergeRequestSpline",
-      "page": "stats",
-      "hydrated": true,
-      "files": [
-        "assigned_merge_requests",
-        "authored_merge_requests",
-        "reviewed_merge_requests",
-        "run_capabilities"
-      ],
-      "fields": 31,
-      "requests": 19
-    },
-    {
-      "island": "IssueEpicStats",
-      "page": "stats",
-      "hydrated": true,
-      "files": [
-        "epics",
-        "issues",
-        "run_capabilities"
-      ],
-      "fields": 33,
-      "requests": 36
-    },
-    {
-      "island": "IssueEpicSpline",
-      "page": "stats",
-      "hydrated": true,
-      "files": [
-        "epics",
-        "issues",
-        "run_capabilities"
-      ],
-      "fields": 20,
-      "requests": 36
-    },
-    {
-      "island": "IssueCycleTimeAnalytics",
-      "page": "stats",
-      "hydrated": true,
-      "files": [
-        "epics",
-        "issues",
-        "run_capabilities"
-      ],
-      "fields": 22,
-      "requests": 36
-    },
-    {
-      "island": "MergeRequestCycleTimeAnalytics",
-      "page": "stats",
-      "hydrated": true,
-      "files": [
-        "assigned_merge_requests",
-        "authored_merge_requests",
-        "reviewed_merge_requests"
-      ],
-      "fields": 27,
-      "requests": 17
     }
   ]
 }

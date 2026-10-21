@@ -49,7 +49,7 @@ describe('an address in browser-facing source', () => {
   });
 
   it.each([
-    ['a link to a page of the site', 'href="./overview"', 1],
+    ['a link to a page of the site', 'href="./dashboard"', 1],
     ['one reaching further up', '<img src="../_astro/rebased.png" />', 1],
     ['an address a module built', "return './_astro/' + filename;", 1],
     ['not a module a bundler resolves', "import { pageHref } from './sitePages';", 0],
@@ -58,14 +58,14 @@ describe('an address in browser-facing source', () => {
     ['not a stylesheet pulled in by a rule', "@import '../styles/theme.css';", 0],
     ['not one referenced by a rule', "@reference './theme.css';", 0],
     ['not an address the build emitted', '<img src={image} />', 0],
-    ['not an address under the site', 'href={pageHref(base, "overview")}', 0],
+    ['not an address under the site', 'href={pageHref(base, "dashboard")}', 0],
   ])('finds %s', (_case, line, expected) => {
     expect(documentRelative(line)).toHaveLength(expected);
   });
 
   it.each([
-    ['a page written into a link', '<a href="/overview">Explore Full Dashboard →</a>', 1],
-    ['one written relative to the document', 'href="./overview"', 1],
+    ['a page written into a link', '<a href="/dashboard">Explore Full Dashboard →</a>', 1],
+    ['one written relative to the document', 'href="./dashboard"', 1],
     ['not the page asked of the one thing that spells it', 'href={pageHref(base, page.path)}', 0],
     ['not an asset that shares no name with a page', '<link rel="icon" href="/favicon.ico" />', 0],
     ['not a record on the instance', 'href="https://gitlab.example.com/a-group/a-project/-/merge_requests/1"', 0],
