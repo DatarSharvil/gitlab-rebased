@@ -46,6 +46,8 @@ const goTo = (index: number) =>
 
 onMounted(() => {
   if (disabled) ScrollTrigger.enable();
+  // gsap's viewport reads the <body> it first saw, and the client router swaps <body> on every navigation.
+  const scroller = document.body;
   context = gsap.context(() => {
     const triggers = sections().map((section, index) => {
       const proxy = { progress: 0 };
@@ -55,7 +57,7 @@ onMounted(() => {
         onUpdate: () => {
           progress.value[index] = proxy.progress;
         },
-        scrollTrigger: { trigger: section, start: 'top top', end: 'bottom bottom', scrub: SCRUB },
+        scrollTrigger: { trigger: section, scroller, start: 'top top', end: 'bottom bottom', scrub: SCRUB },
       }).scrollTrigger;
     });
     const follow = (self: ScrollTrigger) => {
@@ -68,6 +70,7 @@ onMounted(() => {
     };
     ScrollTrigger.create({
       trigger: root.value,
+      scroller,
       start: 'top top',
       end: 'bottom bottom',
       onUpdate: follow,
