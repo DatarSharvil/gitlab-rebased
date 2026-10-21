@@ -3,8 +3,6 @@ import sprite from '@gitlab/svgs/dist/icons.svg?url';
 export const ICONS = [
   'chart',
   'chevron-down',
-  'chevron-left',
-  'chevron-right',
   'clock',
   'close',
   'code',
