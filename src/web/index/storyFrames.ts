@@ -63,7 +63,7 @@ export const storyFrames = (figures: StoryFigures, context: StoryContext): Story
       id: 'active-days',
       label: 'Active days',
       component: 'ActiveDaysFrame',
-      props: { activeDays: figures.activeDays, activeDaysPercent: figures.activeDaysPercent },
+      props: { activeDays: figures.activeDays, gitlabYear },
     },
     {
       id: 'busiest-month',

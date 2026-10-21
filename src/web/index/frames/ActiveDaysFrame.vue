@@ -7,17 +7,17 @@ import FrameVisualisation from './FrameVisualisation.vue';
 
 const {
   activeDays,
-  activeDaysPercent,
+  gitlabYear,
   progress,
   flip = false,
 } = defineProps<{
   activeDays: number;
-  activeDaysPercent: number;
+  gitlabYear: string;
   progress: number;
   flip?: boolean;
 }>();
 
-const copy = computed(() => activeDaysFrameCopy(activeDays, activeDaysPercent));
+const copy = computed(() => activeDaysFrameCopy(activeDays, gitlabYear));
 </script>
 
 <template>
