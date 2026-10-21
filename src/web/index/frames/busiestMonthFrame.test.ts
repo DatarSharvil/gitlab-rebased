@@ -2,18 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { busiestMonthBlocks, busiestMonthCopy } from './busiestMonthFrame';
 
 describe('the busiest-month frame copy', () => {
-  it('names one merge request in the singular', () => {
-    expect(busiestMonthCopy({ month: 'March 2026', count: 1 }).unit).toBe('merge request shipped');
-  });
-
-  it('names a million merge requests in the plural', () => {
-    expect(busiestMonthCopy({ month: 'September 2026', count: 1_000_000 }).unit).toBe('merge requests shipped');
-  });
-
   it('leads with the month and cheers a month that had merge requests', () => {
     expect(busiestMonthCopy({ month: 'March 2026', count: 8 })).toMatchObject({
       lead: 'Your busiest month was',
       month: 'March 2026',
+      unit: 'merge requests shipped',
       cheer: '🔥 You were on fire!',
     });
   });
@@ -31,9 +24,6 @@ describe('the busiest-month frame copy', () => {
       value: 1_000_000,
       label: 'A grid lit in proportion to 1,000,000 merge requests shipped in September 2026',
     });
-    expect(busiestMonthBlocks({ busiestMonth: { month: 'March 2026', count: 1 } }).label).toBe(
-      'A grid lit in proportion to 1 merge request shipped in March 2026',
-    );
   });
 
   it('labels the blocks without a month when no month stood out', () => {

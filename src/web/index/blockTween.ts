@@ -9,12 +9,12 @@ export const BURST_DISTANCE = 0.08;
 
 export const SCATTER_RADIUS = 0.5;
 
-export interface Stretch {
+interface Stretch {
   start: number;
   end: number;
 }
 
-export interface Passage {
+interface Passage {
   from: number;
   to: number;
   progress: number;
@@ -38,7 +38,7 @@ export const passageAt = (
   return { from: index, to: index + 1, progress };
 };
 
-export interface Between {
+interface Between {
   from?: readonly Block[];
   to?: readonly Block[];
   arriving: number;

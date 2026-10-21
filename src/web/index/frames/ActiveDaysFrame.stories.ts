@@ -3,11 +3,12 @@ import { daysInYear } from '../../figures/activity';
 import ActiveDaysFrame from './ActiveDaysFrame.vue';
 import { activeDaysBlocks } from './activeDaysFrame';
 import { FIGURES, FIXTURE_YEAR, LEAP_YEAR } from './figureFixtures';
-import { contentFrameMeta, NARROW, PROGRESS_ARG_TYPES, WIDE } from './frameStorybook';
+import { contentFrameMeta, PROGRESS_ARG_TYPES } from './frameStorybook';
 
 const activeDays = ({ activeDays }: { activeDays: number }, gitlabYear = FIXTURE_YEAR) => ({ activeDays, gitlabYear });
 
 const meta = {
+  title: 'Frames/Active days',
   ...contentFrameMeta(activeDaysBlocks),
   component: ActiveDaysFrame,
   argTypes: { ...PROGRESS_ARG_TYPES, activeDays: { control: 'number' }, gitlabYear: { control: 'text' } },
@@ -26,16 +27,8 @@ export const Typical: Story = {};
 
 export const Large: Story = { args: activeDays(FIGURES.large) };
 
-export const LargeNarrow: Story = { args: activeDays(FIGURES.large), globals: NARROW };
-
-export const LargeWide: Story = { args: activeDays(FIGURES.large), globals: WIDE };
-
 export const EveryDayActive: Story = { args: activeDays({ activeDays: daysInYear(FIXTURE_YEAR) }) };
 
 export const AllButOneDay: Story = { args: activeDays({ activeDays: daysInYear(FIXTURE_YEAR) - 1 }) };
 
 export const EveryDayOfLeapYear: Story = { args: activeDays({ activeDays: daysInYear(LEAP_YEAR) }, LEAP_YEAR) };
-
-export const Flipped: Story = { args: { flip: true } };
-
-export const CountingUp: Story = { args: { progress: 0.15 } };

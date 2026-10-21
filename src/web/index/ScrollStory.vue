@@ -5,22 +5,13 @@ let disabled = false;
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { nextTick, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import BlockLayer from './BlockLayer.vue';
-import {
-  type Block,
-  type BlockScene,
-  blockShape,
-  litBlocks,
-  NO_BLOCKS,
-  type Square,
-  shownBlocks,
-  squareIn,
-} from './blockLayer';
+import { type Block, type BlockScene, litBlocks, NO_BLOCKS, type Square, sceneIn, squareIn } from './blockLayer';
 import { passageAt, tweenBlocks } from './blockTween';
 import { shownProgress } from './frames/frameProgress';
-import { currentFrame, frameFlip, frameSection, railBehavior, SCRUB, type StoryFrame, takesFlip } from './scrollStory';
+import { currentFrame, frameFlip, frameSection, railBehavior, SCRUB, type StoryFrame } from './scrollStory';
 
 const { frames } = defineProps<{ frames: readonly StoryFrame[] }>();
 
@@ -30,7 +21,8 @@ const reduced = useReducedMotion();
 const progress = ref<number[]>([]);
 const page = ref(0);
 const current = ref(0);
-const shown = ref<number>();
+// The current frame, when it is one with blocks (the cover and the closing frame have none).
+const shown = computed(() => (frames[current.value]?.blocks ? current.value : undefined));
 const scene = shallowRef<BlockScene>(NO_BLOCKS);
 const root = useTemplateRef<HTMLElement>('root');
 const layer = useTemplateRef<HTMLElement>('layer');
@@ -47,7 +39,8 @@ const between: Block[] = [];
 const bindings = (frame: StoryFrame, index: number) => ({
   ...frame.props,
   progress: shownProgress(progress.value[index] ?? 0, reduced.value),
-  ...(takesFlip(frame.component) ? { flip: frameFlip(index) } : {}),
+  // Only content frames split into copy and blocks, so only they take a side.
+  ...(frame.blocks ? { flip: frameFlip(index) } : {}),
 });
 
 const update = () => ScrollTrigger.update();
@@ -67,8 +60,7 @@ const stuckSquares = () =>
 const shapeOf = (index: number, square: Square | undefined, out: Block[]) => {
   const blocks = frames[index]?.blocks;
   if (!blocks || !square) return undefined;
-  const shown = shownProgress(progress.value[index] ?? 0, reduced.value);
-  return blockShape({ value: blocks.value, index, progress: shown, square }, out);
+  return sceneIn({ blocks, index, progress: progress.value[index] ?? 0, reduced: reduced.value, square }, out).blocks;
 };
 
 const liveSquare = (index: number): Square | undefined => {
@@ -142,7 +134,6 @@ onMounted(() => {
       const starts = triggers.map((trigger) => trigger?.start ?? 0);
       page.value = self.progress;
       current.value = currentFrame(self.scroll(), window.innerHeight, starts);
-      shown.value = shownBlocks(frames, self.scroll(), window.innerHeight, starts);
       redraw();
     };
     pageTrigger = ScrollTrigger.create({

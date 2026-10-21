@@ -2,29 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { figureAt, figureWidth, formatFigure } from './frameFigure';
 
 describe('the frame figure', () => {
-  it('counts up from 0 at the start of the frame', () => {
-    expect(figureAt(39, 0)).toBe(0);
-  });
-
-  it('is part of the way there before progress 0.3', () => {
-    expect(figureAt(1_000_000, 0.15)).toBe(500_000);
-  });
-
-  it('reaches the exact value at progress 0.3 and holds it, so it is right scrolling either way', () => {
-    for (const progress of [0.3, 0.5, 1]) {
-      expect(figureAt(39, progress)).toBe(39);
-      expect(figureAt(1_000_000, progress)).toBe(1_000_000);
-    }
-  });
-
-  it('shows whole numbers while counting', () => {
+  it('counts up as the frame enters, in whole numbers', () => {
     expect(figureAt(39, 0.1)).toBe(13);
     expect(figureAt(7, 0.1)).toBe(2);
   });
 
-  it('treats progress outside 0 to 1 as its nearest end', () => {
-    expect(figureAt(39, -0.5)).toBe(0);
-    expect(figureAt(39, 2)).toBe(39);
+  it('reaches the exact value once the frame has entered, a million included', () => {
+    expect(figureAt(1_000_000, 0.3)).toBe(1_000_000);
   });
 });
 

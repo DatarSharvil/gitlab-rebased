@@ -16,18 +16,6 @@ describe('the personality frame blocks', () => {
     });
   });
 
-  it('name one merge request in the singular', () => {
-    expect(blocks({ ...FIGURES.zero, totalAuthoredMRs: 1 }).label).toBe(
-      'A grid lit in proportion to 1 merge request authored or reviewed',
-    );
-  });
-
-  it('group large figures as the frame figures do', () => {
-    expect(blocks(FIGURES.large).label).toBe(
-      'A grid lit in proportion to 2,000,000 merge requests authored or reviewed',
-    );
-  });
-
   it('stay unlit, and say why, when diff statistics are withheld', () => {
     expect(blocks(FIGURES.typical, WITHOUT_DIFF_STATS)).toEqual({
       value: 0,

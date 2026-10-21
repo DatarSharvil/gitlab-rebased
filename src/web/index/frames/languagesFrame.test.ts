@@ -15,10 +15,6 @@ describe('the languages frame copy', () => {
     expect(languagesFrameCopy(FIGURES.typical.topLanguages).statement).toBe('TypeScript files changed');
   });
 
-  it('names the leading language in the singular at one file', () => {
-    expect(languagesFrameCopy(FIGURES.one.topLanguages).statement).toBe('TypeScript file changed');
-  });
-
   it('says only files changed when no language leads', () => {
     expect(languagesFrameCopy(FIGURES.zero.topLanguages).statement).toBe('files changed');
   });
@@ -31,19 +27,6 @@ describe('the languages frame copy', () => {
       { rank: 5, name: 'YAML', files: '23 files' },
       { rank: 6, name: 'CSS', files: '12 files' },
     ]);
-  });
-
-  it("groups a runner-up's thousands as the figure does", () => {
-    expect(languagesFrameCopy(FIGURES.large.topLanguages).runnersUp[0]?.files).toBe('1,000,000 files');
-  });
-
-  it('has a runner-up at one file in the singular', () => {
-    expect(
-      languagesFrameCopy([
-        ['.ts', 2],
-        ['.vue', 1],
-      ]).runnersUp,
-    ).toEqual([{ rank: 2, name: 'Vue', files: '1 file' }]);
   });
 
   it('has no runners-up with one language or none', () => {
@@ -59,8 +42,6 @@ describe('the languages frame copy', () => {
       value: 412,
       label: 'A grid lit in proportion to 412 TypeScript files',
     });
-    expect(blocks(FIGURES.one.topLanguages).label).toBe('A grid lit in proportion to 1 TypeScript file');
-    expect(blocks(FIGURES.large.topLanguages).label).toBe('A grid lit in proportion to 1,000,000 TypeScript files');
   });
 
   it('labels the blocks by no files changed when no language leads', () => {

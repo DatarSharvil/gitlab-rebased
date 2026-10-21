@@ -3,11 +3,12 @@ import type { StoryFigures } from '../storyFigures';
 import CycleTimeFrame from './CycleTimeFrame.vue';
 import { cycleTimeBlocks } from './cycleTimeFrame';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
-import { contentFrameMeta, NARROW, WIDE } from './frameStorybook';
+import { contentFrameMeta } from './frameStorybook';
 
 const cycleTime = ({ averageMRCycleTime, totalMergedMRs }: StoryFigures) => ({ averageMRCycleTime, totalMergedMRs });
 
 const meta = {
+  title: 'Frames/Cycle time',
   ...contentFrameMeta(cycleTimeBlocks),
   component: CycleTimeFrame,
   args: { ...cycleTime(FIGURES.typical), progress: 1, flip: false },
@@ -23,16 +24,8 @@ export const One: Story = { args: cycleTime(FIGURES.one) };
 
 export const Typical: Story = {};
 
-export const TypicalFlipped: Story = { args: { flip: true } };
-
 export const Large: Story = { args: cycleTime(FIGURES.large) };
-
-export const LargeNarrow: Story = { args: cycleTime(FIGURES.large), globals: NARROW };
-
-export const LargeWide: Story = { args: cycleTime(FIGURES.large), globals: WIDE };
 
 export const NoMergedMrs: Story = { args: cycleTime(EDGE_CASES.noMergedMRs) };
 
 export const ZeroCycleTime: Story = { args: cycleTime(EDGE_CASES.zeroCycleTime) };
-
-export const CountingUp: Story = { args: { progress: 0.15 } };

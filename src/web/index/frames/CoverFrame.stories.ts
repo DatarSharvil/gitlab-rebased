@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import CoverFrame from './CoverFrame.vue';
 import { FIXTURE_YEAR } from './figureFixtures';
-import { FRAME_META, NARROW, WIDE } from './frameStorybook';
+import { FRAME_META } from './frameStorybook';
 import { SUBJECTS } from './subjectFixtures';
 
 const meta = {
+  title: 'Frames/Cover',
   ...FRAME_META,
   component: CoverFrame,
   args: { userInfo: SUBJECTS.typical, gitlabYear: FIXTURE_YEAR, progress: 0 },
@@ -14,16 +15,8 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Typical: Story = {};
 
-export const Narrow: Story = { globals: NARROW };
+export const NoAvatar: Story = { args: { userInfo: SUBJECTS.noAvatar } };
 
-export const Wide: Story = { globals: WIDE };
-
-export const NoAvatarNarrow: Story = { args: { userInfo: SUBJECTS.noAvatar }, globals: NARROW };
-
-export const NoAvatarWide: Story = { args: { userInfo: SUBJECTS.noAvatar }, globals: WIDE };
-
-export const LongNameNarrow: Story = { args: { userInfo: SUBJECTS.longName }, globals: NARROW };
-
-export const LongNameWide: Story = { args: { userInfo: SUBJECTS.longName }, globals: WIDE };
+export const LongName: Story = { args: { userInfo: SUBJECTS.longName } };

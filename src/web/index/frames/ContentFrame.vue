@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { contentFrameCells } from './contentFrame';
 
 const { flip = false } = defineProps<{ flip?: boolean }>();
 
 const slots = defineSlots<{ lead?(): unknown; copy(): unknown }>();
 
-const cells = computed(() => contentFrameCells(flip));
+// Copy in columns 1–5 and the blocks' square in 7–12 from md, swapped when flipped; stacked below md.
+const COPY = 'gl-w-full gl-min-w-0 gl-justify-self-start md:gl-row-start-1 md:gl-max-w-[27rem]';
+const VISUALISATION =
+  'gl-relative gl-aspect-square gl-w-[min(100%,28vh)] gl-justify-self-center md:gl-row-start-1 md:gl-w-[min(100%,44vh)]';
+
+const cells = computed(() => ({
+  copy: `${COPY} ${flip ? 'md:gl-col-start-8 md:gl-col-end-13' : 'md:gl-col-start-1 md:gl-col-end-6'}`,
+  visualisation: `${VISUALISATION} ${flip ? 'md:gl-col-start-1 md:gl-col-end-7' : 'md:gl-col-start-7 md:gl-col-end-13'}`,
+}));
 </script>
 
 <template>

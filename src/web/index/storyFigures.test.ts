@@ -185,7 +185,7 @@ describe('the review comment count', () => {
 });
 
 describe('the active days', () => {
-  it('counts the days of the reported year and states them as a share of it', () => {
+  it('counts the days of the reported year', () => {
     const counted = figures(
       authored([
         publicMR({ createdAt: '2026-01-01T09:00:00Z', mergedAt: '2026-01-02T09:00:00Z' }),
@@ -194,7 +194,6 @@ describe('the active days', () => {
     );
 
     expect(counted.activeDays).toBe(2);
-    expect(counted.activeDaysPercent).toBe(1);
   });
 });
 

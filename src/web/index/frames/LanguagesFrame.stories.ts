@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { EDGE_CASES, FIGURES, withheld } from './figureFixtures';
-import { contentFrameMeta, NARROW, WIDE } from './frameStorybook';
+import { contentFrameMeta } from './frameStorybook';
 import LanguagesFrame from './LanguagesFrame.vue';
 import { languagesBlocks } from './languagesFrame';
 
 const meta = {
+  title: 'Frames/Languages',
   ...contentFrameMeta(languagesBlocks),
   component: LanguagesFrame,
   args: { topLanguages: FIGURES.typical.topLanguages, capabilities: EVERY_CAPABILITY, progress: 1, flip: false },
@@ -23,10 +24,6 @@ export const Typical: Story = {};
 
 export const Large: Story = { args: { topLanguages: FIGURES.large.topLanguages } };
 
-export const LargeNarrow: Story = { args: { topLanguages: FIGURES.large.topLanguages }, globals: NARROW };
-
-export const LargeWide: Story = { args: { topLanguages: FIGURES.large.topLanguages }, globals: WIDE };
-
 export const DiffStatsWithheld: Story = { args: { capabilities: withheld('diffStats') } };
 
 export const NoLanguages: Story = { args: { topLanguages: EDGE_CASES.noLanguages.topLanguages } };
@@ -34,7 +31,3 @@ export const NoLanguages: Story = { args: { topLanguages: EDGE_CASES.noLanguages
 export const OneLanguage: Story = { args: { topLanguages: EDGE_CASES.oneLanguage.topLanguages } };
 
 export const LongLanguageNames: Story = { args: { topLanguages: EDGE_CASES.longLanguageNames.topLanguages } };
-
-export const Flipped: Story = { args: { flip: true } };
-
-export const CountingUp: Story = { args: { progress: 0.15 } };

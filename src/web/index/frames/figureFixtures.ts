@@ -19,7 +19,6 @@ const ZERO: StoryFigures = {
   uniqueCollaborators: 0,
   topLanguages: [],
   activeDays: 0,
-  activeDaysPercent: 0,
   busiestMonth: { month: NOT_AVAILABLE, count: 0 },
   mostActiveProject: [NOT_AVAILABLE, 0],
   totalComments: 0,
@@ -27,13 +26,7 @@ const ZERO: StoryFigures = {
   totalMergedMRs: 0,
 };
 
-export const figures = (
-  overrides: Partial<Omit<StoryFigures, 'activeDaysPercent'>> = {},
-  year: string | number = FIXTURE_YEAR,
-): StoryFigures => {
-  const built = { ...ZERO, ...overrides };
-  return { ...built, activeDaysPercent: Math.round((built.activeDays / daysInYear(year)) * 100) };
-};
+export const figures = (overrides: Partial<StoryFigures> = {}): StoryFigures => ({ ...ZERO, ...overrides });
 
 export const FIGURES = {
   zero: figures(),
@@ -99,16 +92,10 @@ export const FIGURES = {
 
 const { typical } = FIGURES;
 
-const typicalWith = (overrides: Partial<StoryFigures>, year: string = FIXTURE_YEAR): StoryFigures =>
-  figures({ ...typical, ...overrides }, year);
+const typicalWith = (overrides: Partial<StoryFigures>): StoryFigures => figures({ ...typical, ...overrides });
 
 export const EDGE_CASES = {
   negativeNetLines: typicalWith({ totalLinesAdded: 1418, totalLinesDeleted: 2289 }),
-  everyDayActive: typicalWith({ activeDays: daysInYear(FIXTURE_YEAR) }),
-  everyDayOfLeapYear: typicalWith(
-    { activeDays: daysInYear(LEAP_YEAR), busiestMonth: { month: 'March 2028', count: 8 } },
-    LEAP_YEAR,
-  ),
   noBusiestMonth: typicalWith({ busiestMonth: { month: NOT_AVAILABLE, count: 0 } }),
   noProject: typicalWith({ mostActiveProject: [NOT_AVAILABLE, 0] }),
   longProjectName: typicalWith({

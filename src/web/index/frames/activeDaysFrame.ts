@@ -1,7 +1,6 @@
 import { daysInYear } from '../../figures/activity';
 import type { FrameBlocks } from '../blockLayer';
-import { gridLabel, plural } from './frameCopy';
-import { formatFigure } from './frameFigure';
+import { counted, gridLabel, plural } from './frameCopy';
 
 interface ActiveDaysFrameCopy {
   unit: string;
@@ -26,5 +25,5 @@ export const activeDaysFrameCopy = (activeDays: number, gitlabYear: string): Act
 
 export const activeDaysBlocks = ({ activeDays }: { activeDays: number }): FrameBlocks => ({
   value: activeDays,
-  label: gridLabel(`${formatFigure(activeDays)} active ${plural(activeDays, 'day')}`),
+  label: gridLabel(counted(activeDays, 'active day')),
 });

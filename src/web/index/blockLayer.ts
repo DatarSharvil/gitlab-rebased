@@ -1,5 +1,4 @@
-import { clampProgress } from './frames/frameProgress';
-import { currentFrame } from './scrollStory';
+import { clampProgress, shownProgress } from './frames/frameProgress';
 
 export interface FrameBlocks {
   value: number;
@@ -74,15 +73,19 @@ export const blockShape = ({ value, index, progress, square }: ShapeOf, out: Blo
   return out;
 };
 
-export const shownBlocks = (
-  frames: readonly { blocks?: FrameBlocks }[],
-  scroll: number,
-  viewport: number,
-  starts: readonly number[],
-): number | undefined => {
-  const index = currentFrame(scroll, viewport, starts);
-  return frames[index]?.blocks ? index : undefined;
-};
+interface HeldFrame {
+  blocks: FrameBlocks;
+  index: number;
+  progress: number;
+  reduced: boolean;
+  square: Square;
+}
+
+// A frame's blocks as they stand at its progress, as ScrollStory cuts to them and Storybook holds them.
+export const sceneIn = ({ blocks, index, progress, reduced, square }: HeldFrame, out?: Block[]): BlockScene => ({
+  label: blocks.label,
+  blocks: blockShape({ value: blocks.value, index, progress: shownProgress(progress, reduced), square }, out),
+});
 
 type Box = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
 
