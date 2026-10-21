@@ -119,14 +119,14 @@ onUnmounted(() => {
         v-for="(frame, index) in frames"
         :key="frame.id"
         type="button"
-        class="group gl-flex gl-h-6 gl-w-6 gl-cursor-pointer gl-items-center gl-justify-center gl-rounded-base focus-visible:gl-focus"
+        class="group gl-flex gl-h-3 gl-w-3 gl-cursor-pointer gl-items-center gl-justify-center focus-visible:gl-focus"
         :aria-label="frame.label"
         :aria-current="index === current ? 'step' : undefined"
         @click="goTo(index)"
       >
         <span
-          class="size-[5px] bg-current gl-transition-all gl-duration-slow motion-reduce:gl-transition-none"
-          :class="index === current ? 'opacity-[.95] gl-scale-150' : 'opacity-[.22] group-hover:opacity-[.6]'"
+          class="gl-size-full bg-current gl-transition-opacity gl-duration-slow motion-reduce:gl-transition-none"
+          :class="index === current ? 'opacity-[.95]' : 'opacity-[.22] group-hover:opacity-[.6]'"
         />
       </button>
     </nav>
