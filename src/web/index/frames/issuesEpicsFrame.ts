@@ -1,4 +1,4 @@
-import { formatFigure } from './frameProgress';
+import { formatFigure } from './frameFigure';
 
 interface IssuesEpicsFigures {
   totalIssues: number;

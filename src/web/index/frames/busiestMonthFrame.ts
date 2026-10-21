@@ -1,5 +1,5 @@
 import type { StoryFigures } from '../storyFigures';
-import { formatFigure } from './frameProgress';
+import { formatFigure } from './frameFigure';
 
 const NO_MONTH = 'N/A';
 

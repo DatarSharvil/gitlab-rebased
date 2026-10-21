@@ -1,7 +1,7 @@
 import { CAPABILITY_LABELS, type RunCapabilities } from '~/shared/capabilities';
 import { languageName } from '../../figures/languages';
 import type { StoryFigures } from '../storyFigures';
-import { formatFigure } from './frameProgress';
+import { formatFigure } from './frameFigure';
 
 type TopLanguages = StoryFigures['topLanguages'];
 

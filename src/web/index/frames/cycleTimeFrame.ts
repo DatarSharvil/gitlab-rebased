@@ -1,4 +1,4 @@
-import { formatFigure } from './frameProgress';
+import { formatFigure } from './frameFigure';
 
 const basisOf = (totalMergedMRs: number): string => {
   if (totalMergedMRs === 0) return 'No merged MRs to average yet';

@@ -1,5 +1,5 @@
 import type { PersonalityFigures } from '../codePersonality';
-import { formatFigure } from './frameProgress';
+import { formatFigure } from './frameFigure';
 
 const mergeRequests = (count: number) => `${formatFigure(count)} ${count === 1 ? 'merge request' : 'merge requests'}`;
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
-import { GRID_CELLS, litCells, shownProgress } from './frameProgress';
+import { shownProgress } from './frameProgress';
+import { GRID_CELLS, litCells } from './frameVisualisation';
 
 const {
   value,

@@ -1,4 +1,4 @@
-import { formatFigure } from './frameProgress';
+import { formatFigure } from './frameFigure';
 
 export const collaboratorsFrameCopy = (uniqueCollaborators: number) => {
   const developers = uniqueCollaborators === 1 ? 'developer' : 'developers';
