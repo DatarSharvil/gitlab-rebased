@@ -1,12 +1,8 @@
-import type { RunCapabilities } from '~/shared/capabilities';
 import { languageName } from '../../figures/languages';
-import type { FrameBlocks } from '../blockLayer';
 import type { StoryFigures } from '../storyFigures';
-import { counted, gridLabel, plural, withheldGridLabel } from './frameCopy';
+import { counted, plural } from './frameCopy';
 
-type TopLanguages = StoryFigures['topLanguages'];
-
-export const languagesFrameCopy = (topLanguages: TopLanguages) => {
+export const languagesFrameCopy = (topLanguages: StoryFigures['topLanguages']) => {
   const [leader, ...rest] = topLanguages;
   const figure = leader?.[1] ?? 0;
   const leading = leader ? `${languageName(leader[0])} ${plural(figure, 'file')}` : '';
@@ -18,22 +14,5 @@ export const languagesFrameCopy = (topLanguages: TopLanguages) => {
       name: languageName(extension),
       files: counted(count, 'file'),
     })),
-  };
-};
-
-export const languagesBlocks = ({
-  topLanguages,
-  capabilities,
-}: {
-  topLanguages: TopLanguages;
-  capabilities: Pick<RunCapabilities, 'diffStats'>;
-}): FrameBlocks => {
-  if (!capabilities.diffStats) return { value: 0, label: withheldGridLabel('diffStats') };
-  const [leader] = topLanguages;
-  if (!leader) return { value: 0, label: gridLabel('0 files changed') };
-  const [extension, files] = leader;
-  return {
-    value: files,
-    label: gridLabel(counted(files, `${languageName(extension)} file`)),
   };
 };

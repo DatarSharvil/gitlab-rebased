@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { FRAME_STAGE } from './frameClasses';
 
 const { flip = false } = defineProps<{ flip?: boolean }>();
 
@@ -18,10 +19,13 @@ const cells = computed(() => ({
 
 <template>
   <div
-    class="gl-grid gl-h-svh gl-grid-cols-1 gl-content-center gl-items-center gl-overflow-hidden gap-y-[3vh] gl-pt-[max(9vh,58px)] gl-pr-[max(8vw,1rem)] gl-pb-[max(11vh,96px)] gl-pl-[max(6vw,1rem)] md:gl-grid-cols-12 md:gap-x-[2vw] md:gl-px-[6vw] md:gl-pt-[max(11vh,70px)] md:gl-pb-[max(10vh,96px)]"
+    :class="[
+      'gl-grid gl-grid-cols-1 gl-content-center gl-items-center gl-gap-y-5 md:gl-grid-cols-12 md:gl-gap-x-6',
+      FRAME_STAGE,
+    ]"
   >
     <div :class="cells.copy">
-      <p v-if="slots.lead" class="gl-mb-4 gl-text-sm gl-leading-20 gl-text-subtle md:gl-mb-[clamp(22px,5vh,56px)]">
+      <p v-if="slots.lead" class="gl-mb-4 gl-text-sm gl-leading-20 gl-text-subtle md:gl-mb-8">
         <slot name="lead" />
       </p>
       <slot name="copy" />

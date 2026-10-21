@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import CollaboratorsFrame from './CollaboratorsFrame.vue';
-import { collaboratorsBlocks } from './collaboratorsFrame';
 import { FIGURES } from './figureFixtures';
+import { collaboratorsBlocks } from './frameBlocks';
 import { contentFrameMeta, PROGRESS_ARG_TYPES } from './frameStorybook';
 
 const meta = {

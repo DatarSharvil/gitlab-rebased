@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import type { StoryFigures } from '../storyFigures';
 import CodeReviewsFrame from './CodeReviewsFrame.vue';
-import { codeReviewsBlocks } from './codeReviewsFrame';
 import { EDGE_CASES, FIGURES } from './figureFixtures';
+import { codeReviewsBlocks } from './frameBlocks';
 import { contentFrameMeta } from './frameStorybook';
 
 const reviews = ({ totalReviewedMRs, totalComments }: StoryFigures) => ({ totalReviewedMRs, totalComments });

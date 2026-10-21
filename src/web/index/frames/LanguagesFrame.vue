@@ -30,7 +30,7 @@ const copy = computed(() => languagesFrameCopy(topLanguages));
       <template v-else>
         <FrameFigure :value="copy.figure" :progress="progress" />
         <p
-          class="gl-mb-0 gl-mt-3 gl-text-[clamp(16px,4.6vw,21px)] gl-font-semibold gl-leading-24 md:gl-mt-6 md:gl-text-600 md:gl-leading-32"
+          class="gl-mb-0 gl-mt-3 gl-text-500 gl-font-semibold gl-leading-24 md:gl-mt-6 md:gl-text-600 md:gl-leading-32"
         >
           {{ copy.statement }}
         </p>

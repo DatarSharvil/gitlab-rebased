@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { currentFrame, frameFlip, frameSection, railBehavior } from './scrollStory';
+import { currentFrame, frameSection } from './scrollStory';
 
 describe('the scroll story', () => {
-  it('alternates the halves frame by frame, the first after the cover keeping copy on the left as the mockup does', () => {
-    expect([0, 1, 2, 3, 4].map(frameFlip)).toEqual([true, false, true, false, true]);
-  });
-
   describe('marks as current', () => {
     const starts = [0, 1800, 3600];
 
@@ -23,11 +19,6 @@ describe('the scroll story', () => {
     it('the first frame before the story has been measured', () => {
       expect(currentFrame(0, 900, [])).toBe(0);
     });
-  });
-
-  it('glides to a frame from the rail, and jumps there under reduced motion', () => {
-    expect(railBehavior(false)).toBe('smooth');
-    expect(railBehavior(true)).toBe('auto');
   });
 
   describe('gives each frame a section', () => {

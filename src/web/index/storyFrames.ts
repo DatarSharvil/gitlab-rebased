@@ -2,18 +2,19 @@ import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { FrameBlocks } from './blockLayer';
-import { activeDaysBlocks } from './frames/activeDaysFrame';
-import { busiestMonthBlocks } from './frames/busiestMonthFrame';
-import { codeReviewsBlocks } from './frames/codeReviewsFrame';
-import { collaboratorsBlocks } from './frames/collaboratorsFrame';
-import { cycleTimeBlocks } from './frames/cycleTimeFrame';
-import { issuesEpicsBlocks } from './frames/issuesEpicsFrame';
-import { languagesBlocks } from './frames/languagesFrame';
-import { linesOfCodeBlocks } from './frames/linesOfCodeFrame';
-import { personalityBlocks } from './frames/personalityFrame';
-import { topProjectBlocks } from './frames/topProjectFrame';
-import { totalMergeRequestsBlocks } from './frames/totalMergeRequestsFrame';
-import type { StoryFrame } from './scrollStory';
+import {
+  activeDaysBlocks,
+  busiestMonthBlocks,
+  codeReviewsBlocks,
+  collaboratorsBlocks,
+  cycleTimeBlocks,
+  issuesEpicsBlocks,
+  languagesBlocks,
+  linesOfCodeBlocks,
+  personalityBlocks,
+  topProjectBlocks,
+  totalMergeRequestsBlocks,
+} from './frames/frameBlocks';
 import type { StoryFigures } from './storyFigures';
 
 export type FrameComponent =
@@ -31,6 +32,15 @@ export type FrameComponent =
   | 'PersonalityFrame'
   | 'ClosingFrame';
 
+export interface StoryFrame {
+  id: string;
+  label: string;
+  component: FrameComponent;
+  props: Record<string, unknown>;
+  length?: number;
+  blocks?: FrameBlocks;
+}
+
 export interface StoryContext {
   userInfo: z.infer<typeof userInfoSchema>;
   capabilities: RunCapabilities;
@@ -42,9 +52,6 @@ const COVER_LENGTH = 0.6;
 
 type FrameSources = StoryFigures & Pick<StoryContext, 'capabilities' | 'gitlabYear'>;
 
-const pick = <K extends keyof FrameSources>(sources: FrameSources, keys: readonly K[]): Pick<FrameSources, K> =>
-  Object.fromEntries(keys.map((key) => [key, sources[key]])) as Pick<FrameSources, K>;
-
 const content =
   <K extends keyof FrameSources>(
     id: string,
@@ -53,8 +60,8 @@ const content =
     keys: readonly K[],
     blocks: (props: Pick<FrameSources, K>) => FrameBlocks,
   ) =>
-  (sources: FrameSources): StoryFrame<FrameComponent> => {
-    const props = pick(sources, keys);
+  (sources: FrameSources): StoryFrame => {
+    const props = Object.fromEntries(keys.map((key) => [key, sources[key]])) as Pick<FrameSources, K>;
     return { id, label, component, props, blocks: blocks(props) };
   };
 
@@ -96,7 +103,7 @@ const CONTENT_FRAMES = [
   ),
 ];
 
-export const storyFrames = (figures: StoryFigures, context: StoryContext): StoryFrame<FrameComponent>[] => {
+export const storyFrames = (figures: StoryFigures, context: StoryContext): StoryFrame[] => {
   const { userInfo, capabilities, gitlabYear, base } = context;
   const sources = { ...figures, capabilities, gitlabYear };
 

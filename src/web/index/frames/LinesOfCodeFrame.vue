@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../../components/CapabilityNotice.vue';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
-import { linesOfCodeCopy } from './linesOfCodeFrame';
+import { counted, plural } from './frameCopy';
 
 const {
   totalLinesAdded,
@@ -19,8 +18,6 @@ const {
   progress: number;
   flip?: boolean;
 }>();
-
-const copy = computed(() => linesOfCodeCopy(totalLinesAdded, totalLinesDeleted));
 </script>
 
 <template>
@@ -33,17 +30,17 @@ const copy = computed(() => linesOfCodeCopy(totalLinesAdded, totalLinesDeleted))
         <p
           class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-default gl-mt-3 gl-mb-0 md:gl-text-size-h-display md:gl-leading-36 md:gl-mt-4"
         >
-          {{ copy.added }}
+          {{ plural(totalLinesAdded, 'line added', 'lines added') }}
         </p>
         <p
           class="gl-text-base gl-leading-20 gl-text-subtle gl-mt-4 gl-mb-0 md:gl-text-size-h2 md:gl-leading-28 md:gl-mt-5"
         >
-          {{ copy.deleted }}
+          {{ counted(totalLinesDeleted, 'line') }} deleted
         </p>
         <p
           class="gl-text-base gl-leading-20 gl-text-default gl-mt-2 gl-mb-0 md:gl-text-500-fixed md:gl-leading-28 md:gl-mt-3"
         >
-          {{ copy.net }}
+          Net impact: {{ counted(totalLinesAdded - totalLinesDeleted, 'line') }}
         </p>
       </template>
     </template>

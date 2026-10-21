@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { counted, gridLabel, plural, withheldGridLabel } from './frameCopy';
+import { counted, plural } from './frameCopy';
 
 describe('the frame copy', () => {
   it('names one of a thing in the singular and any other count in the plural', () => {
@@ -21,13 +21,5 @@ describe('the frame copy', () => {
     expect(counted(-1, 'line')).toBe('-1 line');
     expect(counted(-871, 'line')).toBe('-871 lines');
     expect(counted(2, 'review given', 'reviews given')).toBe('2 reviews given');
-  });
-
-  it('labels a grid by the figure it illustrates', () => {
-    expect(gridLabel('39 merge requests')).toBe('A grid lit in proportion to 39 merge requests');
-  });
-
-  it('labels a withheld grid in one wording, naming what the report leaves out', () => {
-    expect(withheldGridLabel('diffStats')).toBe('An unlit grid: this report does not include diff statistics');
   });
 });

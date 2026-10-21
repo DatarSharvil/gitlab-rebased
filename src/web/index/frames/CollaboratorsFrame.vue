@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import ContentFrame from './ContentFrame.vue';
-import { collaboratorsFrameCopy } from './collaboratorsFrame';
 import FrameFigure from './FrameFigure.vue';
+import { plural } from './frameCopy';
 
 const {
   uniqueCollaborators,
@@ -13,8 +12,6 @@ const {
   progress: number;
   flip?: boolean;
 }>();
-
-const copy = computed(() => collaboratorsFrameCopy(uniqueCollaborators));
 </script>
 
 <template>
@@ -22,9 +19,9 @@ const copy = computed(() => collaboratorsFrameCopy(uniqueCollaborators));
     <template #lead>You collaborated with</template>
     <template #copy>
       <FrameFigure :value="uniqueCollaborators" :progress="progress" />
-      <p class="gl-mb-5 gl-mt-5 gl-text-subtle">{{ copy.unit }}</p>
-      <p v-if="copy.cheer" class="gl-mb-0 gl-max-w-[26ch] gl-text-600 gl-font-semibold gl-leading-28">
-        {{ copy.cheer }}
+      <p class="gl-mb-5 gl-mt-5 gl-text-subtle">amazing {{ plural(uniqueCollaborators, 'developer') }}</p>
+      <p v-if="uniqueCollaborators > 0" class="gl-mb-0 gl-max-w-[26ch] gl-text-600 gl-font-semibold gl-leading-28">
+        Through code reviews, commits, and teamwork! 🤝
       </p>
     </template>
   </ContentFrame>

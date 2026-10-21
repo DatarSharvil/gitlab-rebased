@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { EDGE_CASES, FIGURES, withheld } from './figureFixtures';
+import { languagesBlocks } from './frameBlocks';
 import { contentFrameMeta } from './frameStorybook';
 import LanguagesFrame from './LanguagesFrame.vue';
-import { languagesBlocks } from './languagesFrame';
 
 const meta = {
   title: 'Frames/Languages',

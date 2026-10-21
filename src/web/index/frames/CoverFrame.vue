@@ -5,7 +5,7 @@ import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
 import RebasedAvatar from '../../components/rebased/RebasedAvatar.vue';
 import RebasedIcon from '../../components/rebased/RebasedIcon.vue';
-import { BRACKET_FRAME } from './bracketFrame';
+import { FRAME_DISPLAY, FRAME_STAGE } from './frameClasses';
 import { entered } from './frameProgress';
 
 const { userInfo, gitlabYear, progress } = defineProps<{
@@ -21,10 +21,8 @@ const cue = computed(() => ({ opacity: reducedMotion.value ? 1 : 1 - entered(pro
 </script>
 
 <template>
-  <div :class="BRACKET_FRAME">
-    <h1
-      class="gl-flex gl-flex-col gl-items-center gl-gap-2 gl-text-[3rem] gl-leading-1 md:gl-text-[4.5rem] md:gl-leading-1 gl-font-bold gl-tracking-tight gl-text-default"
-    >
+  <div :class="['gl-flex gl-flex-col gl-items-center gl-justify-center gl-text-center', FRAME_STAGE]">
+    <h1 :class="['gl-flex gl-flex-col gl-items-center gl-gap-2 gl-tracking-tight', FRAME_DISPLAY]">
       <span>GitLab</span>
 
       <span class="gl-flex gl-flex-wrap gl-items-center gl-justify-center gl-gap-x-3 gl-gap-y-2 md:gl-gap-x-5">

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import type { StoryFigures } from '../storyFigures';
 import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
+import { plural } from './frameCopy';
 import { topProjectFrameCopy } from './topProjectFrame';
 
 const {
@@ -15,7 +16,7 @@ const {
   flip?: boolean;
 }>();
 
-const copy = computed(() => topProjectFrameCopy(mostActiveProject));
+const copy = computed(() => topProjectFrameCopy(mostActiveProject[0]));
 </script>
 
 <template>
@@ -24,12 +25,14 @@ const copy = computed(() => topProjectFrameCopy(mostActiveProject));
     <template #copy>
       <p
         v-if="copy.project"
-        class="gl-mb-4 gl-text-size-h2 gl-font-bold gl-leading-24 gl-text-default gl-wrap-break-word sm:gl-text-size-h2-xl sm:gl-leading-28 md:gl-mb-6 md:gl-text-[3rem] md:gl-leading-1"
+        class="gl-mb-4 gl-text-size-h2 gl-font-bold gl-leading-24 gl-text-default gl-wrap-break-word md:gl-mb-6 md:gl-text-800 md:gl-leading-1"
       >
         {{ copy.project }}
       </p>
       <FrameFigure :value="mostActiveProject[1]" :progress="progress" />
-      <p class="gl-mb-0 gl-mt-3 gl-text-size-h2 gl-leading-28 gl-text-default">{{ copy.noun }}</p>
+      <p class="gl-mb-0 gl-mt-3 gl-text-size-h2 gl-leading-28 gl-text-default">
+        {{ plural(mostActiveProject[1], 'merge request') }}
+      </p>
     </template>
   </ContentFrame>
 </template>

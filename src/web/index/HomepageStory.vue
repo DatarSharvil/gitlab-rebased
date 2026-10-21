@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import ScrollStory from './ScrollStory.vue';
 import { type StorySources, storyFigures } from './storyFigures';
-import { withComponents } from './storyFrameComponents';
 import { type StoryContext, storyFrames } from './storyFrames';
 
 const props = defineProps<{
@@ -18,21 +17,9 @@ const props = defineProps<{
   base: string;
 }>();
 
-const figures = computed(() =>
-  storyFigures(
-    {
-      authoredMergeRequests: props.authoredMergeRequests,
-      reviewedMergeRequests: props.reviewedMergeRequests,
-      issues: props.issues,
-      epics: props.epics,
-      contributions: props.contributions,
-      username: props.userInfo.username,
-    },
-    props.gitlabYear,
-  ),
+const frames = computed(() =>
+  storyFrames(storyFigures({ ...props, username: props.userInfo.username }, props.gitlabYear), props),
 );
-
-const frames = computed(() => withComponents(storyFrames(figures.value, props)));
 </script>
 
 <template>

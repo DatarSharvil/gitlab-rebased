@@ -26,7 +26,7 @@ const ZERO: StoryFigures = {
   totalMergedMRs: 0,
 };
 
-export const figures = (overrides: Partial<StoryFigures> = {}): StoryFigures => ({ ...ZERO, ...overrides });
+const figures = (overrides: Partial<StoryFigures> = {}): StoryFigures => ({ ...ZERO, ...overrides });
 
 export const FIGURES = {
   zero: figures(),
