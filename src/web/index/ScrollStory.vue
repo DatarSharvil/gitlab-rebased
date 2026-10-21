@@ -113,7 +113,7 @@ onUnmounted(() => {
   <div ref="root" class="gl-relative gl-bg-application-chrome gl-text-default">
     <nav
       aria-label="Frames"
-      class="gl-fixed gl-right-2 gl-top-1/2 -gl-translate-y-1/2 gl-z-3 gl-flex gl-flex-col gl-gap-2 md:gl-right-5"
+      class="gl-fixed gl-right-2 gl-top-1/2 -gl-translate-y-1/2 gl-z-3 gl-flex gl-flex-col gl-gap-3 md:gl-right-5"
     >
       <button
         v-for="(frame, index) in frames"
