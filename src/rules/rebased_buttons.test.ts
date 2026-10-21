@@ -6,6 +6,7 @@ const ARTWORK = new Set([
   'src/web/components/Tanuki.astro',
   'src/web/overview/RebasedTitle.astro',
   'src/web/index/GitLabRebasedStory.vue',
+  'src/web/index/frames/CoverFrame.vue',
 ]);
 
 describe('the Rebased icon and button', () => {
