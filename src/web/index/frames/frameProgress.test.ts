@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { figureAt, figureWidth, formatFigure, GRID_CELLS, litCells, shownProgress } from './frameProgress';
+import { entered, figureAt, figureWidth, formatFigure, GRID_CELLS, litCells, shownProgress } from './frameProgress';
 
 describe('the frame figure', () => {
   it('counts up from 0 at the start of the frame', () => {
@@ -98,5 +98,22 @@ describe('the visualisation grid', () => {
     expect(litCells(1_000_000, 0)).toBe(0);
     expect(litCells(1_000_000, 0.5)).toBe(50);
     expect(litCells(1_000_000, 2)).toBe(GRID_CELLS);
+  });
+});
+
+describe('a frame entrance', () => {
+  it('starts hidden when the frame pins', () => {
+    expect(entered(0)).toBe(0);
+  });
+
+  it('is complete by progress 0.3 and holds, as the count-up does', () => {
+    expect(entered(0.15)).toBeCloseTo(0.5);
+    expect(entered(0.3)).toBe(1);
+    expect(entered(1)).toBe(1);
+  });
+
+  it('stays within 0 and 1 when scroll overshoots', () => {
+    expect(entered(-0.2)).toBe(0);
+    expect(entered(1.4)).toBe(1);
   });
 });
