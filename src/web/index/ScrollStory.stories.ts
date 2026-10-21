@@ -4,17 +4,14 @@ import { FIGURES, FIXTURE_YEAR } from './frames/figureFixtures';
 import { FRAME_PARAMETERS } from './frames/frameStorybook';
 import { SUBJECTS } from './frames/subjectFixtures';
 import ScrollStory from './ScrollStory.vue';
-import { withComponents } from './storyFrameComponents';
 import { storyFrames } from './storyFrames';
 
-const frames = withComponents(
-  storyFrames(FIGURES.typical, {
-    userInfo: SUBJECTS.typical,
-    capabilities: EVERY_CAPABILITY,
-    gitlabYear: FIXTURE_YEAR,
-    base: '',
-  }),
-);
+const frames = storyFrames(FIGURES.typical, {
+  userInfo: SUBJECTS.typical,
+  capabilities: EVERY_CAPABILITY,
+  gitlabYear: FIXTURE_YEAR,
+  base: '',
+});
 
 const meta = {
   title: 'Homepage story/Typical year',

@@ -5,17 +5,47 @@ let disabled = false;
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { type Component, computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import BlockLayer from './BlockLayer.vue';
 import { type Block, type BlockScene, litBlocks, NO_BLOCKS, type Square, sceneIn, squareIn } from './blockLayer';
 import { passageAt, tweenBlocks } from './blockTween';
+import ActiveDaysFrame from './frames/ActiveDaysFrame.vue';
+import BusiestMonthFrame from './frames/BusiestMonthFrame.vue';
+import ClosingFrame from './frames/ClosingFrame.vue';
+import CodeReviewsFrame from './frames/CodeReviewsFrame.vue';
+import CollaboratorsFrame from './frames/CollaboratorsFrame.vue';
+import CoverFrame from './frames/CoverFrame.vue';
+import CycleTimeFrame from './frames/CycleTimeFrame.vue';
 import { shownProgress } from './frames/frameProgress';
-import { currentFrame, frameFlip, frameSection, railBehavior, SCRUB, type StoryFrame } from './scrollStory';
+import IssuesEpicsFrame from './frames/IssuesEpicsFrame.vue';
+import LanguagesFrame from './frames/LanguagesFrame.vue';
+import LinesOfCodeFrame from './frames/LinesOfCodeFrame.vue';
+import PersonalityFrame from './frames/PersonalityFrame.vue';
+import TopProjectFrame from './frames/TopProjectFrame.vue';
+import TotalMergeRequestsFrame from './frames/TotalMergeRequestsFrame.vue';
+import { currentFrame, frameFlip, frameSection, railBehavior, SCRUB } from './scrollStory';
+import type { FrameComponent, StoryFrame } from './storyFrames';
 
 const { frames } = defineProps<{ frames: readonly StoryFrame[] }>();
 
 gsap.registerPlugin(ScrollTrigger);
+
+const COMPONENTS: Record<FrameComponent, Component> = {
+  CoverFrame,
+  TotalMergeRequestsFrame,
+  LinesOfCodeFrame,
+  ActiveDaysFrame,
+  BusiestMonthFrame,
+  CollaboratorsFrame,
+  TopProjectFrame,
+  LanguagesFrame,
+  CodeReviewsFrame,
+  IssuesEpicsFrame,
+  CycleTimeFrame,
+  PersonalityFrame,
+  ClosingFrame,
+};
 
 const reduced = useReducedMotion();
 const progress = ref<number[]>([]);
@@ -205,7 +235,7 @@ onUnmounted(() => {
         :style="{ top: frameSection(index, frame.length).landing }"
       />
       <div class="gl-sticky gl-top-0 gl-h-svh gl-overflow-hidden">
-        <component :is="frame.component" v-bind="bindings(frame, index)" />
+        <component :is="COMPONENTS[frame.component]" v-bind="bindings(frame, index)" />
       </div>
     </div>
 

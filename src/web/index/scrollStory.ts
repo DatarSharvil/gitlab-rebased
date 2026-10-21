@@ -1,15 +1,3 @@
-import type { Component } from 'vue';
-import type { FrameBlocks } from './blockLayer';
-
-export interface StoryFrame<C = Component> {
-  id: string;
-  label: string;
-  component: C;
-  props: Record<string, unknown>;
-  length?: number;
-  blocks?: FrameBlocks;
-}
-
 const SECTION_LENGTH = 1;
 
 const RAIL_LANDING = 0.6;

@@ -3,7 +3,6 @@ import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import ScrollStory from './ScrollStory.vue';
 import { type StorySources, storyFigures } from './storyFigures';
-import { withComponents } from './storyFrameComponents';
 import { type StoryContext, storyFrames } from './storyFrames';
 
 const props = defineProps<{
@@ -32,7 +31,7 @@ const figures = computed(() =>
   ),
 );
 
-const frames = computed(() => withComponents(storyFrames(figures.value, props)));
+const frames = computed(() => storyFrames(figures.value, props));
 </script>
 
 <template>

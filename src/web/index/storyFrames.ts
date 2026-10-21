@@ -13,7 +13,6 @@ import { linesOfCodeBlocks } from './frames/linesOfCodeFrame';
 import { personalityBlocks } from './frames/personalityFrame';
 import { topProjectBlocks } from './frames/topProjectFrame';
 import { totalMergeRequestsBlocks } from './frames/totalMergeRequestsFrame';
-import type { StoryFrame } from './scrollStory';
 import type { StoryFigures } from './storyFigures';
 
 export type FrameComponent =
@@ -30,6 +29,15 @@ export type FrameComponent =
   | 'CycleTimeFrame'
   | 'PersonalityFrame'
   | 'ClosingFrame';
+
+export interface StoryFrame {
+  id: string;
+  label: string;
+  component: FrameComponent;
+  props: Record<string, unknown>;
+  length?: number;
+  blocks?: FrameBlocks;
+}
 
 export interface StoryContext {
   userInfo: z.infer<typeof userInfoSchema>;
@@ -53,7 +61,7 @@ const content =
     keys: readonly K[],
     blocks: (props: Pick<FrameSources, K>) => FrameBlocks,
   ) =>
-  (sources: FrameSources): StoryFrame<FrameComponent> => {
+  (sources: FrameSources): StoryFrame => {
     const props = pick(sources, keys);
     return { id, label, component, props, blocks: blocks(props) };
   };
@@ -96,7 +104,7 @@ const CONTENT_FRAMES = [
   ),
 ];
 
-export const storyFrames = (figures: StoryFigures, context: StoryContext): StoryFrame<FrameComponent>[] => {
+export const storyFrames = (figures: StoryFigures, context: StoryContext): StoryFrame[] => {
   const { userInfo, capabilities, gitlabYear, base } = context;
   const sources = { ...figures, capabilities, gitlabYear };
 
