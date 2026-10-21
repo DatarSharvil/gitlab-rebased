@@ -39,12 +39,7 @@ const copy = computed(() => issuesEpicsFrameCopy({ totalIssues, totalEpics, epic
       </p>
     </template>
     <template #visualisation>
-      <FrameVisualisation
-        :value="totalIssues"
-        :progress="progress"
-        :label="copy.visualisationLabel"
-        :caption="'Each lit cell is a share of a million'"
-      />
+      <FrameVisualisation :value="totalIssues" :progress="progress" :label="copy.visualisationLabel" />
     </template>
   </ContentFrame>
 </template>
