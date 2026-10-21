@@ -116,6 +116,7 @@ export const storyFrames = (figures: StoryFigures, context: StoryContext): Story
         totalReviewedMRs: figures.totalReviewedMRs,
         totalLinesAdded: figures.totalLinesAdded,
         totalLinesDeleted: figures.totalLinesDeleted,
+        capabilities,
       },
     },
     {
