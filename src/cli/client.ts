@@ -108,6 +108,8 @@ export const responseStatus = (error: unknown): number | undefined => {
   return cause instanceof ApiRequestError ? cause.status : undefined;
 };
 
+export const serverFailed = (error: unknown): boolean => (responseStatus(error) ?? 0) >= 500;
+
 /** The range, not a list: one statement timeout arrives as `503` or `500`. `501` is permanent, RFC 9110 §15.6.2. */
 const statusIsRetryable = (status: number): boolean => status >= 500 && status !== 501;
 
@@ -307,7 +309,7 @@ export class GitLabApiClient {
     return this.#fetch(requestLabel({ rest: url }), (signal) => this.#transport.rest<T>(url, signal, auth));
   }
 
-  async drainPages<TNode>(url: string, canAskForLess = false): Promise<{ nodes: TNode[]; capped: boolean }> {
+  async drainPages<TNode>(url: string, canAskForLess = false): Promise<{ nodes: TNode[]; stopped: boolean }> {
     const label = requestLabel({ rest: url });
     const paged = new URL(url);
     const nodes: TNode[] = [];
@@ -323,17 +325,22 @@ export class GitLabApiClient {
       paged.searchParams.set('page', page);
       const asked = paged.href;
 
-      nodes.push(
-        ...(await this.#fetch(
-          label,
-          (signal) =>
-            this.#transport.rest<TNode[]>(asked, signal, 'private-token', (headers) => {
-              next = headers.get('x-next-page') ?? '';
-            }),
-          outOfTime,
-        )),
-      );
-      if (next === '') return { nodes, capped: Number(page) >= LAST_NEXT_PAGE };
+      try {
+        nodes.push(
+          ...(await this.#fetch(
+            label,
+            (signal) =>
+              this.#transport.rest<TNode[]>(asked, signal, 'private-token', (headers) => {
+                next = headers.get('x-next-page') ?? '';
+              }),
+            outOfTime,
+          )),
+        );
+      } catch (error) {
+        if (nodes.length === 0 || !serverFailed(error)) throw error;
+        return { nodes, stopped: true };
+      }
+      if (next === '') return { nodes, stopped: Number(page) >= LAST_NEXT_PAGE };
       page = next;
     }
   }

@@ -29,13 +29,19 @@ const gathered = async (
   publicIssueIds: string[] = [],
   answering = (double: GitLabTransport) => double,
 ) => {
-  const dependencies = liveDependencies(answering(gitlabDouble({}, { ...WORLD, events })));
+  let requests = 0;
+  const dependencies = liveDependencies(
+    around(answering(gitlabDouble({}, { ...WORLD, events })), (send, signal) => {
+      requests++;
+      return send(signal);
+    }),
+  );
   dependencies.gathered.add('issues', {
     publicIssues: publicIssueIds.map((id) => ({ id })),
     privateIssues: [],
   } as never);
 
-  return { ...(await new ContributionETLProcessor(dependencies).process()), logger: dependencies.logger };
+  return { ...(await new ContributionETLProcessor(dependencies).process()), logger: dependencies.logger, requests };
 };
 
 describe('a contribution in a public project', () => {
@@ -71,16 +77,35 @@ describe('the Events API walk', () => {
       });
     const events = [...pushes(11_000, '03'), ...pushes(4_000, '06')];
 
-    const { publicContributions } = await withoutRetryBackoff(() => gathered(events, [], refusingJune));
+    const { publicContributions, requests } = await withoutRetryBackoff(() => gathered(events, [], refusingJune));
 
     expect(publicContributions).toHaveLength(15_000);
     expect(june).toBe(2);
+    expect(requests).toBe(169);
   });
 
   it('says what it dropped where one day is past the last page GitLab names', async () => {
-    const { publicContributions, logger } = await gathered(pushes(10_200, '03', 1));
+    const { publicContributions, logger, requests } = await gathered(pushes(10_200, '03', 1));
 
     expect(publicContributions).toHaveLength(10_100);
+    expect(logger.warnings).toEqual([expect.stringContaining('1 days of events')]);
+    expect(requests).toBe(216);
+  });
+
+  it('publishes every day but one that answers 500 at every size, and says it is missing', async () => {
+    const holdingIdes = (double: GitLabTransport) =>
+      around(double, async (send, signal) => {
+        const answer = await send(signal);
+        if (!JSON.stringify(answer).includes(`${WORLD.year}-03-15T`)) return answer;
+        throw new ApiRequestError('500 Internal Server Error', { status: 500 });
+      });
+
+    const { publicContributions, logger, requests } = await withoutRetryBackoff(() =>
+      gathered(pushes(8_400, '03'), [], holdingIdes),
+    );
+
+    expect(publicContributions).toHaveLength(8_400 - 300);
+    expect(requests).toBe(113);
     expect(logger.warnings).toEqual([expect.stringContaining('1 days of events')]);
   });
 });
