@@ -15,7 +15,7 @@ const meta = {
   title: 'Frames/Merge requests',
   ...contentFrameMeta(totalMergeRequestsBlocks),
   component: TotalMergeRequestsFrame,
-  args: { ...slice(FIGURES.typical), progress: 1, flip: false },
+  args: { ...slice(FIGURES.typical), progress: 1 },
 } satisfies Meta<typeof TotalMergeRequestsFrame>;
 
 export default meta;

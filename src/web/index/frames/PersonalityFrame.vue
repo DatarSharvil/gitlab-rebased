@@ -6,21 +6,13 @@ import { codePersonality } from '../codePersonality';
 import ContentFrame from './ContentFrame.vue';
 import { FRAME_DISPLAY } from './frameClasses';
 
-const {
-  totalAuthoredMRs,
-  totalReviewedMRs,
-  totalLinesAdded,
-  totalLinesDeleted,
-  capabilities,
-  flip = false,
-} = defineProps<{
+const { totalAuthoredMRs, totalReviewedMRs, totalLinesAdded, totalLinesDeleted, capabilities } = defineProps<{
   totalAuthoredMRs: number;
   totalReviewedMRs: number;
   totalLinesAdded: number;
   totalLinesDeleted: number;
   capabilities: Pick<RunCapabilities, 'diffStats'>;
   progress: number;
-  flip?: boolean;
 }>();
 
 const personality = computed(() =>
@@ -31,7 +23,7 @@ const personality = computed(() =>
 </script>
 
 <template>
-  <ContentFrame :flip="flip">
+  <ContentFrame>
     <template #lead>Your code personality is</template>
     <template #copy>
       <CapabilityNotice v-if="!personality" capability="diffStats" layout="stacked" />

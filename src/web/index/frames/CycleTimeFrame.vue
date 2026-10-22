@@ -3,21 +3,15 @@ import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import { counted, plural } from './frameCopy';
 
-const {
-  averageMRCycleTime,
-  totalMergedMRs,
-  progress,
-  flip = false,
-} = defineProps<{
+const { averageMRCycleTime, totalMergedMRs, progress } = defineProps<{
   averageMRCycleTime: number;
   totalMergedMRs: number;
   progress: number;
-  flip?: boolean;
 }>();
 </script>
 
 <template>
-  <ContentFrame :flip="flip">
+  <ContentFrame>
     <template #lead>Your average MR cycle time</template>
     <template #copy>
       <FrameFigure :value="averageMRCycleTime" :progress="progress" />

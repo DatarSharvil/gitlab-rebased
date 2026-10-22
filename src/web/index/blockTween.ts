@@ -27,8 +27,6 @@ export const passageAt = (
   return { from: index, to: index + 1, progress };
 };
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
 // A block's random draws, the same on every scroll so the passage plays back in reverse.
 const seeded = (salt: number) =>
   Float64Array.from({ length: BLOCK_COUNT }, (_, index) => {
@@ -121,13 +119,8 @@ export const tweenBlocks = (
       );
       continue;
     }
-    const slid = smooth(own);
-    block.x = lerp(a.x, b.x, slid);
-    block.y = lerp(a.y, b.y, slid);
-    block.size = lerp(a.size, b.size, slid);
-    block.colour = own < 0.5 ? a.colour : b.colour;
-    block.lit = own < 0.5 ? a.lit : b.lit;
-    block.opacity = lerp(a.opacity, b.opacity, slid);
+    const held = own < 0.5 ? a : b;
+    place(block, held, held.x, held.y, held.opacity);
   }
   return out;
 };

@@ -22,7 +22,7 @@ const meta = {
   title: 'Frames/Code personality',
   ...contentFrameMeta(personalityBlocks),
   component: PersonalityFrame,
-  args: { ...personalityOf(FIGURES.typical), capabilities: EVERY_CAPABILITY, progress: 1, flip: false },
+  args: { ...personalityOf(FIGURES.typical), capabilities: EVERY_CAPABILITY, progress: 1 },
 } satisfies Meta<typeof PersonalityFrame>;
 
 export default meta;

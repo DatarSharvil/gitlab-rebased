@@ -12,7 +12,7 @@ const meta = {
   title: 'Frames/Lines of code',
   ...contentFrameMeta(linesOfCodeBlocks),
   component: LinesOfCodeFrame,
-  args: { ...lines(FIGURES.typical), capabilities: EVERY_CAPABILITY, progress: 1, flip: true },
+  args: { ...lines(FIGURES.typical), capabilities: EVERY_CAPABILITY, progress: 1 },
 } satisfies Meta<typeof LinesOfCodeFrame>;
 
 export default meta;

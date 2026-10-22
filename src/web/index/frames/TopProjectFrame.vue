@@ -6,21 +6,16 @@ import FrameFigure from './FrameFigure.vue';
 import { plural } from './frameCopy';
 import { topProjectFrameCopy } from './topProjectFrame';
 
-const {
-  mostActiveProject,
-  progress,
-  flip = false,
-} = defineProps<{
+const { mostActiveProject, progress } = defineProps<{
   mostActiveProject: StoryFigures['mostActiveProject'];
   progress: number;
-  flip?: boolean;
 }>();
 
 const copy = computed(() => topProjectFrameCopy(mostActiveProject[0]));
 </script>
 
 <template>
-  <ContentFrame :flip="flip">
+  <ContentFrame>
     <template #lead>{{ copy.lead }}</template>
     <template #copy>
       <p

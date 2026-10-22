@@ -7,21 +7,16 @@ import FrameFigure from './FrameFigure.vue';
 import { FRAME_DISPLAY } from './frameClasses';
 import { plural } from './frameCopy';
 
-const {
-  busiestMonth,
-  progress,
-  flip = false,
-} = defineProps<{
+const { busiestMonth, progress } = defineProps<{
   busiestMonth: StoryFigures['busiestMonth'];
   progress: number;
-  flip?: boolean;
 }>();
 
 const copy = computed(() => busiestMonthCopy(busiestMonth.month));
 </script>
 
 <template>
-  <ContentFrame :flip="flip">
+  <ContentFrame>
     <template #lead>{{ copy.lead }}</template>
     <template #copy>
       <p v-if="copy.month" :class="['gl-mb-6 gl-wrap-break-word', FRAME_DISPLAY]">

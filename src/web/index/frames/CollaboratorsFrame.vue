@@ -3,19 +3,14 @@ import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import { plural } from './frameCopy';
 
-const {
-  uniqueCollaborators,
-  progress,
-  flip = false,
-} = defineProps<{
+const { uniqueCollaborators, progress } = defineProps<{
   uniqueCollaborators: number;
   progress: number;
-  flip?: boolean;
 }>();
 </script>
 
 <template>
-  <ContentFrame :flip="flip">
+  <ContentFrame>
     <template #lead>You collaborated with</template>
     <template #copy>
       <FrameFigure :value="uniqueCollaborators" :progress="progress" />

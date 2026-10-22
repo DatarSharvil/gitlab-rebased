@@ -9,7 +9,7 @@ const meta = {
   title: 'Frames/Languages',
   ...contentFrameMeta(languagesBlocks),
   component: LanguagesFrame,
-  args: { topLanguages: FIGURES.typical.topLanguages, capabilities: EVERY_CAPABILITY, progress: 1, flip: false },
+  args: { topLanguages: FIGURES.typical.topLanguages, capabilities: EVERY_CAPABILITY, progress: 1 },
 } satisfies Meta<typeof LanguagesFrame>;
 
 export default meta;

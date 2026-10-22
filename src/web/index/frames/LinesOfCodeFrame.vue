@@ -5,23 +5,16 @@ import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import { counted, plural } from './frameCopy';
 
-const {
-  totalLinesAdded,
-  totalLinesDeleted,
-  capabilities,
-  progress,
-  flip = false,
-} = defineProps<{
+const { totalLinesAdded, totalLinesDeleted, capabilities, progress } = defineProps<{
   totalLinesAdded: number;
   totalLinesDeleted: number;
   capabilities: Pick<RunCapabilities, 'diffStats'>;
   progress: number;
-  flip?: boolean;
 }>();
 </script>
 
 <template>
-  <ContentFrame :flip="flip">
+  <ContentFrame>
     <template #lead>Your fingers typed</template>
     <template #copy>
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" layout="stacked" />

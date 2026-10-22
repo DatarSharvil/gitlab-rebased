@@ -11,7 +11,7 @@ const meta = {
   title: 'Frames/Cycle time',
   ...contentFrameMeta(cycleTimeBlocks),
   component: CycleTimeFrame,
-  args: { ...cycleTime(FIGURES.typical), progress: 1, flip: false },
+  args: { ...cycleTime(FIGURES.typical), progress: 1 },
 } satisfies Meta<typeof CycleTimeFrame>;
 
 export default meta;

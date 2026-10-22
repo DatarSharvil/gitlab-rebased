@@ -8,7 +8,7 @@ const meta = {
   title: 'Frames/Busiest month',
   ...contentFrameMeta(busiestMonthBlocks),
   component: BusiestMonthFrame,
-  args: { busiestMonth: FIGURES.typical.busiestMonth, progress: 1, flip: false },
+  args: { busiestMonth: FIGURES.typical.busiestMonth, progress: 1 },
 } satisfies Meta<typeof BusiestMonthFrame>;
 
 export default meta;

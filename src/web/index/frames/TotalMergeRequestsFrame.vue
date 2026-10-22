@@ -4,23 +4,16 @@ import FrameFigure from './FrameFigure.vue';
 import { plural } from './frameCopy';
 import { formatFigure } from './frameFigure';
 
-const {
-  totalAuthoredMRs,
-  totalReviewedMRs,
-  uniqueProjects,
-  progress,
-  flip = false,
-} = defineProps<{
+const { totalAuthoredMRs, totalReviewedMRs, uniqueProjects, progress } = defineProps<{
   totalAuthoredMRs: number;
   totalReviewedMRs: number;
   uniqueProjects: number;
   progress: number;
-  flip?: boolean;
 }>();
 </script>
 
 <template>
-  <ContentFrame :flip="flip">
+  <ContentFrame>
     <template #lead>This year you shipped</template>
     <template #copy>
       <FrameFigure :value="totalAuthoredMRs" :progress="progress" />

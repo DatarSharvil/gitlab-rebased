@@ -22,7 +22,7 @@ const declaredProps = (component: string): string[] => {
     .map(([name]) => name);
 };
 
-const SCROLL_STORY_PASSES = ['progress', 'flip'];
+const SCROLL_STORY_PASSES = ['progress'];
 
 describe('the Rebased story frames', () => {
   it.each(frames.map((frame) => [frame.id, frame] as const))(

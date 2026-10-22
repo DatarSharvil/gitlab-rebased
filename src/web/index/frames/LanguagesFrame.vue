@@ -7,23 +7,17 @@ import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import { languagesFrameCopy } from './languagesFrame';
 
-const {
-  topLanguages,
-  capabilities,
-  progress,
-  flip = false,
-} = defineProps<{
+const { topLanguages, capabilities, progress } = defineProps<{
   topLanguages: StoryFigures['topLanguages'];
   capabilities: Pick<RunCapabilities, 'diffStats'>;
   progress: number;
-  flip?: boolean;
 }>();
 
 const copy = computed(() => languagesFrameCopy(topLanguages));
 </script>
 
 <template>
-  <ContentFrame :flip="flip">
+  <ContentFrame>
     <template #lead>Your top languages</template>
     <template #copy>
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" layout="stacked" />
