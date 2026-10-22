@@ -10,6 +10,7 @@ const config: StorybookConfig = {
   stories: [
     { directory: '../src/web/index', files: '**/*.stories.ts' },
     { directory: '../src/web/components/rebased', files: '*.stories.ts', titlePrefix: 'Components' },
+    { directory: '../src/web/components/shareCard', files: '*.stories.ts' },
     { directory: '../src/service', files: '**/*.stories.ts', titlePrefix: 'Service' },
   ],
   core: { disableTelemetry: true },
