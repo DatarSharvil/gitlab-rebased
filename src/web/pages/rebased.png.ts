@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { readPublishedData } from '~/cli/published_data';
-import { renderShareCard } from '../components/shareCard/renderShareCard';
+import { renderShareCard } from '../components/rebased/renderShareCard';
 import { theRun } from '../components/theRun';
 import { shareCardFigures } from '../figures/shareCard';
 import { storyData } from '../projections/storySources';
