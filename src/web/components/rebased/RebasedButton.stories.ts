@@ -77,7 +77,7 @@ export const CircleHoldingAnAvatar: Story = {
           h(
             RebasedButton,
             { size: 'circle', category: 'tertiary', href: '#', 'aria-label': `${entityName} on GitLab` },
-            { icon: () => h(RebasedAvatar, { entityName, size: 44 }) },
+            { icon: () => h(RebasedAvatar, { entityName, size: 32 }) },
           ),
         ),
       ),

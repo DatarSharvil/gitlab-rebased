@@ -43,7 +43,7 @@ const { currentPage, base, userInfo } = Astro.props;
     category="tertiary"
     aria-label={`${userInfo.name} on GitLab`}
   >
-    <RebasedAvatar slot="icon" entityName={userInfo.name || userInfo.username} src={userInfo.avatarUrl} size={44} />
+    <RebasedAvatar slot="icon" entityName={userInfo.name || userInfo.username} src={userInfo.avatarUrl} size={32} />
   </RebasedButton>
 </nav>
 

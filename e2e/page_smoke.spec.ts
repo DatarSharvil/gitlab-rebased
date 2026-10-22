@@ -263,7 +263,7 @@ test.describe('every published page', () => {
     test.describe(`at ${width}px wide`, () => {
       test.use({ viewport: { width, height: 800 } });
 
-      test('floats four 44px buttons at the top centre, the page scrolling under them and no wider', async ({
+      test('floats four 32px buttons at the top centre, the page scrolling under them and no wider', async ({
         page,
       }) => {
         await page.goto('/dashboard.html', { waitUntil: 'load' });
@@ -272,7 +272,7 @@ test.describe('every published page', () => {
 
         await expect(buttons).toHaveCount(4);
         for (const button of await buttons.all()) {
-          expect(await button.boundingBox()).toMatchObject({ width: 44, height: 44 });
+          expect(await button.boundingBox()).toMatchObject({ width: 32, height: 32 });
         }
 
         const box = await bar.boundingBox();

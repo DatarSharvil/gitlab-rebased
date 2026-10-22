@@ -18,7 +18,7 @@ const { currentPage, base, userInfo, lastUpdated, bleed = false, footer = true }
 <div id="container" class="gl-min-h-screen gl-flex gl-flex-col">
   <ActionBar currentPage={currentPage} base={base} userInfo={userInfo} />
 
-  <main class:list={['gl-pt-11-5 gl-flex-1', !bleed && PAGE_CONTAINER]}>
+  <main class:list={['gl-pt-11 gl-flex-1', !bleed && PAGE_CONTAINER]}>
     {
       Astro.slots.has('controls') && (
         <div

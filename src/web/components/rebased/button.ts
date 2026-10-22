@@ -13,8 +13,8 @@ const SIZES = {
   medium: { text: 'gl-rounded-lg gl-min-h-7 gl-min-w-7 gl-px-4', icon: 'gl-rounded-lg gl-h-7 gl-w-7' },
   small: { text: 'gl-rounded-lg gl-min-h-6 gl-min-w-6 gl-px-3', icon: 'gl-rounded-lg gl-h-6 gl-w-6' },
   circle: {
-    text: 'gl-rounded-full gl-h-[44px] gl-w-[44px] gl-overflow-hidden',
-    icon: 'gl-rounded-full gl-h-[44px] gl-w-[44px] gl-overflow-hidden',
+    text: 'gl-rounded-full gl-h-7 gl-w-7 gl-overflow-hidden',
+    icon: 'gl-rounded-full gl-h-7 gl-w-7 gl-overflow-hidden',
   },
 } as const;
 

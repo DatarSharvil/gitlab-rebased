@@ -4,7 +4,7 @@ import RebasedAvatar from './RebasedAvatar.vue';
 
 type Props = ComponentPropsAndSlots<typeof RebasedAvatar>;
 
-const SIZES: Props['size'][] = [24, 32, 40, 44, 48, 64];
+const SIZES: Props['size'][] = [24, 32, 40, 48, 64];
 
 const row = (avatars: Props[]) => ({
   setup: () => () =>
