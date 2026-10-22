@@ -3,7 +3,7 @@ import type { ShareCardFigures } from '../../figures/shareCard';
 import { codePersonality } from '../../index/codePersonality';
 import { FIGURES, FIXTURE_YEAR, PERSONALITIES } from '../../index/frames/figureFixtures';
 import type { StoryFigures } from '../../index/storyFigures';
-import ShareCard from './ShareCard.vue';
+import RebasedShareCard from './RebasedShareCard.vue';
 
 const cardOf = (story: StoryFigures, overrides: Partial<ShareCardFigures> = {}): ShareCardFigures => ({
   username: 'rebased-reviewer',
@@ -18,12 +18,11 @@ const cardOf = (story: StoryFigures, overrides: Partial<ShareCardFigures> = {}):
 });
 
 const meta = {
-  title: 'Share card',
-  component: ShareCard,
+  component: RebasedShareCard,
   args: { figures: cardOf(FIGURES.typical) },
   argTypes: { width: { control: { type: 'range', min: 300, max: 1200, step: 1 } } },
   parameters: { layout: 'centered' },
-} satisfies Meta<typeof ShareCard>;
+} satisfies Meta<typeof RebasedShareCard>;
 
 export default meta;
 
