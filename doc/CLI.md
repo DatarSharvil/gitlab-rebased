@@ -51,8 +51,8 @@ it, and a `RateLimit-Remaining` under what the run keeps in flight holds it unti
 resets. A `429` holds every request of the run for as long as GitLab asks, up to an hour, and the
 run logs how long it waits. A longer wait stops the run. What it keeps in flight and
 how long it waits for an answer are `CONCURRENCY` and `REQUEST_TIMEOUT_MS` in `src/cli/client.ts`.
-A query GitLab answers `Timeout on …` is asked again for half as many records, or half a page, down
-to one; only a timeout at one stops the run.
+A query GitLab answers `Timeout on …`, or `Request timed out` twice, is asked again for half as many
+records, or half a page, down to one; only a timeout at one stops the run.
 
 ## Handling Access Levels
 

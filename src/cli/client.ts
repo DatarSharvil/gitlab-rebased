@@ -111,13 +111,16 @@ export const responseStatus = (error: unknown): number | undefined => {
 /** The range, not a list: one statement timeout arrives as `503` or `500`. `501` is permanent, RFC 9110 §15.6.2. */
 const statusIsRetryable = (status: number): boolean => status >= 500 && status !== 501;
 
-// graphql-ruby's `Schema::Timeout`, which GitLab answers inside a `200` where a query asks for too much at once.
-const TIMEOUT = /^Timeout on /;
-
-const ranOutOfTime = (error: unknown): boolean =>
+const everyErrorSays = (error: unknown, said: RegExp): boolean =>
   error instanceof ApiRequestError &&
   error.graphQLErrors.length > 0 &&
-  error.graphQLErrors.every(({ message }) => TIMEOUT.test(message));
+  error.graphQLErrors.every(({ message }) => said.test(message));
+
+// graphql-ruby's `Schema::Timeout`, inside a `200`: asked again as it was, GitLab times out again.
+const fieldsTimedOut = (error: unknown): boolean => everyErrorSays(error, /^Timeout on /);
+
+// A statement timeout, which GitLab's GraphQL answers `503`: asked again as it was, it is sometimes answered.
+const statementTimedOut = (error: unknown): boolean => everyErrorSays(error, /^Request timed out\. /);
 
 // GitLab sums an envelope's complexity and, over its limit, answers this for every operation in it.
 const TOO_COMPLEX = /^Query has complexity of \d+, which exceeds max complexity of \d+/;
@@ -466,7 +469,7 @@ export class GitLabApiClient {
   async #fetch<T>(
     label: string,
     request: (signal: AbortSignal) => Promise<T>,
-    outOfTime: (error: unknown) => boolean = ranOutOfTime,
+    outOfTime: (error: unknown) => boolean = statementTimedOut,
   ): Promise<T> {
     let attempts = 0;
     let lastError: unknown;
@@ -475,8 +478,7 @@ export class GitLabApiClient {
       try {
         return await this.#semaphore.run(() => request(AbortSignal.timeout(GitLabApiClient.REQUEST_TIMEOUT_MS)));
       } catch (error) {
-        // Asked again as it was, GitLab times out again: only asking for less is answered.
-        if (outOfTime(error)) {
+        if (fieldsTimedOut(error) || (outOfTime(error) && outOfTime(lastError))) {
           throw new TimedOut(`GitLab timed out answering ${label}`, { cause: error });
         }
 

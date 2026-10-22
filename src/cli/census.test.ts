@@ -81,8 +81,8 @@ describe('the request census', () => {
 
   it('counts every attempt the client spends, because every attempt is a request', async () => {
     const census = new RequestCensus(scope);
-    const timedOut = new ApiRequestError('Request timed out.', { status: 503 });
-    const client = new GitLabApiClient(silentLogger(), census.counting(rejecting(timedOut)));
+    const unavailable = new ApiRequestError('503 Service Unavailable', { status: 503 });
+    const client = new GitLabApiClient(silentLogger(), census.counting(rejecting(unavailable)));
 
     await withoutRetryBackoff(() => scope.run('epics', () => client.fetchGql('query {}', {})).catch(() => undefined));
 

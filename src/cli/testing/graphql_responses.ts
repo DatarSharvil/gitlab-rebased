@@ -78,6 +78,13 @@ export const timeoutResponse = (...fields: string[]): CapturedResponse => {
   return { status: 200, errors, body: JSON.stringify({ errors }) };
 };
 
+// Captured from gitlab.com: `GraphqlController`'s answer where a statement timeout cancels the query.
+export const requestTimedOutResponse: CapturedResponse = {
+  status: 503,
+  errors: [{ message: 'Request timed out. Please try a less complex query or a smaller set of records.' }],
+  body: '{"errors":[{"message":"Request timed out. Please try a less complex query or a smaller set of records."}]}',
+};
+
 // Not GraphQL JSON, so `runRequest` builds the error from status and body alone: no `errors` array to report from.
 export const proxyFailureResponse: CapturedResponse = {
   status: 502,
