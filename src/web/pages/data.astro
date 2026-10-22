@@ -2,8 +2,8 @@
 import { readPublishedData } from '~/cli/published_data';
 import { theRun } from '../components/theRun';
 // biome-ignore lint/suspicious/noShadowRestrictedNames: site_pages.test.ts names a view for its page
-import DataView from '../data/DataView.astro';
-import Layout from '../layouts/Layout.astro';
+import DataView from '../data/DataView/DataView.astro';
+import Layout from '../layouts/Layout/Layout.astro';
 import { dataData } from '../projections/dataSources';
 
 const data = dataData(await readPublishedData());

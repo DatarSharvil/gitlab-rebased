@@ -1,8 +1,8 @@
 ---
 import { readPublishedData } from '~/cli/published_data';
 import { theRun } from '../components/theRun';
-import DashboardView from '../dashboard/DashboardView.astro';
-import Layout from '../layouts/Layout.astro';
+import DashboardView from '../dashboard/DashboardView/DashboardView.astro';
+import Layout from '../layouts/Layout/Layout.astro';
 import { dashboardData } from '../projections/dashboardSources';
 
 const data = dashboardData(await readPublishedData());

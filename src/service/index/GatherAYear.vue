@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue';
-import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
-import RebasedFormSelect from '~/web/components/rebased/RebasedFormSelect.vue';
+import RebasedButton from '~/web/components/RebasedButton/RebasedButton.vue';
+import RebasedFormSelect from '~/web/components/RebasedFormSelect/RebasedFormSelect.vue';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import { waitingOnGitLab, type YearHeld, yearsToGather } from '../serving/yourYears';

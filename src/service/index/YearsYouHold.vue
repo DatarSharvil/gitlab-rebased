@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { buttonClasses } from '~/web/components/rebased/button';
-import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
-import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
+import { buttonClasses } from '~/web/components/RebasedButton/button';
+import RebasedButton from '~/web/components/RebasedButton/RebasedButton.vue';
+import RebasedIcon from '~/web/components/RebasedIcon/RebasedIcon.vue';
 import { failureIn } from '../authorising/authorisation';
 import { takeDownYourYear, type YearHeld } from '../serving/yourYears';
 

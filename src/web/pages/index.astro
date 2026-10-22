@@ -1,8 +1,8 @@
 ---
 import { readPublishedData } from '~/cli/published_data';
 import { theRun } from '../components/theRun';
-import StoryView from '../index/StoryView.astro';
-import Layout from '../layouts/Layout.astro';
+import StoryView from '../index/StoryView/StoryView.astro';
+import Layout from '../layouts/Layout/Layout.astro';
 import { storyData } from '../projections/storySources';
 
 const data = storyData(await readPublishedData());

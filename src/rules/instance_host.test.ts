@@ -4,7 +4,7 @@ import { sourcesOf } from './tree';
 const HARDCODED_HOST = /\bgitlab\.com\b/g;
 
 // The one link on the site that is about this project rather than the reader's instance.
-const ALLOWED = new Set(['src/web/components/Footer.astro']);
+const ALLOWED = new Set(['src/web/components/Footer/Footer.astro']);
 
 describe('browser-facing source', () => {
   it('names no instance host, so every link follows the instance the run targeted', () => {

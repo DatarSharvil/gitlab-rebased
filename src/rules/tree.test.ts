@@ -71,14 +71,14 @@ describe('what a file imports', () => {
 describe('the file a specifier names', () => {
   const MODE = 'src/service/serving/mode.ts';
   const REPORTS = 'src/service/serving/reports.ts';
-  const LAYOUT = 'src/web/layouts/Layout.astro';
+  const LAYOUT = 'src/web/layouts/Layout/Layout.astro';
 
   it.each([
     ['a neighbour', MODE, './store', 'src/service/serving/store.ts'],
     ['one on the alias', REPORTS, '~/cli/published_data', 'src/cli/published_data.ts'],
-    ['a component, written in another extension', REPORTS, '~/web/layouts/Layout.astro', LAYOUT],
-    ['one named without its extension', REPORTS, '~/web/layouts/Layout', LAYOUT],
-    ['an asset, which is a file if not a module', 'src/web/layouts/Layout.astro', '../assets/fonts/GitLabSans-Regular.ttf?url', 'src/web/assets/fonts/GitLabSans-Regular.ttf'], // biome-ignore format: one case a line
+    ['a component, written in another extension', REPORTS, '~/web/layouts/Layout/Layout.astro', LAYOUT],
+    ['one named without its extension', REPORTS, '~/web/layouts/Layout/Layout', LAYOUT],
+    ['an asset, which is a file if not a module', 'src/web/layouts/Layout/Layout.astro', '../../assets/fonts/GitLabSans-Regular.ttf?url', 'src/web/assets/fonts/GitLabSans-Regular.ttf'], // biome-ignore format: one case a line
     ['a package, which names no file here', REPORTS, 'zod', undefined],
     ['what the build writes, which is no source', 'src/web/styles/theme.css', '../../../tmp/gl-utilities.css', undefined], // biome-ignore format: one case a line
   ])('follows %s', (_case, from, specifier, expected) => {

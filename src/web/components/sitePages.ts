@@ -1,5 +1,5 @@
 import type { PagePath } from '../projections/pageData';
-import type { IconName } from './rebased/icon';
+import type { IconName } from './RebasedIcon/icon';
 
 interface SitePage {
   readonly label: string;

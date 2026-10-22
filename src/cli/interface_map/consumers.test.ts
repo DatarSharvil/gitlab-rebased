@@ -126,12 +126,12 @@ describe('what the pages hand their islands', () => {
         path: '',
         name: 'src/web/pages/dashboard.astro',
         source:
-          "---\nimport DashboardView from '../dashboard/DashboardView.astro';\nimport { dashboardData } from '../projections/dashboardSources';\nconst data = dashboardData(await readPublishedData());\n---\n<DashboardView data={data} />\n",
+          "---\nimport DashboardView from '../dashboard/DashboardView/DashboardView.astro';\nimport { dashboardData } from '../projections/dashboardSources';\nconst data = dashboardData(await readPublishedData());\n---\n<DashboardView data={data} />\n",
       };
       const view: SourceFile = {
         path: '',
-        name: 'src/web/dashboard/DashboardView.astro',
-        source: "---\nimport type { dashboardData } from '../projections/dashboardSources';\ntype Props = PageView<typeof dashboardData>;\nconst { data } = Astro.props;\n---\n<Panel client:only=\"vue\" {...data.ci} />\n", // biome-ignore format: one page source a line
+        name: 'src/web/dashboard/DashboardView/DashboardView.astro',
+        source: "---\nimport type { dashboardData } from '../../projections/dashboardSources';\ntype Props = PageView<typeof dashboardData>;\nconst { data } = Astro.props;\n---\n<Panel client:only=\"vue\" {...data.ci} />\n", // biome-ignore format: one page source a line
       };
       const { islands, unfollowed } = await consumption([shell, view]);
 
@@ -143,12 +143,12 @@ describe('what the pages hand their islands', () => {
     it('reports a slice of page data that is no entry of it, rather than crediting it with nothing', async () => {
       const view: SourceFile = {
         path: '',
-        name: 'src/web/dashboard/DashboardView.astro',
-        source: "---\nimport type { dashboardData } from '../projections/dashboardSources';\ntype Props = PageView<typeof dashboardData>;\nconst { data } = Astro.props;\n---\n<Panel client:only=\"vue\" {...data.elsewhere} />\n", // biome-ignore format: one page source a line
+        name: 'src/web/dashboard/DashboardView/DashboardView.astro',
+        source: "---\nimport type { dashboardData } from '../../projections/dashboardSources';\ntype Props = PageView<typeof dashboardData>;\nconst { data } = Astro.props;\n---\n<Panel client:only=\"vue\" {...data.elsewhere} />\n", // biome-ignore format: one page source a line
       };
 
       expect((await consumption([view])).unfollowed).toEqual([
-        'src/web/dashboard/DashboardView.astro → Panel: `data.elsewhere` is no entry of its page data',
+        'src/web/dashboard/DashboardView/DashboardView.astro → Panel: `data.elsewhere` is no entry of its page data',
       ]);
     });
   });

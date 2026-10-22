@@ -14,7 +14,7 @@ const frames = storyFrames(FIGURES.typical, {
 });
 
 const declaredProps = (component: string): string[] => {
-  const file = `src/web/index/frames/${component}.vue`;
+  const file = `src/web/index/frames/${component}/${component}.vue`;
   const { descriptor } = parse(readFileSync(file, 'utf8'), { filename: file });
   const { bindings = {} } = compileScript(descriptor, { id: component });
   return Object.entries(bindings)

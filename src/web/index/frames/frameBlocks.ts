@@ -1,6 +1,6 @@
 import { CAPABILITY_LABELS, type RunCapabilities } from '~/shared/capabilities';
 import { languageName } from '../../figures/languages';
-import type { FrameBlocks } from '../blockLayer';
+import type { FrameBlocks } from '../BlockLayer/blockLayer';
 import { NOT_AVAILABLE, type StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
 

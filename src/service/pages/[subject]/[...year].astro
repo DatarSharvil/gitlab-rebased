@@ -1,9 +1,9 @@
 ---
-import DashboardView from '~/web/dashboard/DashboardView.astro';
+import DashboardView from '~/web/dashboard/DashboardView/DashboardView.astro';
 // biome-ignore lint/suspicious/noShadowRestrictedNames: site_pages.test.ts names a view for its page
-import DataView from '~/web/data/DataView.astro';
-import StoryView from '~/web/index/StoryView.astro';
-import Layout from '~/web/layouts/Layout.astro';
+import DataView from '~/web/data/DataView/DataView.astro';
+import StoryView from '~/web/index/StoryView/StoryView.astro';
+import Layout from '~/web/layouts/Layout/Layout.astro';
 import type { PagePath } from '~/web/projections/pageData';
 import { allowTheInstance } from '../../authorising/instancePolicy';
 import { applicationOffered } from '../../authorising/registration';

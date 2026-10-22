@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
-import RebasedCard from '~/web/components/rebased/RebasedCard.vue';
+import RebasedButton from '~/web/components/RebasedButton/RebasedButton.vue';
+import RebasedCard from '~/web/components/RebasedCard/RebasedCard.vue';
 
 interface Props {
   returnTo: string;

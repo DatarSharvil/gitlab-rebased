@@ -1,5 +1,5 @@
 import { MONTHS } from '../components/charts';
-import type { FormSelectOption } from '../components/rebased/formSelect';
+import type { FormSelectOption } from '../components/RebasedFormSelect/formSelect';
 import { sumBy } from '../figures/sums';
 
 export const byMilestoneName = (a: string, b: string): number => a.localeCompare(b, undefined, { numeric: true });

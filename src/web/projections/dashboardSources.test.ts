@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/cli/published_data_double';
 import { ciTotals } from '../dashboard/code/ciStats';
 import { languageTally } from '../dashboard/code/languageTally';
-import { issueEpicHighlights, issueEpicTrend, itemTotals, topLabels } from '../dashboard/issues/issueEpicStats';
+import {
+  issueEpicHighlights,
+  issueEpicTrend,
+  itemTotals,
+  topLabels,
+} from '../dashboard/issues/IssueEpicStats/issueEpicStats';
 import {
   mergeRequestHighlights,
   mergeRequestTotals,
   mergeRequestTrend,
-} from '../dashboard/mergeRequests/mergeRequestStats';
+} from '../dashboard/mergeRequests/MergeRequestStats/mergeRequestStats';
 import { type InteractionSources, interactionPaths, interactions } from '../dashboard/people/interactions';
 import {
   type CommittedMergeRequest,

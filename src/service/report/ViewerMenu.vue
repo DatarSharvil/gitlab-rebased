@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import RebasedAvatar from '~/web/components/rebased/RebasedAvatar.vue';
-import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
-import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
+import RebasedAvatar from '~/web/components/RebasedAvatar/RebasedAvatar.vue';
+import RebasedButton from '~/web/components/RebasedButton/RebasedButton.vue';
+import RebasedIcon from '~/web/components/RebasedIcon/RebasedIcon.vue';
 import type { Application } from '../authorising/authorisation';
 import { useViewer } from '../authorising/useViewer';
 

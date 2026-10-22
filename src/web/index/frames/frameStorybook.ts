@@ -1,8 +1,8 @@
 import type { Decorator } from '@storybook/vue3-vite';
 import { defineComponent, h, onMounted, onUnmounted, type PropType, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
-import BlockLayer from '../BlockLayer.vue';
-import { type BlockScene, type FrameBlocks, NO_BLOCKS, sceneIn, squareIn } from '../blockLayer';
+import BlockLayer from '../BlockLayer/BlockLayer.vue';
+import { type BlockScene, type FrameBlocks, NO_BLOCKS, sceneIn, squareIn } from '../BlockLayer/blockLayer';
 
 export const PROGRESS_ARG_TYPES = { progress: { control: { type: 'range', min: 0, max: 1, step: 0.01 } } } as const;
 

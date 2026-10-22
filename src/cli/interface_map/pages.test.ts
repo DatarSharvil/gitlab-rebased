@@ -159,12 +159,12 @@ describe('reading a page', () => {
 
     it('says which file each component is, where the page named one', () => {
       const body = '<Panel client:only="vue" {...ci} />\n<Footer />';
-      const named = `import Panel from '../code/Panel.vue';\nimport Footer from '../components/Footer.astro';\n${frontmatter}`;
+      const named = `import Panel from '../code/Panel.vue';\nimport Footer from '../components/Footer/Footer.astro';\n${frontmatter}`;
       const read = readPage(PAGE, page(named, body), NO_MODULES);
 
       expect(read.components.map(({ component, module }) => [component, module])).toEqual([
         ['Panel', 'src/web/code/Panel.vue'],
-        ['Footer', 'src/web/components/Footer.astro'],
+        ['Footer', 'src/web/components/Footer/Footer.astro'],
       ]);
     });
 

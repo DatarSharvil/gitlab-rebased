@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
-import RebasedCard from '~/web/components/rebased/RebasedCard.vue';
+import RebasedButton from '~/web/components/RebasedButton/RebasedButton.vue';
+import RebasedCard from '~/web/components/RebasedCard/RebasedCard.vue';
 import type { Application } from '../authorising/authorisation';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';

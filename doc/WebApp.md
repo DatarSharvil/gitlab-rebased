@@ -22,7 +22,8 @@ common with the CLI.
 src/web/
 ├── components/          # What more than one page reads that is not a figure
 │   ├── composables/     # Page-wide state: dark mode, reduced motion
-│   └── countup/         # Counter
+│   ├── CountUp/         # Counter
+│   └── Rebased<Name>/   # A Rebased component
 ├── dashboard/, index/   # One per page: its view, its islands, the figures only it reads
 ├── projections/         # What each page publishes: the published data cut down to a reading
 ├── figures/             # The figures more than one page reads, computed over a projection
@@ -34,6 +35,10 @@ src/web/
     ├── favicons/        # Favicon assets
     └── fonts/           # The TrueType instances the share card is set in
 ```
+
+Every component sits in a directory named for it, with its stories, its tests and the modules only
+it reads: `components/RebasedButton/` holds `RebasedButton.vue`, its stories, and `button.ts` with
+its test.
 
 A page's view, its islands and the figures only it reads sit in a directory named for the page,
 beside `pages/` rather than under it: Astro routes a TypeScript file in `pages/` as an endpoint.

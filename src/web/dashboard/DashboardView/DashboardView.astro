@@ -1,0 +1,74 @@
+---
+import PageHeader from '../../components/PageHeader/PageHeader.astro';
+import PageShell from '../../components/PageShell/PageShell.astro';
+import type { PageView } from '../../components/pageView';
+import type { dashboardData } from '../../projections/dashboardSources';
+import ContributionHeatmap from '../activity/ContributionHeatmap/ContributionHeatmap.vue';
+import MonthlyMomentum from '../activity/MonthlyMomentum/MonthlyMomentum.vue';
+import ProductivityStreak from '../activity/ProductivityStreak/ProductivityStreak.vue';
+import TimePatterns from '../activity/TimePatterns/TimePatterns.vue';
+import WeekdayHeatmap from '../activity/WeekdayHeatmap/WeekdayHeatmap.vue';
+import GitLabCIStats from '../code/GitLabCIStats/GitLabCIStats.vue';
+import GitLabDiffAnalytics from '../code/GitLabDiffAnalytics/GitLabDiffAnalytics.vue';
+import IssueEpicStats from '../issues/IssueEpicStats/IssueEpicStats.vue';
+import MergeRequestStats from '../mergeRequests/MergeRequestStats/MergeRequestStats.vue';
+import ReviewSpeedGauge from '../mergeRequests/ReviewSpeedGauge/ReviewSpeedGauge.vue';
+import GitLabMRCollaborators from '../people/GitLabMRCollaborators/GitLabMRCollaborators.vue';
+import GitLabSocialNetwork from '../people/GitLabSocialNetwork/GitLabSocialNetwork.vue';
+import RebasedTitle from '../RebasedTitle/RebasedTitle.astro';
+
+type Props = PageView<typeof dashboardData>;
+
+const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
+---
+
+<PageShell currentPage="dashboard" base={base} userInfo={data.userInfo} lastUpdated={lastUpdated}>
+  {Astro.slots.has('controls') && <slot name="controls" slot="controls" />}
+  <PageHeader
+    description="Your year at GitLab, rebased. Discover your contributions, collaborations, and impact."
+    centred
+  >
+    <RebasedTitle slot="title" year={year} />
+  </PageHeader>
+
+  <div class="gl-flex gl-flex-col gl-gap-5">
+    <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />
+
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+      <ProductivityStreak client:only="vue" {...data.activity} gitlabYear={year} />
+      <TimePatterns client:only="vue" {...data.activity} gitlabYear={year} />
+      <WeekdayHeatmap client:only="vue" {...data.activity} gitlabYear={year} />
+      <MonthlyMomentum client:only="vue" {...data.activity} gitlabYear={year} />
+    </div>
+
+    <MergeRequestStats client:only="vue" {...data.mergeRequestStats} capabilities={data.capabilities} />
+
+    <ReviewSpeedGauge client:only="vue" {...data.mergeSpeed} />
+
+    <IssueEpicStats client:only="vue" {...data.issueEpicStats} capabilities={data.capabilities} />
+
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+      <GitLabCIStats client:only="vue" {...data.ci} />
+      <GitLabDiffAnalytics client:only="vue" {...data.diffs} capabilities={data.capabilities} />
+    </div>
+
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+      <GitLabSocialNetwork
+        client:only="vue"
+        currentUser={data.userInfo.username}
+        instanceUrl={instanceUrl}
+        {...data.network}
+        capabilities={data.capabilities}
+        userDetails={data.userDetails}
+      />
+      <GitLabMRCollaborators
+        client:only="vue"
+        currentUser={data.userInfo.username}
+        instanceUrl={instanceUrl}
+        {...data.collaborators}
+        userDetails={data.userDetails}
+        capabilities={data.capabilities}
+      />
+    </div>
+  </div>
+</PageShell>

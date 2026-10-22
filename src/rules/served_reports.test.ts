@@ -19,7 +19,7 @@ const A_STORE_DOUBLE = `${SERVICE}/testing/storeDouble.ts`;
 const STANDING_IN = `${SERVICE}/testing/`;
 
 /** The chrome a report is rendered under, which is handed what it names rather than reading any of it. */
-const LAYOUT = 'src/web/layouts/Layout.astro';
+const LAYOUT = 'src/web/layouts/Layout/Layout.astro';
 
 const takes =
   (value: string) =>

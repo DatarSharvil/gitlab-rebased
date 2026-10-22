@@ -9,7 +9,7 @@ const config: StorybookConfig = {
   framework: { name: '@storybook/vue3-vite', options: { docgen: 'vue-component-meta' } },
   stories: [
     { directory: '../src/web/index', files: '**/*.stories.ts' },
-    { directory: '../src/web/components/rebased', files: '*.stories.ts', titlePrefix: 'Components' },
+    { directory: '../src/web/components', files: 'Rebased*/*.stories.ts', titlePrefix: 'Components' },
     { directory: '../src/service', files: '**/*.stories.ts', titlePrefix: 'Service' },
   ],
   core: { disableTelemetry: true },

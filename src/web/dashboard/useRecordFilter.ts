@@ -1,6 +1,6 @@
 import { computed } from 'vue';
 import { useChoice } from '../components/composables/useChoice';
-import type { FormSelectOption } from '../components/rebased/formSelect';
+import type { FormSelectOption } from '../components/RebasedFormSelect/formSelect';
 import { projectLabels } from '../components/utils';
 import { type BucketPair, kept, withheld } from '../projections/population';
 import { useShowing } from './useShowing';

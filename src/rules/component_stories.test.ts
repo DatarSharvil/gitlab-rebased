@@ -9,7 +9,7 @@ const withoutStories = (names: readonly string[]): string[] =>
 const underComponentDirectories = (): string[] =>
   [...filesOf('service'), ...filesOf('web')]
     .map(({ name }) => name)
-    .filter((name) => name.startsWith('src/service/') || name.startsWith('src/web/components/rebased/'));
+    .filter((name) => name.startsWith('src/service/') || /^src\/web\/components\/Rebased[A-Z]\w*\//.test(name));
 
 describe('a component with stories', () => {
   it('is every component in the service and in the Rebased design system', () => {

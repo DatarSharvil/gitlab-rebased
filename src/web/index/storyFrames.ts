@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import type { RunCapabilities } from '~/shared/capabilities';
-import type { FrameBlocks } from './blockLayer';
+import type { FrameBlocks } from './BlockLayer/blockLayer';
 import {
   activeDaysBlocks,
   busiestMonthBlocks,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { cardClasses } from '~/web/components/rebased/card';
-import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
+import RebasedButton from '~/web/components/RebasedButton/RebasedButton.vue';
+import { cardClasses } from '~/web/components/RebasedCard/card';
 import type { GatherRun } from '../serving/store';
 import type { Outcome } from './operating';
 

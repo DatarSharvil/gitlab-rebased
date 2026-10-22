@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
+import RebasedButton from '~/web/components/RebasedButton/RebasedButton.vue';
 import { pageHref } from '~/web/components/sitePages';
 
 interface Props {

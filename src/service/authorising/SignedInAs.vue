@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import RebasedAvatar from '~/web/components/rebased/RebasedAvatar.vue';
+import RebasedAvatar from '~/web/components/RebasedAvatar/RebasedAvatar.vue';
 import type { Viewer } from './authorisation';
 
 interface Props {
