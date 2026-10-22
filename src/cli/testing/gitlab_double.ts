@@ -325,7 +325,9 @@ export const gitlabDouble = (
   };
 
   const readableProjects = new Set(world.projects.filter(readable).map(({ id }) => id));
-  const events = world.events.map(({ project, ...event }, at) => ({ id: at + 1, ...event, project_id: project?.id ?? null })); // biome-ignore format: one event a line
+  const events = world.events
+    .map(({ project, ...event }, at) => ({ id: at + 1, ...event, project_id: project?.id ?? null }))
+    .sort((one, other) => other.created_at.localeCompare(one.created_at));
 
   // GitLab drops what the reader may not see after it pages, so a page comes back short and the walk goes on.
   const eventsPage = ({ searchParams }: URL, heard: Heard | undefined) => {

@@ -19,6 +19,8 @@ export interface Days {
 
 export const dayAt = (day: number): Date => new Date(day * A_DAY);
 
+export const dayOf = (at: string): number => Math.floor(Date.parse(at) / A_DAY);
+
 export const timesOf = ({ from, to }: Days) => ({
   startDate: dayAt(from).toISOString(),
   endDate: dayAt(to).toISOString(),
