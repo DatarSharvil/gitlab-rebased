@@ -277,7 +277,7 @@ describe('the run queue', () => {
       const queue = aRunQueue(transport, aStore(), 2, Date.now, counted, aPause({ perMinute: 10 }));
 
       for (const { by, of } of YEARS.slice(0, 2)) await queue.ask(of, by);
-      await vi.advanceTimersByTimeAsync(10 * A_MINUTE_MS);
+      await vi.advanceTimersByTimeAsync(20 * A_MINUTE_MS);
       for (const { by } of YEARS.slice(0, 2)) {
         await vi.waitFor(() => expect(queue.stateOf(by)).toMatchObject({ state: 'stored' }));
       }

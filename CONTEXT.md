@@ -43,7 +43,7 @@ schema in `RECORD_SETS` in `src/cli/run/gathered.ts`, and what it `takes` off ea
 them, so an array index decides only ties, and a name outside `takes` is a type error in `take`. Held by
 `declarations.test.ts`.
 
-**Year window** — the UTC year a run is of, end inclusive to the millisecond: `theYear` in `src/shared/years.ts`.
+**Year window** — the UTC year a run is of, end inclusive to the millisecond: `withinTheYear` in `src/shared/years.ts`.
 
 **Run capability** — something the report needs that a run did not get, recorded once per run in
 `run_capabilities`, shaped by `src/shared/capabilities.ts`, and shown where the figure would have been. Not absence of data: the statistic is

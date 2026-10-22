@@ -7,6 +7,37 @@ export const ISSUE_BATCH = CONNECTION_PAGE;
 /** Cut to complexity, not page size: 50 score 217 of gitlab.com's 250, 75 score 293. Measured 2026-10-20. */
 export const MERGE_REQUEST_BATCH = 50;
 
+/** At once, not one year: 28,232 issues took 70 s, not 676; 41 merge requests 5 s, not 23. gitlab.com, 2026-10-21. */
+const MONTHS = 12;
+
+const A_DAY = 86_400_000;
+
+export interface Days {
+  readonly from: number;
+  readonly to: number;
+}
+
+export const dayAt = (day: number): Date => new Date(day * A_DAY);
+
+export const timesOf = ({ from, to }: Days) => ({
+  startDate: dayAt(from).toISOString(),
+  endDate: dayAt(to).toISOString(),
+});
+
+// Newest first, the order the Events API answers in.
+export const byMonth = async <TNode extends { readonly id: unknown }>(
+  year: number,
+  walk: (month: Days) => Promise<TNode[]>,
+): Promise<TNode[]> => {
+  const months = Array.from({ length: MONTHS }, (_, at) => ({
+    from: Date.UTC(year, MONTHS - 1 - at, 1) / A_DAY,
+    to: Date.UTC(year, MONTHS - at, 1) / A_DAY,
+  }));
+  const walked = await Promise.all(months.map(walk));
+
+  return [...new Map(walked.flat().map((node) => [node.id, node])).values()];
+};
+
 export const inBatches = <TRecord>(records: readonly TRecord[], size: number): TRecord[][] => {
   const batches: TRecord[][] = [];
   for (let index = 0; index < records.length; index += size) {

@@ -52,9 +52,9 @@ const mergeRequestDetailsFragment = (capabilities: RunCapabilities): string => g
 export const mergeRequestsQuery = (variant: MergeRequestVariant, capabilities: RunCapabilities): string => gql`
   ${mergeRequestDetailsFragment(capabilities)}
 
-  query ${variant.mrType}MergeRequests($username: String!, $startDate: Time!, $endDate: Time!, $after: String) {
+  query ${variant.mrType}MergeRequests($username: String!, $startDate: Time!, $endDate: Time!, $first: Int!, $after: String) {
     user(username: $username) {
-      ${variant.connection}(mergedAfter: $startDate, mergedBefore: $endDate, first: 100, after: $after) {
+      ${variant.connection}(mergedAfter: $startDate, mergedBefore: $endDate, first: $first, after: $after) {
         pageInfo {
           hasNextPage
           endCursor

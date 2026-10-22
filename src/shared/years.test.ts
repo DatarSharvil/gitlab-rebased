@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isYear, theYear, withinTheYear } from './years';
+import { isYear, withinTheYear } from './years';
 
 describe('a year', () => {
   it.each(['2026', '9999'])('is four digits: %s', (value) => {
@@ -16,14 +16,6 @@ describe('a year', () => {
 });
 
 describe('the window a year is', () => {
-  it('opens at the first millisecond of it, in UTC', () => {
-    expect(theYear(2026).startDate).toBe('2026-01-01T00:00:00.000Z');
-  });
-
-  it('closes on the last millisecond of it, so nothing of December is outside the year', () => {
-    expect(theYear(2026).endDate).toBe('2026-12-31T23:59:59.999Z');
-  });
-
   it.each([
     ['the first instant', '2026-01-01T00:00:00.000Z'],
     ['the last', '2026-12-31T23:59:59.999Z'],

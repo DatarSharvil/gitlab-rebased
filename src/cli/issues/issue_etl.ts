@@ -1,9 +1,8 @@
 import type { z } from 'zod';
-import { theYear } from '~/shared/years';
 import { CONNECTION_PAGE, PAGE_AFTER_A_TIMEOUT, wholeConnection } from '../client';
 import type { ProjectInfo } from '../projects/project_info';
 import type { Lookup } from '../publishability/verdicts';
-import { askedByProject, BY_IID, ISSUE_BATCH, type ProjectQuery } from '../run/batching';
+import { askedByProject, BY_IID, byMonth, ISSUE_BATCH, type ProjectQuery, timesOf } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
 import { ISSUES, type issuesSchema, type UniqueIssue } from './issue_bucketing';
 import {
@@ -72,19 +71,14 @@ export class IssueETLProcessor extends ETLProcessor<UniqueIssue[], z.infer<typeo
   async #walk(type: Role): Promise<Issue[]> {
     const query = (type === 'Authored' ? issueAuthoredQuery : issueAssignedQuery)(this.take('probed_capabilities'));
 
-    const { startDate, endDate } = theYear(this.config.year);
-
-    const issues = this.client.walkConnection<GitLabIssues, Issue>(
-      query,
-      { username: this.config.username, startDate, endDate },
-      (response) => response.issues,
+    return byMonth(this.config.year, (month) =>
+      this.client.drainConnection<GitLabIssues, Issue>(
+        query,
+        { username: this.config.username, ...timesOf(month) },
+        (response) => response.issues,
+        CONNECTION_PAGE,
+      ),
     );
-
-    const walked: Issue[] = [];
-    for await (const issue of issues) {
-      walked.push(issue);
-    }
-    return walked;
   }
 
   #inProject(issue: UniqueIssue, project: ProjectInfo | undefined): UniqueIssue {

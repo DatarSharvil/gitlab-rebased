@@ -1,8 +1,7 @@
 import type { z } from 'zod';
-import { theYear } from '~/shared/years';
 import { CONNECTION_PAGE, type Connection, PAGE_AFTER_A_TIMEOUT, wholeConnection } from '../client';
 import { MERGE_REQUEST } from '../publishability/privacy';
-import { askedByProject, BY_IID, MERGE_REQUEST_BATCH, type ProjectQuery } from '../run/batching';
+import { askedByProject, BY_IID, byMonth, MERGE_REQUEST_BATCH, type ProjectQuery, timesOf } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
 import { MERGE_REQUESTS, type mergeRequestsSchema } from './merge_request_bucketing';
 import type {
@@ -43,9 +42,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<MergeRequest[], z.inf
   readonly gathers: MergeRequestVariant['file'];
 
   protected async extract(): Promise<MergeRequest[]> {
-    const { startDate, endDate } = theYear(this.config.year);
-
-    const mergeRequests = await this.#fetchMergeRequests(startDate, endDate);
+    const mergeRequests = await this.#fetchMergeRequests();
     this.logger.info(`Found ${mergeRequests.length} ${this.#variant.mrType} MRs`);
 
     await this.#enrich(mergeRequests.filter((mr) => !this.#enriched.has(keyOf(mr))));
@@ -53,27 +50,19 @@ export class MergeRequestETLProcessor extends ETLProcessor<MergeRequest[], z.inf
     return mergeRequests.map((mr) => ({ ...mr, ...this.#enriched.get(keyOf(mr)) }));
   }
 
-  async #fetchMergeRequests(startDate: string, endDate: string): Promise<MergeRequest[]> {
+  async #fetchMergeRequests(): Promise<MergeRequest[]> {
     const capabilities = this.take('probed_capabilities');
-    const seen = new Set<string>();
-    const mergeRequests: MergeRequest[] = [];
 
-    const walk = this.client.walkConnection<GitLabMRs, FetchedMergeRequest>(
-      mergeRequestsQuery(this.#variant, capabilities),
-      { username: this.config.username, startDate, endDate },
-      (response) => response.user[this.#variant.connection],
+    const fetched = await byMonth(this.config.year, (month) =>
+      this.client.drainConnection<GitLabMRs, FetchedMergeRequest>(
+        mergeRequestsQuery(this.#variant, capabilities),
+        { username: this.config.username, ...timesOf(month) },
+        (response) => response.user[this.#variant.connection],
+        CONNECTION_PAGE,
+      ),
     );
 
-    for await (const mr of walk) {
-      // A cursor walk over a window that is still being written can repeat a node across pages.
-      if (!seen.has(mr.id)) {
-        seen.add(mr.id);
-        const diffStats = capabilities.diffStats ? (mr.diffStats as DiffStats[]) : [];
-        mergeRequests.push({ ...mr, diffStats });
-      }
-    }
-
-    return mergeRequests;
+    return fetched.map((mr) => ({ ...mr, diffStats: capabilities.diffStats ? (mr.diffStats as DiffStats[]) : [] }));
   }
 
   async #enrich(mergeRequests: MergeRequest[]): Promise<void> {

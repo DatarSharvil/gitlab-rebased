@@ -6,10 +6,10 @@ import { ISSUE_BATCH } from '../run/batching';
 import type { Bounded } from '../run/truncation';
 
 const issueQuery = (operationName: string, subjectFilter: string, capabilities: RunCapabilities): string => gql`
-  query ${operationName}($username: String!, $after: String, $startDate: Time!, $endDate: Time!) {
+  query ${operationName}($username: String!, $first: Int!, $after: String, $startDate: Time!, $endDate: Time!) {
     issues(
       ${subjectFilter}
-      first: 100
+      first: $first
       after: $after
       createdAfter: $startDate
       createdBefore: $endDate

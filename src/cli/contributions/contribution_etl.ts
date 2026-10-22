@@ -3,6 +3,7 @@ import { withinTheYear } from '~/shared/years';
 import { errorMessage, responseStatus, timedOut } from '../client';
 import type { ProjectInfo } from '../projects/project_info';
 import type { Lookup } from '../publishability/verdicts';
+import { byMonth, type Days } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
 import {
   CONTRIBUTIONS,
@@ -10,7 +11,7 @@ import {
   type ContributionAction,
   type contributionsSchema,
 } from './contribution_bucketing';
-import { type Days, eventsUrl, type GitLabEvent, monthsOf } from './contribution_fetch';
+import { eventsUrl, type GitLabEvent } from './contribution_fetch';
 
 const ON_AN_ISSUE = { opened: 'issueOpened', closed: 'issueClosed' } as const;
 
@@ -84,8 +85,7 @@ export class ContributionETLProcessor extends ETLProcessor<Contribution[], z.inf
 
   async #walk(): Promise<GitLabEvent[]> {
     try {
-      const months = await Promise.all(monthsOf(this.config.year).map((month) => this.#walkDays(month)));
-      return [...new Map(months.flat().map((event) => [event.id, event])).values()];
+      return await byMonth(this.config.year, (month) => this.#walkDays(month));
     } catch (error) {
       if (responseStatus(error) === undefined) throw error;
       this.logger.warning(`GitLab refused the Events API, so no contributions are published: ${errorMessage(error)}`);

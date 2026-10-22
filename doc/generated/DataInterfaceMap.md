@@ -80,47 +80,47 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `authorUsername` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | read back by `user_details` | — |
 | `labels` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
 
-### `issues` — 28 API requests
+### `issues` — 50 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
 | `issueTypes` | public, private | Which of the two walks found the issue | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
-| `projectId` | public, private | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
+| `projectId` | public, private | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
 | `private` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
-| `createdAt` | public, private | The issues connection on the user, walked once as author and once as assignee | free | `activitySources`, `issueEpicStatSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `IssueEpicStats`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
-| `closedAt` | public, private | The issues connection on the user, walked once as author and once as assignee | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
-| `weight` | public, private | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
-| `state` | public, private | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
+| `createdAt` | public, private | The issues connection on the user, walked a month at a time as author and as assignee | free | `activitySources`, `issueEpicStatSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `IssueEpicStats`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
+| `closedAt` | public, private | The issues connection on the user, walked a month at a time as author and as assignee | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
+| `weight` | public, private | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
+| `state` | public, private | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
 | `hasBlockingIssues` | public, private | Whether the issue has one, off a selection on that same walk | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
 | `hasEpic` | public, private | Whether the issue has one, off a selection on that same walk | free | `publishedFileExamples` | `DataTables` |
 | `commentCount` | public, private | One request for a page of the comments of a hundred of a project’s issues, and a walk on for an issue whose page promised more | batched | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
 | `commentCounts` | public | One request for a page of the comments of a hundred of a project’s issues, and a walk on for an issue whose page promised more | batched | `publishedFileExamples`, `socialNetworkSources`, `storyCardSources` | `DataTables`, `GitLabSocialNetwork` |
-| `milestone` | public, private | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
-| `confidential` | public | The issues connection on the user, walked once as author and once as assignee | free | `publishedFileExamples` | `DataTables` |
-| `iid` | public | The issues connection on the user, walked once as author and once as assignee | free | `publishedFileExamples` | `DataTables` |
-| `assigneeUsernames` | public | The issues connection on the user, walked once as author and once as assignee | free | read back by `user_details` | — |
-| `id` | public | The issues connection on the user, walked once as author and once as assignee | free | `publishedFileExamples` | `DataTables` |
-| `title` | public | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
-| `webUrl` | public | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
+| `milestone` | public, private | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
+| `confidential` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `publishedFileExamples` | `DataTables` |
+| `iid` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `publishedFileExamples` | `DataTables` |
+| `assigneeUsernames` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | read back by `user_details` | — |
+| `id` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `publishedFileExamples` | `DataTables` |
+| `title` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
+| `webUrl` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
 | `projectName` | public | The same project lookup the verdict makes, which the walk selects none of | once per project | `publishedFileExamples` | `DataTables` |
 | `projectFullPath` | public | The same project lookup the verdict makes, which the walk selects none of | once per project | `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork` |
-| `authorUsername` | public | The issues connection on the user, walked once as author and once as assignee | free | `publishedFileExamples` | `DataTables` |
-| `labels` | public | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
-| `issueId` | private | The issues connection on the user, walked once as author and once as assignee | free | — | — |
+| `authorUsername` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `publishedFileExamples` | `DataTables` |
+| `labels` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
+| `issueId` | private | The issues connection on the user, walked a month at a time as author and as assignee | free | — | — |
 
-### `assigned_merge_requests` — 4 API requests
+### `assigned_merge_requests` — 15 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `projectId` | public, private | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
+| `projectId` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
 | `private` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | `publishedFileExamples` | `DataTables` |
-| `projectVisibility` | public | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
-| `createdAt` | public, private | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
-| `mergedAt` | public, private | The merge request connection on the user this file is named for, walked once | free | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
+| `projectVisibility` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
+| `createdAt` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
+| `mergedAt` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
 | `mergeDurationSeconds` | public, private | The span between the two timestamps that walk carried | free | `publishedFileExamples` | `DataTables` |
 | `totalLinesAdded` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
 | `totalLinesDeleted` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
-| `commitCount` | public, private | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
+| `commitCount` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
 | `pipelineCount` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `ciSources`, `publishedFileExamples` | `DataTables`, `GitLabCIStats` |
 | `pipelineDuration` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `ciSources`, `publishedFileExamples` | `DataTables`, `GitLabCIStats` |
 | `jobCount` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `ciSources`, `publishedFileExamples` | `DataTables`, `GitLabCIStats` |
@@ -130,29 +130,29 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `commentCounts` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `publishedFileExamples` | `DataTables` |
 | `commitCounts` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
 | `milestone` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `publishedFileExamples` | `DataTables` |
-| `iid` | public | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
-| `title` | public | The merge request connection on the user this file is named for, walked once | free | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
-| `webUrl` | public | The merge request connection on the user this file is named for, walked once | free | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
-| `projectName` | public | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
-| `projectFullPath` | public | The merge request connection on the user this file is named for, walked once | free | `ciSources`, `diffSources`, `publishedFileExamples` | `DataTables`, `GitLabCIStats`, `GitLabDiffAnalytics` |
+| `iid` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
+| `title` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
+| `webUrl` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
+| `projectName` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
+| `projectFullPath` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `ciSources`, `diffSources`, `publishedFileExamples` | `DataTables`, `GitLabCIStats`, `GitLabDiffAnalytics` |
 | `diffStats` | public | Selected on that same walk, and only where the run’s token may read a diff at all | free | `diffSources`, `publishedFileExamples` | `DataTables`, `GitLabDiffAnalytics` |
-| `authorUsername` | public | The merge request connection on the user this file is named for, walked once | free | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
-| `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
+| `authorUsername` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
+| `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
 | `labels` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `publishedFileExamples` | `DataTables` |
 
-### `reviewed_merge_requests` — 12 API requests
+### `reviewed_merge_requests` — 22 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `projectId` | public, private | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `HomepageStory`, `MergeRequestStats` |
+| `projectId` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `HomepageStory`, `MergeRequestStats` |
 | `private` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | `mergeRequestStatSources`, `publishedFileExamples` | `DataTables`, `MergeRequestStats` |
-| `projectVisibility` | public | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
-| `createdAt` | public, private | The merge request connection on the user this file is named for, walked once | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
-| `mergedAt` | public, private | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators`, `MergeRequestStats` |
+| `projectVisibility` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
+| `createdAt` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
+| `mergedAt` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators`, `MergeRequestStats` |
 | `mergeDurationSeconds` | public, private | The span between the two timestamps that walk carried | free | `publishedFileExamples` | `DataTables` |
 | `totalLinesAdded` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators`, `MergeRequestStats` |
 | `totalLinesDeleted` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators`, `MergeRequestStats` |
-| `commitCount` | public, private | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
+| `commitCount` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
 | `pipelineCount` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `ciSources`, `publishedFileExamples` | `DataTables`, `GitLabCIStats` |
 | `pipelineDuration` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `ciSources`, `publishedFileExamples` | `DataTables`, `GitLabCIStats` |
 | `jobCount` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `ciSources`, `publishedFileExamples` | `DataTables`, `GitLabCIStats` |
@@ -162,29 +162,29 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `commentCounts` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `publishedFileExamples`, `socialNetworkSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabSocialNetwork`, `HomepageStory` |
 | `commitCounts` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
 | `milestone` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `mergeRequestStatSources`, `publishedFileExamples` | `DataTables`, `MergeRequestStats` |
-| `iid` | public | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
-| `title` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `MergeRequestStats` |
-| `webUrl` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `MergeRequestStats` |
-| `projectName` | public | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
-| `projectFullPath` | public | The merge request connection on the user this file is named for, walked once | free | `ciSources`, `diffSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabCIStats`, `GitLabDiffAnalytics`, `GitLabSocialNetwork` |
+| `iid` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
+| `title` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `MergeRequestStats` |
+| `webUrl` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `MergeRequestStats` |
+| `projectName` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
+| `projectFullPath` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `ciSources`, `diffSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabCIStats`, `GitLabDiffAnalytics`, `GitLabSocialNetwork` |
 | `diffStats` | public | Selected on that same walk, and only where the run’s token may read a diff at all | free | `diffSources`, `publishedFileExamples` | `DataTables`, `GitLabDiffAnalytics` |
-| `authorUsername` | public | The merge request connection on the user this file is named for, walked once | free | `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `HomepageStory` |
-| `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
+| `authorUsername` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `HomepageStory` |
+| `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
 | `labels` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `publishedFileExamples` | `DataTables` |
 
-### `authored_merge_requests` — 1 API request
+### `authored_merge_requests` — 12 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `projectId` | public, private | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `HomepageStory`, `MergeRequestStats` |
+| `projectId` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `HomepageStory`, `MergeRequestStats` |
 | `private` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | `mergeRequestStatSources`, `publishedFileExamples` | `DataTables`, `MergeRequestStats` |
-| `projectVisibility` | public | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
-| `createdAt` | public, private | The merge request connection on the user this file is named for, walked once | free | `activitySources`, `mergeRequestStatSources`, `mergeSpeedSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MergeRequestStats`, `MonthlyMomentum`, `ProductivityStreak`, `ReviewSpeedGauge`, `TimePatterns`, `WeekdayHeatmap` |
-| `mergedAt` | public, private | The merge request connection on the user this file is named for, walked once | free | `activitySources`, `mergeRequestStatSources`, `mergeSpeedSources`, `mrCollaboratorSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `GitLabMRCollaborators`, `HomepageStory`, `MergeRequestStats`, `MonthlyMomentum`, `ProductivityStreak`, `ReviewSpeedGauge`, `TimePatterns`, `WeekdayHeatmap` |
+| `projectVisibility` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
+| `createdAt` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `activitySources`, `mergeRequestStatSources`, `mergeSpeedSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MergeRequestStats`, `MonthlyMomentum`, `ProductivityStreak`, `ReviewSpeedGauge`, `TimePatterns`, `WeekdayHeatmap` |
+| `mergedAt` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `activitySources`, `mergeRequestStatSources`, `mergeSpeedSources`, `mrCollaboratorSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `GitLabMRCollaborators`, `HomepageStory`, `MergeRequestStats`, `MonthlyMomentum`, `ProductivityStreak`, `ReviewSpeedGauge`, `TimePatterns`, `WeekdayHeatmap` |
 | `mergeDurationSeconds` | public, private | The span between the two timestamps that walk carried | free | `publishedFileExamples` | `DataTables` |
 | `totalLinesAdded` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `GitLabMRCollaborators`, `HomepageStory`, `MergeRequestStats` |
 | `totalLinesDeleted` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `GitLabMRCollaborators`, `HomepageStory`, `MergeRequestStats` |
-| `commitCount` | public, private | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources`, `publishedFileExamples` | `DataTables`, `MergeRequestStats` |
+| `commitCount` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `publishedFileExamples` | `DataTables`, `MergeRequestStats` |
 | `pipelineCount` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `ciSources`, `publishedFileExamples`, `storyCardSources` | `DataTables`, `GitLabCIStats` |
 | `pipelineDuration` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `ciSources`, `publishedFileExamples`, `storyCardSources` | `DataTables`, `GitLabCIStats` |
 | `jobCount` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `ciSources`, `publishedFileExamples` | `DataTables`, `GitLabCIStats` |
@@ -194,14 +194,14 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `commentCounts` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `mergeRequestStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `MergeRequestStats` |
 | `commitCounts` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `mrCollaboratorSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `GitLabMRCollaborators`, `HomepageStory` |
 | `milestone` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `mergeRequestStatSources`, `publishedFileExamples` | `DataTables`, `MergeRequestStats` |
-| `iid` | public | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples` | `DataTables` |
-| `title` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources`, `storyCardSources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `MergeRequestStats` |
-| `webUrl` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `MergeRequestStats` |
-| `projectName` | public | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `HomepageStory` |
-| `projectFullPath` | public | The merge request connection on the user this file is named for, walked once | free | `ciSources`, `diffSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabCIStats`, `GitLabDiffAnalytics`, `GitLabSocialNetwork` |
+| `iid` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
+| `title` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources`, `storyCardSources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `MergeRequestStats` |
+| `webUrl` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `MergeRequestStats` |
+| `projectName` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `HomepageStory` |
+| `projectFullPath` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `ciSources`, `diffSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabCIStats`, `GitLabDiffAnalytics`, `GitLabSocialNetwork` |
 | `diffStats` | public | Selected on that same walk, and only where the run’s token may read a diff at all | free | `diffSources`, `publishedFileExamples` | `DataTables`, `GitLabDiffAnalytics` |
-| `authorUsername` | public | The merge request connection on the user this file is named for, walked once | free | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
-| `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples`, `socialNetworkSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabSocialNetwork`, `HomepageStory` |
+| `authorUsername` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
+| `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples`, `socialNetworkSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabSocialNetwork`, `HomepageStory` |
 | `labels` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `publishedFileExamples` | `DataTables` |
 
 ### `contributions` — 12 API requests
@@ -242,24 +242,24 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `Layout` | data | server | handed whole | `user_info` | 1 | 1 |
 | `Layout` | index | server | handed whole | `user_info` | 1 | 1 |
 | `PageShell` | dashboard | server | handed whole | `user_info` | 7 | 1 |
-| `ContributionHeatmap` | dashboard | browser | `activitySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 16 | 61 |
-| `ProductivityStreak` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 59 |
-| `TimePatterns` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 59 |
-| `WeekdayHeatmap` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 59 |
-| `MonthlyMomentum` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 59 |
-| `MergeRequestStats` | dashboard | browser | `mergeRequestStatSources`, handed whole | `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 26 | 15 |
-| `ReviewSpeedGauge` | dashboard | browser | `mergeSpeedSources` | `authored_merge_requests` | 2 | 1 |
-| `IssueEpicStats` | dashboard | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 28 | 36 |
-| `GitLabCIStats` | dashboard | browser | `ciSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 18 | 17 |
-| `GitLabDiffAnalytics` | dashboard | browser | `diffSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 13 | 19 |
-| `GitLabSocialNetwork` | dashboard | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 33 | 51 |
-| `GitLabMRCollaborators` | dashboard | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 36 | 21 |
+| `ContributionHeatmap` | dashboard | browser | `activitySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 16 | 104 |
+| `ProductivityStreak` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 102 |
+| `TimePatterns` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 102 |
+| `WeekdayHeatmap` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 102 |
+| `MonthlyMomentum` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 102 |
+| `MergeRequestStats` | dashboard | browser | `mergeRequestStatSources`, handed whole | `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 26 | 36 |
+| `ReviewSpeedGauge` | dashboard | browser | `mergeSpeedSources` | `authored_merge_requests` | 2 | 12 |
+| `IssueEpicStats` | dashboard | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 28 | 58 |
+| `GitLabCIStats` | dashboard | browser | `ciSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 18 | 49 |
+| `GitLabDiffAnalytics` | dashboard | browser | `diffSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 13 | 51 |
+| `GitLabSocialNetwork` | dashboard | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 33 | 94 |
+| `GitLabMRCollaborators` | dashboard | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 36 | 53 |
 | `PageShell` | data | server | handed whole | `user_info` | 7 | 1 |
-| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 132 | 66 |
+| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 132 | 120 |
 | `PageShell` | index | server | handed whole | `user_info` | 7 | 1 |
-| `HomepageStory` | index | browser | `storySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 33 | 62 |
+| `HomepageStory` | index | browser | `storySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 33 | 105 |
 
-The reference run made 80 API requests in all.
+The reference run made 134 API requests in all.
 
 ## Fields nothing reads
 

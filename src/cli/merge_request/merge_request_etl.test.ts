@@ -116,6 +116,12 @@ describe('fetching merge requests', () => {
 
     expect(new Set(mergeRequests.map((mr) => mr.id)).size).toBe(2 * PAGE_SIZE + 97);
   });
+
+  it('publishes once a merge request merged on the stroke of a month, which both months answer with', async () => {
+    const { dependencies } = over(authored(1, 9000, { mergedAt: `${WORLD.year}-04-01T00:00:00Z` }));
+
+    expect((await new TestableMergeRequestETLProcessor(dependencies).process()).publicMergeRequests).toHaveLength(1);
+  });
 });
 
 describe('the activity of a project\u2019s merge requests', () => {

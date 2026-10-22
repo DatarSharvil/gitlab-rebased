@@ -1,12 +1,12 @@
 {
-  "total": 80,
+  "total": 134,
   "byProcessor": {
     "assigned_merge_requests": {
-      "GQL (AssignedMergeRequests)": 1,
+      "GQL (AssignedMergeRequests)": 12,
       "GQL (GetMRActivity)": 3
     },
     "authored_merge_requests": {
-      "GQL (AuthoredMergeRequests)": 1
+      "GQL (AuthoredMergeRequests)": 12
     },
     "contributions": {
       "REST /users/:user/events": 12
@@ -22,8 +22,8 @@
     },
     "issues": {
       "GQL (IssueNotes)": 12,
-      "GQL (IssuesAsAssignee)": 1,
-      "GQL (IssuesAsAuthor)": 1,
+      "GQL (IssuesAsAssignee)": 12,
+      "GQL (IssuesAsAuthor)": 12,
       "GQL (projectDetailsGid)": 1,
       "REST /groups/:group": 1,
       "REST /projects/:project": 12
@@ -34,7 +34,7 @@
     },
     "reviewed_merge_requests": {
       "GQL (GetMRActivity)": 10,
-      "GQL (ReviewedMergeRequests)": 2
+      "GQL (ReviewedMergeRequests)": 12
     },
     "user_details": {
       "GQL (Users)": 1

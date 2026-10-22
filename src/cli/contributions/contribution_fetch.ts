@@ -1,4 +1,5 @@
 import type { ETLConfig } from '../config';
+import { dayAt } from '../run/batching';
 
 export interface GitLabEvent {
   id: number;
@@ -15,21 +16,7 @@ export interface GitLabEvent {
   } | null;
 }
 
-const A_DAY = 86_400_000;
-
-export interface Days {
-  readonly from: number;
-  readonly to: number;
-}
-
-// Newest first, the order the Events API answers in.
-export const monthsOf = (year: number): Days[] =>
-  Array.from({ length: 12 }, (_, at) => ({
-    from: Date.UTC(year, 11 - at, 1) / A_DAY,
-    to: Date.UTC(year, 12 - at, 1) / A_DAY,
-  }));
-
-const dated = (day: number): string => new Date(day * A_DAY).toISOString().slice(0, 10);
+const dated = (day: number): string => dayAt(day).toISOString().slice(0, 10);
 
 // The Events API's `after` and `before` each exclude the day they name (gitlab.com, 2026-10-20).
 export const eventsUrl = ({ instanceUrl, username }: ETLConfig, from: number, to: number): string =>
