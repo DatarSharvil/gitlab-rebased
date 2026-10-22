@@ -297,6 +297,23 @@ describe('what a server run counts', () => {
     expect(await read('rebased_gathers_total{outcome="stored"}')).toBe(1);
   });
 
+  it('counts the seconds each processor it ran took, each request it sent taking as long as the instance did', async () => {
+    const LATENCY_MS = 5;
+    let at = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => at);
+    const { cost, read } = await counting(
+      around(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), (send, signal) => {
+        at += LATENCY_MS;
+        return send(signal);
+      }),
+    );
+
+    expect(cost?.requests.length).toBeGreaterThan(0);
+    for (const { processor, requests } of cost?.requests ?? []) {
+      expect(await read(`rebased_gather_processor_seconds_total{processor="${processor}"}`)).toBe((requests * LATENCY_MS) / 1000); // biome-ignore format: one check a line
+    }
+  });
+
   it('counts no retry where the instance refused what it will always refuse, the client asking once', async () => {
     const counted = meters();
 

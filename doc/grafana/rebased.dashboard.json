@@ -77,17 +77,30 @@
   },
   "panels": [
     {
+      "id": 20,
+      "type": "row",
+      "title": "Serving",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
       "id": 1,
       "type": "timeseries",
       "title": "Requests by route",
-      "description": "Requests answered per second, by route template.",
+      "description": "Requests answered per second, by route template. The /up and /live probes are left out.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 1,
         "w": 12,
         "h": 8
       },
@@ -116,7 +129,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (route) (rate(rebased_http_requests_total{type=\"rebased\", env=\"$env\"}[$__rate_interval]))",
+          "expr": "sum by (route) (rate(rebased_http_requests_total{type=\"rebased\", env=\"$env\", route!~\"/up|/live\"}[$__rate_interval]))",
           "legendFormat": "{{route}}",
           "range": true
         }
@@ -124,35 +137,36 @@
     },
     {
       "id": 2,
-      "type": "timeseries",
-      "title": "Error ratio by route",
-      "description": "Share of a route's requests answered with a 5xx.",
+      "type": "bargauge",
+      "title": "5xx answers, by route",
+      "description": "Probes included: /up answers 503 while the database is unreachable.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 1,
         "w": 12,
         "h": 8
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit",
-          "min": 0
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "0"
         },
         "overrides": []
       },
       "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "calcs": ["mean", "max"]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
         }
       },
       "targets": [
@@ -162,9 +176,10 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "(sum by (route) (rate(rebased_http_requests_total{type=\"rebased\", env=\"$env\", status=\"5xx\"}[$__rate_interval])) or 0 * sum by (route) (rate(rebased_http_requests_total{type=\"rebased\", env=\"$env\"}[$__rate_interval]))) / sum by (route) (rate(rebased_http_requests_total{type=\"rebased\", env=\"$env\"}[$__rate_interval]))",
+          "expr": "round(sum by (route) (increase(rebased_http_requests_total{type=\"rebased\", env=\"$env\", status=\"5xx\"}[$__range]))) > 0",
           "legendFormat": "{{route}}",
-          "range": true
+          "range": false,
+          "instant": true
         }
       ]
     },
@@ -172,14 +187,14 @@
       "id": 3,
       "type": "timeseries",
       "title": "Latency by route, p50 and p95",
-      "description": "Seconds from a request arriving to its response's headers.",
+      "description": "Seconds from a request arriving to its response's headers. The /up and /live probes are left out.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 9,
         "w": 24,
         "h": 8
       },
@@ -208,7 +223,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.5, sum by (route, le) (rate(rebased_http_request_duration_seconds_bucket{type=\"rebased\", env=\"$env\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.5, sum by (route, le) (rate(rebased_http_request_duration_seconds_bucket{type=\"rebased\", env=\"$env\", route!~\"/up|/live\"}[$__rate_interval])))",
           "legendFormat": "{{route}} p50",
           "range": true
         },
@@ -218,58 +233,24 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "histogram_quantile(0.95, sum by (route, le) (rate(rebased_http_request_duration_seconds_bucket{type=\"rebased\", env=\"$env\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (route, le) (rate(rebased_http_request_duration_seconds_bucket{type=\"rebased\", env=\"$env\", route!~\"/up|/live\"}[$__rate_interval])))",
           "legendFormat": "{{route}} p95",
           "range": true
         }
       ]
     },
     {
-      "id": 4,
-      "type": "bargauge",
-      "title": "Reports sent, by outcome",
-      "description": "Reports a browser gather sent in the range: accepted, or why they were refused.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
+      "id": 21,
+      "type": "row",
+      "title": "Server runs",
+      "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 16,
-        "w": 12,
-        "h": 8
+        "y": 17,
+        "w": 24,
+        "h": 1
       },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0,
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "basic",
-        "showUnfilled": true,
-        "reduceOptions": {
-          "calcs": ["lastNotNull"],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "round(sum by (outcome) (increase(rebased_reports_sent_total{type=\"rebased\", env=\"$env\"}[$__range])))",
-          "legendFormat": "{{outcome}}",
-          "instant": true,
-          "range": false
-        }
-      ]
+      "panels": []
     },
     {
       "id": 5,
@@ -281,9 +262,9 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "x": 12,
-        "y": 16,
-        "w": 12,
+        "x": 0,
+        "y": 18,
+        "w": 8,
         "h": 8
       },
       "fieldConfig": {
@@ -319,6 +300,112 @@
       ]
     },
     {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Server runs, queued and running",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 18,
+        "w": 10,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": ["mean", "max"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (state) (rebased_server_runs{type=\"rebased\", env=\"$env\"})",
+          "legendFormat": "{{state}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Rate-limit pauses",
+      "description": "Requests the instance answered 429 in the range, each pausing every server run.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 18,
+        "w": 6,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "round(sum(increase(rebased_gather_rate_limited_total{type=\"rebased\", env=\"$env\"}[$__range])))",
+          "legendFormat": "429s",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "row",
+      "title": "Where a server run spends its time",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
       "id": 6,
       "type": "bargauge",
       "title": "Gather requests, by processor",
@@ -329,7 +416,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 27,
         "w": 8,
         "h": 8
       },
@@ -376,7 +463,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 24,
+        "y": 27,
         "w": 8,
         "h": 8
       },
@@ -423,7 +510,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 24,
+        "y": 27,
         "w": 8,
         "h": 8
       },
@@ -460,69 +547,23 @@
       ]
     },
     {
-      "id": 9,
-      "type": "timeseries",
-      "title": "Server runs, queued and running",
+      "id": 11,
+      "type": "bargauge",
+      "title": "Seconds, by processor",
+      "description": "Pacing and retries included. Server runs only: pnpm store:gather is not scraped.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
-        "y": 32,
-        "w": 16,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0,
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "calcs": ["mean", "max"]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum by (state) (rebased_server_runs{type=\"rebased\", env=\"$env\"})",
-          "legendFormat": "{{state}}",
-          "range": true
-        }
-      ]
-    },
-    {
-      "id": 10,
-      "type": "bargauge",
-      "title": "Rate-limit pauses",
-      "description": "Requests the instance answered 429 in the range, each pausing every server run.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 32,
+        "y": 35,
         "w": 8,
         "h": 8
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "s",
           "decimals": 0,
           "min": 0
         },
@@ -545,10 +586,165 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum(increase(rebased_gather_rate_limited_total{type=\"rebased\", env=\"$env\"}[$__range])))",
-          "legendFormat": "429s",
+          "expr": "round(sum by (processor) (increase(rebased_gather_processor_seconds_total{type=\"rebased\", env=\"$env\"}[$__range])))",
+          "legendFormat": "{{processor}}",
           "instant": true,
           "range": false
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "bargauge",
+      "title": "Seconds paced, by processor",
+      "description": "Held back under the account's per-minute ceiling; part of each processor's seconds.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 35,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "round(sum by (processor) (increase(rebased_gather_paced_seconds_total{type=\"rebased\", env=\"$env\"}[$__range])))",
+          "legendFormat": "{{processor}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "bargauge",
+      "title": "Seconds per request, by processor",
+      "description": "High is slow answers or timeouts; many seconds at a low figure here is a long walk.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 35,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (processor) (increase(rebased_gather_processor_seconds_total{type=\"rebased\", env=\"$env\"}[$__range])) / (sum by (processor) (increase(rebased_gather_requests_total{type=\"rebased\", env=\"$env\"}[$__range])) > 0)",
+          "legendFormat": "{{processor}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "row",
+      "title": "Browser gather",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 4,
+          "type": "bargauge",
+          "title": "Reports sent, by outcome",
+          "description": "Only served with REBASED_BROWSER_GATHER=on: accepted, or why they were refused.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 44,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "min": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "showUnfilled": true,
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "",
+              "values": false
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "round(sum by (outcome) (increase(rebased_reports_sent_total{type=\"rebased\", env=\"$env\"}[$__range])))",
+              "legendFormat": "{{outcome}}",
+              "instant": true,
+              "range": false
+            }
+          ]
         }
       ]
     }

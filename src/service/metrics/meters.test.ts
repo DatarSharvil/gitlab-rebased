@@ -7,7 +7,7 @@ import { silentLogger } from '~/cli/testing/silent_logger';
 import { WORLD } from '~/cli/testing/world';
 import { meters } from './meters';
 
-const PER_PROCESSOR = ['rebased_gather_requests_total', 'rebased_gather_retries_total', 'rebased_gather_paced_seconds_total', 'rebased_gather_processor_failures_total']; // biome-ignore format: one list a line
+const PER_PROCESSOR = ['rebased_gather_requests_total', 'rebased_gather_retries_total', 'rebased_gather_paced_seconds_total', 'rebased_gather_processor_failures_total', 'rebased_gather_processor_seconds_total']; // biome-ignore format: one list a line
 
 describe('what the service counts, as a scrape reads it', () => {
   it('puts a method no route answers under one label, a client choosing it and the series budget being shared', async () => {
