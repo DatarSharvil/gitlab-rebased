@@ -1,9 +1,9 @@
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import type { ShareCardFigures } from '../../figures/shareCard';
-import { type CardNode, shareCard, shareCardCount, shareCardHours, shareCardSvg } from './shareCard';
+import { shareCardAssets } from './renderShareCard';
+import { type CardNode, shareCard, shareCardCount, shareCardDays, shareCardHours, shareCardSvg } from './shareCard';
 
-const FIGURES: ShareCardFigures = {
+const FIGURES_ON_CARD: ShareCardFigures = {
   username: 'reader',
   year: '2026',
   archetype: 'The Guardian',
@@ -30,40 +30,50 @@ describe('shareCardCount', () => {
   });
 });
 
+describe('shareCardDays', () => {
+  it('writes one day as one, and every other count as days', () => {
+    expect(shareCardDays(1)).toBe('1 day');
+    expect(shareCardDays(0)).toBe('0 days');
+    expect(shareCardDays(17)).toBe('17 days');
+  });
+});
+
 describe('shareCardHours', () => {
   it('writes hours below two days, days from there, and a dash with nothing merged', () => {
     expect(shareCardHours(31)).toBe('31h');
-    expect(shareCardHours(211)).toBe('9d');
+    expect(shareCardHours(211)).toBe('9 days');
     expect(shareCardHours(null)).toBe('–');
   });
 });
 
 describe('shareCard', () => {
-  it('carries the subject, the year, the personality and every figure', () => {
-    expect(textOf(shareCard(FIGURES))).toEqual([
-      'GitLab Rebased 2026',
-      '@reader',
+  it('carries the personality, the year, the subject and every figure', () => {
+    expect(textOf(shareCard(FIGURES_ON_CARD))).toEqual([
       'The Guardian',
+      'GITLAB REBASED 2026',
+      '@reader',
+      'THE GUARDIAN',
       '39',
       'Merge requests',
       '103',
       'Reviews',
       '241',
       'Comments',
-      '14',
-      'Day streak',
+      '14 days',
+      'Longest streak',
       '31h',
-      'Avg. to merge',
+      'Average merge time',
     ]);
   });
 
   it('leaves the personality out when it was withheld, rather than naming one', () => {
-    expect(textOf(shareCard({ ...FIGURES, archetype: null }))).not.toContain('The Guardian');
+    const text = textOf(shareCard({ ...FIGURES_ON_CARD, archetype: null }));
+
+    expect(text).not.toContain('THE GUARDIAN');
   });
 
   it('lays out as an image the size a link preview asks for', async () => {
-    const font = await readFile('src/web/assets/fonts/GitLabSans-Black.ttf');
-    const svg = await shareCardSvg(FIGURES, font.buffer.slice(font.byteOffset, font.byteOffset + font.byteLength));
+    const svg = await shareCardSvg(FIGURES_ON_CARD, await shareCardAssets());
 
     expect(svg).toMatch(/^<svg width="1200" height="630"/);
   });

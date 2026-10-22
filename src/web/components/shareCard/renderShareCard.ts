@@ -1,14 +1,21 @@
 import { readFile } from 'node:fs/promises';
 import { Resvg } from '@resvg/resvg-js';
 import type { ShareCardFigures } from '../../figures/shareCard';
-import { shareCardSvg } from './shareCard';
+import { type ShareCardAssets, shareCardSvg } from './shareCard';
 
-// satori cannot read woff2, so the packaged @gitlab/fonts file is subset and converted to TrueType.
-const FONT = 'src/web/assets/fonts/GitLabSans-Black.ttf';
+// satori reads neither woff2 nor a variable font: these are @gitlab/fonts instanced, subset and made TrueType.
+const ASSETS = 'src/web/assets';
 
-export const renderShareCard = async (figures: ShareCardFigures): Promise<Buffer> => {
-  const font = await readFile(FONT);
-  const svg = await shareCardSvg(figures, font.buffer.slice(font.byteOffset, font.byteOffset + font.byteLength));
-
-  return new Resvg(svg).render().asPng();
+const bytes = async (name: string): Promise<ArrayBuffer> => {
+  const read = await readFile(`${ASSETS}/${name}`);
+  return read.buffer.slice(read.byteOffset, read.byteOffset + read.byteLength);
 };
+
+export const shareCardAssets = async (): Promise<ShareCardAssets> => ({
+  sansRegular: await bytes('fonts/GitLabSans-Regular.ttf'),
+  sansSemiBold: await bytes('fonts/GitLabSans-SemiBold.ttf'),
+  monoRegular: await bytes('fonts/GitLabMono-Regular.ttf'),
+});
+
+export const renderShareCard = async (figures: ShareCardFigures): Promise<Buffer> =>
+  new Resvg(await shareCardSvg(figures, await shareCardAssets())).render().asPng();

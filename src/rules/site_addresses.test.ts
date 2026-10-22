@@ -54,7 +54,7 @@ describe('an address in browser-facing source', () => {
     ['an address a module built', "return './_astro/' + filename;", 1],
     ['not a module a bundler resolves', "import { pageHref } from './sitePages';", 0],
     ['not one imported for its side effects', "import '../styles/fonts.css';", 0],
-    ['not one imported at the moment it is wanted', "await import('../assets/fonts/GitLabSans-Black.ttf');", 0],
+    ['not one imported at the moment it is wanted', "await import('../assets/fonts/GitLabSans-Regular.ttf');", 0],
     ['not a stylesheet pulled in by a rule', "@import '../styles/theme.css';", 0],
     ['not one referenced by a rule', "@reference './theme.css';", 0],
     ['not an address the build emitted', '<img src={image} />', 0],

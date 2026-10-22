@@ -12,85 +12,120 @@ export interface CardNode {
   props: { style: Style; children?: string | CardNode | (string | CardNode)[] };
 }
 
+/** The fonts the card is set in, read by whichever runtime renders it. */
+export interface ShareCardAssets {
+  sansRegular: ArrayBuffer;
+  sansSemiBold: ArrayBuffer;
+  monoRegular: ArrayBuffer;
+}
+
 const div = (style: Style, children?: CardNode['props']['children']): CardNode => ({
   type: 'div',
   props: { style: { display: 'flex', ...style }, children },
 });
 
-const BRAND_GRADIENT = 'linear-gradient(45deg, #6666c4 0%, #fc6d26 100%)';
-const STRONG = '#28272d';
-const SUBTLE = '#626168';
-const LONG_USERNAME = 20;
+// Pajamas' dark-mode values: the card is drawn in dark mode whatever the reader's.
+const BACKGROUND = '#18171d';
+const HEADING = '#fff';
+const SUBTLE = '#c1bfbe';
+const ZONE = '#e95f21';
+const ON_ZONE = '#18171d';
+
+const PADDING = 56;
+const GAP = 64;
+const ZONE_SIZE = SHARE_CARD_HEIGHT - PADDING * 2;
+const COLUMN_WIDTH = SHARE_CARD_WIDTH - PADDING * 2 - ZONE_SIZE - GAP;
 const COMPACT_FROM = 10_000;
 
-const gradientText = (fontSize: number, children: string): CardNode =>
-  div(
-    {
-      fontSize,
-      backgroundImage: BRAND_GRADIENT,
-      backgroundClip: 'text',
-      '-webkit-background-clip': 'text',
-      color: 'transparent',
-    },
-    children,
-  );
+const heading = (fontSize: number): Style => ({
+  fontFamily: 'GitLab Sans',
+  fontWeight: 600,
+  fontSize,
+  lineHeight: 1.25,
+  letterSpacing: fontSize * -0.01,
+  color: HEADING,
+});
+
+const body = (fontSize: number): Style => ({
+  fontFamily: 'GitLab Sans',
+  fontWeight: 400,
+  fontSize,
+  lineHeight: 1.5,
+  color: SUBTLE,
+});
+
+const eyebrow = (color: string): Style => ({
+  fontFamily: 'GitLab Mono',
+  fontWeight: 400,
+  fontSize: 22,
+  lineHeight: 1.5,
+  letterSpacing: 2.2,
+  color,
+});
 
 export const shareCardCount = (value: number): string =>
   value < COMPACT_FROM
     ? value.toLocaleString('en-US')
     : new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
 
+export const shareCardDays = (days: number): string => `${shareCardCount(days)} ${days === 1 ? 'day' : 'days'}`;
+
 export const shareCardHours = (hours: number | null): string => {
   if (hours === null) return '–';
   if (hours < 48) return `${hours}h`;
-  return `${shareCardCount(Math.round(hours / 24))}d`;
+  return shareCardDays(Math.round(hours / 24));
 };
 
 const stat = (value: string, label: string): CardNode =>
-  div({ flexDirection: 'column', flex: 1, minWidth: 0 }, [
-    div({ fontSize: 60, color: STRONG, lineHeight: 1 }, value),
-    div({ fontSize: 24, color: SUBTLE, marginTop: 12 }, label),
-  ]);
+  div({ flexDirection: 'column', width: '50%', marginTop: 28 }, [div(heading(44), value), div(body(22), label)]);
 
-export const shareCard = (figures: ShareCardFigures): CardNode =>
+const zone = (figures: ShareCardFigures): CardNode =>
   div(
     {
-      width: '100%',
-      height: '100%',
-      backgroundColor: '#ffffff',
-      backgroundImage: 'linear-gradient(45deg, rgba(102, 102, 196, 0.1) 0%, rgba(252, 109, 38, 0.1) 100%)',
-      fontWeight: 900,
+      width: ZONE_SIZE,
+      height: ZONE_SIZE,
+      flexShrink: 0,
+      position: 'relative',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: ZONE,
+      borderRadius: 8,
     },
-    // satori sizes the root without its padding, so the padding sits on the one element inside it.
-    div({ flexGrow: 1, flexDirection: 'column', justifyContent: 'space-between', padding: 72 }, [
-      div({ flexDirection: 'column' }, [
-        gradientText(32, `GitLab Rebased ${figures.year}`),
-        div(
-          {
-            fontSize: figures.username.length > LONG_USERNAME ? 48 : 72,
-            color: STRONG,
-            marginTop: 16,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          },
-          `@${figures.username}`,
-        ),
-        ...(figures.archetype ? [gradientText(64, figures.archetype)] : []),
-      ]),
-      div({ gap: 32 }, [
-        stat(shareCardCount(figures.mergeRequests), 'Merge requests'),
-        stat(shareCardCount(figures.reviews), 'Reviews'),
-        stat(shareCardCount(figures.comments), 'Comments'),
-        stat(shareCardCount(figures.longestStreakDays), 'Day streak'),
-        stat(shareCardHours(figures.averageMergeHours), 'Avg. to merge'),
-      ]),
-    ]),
+    [
+      ...(figures.archetype ? [div({ ...heading(56), color: ON_ZONE }, figures.archetype)] : []),
+      div({ ...eyebrow(ON_ZONE), position: 'absolute', left: 32, bottom: 24 }, `GITLAB REBASED ${figures.year}`),
+    ],
   );
 
-export const shareCardSvg = (figures: ShareCardFigures, font: ArrayBuffer): Promise<string> =>
+export const shareCard = (figures: ShareCardFigures): CardNode =>
+  div({ width: '100%', height: '100%', backgroundColor: BACKGROUND }, [
+    // satori sizes the root without its padding, so the padding sits on the one element inside it.
+    div({ flexGrow: 1, padding: PADDING, gap: GAP }, [
+      zone(figures),
+      div({ flexDirection: 'column', justifyContent: 'flex-end', width: COLUMN_WIDTH }, [
+        div(
+          { ...heading(44), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+          `@${figures.username}`,
+        ),
+        ...(figures.archetype ? [div(eyebrow(SUBTLE), figures.archetype.toUpperCase())] : []),
+        div({ flexWrap: 'wrap', marginTop: 20 }, [
+          stat(shareCardCount(figures.mergeRequests), 'Merge requests'),
+          stat(shareCardCount(figures.reviews), 'Reviews'),
+          stat(shareCardCount(figures.comments), 'Comments'),
+          stat(shareCardDays(figures.longestStreakDays), 'Longest streak'),
+          stat(shareCardHours(figures.averageMergeHours), 'Average merge time'),
+        ]),
+      ]),
+    ]),
+  ]);
+
+export const shareCardSvg = (figures: ShareCardFigures, assets: ShareCardAssets): Promise<string> =>
   satori(shareCard(figures), {
     width: SHARE_CARD_WIDTH,
     height: SHARE_CARD_HEIGHT,
-    fonts: [{ name: 'GitLab Sans', data: font, weight: 900, style: 'normal' }],
+    fonts: [
+      { name: 'GitLab Sans', data: assets.sansRegular, weight: 400, style: 'normal' },
+      { name: 'GitLab Sans', data: assets.sansSemiBold, weight: 600, style: 'normal' },
+      { name: 'GitLab Mono', data: assets.monoRegular, weight: 400, style: 'normal' },
+    ],
   });

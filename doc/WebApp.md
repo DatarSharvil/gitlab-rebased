@@ -32,7 +32,7 @@ src/web/
 ├── styles/              # Stylesheets
 └── assets/              # Static assets
     ├── favicons/        # Favicon assets
-    └── fonts/           # The TrueType subset the OG image is drawn with
+    └── fonts/           # The TrueType instances the share card is set in
 ```
 
 A page's view, its islands and the figures only it reads sit in a directory named for the page,
