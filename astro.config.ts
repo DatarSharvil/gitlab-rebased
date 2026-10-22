@@ -1,19 +1,14 @@
 import fs, { copyFile } from 'node:fs/promises';
 import vue from '@astrojs/vue';
-import { Resvg } from '@resvg/resvg-js';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import relativeLinks from 'astro-relative-links';
-import satori from 'satori';
-import sharp from 'sharp';
 import { publishedDataGate } from './src/cli/published_data';
 import { glUtilities } from './src/web/styles/glUtilities';
 
 const buildAssetsDir = 'tmp/assets';
 const publicDir = 'public';
 const srcDir = './src/web';
-// satori cannot read woff2, so the packaged @gitlab/fonts file is subset and converted to TrueType.
-const ogFontPath = `${srcDir}/assets/fonts/GitLabSans-Black.ttf`;
 const faviconDir = `${srcDir}/assets/favicons`;
 
 export default defineConfig({
@@ -28,102 +23,11 @@ export default defineConfig({
     // Astro serialises whatever is on disk into the published HTML, so nothing else parses these on the way in.
     publishedDataGate(),
     {
-      name: 'og-images',
+      name: 'favicons',
       hooks: {
         'astro:build:done': async () => {
-          const year = process.env.PUBLIC_GITLAB_YEAR;
-          const username = process.env.PUBLIC_GITLAB_USERNAME;
-
-          if (!year || !username) {
-            throw new Error('Year or username is not set');
-          }
-
-          const fontData = await fs.readFile(ogFontPath);
-
-          const svg = await satori(
-            {
-              type: 'div',
-              key: 'og-image',
-              props: {
-                style: {
-                  height: '100%',
-                  width: '100%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: '#ffffff',
-                  fontWeight: 900,
-                  backgroundImage: 'linear-gradient(45deg, rgba(102, 102, 196, 0.1) 0%, rgba(252, 109, 38, 0.1) 100%)',
-                },
-                children: [
-                  {
-                    type: 'div',
-                    key: 'gitlab-title',
-                    props: {
-                      style: {
-                        fontSize: '80px',
-                        background: 'linear-gradient(45deg, #6666c4 0%, #fc6d26 100%)',
-                        backgroundClip: 'text',
-                        '-webkit-background-clip': 'text',
-                        color: 'transparent',
-                      },
-                      children: 'GitLab',
-                    },
-                  },
-                  {
-                    type: 'div',
-                    key: 'rebased-title',
-                    props: {
-                      style: {
-                        fontSize: '120px',
-                        background: 'linear-gradient(45deg, #6666c4 0%, #fc6d26 100%)',
-                        backgroundClip: 'text',
-                        '-webkit-background-clip': 'text',
-                        color: 'transparent',
-                        display: 'flex',
-                        gap: '20px',
-                        alignItems: 'center',
-                      },
-                      children: ['Rebased ', year],
-                    },
-                  },
-                  {
-                    type: 'div',
-                    key: 'username',
-                    props: {
-                      style: {
-                        fontSize: '40px',
-                        marginTop: '20px',
-                        opacity: 0.8,
-                        color: '#666666',
-                      },
-                      children: `@${username}`,
-                    },
-                  },
-                ],
-              },
-            },
-            {
-              width: 1200,
-              height: 630,
-              fonts: [
-                {
-                  name: 'GitLab Sans',
-                  data: fontData,
-                  weight: 900,
-                  style: 'normal',
-                },
-              ],
-            },
-          );
-
-          const resvg = new Resvg(svg);
-          const pngData = resvg.render();
-          const pngBuffer = pngData.asPng();
-
           await createDirectories();
-          await Promise.all([handleOGImage(username, year, pngBuffer), handleFavicons()]);
+          await handleFavicons();
         },
       },
     },
@@ -150,13 +54,6 @@ export default defineConfig({
 
 const createDirectories = async () => {
   await Promise.all([fs.mkdir(buildAssetsDir, { recursive: true }), fs.mkdir(publicDir, { recursive: true })]);
-};
-
-const handleOGImage = async (username: string, year: string, pngBuffer: Buffer) => {
-  console.log(`Generating rebased.png for ${username}/${year} in ${buildAssetsDir}/rebased.png`);
-  await sharp(pngBuffer).resize(1200, 630).toFile(`${buildAssetsDir}/rebased.png`);
-  await copyFile(`${buildAssetsDir}/rebased.png`, `${publicDir}/rebased.png`);
-  console.log('✅ Rebased.png generated');
 };
 
 const handleFavicons = async () => {

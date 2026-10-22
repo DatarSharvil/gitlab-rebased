@@ -4,7 +4,7 @@ import type { ETLConfig } from './config';
 import type { Logger } from './run/logger';
 
 /** Astro inlines the `PUBLIC_` keys into the pages. */
-type SiteEnvironment = Pick<ETLConfig, 'instanceUrl' | 'username' | 'year'>;
+type SiteEnvironment = Pick<ETLConfig, 'instanceUrl' | 'year'>;
 
 export const DOT_ENV = '.env';
 
@@ -25,7 +25,6 @@ export const saveToDotEnv = async (config: SiteEnvironment, logger: Logger) => {
   logger.info('Saving config to .env file');
   const envObject = {
     PUBLIC_GITLAB_INSTANCE_URL: config.instanceUrl,
-    PUBLIC_GITLAB_USERNAME: config.username,
     PUBLIC_GITLAB_YEAR: config.year,
     PUBLIC_LAST_RUN_DATE: new Date().toISOString(),
   };
@@ -43,7 +42,6 @@ export const saveToDotEnv = async (config: SiteEnvironment, logger: Logger) => {
 
 const RECORDED = {
   instanceUrl: 'PUBLIC_GITLAB_INSTANCE_URL',
-  username: 'PUBLIC_GITLAB_USERNAME',
   year: 'PUBLIC_GITLAB_YEAR',
   gatheredAt: 'PUBLIC_LAST_RUN_DATE',
 } as const;
