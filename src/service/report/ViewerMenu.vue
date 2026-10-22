@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { PROFILE_MENU } from '~/web/components/profileMenu';
 import RebasedAvatar from '~/web/components/rebased/RebasedAvatar.vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
@@ -12,6 +11,19 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+
+const PANEL = {
+  triggerName: 'gl-text-base gl-leading-20 gl-font-semibold gl-hidden sm:gl-block gl-max-w-15 gl-truncate',
+  chevron: 'gl-hidden sm:gl-block gl-text-subtle',
+  panel:
+    'gl-absolute gl-right-0 gl-top-full gl-mt-3 gl-w-37 gl-max-w-[calc(100vw-2rem)] gl-bg-dropdown gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-dropdown gl-overflow-hidden gl-z-4 gl-transition-all gl-duration-medium',
+  header: 'gl-p-5 gl-border-b-1 gl-border-dropdown',
+  headerName: 'gl-text-base gl-leading-20 gl-font-bold gl-text-strong gl-truncate',
+  headerHandle: 'gl-text-base gl-leading-20 gl-text-link gl-transition-colors',
+  item: 'gl-flex gl-items-center gl-gap-4 gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) gl-rounded-lg gl-transition-colors',
+  itemIcon: 'gl-text-subtle',
+  itemHint: 'gl-ml-auto gl-text-subtle',
+} as const;
 
 const { viewer, asking, signIn, signOut } = useViewer(() => props.application);
 
@@ -39,7 +51,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="!asking" ref="menu" class="gl-relative">
+  <div v-if="!asking" ref="menu" class="gl-relative gl-ml-auto">
     <template v-if="viewer">
       <RebasedButton
         category="tertiary"
@@ -49,22 +61,22 @@ onBeforeUnmount(() => {
         @click="open = !open"
       >
         <RebasedAvatar :entity-name="viewer.username" :src="viewer.avatarUrl" :size="32" />
-        <span :class="PROFILE_MENU.triggerName">{{ viewer.name }}</span>
-        <RebasedIcon name="chevron-down" :class="PROFILE_MENU.chevron" />
+        <span :class="PANEL.triggerName">{{ viewer.name }}</span>
+        <RebasedIcon name="chevron-down" :class="PANEL.chevron" />
       </RebasedButton>
 
-      <div v-if="open" :class="PROFILE_MENU.panel">
-        <div :class="PROFILE_MENU.header">
+      <div v-if="open" :class="PANEL.panel">
+        <div :class="PANEL.header">
           <div class="gl-flex gl-items-start gl-gap-4">
             <RebasedAvatar :entity-name="viewer.username" :src="viewer.avatarUrl" :size="48" />
             <div class="gl-flex-1 gl-min-w-0">
-              <p :class="PROFILE_MENU.headerName">{{ viewer.name }}</p>
+              <p :class="PANEL.headerName">{{ viewer.name }}</p>
               <a
                 v-if="viewer.webUrl"
                 :href="viewer.webUrl"
                 target="_blank"
                 rel="noopener noreferrer"
-                :class="PROFILE_MENU.headerHandle"
+                :class="PANEL.headerHandle"
               >
                 @{{ viewer.username }}
               </a>
@@ -74,19 +86,13 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="gl-p-3">
-          <a
-            v-if="viewer.webUrl"
-            :href="viewer.webUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            :class="PROFILE_MENU.item"
-          >
-            <RebasedIcon name="user" :class="PROFILE_MENU.itemIcon" />
+          <a v-if="viewer.webUrl" :href="viewer.webUrl" target="_blank" rel="noopener noreferrer" :class="PANEL.item">
+            <RebasedIcon name="user" :class="PANEL.itemIcon" />
             View GitLab Profile
-            <RebasedIcon name="external-link" :size="12" :class="PROFILE_MENU.itemHint" />
+            <RebasedIcon name="external-link" :size="12" :class="PANEL.itemHint" />
           </a>
-          <button type="button" :class="[PROFILE_MENU.item, 'gl-w-full']" @click="signOut">
-            <RebasedIcon name="leave" :class="PROFILE_MENU.itemIcon" />
+          <button type="button" :class="[PANEL.item, 'gl-w-full']" @click="signOut">
+            <RebasedIcon name="leave" :class="PANEL.itemIcon" />
             Sign out
           </button>
         </div>
