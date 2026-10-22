@@ -204,12 +204,12 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked once | free | `publishedFileExamples`, `socialNetworkSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabSocialNetwork`, `HomepageStory` |
 | `labels` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `publishedFileExamples` | `DataTables` |
 
-### `contributions` — 3 API requests
+### `contributions` — 12 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `createdAt` | public, private | The Events API on the user, walked once over the year a hundred events a page, keeping what GitLab’s contribution calendar counts | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
-| `action` | public, private | The Events API on the user, walked once over the year a hundred events a page, keeping what GitLab’s contribution calendar counts | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
+| `createdAt` | public, private | The Events API on the user, walked a month at a time a hundred events a page, keeping what GitLab’s contribution calendar counts | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
+| `action` | public, private | The Events API on the user, walked a month at a time a hundred events a page, keeping what GitLab’s contribution calendar counts | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
 
 ### `user_details` — 1 API request
 
@@ -242,11 +242,11 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `Layout` | data | server | handed whole | `user_info` | 1 | 1 |
 | `Layout` | index | server | handed whole | `user_info` | 1 | 1 |
 | `PageShell` | dashboard | server | handed whole | `user_info` | 7 | 1 |
-| `ContributionHeatmap` | dashboard | browser | `activitySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 16 | 52 |
-| `ProductivityStreak` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 50 |
-| `TimePatterns` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 50 |
-| `WeekdayHeatmap` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 50 |
-| `MonthlyMomentum` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 50 |
+| `ContributionHeatmap` | dashboard | browser | `activitySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 16 | 61 |
+| `ProductivityStreak` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 59 |
+| `TimePatterns` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 59 |
+| `WeekdayHeatmap` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 59 |
+| `MonthlyMomentum` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 59 |
 | `MergeRequestStats` | dashboard | browser | `mergeRequestStatSources`, handed whole | `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 26 | 15 |
 | `ReviewSpeedGauge` | dashboard | browser | `mergeSpeedSources` | `authored_merge_requests` | 2 | 1 |
 | `IssueEpicStats` | dashboard | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 28 | 36 |
@@ -255,11 +255,11 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `GitLabSocialNetwork` | dashboard | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 33 | 51 |
 | `GitLabMRCollaborators` | dashboard | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 36 | 21 |
 | `PageShell` | data | server | handed whole | `user_info` | 7 | 1 |
-| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 132 | 57 |
+| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 132 | 66 |
 | `PageShell` | index | server | handed whole | `user_info` | 7 | 1 |
-| `HomepageStory` | index | browser | `storySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 33 | 53 |
+| `HomepageStory` | index | browser | `storySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 33 | 62 |
 
-The reference run made 71 API requests in all.
+The reference run made 80 API requests in all.
 
 ## Fields nothing reads
 

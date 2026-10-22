@@ -65,7 +65,7 @@ export const describeTruncated = (counts: ReadonlyMap<string, number>): string |
     .map(([field, count]) => `${count} ${field}`);
 
   return (
-    `Read one page and no more of ${clauses.join(', ')}: this run bounds those rather than walking them, ` +
-    'and found more than the bound holds. Whatever sat past that page is missing from the figures they feed.'
+    `Read up to a bound and no further on ${clauses.join(', ')}, and found more past it. ` +
+    'Whatever sat past the bound is missing from the figures they feed.'
   );
 };

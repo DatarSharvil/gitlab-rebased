@@ -144,7 +144,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     contributions: {
       sources: [
         {
-          fetched: 'The Events API on the user, walked once over the year a hundred events a page, keeping what GitLab\u2019s contribution calendar counts', // biome-ignore format: the fetch table reads a row at a time
+          fetched: 'The Events API on the user, walked a month at a time a hundred events a page, keeping what GitLab\u2019s contribution calendar counts', // biome-ignore format: the fetch table reads a row at a time
           cost: 'free',
           fields: ['createdAt', 'action'],
         },

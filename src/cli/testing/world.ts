@@ -85,7 +85,7 @@ export interface WorldEpic {
   readonly noteAuthors: readonly string[];
 }
 
-export type WorldEvent = Omit<GitLabEvent, 'project_id'> & { readonly project: WorldProject | null };
+export type WorldEvent = Omit<GitLabEvent, 'id' | 'project_id'> & { readonly project: WorldProject | null };
 
 export interface World {
   readonly instanceUrl: string;

@@ -17,6 +17,9 @@ export const CONNECTION_PAGE = 100;
 
 export const PAGE_AFTER_A_TIMEOUT = CONNECTION_PAGE / 2;
 
+// The Events API sends no X-Next-Page past page 101, though page 102 still has rows (gitlab.com, 2026-10-21).
+export const LAST_NEXT_PAGE = 101;
+
 export const wholeConnection = <TNode>(nodes: TNode[]): Connection<TNode> => ({
   nodes,
   pageInfo: { hasNextPage: false, endCursor: null },
@@ -301,12 +304,13 @@ export class GitLabApiClient {
     return this.#fetch(requestLabel({ rest: url }), (signal) => this.#transport.rest<T>(url, signal, auth));
   }
 
-  async drainPages<TNode>(url: string): Promise<TNode[]> {
+  async drainPages<TNode>(url: string, canAskForLess = false): Promise<{ nodes: TNode[]; capped: boolean }> {
     const label = requestLabel({ rest: url });
     const paged = new URL(url);
     const nodes: TNode[] = [];
+    const outOfTime = (error: unknown) => canAskForLess && error instanceof ApiRequestError && error.status === 500;
 
-    for (let page = '1'; page !== ''; ) {
+    for (let page = '1'; ; ) {
       if (Number(page) > GitLabApiClient.MAX_PAGES) {
         throw new Error(
           `The walk of ${label} exceeded ${GitLabApiClient.MAX_PAGES} pages without an X-Next-Page empty`,
@@ -317,15 +321,18 @@ export class GitLabApiClient {
       const asked = paged.href;
 
       nodes.push(
-        ...(await this.#fetch(label, (signal) =>
-          this.#transport.rest<TNode[]>(asked, signal, 'private-token', (headers) => {
-            next = headers.get('x-next-page') ?? '';
-          }),
+        ...(await this.#fetch(
+          label,
+          (signal) =>
+            this.#transport.rest<TNode[]>(asked, signal, 'private-token', (headers) => {
+              next = headers.get('x-next-page') ?? '';
+            }),
+          outOfTime,
         )),
       );
+      if (next === '') return { nodes, capped: Number(page) >= LAST_NEXT_PAGE };
       page = next;
     }
-    return nodes;
   }
 
   readonly unreachable = new UnreachableTally();
@@ -456,7 +463,11 @@ export class GitLabApiClient {
     return nodes;
   }
 
-  async #fetch<T>(label: string, request: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  async #fetch<T>(
+    label: string,
+    request: (signal: AbortSignal) => Promise<T>,
+    outOfTime: (error: unknown) => boolean = ranOutOfTime,
+  ): Promise<T> {
     let attempts = 0;
     let lastError: unknown;
 
@@ -465,7 +476,7 @@ export class GitLabApiClient {
         return await this.#semaphore.run(() => request(AbortSignal.timeout(GitLabApiClient.REQUEST_TIMEOUT_MS)));
       } catch (error) {
         // Asked again as it was, GitLab times out again: only asking for less is answered.
-        if (ranOutOfTime(error)) {
+        if (outOfTime(error)) {
           throw new TimedOut(`GitLab timed out answering ${label}`, { cause: error });
         }
 
