@@ -9,6 +9,7 @@ export const ICONS = [
   'external-link',
   'filter',
   'hamburger',
+  'home',
   'information-o',
   'leave',
   'linkedin',

@@ -52,4 +52,13 @@ describe('buttonClasses', () => {
   it('is 24px tall at small', () => {
     expect(look({ size: 'small' })).toContain('gl-min-h-6');
   });
+
+  it('is a 44px circle at circle, whatever it holds', () => {
+    for (const iconOnly of [true, false]) {
+      expect(look({ size: 'circle', iconOnly })).toContain('gl-w-[44px]');
+      expect(look({ size: 'circle', iconOnly })).toContain('gl-h-[44px]');
+      expect(look({ size: 'circle', iconOnly })).toContain('gl-rounded-full');
+      expect(look({ size: 'circle', iconOnly })).not.toContain('gl-rounded-lg');
+    }
+  });
 });

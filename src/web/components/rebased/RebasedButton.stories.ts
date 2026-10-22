@@ -1,5 +1,6 @@
 import type { ComponentPropsAndSlots, Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
+import RebasedAvatar from './RebasedAvatar.vue';
 import RebasedButton from './RebasedButton.vue';
 
 type Props = ComponentPropsAndSlots<typeof RebasedButton>;
@@ -45,6 +46,33 @@ export const Sizes: Story = {
       { ...args, default: '', icon: 'filter', size: 'medium' },
       { ...args, default: '', icon: 'filter', size: 'small' },
     ]),
+};
+
+export const Circle: Story = {
+  render: (args) =>
+    row([
+      { ...args, default: '', icon: 'home', size: 'circle', category: 'tertiary', 'aria-label': 'Rebased story' },
+      { ...args, default: '', icon: 'dashboard', size: 'circle', category: 'tertiary', 'aria-label': 'Dashboard' },
+      { ...args, default: '', icon: 'moon', size: 'circle', category: 'tertiary', 'aria-label': 'Switch to dark mode' },
+      { ...args, default: '', icon: 'home', size: 'circle', 'aria-label': 'Rebased story' },
+    ]),
+};
+
+export const CircleHoldingAnAvatar: Story = {
+  render: () => ({
+    setup: () => () =>
+      h(
+        'div',
+        { class: 'gl-flex gl-items-center gl-gap-3' },
+        ['ada.lovelace', 'grace_hopper'].map((entityName) =>
+          h(
+            RebasedButton,
+            { size: 'circle', category: 'tertiary', href: '#', 'aria-label': `${entityName} on GitLab` },
+            { icon: () => h(RebasedAvatar, { entityName, size: 44 }) },
+          ),
+        ),
+      ),
+  }),
 };
 
 export const Selected: Story = {

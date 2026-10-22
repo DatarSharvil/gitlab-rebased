@@ -4,7 +4,7 @@ import { computed } from 'vue';
 interface Props {
   entityName: string;
   src?: string | null;
-  size: 24 | 32 | 40 | 48 | 64;
+  size: 24 | 32 | 40 | 44 | 48 | 64;
 }
 
 const props = defineProps<Props>();
@@ -13,6 +13,7 @@ const SIZE_CLASSES = {
   24: 'gl-w-6 gl-h-6 gl-text-xs',
   32: 'gl-w-7 gl-h-7 gl-text-sm gl-leading-16',
   40: 'gl-w-8 gl-h-8 gl-text-base gl-leading-20',
+  44: 'gl-w-[44px] gl-h-[44px] gl-text-base gl-leading-20',
   48: 'gl-w-9 gl-h-9 gl-text-lg gl-leading-24',
   64: 'gl-w-11 gl-h-11 gl-text-size-h2 gl-leading-28',
 } as const;
