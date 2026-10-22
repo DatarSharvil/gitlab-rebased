@@ -1,5 +1,5 @@
 {
-  "total": 71,
+  "total": 80,
   "byProcessor": {
     "assigned_merge_requests": {
       "GQL (AssignedMergeRequests)": 1,
@@ -9,7 +9,7 @@
       "GQL (AuthoredMergeRequests)": 1
     },
     "contributions": {
-      "REST /users/:user/events": 3
+      "REST /users/:user/events": 12
     },
     "epics": {
       "GQL (EpicDetails)": 3,

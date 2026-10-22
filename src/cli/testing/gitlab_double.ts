@@ -17,6 +17,7 @@ import {
   GitLabApiClient,
   type GitLabTransport,
   type Heard,
+  LAST_NEXT_PAGE,
   type Operation,
   type TokenAuth,
 } from '../client';
@@ -320,16 +321,19 @@ export const gitlabDouble = (
   };
 
   const readableProjects = new Set(world.projects.filter(readable).map(({ id }) => id));
+  const events = world.events.map(({ project, ...event }, at) => ({ id: at + 1, ...event, project_id: project?.id ?? null })); // biome-ignore format: one event a line
 
   // GitLab drops what the reader may not see after it pages, so a page comes back short and the walk goes on.
   const eventsPage = ({ searchParams }: URL, heard: Heard | undefined) => {
     const [page, perPage] = [Number(searchParams.get('page')), Number(searchParams.get('per_page'))];
+    const [after, before] = [searchParams.get('after') ?? '', searchParams.get('before') ?? ''];
+    const within = events.filter(({ created_at: at }) => at.slice(0, 10) > after && at.slice(0, 10) < before);
+    const more = page * perPage < within.length && page < LAST_NEXT_PAGE;
 
-    heard?.(new Headers({ 'x-next-page': page * perPage < world.events.length ? String(page + 1) : '' }));
-    return world.events
+    heard?.(new Headers({ 'x-next-page': more ? String(page + 1) : '' }));
+    return within
       .slice((page - 1) * perPage, page * perPage)
-      .filter(({ project }) => project === null || readableProjects.has(project.id))
-      .map(({ project, ...event }) => ({ ...event, project_id: project?.id ?? null }));
+      .filter(({ project_id }) => project_id === null || readableProjects.has(project_id));
   };
 
   const rest = async <T>(url: string, _signal: AbortSignal, auth: TokenAuth, heard?: Heard): Promise<T> => {

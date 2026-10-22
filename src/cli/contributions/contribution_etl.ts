@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import { withinTheYear } from '~/shared/years';
-import { errorMessage, responseStatus } from '../client';
+import { errorMessage, responseStatus, timedOut } from '../client';
 import type { ProjectInfo } from '../projects/project_info';
 import type { Lookup } from '../publishability/verdicts';
 import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
@@ -10,7 +10,7 @@ import {
   type ContributionAction,
   type contributionsSchema,
 } from './contribution_bucketing';
-import { eventsUrl, type GitLabEvent } from './contribution_fetch';
+import { type Days, eventsUrl, type GitLabEvent, monthsOf } from './contribution_fetch';
 
 const ON_AN_ISSUE = { opened: 'issueOpened', closed: 'issueClosed' } as const;
 
@@ -83,15 +83,29 @@ export class ContributionETLProcessor extends ETLProcessor<Contribution[], z.inf
   }
 
   async #walk(): Promise<GitLabEvent[]> {
-    const { instanceUrl, username, year } = this.config;
-
     try {
-      return await this.client.drainPages<GitLabEvent>(eventsUrl(instanceUrl, username, year));
+      const months = await Promise.all(monthsOf(this.config.year).map((month) => this.#walkDays(month)));
+      return [...new Map(months.flat().map((event) => [event.id, event])).values()];
     } catch (error) {
       if (responseStatus(error) === undefined) throw error;
       this.logger.warning(`GitLab refused the Events API, so no contributions are published: ${errorMessage(error)}`);
       return [];
     }
+  }
+
+  async #walkDays({ from, to }: Days): Promise<GitLabEvent[]> {
+    const splittable = to - from > 1;
+
+    try {
+      const { nodes, capped } = await this.client.drainPages<GitLabEvent>(eventsUrl(this.config, from, to), splittable);
+      if (capped && !splittable) this.client.truncated.record('days of events');
+      if (!capped || !splittable) return nodes;
+    } catch (error) {
+      if (!splittable || !timedOut(error)) throw error;
+    }
+
+    const middle = from + Math.floor((to - from) / 2);
+    return (await Promise.all([this.#walkDays({ from: middle, to }), this.#walkDays({ from, to: middle })])).flat();
   }
 
   protected async transform(data: Contribution[]): Promise<z.infer<typeof contributionsSchema>> {
