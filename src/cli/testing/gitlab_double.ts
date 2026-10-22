@@ -118,8 +118,10 @@ export const gitlabDouble = (
 
   const connection = (nodes: readonly unknown[], { after, first }: Args) => pageFrom(nodes, after, first);
   const named = (username: string) => ({ username });
-  const mergeRequestsOf = (variant: WorldMergeRequest['variant']) =>
-    world.mergeRequests.filter((mergeRequest) => mergeRequest.variant === variant);
+  const between = (at: string, after: unknown = at, before: unknown = at) =>
+    Date.parse(String(after)) <= Date.parse(at) && Date.parse(at) <= Date.parse(String(before));
+  const mergeRequestsOf = (variant: WorldMergeRequest['variant'], { mergedAfter, mergedBefore }: Args) =>
+    world.mergeRequests.filter((mr) => mr.variant === variant && between(mr.mergedAt, mergedAfter, mergedBefore));
   const epicsOf = (group: WorldGroup, variant: WorldEpic['variant']) =>
     world.epics.filter((epic) => epic.group.fullPath === group.fullPath && epic.variant === variant);
 
@@ -168,7 +170,9 @@ export const gitlabDouble = (
       issues: (_, args) =>
         connection(
           world.issues.filter(
-            ({ variant }) => variant === (args.authorUsername === undefined ? 'Assigned' : 'Authored'),
+            ({ variant, createdAt }) =>
+              variant === (args.authorUsername === undefined ? 'Assigned' : 'Authored') &&
+              between(createdAt, args.createdAfter, args.createdBefore),
           ),
           args,
         ),
@@ -188,9 +192,9 @@ export const gitlabDouble = (
           world.memberships.map((group) => ({ group })),
           args,
         ),
-      authoredMergeRequests: (_, args) => connection(mergeRequestsOf('Authored'), args),
-      reviewRequestedMergeRequests: (_, args) => connection(mergeRequestsOf('Reviewed'), args),
-      assignedMergeRequests: (_, args) => connection(mergeRequestsOf('Assigned'), args),
+      authoredMergeRequests: (_, args) => connection(mergeRequestsOf('Authored', args), args),
+      reviewRequestedMergeRequests: (_, args) => connection(mergeRequestsOf('Reviewed', args), args),
+      assignedMergeRequests: (_, args) => connection(mergeRequestsOf('Assigned', args), args),
     },
     Group: {
       epic: (group, { iid }) => epicsIn(group, [iid])[0] ?? null,

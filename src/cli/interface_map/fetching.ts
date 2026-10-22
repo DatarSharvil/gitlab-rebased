@@ -34,7 +34,7 @@ const verdict = (fields: string[], hosted: 'project' | 'group'): Source =>
 const MERGE_REQUESTS: Fetching = {
   sources: [
     {
-      fetched: 'The merge request connection on the user this file is named for, walked once',
+      fetched: 'The merge request connection on the user this file is named for, walked a month at a time',
       cost: 'free',
       fields: ['projectId', 'projectVisibility', 'createdAt', 'mergedAt', 'iid', 'title', 'webUrl', 'projectName', 'projectFullPath', 'authorUsername', 'reviewerUsernames', 'commitCount'], // biome-ignore format: the fetch table reads a row at a time
     },
@@ -121,7 +121,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     issues: {
       sources: [
         {
-          fetched: 'The issues connection on the user, walked once as author and once as assignee',
+          fetched: 'The issues connection on the user, walked a month at a time as author and as assignee',
           cost: 'free',
           fields: ['projectId', 'createdAt', 'closedAt', 'weight', 'state', 'milestone', 'confidential', 'iid', 'assigneeUsernames', 'id', 'issueId', 'title', 'webUrl', 'authorUsername', 'labels'], // biome-ignore format: the fetch table reads a row at a time
         },
