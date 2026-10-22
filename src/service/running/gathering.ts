@@ -29,12 +29,19 @@ const noticing = (
 
   return {
     scope: {
-      run: (processor, work) =>
-        scope.run(processor, work).catch((cause: unknown) => {
+      run: async (processor, work) => {
+        const from = performance.now();
+
+        try {
+          return await scope.run(processor, work);
+        } catch (cause) {
           failedIn ??= processor;
           if (!dropped()) meters.failedIn(processor);
           throw cause;
-        }),
+        } finally {
+          meters.took(processor, (performance.now() - from) / MS);
+        }
+      },
       current: () => scope.current(),
     },
     failedIn: () => failedIn,

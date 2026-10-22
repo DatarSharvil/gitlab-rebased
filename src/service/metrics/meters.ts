@@ -13,6 +13,7 @@ export interface Meters {
   resent(processor: string): void;
   paced(processor: string, seconds: number): void;
   failedIn(processor: string): void;
+  took(processor: string, seconds: number): void;
   queued(waiting: number, running: number): void;
   limited(): void;
   exposition(): Promise<string>;
@@ -92,6 +93,12 @@ export const meters = (registry: Registry = new Registry()): Meters => {
     labelNames: ['processor'],
     registers,
   });
+  const processorSeconds = new Counter({
+    name: 'rebased_gather_processor_seconds_total',
+    help: 'Seconds a server gather spent in each processor',
+    labelNames: ['processor'],
+    registers,
+  });
   const limits = new Counter({
     name: 'rebased_gather_rate_limited_total',
     help: 'Requests the instance answered 429, each pausing every server run',
@@ -106,7 +113,7 @@ export const meters = (registry: Registry = new Registry()): Meters => {
 
   for (const outcome of Object.keys(OUTCOMES)) gathers.inc({ outcome }, 0);
   for (const processor of PROCESSORS) {
-    for (const counter of [gatherRequests, retries, pacing, failures]) counter.inc({ processor }, 0);
+    for (const counter of [gatherRequests, retries, pacing, failures, processorSeconds]) counter.inc({ processor }, 0);
   }
   runs.set({ state: 'queued' }, 0);
   runs.set({ state: 'running' }, 0);
@@ -123,6 +130,7 @@ export const meters = (registry: Registry = new Registry()): Meters => {
     resent: (processor) => retries.inc({ processor }),
     paced: (processor, seconds) => pacing.inc({ processor }, seconds),
     failedIn: (processor) => failures.inc({ processor }),
+    took: (processor, seconds) => processorSeconds.inc({ processor }, seconds),
     queued: (waiting, running) => {
       runs.set({ state: 'queued' }, waiting);
       runs.set({ state: 'running' }, running);
