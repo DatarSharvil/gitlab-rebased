@@ -33,11 +33,10 @@ describe('the passage between frames', () => {
 });
 
 describe('the blocks between two frames', () => {
-  // Frame 1 sits on the right of a 1440px screen and frame 2 on the left, as the sides alternate from md.
-  const right = { x: 900, y: 250, size: 400 };
-  const left = { x: 140, y: 250, size: 400 };
-  const from = blockShape({ value: 39, index: 1, progress: 1, square: right });
-  const to = blockShape({ value: 103, index: 2, progress: 0, square: left });
+  // Every content frame's grid sits in the right column of a 1440px screen from md.
+  const square = { x: 900, y: 250, size: 400 };
+  const from = blockShape({ value: 39, index: 1, progress: 1, square });
+  const to = blockShape({ value: 103, index: 2, progress: 0, square });
   const arriving = 120;
   const tween = (progress: number, shapes: { from?: readonly Block[]; to?: readonly Block[] } = { from, to }) =>
     tweenBlocks({ ...shapes, arriving }, progress, []);
@@ -55,15 +54,21 @@ describe('the blocks between two frames', () => {
     expect(out.every((block, index) => block === blocks[index])).toBe(true);
   });
 
-  // Blocks past those lit in either frame are the grid itself: they slide from one cell to the other.
-  const sliding = (blocks: readonly Block[]) => blocks.slice(arriving);
-  const travelled = (block: Block, index: number) => ((from[index + arriving]?.x ?? 0) - block.x) / (right.x - left.x);
+  // Blocks past those lit in either frame are the grid itself.
+  const grid = (blocks: readonly Block[]) => blocks.slice(arriving);
 
-  it('slide the grid each with its own delay, so they read as separate pixels', () => {
-    const early = sliding(tween(0.15)).map(travelled);
-    expect(early.some((share) => share === 0)).toBe(true);
-    expect(early.some((share) => share > 0)).toBe(true);
-    expect(new Set(early).size).toBeGreaterThan(50);
+  it.each([0.25, 0.5, 0.75])('hold the grid in its cells at %s of the passage', (progress) => {
+    const blocks = grid(tween(progress));
+    expect(blocks.every((block, index) => block.x === from[index + arriving]?.x)).toBe(true);
+    expect(blocks.every((block, index) => block.y === from[index + arriving]?.y)).toBe(true);
+  });
+
+  it('never slide the grid between cells, even to a square somewhere else', () => {
+    const elsewhere = blockShape({ value: 103, index: 2, progress: 0, square: { x: 140, y: 250, size: 400 } });
+    const blocks = grid(tweenBlocks({ from, to: elsewhere, arriving }, 0.5, []));
+    const inCell = (block: Block, index: number) =>
+      [from, elsewhere].some((shape) => shape[index + arriving]?.x === block.x);
+    expect(blocks.every(inCell)).toBe(true);
   });
 
   it('are the same at a scroll position whichever way the reader scrolled to it', () => {
@@ -74,7 +79,7 @@ describe('the blocks between two frames', () => {
 
   // 39 merge requests light the first 106 blocks of the outgoing grid.
   const departing = (blocks: readonly Block[]) => blocks.slice(0, 106);
-  const centre = { x: right.x + right.size / 2, y: right.y + right.size / 2 };
+  const centre = { x: square.x + square.size / 2, y: square.y + square.size / 2 };
   const fromCentre = (block: Block) =>
     Math.hypot(block.x + block.size / 2 - centre.x, block.y + block.size / 2 - centre.y);
 
@@ -85,7 +90,7 @@ describe('the blocks between two frames', () => {
     early.forEach((block, index) => {
       const cell = from[index] as Block;
       if (block.x !== cell.x) expect(fromCentre(block)).toBeGreaterThan(fromCentre(cell));
-      expect(fromCentre(block) - fromCentre(cell)).toBeLessThanOrEqual(BURST_DISTANCE * right.size + 0.001);
+      expect(fromCentre(block) - fromCentre(cell)).toBeLessThanOrEqual(BURST_DISTANCE * square.size + 0.001);
       expect(block).toMatchObject({ colour: '--gl-color-brand-orange-01p', lit: 1 });
     });
   });
@@ -94,6 +99,13 @@ describe('the blocks between two frames', () => {
     const opacities = departing(tween(0.12)).map((block) => block.opacity);
     expect(opacities.some((opacity) => opacity < 1 && opacity > 0)).toBe(true);
     expect(Math.min(...departing(tween(0.5)).map((block) => block.opacity))).toBeLessThan(0.05);
+  });
+
+  it('burst the outgoing frame’s lit blocks each with its own delay, so they read as separate pixels', () => {
+    const opacities = departing(tween(0.15)).map((block) => block.opacity);
+    expect(opacities.some((opacity) => opacity === 1)).toBe(true);
+    expect(opacities.some((opacity) => opacity < 1)).toBe(true);
+    expect(new Set(opacities).size).toBeGreaterThan(30);
   });
 
   it('fly the incoming frame’s blocks in to their cells from scattered positions, within the scatter radius', () => {
@@ -108,13 +120,13 @@ describe('the blocks between two frames', () => {
     expect(flying.some(({ dx }) => dx < 0) && flying.some(({ dx }) => dx > 0)).toBe(true);
     expect(flying.some(({ dy }) => dy < 0) && flying.some(({ dy }) => dy > 0)).toBe(true);
     flying.forEach(({ dx, dy, block }) => {
-      expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(SCATTER_RADIUS * left.size + 0.001);
+      expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(SCATTER_RADIUS * square.size + 0.001);
       expect(block.colour).toBe('--gl-color-brand-purple-01p');
     });
   });
 
   it('crossfade the light from the outgoing frame’s colour to the incoming frame’s', () => {
-    const lit = blockShape({ value: 103, index: 2, progress: 1, square: left });
+    const lit = blockShape({ value: 103, index: 2, progress: 1, square });
     const shown = (progress: number) =>
       new Set(
         tweenBlocks({ from, to: lit, arriving }, progress, [])
@@ -126,13 +138,6 @@ describe('the blocks between two frames', () => {
     expect(shown(0.95)).toEqual(new Set(['--gl-color-brand-purple-01p']));
   });
 
-  it('hold the grid where it is below md, where the frames stack and the grid does not change sides', () => {
-    const stacked = blockShape({ value: 103, index: 2, progress: 0, square: right });
-    const blocks = tweenBlocks({ from, to: stacked, arriving }, 0.5, []);
-    expect(sliding(blocks).every((block, index) => block.x === from[index + arriving]?.x)).toBe(true);
-    expect(sliding(blocks).every((block, index) => block.y === from[index + arriving]?.y)).toBe(true);
-  });
-
   const offCell = (blocks: readonly Block[], cells: readonly Block[]) =>
     blocks.filter(
       (block, index) => Math.hypot(block.x - (cells[index] as Block).x, block.y - (cells[index] as Block).y) > 1,
@@ -141,14 +146,14 @@ describe('the blocks between two frames', () => {
   it('fly every block in from a scattered position after the cover, which has none', () => {
     expect(tween(0, { to }).every((block) => block.opacity === 0)).toBe(true);
     const arriving = tween(0.7, { to });
-    expect(offCell(sliding(arriving), sliding(to)).filter((block) => block.opacity > 0).length).toBeGreaterThan(10);
+    expect(offCell(grid(arriving), grid(to)).filter((block) => block.opacity > 0).length).toBeGreaterThan(10);
     expect(tween(1, { to })).toEqual(to);
   });
 
   it('scatter every block off, fading, before the closing frame, which has none', () => {
     expect(tween(0, { from })).toEqual(from);
-    const leaving = sliding(tween(0.25, { from }));
-    const scattered = offCell(leaving, sliding(from));
+    const leaving = grid(tween(0.25, { from }));
+    const scattered = offCell(leaving, grid(from));
     expect(scattered.length).toBeGreaterThan(10);
     expect(scattered.every((block) => block.opacity < 1)).toBe(true);
     expect(tween(1, { from }).every((block) => block.opacity === 0)).toBe(true);
