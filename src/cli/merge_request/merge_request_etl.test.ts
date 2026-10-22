@@ -4,14 +4,14 @@ import type { GitLabTransport } from '../client';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import type { ETLProcessorOptions } from '../run/etl_processor';
 import { errorChain } from '../run/logger';
-import { ApiRequestError, requestFailure } from '../run/request_failure';
+import { ApiRequestError, operationFailure, requestFailure } from '../run/request_failure';
 import { askedFor } from '../testing/asked_for';
 import { classifying } from '../testing/classifier';
 import { onePage, PAGE_SIZE, withinBound } from '../testing/connections';
-import { permissiveDependencies } from '../testing/etl_harness';
+import { permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
 import { failing } from '../testing/failing';
 import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
-import { clientErrorFrom } from '../testing/graphql_responses';
+import { clientErrorFrom, requestTimedOutResponse } from '../testing/graphql_responses';
 import { WORLD, type WorldMergeRequest } from '../testing/world';
 import { type Enriched, MergeRequestETLProcessor } from './merge_request_etl';
 import { MERGE_REQUEST_ACTIVITY, mergeRequestActivityQuery, mergeRequestsQuery } from './merge_request_fetch';
@@ -121,6 +121,26 @@ describe('fetching merge requests', () => {
     const { dependencies } = over(authored(1, 9000, { mergedAt: `${WORLD.year}-04-01T00:00:00Z` }));
 
     expect((await new TestableMergeRequestETLProcessor(dependencies).process()).publicMergeRequests).toHaveLength(1);
+  });
+
+  it('asks a page GitLab answers Request timed out once more, then for half, and stops at one naming the query', async () => {
+    const inMarch = ({ startDate }: Record<string, unknown>) => String(startDate).startsWith(`${WORLD.year}-03-01`);
+    const { requests, dependencies } = over([], {
+      through: (transport) =>
+        failing(transport, (operation, variables) =>
+          operation === 'AuthoredMergeRequests' && inMarch(variables)
+            ? operationFailure(requestTimedOutResponse)
+            : undefined,
+        ),
+    });
+
+    const thrown = await withoutRetryBackoff(() =>
+      new TestableMergeRequestETLProcessor(dependencies).runExtract().catch((error: unknown) => error),
+    );
+
+    const pages = requests.variables.filter(inMarch).map(({ first }) => first);
+    expect(pages).toEqual([100, 100, 50, 50, 25, 25, 12, 12, 6, 6, 3, 3, 1, 1]);
+    expect(errorChain(thrown)[0]).toBe('GitLab timed out answering GQL (AuthoredMergeRequests)');
   });
 });
 

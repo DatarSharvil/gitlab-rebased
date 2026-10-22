@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { around, type GitLabTransport } from '../client';
 import { ApiRequestError } from '../run/request_failure';
-import { liveDependencies } from '../testing/etl_harness';
+import { liveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
 import { WORLD, type WorldEvent } from '../testing/world';
 import { ContributionETLProcessor } from './contribution_etl';
@@ -59,16 +59,22 @@ describe('a contribution in a public project', () => {
 });
 
 describe('the Events API walk', () => {
-  it('gets all 15,000 events of a year with a month past the last page GitLab names and a month answered 500', async () => {
+  it('gets all 15,000 events of a year with a month past the last page GitLab names and a month answered 500 twice', async () => {
+    let june = 0;
     const refusingJune = (double: GitLabTransport) =>
-      around(double, (send, signal, request) =>
-        'rest' in request && request.rest.includes(`after=${WORLD.year}-05-31&before=${WORLD.year}-07-01`)
-          ? Promise.reject(new ApiRequestError('500 Internal Server Error', { status: 500 }))
-          : send(signal),
-      );
+      around(double, (send, signal, request) => {
+        if (!('rest' in request && request.rest.includes(`after=${WORLD.year}-05-31&before=${WORLD.year}-07-01`))) {
+          return send(signal);
+        }
+        june++;
+        return Promise.reject(new ApiRequestError('500 Internal Server Error', { status: 500 }));
+      });
     const events = [...pushes(11_000, '03'), ...pushes(4_000, '06')];
 
-    expect((await gathered(events, [], refusingJune)).publicContributions).toHaveLength(15_000);
+    const { publicContributions } = await withoutRetryBackoff(() => gathered(events, [], refusingJune));
+
+    expect(publicContributions).toHaveLength(15_000);
+    expect(june).toBe(2);
   });
 
   it('says what it dropped where one day is past the last page GitLab names', async () => {
