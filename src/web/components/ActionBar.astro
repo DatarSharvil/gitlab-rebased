@@ -1,0 +1,62 @@
+---
+import type { PagePath } from '../projections/pageData';
+import DarkModeToggle from './DarkModeToggle.astro';
+import type { Subject } from './pageView';
+import RebasedAvatar from './rebased/RebasedAvatar.vue';
+import RebasedButton from './rebased/RebasedButton.vue';
+import { NAVIGATED_PAGES, pageHref } from './sitePages';
+
+interface Props {
+  currentPage: PagePath;
+  base: string;
+  userInfo: Subject;
+}
+
+const { currentPage, base, userInfo } = Astro.props;
+---
+
+<nav
+  id="action-bar"
+  aria-label="Main"
+  class="rebased-action-bar gl-fixed gl-top-5 gl-inset-x-0 gl-mx-auto gl-w-fit gl-z-200 gl-flex gl-items-center gl-gap-2 gl-p-2 gl-rounded-full gl-border-1 gl-border-subtle gl-shadow-lg"
+>
+  {
+    NAVIGATED_PAGES.map(({ path, label, icon }) => (
+      <RebasedButton
+        href={pageHref(base, path)}
+        size="circle"
+        category="tertiary"
+        icon={icon}
+        selected={currentPage === path}
+        aria-label={label}
+        aria-current={currentPage === path ? 'page' : undefined}
+        data-astro-prefetch="hover"
+      />
+    ))
+  }
+  <DarkModeToggle />
+  <RebasedButton
+    href={userInfo.webUrl}
+    target="_blank"
+    rel="noopener noreferrer"
+    size="circle"
+    category="tertiary"
+    aria-label={`${userInfo.name} on GitLab`}
+  >
+    <RebasedAvatar slot="icon" entityName={userInfo.name || userInfo.username} src={userInfo.avatarUrl} size={44} />
+  </RebasedButton>
+</nav>
+
+<style>
+  .rebased-action-bar {
+    background-color: color-mix(in srgb, var(--gl-application-chrome-background-color) 70%, transparent);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .rebased-action-bar {
+      background-color: var(--gl-application-chrome-background-color);
+      backdrop-filter: none;
+    }
+  }
+</style>

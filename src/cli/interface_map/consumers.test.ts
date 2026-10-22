@@ -102,21 +102,21 @@ describe('what the pages hand their islands', () => {
     const page = (body: string): SourceFile => ({
       path: '',
       name: 'src/web/pages/dashboard.astro',
-      source: `---\nimport NavBar from '../components/NavBar.astro';\nconst published = await readPublishedData();\n---\n${body}\n`,
+      source: `---\nimport ActionBar from '../components/ActionBar.astro';\nconst published = await readPublishedData();\n---\n${body}\n`,
     });
 
     it('records what it was handed, rather than reporting a hole', async () => {
-      const { islands, unfollowed } = await consumption([page('<NavBar userInfo={published.user_info} />')]);
+      const { islands, unfollowed } = await consumption([page('<ActionBar userInfo={published.user_info} />')]);
 
       expect(unfollowed).toEqual([]);
       expect(islands).toHaveLength(1);
-      expect(islands[0].island).toBe('NavBar');
+      expect(islands[0].island).toBe('ActionBar');
       expect(islands[0].hydrated).toBe(false);
       expect(fieldsOf(islands[0])).toContain('user_info.user_info.username');
     });
 
     it('records the one field it was handed, where a field is what it was handed', async () => {
-      const { islands } = await consumption([page('<NavBar username={published.user_info.username} />')]);
+      const { islands } = await consumption([page('<ActionBar username={published.user_info.username} />')]);
 
       expect(fieldsOf(islands[0])).toEqual(['user_info.user_info.username']);
     });

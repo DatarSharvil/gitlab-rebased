@@ -10,9 +10,8 @@ type Props = PageView<typeof dataData>;
 const { data, year, lastUpdated, base } = Astro.props;
 ---
 
-<PageShell currentPage="data" base={base} year={year} lastUpdated={lastUpdated}>
-  <slot name="controls" slot="controls" />
-  <slot name="viewer" slot="viewer" />
+<PageShell currentPage="data" base={base} userInfo={data.userInfo} lastUpdated={lastUpdated}>
+  {Astro.slots.has('controls') && <slot name="controls" slot="controls" />}
 
   <PageHeader
     title="Data"

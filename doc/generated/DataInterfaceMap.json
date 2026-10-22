@@ -298,15 +298,15 @@
               "page": "index"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "dashboard"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "data"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "index"
             }
           ]
@@ -345,15 +345,15 @@
               "page": "index"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "dashboard"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "data"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "index"
             }
           ]
@@ -372,15 +372,15 @@
               "page": "index"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "dashboard"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "data"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "index"
             }
           ]
@@ -399,15 +399,15 @@
               "page": "index"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "dashboard"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "data"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "index"
             }
           ]
@@ -426,15 +426,15 @@
               "page": "index"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "dashboard"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "data"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "index"
             }
           ]
@@ -453,15 +453,15 @@
               "page": "index"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "dashboard"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "data"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "index"
             }
           ]
@@ -480,15 +480,15 @@
               "page": "index"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "dashboard"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "data"
             },
             {
-              "island": "NavbarUserProfile",
+              "island": "PageShell",
               "page": "index"
             }
           ]
@@ -2647,48 +2647,28 @@
       "requests": 1
     },
     {
-      "island": "NavbarUserProfile",
+      "island": "Layout",
+      "page": "data",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 1,
+      "requests": 1
+    },
+    {
+      "island": "Layout",
+      "page": "index",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 1,
+      "requests": 1
+    },
+    {
+      "island": "PageShell",
       "page": "dashboard",
-      "hydrated": false,
-      "files": [
-        "user_info"
-      ],
-      "fields": 7,
-      "requests": 1
-    },
-    {
-      "island": "Layout",
-      "page": "data",
-      "hydrated": false,
-      "files": [
-        "user_info"
-      ],
-      "fields": 1,
-      "requests": 1
-    },
-    {
-      "island": "NavbarUserProfile",
-      "page": "data",
-      "hydrated": false,
-      "files": [
-        "user_info"
-      ],
-      "fields": 7,
-      "requests": 1
-    },
-    {
-      "island": "Layout",
-      "page": "index",
-      "hydrated": false,
-      "files": [
-        "user_info"
-      ],
-      "fields": 1,
-      "requests": 1
-    },
-    {
-      "island": "NavbarUserProfile",
-      "page": "index",
       "hydrated": false,
       "files": [
         "user_info"
@@ -2858,6 +2838,16 @@
       "requests": 21
     },
     {
+      "island": "PageShell",
+      "page": "data",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 7,
+      "requests": 1
+    },
+    {
       "island": "DataTables",
       "page": "data",
       "hydrated": false,
@@ -2873,6 +2863,16 @@
       ],
       "fields": 132,
       "requests": 57
+    },
+    {
+      "island": "PageShell",
+      "page": "index",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 7,
+      "requests": 1
     },
     {
       "island": "HomepageStory",

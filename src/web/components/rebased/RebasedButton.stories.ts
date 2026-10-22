@@ -48,14 +48,23 @@ export const Sizes: Story = {
     ]),
 };
 
+const CIRCLES = [
+  { icon: 'home', label: 'Rebased story' },
+  { icon: 'dashboard', label: 'Dashboard' },
+  { icon: 'moon', label: 'Switch to dark mode' },
+] as const;
+
 export const Circle: Story = {
-  render: (args) =>
-    row([
-      { ...args, default: '', icon: 'home', size: 'circle', category: 'tertiary', 'aria-label': 'Rebased story' },
-      { ...args, default: '', icon: 'dashboard', size: 'circle', category: 'tertiary', 'aria-label': 'Dashboard' },
-      { ...args, default: '', icon: 'moon', size: 'circle', category: 'tertiary', 'aria-label': 'Switch to dark mode' },
-      { ...args, default: '', icon: 'home', size: 'circle', 'aria-label': 'Rebased story' },
-    ]),
+  render: () => ({
+    setup: () => () =>
+      h(
+        'div',
+        { class: 'gl-flex gl-items-center gl-gap-3' },
+        CIRCLES.map(({ icon, label }) =>
+          h(RebasedButton, { size: 'circle', category: 'tertiary', icon, 'aria-label': label }),
+        ),
+      ),
+  }),
 };
 
 export const CircleHoldingAnAvatar: Story = {
@@ -89,9 +98,9 @@ export const WithIcon: Story = { args: { default: 'Filter', icon: 'filter' } };
 export const IconOnly: Story = {
   render: (args) =>
     row([
-      { ...args, default: '', icon: 'hamburger' },
-      { ...args, default: '', icon: 'hamburger', category: 'tertiary' },
-      { ...args, default: '', icon: 'hamburger', selected: true },
+      { ...args, default: '', icon: 'filter' },
+      { ...args, default: '', icon: 'filter', category: 'tertiary' },
+      { ...args, default: '', icon: 'filter', selected: true },
     ]),
 };
 

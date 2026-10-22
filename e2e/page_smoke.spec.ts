@@ -26,6 +26,8 @@ function findPublishedPages(): string[] {
 
 const publishedPages = findPublishedPages();
 
+const actionBar = (page: Page) => page.locator('#action-bar');
+
 // The dashboard cards are client:only islands, which mount after load.
 const filterButtons = (page: Page) => page.getByRole('button', { name: 'Filter', exact: true });
 
@@ -195,7 +197,7 @@ test.describe('every published page', () => {
       page.evaluate(() =>
         getComputedStyle(document.documentElement).getPropertyValue('--gl-background-color-default').trim(),
       );
-    const toggle = (page: Page) => page.getByRole('button', { name: 'Toggle dark mode' }).filter({ visible: true });
+    const toggle = (page: Page) => page.getByRole('button', { name: /^Switch to (light|dark) mode$/ });
 
     test('switches the GitLab tokens with gl-dark from the toggle, and keeps the choice over a reload', async ({
       page,
@@ -231,59 +233,66 @@ test.describe('every published page', () => {
     }
   });
 
-  test('names the subject it published behind the navbar avatar, having no reader to name there', async ({ page }) => {
+  test('names the subject it published in the action bar, linking their GitLab profile', async ({ page }) => {
     await page.goto('/dashboard.html', { waitUntil: 'load' });
 
     const subject = /@(\S+)$/.exec(await page.title())?.[1];
+    const profile = actionBar(page).getByRole('link', { name: / on GitLab$/ });
 
     expect(subject, 'the page title names no subject').toBeTruthy();
-    await page.locator('#user-menu-button').click();
-
-    await expect(page.locator('#user-dropdown')).toContainText(`@${subject}`);
-    await expect(page.getByRole('link', { name: 'View GitLab Profile' })).toBeVisible();
+    await expect(profile).toHaveAttribute('href', new RegExp(`/${subject}$`));
+    await expect(profile).toHaveAttribute('target', '_blank');
+    await expect(profile).toHaveAttribute('rel', 'noopener noreferrer');
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Sign in with GitLab' })).toBeHidden();
   });
 
-  test.describe('at a phone’s width', () => {
-    test.use({ viewport: { width: 390, height: 844 } });
+  for (const [file, current] of [
+    ['index.html', 'Rebased story'],
+    ['dashboard.html', 'Dashboard'],
+  ] as const) {
+    test(`marks ${current} as the page being read in the action bar on ${file}`, async ({ page }) => {
+      await page.goto(`/${file}`, { waitUntil: 'load' });
 
-    test('opens the menu on the first tap, and closes it again on Escape wherever the focus is', async ({ page }) => {
-      await page.goto('/dashboard.html', { waitUntil: 'load' });
-      const menuButton = page.getByRole('button', { name: 'Open main menu' });
-      const menu = page.locator('#mobile-menu');
-
-      await menuButton.click();
-
-      await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
-      await expect(menu).toBeVisible();
-
-      await menuButton.evaluate((button) => button.blur());
-      await page.keyboard.press('Escape');
-
-      await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
-      await expect(menu).toBeHidden();
-      await expect(menuButton).toBeFocused();
+      await expect(actionBar(page).locator('[aria-current="page"]')).toHaveCount(1);
+      await expect(actionBar(page).getByRole('link', { name: current })).toHaveAttribute('aria-current', 'page');
     });
+  }
 
-    test('opens the menu on the first tap after a navigation', async ({ page }) => {
-      await page.goto('/index.html', { waitUntil: 'load' });
-      await page.getByRole('button', { name: 'Open main menu' }).click();
-      await page.locator('#mobile-menu').getByRole('link', { name: 'Dashboard' }).click();
-      await expect(page).toHaveURL(/dashboard/);
+  for (const width of [320, 1440]) {
+    test.describe(`at ${width}px wide`, () => {
+      test.use({ viewport: { width, height: 800 } });
 
-      const menuButton = page.getByRole('button', { name: 'Open main menu' });
-      await menuButton.click();
+      test('floats four 44px buttons at the top centre, the page scrolling under them and no wider', async ({
+        page,
+      }) => {
+        await page.goto('/dashboard.html', { waitUntil: 'load' });
+        const bar = actionBar(page);
+        const buttons = bar.locator(':scope > a, :scope > button');
 
-      await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
-      await expect(page.locator('#mobile-menu')).toBeVisible();
+        await expect(buttons).toHaveCount(4);
+        for (const button of await buttons.all()) {
+          expect(await button.boundingBox()).toMatchObject({ width: 44, height: 44 });
+        }
+
+        const box = await bar.boundingBox();
+        expect(box?.y).toBe(16);
+        expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - width / 2)).toBeLessThanOrEqual(1);
+
+        await expect(filterButtons(page)).toHaveCount(6);
+        await page.mouse.move(width / 2, 400);
+        await page.mouse.wheel(0, 600);
+        await expect.poll(() => page.evaluate(() => document.body.scrollTop)).toBeGreaterThan(0);
+        expect((await bar.boundingBox())?.y).toBe(16);
+        expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width);
+      });
     });
-  });
+  }
 
-  test('leaves the story by the navbar', async ({ page }) => {
+  test('leaves the story by the action bar', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'load' });
 
-    await page.getByRole('link', { name: 'Dashboard' }).first().click();
+    await actionBar(page).getByRole('link', { name: 'Dashboard' }).click();
 
     await expect(page).toHaveURL(/dashboard/);
   });

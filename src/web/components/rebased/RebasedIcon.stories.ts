@@ -10,7 +10,7 @@ const meta = {
   argTypes: {
     size: { control: 'inline-radio', options: SIZES },
   },
-  args: { name: 'tanuki' },
+  args: { name: 'home' },
 } satisfies Meta<typeof RebasedIcon>;
 
 export default meta;

@@ -22,9 +22,8 @@ type Props = PageView<typeof dashboardData>;
 const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
 ---
 
-<PageShell currentPage="dashboard" base={base} year={year} lastUpdated={lastUpdated}>
-  <slot name="controls" slot="controls" />
-  <slot name="viewer" slot="viewer" />
+<PageShell currentPage="dashboard" base={base} userInfo={data.userInfo} lastUpdated={lastUpdated}>
+  {Astro.slots.has('controls') && <slot name="controls" slot="controls" />}
   <PageHeader
     description="Your year at GitLab, rebased. Discover your contributions, collaborations, and impact."
     centred

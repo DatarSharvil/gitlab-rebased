@@ -1,6 +1,5 @@
 ---
 import { readPublishedData } from '~/cli/published_data';
-import NavbarUserProfile from '../components/NavbarUserProfile.astro';
 import { theRun } from '../components/theRun';
 import DashboardView from '../dashboard/DashboardView.astro';
 import Layout from '../layouts/Layout.astro';
@@ -12,7 +11,5 @@ const { year, instanceUrl, lastUpdated, previewImage } = theRun;
 ---
 
 <Layout username={data.userInfo.username} year={year} instanceUrl={instanceUrl} previewImage={previewImage}>
-  <DashboardView data={data} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="">
-    <NavbarUserProfile slot="viewer" userInfo={data.userInfo} />
-  </DashboardView>
+  <DashboardView data={data} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="" />
 </Layout>

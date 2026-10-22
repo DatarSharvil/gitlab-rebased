@@ -9,9 +9,8 @@ type Props = PageView<typeof storyData>;
 const { data, year, lastUpdated, base } = Astro.props;
 ---
 
-<PageShell currentPage="" base={base} year={year} lastUpdated={lastUpdated} bleed footer={false}>
-  <slot name="controls" slot="controls" />
-  <slot name="viewer" slot="viewer" />
+<PageShell currentPage="" base={base} userInfo={data.userInfo} lastUpdated={lastUpdated} bleed footer={false}>
+  {Astro.slots.has('controls') && <slot name="controls" slot="controls" />}
 
   <HomepageStory
     client:only="vue"

@@ -1,26 +1,36 @@
 ---
 import type { PagePath } from '../projections/pageData';
+import ActionBar from './ActionBar.astro';
 import Footer from './Footer.astro';
-import NavBar from './NavBar.astro';
 import { PAGE_CONTAINER } from './pageContainer';
-import type { PageView } from './pageView';
+import type { PageView, Subject } from './pageView';
 
-type Props = Pick<PageView<() => unknown>, 'base' | 'year' | 'lastUpdated'> & {
+type Props = Pick<PageView<() => unknown>, 'base' | 'lastUpdated'> & {
   currentPage: PagePath;
+  userInfo: Subject;
   bleed?: boolean;
   footer?: boolean;
 };
 
-const { currentPage, base, year, lastUpdated, bleed = false, footer = true } = Astro.props;
+const { currentPage, base, userInfo, lastUpdated, bleed = false, footer = true } = Astro.props;
 ---
 
 <div id="container" class="gl-min-h-screen gl-flex gl-flex-col">
-  <NavBar currentPage={currentPage} base={base} year={year}>
-    <slot name="controls" slot="controls" />
-    <slot name="viewer" slot="viewer" />
-  </NavBar>
+  <ActionBar currentPage={currentPage} base={base} userInfo={userInfo} />
 
-  <main class:list={['gl-pt-9 gl-flex-1', !bleed && PAGE_CONTAINER]}>
+  <main class:list={['gl-pt-11-5 gl-flex-1', !bleed && PAGE_CONTAINER]}>
+    {
+      Astro.slots.has('controls') && (
+        <div
+          class:list={[
+            'gl-flex gl-flex-wrap gl-items-center gl-justify-between gl-gap-3 gl-pt-3',
+            bleed && PAGE_CONTAINER,
+          ]}
+        >
+          <slot name="controls" />
+        </div>
+      )
+    }
     <slot />
   </main>
 

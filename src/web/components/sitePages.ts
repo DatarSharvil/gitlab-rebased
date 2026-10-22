@@ -3,19 +3,24 @@ import type { IconName } from './rebased/icon';
 
 interface SitePage {
   readonly label: string;
-  readonly icon: IconName;
-  readonly inNav?: false;
 }
 
 export const SITE_PAGES: Readonly<Record<PagePath, SitePage>> = {
-  '': { label: 'Rebased', icon: 'tanuki' },
-  dashboard: { label: 'Dashboard', icon: 'dashboard' },
-  data: { label: 'Data', icon: 'information-o', inNav: false },
+  '': { label: 'Rebased' },
+  dashboard: { label: 'Dashboard' },
+  data: { label: 'Data' },
 };
 
-export const NAVIGATED_PAGES = Object.entries(SITE_PAGES).flatMap(([path, page]) =>
-  page.inNav === false ? [] : [{ path, ...page }],
-);
+interface NavigatedPage {
+  readonly path: PagePath;
+  readonly label: string;
+  readonly icon: IconName;
+}
+
+export const NAVIGATED_PAGES: readonly NavigatedPage[] = [
+  { path: '', label: 'Rebased story', icon: 'home' },
+  { path: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+];
 
 export const pageHref = (base: string, path: string): string => (path === '' ? base || '/' : `${base}/${path}`);
 

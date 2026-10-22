@@ -1,5 +1,4 @@
 ---
-import NavbarUserProfile from '~/web/components/NavbarUserProfile.astro';
 import DashboardView from '~/web/dashboard/DashboardView.astro';
 // biome-ignore lint/suspicious/noShadowRestrictedNames: site_pages.test.ts names a view for its page
 import DataView from '~/web/data/DataView.astro';
@@ -76,19 +75,15 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
         lastUpdated={answer.served.provenance.gatheredAt}
         base={answer.base}
       >
-        <div slot="controls" class="gl-flex gl-items-center gl-gap-3">
+        <Fragment slot="controls">
           <YearsHeld
             subject={answer.served.data.userInfo.username}
             year={answer.served.year}
             years={answer.years}
             page={answer.page}
           />
-        </div>
-        {application ? (
-          <ViewerMenu slot="viewer" client:only="vue" application={application} />
-        ) : (
-          <NavbarUserProfile slot="viewer" userInfo={answer.served.data.userInfo} />
-        )}
+          {application && <ViewerMenu client:only="vue" application={application} />}
+        </Fragment>
       </View>
     </Layout>
   )
