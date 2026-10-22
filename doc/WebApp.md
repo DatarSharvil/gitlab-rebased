@@ -32,7 +32,7 @@ src/web/
 ├── styles/              # Stylesheets
 └── assets/              # Static assets
     ├── favicons/        # Favicon assets
-    └── fonts/           # The TrueType subset the OG image is drawn with
+    └── fonts/           # The TrueType instances the share card is set in
 ```
 
 A page's view, its islands and the figures only it reads sit in a directory named for the page,
@@ -58,8 +58,7 @@ read, in both directions.
 - `PUBLIC_GITLAB_YEAR`: The year the report is of
 - `PUBLIC_GITLAB_INSTANCE_URL`: The instance it was gathered from
 - `PUBLIC_LAST_RUN_DATE`: When that run read it
-- `PUBLIC_GITLAB_USERNAME`: Whose it is, which the build draws into the preview card
 
-The first three are read in `components/theRun.ts` and handed down from there; the fourth is read
-by the build's own image step. Nothing the service renders reads any of them — see **Chrome** in
+All three are read in `components/theRun.ts` and handed down from there. Whose report it is comes
+off the report itself. Nothing the service renders reads any of them — see **Chrome** in
 [`CONTEXT.md`](../CONTEXT.md).

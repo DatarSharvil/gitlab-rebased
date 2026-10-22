@@ -8,7 +8,7 @@ import type { Logger } from './run/logger';
 
 const SILENT = { info: () => {}, success: () => {} } as unknown as Logger;
 
-const RUN = { instanceUrl: 'https://gitlab.example.com', username: 'Alice', year: 2026 };
+const RUN = { instanceUrl: 'https://gitlab.example.com', year: 2026 };
 
 const PERMISSIONS_APPLY = process.getuid?.() !== 0;
 
@@ -34,7 +34,6 @@ describe('what a run records beside its report', () => {
       const recorded = await readFromDotEnv();
       expect(recorded).toEqual({
         instanceUrl: RUN.instanceUrl,
-        username: RUN.username,
         year: String(RUN.year),
         gatheredAt: expect.any(String),
       });
@@ -54,7 +53,7 @@ describe('what a run records beside its report', () => {
       const written = await readFile(join(sandbox, DOT_ENV), 'utf8');
       expect(written).toContain('REBASED_DATABASE_URL=postgres://rebased@localhost/rebased');
       expect(written).toContain('# how this checkout reaches its store');
-      expect((await readFromDotEnv()).username).toBe(RUN.username);
+      expect((await readFromDotEnv()).year).toBe(String(RUN.year));
     });
   });
 
@@ -79,11 +78,11 @@ describe('what a run records beside its report', () => {
   it('records a run once however many runs have been recorded in that file before', async () => {
     await inSandbox(async (sandbox) => {
       await saveToDotEnv(RUN, SILENT);
-      await saveToDotEnv({ ...RUN, username: 'bob' }, SILENT);
+      await saveToDotEnv({ ...RUN, year: 2027 }, SILENT);
 
       const written = await readFile(join(sandbox, DOT_ENV), 'utf8');
-      expect(written.match(/^PUBLIC_GITLAB_USERNAME=/gm)).toHaveLength(1);
-      expect((await readFromDotEnv()).username).toBe('bob');
+      expect(written.match(/^PUBLIC_GITLAB_YEAR=/gm)).toHaveLength(1);
+      expect((await readFromDotEnv()).year).toBe('2027');
     });
   });
 
@@ -93,7 +92,6 @@ describe('what a run records beside its report', () => {
 
       expect(await readFromDotEnv()).toEqual({
         instanceUrl: undefined,
-        username: undefined,
         year: '2026',
         gatheredAt: undefined,
       });
@@ -103,9 +101,9 @@ describe('what a run records beside its report', () => {
   it('is read out of the file it is asked for, wherever that is', async () => {
     await inSandbox(async (sandbox) => {
       const elsewhere = join(sandbox, 'another.env');
-      await writeFile(elsewhere, 'PUBLIC_GITLAB_USERNAME=bob\n');
+      await writeFile(elsewhere, 'PUBLIC_GITLAB_YEAR=2027\n');
 
-      expect((await readFromDotEnv(elsewhere)).username).toBe('bob');
+      expect((await readFromDotEnv(elsewhere)).year).toBe('2027');
     });
   });
 
