@@ -287,8 +287,9 @@ In the web app and in the service, how many pages or routes reach a module decid
 reads sits in that page's or route's own directory, what two read has nowhere to sit but a shared one. Astro routes
 every `.ts` under a `pages/` directory, so what one route reads sits in a directory named for that route
 (`src/service/report/` for a subject's address), with its test beside it. `src/rules/routed_directories.test.ts` holds
-`pages/` to routes alone; nothing checks the count. The Dashboard counts its sections the same way: what one reads sits
-in its folder under `src/web/dashboard/`, and what two read sits in `src/web/dashboard/`.
+`pages/` to routes alone; nothing checks the count. A component counts the same way: what only it reads sits in its own
+directory, named for it, and the Dashboard's components each have one directly under `src/web/dashboard/`, beside what
+two of them read.
 
 The CLI is not held to a count — its directories are the record kinds a run gathers, each holding the processor that
 gathers one, and the run's own parts are named in the rule instead. Held by `src/rules/cli_directories.test.ts`. A

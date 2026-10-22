@@ -1,24 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/cli/published_data_double';
-import { ciTotals } from '../dashboard/code/ciStats';
-import { languageTally } from '../dashboard/code/languageTally';
-import {
-  issueEpicHighlights,
-  issueEpicTrend,
-  itemTotals,
-  topLabels,
-} from '../dashboard/issues/IssueEpicStats/issueEpicStats';
-import {
-  mergeRequestHighlights,
-  mergeRequestTotals,
-  mergeRequestTrend,
-} from '../dashboard/mergeRequests/MergeRequestStats/mergeRequestStats';
-import { type InteractionSources, interactionPaths, interactions } from '../dashboard/people/interactions';
+import { ciTotals } from '../dashboard/GitLabCIStats/ciStats';
+import { languageTally } from '../dashboard/GitLabDiffAnalytics/languageTally';
 import {
   type CommittedMergeRequest,
   commitCollaborators,
   type MergeRequestRole,
-} from '../dashboard/people/mrCollaborators';
+} from '../dashboard/GitLabMRCollaborators/mrCollaborators';
+import { issueEpicHighlights, issueEpicTrend, itemTotals, topLabels } from '../dashboard/IssueEpicStats/issueEpicStats';
+import { type InteractionSources, interactionPaths, interactions } from '../dashboard/interactions';
+import {
+  mergeRequestHighlights,
+  mergeRequestTotals,
+  mergeRequestTrend,
+} from '../dashboard/MergeRequestStats/mergeRequestStats';
 import { activityDays, monthlyFigures, streakFigures, timeOfDayFigures, weekdayFigures } from '../figures/activity';
 import { recomputedDurationsInHours } from '../figures/mergeRequestDurations';
 import {
