@@ -12,7 +12,7 @@ const meta = {
   title: 'Frames/Top project',
   ...contentFrameMeta(topProjectBlocks),
   component: TopProjectFrame,
-  args: { ...project(FIGURES.typical), progress: 1, flip: false },
+  args: { ...project(FIGURES.typical), progress: 1 },
 } satisfies Meta<typeof TopProjectFrame>;
 
 export default meta;

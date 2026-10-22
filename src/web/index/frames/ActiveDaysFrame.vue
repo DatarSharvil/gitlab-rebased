@@ -4,21 +4,15 @@ import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import { plural } from './frameCopy';
 
-const {
-  activeDays,
-  gitlabYear,
-  progress,
-  flip = false,
-} = defineProps<{
+const { activeDays, gitlabYear, progress } = defineProps<{
   activeDays: number;
   gitlabYear: string;
   progress: number;
-  flip?: boolean;
 }>();
 </script>
 
 <template>
-  <ContentFrame :flip="flip">
+  <ContentFrame>
     <template #lead>You were active on</template>
     <template #copy>
       <FrameFigure :value="activeDays" :progress="progress" />

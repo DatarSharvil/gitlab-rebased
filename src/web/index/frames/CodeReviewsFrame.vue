@@ -3,21 +3,15 @@ import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import { counted, plural } from './frameCopy';
 
-const {
-  totalReviewedMRs,
-  totalComments,
-  progress,
-  flip = false,
-} = defineProps<{
+const { totalReviewedMRs, totalComments, progress } = defineProps<{
   totalReviewedMRs: number;
   totalComments: number;
   progress: number;
-  flip?: boolean;
 }>();
 </script>
 
 <template>
-  <ContentFrame :flip="flip">
+  <ContentFrame>
     <template #lead>You reviewed</template>
     <template #copy>
       <FrameFigure :value="totalReviewedMRs" :progress="progress" />

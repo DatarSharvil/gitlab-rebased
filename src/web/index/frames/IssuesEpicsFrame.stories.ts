@@ -12,7 +12,7 @@ const meta = {
   title: 'Frames/Issues and epics',
   ...contentFrameMeta(issuesEpicsBlocks),
   component: IssuesEpicsFrame,
-  args: { ...slice(FIGURES.typical), capabilities: EVERY_CAPABILITY, progress: 1, flip: false },
+  args: { ...slice(FIGURES.typical), capabilities: EVERY_CAPABILITY, progress: 1 },
 } satisfies Meta<typeof IssuesEpicsFrame>;
 
 export default meta;

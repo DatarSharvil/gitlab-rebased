@@ -54,9 +54,7 @@ const HeldBlocks = defineComponent({
 export const contentFrameMeta = <A>(blocks: (args: A) => FrameBlocks) => {
   const holdBlocks: Decorator = (story, { args }) => ({
     setup: () => () =>
-      h(HeldBlocks, { blocks: blocks(args as A), index: args.flip ? 2 : 1, progress: Number(args.progress ?? 1) }, () =>
-        h(story()),
-      ),
+      h(HeldBlocks, { blocks: blocks(args as A), index: 1, progress: Number(args.progress ?? 1) }, () => h(story())),
   });
   return { ...FRAME_META, decorators: [holdBlocks] };
 };

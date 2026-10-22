@@ -12,7 +12,7 @@ const meta = {
   ...contentFrameMeta(activeDaysBlocks),
   component: ActiveDaysFrame,
   argTypes: { ...PROGRESS_ARG_TYPES, activeDays: { control: 'number' }, gitlabYear: { control: 'text' } },
-  args: { ...activeDays(FIGURES.typical), progress: 1, flip: false },
+  args: { ...activeDays(FIGURES.typical), progress: 1 },
 } satisfies Meta<typeof ActiveDaysFrame>;
 
 export default meta;

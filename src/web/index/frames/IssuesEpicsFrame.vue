@@ -5,23 +5,16 @@ import ContentFrame from './ContentFrame.vue';
 import FrameFigure from './FrameFigure.vue';
 import { counted, plural } from './frameCopy';
 
-const {
-  totalIssues,
-  totalEpics,
-  capabilities,
-  progress,
-  flip = false,
-} = defineProps<{
+const { totalIssues, totalEpics, capabilities, progress } = defineProps<{
   totalIssues: number;
   totalEpics: number;
   capabilities: Pick<RunCapabilities, 'epics'>;
   progress: number;
-  flip?: boolean;
 }>();
 </script>
 
 <template>
-  <ContentFrame :flip="flip">
+  <ContentFrame>
     <template #lead>Beyond code, you managed</template>
     <template #copy>
       <FrameFigure :value="totalIssues" :progress="progress" />

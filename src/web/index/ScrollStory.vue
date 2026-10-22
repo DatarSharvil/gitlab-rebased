@@ -79,8 +79,6 @@ const between: Block[] = [];
 const bindings = (frame: StoryFrame, index: number) => ({
   ...frame.props,
   progress: shownProgress(progress.value[index] ?? 0, reduced.value),
-  // Only content frames split into copy and blocks, so only they take a side.
-  ...(frame.blocks ? { flip: index % 2 === 0 } : {}),
 });
 
 const update = () => ScrollTrigger.update();

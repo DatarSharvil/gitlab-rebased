@@ -11,7 +11,7 @@ const meta = {
   title: 'Frames/Code reviews',
   ...contentFrameMeta(codeReviewsBlocks),
   component: CodeReviewsFrame,
-  args: { ...reviews(FIGURES.typical), progress: 1, flip: false },
+  args: { ...reviews(FIGURES.typical), progress: 1 },
 } satisfies Meta<typeof CodeReviewsFrame>;
 
 export default meta;

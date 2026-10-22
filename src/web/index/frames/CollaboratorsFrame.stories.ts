@@ -9,7 +9,7 @@ const meta = {
   ...contentFrameMeta(collaboratorsBlocks),
   component: CollaboratorsFrame,
   argTypes: { ...PROGRESS_ARG_TYPES, uniqueCollaborators: { control: 'number' } },
-  args: { uniqueCollaborators: FIGURES.typical.uniqueCollaborators, progress: 1, flip: false },
+  args: { uniqueCollaborators: FIGURES.typical.uniqueCollaborators, progress: 1 },
 } satisfies Meta<typeof CollaboratorsFrame>;
 
 export default meta;
