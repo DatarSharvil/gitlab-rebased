@@ -229,7 +229,7 @@ export const gitlabDouble = (
           mr.commitAuthors.map((username) => ({ author: named(username) })),
           args,
         ),
-      pipelines: (mr, args) => connection(mr.pipelines, args),
+      pipelines: (mr, args) => (mr.sourceProjectDeleted ? null : connection(mr.pipelines, args)),
     },
   };
 

@@ -264,6 +264,16 @@ describe('when a project answers with no project at all', () => {
   });
 });
 
+describe('a merge request from a fork deleted since it merged', () => {
+  it('is published with no pipelines', async () => {
+    const { dependencies } = over(authored(1, 9000, { pipelines: [A_PIPELINE], sourceProjectDeleted: true }));
+
+    const published = await new TestableMergeRequestETLProcessor(dependencies).process();
+
+    expect(published.publicMergeRequests[0]).toMatchObject({ pipelineCount: 0 });
+  });
+});
+
 describe('when a project answers without a merge request it was asked about', () => {
   const processWithRecordMissing = async () => {
     const [unread, read] = authored(2, 9000);

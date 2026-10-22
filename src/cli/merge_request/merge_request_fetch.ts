@@ -325,7 +325,8 @@ export interface MergeRequestActivity extends MergeRequestTracking {
   iid: string;
   notes?: Connection<MRNote>;
   commits?: Connection<MRCommit>;
-  pipelines?: Connection<MRPipeline>;
+  /** `null` for a merge request whose source project was deleted. */
+  pipelines?: Connection<MRPipeline> | null;
 }
 
 export interface MergeRequestActivityResponse {

@@ -49,6 +49,7 @@ export interface WorldMergeRequest {
   readonly noteAuthors: readonly string[];
   readonly commitAuthors: readonly string[];
   readonly pipelines: readonly WorldPipeline[];
+  readonly sourceProjectDeleted?: true;
 }
 
 type IssueVariant = 'Authored' | 'Assigned' | 'Elsewhere';

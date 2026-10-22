@@ -431,12 +431,15 @@ export class GitLabApiClient {
   }
 
   async completeConnection<TResponse, TNode>(
-    first: Connection<TNode>,
+    first: Connection<TNode> | null | undefined,
     graphqlQuery: string,
     variables: Record<string, unknown>,
     selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
     pageSize?: number,
   ): Promise<TNode[]> {
+    if (!first) {
+      return [];
+    }
     const { hasNextPage, endCursor } = pageInfoOf(first);
     if (!hasNextPage) {
       return first.nodes;

@@ -111,18 +111,16 @@ export class MergeRequestETLProcessor extends ETLProcessor<MergeRequest[], z.inf
         const projectPath = mr.project.fullPath;
         const found = answered.has(mr) ? this.reachable(answered.get(mr)) : undefined;
         const complete = <TResponse, TNode>(
-          first: Connection<TNode> | undefined,
+          first: Connection<TNode> | null | undefined,
           leg: ActivityLeg<TResponse, TNode>,
         ): Promise<TNode[]> =>
-          first === undefined
-            ? Promise.resolve([])
-            : this.client.completeConnection(
-                first,
-                leg.query,
-                { fullPath: projectPath, iid: mr.iid },
-                leg.select,
-                CONNECTION_PAGE,
-              );
+          this.client.completeConnection(
+            first,
+            leg.query,
+            { fullPath: projectPath, iid: mr.iid },
+            leg.select,
+            CONNECTION_PAGE,
+          );
 
         this.#enriched.set(keyOf(mr), {
           labels: found?.labels,
