@@ -130,7 +130,7 @@ time a page of another version is asked for.
 **Dashboard** — every figure of a year on one page, `/dashboard`, its cards in five sections: activity, merge
 requests, issues and epics, code, people.
 
-**Chrome** — what is drawn around a view: the layout, the navbar, the footer. None of it reads a report or an
+**Chrome** — what is drawn around a view: the layout, the action bar, the footer. None of it reads a report or an
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
 
 **Branded moment** — a large display element styled outside the design system on purpose: a frame, a view's title.

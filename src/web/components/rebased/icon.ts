@@ -8,15 +8,13 @@ export const ICONS = [
   'dashboard',
   'external-link',
   'filter',
-  'hamburger',
-  'information-o',
+  'home',
   'leave',
   'linkedin',
   'moon',
   'remove',
   'spinner',
   'sun',
-  'tanuki',
   'user',
 ] as const;
 

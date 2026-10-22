@@ -39,10 +39,17 @@ test.beforeAll(async () => {
 const meta = (source: string, attribute: string, name: string): string | undefined =>
   new RegExp(`<meta ${attribute}="${name}" content="([^"]*)"`).exec(source)?.[1];
 
-const navbar = (source: string): string =>
-  source
-    .slice(source.indexOf('<nav id="main-navbar"'), source.indexOf('<main'))
-    .replaceAll(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
+const actionBar = (source: string): string => {
+  const from = source.indexOf('<nav id="action-bar"');
+
+  return source.slice(from, source.indexOf('</nav>', from)).replaceAll(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
+};
+
+const yearsHeld = (source: string): string => {
+  const from = source.indexOf('aria-label="Years with a report"');
+
+  return source.slice(from, source.indexOf('</nav>', from));
+};
 
 test.describe('a report served at a URL', () => {
   test('names its subject in the first response, before a crawler has run anything', async ({ request }) => {
@@ -74,7 +81,7 @@ test.describe('a report served at a URL', () => {
       expect(response.status(), href).toBe(200);
       expect(source, `${href} is the page it says it is`).toContain(of);
       if (NAVIGATED_PAGES.some((page) => page.path === path)) {
-        expect(source, `${href} is the current page in its own navbar`).toMatch(
+        expect(actionBar(source), `${href} is the current page in its own action bar`).toMatch(
           new RegExp(`href="${href}"[^>]*aria-current="page"`),
         );
       }
@@ -119,9 +126,8 @@ test.describe('a report served at a URL', () => {
 
     expect(built).not.toBe(username);
     expect(source).toContain(`<title>GitLab Rebased ${held} - @${username}`);
-    expect(navbar(source)).toContain(`GitLab Rebased`);
-    expect(navbar(source)).toContain(held);
-    expect(navbar(source)).not.toContain('@');
+    expect(actionBar(source)).toContain(' on GitLab"');
+    expect(actionBar(source)).not.toContain('@');
     expect(source).not.toContain(`@${built}`);
     const keyedOn = serialisedProps(source).flatMap((props) =>
       [...props.matchAll(/"currentUser":\[0,"([^"]*)"/g)].map(([, named]) => named),
@@ -222,8 +228,8 @@ test.describe('a report served at a URL', () => {
     const [newest, older] = years;
     const source = await (await request.get(`/${username}/${older}/dashboard`)).text();
 
-    expect(navbar(source)).toContain(`href="/${username}/${newest}/dashboard"`);
-    expect(navbar(source)).toContain(`href="/${username}/${older}/dashboard"`);
+    expect(yearsHeld(source)).toContain(`href="/${username}/${newest}/dashboard"`);
+    expect(yearsHeld(source)).toContain(`href="/${username}/${older}/dashboard"`);
   });
 
   test('offers those years at an address no report of theirs is at', async ({ request }) => {

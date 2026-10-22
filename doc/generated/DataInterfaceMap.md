@@ -52,13 +52,13 @@ Where a field arrives by more than one route, the class is the dearest of them.
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `id` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `HomepageStory`, `NavbarUserProfile` |
-| `username` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples`, `storyCardSources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `HomepageStory`, `Layout`, `NavbarUserProfile` |
-| `name` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `HomepageStory`, `NavbarUserProfile` |
-| `avatarUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `HomepageStory`, `NavbarUserProfile` |
-| `webUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `HomepageStory`, `NavbarUserProfile` |
-| `joinedAt` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples`, `storyCardSources` | `DataTables`, `HomepageStory`, `NavbarUserProfile` |
-| `bio` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `HomepageStory`, `NavbarUserProfile` |
+| `id` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `HomepageStory`, `PageShell` |
+| `username` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples`, `storyCardSources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `HomepageStory`, `Layout`, `PageShell` |
+| `name` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `HomepageStory`, `PageShell` |
+| `avatarUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `HomepageStory`, `PageShell` |
+| `webUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `HomepageStory`, `PageShell` |
+| `joinedAt` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples`, `storyCardSources` | `DataTables`, `HomepageStory`, `PageShell` |
+| `bio` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `HomepageStory`, `PageShell` |
 
 ### `epics` — 6 API requests
 
@@ -239,11 +239,9 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | Island | Page | Rendered | Taken by | Reads | Fields | API requests |
 | --- | --- | --- | --- | --- | --- | --- |
 | `Layout` | dashboard | server | handed whole | `user_info` | 1 | 1 |
-| `NavbarUserProfile` | dashboard | server | handed whole | `user_info` | 7 | 1 |
 | `Layout` | data | server | handed whole | `user_info` | 1 | 1 |
-| `NavbarUserProfile` | data | server | handed whole | `user_info` | 7 | 1 |
 | `Layout` | index | server | handed whole | `user_info` | 1 | 1 |
-| `NavbarUserProfile` | index | server | handed whole | `user_info` | 7 | 1 |
+| `PageShell` | dashboard | server | handed whole | `user_info` | 7 | 1 |
 | `ContributionHeatmap` | dashboard | browser | `activitySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 16 | 52 |
 | `ProductivityStreak` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 50 |
 | `TimePatterns` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 50 |
@@ -256,7 +254,9 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `GitLabDiffAnalytics` | dashboard | browser | `diffSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 13 | 19 |
 | `GitLabSocialNetwork` | dashboard | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 33 | 51 |
 | `GitLabMRCollaborators` | dashboard | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 36 | 21 |
+| `PageShell` | data | server | handed whole | `user_info` | 7 | 1 |
 | `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 132 | 57 |
+| `PageShell` | index | server | handed whole | `user_info` | 7 | 1 |
 | `HomepageStory` | index | browser | `storySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 33 | 53 |
 
 The reference run made 71 API requests in all.

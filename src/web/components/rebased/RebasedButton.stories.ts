@@ -1,5 +1,6 @@
 import type { ComponentPropsAndSlots, Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
+import RebasedAvatar from './RebasedAvatar.vue';
 import RebasedButton from './RebasedButton.vue';
 
 type Props = ComponentPropsAndSlots<typeof RebasedButton>;
@@ -47,6 +48,42 @@ export const Sizes: Story = {
     ]),
 };
 
+const CIRCLES = [
+  { icon: 'home', label: 'Rebased story' },
+  { icon: 'dashboard', label: 'Dashboard' },
+  { icon: 'moon', label: 'Switch to dark mode' },
+] as const;
+
+export const Circle: Story = {
+  render: () => ({
+    setup: () => () =>
+      h(
+        'div',
+        { class: 'gl-flex gl-items-center gl-gap-3' },
+        CIRCLES.map(({ icon, label }) =>
+          h(RebasedButton, { size: 'circle', category: 'tertiary', icon, 'aria-label': label }),
+        ),
+      ),
+  }),
+};
+
+export const CircleHoldingAnAvatar: Story = {
+  render: () => ({
+    setup: () => () =>
+      h(
+        'div',
+        { class: 'gl-flex gl-items-center gl-gap-3' },
+        ['ada.lovelace', 'grace_hopper'].map((entityName) =>
+          h(
+            RebasedButton,
+            { size: 'circle', category: 'tertiary', href: '#', 'aria-label': `${entityName} on GitLab` },
+            { icon: () => h(RebasedAvatar, { entityName, size: 32 }) },
+          ),
+        ),
+      ),
+  }),
+};
+
 export const Selected: Story = {
   render: (args) =>
     row([
@@ -61,9 +98,9 @@ export const WithIcon: Story = { args: { default: 'Filter', icon: 'filter' } };
 export const IconOnly: Story = {
   render: (args) =>
     row([
-      { ...args, default: '', icon: 'hamburger' },
-      { ...args, default: '', icon: 'hamburger', category: 'tertiary' },
-      { ...args, default: '', icon: 'hamburger', selected: true },
+      { ...args, default: '', icon: 'filter' },
+      { ...args, default: '', icon: 'filter', category: 'tertiary' },
+      { ...args, default: '', icon: 'filter', selected: true },
     ]),
 };
 

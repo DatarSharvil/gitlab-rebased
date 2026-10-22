@@ -1,17 +1,21 @@
 /** Confirm and danger come only as primary, the one way the app uses them. */
 export type ButtonVariant = 'default' | 'confirm' | 'danger';
 export type ButtonCategory = 'primary' | 'tertiary';
-export type ButtonSize = 'small' | 'medium';
+export type ButtonSize = 'small' | 'medium' | 'circle';
 
 const BASE =
-  'gl-inline-flex gl-items-center gl-justify-center gl-gap-2 gl-shrink-0 gl-border-1 gl-rounded-lg gl-text-base gl-leading-16 gl-whitespace-nowrap gl-cursor-pointer focus-visible:gl-focus gl-transition-colors gl-duration-medium gl-ease';
+  'gl-inline-flex gl-items-center gl-justify-center gl-gap-2 gl-shrink-0 gl-border-1 gl-text-base gl-leading-16 gl-whitespace-nowrap gl-cursor-pointer focus-visible:gl-focus gl-transition-colors gl-duration-medium gl-ease';
 
 const DISABLED =
   'disabled:bg-(--gl-button-disabled-background-color) disabled:border-(--gl-button-disabled-border-color) disabled:text-(--gl-button-disabled-foreground-color) disabled:gl-cursor-not-allowed';
 
 const SIZES = {
-  medium: { text: 'gl-min-h-7 gl-min-w-7 gl-px-4', icon: 'gl-h-7 gl-w-7' },
-  small: { text: 'gl-min-h-6 gl-min-w-6 gl-px-3', icon: 'gl-h-6 gl-w-6' },
+  medium: { text: 'gl-rounded-lg gl-min-h-7 gl-min-w-7 gl-px-4', icon: 'gl-rounded-lg gl-h-7 gl-w-7' },
+  small: { text: 'gl-rounded-lg gl-min-h-6 gl-min-w-6 gl-px-3', icon: 'gl-rounded-lg gl-h-6 gl-w-6' },
+  circle: {
+    text: 'gl-rounded-full gl-h-7 gl-w-7 gl-overflow-hidden',
+    icon: 'gl-rounded-full gl-h-7 gl-w-7 gl-overflow-hidden',
+  },
 } as const;
 
 const LOOKS = {
