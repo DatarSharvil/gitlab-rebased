@@ -49,6 +49,25 @@ Astro's other two directory conventions are inverted, and neither directory is u
 the build writes to `public/` at the repository root, because GitLab Pages publishes whatever the
 `pages` job leaves there, and takes its static input from `tmp/assets/` instead.
 
+## Checking the story draws the same
+
+On the canonical project, a merge request touching `src/web/`, `.storybook/` or the check itself
+offers a manual `visual-compare` job: start it to check that the merge request draws the story and
+the card as its merge base does. It builds Storybook on both sides, screenshots every frame's
+Storybook stories at a desktop and a phone width with motion reduced, renders the OG cards, and
+compares them pixel by pixel, in about eight minutes. It never blocks: a difference shows as a
+warning, with each one's before, after and diff images kept as an artifact for the review to judge.
+
+The same check runs locally in about a minute, and needs the browser once
+(`pnpm exec playwright install chromium`):
+
+```sh
+pnpm visual:compare            # against the merge base with origin/main
+pnpm visual:compare <commit>   # against any other commit
+```
+
+The images land under `tmp/visual-compare/results/`.
+
 ## Environment Variables
 
 What a fork build is told about the run that wrote the report on its disk, written to `.env` by the

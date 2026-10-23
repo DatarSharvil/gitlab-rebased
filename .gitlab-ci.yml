@@ -42,6 +42,10 @@ stages:
     # The store has to sit under the build directory: a runner caches nothing outside it.
     - pnpm config set store-dir .pnpm-store
     - pnpm install --frozen-lockfile
+.playwright:
+  # Playwright publishes no browser build for musl, so a job driving a browser cannot run on the
+  # default node:24-alpine. The image carries the same Node major and ships the browsers.
+  image: mcr.microsoft.com/playwright:v1.64.1-noble
 .postgres:
   services:
     - postgres:18-alpine
@@ -126,10 +130,8 @@ page-smoke:
   extends:
     - '.node'
     - '.postgres'
+    - '.playwright'
   stage: smoke
-  # Playwright publishes no browser build for musl, so this is the one job that cannot run on
-  # the default node:24-alpine. The image carries the same Node major and ships the browsers.
-  image: mcr.microsoft.com/playwright:v1.64.1-noble
   needs:
     - build
   script:
@@ -146,6 +148,32 @@ page-smoke:
       junit:
         - tmp/playwright/junit.xml
   rules: *canonical-only
+visual-compare:
+  extends:
+    - '.node'
+    - '.playwright'
+  stage: test
+  needs: []
+  script:
+    # The clone is shallow, so the merge base may not be in it.
+    - git fetch --depth=1 origin "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+    - pnpm visual:compare "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+  allow_failure: true
+  artifacts:
+    when: always
+    paths:
+      - tmp/visual-compare/results
+    expire_in: 1 week
+  rules:
+    - if: '$CI_PIPELINE_SOURCE != "merge_request_event" || $CI_MERGE_REQUEST_PROJECT_ID != "85606680"'
+      when: never
+    - changes:
+        - src/web/**/*
+        - .storybook/**/*
+        - scripts/visual_*.ts
+        - e2e/visual*.ts
+        - playwright.visual.config.ts
+      when: manual
 pages:
   extends: '.node'
   stage: pages
