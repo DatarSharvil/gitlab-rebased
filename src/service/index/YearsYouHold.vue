@@ -49,7 +49,9 @@ const takeDown = async (year: string): Promise<void> => {
       My years ({{ years.length }})
       <RebasedIcon name="chevron-down" class="gl-transition-transform group-open:gl-rotate-180" />
     </summary>
-    <ul class="gl-mt-3 gl-divide-y divide-(--gl-border-color-default) gl-rounded-lg gl-border-1 gl-border-default">
+    <ul
+      class="gl-mt-3 gl-divide-y divide-(--gl-border-color-default) gl-rounded-lg gl-border-1 gl-border-default gl-bg-default"
+    >
       <li
         v-for="held of years"
         :key="held.year"

@@ -27,10 +27,16 @@ const measurement = measured(Astro.csp);
     {measurement && <MeasurementTags measured={measurement} />}
     <meta name="description" content="Your year at GitLab, rebased." />
   </head>
-  <body class="gl-grid gl-min-h-screen gl-place-items-center gl-bg-application-chrome gl-p-6">
-    <main class="gl-w-full gl-max-w-62">
+  <body class="gl-bg-application-chrome">
+    <main class="gl-relative">
       <SignInCard client:only="vue" application={application} offersAGather={theSending().offersAGather} />
-      {measurement && <CookiePreferences />}
+      {
+        measurement && (
+          <div class="gl-dark-scope gl-absolute gl-inset-x-0 gl-bottom-0 gl-z-1">
+            <CookiePreferences />
+          </div>
+        )
+      }
     </main>
   </body>
 </html>

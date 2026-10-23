@@ -15,6 +15,7 @@ export const ICONS = [
   'remove',
   'spinner',
   'sun',
+  'tanuki',
   'user',
 ] as const;
 

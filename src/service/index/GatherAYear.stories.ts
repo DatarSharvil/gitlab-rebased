@@ -23,12 +23,12 @@ export const Queued: Story = {
 export const QueuedWithAGatherInBrowser: Story = { ...Queued, args: { offersAGather: true } };
 
 export const Running: Story = {
-  parameters: { replies: theQueue({ state: 'running', sets: 4, of: 11 }) },
+  parameters: { replies: theQueue({ state: 'running', sets: 4, of: 9 }) },
   play: askedForAGather,
 };
 
 export const WaitingOnGitLab: Story = {
-  parameters: { replies: theQueue({ state: 'waiting', until: IN_AN_HOUR, sets: 4, of: 11 }) },
+  parameters: { replies: theQueue({ state: 'waiting', until: IN_AN_HOUR, sets: 4, of: 9 }) },
   play: askedForAGather,
 };
 

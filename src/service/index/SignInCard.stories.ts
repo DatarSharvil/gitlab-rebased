@@ -15,7 +15,7 @@ import SignInCard from './SignInCard.vue';
 const meta = {
   component: SignInCard,
   args: { application: AN_APPLICATION, offersAGather: false },
-  parameters: { replies: SIGNED_OUT },
+  parameters: { layout: 'fullscreen', replies: SIGNED_OUT },
 } satisfies Meta<typeof SignInCard>;
 
 export default meta;
