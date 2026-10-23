@@ -44,6 +44,10 @@ how to rerun it alone. The canonical project's CI runs the same commands, so a f
 failure there. Never run it in
 the loop: it takes minutes and says nothing the loop did not.
 
+Where a change can alter what Storybook or the OG cards draw, run `pnpm visual:compare` once,
+before the merge request, and locally: the `visual-compare` job in CI is manual and several times
+slower. A change that cannot reach them skips it.
+
 ## When a rule under `src/rules/` fails
 
 Read the failure. It names the file, the rule and what to do — do not open the rule's
