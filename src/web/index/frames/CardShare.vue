@@ -2,10 +2,10 @@
 import { onUnmounted, ref } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import type { ArchetypeKey } from '../archetype';
-import { cardImage } from './cardImage';
+import { cardImage } from './cardCanvas';
+import type { CardArt } from './cardScene';
 import { browserDevice, cardFileName, SAVE_MESSAGES, shareableUrl, shareCard } from './cardShare';
 import type { CardFace } from './yourCardFrame';
-import type { CardArt } from './yourCardStage';
 
 const { face, art, year, archetype } = defineProps<{
   face: CardFace;

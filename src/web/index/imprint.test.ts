@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARCHETYPE_KEYS } from './archetype';
-import { imprint, monthMarks } from './imprint';
+import { imprint, monthMarks, SHIMMER_DONE, SHIMMER_START, shimmerWave } from './imprint';
 
 const QUIET_YEAR = { monthlyMerges: Array(12).fill(0), monthlyReviews: Array(12).fill(0) };
 
@@ -66,6 +66,14 @@ describe('the imprint, fitted to the reader’s cells', () => {
   it('runs each cell along the shimmer’s axis from 0 to 1', () => {
     const cells = imprint({ archetype: 'artisan', ...PIONEER_YEAR }, 400);
     expect(cells.every(({ along }) => along >= 0 && along <= 1)).toBe(true);
+  });
+});
+
+describe('the shimmer', () => {
+  it('runs from before the first cell to past the last over its play', () => {
+    expect(shimmerWave(0)).toBe(SHIMMER_START);
+    expect(shimmerWave(1)).toBeCloseTo(SHIMMER_DONE);
+    expect(shimmerWave(0.5)).toBeGreaterThan(SHIMMER_START);
   });
 });
 

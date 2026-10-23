@@ -1,12 +1,11 @@
 import { type ArchetypeFigures, archetype } from '../archetype';
-import { imprint, monthMarks, SYMBOL_NAMES } from '../imprint';
+import { imprint, monthMarks, RING_SCALE, SYMBOL_NAMES, shimmerStrength, shimmerWave } from '../imprint';
 import { mix, ORANGE, PINK, PURPLE, shimmer } from '../palette';
-import { type CellTarget, cellKey, clamp, type FrameStage, type StageCells, smoother } from '../stage';
+import { type CellTarget, cellKey, clamp, type FrameStage, type StageCells } from '../stage';
 import { placeAll, radialSort } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
 
-const RING_SCALE = 0.62;
 const KEY_Y = 14;
 
 export type YourMarkSources = ArchetypeFigures & Pick<StoryFigures, 'monthlyMerges' | 'monthlyReviews'>;
@@ -41,7 +40,6 @@ const labelOf = (cells: StageCells, sources: YourMarkSources, ringShown: boolean
 };
 
 const SHIMMER_FROM = 0.4;
-const SHIMMER_WIDTH = 0.07;
 
 export const yourMarkStage = (cells: StageCells, sources: YourMarkSources): FrameStage => {
   const drawn = radialSort(imprint({ ...sources, archetype: archetype(sources)?.key ?? null }, cells.count));
@@ -62,11 +60,11 @@ export const yourMarkStage = (cells: StageCells, sources: YourMarkSources): Fram
     cells,
     place: (action, out) => {
       settle(action, out);
-      const wave = -0.12 + 1.3 * smoother((action - SHIMMER_FROM) / (1 - SHIMMER_FROM));
+      const wave = shimmerWave((action - SHIMMER_FROM) / (1 - SHIMMER_FROM));
       drawn.forEach(({ along }, index) => {
-        const strength = Math.exp(-(((wave - along - 0.02) / SHIMMER_WIDTH) ** 2));
+        const strength = shimmerStrength(wave, along);
         const cell = out[index];
-        if (!cell || strength <= 0.04) return;
+        if (!cell || !strength) return;
         cell.colour = shimmer(along, strength);
         cell.scale *= 1 + 0.3 * strength;
       });

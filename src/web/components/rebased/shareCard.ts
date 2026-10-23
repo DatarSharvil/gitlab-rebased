@@ -1,10 +1,9 @@
 import satori from 'satori';
 import type { ShareCardFigures } from '../../figures/shareCard';
-import { COMPOSED_GROUND, TANUKI_PATH, TANUKI_VIEW } from '../../index/frames/cardComposition';
-import { MATERIAL_SIZE, type MaterialLayer, material } from '../../index/frames/cardMaterial';
+import { type MaterialLayer, material } from '../../index/frames/cardMaterial';
+import { CARD_SIZE, type CardArt, cardLabel, TANUKI, TANUKI_PATH, TANUKI_VIEW } from '../../index/frames/cardScene';
 import type { CardStat } from '../../index/frames/yourCardFrame';
-import { CARD_SIZE, type CardArt } from '../../index/frames/yourCardStage';
-import { css, INK as INK_RGB, MUTED_INK } from '../../index/palette';
+import { CARD_GROUND, css, INK as INK_RGB, MUTED_INK, TANUKI_INK } from '../../index/palette';
 
 export const SHARE_CARD_WIDTH = 1200;
 export const SHARE_CARD_HEIGHT = 630;
@@ -70,7 +69,7 @@ const image = (svg: string, style: Style): CardNode => ({
   props: { src: svgUri(svg), width: ART, height: ART, style: { position: 'absolute', left: 0, top: 0, ...style } },
 });
 
-const WHOLE = `width="${MATERIAL_SIZE}" height="${MATERIAL_SIZE}"`;
+const WHOLE = `width="${CARD_SIZE}" height="${CARD_SIZE}"`;
 
 // The material as SVG resvg can draw: canvas grain becomes a turbulence filter, blended the same way.
 const layerSvg = (layer: MaterialLayer, id: string): string => {
@@ -128,7 +127,7 @@ const layerSvg = (layer: MaterialLayer, id: string): string => {
 };
 
 const svgOf = (body: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${MATERIAL_SIZE}" height="${MATERIAL_SIZE}" viewBox="0 0 ${CARD_SIZE} ${CARD_SIZE}">${body}</svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_SIZE}" height="${CARD_SIZE}" viewBox="0 0 ${CARD_SIZE} ${CARD_SIZE}">${body}</svg>`;
 
 const layersSvg = (layers: readonly MaterialLayer[], from: number) =>
   layers.map((layer, index) => layerSvg(layer, `m${from + index}`)).join('');
@@ -141,14 +140,8 @@ const splitAtGlyphs = (art: CardArt) => {
     : { under: layers.slice(0, at), glyphs: layers[at], over: layers.slice(at + 1), overFrom: at + 1 };
 };
 
-const TANUKI_WIDTH = Math.round(CARD_SIZE * 0.05);
-const TANUKI_INSET = Math.round(CARD_SIZE * 0.04);
-
-const tanukiSvg = () => {
-  const scale = TANUKI_WIDTH / TANUKI_VIEW.width;
-  const x = CARD_SIZE - TANUKI_INSET - TANUKI_WIDTH;
-  return `<g transform="translate(${x} ${TANUKI_INSET}) scale(${scale}) translate(${-TANUKI_VIEW.x} ${-TANUKI_VIEW.y})"><path d="${TANUKI_PATH}" fill="#fff"/></g>`;
-};
+const tanukiSvg = () =>
+  `<g transform="translate(${TANUKI.x} ${TANUKI.y}) scale(${TANUKI.width / TANUKI_VIEW.width}) translate(${-TANUKI_VIEW.x} ${-TANUKI_VIEW.y})"><path d="${TANUKI_PATH}" fill="${TANUKI_INK}"/></g>`;
 
 export const artSvg = (art: CardArt): string => {
   const { over, overFrom } = splitAtGlyphs(art);
@@ -166,7 +159,7 @@ const glyphNodes = (layer: MaterialLayer | undefined): CardNode[] =>
     ? layer.glyphs.map(({ text, x, y, colour, alpha }) =>
         div(
           {
-            ...mono(Math.round(22 * SCALE), colour),
+            ...mono(Math.round(layer.size * SCALE), colour),
             position: 'absolute',
             left: Math.round(x * SCALE),
             top: Math.round(y * SCALE),
@@ -197,7 +190,7 @@ const art = ({ art: drawn, year }: ShareCardFigures): CardNode => {
           letterSpacing: 1,
           backgroundColor: drawn.look.labelGround,
         },
-        `rebased ${year}`,
+        cardLabel(year),
       ),
     ],
   );
@@ -256,7 +249,7 @@ const column = ({ face, art: drawn }: ShareCardFigures): CardNode =>
   );
 
 export const shareCard = (figures: ShareCardFigures): CardNode =>
-  div({ width: '100%', height: '100%', position: 'relative', backgroundColor: COMPOSED_GROUND }, [
+  div({ width: '100%', height: '100%', position: 'relative', backgroundColor: CARD_GROUND }, [
     art(figures),
     column(figures),
   ]);

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { stageCells } from '../stage';
+import { cardArt } from './cardScene';
 import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from './figureFixtures';
 import ImprintCard from './ImprintCard.vue';
 import { cardFace } from './yourCardFrame';
-import { cardArt } from './yourCardStage';
 
 const cardOf = ({ subject, figures }: StoryFixture) => ({
   art: cardArt(figures, stageCells(figures.totalMergedMRs).count),

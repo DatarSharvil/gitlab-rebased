@@ -1,6 +1,6 @@
 import type { RunCapabilities } from '~/shared/capabilities';
+import { type CardArt, cardArt } from '../index/frames/cardScene';
 import { type CardFace, type CardStatId, cardFace, type YourCardSources } from '../index/frames/yourCardFrame';
-import { type CardArt, cardArt } from '../index/frames/yourCardStage';
 import { stageCells } from '../index/stage';
 import { type StorySources, storyFigures } from '../index/storyFigures';
 import { storyYear } from '../index/storyYear';

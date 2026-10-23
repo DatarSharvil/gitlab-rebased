@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type ShareCardFigures, shareCardOf } from '../../figures/shareCard';
-import { TANUKI_PATH } from '../../index/frames/cardComposition';
+import { TANUKI_PATH } from '../../index/frames/cardScene';
 import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../../index/frames/figureFixtures';
 import { shareCardAssets } from './renderShareCard';
 import { artSvg, type CardNode, shareCard, shareCardSvg } from './shareCard';
