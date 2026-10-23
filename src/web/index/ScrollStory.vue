@@ -9,7 +9,6 @@ import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch 
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RenderedFrame from './frames/RenderedFrame.vue';
-import { STORY_INKS } from './palette';
 import StoryCanvas from './StoryCanvas.vue';
 import type { StoryFrame } from './storyFrames';
 import { announcement, easeInOut, glideDuration, haltsGlide, stepFor, tickFor } from './storySteps';
@@ -164,7 +163,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="scroll-story gl-relative gl-bg-application-chrome gl-text-default" :style="STORY_INKS">
+  <div ref="root" class="scroll-story gl-relative gl-bg-application-chrome gl-text-default">
     <nav aria-label="Story parts" class="gl-fixed gl-bottom-4 gl-left-4 gl-z-3 md:gl-bottom-5 md:gl-left-7">
       <p aria-hidden="true" class="gl-mb-1 gl-ml-2 gl-text-sm gl-text-subtle">{{ frames[timeline.current]?.label }}</p>
       <div role="toolbar" aria-label="Parts" class="gl-flex gl-items-end">
@@ -184,7 +183,7 @@ onUnmounted(() => {
           <span
             class="gl-mb-1 gl-block gl-w-1 gl-self-end bg-current gl-transition-all gl-duration-slow motion-reduce:gl-transition-none"
             :class="
-              index === timeline.current ? 'gl-h-5 opacity-[.95]' : 'gl-h-3 opacity-[.35] group-hover:opacity-[.7]'
+              index === timeline.current ? 'gl-h-5 opacity-[.95]' : 'gl-h-3 opacity-[.35] group-hover:gl-opacity-7'
             "
           />
         </RebasedButton>

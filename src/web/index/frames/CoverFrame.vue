@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
 import RebasedButton from '../../components/rebased/RebasedButton.vue';
 import { coverFrameCopy, coverPresence } from './coverFrame';
+import FrameShell from './FrameShell.vue';
 import { shownCopy } from './frameCopy';
 import StoryEyebrow from './StoryEyebrow.vue';
 
@@ -22,8 +23,8 @@ const present = computed(() => presence.value > 0.5);
 </script>
 
 <template>
-  <div
-    class="gl-dark-scope gl-relative gl-flex gl-h-full gl-items-start gl-overflow-hidden px-[clamp(20px,5vw,72px)] gl-pt-18 bg-(--bg) text-(--ink) gl-antialiased [color-scheme:dark] md:gl-items-end md:gl-pt-0 md:pb-[clamp(88px,14vh,130px)]"
+  <FrameShell
+    class="gl-flex gl-items-start gl-overflow-hidden gl-pt-18 md:gl-items-end md:gl-pt-0 md:gl-pb-13"
     :style="{ opacity: presence, pointerEvents: present ? undefined : 'none' }"
   >
     <StoryEyebrow />
@@ -40,11 +41,11 @@ const present = computed(() => presence.value > 0.5);
       <p
         v-for="(clause, index) in shown.body"
         :key="index"
-        class="mt-[22px] max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]"
+        class="gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]"
       >
         {{ clause.join('') }}
       </p>
-      <div class="mt-[26px] gl-flex gl-flex-wrap gl-items-center gap-[14px]">
+      <div class="gl-mt-6 gl-flex gl-flex-wrap gl-items-center gl-gap-5">
         <RebasedButton
           variant="confirm"
           :tabindex="present ? undefined : -1"
@@ -61,5 +62,5 @@ const present = computed(() => presence.value > 0.5);
         <span class="gl-hidden gl-font-monospace gl-text-sm text-(--mute) pointer-fine:gl-inline">or press Enter</span>
       </div>
     </div>
-  </div>
+  </FrameShell>
 </template>

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
 import { BG, css } from '../palette';
 import FinaleHalftone from './FinaleHalftone.vue';
+import FrameShell from './FrameShell.vue';
 import { FINALE_HEADLINE, finaleFrameCopy } from './finaleFrame';
 import { copyPresence } from './frameProgress';
 import StoryEyebrow from './StoryEyebrow.vue';
@@ -19,9 +20,7 @@ const SHADOW = `0 0 16px ${css(BG, 0.85)}, 0 2px 28px ${css(BG, 0.7)}`;
 </script>
 
 <template>
-  <div
-    class="gl-dark-scope gl-relative gl-grid gl-h-full gl-content-center gl-items-center bg-(--bg) gl-px-6 gl-pb-13 gl-pt-10 gl-text-center text-(--ink) gl-antialiased [color-scheme:dark] md:gl-px-12 md:gl-py-13"
-  >
+  <FrameShell class="gl-grid gl-content-center gl-items-center gl-pb-13 gl-pt-10 gl-text-center md:gl-py-13">
     <StoryEyebrow aria-hidden="true" class="gl-z-1" :style="{ opacity: presence }" />
     <div class="gl-mx-auto md:max-w-[min(94vw,1180px)]" :style="{ opacity: presence, textShadow: SHADOW }">
       <h2
@@ -29,7 +28,7 @@ const SHADOW = `0 0 16px ${css(BG, 0.85)}, 0 2px 28px ${css(BG, 0.7)}`;
       >
         {{ opening }}<FinaleHalftone />{{ middle }}<FinaleHalftone mirrored />{{ ending }}
       </h2>
-      <p class="gl-text-size-h2 leading-[1.42] md:text-[clamp(20px,1.95vw,27px)]">{{ body }}</p>
+      <p class="frame-body">{{ body }}</p>
     </div>
-  </div>
+  </FrameShell>
 </template>
