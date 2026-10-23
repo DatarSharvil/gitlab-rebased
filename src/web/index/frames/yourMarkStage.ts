@@ -1,5 +1,4 @@
-import type { RunCapabilities } from '~/shared/capabilities';
-import { type ArchetypeFigures, readArchetype } from '../archetype';
+import { type ArchetypeFigures, archetype } from '../archetype';
 import { imprint, monthMarks, SYMBOL_NAMES } from '../imprint';
 import { mix, ORANGE, PINK, PURPLE, shimmer } from '../palette';
 import { type CellTarget, cellKey, clamp, type FrameStage, type StageCells, smoother } from '../stage';
@@ -10,8 +9,7 @@ import { counted } from './frameCopy';
 const RING_SCALE = 0.62;
 const KEY_Y = 14;
 
-export type YourMarkSources = ArchetypeFigures &
-  Pick<StoryFigures, 'monthlyMerges' | 'monthlyReviews'> & { capabilities: Pick<RunCapabilities, 'diffStats'> };
+export type YourMarkSources = ArchetypeFigures & Pick<StoryFigures, 'monthlyMerges' | 'monthlyReviews'>;
 
 const gradient = (t: number) =>
   t < 0.5 ? mix(ORANGE, PINK, clamp(t / 0.5)) : mix(PINK, PURPLE, clamp((t - 0.5) / 0.5));
@@ -32,7 +30,7 @@ const monthsOf = ({ monthlyMerges, monthlyReviews }: YourMarkSources): string =>
 
 const labelOf = (cells: StageCells, sources: YourMarkSources, ringShown: boolean): string => {
   if (cells.count === 0) return 'No merge requests merged this year, so the stage holds only the lead block';
-  const found = readArchetype(sources);
+  const found = archetype(sources);
   const shape = found && `${found.title}’s ${SYMBOL_NAMES[found.key]}`;
   const drawn = !shape
     ? 'A ring of your twelve months'
@@ -46,7 +44,7 @@ const SHIMMER_FROM = 0.4;
 const SHIMMER_WIDTH = 0.07;
 
 export const yourMarkStage = (cells: StageCells, sources: YourMarkSources): FrameStage => {
-  const drawn = radialSort(imprint({ ...sources, archetype: readArchetype(sources)?.key ?? null }, cells.count));
+  const drawn = radialSort(imprint({ ...sources, archetype: archetype(sources)?.key ?? null }, cells.count));
   const settled: CellTarget[] = drawn.map(({ x, y, ring, along }) => ({
     x,
     y,

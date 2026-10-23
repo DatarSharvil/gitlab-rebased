@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { daysInYear } from '../../figures/activity';
 import { archetype } from '../archetype';
-import { FIXTURE_YEAR, FIXTURES } from './figureFixtures';
+import { FIXTURE_YEAR, FIXTURES, type StoryFixture } from './figureFixtures';
 
 describe('the story fixtures', () => {
   it.each([
@@ -12,7 +12,7 @@ describe('the story fixtures', () => {
     ['refactorer', 'The Refactorer'],
     ['artisan', 'The Artisan'],
   ] as const)('give the %s the archetype the rules pick for them: %s', (name, title) => {
-    expect(archetype(FIXTURES[name].figures).title).toBe(title);
+    expect(archetype(FIXTURES[name].figures)?.title).toBe(title);
   });
 
   it('start the minimum reader at one merged merge request in one project and month, with no reviews', () => {
@@ -20,7 +20,6 @@ describe('the story fixtures', () => {
     expect(figures).toMatchObject({
       totalAuthoredMRs: 1,
       totalMergedMRs: 1,
-      uniqueProjects: 1,
       totalReviewedMRs: 0,
       longestStreak: { days: 1 },
     });
@@ -28,23 +27,23 @@ describe('the story fixtures', () => {
     expect(figures.monthlyMerges.filter((merged) => merged > 0)).toHaveLength(1);
   });
 
-  it('withhold private work and diff statistics from the sparse reader, who has no collaborator to name', () => {
-    const { capabilities, figures } = FIXTURES.sparse;
-    expect(capabilities).toMatchObject({ privateWork: false, diffStats: false });
-    expect(figures).toMatchObject({ uniqueCollaborators: 0, topCollaborators: [] });
+  it('withhold the line counts from the sparse reader, who has no collaborator to name', () => {
+    const { figures } = FIXTURES.sparse;
+    expect(figures).toMatchObject({
+      totalLinesAdded: null,
+      totalLinesDeleted: null,
+      uniqueCollaborators: 0,
+      topCollaborators: [],
+    });
     expect(figures.projectMerges.some(({ name }) => name === null)).toBe(true);
   });
 
   it('give the maximum reader a heavy year and the longest project name', () => {
-    const { totalAuthoredMRs, uniqueProjects, totalReviewedMRs, mostActiveProject } = FIXTURES.maximum.figures;
-    expect({ totalAuthoredMRs, uniqueProjects, totalReviewedMRs }).toEqual({
-      totalAuthoredMRs: 1412,
-      uniqueProjects: 60,
-      totalReviewedMRs: 903,
-    });
-    expect(FIXTURES.maximum.figures.projectMerges).toHaveLength(60);
-    const longest = Math.max(...Object.values(FIXTURES).map((f) => f.figures.mostActiveProject[0].length));
-    expect(mostActiveProject[0].length).toBe(longest);
+    const { totalAuthoredMRs, totalReviewedMRs, projectMerges } = FIXTURES.maximum.figures;
+    expect({ totalAuthoredMRs, totalReviewedMRs }).toEqual({ totalAuthoredMRs: 1412, totalReviewedMRs: 903 });
+    expect(projectMerges).toHaveLength(60);
+    const nameLength = ({ figures }: StoryFixture) => figures.projectMerges[0]?.name?.length ?? 0;
+    expect(nameLength(FIXTURES.maximum)).toBe(Math.max(...Object.values(FIXTURES).map(nameLength)));
   });
 
   it('hold no placeholder value such as a round million', () => {
@@ -60,14 +59,11 @@ describe('the story fixtures', () => {
 
   const readers = Object.entries(FIXTURES);
 
-  const monthOf = (month: string): number => new Date(`1 ${month}`).getMonth();
-
   it.each(readers)("split the %s reader's merged merge requests across projects and months", (_, { figures }) => {
     const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
     expect(sum(figures.projectMerges.map(({ merged }) => merged))).toBe(figures.totalMergedMRs);
     expect(sum(figures.monthlyMerges)).toBe(figures.totalMergedMRs);
     expect(figures.monthlyMerges).toHaveLength(12);
-    expect(figures.projectMerges.length).toBeLessThanOrEqual(figures.uniqueProjects);
   });
 
   it.each(readers)("split the %s reader's reviews across the months", (_, { figures }) => {
@@ -83,28 +79,20 @@ describe('the story fixtures', () => {
         (a.name ?? '').localeCompare(b.name ?? ''),
     );
     expect(figures.projectMerges).toEqual(ranked);
-    const [top] = figures.projectMerges;
-    expect(top.name).toBe(figures.mostActiveProject[0]);
-    expect(top.merged).toBeLessThanOrEqual(figures.mostActiveProject[1]);
   });
 
-  it.each(readers)("peak the %s reader's months at the busiest month", (_, { figures }) => {
-    const { month, count } = figures.busiestMonth;
-    expect(Math.max(...figures.monthlyMerges)).toBe(count);
-    expect(figures.monthlyMerges[monthOf(month)]).toBe(count);
+  it.each(readers)("date the %s reader's first merge in their first month with merges", (_, { figures }) => {
     expect(figures.firstMergedOn?.startsWith(`${FIXTURE_YEAR}-`)).toBe(true);
     const firstMonth = figures.monthlyMerges.findIndex((merged) => merged > 0);
     expect(Number(figures.firstMergedOn?.slice(5, 7)) - 1).toBe(firstMonth);
   });
 
   it.each(readers)("keep the %s reader's merge speeds in order", (_, { figures }) => {
-    const { fastestMergeHours, medianMergeHours, medianOpenDays, averageMRCycleTime, longestOpen } = figures;
+    const { fastestMergeHours, medianMergeHours, medianOpenDays } = figures;
     expect(fastestMergeHours).not.toBeNull();
     expect(medianMergeHours).not.toBeNull();
     expect(fastestMergeHours).toBeLessThanOrEqual(medianMergeHours as number);
-    expect(medianMergeHours).toBeLessThanOrEqual(averageMRCycleTime);
     expect(medianOpenDays).toBeCloseTo((medianMergeHours as number) / 24, 2);
-    expect(longestOpen?.days).toBeGreaterThanOrEqual(averageMRCycleTime / 24);
     expect(figures.mergesPerWeek).toBeCloseTo(figures.totalMergedMRs / (daysInYear(FIXTURE_YEAR) / 7), 2);
   });
 
@@ -113,7 +101,6 @@ describe('the story fixtures', () => {
     expect(streak).not.toBeNull();
     const { days, from, to } = streak as NonNullable<typeof streak>;
     expect((Date.parse(to) - Date.parse(from)) / 86_400_000 + 1).toBe(days);
-    expect(days).toBeLessThanOrEqual(figures.activeDays);
     expect(figures.medianStreakDays).toBeLessThanOrEqual(days);
   });
 

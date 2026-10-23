@@ -1,7 +1,6 @@
 import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_schema';
-import { type Capability, EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
-import { NOT_AVAILABLE, type StoryFigures } from '../storyFigures';
+import type { StoryFigures } from '../storyFigures';
 
 export const FIXTURE_YEAR = '2026';
 
@@ -10,12 +9,11 @@ type UserInfo = z.infer<typeof userInfoSchema>;
 export interface StoryFixture {
   subject: UserInfo;
   figures: StoryFigures;
-  capabilities: RunCapabilities;
 }
 
-export const withheld = (...capabilities: Capability[]): RunCapabilities => ({
-  ...EVERY_CAPABILITY,
-  ...Object.fromEntries(capabilities.map((capability) => [capability, false])),
+export const linesWithheld = (fixture: StoryFixture): StoryFixture => ({
+  ...fixture,
+  figures: { ...fixture.figures, totalLinesAdded: null, totalLinesDeleted: null },
 });
 
 const AVATAR =
@@ -31,28 +29,18 @@ const subject = (id: string, username: string, name: string, joinedAt: string): 
   bio: '',
 });
 
-const reader = <Figures extends Omit<StoryFigures, 'joinedAt'>>(
-  who: UserInfo,
-  figures: Figures,
-  capabilities: RunCapabilities = EVERY_CAPABILITY,
-) => ({ subject: who, capabilities, figures: { ...figures, joinedAt: who.joinedAt } });
+const reader = <Figures extends Omit<StoryFigures, 'joinedAt'>>(who: UserInfo, figures: Figures) => ({
+  subject: who,
+  figures: { ...figures, joinedAt: who.joinedAt },
+});
 
 export const FIXTURES = {
   minimum: reader(subject('101', 'ines.okafor', 'Inès Okafor', '2026-09-14T08:12:00Z'), {
     totalAuthoredMRs: 1,
     totalReviewedMRs: 0,
-    totalIssues: 0,
-    totalEpics: 0,
     totalLinesAdded: 14,
     totalLinesDeleted: 3,
-    uniqueProjects: 1,
     uniqueCollaborators: 1,
-    topLanguages: [['.md', 1]],
-    activeDays: 2,
-    busiestMonth: { month: 'October 2026', count: 1 },
-    mostActiveProject: ['handbook', 1],
-    totalComments: 0,
-    averageMRCycleTime: 26,
     totalMergedMRs: 1,
     firstMergedOn: '2026-10-02',
     projectMerges: [{ name: 'handbook', merged: 1 }],
@@ -72,18 +60,9 @@ export const FIXTURES = {
     {
       totalAuthoredMRs: 23,
       totalReviewedMRs: 31,
-      totalIssues: 8,
-      totalEpics: 0,
-      totalLinesAdded: 0,
-      totalLinesDeleted: 0,
-      uniqueProjects: 4,
+      totalLinesAdded: null,
+      totalLinesDeleted: null,
       uniqueCollaborators: 0,
-      topLanguages: [],
-      activeDays: 64,
-      busiestMonth: { month: 'May 2026', count: 5 },
-      mostActiveProject: ['gitlab-docs', 9],
-      totalComments: 47,
-      averageMRCycleTime: 52,
       totalMergedMRs: 21,
       firstMergedOn: '2026-01-20',
       projectMerges: [
@@ -103,7 +82,6 @@ export const FIXTURES = {
       longestOpen: { days: 18.2 },
       topCollaborators: [],
     },
-    withheld('privateWork', 'diffStats'),
   ),
   maximum: reader(
     subject(
@@ -115,25 +93,9 @@ export const FIXTURES = {
     {
       totalAuthoredMRs: 1412,
       totalReviewedMRs: 903,
-      totalIssues: 214,
-      totalEpics: 38,
       totalLinesAdded: 412_880,
       totalLinesDeleted: 198_340,
-      uniqueProjects: 60,
       uniqueCollaborators: 342,
-      topLanguages: [
-        ['.rb', 6120],
-        ['.ts', 4875],
-        ['.vue', 2210],
-        ['.yml', 1342],
-        ['.md', 988],
-        ['.haml', 405],
-      ],
-      activeDays: 301,
-      busiestMonth: { month: 'March 2026', count: 186 },
-      mostActiveProject: ['frontend-platform-design-system-component-library-migration-tooling', 612],
-      totalComments: 4812,
-      averageMRCycleTime: 19,
       totalMergedMRs: 1362,
       firstMergedOn: '2026-01-02',
       projectMerges: [
@@ -223,25 +185,9 @@ export const FIXTURES = {
   guardian: reader(subject('104', 'priya.raman', 'Priya Raman', '2019-04-02T09:00:00Z'), {
     totalAuthoredMRs: 39,
     totalReviewedMRs: 103,
-    totalIssues: 17,
-    totalEpics: 4,
     totalLinesAdded: 2289,
     totalLinesDeleted: 1418,
-    uniqueProjects: 9,
     uniqueCollaborators: 22,
-    topLanguages: [
-      ['.ts', 412],
-      ['.vue', 188],
-      ['.md', 64],
-      ['.rb', 41],
-      ['.yml', 23],
-      ['.css', 12],
-    ],
-    activeDays: 187,
-    busiestMonth: { month: 'March 2026', count: 8 },
-    mostActiveProject: ['gitlab-rebased', 21],
-    totalComments: 241,
-    averageMRCycleTime: 31,
     totalMergedMRs: 34,
     firstMergedOn: '2026-01-08',
     projectMerges: [
@@ -279,24 +225,9 @@ export const FIXTURES = {
   mentor: reader(subject('105', 'samuel.adeyemi', 'Samuel Adeyemi', '2017-11-20T16:30:00Z'), {
     totalAuthoredMRs: 72,
     totalReviewedMRs: 118,
-    totalIssues: 26,
-    totalEpics: 6,
     totalLinesAdded: 7140,
     totalLinesDeleted: 4980,
-    uniqueProjects: 14,
     uniqueCollaborators: 47,
-    topLanguages: [
-      ['.rb', 655],
-      ['.haml', 140],
-      ['.js', 96],
-      ['.yml', 52],
-      ['.md', 31],
-    ],
-    activeDays: 212,
-    busiestMonth: { month: 'June 2026', count: 11 },
-    mostActiveProject: ['gitlab', 38],
-    totalComments: 486,
-    averageMRCycleTime: 44,
     totalMergedMRs: 66,
     firstMergedOn: '2026-01-06',
     projectMerges: [
@@ -339,24 +270,9 @@ export const FIXTURES = {
   engine: reader(subject('106', 'lena.hoffmann', 'Lena Hoffmann', '2018-08-07T07:45:00Z'), {
     totalAuthoredMRs: 260,
     totalReviewedMRs: 141,
-    totalIssues: 48,
-    totalEpics: 9,
     totalLinesAdded: 38_215,
     totalLinesDeleted: 24_960,
-    uniqueProjects: 21,
     uniqueCollaborators: 63,
-    topLanguages: [
-      ['.go', 1840],
-      ['.yml', 412],
-      ['.md', 120],
-      ['.sh', 77],
-      ['.proto', 39],
-    ],
-    activeDays: 248,
-    busiestMonth: { month: 'September 2026', count: 34 },
-    mostActiveProject: ['gitaly', 117],
-    totalComments: 622,
-    averageMRCycleTime: 14,
     totalMergedMRs: 251,
     firstMergedOn: '2026-01-05',
     projectMerges: [
@@ -406,23 +322,9 @@ export const FIXTURES = {
   pioneer: reader(subject('107', 'hana.sato', 'Hana Sato', '2022-01-10T01:20:00Z'), {
     totalAuthoredMRs: 64,
     totalReviewedMRs: 41,
-    totalIssues: 19,
-    totalEpics: 3,
     totalLinesAdded: 18_420,
     totalLinesDeleted: 3105,
-    uniqueProjects: 7,
     uniqueCollaborators: 18,
-    topLanguages: [
-      ['.ts', 734],
-      ['.vue', 402],
-      ['.scss', 88],
-      ['.json', 45],
-    ],
-    activeDays: 163,
-    busiestMonth: { month: 'February 2026', count: 12 },
-    mostActiveProject: ['gitlab-ui', 29],
-    totalComments: 158,
-    averageMRCycleTime: 38,
     totalMergedMRs: 59,
     firstMergedOn: '2026-01-12',
     projectMerges: [
@@ -458,23 +360,9 @@ export const FIXTURES = {
   refactorer: reader(subject('108', 'diego.morales', 'Diego Morales', '2016-05-30T19:10:00Z'), {
     totalAuthoredMRs: 58,
     totalReviewedMRs: 33,
-    totalIssues: 14,
-    totalEpics: 2,
     totalLinesAdded: 4210,
     totalLinesDeleted: 9876,
-    uniqueProjects: 6,
     uniqueCollaborators: 15,
-    topLanguages: [
-      ['.rb', 512],
-      ['.js', 230],
-      ['.erb', 61],
-      ['.yml', 18],
-    ],
-    activeDays: 171,
-    busiestMonth: { month: 'November 2026', count: 9 },
-    mostActiveProject: ['gitlab', 31],
-    totalComments: 119,
-    averageMRCycleTime: 57,
     totalMergedMRs: 54,
     firstMergedOn: '2026-01-14',
     projectMerges: [
@@ -509,22 +397,9 @@ export const FIXTURES = {
   artisan: reader(subject('109', 'aoife.byrne', 'Aoife Byrne', '2020-10-12T11:55:00Z'), {
     totalAuthoredMRs: 47,
     totalReviewedMRs: 29,
-    totalIssues: 11,
-    totalEpics: 1,
     totalLinesAdded: 6340,
     totalLinesDeleted: 4120,
-    uniqueProjects: 5,
     uniqueCollaborators: 12,
-    topLanguages: [
-      ['.py', 388],
-      ['.md', 72],
-      ['.toml', 14],
-    ],
-    activeDays: 149,
-    busiestMonth: { month: 'April 2026', count: 7 },
-    mostActiveProject: ['gitlab-runner', 22],
-    totalComments: 93,
-    averageMRCycleTime: 41,
     totalMergedMRs: 45,
     firstMergedOn: '2026-01-09',
     projectMerges: [
@@ -564,8 +439,6 @@ const guardianWith = (overrides: Partial<StoryFigures>): StoryFigures => ({
 
 export const EDGE_CASES = {
   nothingMerged: guardianWith({
-    busiestMonth: { month: NOT_AVAILABLE, count: 0 },
-    averageMRCycleTime: null,
     totalMergedMRs: 0,
     firstMergedOn: null,
     projectMerges: [],

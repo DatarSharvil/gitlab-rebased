@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { type ShareCardFigures, shareCardOf } from '../../figures/shareCard';
-import { FIXTURE_YEAR, FIXTURES, type StoryFixture, withheld } from '../../index/frames/figureFixtures';
+import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../../index/frames/figureFixtures';
 import RebasedShareCard from './RebasedShareCard.vue';
 
-const cardOf = ({ subject, figures, capabilities }: StoryFixture): ShareCardFigures =>
-  shareCardOf({ ...figures, capabilities }, subject.username, FIXTURE_YEAR);
+const cardOf = ({ subject, figures }: StoryFixture): ShareCardFigures =>
+  shareCardOf(figures, subject.username, FIXTURE_YEAR);
 
 const meta = {
   component: RebasedShareCard,
@@ -36,7 +36,7 @@ export const Refactorer: Story = { args: { figures: cardOf(FIXTURES.refactorer) 
 export const Artisan: Story = { args: { figures: cardOf(FIXTURES.artisan) } };
 
 export const ArchetypeWithheld: Story = {
-  args: { figures: cardOf({ ...FIXTURES.maximum, capabilities: withheld('diffStats') }) },
+  args: { figures: cardOf(linesWithheld(FIXTURES.maximum)) },
 };
 
 export const NoStats: Story = {

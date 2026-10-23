@@ -3,7 +3,7 @@ import { loadPick, pickCount, pickedOf, savePick, togglePick } from './cardStatP
 import { FIXTURES } from './figureFixtures';
 import { cardStats } from './yourCardFrame';
 
-const offered = cardStats({ ...FIXTURES.guardian.figures, capabilities: FIXTURES.guardian.capabilities });
+const offered = cardStats(FIXTURES.guardian.figures);
 
 describe('picking the card’s stats', () => {
   it('starts from the first three stats on offer', () => {

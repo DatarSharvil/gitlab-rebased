@@ -6,8 +6,8 @@ import {
   EDGE_CASES,
   FIXTURE_YEAR,
   FIXTURES,
+  linesWithheld,
   type StoryFixture,
-  withheld,
 } from '../src/web/index/frames/figureFixtures';
 
 const into = process.argv[2];
@@ -20,11 +20,11 @@ if (into === undefined) {
 const CARDS: Record<string, StoryFixture> = {
   ...FIXTURES,
   nothingMerged: { ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged },
-  archetypeWithheld: { ...FIXTURES.maximum, capabilities: withheld('diffStats') },
+  archetypeWithheld: linesWithheld(FIXTURES.maximum),
 };
 
 await mkdir(into, { recursive: true });
-for (const [name, { subject, figures, capabilities }] of Object.entries(CARDS)) {
-  const card = shareCardOf({ ...figures, capabilities }, subject.username, FIXTURE_YEAR);
+for (const [name, { subject, figures }] of Object.entries(CARDS)) {
+  const card = shareCardOf(figures, subject.username, FIXTURE_YEAR);
   await writeFile(join(into, `${name}.png`), await renderShareCard(card));
 }

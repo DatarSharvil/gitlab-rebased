@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { RunCapabilities } from '~/shared/capabilities';
 import ScrollStory from './ScrollStory.vue';
 import { type StorySources, storyFigures } from './storyFigures';
 import { type StoryContext, storyFrames } from './storyFrames';
+import { type StoryCapabilities, storyYear } from './storyYear';
 
 const props = defineProps<{
   authoredMergeRequests: StorySources['authoredMergeRequests'];
@@ -11,17 +11,18 @@ const props = defineProps<{
   issues: StorySources['issues'];
   epics: StorySources['epics'];
   contributions?: StorySources['contributions'];
-  userInfo: StoryContext['userInfo'];
+  reader: StoryContext['reader'];
   gitlabYear: string;
-  capabilities: RunCapabilities;
+  capabilities: StoryCapabilities;
 }>();
 
-const frames = computed(() =>
-  storyFrames(
-    storyFigures({ ...props, username: props.userInfo.username, joinedAt: props.userInfo.joinedAt }, props.gitlabYear),
-    props,
-  ),
-);
+const frames = computed(() => {
+  const sources = { ...props, username: props.reader.username, joinedAt: props.reader.joinedAt };
+  return storyFrames(storyFigures(storyYear(sources, props.gitlabYear, props.capabilities)), {
+    reader: props.reader,
+    gitlabYear: props.gitlabYear,
+  });
+});
 </script>
 
 <template>

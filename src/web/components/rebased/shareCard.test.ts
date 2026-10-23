@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { type ShareCardFigures, shareCardOf } from '../../figures/shareCard';
 import { TANUKI_PATH } from '../../index/frames/cardComposition';
-import { FIXTURE_YEAR, FIXTURES, type StoryFixture, withheld } from '../../index/frames/figureFixtures';
+import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../../index/frames/figureFixtures';
 import { shareCardAssets } from './renderShareCard';
 import { artSvg, type CardNode, shareCard, shareCardSvg } from './shareCard';
 
-const cardOf = ({ subject, figures, capabilities }: StoryFixture): ShareCardFigures =>
-  shareCardOf({ ...figures, capabilities }, subject.username, FIXTURE_YEAR);
+const cardOf = ({ subject, figures }: StoryFixture): ShareCardFigures =>
+  shareCardOf(figures, subject.username, FIXTURE_YEAR);
 
 const childrenOf = (node: CardNode): (CardNode | string)[] => {
   if (node.type === 'img') return [];
@@ -48,7 +48,7 @@ describe('shareCard', () => {
   });
 
   it('leaves the archetype and tagline out when they were withheld, rather than naming one', () => {
-    const text = textOf(shareCard(cardOf({ ...FIXTURES.guardian, capabilities: withheld('diffStats') })));
+    const text = textOf(shareCard(cardOf(linesWithheld(FIXTURES.guardian))));
 
     expect(text).not.toContain('THE GUARDIAN');
     expect(text).not.toContain('PIPELINE WHISPERER');

@@ -1,19 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { EDGE_CASES, FIXTURES, type StoryFixture } from './figureFixtures';
-import { contentFrameMeta, stageFrom } from './frameStorybook';
+import { contentFrameMeta, stageOf } from './frameStorybook';
 import YourMarkFrame from './YourMarkFrame.vue';
 import { yourMarkStage } from './yourMarkStage';
 
-const markOf = ({ figures, capabilities }: StoryFixture) => ({
+const markOf = ({ figures }: StoryFixture) => ({
   totalAuthoredMRs: figures.totalAuthoredMRs,
   totalReviewedMRs: figures.totalReviewedMRs,
   totalLinesAdded: figures.totalLinesAdded,
   totalLinesDeleted: figures.totalLinesDeleted,
   totalMergedMRs: figures.totalMergedMRs,
-  capabilities,
 });
 
-const reader = (fixture: StoryFixture): Story => ({ args: markOf(fixture), parameters: stageFrom(fixture) });
+const reader = (fixture: StoryFixture): Story => ({ args: markOf(fixture), parameters: stageOf(fixture.figures) });
 
 const meta = {
   title: 'Frames/Your mark',

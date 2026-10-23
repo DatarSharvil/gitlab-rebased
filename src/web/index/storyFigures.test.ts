@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { type StorySources, storyFigures } from './storyFigures';
+import { storyYear } from './storyYear';
 
 const noMergeRequests = { publicMergeRequests: [], privateMergeRequests: [] };
 const noIssues = { publicIssues: [], privateIssues: [] };
@@ -18,15 +20,11 @@ const sources = (overrides: Record<string, unknown> = {}): StorySources =>
 const publicMR = (overrides: Record<string, unknown> = {}) => ({
   projectId: 'p1',
   projectName: 'public/project',
-  projectFullPath: 'public/project',
-  title: 'A change',
-  webUrl: 'https://gitlab.example.com/public/project/-/merge_requests/1',
   totalLinesAdded: 0,
   totalLinesDeleted: 0,
   reviewerUsernames: [],
   commitCounts: [],
   commentCounts: [],
-  fileTypeCounts: [],
   createdAt: '2026-02-01T00:00:00Z',
   mergedAt: null,
   ...overrides,
@@ -49,22 +47,22 @@ const reviewed = (publicMergeRequests: unknown[], privateMergeRequests: unknown[
   reviewedMergeRequests: { publicMergeRequests, privateMergeRequests },
 });
 
-const figures = (overrides: Record<string, unknown> = {}, year: string | number = 2026) =>
-  storyFigures(sources(overrides), year);
+const figures = (
+  overrides: Record<string, unknown> = {},
+  year: string | number = 2026,
+  capabilities: Pick<RunCapabilities, 'diffStats'> = EVERY_CAPABILITY,
+  asOf = new Date(),
+) => storyFigures(storyYear(sources(overrides), year, capabilities, asOf));
 
-describe('the counts of a record family', () => {
+describe('the counts of authored and reviewed work', () => {
   it('counts private work, because a count is an aggregate not content', () => {
     const counted = figures({
       ...authored([publicMR()], [privateMR()]),
       ...reviewed([publicMR()], [privateMR(), privateMR()]),
-      issues: { publicIssues: [{ commentCounts: [] }], privateIssues: [{}, {}] },
-      epics: { publicEpics: [], privateEpics: [{}] },
     });
 
     expect(counted.totalAuthoredMRs).toBe(2);
     expect(counted.totalReviewedMRs).toBe(3);
-    expect(counted.totalIssues).toBe(3);
-    expect(counted.totalEpics).toBe(1);
   });
 });
 
@@ -80,20 +78,12 @@ describe('the line counts', () => {
     expect(counted.totalLinesAdded).toBe(100);
     expect(counted.totalLinesDeleted).toBe(10);
   });
-});
 
-describe('the project count', () => {
-  it('counts a project once across authoring and reviewing', () => {
-    const counted = figures({
-      ...authored([publicMR({ projectId: 'p1' }), publicMR({ projectId: 'p2' })]),
-      ...reviewed([publicMR({ projectId: 'p1' })]),
-    });
+  it('is withheld, not zero, from a run without diff statistics', () => {
+    const counted = figures(authored([publicMR({ totalLinesAdded: 10 })]), 2026, { diffStats: false });
 
-    expect(counted.uniqueProjects).toBe(2);
-  });
-
-  it('counts a private project, because the count is an aggregate and the id never leaves', () => {
-    expect(figures(authored([publicMR({ projectId: 'p1' })], [privateMR({ projectId: 'p9' })])).uniqueProjects).toBe(2);
+    expect(counted.totalLinesAdded).toBeNull();
+    expect(counted.totalLinesDeleted).toBeNull();
   });
 });
 
@@ -119,110 +109,8 @@ describe('the collaborator count', () => {
   });
 });
 
-describe('the top languages', () => {
-  it('ranks extensions by the files touched and keeps the leading six', () => {
-    const extensions = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
-    const counted = figures(
-      authored([
-        publicMR({ fileTypeCounts: extensions.map((extension, index) => ({ extension, count: index + 1 })) }),
-        publicMR({ fileTypeCounts: [{ extension: 'a', count: 100 }] }),
-      ]),
-    );
-
-    expect(counted.topLanguages).toEqual([
-      ['a', 101],
-      ['g', 7],
-      ['f', 6],
-      ['e', 5],
-      ['d', 4],
-      ['c', 3],
-    ]);
-  });
-});
-
-describe('the busiest month', () => {
-  it('names the month the most merge requests merged in, private work included', () => {
-    const counted = figures(
-      authored(
-        [publicMR({ mergedAt: '2026-03-04T10:00:00Z' }), publicMR({ mergedAt: '2026-07-01T10:00:00Z' })],
-        [privateMR({ mergedAt: '2026-07-09T10:00:00Z' })],
-      ),
-    );
-
-    expect(counted.busiestMonth).toEqual({ month: 'July 2026', count: 2 });
-  });
-});
-
-describe('the most active project', () => {
-  it('names the project the most merge requests were authored in', () => {
-    const counted = figures(
-      authored([publicMR({ projectName: 'one' }), publicMR({ projectName: 'two' }), publicMR({ projectName: 'two' })]),
-    );
-
-    expect(counted.mostActiveProject).toEqual(['two', 2]);
-  });
-
-  it('names no project when a private one leads, because a project name is content', () => {
-    expect(figures(authored([], [privateMR(), privateMR()])).mostActiveProject).toEqual(['N/A', 0]);
-  });
-});
-
-describe('the review comment count', () => {
-  it('counts the comments the reader left, not those of everyone else', () => {
-    const counted = figures(
-      reviewed([
-        publicMR({
-          commentCounts: [
-            { author: 'reader', numberOfComments: 3 },
-            { author: 'ada', numberOfComments: 9 },
-          ],
-        }),
-        publicMR({ commentCounts: [{ author: 'reader', numberOfComments: 4 }] }),
-      ]),
-    );
-
-    expect(counted.totalComments).toBe(7);
-  });
-});
-
-describe('the active days', () => {
-  it('counts the days of the reported year', () => {
-    const counted = figures(
-      authored([
-        publicMR({ createdAt: '2026-01-01T09:00:00Z', mergedAt: '2026-01-02T09:00:00Z' }),
-        publicMR({ createdAt: '2025-12-30T09:00:00Z', mergedAt: null }),
-      ]),
-    );
-
-    expect(counted.activeDays).toBe(2);
-  });
-});
-
-describe('the cycle time', () => {
-  it('averages the hours from opening to merging over the merged population', () => {
-    const counted = figures(
-      authored(
-        [publicMR({ createdAt: '2026-02-01T00:00:00Z', mergedAt: '2026-02-01T10:00:00Z' })],
-        [privateMR({ createdAt: '2026-02-01T00:00:00Z', mergedAt: '2026-02-01T20:00:00Z' })],
-      ),
-    );
-
-    expect(counted.averageMRCycleTime).toBe(15);
-    expect(counted.totalMergedMRs).toBe(2);
-  });
-
-  it('keeps a merge from the year before, being every merge the run read, as the share card shows', () => {
-    const counted = figures(
-      authored([publicMR({ createdAt: '2025-03-01T00:00:00Z', mergedAt: '2025-03-01T08:00:00Z' })]),
-    );
-
-    expect(counted.averageMRCycleTime).toBe(8);
-    expect(counted.totalMergedMRs).toBe(0);
-  });
-});
-
 describe('the merged count', () => {
-  it('counts only merges dated within the year, as the months, the projects and the first merge do', () => {
+  it('counts only merges within the year, as every other merge figure does', () => {
     const counted = figures(
       authored(
         [
@@ -240,17 +128,9 @@ describe('the merged count', () => {
     expect(sum(counted.monthlyMerges)).toBe(counted.totalMergedMRs);
     expect(sum(counted.projectMerges.map(({ merged }) => merged))).toBe(counted.totalMergedMRs);
     expect(counted.firstMergedOn).toBe('2026-01-05');
-  });
-
-  it('is zero, with no months, projects or first merge, when every merge fell in another year', () => {
-    const counted = figures(
-      authored([publicMR({ createdAt: '2025-05-01T00:00:00Z', mergedAt: '2025-05-02T00:00:00Z' })]),
-    );
-
-    expect(counted.totalMergedMRs).toBe(0);
-    expect(counted.monthlyMerges.every((count) => count === 0)).toBe(true);
-    expect(counted.projectMerges).toEqual([]);
-    expect(counted.firstMergedOn).toBeNull();
+    expect(counted.fastestMergeHours).toBe(72);
+    expect(counted.medianMergeHours).toBe(232);
+    expect(counted.longestOpen).toEqual({ days: 16.3 });
   });
 });
 
@@ -374,31 +254,6 @@ describe('the personal bests and their usual', () => {
     expect(counted.medianOpenDays).toBeCloseTo(4 / 24);
   });
 
-  it('counts only the merges within the year, as the merged count does', () => {
-    const counted = figures(
-      authored([
-        opened('2025-03-01T00:00:00Z', '2025-03-01T01:00:00Z'),
-        opened('2025-01-01T00:00:00Z', '2025-12-01T00:00:00Z'),
-        opened('2025-12-30T00:00:00Z', '2026-01-02T00:00:00Z'),
-      ]),
-    );
-
-    expect(counted.totalMergedMRs).toBe(1);
-    expect(counted.fastestMergeHours).toBe(72);
-    expect(counted.medianMergeHours).toBe(72);
-    expect(counted.medianOpenDays).toBe(3);
-    expect(counted.longestOpen).toEqual({ days: 3 });
-  });
-
-  it('withholds the merge figures when nothing merged within the year, though something merged before it', () => {
-    const counted = figures(authored([opened('2025-03-01T00:00:00Z', '2025-03-02T00:00:00Z')]));
-
-    expect(counted.fastestMergeHours).toBeNull();
-    expect(counted.medianMergeHours).toBeNull();
-    expect(counted.medianOpenDays).toBeNull();
-    expect(counted.longestOpen).toBeNull();
-  });
-
   it('takes the usual streak as the middle run of active days', () => {
     const days = ['03-01', '03-02', '03-03', '03-10', '03-20', '03-21'];
     const counted = figures(authored(days.map((day) => opened(`2026-${day}T09:00:00Z`))));
@@ -444,16 +299,11 @@ describe('the reviews per month', () => {
 describe('the merges per week', () => {
   const mergedOn = (count: number, mergedAt: string) => Array.from({ length: count }, () => privateMR({ mergedAt }));
 
-  it('spreads the merges of a past year over its weeks', () => {
-    const counted = storyFigures(sources(authored([], mergedOn(73, '2025-06-01T00:00:00Z'))), 2025);
-
-    expect(counted.mergesPerWeek).toBeCloseTo(1.4);
-  });
-
   it('spreads the merges of the year in progress over the weeks so far', () => {
-    const counted = storyFigures(
-      sources(authored([], mergedOn(6, '2026-01-05T00:00:00Z'))),
+    const counted = figures(
+      authored([], mergedOn(6, '2026-01-05T00:00:00Z')),
       2026,
+      EVERY_CAPABILITY,
       new Date('2026-01-14T12:00:00Z'),
     );
 
@@ -505,7 +355,9 @@ describe('the top collaborators', () => {
       ...authored([publicMR({ reviewerUsernames: ['ada'], commentCounts: [{ author: 'ada', numberOfComments: 3 }] })]),
       ...reviewed([publicMR({ authorUsername: 'grace', commentCounts: [{ author: 'grace', numberOfComments: 2 }] })]),
       issues: {
-        publicIssues: [{ ...publicMR(), commentCounts: [{ author: 'linus', numberOfComments: 5 }] }],
+        publicIssues: [
+          { createdAt: '2026-02-01T00:00:00Z', commentCounts: [{ author: 'linus', numberOfComments: 5 }] },
+        ],
         privateIssues: [],
       },
     });
@@ -560,8 +412,6 @@ describe('a year with nothing merged', () => {
   it('withholds every merge figure, rather than a zero, a day or a month that never happened', () => {
     expect(figures(authored([publicMR()]))).toMatchObject({
       totalMergedMRs: 0,
-      busiestMonth: { month: 'N/A', count: 0 },
-      averageMRCycleTime: null,
       firstMergedOn: null,
       projectMerges: [],
       fastestMergeHours: null,

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/cli/published_data_double';
 import { storyFigures } from '../index/storyFigures';
+import { storyYear } from '../index/storyYear';
 import { type BucketPair, itemised, population } from './population';
-import { storySources } from './storySources';
+import { storyData, storySources } from './storySources';
+
+const capabilities = corpus.run_capabilities;
 
 const whole = {
   authoredMergeRequests: corpus.authored_merge_requests,
@@ -25,7 +28,9 @@ describe('storySources', () => {
     const projected = { ...storySources(corpus), username: corpus.user_info.username, joinedAt: whole.joinedAt };
     const asOf = new Date();
 
-    expect(storyFigures(projected, YEAR, asOf)).toEqual(storyFigures(whole, YEAR, asOf));
+    expect(storyFigures(storyYear(projected, YEAR, capabilities, asOf))).toEqual(
+      storyFigures(storyYear(whole, YEAR, capabilities, asOf)),
+    );
   });
 
   it('keeps every record of every family, because a count of the year is over private work too', () => {
@@ -44,7 +49,7 @@ describe('storySources', () => {
     expect(keysOf(sources.authoredMergeRequests.privateMergeRequests)).toEqual(
       new Set(['createdAt', 'mergedAt', 'projectId', 'totalLinesAdded', 'totalLinesDeleted']),
     );
-    expect(keysOf(sources.reviewedMergeRequests.privateMergeRequests)).toEqual(new Set(['createdAt', 'projectId']));
+    expect(keysOf(sources.reviewedMergeRequests.privateMergeRequests)).toEqual(new Set(['createdAt']));
     expect(keysOf(sources.issues.privateIssues)).toEqual(new Set(['createdAt', 'closedAt']));
     expect(keysOf(sources.epics.privateEpics)).toEqual(new Set(['createdAt', 'closedAt']));
   });
@@ -52,7 +57,6 @@ describe('storySources', () => {
   it('carries on public work only what the story counts and its collaborators read', () => {
     const sources = storySources(corpus);
     const keysOf = (records: object[]) => new Set(records.flatMap((record) => Object.keys(record)));
-    const linked = ['title', 'webUrl', 'commentCounts'];
 
     expect(keysOf(sources.authoredMergeRequests.publicMergeRequests)).toEqual(
       new Set([
@@ -61,21 +65,24 @@ describe('storySources', () => {
         'projectId',
         'totalLinesAdded',
         'totalLinesDeleted',
-        ...linked,
+        'commentCounts',
         'projectName',
-        'projectFullPath',
         'reviewerUsernames',
         'commitCounts',
-        'fileTypeCounts',
       ]),
     );
     expect(keysOf(sources.reviewedMergeRequests.publicMergeRequests)).toEqual(
-      new Set(['createdAt', 'projectId', ...linked, 'projectFullPath', 'authorUsername']),
+      new Set(['createdAt', 'commentCounts', 'authorUsername']),
     );
-    expect(keysOf(sources.issues.publicIssues)).toEqual(
-      new Set(['createdAt', 'closedAt', ...linked, 'projectFullPath']),
-    );
-    expect(keysOf(sources.epics.publicEpics)).toEqual(new Set(['createdAt', 'closedAt', ...linked, 'groupFullPath']));
+    expect(keysOf(sources.issues.publicIssues)).toEqual(new Set(['createdAt', 'closedAt', 'commentCounts']));
+    expect(keysOf(sources.epics.publicEpics)).toEqual(new Set(['createdAt', 'closedAt', 'commentCounts']));
+  });
+
+  it('hands the story of its reader only the handle, avatar and join date, and of the run only what it withholds by', () => {
+    const { reader, capabilities: handed } = storyData(corpus);
+
+    expect(Object.keys(reader).sort()).toEqual(['avatarUrl', 'joinedAt', 'username']);
+    expect(handed).toEqual({ diffStats: corpus.run_capabilities.diffStats });
   });
 
   it('takes every public-only field from the public record it belongs to', () => {
@@ -95,7 +102,8 @@ describe('storySources', () => {
   });
 
   it('names collaborators only from public work', () => {
-    const figures = storyFigures({ ...storySources(corpus), username: corpus.user_info.username }, YEAR);
+    const sources = { ...storySources(corpus), username: corpus.user_info.username };
+    const figures = storyFigures(storyYear(sources, YEAR, capabilities));
     const publicPeople = new Set([
       ...itemised(corpus.authored_merge_requests).flatMap((mr) => [
         ...mr.reviewerUsernames,

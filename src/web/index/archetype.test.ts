@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type ArchetypeFigures, archetype, readArchetype } from './archetype';
+import { type ArchetypeFigures, archetype } from './archetype';
 
 const figures = (overrides: Partial<ArchetypeFigures> = {}): ArchetypeFigures => ({
   totalAuthoredMRs: 1,
@@ -9,7 +9,7 @@ const figures = (overrides: Partial<ArchetypeFigures> = {}): ArchetypeFigures =>
   ...overrides,
 });
 
-const titleOf = (overrides: Partial<ArchetypeFigures>) => archetype(figures(overrides)).title;
+const titleOf = (overrides: Partial<ArchetypeFigures>) => archetype(figures(overrides))?.title;
 
 describe('archetype', () => {
   it('calls a reader who reviews more than twice what they write the Guardian', () => {
@@ -40,10 +40,7 @@ describe('archetype', () => {
     expect(titleOf({ totalLinesAdded: 100, totalLinesDeleted: 100 })).toBe('The Artisan');
   });
 
-  it('reads no archetype at all when the run could not read diff statistics', () => {
-    expect(readArchetype({ ...figures({ totalReviewedMRs: 5 }), capabilities: { diffStats: false } })).toBeNull();
-    expect(readArchetype({ ...figures({ totalReviewedMRs: 5 }), capabilities: { diffStats: true } })?.key).toBe(
-      'guardian',
-    );
+  it('reads no archetype at all when the run withheld the line counts, even one the lines would not decide', () => {
+    expect(archetype(figures({ totalReviewedMRs: 5, totalLinesAdded: null, totalLinesDeleted: null }))).toBeNull();
   });
 });

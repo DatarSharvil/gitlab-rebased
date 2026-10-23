@@ -1,4 +1,3 @@
-import type { RunCapabilities } from '~/shared/capabilities';
 import type { StoryFigures } from './storyFigures';
 
 export type ArchetypeFigures = Pick<
@@ -61,7 +60,9 @@ const archetypeKey = ({
   totalReviewedMRs,
   totalLinesAdded,
   totalLinesDeleted,
-}: ArchetypeFigures): ArchetypeKey => {
+}: ArchetypeFigures): ArchetypeKey | null => {
+  if (totalLinesAdded === null || totalLinesDeleted === null) return null;
+
   const ratio = totalReviewedMRs / (totalAuthoredMRs || 1);
 
   if (ratio > 2) return 'guardian';
@@ -72,8 +73,7 @@ const archetypeKey = ({
   return 'artisan';
 };
 
-export const archetype = (figures: ArchetypeFigures): Archetype => ARCHETYPES[archetypeKey(figures)];
-
-export const readArchetype = (
-  figures: ArchetypeFigures & { capabilities: Pick<RunCapabilities, 'diffStats'> },
-): Archetype | null => (figures.capabilities.diffStats ? archetype(figures) : null);
+export const archetype = (figures: ArchetypeFigures): Archetype | null => {
+  const key = archetypeKey(figures);
+  return key && ARCHETYPES[key];
+};

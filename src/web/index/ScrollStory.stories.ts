@@ -3,8 +3,8 @@ import { FIXTURE_YEAR, FIXTURES, type StoryFixture } from './frames/figureFixtur
 import ScrollStory from './ScrollStory.vue';
 import { storyFrames } from './storyFrames';
 
-const framesOf = ({ subject, figures, capabilities }: StoryFixture) => ({
-  frames: storyFrames(figures, { userInfo: subject, capabilities, gitlabYear: FIXTURE_YEAR }),
+const framesOf = ({ subject, figures }: StoryFixture) => ({
+  frames: storyFrames(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }),
 });
 
 const meta = {

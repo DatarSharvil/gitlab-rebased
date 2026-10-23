@@ -1,29 +1,36 @@
 import type { PublishedData } from '~/cli/published_data';
 import type { StorySources } from '../index/storyFigures';
+import type { StoryCapabilities } from '../index/storyYear';
 import { contributionsOf, epicFields, issueFields, mergeRequestFields } from './population';
-
-const LINKED = ['title', 'webUrl', 'commentCounts'] as const;
 
 export const storySources = (data: PublishedData): Omit<StorySources, 'username' | 'joinedAt'> => {
   const authoredMergeRequests = mergeRequestFields(data.authored_merge_requests, {
     shared: ['createdAt', 'mergedAt', 'projectId', 'totalLinesAdded', 'totalLinesDeleted'],
-    publicOnly: [...LINKED, 'projectName', 'projectFullPath', 'reviewerUsernames', 'commitCounts', 'fileTypeCounts'],
+    publicOnly: ['commentCounts', 'projectName', 'reviewerUsernames', 'commitCounts'],
   });
   const reviewedMergeRequests = mergeRequestFields(data.reviewed_merge_requests, {
-    shared: ['createdAt', 'projectId'],
-    publicOnly: [...LINKED, 'projectFullPath', 'authorUsername'],
+    shared: ['createdAt'],
+    publicOnly: ['commentCounts', 'authorUsername'],
   });
-  const issues = issueFields(data.issues, {
-    shared: ['createdAt', 'closedAt'],
-    publicOnly: [...LINKED, 'projectFullPath'],
-  });
-  const epics = epicFields(data.epics, { shared: ['createdAt', 'closedAt'], publicOnly: [...LINKED, 'groupFullPath'] });
+  const issues = issueFields(data.issues, { shared: ['createdAt', 'closedAt'], publicOnly: ['commentCounts'] });
+  const epics = epicFields(data.epics, { shared: ['createdAt', 'closedAt'], publicOnly: ['commentCounts'] });
 
   return { authoredMergeRequests, reviewedMergeRequests, issues, epics, contributions: contributionsOf(data) };
 };
 
+export const storyReader = ({ user_info: { username, avatarUrl, joinedAt } }: PublishedData) => ({
+  username,
+  avatarUrl,
+  joinedAt,
+});
+
+export const storyCapabilities = ({ run_capabilities: { diffStats } }: PublishedData): StoryCapabilities => ({
+  diffStats,
+});
+
 export const storyData = (report: PublishedData) => ({
   userInfo: report.user_info,
-  capabilities: report.run_capabilities,
+  reader: storyReader(report),
+  capabilities: storyCapabilities(report),
   story: storySources(report),
 });
