@@ -4,6 +4,7 @@ import { archetype as archetypeOf } from '../archetype';
 import { stageCells } from '../stage';
 import CardShare from './CardShare.vue';
 import CardStatPicker from './CardStatPicker.vue';
+import { cardArt } from './cardScene';
 import { loadPick, pickedOf, savePick, togglePick } from './cardStatPick';
 import { FRAME_BODY, FRAME_GRID, FRAME_HEADLINE, FRAME_TEXT } from './FrameCopy.vue';
 import ImprintCard from './ImprintCard.vue';
@@ -15,7 +16,7 @@ import {
   type YourCardSources,
   yourCardCopy,
 } from './yourCardFrame';
-import { cardArt, cardKey } from './yourCardStage';
+import { cardKey } from './yourCardStage';
 
 const props = defineProps<{
   username: string;

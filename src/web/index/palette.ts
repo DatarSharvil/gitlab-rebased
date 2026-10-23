@@ -1,3 +1,4 @@
+import type { ArchetypeKey } from './archetype';
 import { lerp } from './stage';
 
 export type Rgb = readonly [number, number, number];
@@ -21,6 +22,8 @@ const AQUA: Rgb = [53, 224, 208];
 const BLUE: Rgb = [79, 139, 255];
 const AMBER: Rgb = [255, 179, 71];
 const STEEL: Rgb = [174, 178, 208];
+export const CARD_INK: Rgb = [12, 11, 18];
+export const CARD_SHADE: Rgb = [21, 20, 27];
 
 export const MONO = '"GitLab Mono", ui-monospace, monospace';
 
@@ -33,6 +36,21 @@ type Stops = readonly (readonly [offset: number, colour: Rgb])[];
 
 const gradient = (angle: string, stops: Stops): string =>
   `linear-gradient(${angle}, ${stops.map(([offset, colour]) => `${css(colour)} ${Math.round(offset * 100)}%`).join(', ')})`;
+
+export const CARD_GROUND = '#0b0a10';
+export const CARD_EDGE = '#22202c';
+export const TANUKI_INK = css(HAIRLINE_INK);
+
+export const CARD_ACCENTS: Record<ArchetypeKey, string> = {
+  guardian: '#9fb6d6',
+  mentor: css(AMBER),
+  engine: '#ff6a3a',
+  pioneer: '#ff5fa2',
+  refactorer: '#d8f55a',
+  artisan: '#c79bff',
+};
+
+export const NO_ARCHETYPE_ACCENT = '#a99bf0';
 
 export const STORY_INKS = { '--ink': css(INK), '--mute': css(MUTED_INK), '--bg': css(BG) };
 

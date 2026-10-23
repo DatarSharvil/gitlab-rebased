@@ -1,5 +1,17 @@
-import { GRAIN_SIZE, grainTile, MATERIAL_SIZE, type MaterialLayer, material } from './cardMaterial';
-import { CARD_SIZE, type CardArt, cardPaint, cardSheen } from './yourCardStage';
+import { CARD_GROUND, css, MARK_STOPS, MONO, TANUKI_INK } from '../palette';
+import { GRAIN_SIZE, grainTile, type MaterialLayer, material } from './cardMaterial';
+import {
+  CARD_SIZE,
+  type CardArt,
+  type CardComposition,
+  cardFont,
+  cardPaint,
+  cardSheen,
+  composeCard,
+  TANUKI_PATH,
+  TANUKI_VIEW,
+} from './cardScene';
+import type { CardFace } from './yourCardFrame';
 
 let grain: HTMLCanvasElement | undefined;
 
@@ -12,7 +24,7 @@ const grainCanvas = () => {
 };
 
 const paintLayer = (context: CanvasRenderingContext2D, layer: MaterialLayer) => {
-  const whole = () => context.fillRect(0, 0, MATERIAL_SIZE, MATERIAL_SIZE);
+  const whole = () => context.fillRect(0, 0, CARD_SIZE, CARD_SIZE);
   switch (layer.kind) {
     case 'fill':
       context.fillStyle = layer.colour;
@@ -48,7 +60,7 @@ const paintLayer = (context: CanvasRenderingContext2D, layer: MaterialLayer) => 
       });
       return;
     case 'glyphs':
-      context.font = layer.font;
+      context.font = `${layer.size}px ${MONO}`;
       context.textBaseline = 'top';
       for (const glyph of layer.glyphs) {
         context.globalAlpha = glyph.alpha;
@@ -86,7 +98,7 @@ const groundOf = (key: CardArt['look']['material']) => {
   let ground = grounds.get(id);
   if (!ground) {
     ground = document.createElement('canvas');
-    ground.width = ground.height = MATERIAL_SIZE;
+    ground.width = ground.height = CARD_SIZE;
     const context = ground.getContext('2d');
     if (context) for (const layer of material(key)) paintLayer(context, layer);
     grounds.set(id, ground);
@@ -104,22 +116,81 @@ export const paintCard = (
   const scale = size / CARD_SIZE;
   context.setTransform(scale, 0, 0, scale, 0, 0);
   context.drawImage(groundOf(art.look.material), 0, 0, CARD_SIZE, CARD_SIZE);
-  for (const { x, y, width, height, colour, core } of cardPaint(art.cells, art.look, wave, time)) {
+  for (const { x, y, width, height, colour } of cardPaint(art.cells, art.look, wave, time)) {
     context.fillStyle = colour;
     context.fillRect(Math.round(x - width / 2), Math.round(y - height / 2), Math.round(width), Math.round(height));
-    if (core > 0) {
-      context.fillStyle = `rgba(12,11,18,${core})`;
-      context.fillRect(Math.round(x - 2), Math.round(y - 2), 4, 4);
-    }
   }
   if (wave === undefined) return;
-  const { from, to, stops, peak } = cardSheen(wave);
-  const sheen = context.createLinearGradient(...from, ...to);
-  sheen.addColorStop(stops[0], 'rgba(255,255,255,0)');
-  sheen.addColorStop(stops[1], `rgba(255,255,255,${peak.toFixed(3)})`);
-  sheen.addColorStop(stops[2], 'rgba(255,255,255,0)');
   context.globalCompositeOperation = 'screen';
-  context.fillStyle = sheen;
-  context.fillRect(0, 0, CARD_SIZE, CARD_SIZE);
+  paintLayer(context, cardSheen(wave));
   context.globalCompositeOperation = 'source-over';
+};
+
+const spaced = (context: CanvasRenderingContext2D, spacing: number) => {
+  if ('letterSpacing' in context) context.letterSpacing = `${spacing}px`;
+};
+
+const drawComposition = (context: CanvasRenderingContext2D, card: CardComposition, art: CanvasImageSource) => {
+  context.fillStyle = CARD_GROUND;
+  context.fillRect(0, 0, card.width, card.height);
+  context.drawImage(art, card.art.x, card.art.y, card.art.size, card.art.size);
+
+  const { tanuki } = card;
+  const scale = tanuki.width / TANUKI_VIEW.width;
+  context.save();
+  context.translate(tanuki.x, tanuki.y);
+  context.scale(scale, scale);
+  context.translate(-TANUKI_VIEW.x, -TANUKI_VIEW.y);
+  context.fillStyle = TANUKI_INK;
+  context.fill(new Path2D(TANUKI_PATH));
+  context.restore();
+
+  const ground = card.labelGround;
+  context.fillStyle = ground.colour;
+  context.fillRect(ground.x, ground.y, ground.width, ground.height);
+
+  const { avatar } = card;
+  const gradient = context.createLinearGradient(0, avatar.y, 0, avatar.y + avatar.size);
+  for (const [offset, colour] of MARK_STOPS) gradient.addColorStop(offset, css(colour));
+  context.fillStyle = gradient;
+  context.beginPath();
+  context.roundRect(avatar.x, avatar.y, avatar.size, avatar.size, avatar.radius);
+  context.fill();
+
+  for (const text of card.texts) {
+    context.font = cardFont(text);
+    spaced(context, text.spacing);
+    context.fillStyle = text.colour;
+    context.textAlign = text.align;
+    context.textBaseline = text.baseline;
+    context.fillText(text.text, text.x, text.y);
+  }
+  spaced(context, 0);
+};
+
+export const cardImage = async (face: CardFace, art: CardArt, year: string): Promise<Blob | null> => {
+  try {
+    await document.fonts?.ready;
+    const artCanvas = document.createElement('canvas');
+    artCanvas.width = artCanvas.height = CARD_SIZE;
+    const artContext = artCanvas.getContext('2d');
+    if (!artContext) return null;
+    paintCard(artContext, CARD_SIZE, art);
+
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    const measure = (text: string, font: string, spacing: number) => {
+      context.font = font;
+      spaced(context, spacing);
+      return context.measureText(text).width;
+    };
+    const card = composeCard(face, art.look, year, measure);
+    canvas.width = card.width;
+    canvas.height = card.height;
+    drawComposition(context, card, artCanvas);
+    return await new Promise((done) => canvas.toBlob(done, 'image/png'));
+  } catch {
+    return null;
+  }
 };

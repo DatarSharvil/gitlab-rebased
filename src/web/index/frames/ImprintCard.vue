@@ -3,11 +3,12 @@ import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
 import RebasedAvatar from '../../components/rebased/RebasedAvatar.vue';
 import RebasedButton from '../../components/rebased/RebasedButton.vue';
+import { SHIMMER_START, shimmerWave } from '../imprint';
+import { CARD_EDGE, CARD_GROUND, TANUKI_INK } from '../palette';
 import { clamp } from '../stage';
-import { TANUKI_PATH, TANUKI_VIEW } from './cardComposition';
-import { paintCard } from './paintCard';
+import { paintCard } from './cardCanvas';
+import { CARD_SIZE, type CardArt, cardLabel, TANUKI, TANUKI_PATH, TANUKI_VIEW } from './cardScene';
 import type { CardFace } from './yourCardFrame';
-import { CARD_SIZE, type CardArt, SHIMMER_MS, SHIMMER_START, shimmerWave } from './yourCardStage';
 
 const { art, face, year, avatarUrl } = defineProps<{
   art: CardArt;
@@ -19,6 +20,14 @@ const { art, face, year, avatarUrl } = defineProps<{
 const TILT_DEGREES = 9;
 const SEEN_AT = 0.35;
 const LONG_HANDLE = 22;
+const SHIMMER_MS = 4400;
+
+const percent = (units: number) => `${(100 * units) / CARD_SIZE}%`;
+const tanuki = {
+  right: percent(CARD_SIZE - TANUKI.x - TANUKI.width),
+  top: percent(TANUKI.y),
+  width: percent(TANUKI.width),
+};
 
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 const reduced = useReducedMotion();
@@ -107,14 +116,15 @@ defineExpose({ canvas, replay });
           class="gl-absolute bottom-[10px] left-[10px] px-[6px] py-[3px] gl-font-monospace text-[11px] gl-leading-1 tracking-[.04em]"
           :style="{ color: art.look.label, background: art.look.labelGround }"
           aria-hidden="true"
-          >rebased {{ year }}</span
+          >{{ cardLabel(year) }}</span
         >
         <svg
-          class="gl-absolute right-[4%] top-[4%] gl-h-auto w-[5%]"
+          class="gl-absolute gl-h-auto"
+          :style="tanuki"
           :viewBox="`${TANUKI_VIEW.x} ${TANUKI_VIEW.y} ${TANUKI_VIEW.width} ${TANUKI_VIEW.height}`"
           aria-hidden="true"
         >
-          <path fill="#fff" :d="TANUKI_PATH" />
+          <path :fill="TANUKI_INK" :d="TANUKI_PATH" />
         </svg>
         <RebasedButton category="tertiary" class="gl-absolute gl-inset-0" @click="replay">
           <span class="gl-sr-only">Replay the shimmer on your card</span>
@@ -160,8 +170,8 @@ defineExpose({ canvas, replay });
 
 <style scoped>
 .imprint-card {
-  border: 1px solid #22202c;
-  background: #0b0a10;
+  border: 1px solid v-bind(CARD_EDGE);
+  background: v-bind(CARD_GROUND);
   box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
 }
 

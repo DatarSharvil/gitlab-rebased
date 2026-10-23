@@ -1,8 +1,7 @@
 import type { ArchetypeKey } from '../archetype';
-import { MONO } from '../palette';
+import { CARD_ACCENTS, CARD_SHADE, css, HAIRLINE_INK } from '../palette';
 import { rng } from '../stageLayouts';
-
-export const MATERIAL_SIZE = 900;
+import { CARD_SIZE } from './cardScene';
 
 export const GRAIN_SIZE = 160;
 
@@ -17,7 +16,7 @@ export type MaterialLayer =
   | { kind: 'dither'; cell: number; columns: number; light: string; dark: string; lit: readonly (0 | 1)[] }
   | {
       kind: 'glyphs';
-      font: string;
+      size: number;
       glyphs: readonly { text: string; x: number; y: number; colour: string; alpha: number }[];
     }
   | { kind: 'specks'; colour: string; specks: readonly { x: number; y: number; size: number; alpha: number }[] }
@@ -68,9 +67,9 @@ const mentor = (): MaterialLayer[] => [
   {
     kind: 'linear',
     from: [0, 0],
-    to: [900, 900],
+    to: [CARD_SIZE, CARD_SIZE],
     stops: [
-      [0, '#ffb347'],
+      [0, CARD_ACCENTS.mentor],
       [0.5, '#ff4f9a'],
       [1, '#5b3cff'],
     ],
@@ -81,11 +80,13 @@ const mentor = (): MaterialLayer[] => [
   grain(0.25, 'soft-light'),
 ];
 
+const EMBER = '#e03708';
+
 const engine = (): MaterialLayer[] => [
   { kind: 'fill', colour: '#ff4a12' },
   {
     kind: 'rects',
-    colour: '#e03708',
+    colour: EMBER,
     rects: [
       [60, 820, 40, 40],
       [100, 780, 40, 40],
@@ -96,7 +97,7 @@ const engine = (): MaterialLayer[] => [
       [838, 150, 24, 24],
     ],
   },
-  { kind: 'circle', colour: '#e03708', x: 796, y: 118, radius: 26 },
+  { kind: 'circle', colour: EMBER, x: 796, y: 118, radius: 26 },
 ];
 
 const pioneer = (): MaterialLayer[] => [
@@ -119,47 +120,50 @@ const refactorer = (): MaterialLayer[] => {
     for (let x = 0; x < 30; x++) {
       if (draw() < 0.34) continue;
       const alpha = 0.1 + draw() * 0.32;
-      const colour = draw() < 0.12 ? '#d8f55a' : '#c9cdf5';
+      const colour = draw() < 0.12 ? CARD_ACCENTS.refactorer : '#c9cdf5';
       glyphs.push({ text: CODE.charAt(Math.floor(draw() * CODE.length)), x: x * 30 + 4, y: y * 30 + 3, colour, alpha });
     }
   }
-  return [{ kind: 'fill', colour: '#15141b' }, { kind: 'glyphs', font: `22px ${MONO}`, glyphs }, grain(0.28)];
+  return [{ kind: 'fill', colour: css(CARD_SHADE) }, { kind: 'glyphs', size: 22, glyphs }, grain(0.28)];
 };
+
+const ICE = '#7be8ff';
+const ROSE = '#ff9ae6';
 
 const artisan = (): MaterialLayer[] => {
   const draw = rng(5);
   const specks = Array.from({ length: 1400 }, () => {
     const alpha = 0.15 + draw() * 0.7;
-    return { x: draw() * 900, y: draw() * 900, size: 1 + draw() * 2, alpha };
+    return { x: draw() * CARD_SIZE, y: draw() * CARD_SIZE, size: 1 + draw() * 2, alpha };
   });
   return [
     {
       kind: 'linear',
-      from: [0, 900],
-      to: [900, 0],
+      from: [0, CARD_SIZE],
+      to: [CARD_SIZE, 0],
       stops: [
-        [0, '#7be8ff'],
-        [0.18, '#ff9ae6'],
+        [0, ICE],
+        [0.18, ROSE],
         [0.36, '#ffe08a'],
         [0.52, '#8affc9'],
         [0.7, '#9d8cff'],
-        [0.86, '#ff9ae6'],
-        [1, '#7be8ff'],
+        [0.86, ROSE],
+        [1, ICE],
       ],
     },
     {
       kind: 'linear',
       from: [0, 0],
-      to: [900, 320],
+      to: [CARD_SIZE, 320],
       stops: [
-        [0, 'rgba(255,255,255,0)'],
-        [0.35, 'rgba(255,255,255,0.55)'],
-        [0.5, 'rgba(255,255,255,0)'],
-        [0.75, 'rgba(255,255,255,0.4)'],
-        [1, 'rgba(255,255,255,0)'],
+        [0, css(HAIRLINE_INK, 0)],
+        [0.35, css(HAIRLINE_INK, 0.55)],
+        [0.5, css(HAIRLINE_INK, 0)],
+        [0.75, css(HAIRLINE_INK, 0.4)],
+        [1, css(HAIRLINE_INK, 0)],
       ],
     },
-    { kind: 'specks', colour: '#fff', specks },
+    { kind: 'specks', colour: css(HAIRLINE_INK), specks },
     grain(0.55),
   ];
 };

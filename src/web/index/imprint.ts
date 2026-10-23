@@ -1,5 +1,5 @@
 import type { ArchetypeKey } from './archetype';
-import type { GridPoint } from './stage';
+import { type GridPoint, smoother } from './stage';
 
 type MonthMark = 'square' | 'x' | 'dot';
 
@@ -400,6 +400,22 @@ const nearRing = (tilt: number): Point[] => {
   return points.sort((a, b) => a.off - b.off || topFirst(a.point, b.point)).map(({ point }) => point);
 };
 
-const SHIMMER = [Math.cos(0.61), Math.sin(0.61)] as const;
+export const RING_SCALE = 0.62;
 
-const alongOf = (x: number, y: number): number => ((x * SHIMMER[0] + y * SHIMMER[1]) / (14 * 1.35) + 1) / 2;
+export const SHIMMER_AXIS = [Math.cos(0.61), Math.sin(0.61)] as const;
+export const SHIMMER_REACH = 14 * 1.35;
+
+const alongOf = (x: number, y: number): number => ((x * SHIMMER_AXIS[0] + y * SHIMMER_AXIS[1]) / SHIMMER_REACH + 1) / 2;
+
+export const SHIMMER_START = -0.12;
+export const SHIMMER_DONE = 1.18;
+
+export const shimmerWave = (played: number): number =>
+  SHIMMER_START + (SHIMMER_DONE - SHIMMER_START) * smoother(played);
+
+const SHIMMER_WIDTH = 0.07;
+
+export const shimmerStrength = (wave: number, along: number): number => {
+  const strength = Math.exp(-(((wave - along - 0.02) / SHIMMER_WIDTH) ** 2));
+  return strength > 0.04 ? strength : 0;
+};
