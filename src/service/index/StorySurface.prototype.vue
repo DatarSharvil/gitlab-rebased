@@ -30,7 +30,7 @@ const TANUKI_BOX = `${TANUKI_VIEW.x} ${TANUKI_VIEW.y} ${TANUKI_VIEW.width} ${TAN
 <template>
   <FrameShell
     :class="dimsFor(gathering) && 'max-md:pt-[330px]!'"
-    class="gl-flex gl-min-h-svh gl-items-start overflow-x-clip gl-pt-18 gl-pb-12 md:gl-items-end md:gl-pt-0 md:gl-pb-13"
+    class="gl-flex gl-min-h-svh gl-items-start overflow-x-clip gl-pt-18 gl-pb-12 md:gl-items-end md:pt-[112px]! md:gl-pb-13"
   >
     <StoryGround :gathering="gathering" />
     <div
@@ -60,7 +60,7 @@ const TANUKI_BOX = `${TANUKI_VIEW.x} ${TANUKI_VIEW.y} ${TANUKI_VIEW.width} ${TAN
         </h1>
         <h1
           v-else
-          class="ml-[-.07em] gl-font-semibold leading-[.84] tracking-[-.06em] text-[clamp(68px,22vw,150px)] md:text-[clamp(76px,17vw,280px)]"
+          class="ml-[-.07em] gl-font-semibold leading-[.84] tracking-[-.06em] text-[clamp(68px,22vw,150px)] md:text-[clamp(64px,min(17vw,27svh),280px)]"
         >
           <span class="gl-block">Rebased</span>
           <span class="gl-block">{{ thisYear }}</span>

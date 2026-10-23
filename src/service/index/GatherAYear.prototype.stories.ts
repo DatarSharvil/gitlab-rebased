@@ -1,9 +1,9 @@
 // PROTOTYPE, throwaway: GatherAYear's stories, replies and plays reused, in either treatment.
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h, ref } from 'vue';
-import type { RunState } from '../running/queue';
 import type { YearHeld } from '../serving/yourYears';
-import { A_VIEWER, askedForAGather, IN_AN_HOUR } from '../testing/stories';
+import { askedForAGather } from '../testing/stories';
+import { scripted } from './flow.prototype';
 import GatherAYearPrototype from './GatherAYear.prototype.vue';
 import * as Today from './GatherAYear.stories';
 import GatherAYear from './GatherAYear.vue';
@@ -57,30 +57,8 @@ export const Stored: Story = { ...Today.Stored } as Story;
 export const Stopped: Story = { ...Today.Stopped } as Story;
 export const Refused: Story = { ...Today.Refused } as Story;
 
-const A_WHOLE_RUN: RunState[] = [
-  ...[3, 3, 2, 2, 1, 1].map((position) => ({ state: 'queued' as const, position })),
-  ...[0, 1, 1, 2, 3, 3, 4].map((sets) => ({ state: 'running' as const, sets, of: 11 })),
-  ...Array.from({ length: 5 }, () => ({ state: 'waiting' as const, until: IN_AN_HOUR, sets: 4, of: 11 })),
-  ...[5, 6, 6, 7, 8, 9, 9, 10, 11].map((sets) => ({ state: 'running' as const, sets, of: 11 })),
-  { state: 'stored', at: `/${A_VIEWER.username}/2026` },
-];
-
 /** Not one of the service's states: every state a server run reports, one per poll, to watch them follow on. */
 export const PrototypeAWholeRun: Story = {
-  beforeEach: () => {
-    const replying = window.fetch;
-    let poll = 0;
-
-    window.fetch = async (input, init) => {
-      const url = new URL(input instanceof Request ? input.url : String(input), location.href);
-      if (url.pathname !== '/runs') return replying.call(window, input, init);
-      const state = A_WHOLE_RUN[Math.min(poll, A_WHOLE_RUN.length - 1)];
-      poll += 1;
-      return Response.json(state);
-    };
-    return () => {
-      window.fetch = replying;
-    };
-  },
+  beforeEach: () => scripted({ signedIn: true, poll: 0 })(),
   play: askedForAGather,
 };
