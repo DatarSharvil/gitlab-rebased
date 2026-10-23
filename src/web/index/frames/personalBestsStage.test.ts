@@ -17,7 +17,7 @@ const ORANGE = [255, 138, 58];
 const WHITE = [255, 244, 234];
 
 const settledMarks = (stage: ReturnType<typeof personalBestsStage>, action = 1): readonly StageMark[] =>
-  stage.marks?.({ arrive: 1, action, time: 0, mobile: false }) ?? [];
+  stage.marks?.({ arrive: 1, action, time: 0 }) ?? [];
 
 const squares = (marks: readonly StageMark[]) => marks.filter((mark) => mark.kind === 'square');
 const texts = (marks: readonly StageMark[]) =>

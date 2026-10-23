@@ -5,7 +5,7 @@ import { SETTLED } from '../timeline';
 import { liftedStage } from './liftedStage';
 
 const settledMarks = (stage: ReturnType<typeof liftedStage>): readonly StageMark[] =>
-  stage.marks?.({ ...SETTLED, time: 0, mobile: false }) ?? [];
+  stage.marks?.({ ...SETTLED, time: 0 }) ?? [];
 
 describe('the Lifted stage', () => {
   it('draws one dim square per review on a grid centred on the stage, beside the copy', () => {
@@ -37,7 +37,7 @@ describe('the Lifted stage', () => {
 
   it('brings the reviews in as the frame arrives', () => {
     const stage = liftedStage(stageCells(212), 187);
-    const marks = stage.marks?.({ arrive: 0, action: 0, time: 0, mobile: false }) ?? [];
+    const marks = stage.marks?.({ arrive: 0, action: 0, time: 0 }) ?? [];
     expect(marks.every((mark) => mark.alpha === 0)).toBe(true);
   });
 

@@ -32,8 +32,7 @@ export interface StageMoment {
   arrive: number;
   action: number;
   time: number;
-  mobile: boolean;
-  view?: StageView;
+  hovered?: number;
 }
 
 interface MarkAt extends GridPoint {
@@ -41,9 +40,24 @@ interface MarkAt extends GridPoint {
   alpha: number;
 }
 
+export type TextSize = 'label' | 'caption';
+
+export interface TextMark extends MarkAt {
+  kind: 'text';
+  text: string;
+  size: TextSize;
+  weight?: number;
+  align?: CanvasTextAlign;
+  lines?: number;
+  beside?: { size: number; suffix?: string };
+}
+
 export type StageMark =
-  | (MarkAt & { kind: 'square' | 'circle' | 'outline'; size: number })
-  | (MarkAt & { kind: 'text'; text: string; px: number; weight?: number; align?: CanvasTextAlign });
+  | (MarkAt & { kind: 'square' | 'outline'; size: number })
+  | (MarkAt & { kind: 'circle'; size: number; hover?: number })
+  | (MarkAt & { kind: 'ring'; radius: number; turn: number })
+  | (MarkAt & { kind: 'tick'; text: string; weight: number })
+  | TextMark;
 
 export interface KeyLine {
   text: string;
@@ -106,6 +120,10 @@ export const breath = (time: number): number => 1 + 0.12 * Math.sin(1.3 * time);
 
 const MD_BREAKPOINT = 768;
 
+export const CELL = 0.82;
+
+export const HALF_CELL = CELL / 2;
+
 export interface StageGeometry {
   width: number;
   height: number;
@@ -130,7 +148,7 @@ export const stageGeometry = (width: number, height: number): StageGeometry => {
     left: mobile ? right : width * 0.28,
     middle: mobile ? height * 0.68 : height * 0.5,
     unit,
-    cell: unit * 0.82,
+    cell: unit * CELL,
   };
 };
 
@@ -139,7 +157,7 @@ const onLeft = (side: StageSide) => (side === 'left' ? 1 : 0);
 export const stageCentreX = (geometry: StageGeometry, from: StageSide, to: StageSide, progress: number): number =>
   lerp(geometry.right, geometry.left, lerp(onLeft(from), onLeft(to), smooth(progress / 0.5)));
 
-const GUTTER = 16;
+export const GUTTER = 16;
 
 export const stageView = (
   geometry: StageGeometry,

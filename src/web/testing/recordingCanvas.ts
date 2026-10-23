@@ -4,6 +4,8 @@ export interface Drawn {
   alpha: number;
   blend: GlobalCompositeOperation;
   fill: unknown;
+  font?: string;
+  align?: CanvasTextAlign;
 }
 
 const READ_BACK = 128;
@@ -35,6 +37,7 @@ export const recordingCanvas = (width = 0, height = 0): { canvas: HTMLCanvasElem
           alpha: Number(state.globalAlpha),
           blend: state.globalCompositeOperation as GlobalCompositeOperation,
           fill: name.startsWith('fill') ? state.fillStyle : undefined,
+          ...(name === 'fillText' ? { font: String(state.font), align: state.textAlign as CanvasTextAlign } : {}),
         });
         return undefined;
       };

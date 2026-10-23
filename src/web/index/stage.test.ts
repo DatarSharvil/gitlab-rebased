@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import {
   breath,
@@ -86,9 +87,10 @@ describe('the stage', () => {
       });
     });
 
-    it('narrow below Pajamas’ md breakpoint of 768px, where the copy stacks too', () => {
-      expect(stageGeometry(767, 900).mobile).toBe(true);
-      expect(stageGeometry(768, 900).mobile).toBe(false);
+    it('narrow below the @gitlab/ui preset’s md breakpoint, where the copy stacks too', () => {
+      const md = Number.parseInt(createRequire(import.meta.url)('@gitlab/ui/tailwind.defaults.js').theme.screens.md);
+      expect(stageGeometry(md - 1, 900).mobile).toBe(true);
+      expect(stageGeometry(md, 900).mobile).toBe(false);
     });
 
     it('centred under the copy on a narrow screen, never moving sideways', () => {

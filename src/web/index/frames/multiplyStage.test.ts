@@ -8,14 +8,12 @@ const EVEN = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
 const stageFor = (totalMergedMRs: number, monthlyMerges = EVEN) =>
   multiplyStage(stageCells(totalMergedMRs), { totalMergedMRs, monthlyMerges });
 
-const DESKTOP = { arrive: 1, action: 1, time: 0, mobile: false, view: { unit: 26, left: -16, right: 16 } };
+const SETTLED = { arrive: 1, action: 1, time: 0 };
 
-const PHONE = { ...DESKTOP, mobile: true, view: { unit: 12, left: -16, right: 16 } };
+const marksOf = (totalMergedMRs: number, moment = SETTLED) => stageFor(totalMergedMRs).marks?.(moment) ?? [];
 
-const marksOf = (totalMergedMRs: number, moment = DESKTOP) => stageFor(totalMergedMRs).marks?.(moment) ?? [];
-
-const labels = (totalMergedMRs: number, moment = DESKTOP) =>
-  marksOf(totalMergedMRs, moment).flatMap((mark) => (mark.kind === 'text' ? [mark.text] : []));
+const labels = (totalMergedMRs: number) =>
+  marksOf(totalMergedMRs).flatMap((mark) => (mark.kind === 'tick' ? [mark.text] : []));
 
 const placedFor = (totalMergedMRs: number, action: number, monthlyMerges = EVEN) =>
   placed(stageFor(totalMergedMRs, monthlyMerges), action);
@@ -109,22 +107,13 @@ describe('the Multiply stage', () => {
       expect(labels(1_362)).toEqual(['1', '2', '4', '8', '16', '32', '64', '128', '256', '512', '1,024', '1,362']);
     });
 
-    it('thinning its labels where they would collide on a phone, keeping the first and the total', () => {
-      const shown = labels(1_362, PHONE);
-      expect(shown[0]).toBe('1');
-      expect(shown.at(-1)).toBe('1,362');
-      expect(shown.length).toBeLessThan(12);
-      const ticks = marksOf(1_362, PHONE).filter((mark) => mark.kind === 'square');
-      expect(ticks).toHaveLength(12);
-    });
-
     it('marking the step the count has reached, and pulsing a square each time it doubles', () => {
-      const midway = marksOf(212, { ...DESKTOP, action: 0.5 });
+      const midway = marksOf(212, { ...SETTLED, action: 0.5 });
       const reached = multipliedAt(0.5, 212);
       expect(reached).toBe(35);
-      const bold = midway.filter((mark) => mark.kind === 'text' && mark.weight === 600);
-      expect(bold.map((mark) => mark.kind === 'text' && mark.text)).toEqual(['32']);
-      expect(marksOf(212, { ...DESKTOP, action: 0.67 }).some((mark) => mark.kind === 'outline')).toBe(true);
+      const bold = midway.flatMap((mark) => (mark.kind === 'tick' && mark.weight === 600 ? [mark.text] : []));
+      expect(bold).toEqual(['32']);
+      expect(marksOf(212, { ...SETTLED, action: 0.67 }).some((mark) => mark.kind === 'outline')).toBe(true);
       expect(marksOf(212).some((mark) => mark.kind === 'outline')).toBe(false);
     });
 

@@ -109,12 +109,12 @@ describe('the rhythm stage', () => {
   });
 
   it('letters the months under their columns as the cells arrive', () => {
-    const marks = stageFor(MARCH_PEAK).marks?.({ arrive: 1, action: 1, time: 0, mobile: false }) ?? [];
+    const marks = stageFor(MARCH_PEAK).marks?.({ arrive: 1, action: 1, time: 0 }) ?? [];
     expect(marks.map((mark) => (mark.kind === 'text' ? mark.text : '')).join('')).toBe('JFMAMJJASOND');
     const steps = marks.slice(1).map(({ x }, index) => x - (marks[index]?.x ?? 0));
     expect(new Set(steps)).toEqual(new Set([2]));
     expect(marks[0]?.alpha).toBeCloseTo(0.85);
-    expect(stageFor(MARCH_PEAK).marks?.({ arrive: 0, action: 0, time: 0, mobile: false })[0]?.alpha).toBe(0);
+    expect(stageFor(MARCH_PEAK).marks?.({ arrive: 0, action: 0, time: 0 })[0]?.alpha).toBe(0);
   });
 
   it('describes the columns for readers who cannot see them', () => {

@@ -3,11 +3,13 @@ import {
   clamp,
   type FrameStage,
   type GridPoint,
+  HALF_CELL,
   type StageCells,
   type StageMark,
   type StageMoment,
   smooth,
   smoother,
+  type TextSize,
 } from '../stage';
 import { placeAll } from '../stageLayouts';
 import { type BestTrack, bestTracks, type PersonalBests } from './personalBestsFrame';
@@ -19,7 +21,6 @@ const SPAN_TO: Rgb = [236, 234, 248];
 const SLOTS = 12;
 const SPACING = 1.3;
 const FIRST_X = -7.15;
-const HALF_CELL = 0.41;
 const ROWS: Record<number, readonly number[]> = { 1: [0], 2: [-2.8, 2.8], 3: [-5.6, 0, 5.6] };
 const STARTS = [0.12, 0.4, 0.66];
 const LIGHTING = 0.25;
@@ -37,7 +38,7 @@ const square = (x: number, y: number, size: number, alpha: number, colour: Rgb):
   colour,
 });
 
-const trackMarks = (track: BestTrack, row: number, lit: number, appear: number, mobile: boolean): StageMark[] => {
+const trackMarks = (track: BestTrack, row: number, lit: number, appear: number): StageMark[] => {
   const marks: StageMark[] = [];
   const from = Math.min(track.usualAt, track.bestAt);
   const to = Math.max(track.usualAt, track.bestAt);
@@ -53,8 +54,6 @@ const trackMarks = (track: BestTrack, row: number, lit: number, appear: number, 
       marks.push(square(x, row, 1.12, appear * (0.2 + 0.7 * on), mix(SPAN_FROM, SPAN_TO, along)));
     } else marks.push(square(x, row, 1.12, appear * 0.16, DIM));
   }
-  const px = mobile ? 8 : 10;
-  const line = mobile ? 0.65 : 0.4;
   const top = row - 0.53;
   const left = slotX(0) - HALF_CELL;
   const right = slotX(SLOTS - 1) + HALF_CELL;
@@ -64,19 +63,20 @@ const trackMarks = (track: BestTrack, row: number, lit: number, appear: number, 
     content: string,
     x: number,
     y: number,
+    lines: number,
     alpha: number,
     colour: Rgb,
     align: CanvasTextAlign,
     weight = 400,
-    size = px,
-  ): StageMark => ({ kind: 'text', text: content, x, y, alpha, colour, align, weight, px: size });
+    size: TextSize = 'caption',
+  ): StageMark => ({ kind: 'text', text: content, x, y, lines, alpha, colour, align, weight, size });
   marks.push(
-    text(track.name.toUpperCase(), left, top - line * 2.6, appear, MUTED_INK, 'left'),
-    text(track.delta, right, top - line * 2.6, told, INK, 'right', 500),
+    text(track.name.toUpperCase(), left, top, -2.6, appear, MUTED_INK, 'left'),
+    text(track.delta, right, top, -2.6, told, INK, 'right', 500),
     track.bestAt < 4
-      ? text(track.best, best - HALF_CELL, top - line, told, INK, 'left', 600, px + 1)
-      : text(track.best, best + HALF_CELL, top - line, told, INK, 'right', 600, px + 1),
-    text(track.usual, slotX(track.usualAt), row + 0.53 + line * 1.5, appear * smooth(lit * 3), MUTED_INK, 'center'),
+      ? text(track.best, best - HALF_CELL, top, -1, told, INK, 'left', 600, 'label')
+      : text(track.best, best + HALF_CELL, top, -1, told, INK, 'right', 600, 'label'),
+    text(track.usual, slotX(track.usualAt), row + 0.53, 1.5, appear * smooth(lit * 3), MUTED_INK, 'center'),
   );
   return marks;
 };
@@ -122,10 +122,10 @@ export const personalBestsStage = (cells: StageCells, bests: PersonalBests): Fra
           ],
         }
       : undefined,
-    marks: ({ arrive, action, mobile }: StageMoment) => {
+    marks: ({ arrive, action }: StageMoment) => {
       const appear = smoother(arrive / 0.7);
       return tracks.flatMap((track, index) =>
-        trackMarks(track, rows[index] ?? 0, clamp((action - (STARTS[index] ?? 0)) / LIGHTING), appear, mobile),
+        trackMarks(track, rows[index] ?? 0, clamp((action - (STARTS[index] ?? 0)) / LIGHTING), appear),
       );
     },
   };

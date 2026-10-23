@@ -87,13 +87,13 @@ const describe = (cells: StageCells, peak: RhythmPeak | undefined): string => {
   return `Twelve columns of squares, one for each month, ${cellKey(cells)}; ${MONTH_NAMES[peak.month]} is the tallest, with ${counted(peak.merged, 'merge request')}`;
 };
 
-const letters = ({ arrive, mobile }: { arrive: number; mobile: boolean }): StageMark[] =>
+const letters = ({ arrive }: { arrive: number }): StageMark[] =>
   [...'JFMAMJJASOND'].map((text, month) => ({
     kind: 'text',
     text,
     x: LEFT_EDGE + COLUMN * month + COLUMN / 2,
     y: LETTER_Y,
-    px: mobile ? 8 : 10,
+    size: 'caption',
     align: 'center',
     colour: MUTED_INK,
     alpha: smoother(arrive) * 0.85,
