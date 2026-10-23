@@ -5,9 +5,10 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedFormSelect from '~/web/components/rebased/RebasedFormSelect.vue';
 import { failureIn } from '../authorising/authorisation';
-import { EVERY_SET } from '../gather/gathering';
+import { EVERY_SET, seconds } from '../gather/gathering';
 import type { RunState } from '../running/queue';
 import { waitingOnGitLab, type YearHeld, yearsToGather } from '../serving/yourYears';
+import GatherSets from './GatherSets.prototype.vue';
 import { type Gathering, gatheringOf } from './storyLights.prototype';
 
 interface Props {
@@ -52,6 +53,66 @@ let unanswered = 0;
 onUnmounted(() => clearTimeout(polling));
 
 let lastOf = EVERY_SET;
+
+// INVENTED for the look, as the reference has them: a server run reports neither which sets
+// arrived nor their records, nor its requests.
+const INVENTED_SETS: readonly (readonly [name: string, records: number])[] = [
+  ['run_capabilities', 1],
+  ['user_info', 1],
+  ['user_details', 25],
+  ['authored_merge_requests', 138],
+  ['reviewed_merge_requests', 94],
+  ['assigned_merge_requests', 47],
+  ['issues', 176],
+  ['epics', 19],
+  ['contributions', 1033],
+];
+const INVENTED_REQUESTS = [0, 1, 2, 9, 21, 38, 53, 72, 96, 121];
+
+const NAMES = INVENTED_SETS.map(([name]) => name);
+
+const arrived = computed(() => {
+  const now = run.value;
+  if (now?.state === 'stored') return INVENTED_SETS.length;
+  if (now?.state === 'running' || now?.state === 'waiting') return Math.min(now.sets, INVENTED_SETS.length);
+  return 0;
+});
+
+const counts = computed(() => INVENTED_SETS.map(([, records], index) => (index < arrived.value ? records : undefined)));
+
+const current = computed(() =>
+  (run.value?.state === 'running' || run.value?.state === 'waiting') && arrived.value < NAMES.length
+    ? arrived.value
+    : undefined,
+);
+
+const share = computed(() => {
+  const now = run.value;
+  if (now?.state === 'stored') return 1;
+  if (now?.state === 'running' || now?.state === 'waiting') return now.of > 0 ? Math.min(1, now.sets / now.of) : 0;
+  return 0;
+});
+
+const requests = computed(() => INVENTED_REQUESTS[Math.min(arrived.value, INVENTED_REQUESTS.length - 1)] ?? 0);
+
+const startedAt = ref<number>();
+const elapsedMs = ref(0);
+let ticking: ReturnType<typeof setInterval> | undefined;
+
+watch(run, (now) => {
+  const going = now?.state === 'running' || now?.state === 'waiting';
+  if (going && startedAt.value === undefined) {
+    startedAt.value = Date.now();
+    ticking = setInterval(() => {
+      elapsedMs.value = Date.now() - (startedAt.value ?? Date.now());
+    }, 100);
+  }
+  if (!going) clearInterval(ticking);
+});
+
+onUnmounted(() => clearInterval(ticking));
+
+const LARGE = 'min-h-[44px]! px-[22px]! text-[15px]! font-[600]!';
 
 watch(
   [run, asked],
@@ -109,30 +170,40 @@ const invitation = computed(() => {
 </script>
 
 <template>
-  <div class="gl-mt-6">
-    <template v-if="run?.state === 'queued'">
-      <p class="gl-font-monospace gl-text-sm text-(--mute)">number {{ run.position }} in the queue</p>
-      <p v-if="offersAGather && asked === thisYear" class="gl-mt-5 leading-[1.4] text-[clamp(17px,1.6vw,21px)]">
-        <a href="/gather" class="gl-font-semibold text-(--ink) underline underline-offset-[3px]">Gather in browser</a>
-      </p>
-    </template>
-    <template v-else-if="run?.state === 'running' || run?.state === 'waiting'">
-      <p v-if="run.state === 'waiting'" class="max-w-[40ch] leading-[1.4] text-[clamp(17px,1.6vw,21px)]">
-        {{ waitingOnGitLab(run.until) }}.
-      </p>
-      <p :class="['gl-font-monospace gl-text-sm text-(--mute)', run.state === 'waiting' && 'gl-mt-5']">
-        {{ run.sets }} of {{ run.of }} record sets
-      </p>
-    </template>
-    <template v-else>
-      <RebasedButton v-if="run?.state === 'stored'" variant="confirm" :href="run.at" class="gl-mb-5">
-        Open my {{ asked }}
-      </RebasedButton>
-      <div class="gl-flex gl-flex-wrap gl-items-center gl-gap-3">
-        <RebasedFormSelect v-model="chosenYear" label="Year to gather" :options="yearChoices" />
-        <RebasedButton variant="confirm" @click="askForARun(chosen)">{{ invitation }}</RebasedButton>
-      </div>
-    </template>
+  <div>
+    <GatherSets
+      v-if="run && run.state !== 'stopped'"
+      :names="NAMES"
+      :counts="counts"
+      :current="current"
+      :held="run.state === 'waiting'"
+      :share="share"
+    >
+      <template v-if="run.state === 'queued'">
+        <span>number {{ run.position }} in the queue</span>
+        <a
+          v-if="offersAGather && asked === thisYear"
+          href="/gather"
+          class="gl-font-monospace text-(--ink) underline underline-offset-[3px]"
+        >
+          Gather in browser
+        </a>
+      </template>
+      <template v-else>
+        <span v-if="run.state === 'waiting'" class="text-[rgb(255,138,58)]">{{ waitingOnGitLab(run.until) }}</span>
+        <span v-else-if="run.state === 'running'">{{ run.sets }} of {{ run.of }} record sets</span>
+        <span v-else>{{ NAMES.length }} of {{ NAMES.length }} record sets</span>
+        <span>{{ requests }} requests</span>
+        <span v-if="startedAt !== undefined">{{ seconds(elapsedMs) }}</span>
+        <RebasedButton v-if="run.state === 'stored'" variant="confirm" :href="run.at" :class="LARGE">
+          Open my {{ asked }}
+        </RebasedButton>
+      </template>
+    </GatherSets>
+    <div v-else class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-3 [&_select]:min-h-[44px]!">
+      <RebasedFormSelect v-model="chosenYear" label="Year to gather" :options="yearChoices" />
+      <RebasedButton variant="confirm" :class="LARGE" @click="askForARun(chosen)">{{ invitation }}</RebasedButton>
+    </div>
     <p v-if="failure" class="gl-mt-4 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
   </div>
 </template>

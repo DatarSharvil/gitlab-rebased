@@ -14,6 +14,9 @@ export type Gathering =
   | { readonly kind: 'whole'; readonly of: number }
   | { readonly kind: 'stopped' };
 
+/** px from the top: the surface leaves room above the headline for a gather on a phone. */
+export const MOBILE_GATHER_MIDDLE = 215;
+
 export const REST: Gathering = { kind: 'rest' };
 
 export const gatheringOf = (run: RunState | undefined, every: number): Gathering => {
@@ -74,9 +77,10 @@ export const storyLights = () => {
     context.clearRect(0, 0, width, height);
 
     const pixel = mobile ? 4 : 5;
-    const centre = { x: geometry.right, y: geometry.middle };
-    const ring = unit * 9.5;
-    const spread = unit * 1.9;
+    // On a phone the copy fills the middle, so the gather takes the space the surface leaves above it.
+    const centre = mobile ? { x: width * 0.5, y: MOBILE_GATHER_MIDDLE } : { x: geometry.right, y: geometry.middle };
+    const ring = unit * (mobile ? 7 : 9.5);
+    const spread = unit * (mobile ? 1.5 : 1.9);
     const gutter = Math.min(Math.max(width * 0.05, 20), 72);
 
     const inFlight = gathering.kind === 'queued' || gathering.kind === 'sets' || gathering.kind === 'whole';

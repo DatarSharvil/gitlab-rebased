@@ -2,23 +2,16 @@
 // PROTOTYPE, throwaway: GatherCard.vue's behaviour on the cover's ground. Same states, same copy,
 // same Rebased components; the arrivals it reads are drawn as sets of points of light.
 import { computed, onUnmounted, ref, watch } from 'vue';
+import { PUBLISHED_FILES } from '~/cli/published_files';
+import RebasedAvatar from '~/web/components/rebased/RebasedAvatar.vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import { type Application, failureIn } from '../authorising/authorisation';
 import { authorisationIn, browser } from '../authorising/browser';
-import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
+import GatherSets from '../index/GatherSets.prototype.vue';
 import StorySurface from '../index/StorySurface.prototype.vue';
 import { type Gathering, REST } from '../index/storyLights.prototype';
-import {
-  EVERY_SET,
-  figuresIn,
-  firstFigureMs,
-  gatherInBrowser,
-  readingAs,
-  seconds,
-  stillToCome,
-  titleOf,
-} from './gathering';
+import { EVERY_SET, figuresIn, firstFigureMs, gatherInBrowser, readingAs, seconds } from './gathering';
 import { reportIn, sendReport } from './sending';
 import { type Run, shelf } from './shelf';
 
@@ -115,8 +108,19 @@ const drawn = computed<Gathering>(() => {
   return run.value.failure ? { kind: 'stopped' } : REST;
 });
 
+const NAMES = PUBLISHED_FILES;
+
+const counts = computed(() =>
+  NAMES.map((name) => {
+    const arrival = run.value?.arrivals.find((each) => each.name === name);
+    return arrival && figuresIn(arrival.records).reduce((sum, { count }) => sum + count, 0);
+  }),
+);
+
+const current = computed(() => (gathering.value ? counts.value.findIndex((count) => count === undefined) : undefined));
+
+const LARGE = 'min-h-[44px]! px-[22px]! text-[15px]! font-[600]!';
 const LEDE = 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]';
-const MONO = 'gl-font-monospace gl-text-sm text-(--mute)';
 </script>
 
 <template>
@@ -130,66 +134,41 @@ const MONO = 'gl-font-monospace gl-text-sm text-(--mute)';
     <p v-else-if="asking" :class="LEDE">One moment…</p>
 
     <template v-else>
-      <div v-if="!viewer" class="gl-mt-6">
-        <RebasedButton variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
+      <div v-if="!viewer" class="gl-mt-7">
+        <RebasedButton variant="confirm" :class="LARGE" @click="signIn">Sign in with GitLab</RebasedButton>
       </div>
 
-      <div v-else-if="heldHere" class="gl-mt-6">
-        <RebasedButton variant="confirm" :disabled="gathering" @click="start">
+      <div v-else-if="heldHere" class="gl-mt-7">
+        <RebasedButton variant="confirm" :disabled="gathering" :class="LARGE" @click="start">
           {{ gathering ? 'Gathering…' : `Gather my ${year}` }}
         </RebasedButton>
       </div>
-      <div v-else class="gl-mt-6">
-        <RebasedButton variant="confirm" @click="askToGather">Let this tab gather</RebasedButton>
+      <div v-else class="gl-mt-7">
+        <RebasedButton variant="confirm" :class="LARGE" @click="askToGather">Let this tab gather</RebasedButton>
       </div>
     </template>
 
-    <section v-if="run" class="gl-mt-6">
-      <ol
-        class="gl-grid gl-grid-cols-1 gl-gap-x-6 gl-font-monospace gl-text-sm md:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]"
-      >
-        <li
-          v-for="arrival of run.arrivals"
-          :key="arrival.name"
-          class="gl-flex gl-justify-between gl-gap-4 gl-border-t-1 gl-border-default gl-py-3 text-(--mute)"
+    <GatherSets v-if="run" :names="NAMES" :counts="counts" :current="current" :share="run.arrivals.length / EVERY_SET">
+      <span>{{ run.arrivals.length }} of {{ EVERY_SET }} record sets</span>
+      <span v-if="firstFigure !== undefined">first figure after {{ seconds(firstFigure) }}</span>
+      <span v-if="gathering">{{ seconds(runningMs) }}</span>
+      <span v-else-if="run.endedMs !== undefined">
+        {{ run.failure ? 'stopped after' : 'whole run' }} {{ seconds(run.endedMs) }}
+      </span>
+      <template v-if="whole">
+        <RebasedButton v-if="served" variant="confirm" :href="served" :class="LARGE"
+          >Open my {{ run.year }}</RebasedButton
         >
-          <span>{{ titleOf(arrival.name) }}</span>
-          <span class="gl-text-right text-(--ink)">
-            <template v-for="(tally, index) of figuresIn(arrival.records)" :key="tally.label">
-              <template v-if="index"> · </template>{{ tally.count }} {{ tally.label }}
-            </template>
-          </span>
-        </li>
-        <li
-          v-for="name of gathering ? stillToCome(run) : []"
-          :key="name"
-          class="gl-border-t-1 gl-border-default gl-py-3 gl-text-disabled"
-        >
-          {{ titleOf(name) }}
-        </li>
-      </ol>
-
-      <p :class="['gl-mt-5 gl-flex gl-flex-wrap gl-gap-x-5', MONO]">
-        <span>@{{ run.username }} · {{ run.year }}</span>
-        <span>{{ run.arrivals.length }} of {{ EVERY_SET }} record sets</span>
-        <span v-if="firstFigure !== undefined">first figure after {{ seconds(firstFigure) }}</span>
-        <span v-if="gathering">running {{ seconds(runningMs) }}</span>
-        <span v-else-if="run.endedMs !== undefined">
-          {{ run.failure ? 'stopped after' : 'whole run' }} {{ seconds(run.endedMs) }}
-        </span>
-      </p>
-
-      <div v-if="whole" class="gl-mt-5">
-        <RebasedButton v-if="served" variant="confirm" :href="served">Open my {{ run.year }}</RebasedButton>
-        <RebasedButton v-else variant="confirm" :disabled="sending" @click="publish">
+        <RebasedButton v-else variant="confirm" :disabled="sending" :class="LARGE" @click="publish">
           {{ sending ? 'Publishing…' : 'Publish my report' }}
         </RebasedButton>
-        <p v-if="refusal" :class="['gl-mt-4', LEDE]">{{ refusal }}</p>
-      </div>
-    </section>
+      </template>
+    </GatherSets>
+    <p v-if="refusal" :class="LEDE">{{ refusal }}</p>
 
-    <div v-if="viewer" class="gl-mt-6">
-      <SignedInAs :viewer="viewer" />
+    <div v-if="viewer && !run" class="gl-mt-6 gl-flex gl-items-center gl-gap-4">
+      <RebasedAvatar :entity-name="viewer.username" :src="viewer.avatarUrl" :size="32" />
+      <span class="gl-font-monospace text-[12px] text-(--mute)">signed in as @{{ viewer.username }}</span>
     </div>
   </StorySurface>
 </template>

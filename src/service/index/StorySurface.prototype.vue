@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // PROTOTYPE, throwaway: sign-in and gather on the cover's ground, with the cover's title where the cover puts it.
 import { computed } from 'vue';
+import { TANUKI_PATH, TANUKI_VIEW } from '~/web/index/frames/cardScene';
 import FrameShell from '~/web/index/frames/FrameShell.vue';
 import StoryEyebrow from '~/web/index/frames/StoryEyebrow.vue';
 import StoryGround from './StoryGround.prototype.vue';
-import type { Gathering } from './storyLights.prototype';
+import { dimsFor, type Gathering } from './storyLights.prototype';
 
-const { year, gathering } = defineProps<{ year: number; gathering: Gathering }>();
+const { year, gathering, invented = false } = defineProps<{ year: number; gathering: Gathering; invented?: boolean }>();
 
 const thisYear = new Date().getUTCFullYear();
 
@@ -22,16 +23,32 @@ const readout = computed(() =>
     .map(([key, value]) => (key === 'kind' ? value : `${key} ${value}`))
     .join(' · '),
 );
+
+const TANUKI_BOX = `${TANUKI_VIEW.x} ${TANUKI_VIEW.y} ${TANUKI_VIEW.width} ${TANUKI_VIEW.height}`;
 </script>
 
 <template>
   <FrameShell
-    class="gl-flex gl-min-h-svh gl-items-start gl-overflow-hidden gl-pt-18 gl-pb-12 md:gl-items-end md:gl-pt-0 md:gl-pb-13"
+    :class="dimsFor(gathering) && 'max-md:pt-[330px]!'"
+    class="gl-flex gl-min-h-svh gl-items-start overflow-x-clip gl-pt-18 gl-pb-12 md:gl-items-end md:gl-pt-0 md:gl-pb-13"
   >
     <StoryGround :gathering="gathering" />
-    <StoryEyebrow />
+    <div
+      class="gl-pointer-events-none gl-absolute inset-[0] transition-opacity duration-700 motion-reduce:transition-none"
+      :style="{ opacity: dimsFor(gathering) ? 0.16 : 1 }"
+    >
+      <StoryEyebrow />
+    </div>
+    <p
+      class="gl-absolute top-[72px] left-[24px] gl-z-1 gl-flex gl-items-center gap-[6px] text-[22px] gl-font-semibold tracking-[-.02em] md:top-[28px] md:left-[80px] md:text-[26px]"
+    >
+      <svg :viewBox="TANUKI_BOX" aria-hidden="true" class="h-[1em] w-[1em]">
+        <path :d="TANUKI_PATH" fill="currentColor" />
+      </svg>
+      GitLab
+    </p>
 
-    <div class="gl-relative gl-z-1 gl-w-full gl-min-w-0 md:max-w-[min(60vw,880px)]">
+    <div class="gl-relative gl-z-1 gl-w-full gl-min-w-0 md:max-w-[min(72vw,900px)]">
       <Transition name="prototype-says" mode="out-in">
         <h1
           v-if="says"
@@ -55,9 +72,10 @@ const readout = computed(() =>
     </div>
 
     <p
-      class="gl-absolute bottom-[16px] left-[50%] translate-x-[-50%] gl-whitespace-nowrap gl-font-monospace text-[11px] text-(--mute)"
+      class="gl-absolute bottom-[16px] left-[50%] w-max max-w-[90vw] translate-x-[-50%] gl-text-center gl-font-monospace text-[11px] text-(--mute)"
     >
-      prototype · {{ readout }}
+      prototype · {{ readout
+      }}<template v-if="invented && dimsFor(gathering)"> · set counts and requests invented</template>
     </p>
   </FrameShell>
 </template>

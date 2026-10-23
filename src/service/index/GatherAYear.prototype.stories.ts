@@ -37,7 +37,7 @@ const meta = {
       return () =>
         args.treatment === 'today'
           ? asToday(h(GatherAYear, without(args)))
-          : h(StorySurface, { year: year.value, gathering: gathering.value }, () =>
+          : h(StorySurface, { year: year.value, gathering: gathering.value, invented: true }, () =>
               h(GatherAYearPrototype, { ...without(args), onGathering: follow }),
             );
     },

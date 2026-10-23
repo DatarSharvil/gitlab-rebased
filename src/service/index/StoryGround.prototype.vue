@@ -13,8 +13,8 @@ import { dimsFor, type Gathering, heldStill, storyLights } from './storyLights.p
 const { gathering } = defineProps<{ gathering: Gathering }>();
 
 const box = useTemplateRef<HTMLElement>('box');
-const groundCanvas = useTemplateRef<HTMLCanvasElement>('ground');
-const lightsCanvas = useTemplateRef<HTMLCanvasElement>('lights');
+const groundCanvas = useTemplateRef<HTMLCanvasElement>('groundCanvas');
+const lightsCanvas = useTemplateRef<HTMLCanvasElement>('lightsCanvas');
 const reduced = useReducedMotion();
 
 const STAGES: readonly FrameStage[] = [coverStage(stageCells(0))];
@@ -123,8 +123,11 @@ onUnmounted(() => {
 <template>
   <div class="gl-pointer-events-none gl-absolute gl-inset-0" aria-hidden="true">
     <div ref="box" class="gl-sticky gl-top-0 gl-h-svh forced-colors:gl-hidden">
-      <canvas ref="ground" class="gl-absolute gl-inset-0 gl-size-full mix-blend-screen [image-rendering:pixelated]" />
-      <canvas ref="lights" class="gl-absolute gl-inset-0 gl-size-full" />
+      <canvas
+        ref="groundCanvas"
+        class="gl-absolute gl-inset-0 gl-size-full mix-blend-screen [image-rendering:pixelated]"
+      />
+      <canvas ref="lightsCanvas" class="gl-absolute gl-inset-0 gl-size-full" />
     </div>
   </div>
 </template>
