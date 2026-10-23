@@ -103,12 +103,12 @@ const VARIATIONS: Variation[] = [
   {
     name: 'Run running',
     page: 'Sign-in',
-    show: (page) => gatheringAsked(page, { state: 'running', sets: 4, of: 11 }),
+    show: (page) => gatheringAsked(page, { state: 'running', sets: 4, of: 9 }),
   },
   {
     name: 'Run waiting on GitLab',
     page: 'Sign-in',
-    show: (page) => gatheringAsked(page, { state: 'waiting', until: IN_AN_HOUR, sets: 4, of: 11 }),
+    show: (page) => gatheringAsked(page, { state: 'waiting', until: IN_AN_HOUR, sets: 4, of: 9 }),
   },
   {
     name: 'Run stored',

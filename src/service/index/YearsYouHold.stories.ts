@@ -3,13 +3,19 @@ import { useArgs } from 'storybook/preview-api';
 import { h } from 'vue';
 import type { YearHeld } from '../serving/yourYears';
 import { YEARS } from '../testing/stories';
+import StorySurface from './StorySurface.vue';
 import YearsYouHold from './YearsYouHold.vue';
 
 const meta = {
   component: YearsYouHold,
   args: { years: YEARS },
-  parameters: { replies: { 'DELETE /years': { status: 204 } } },
-  decorators: [() => ({ template: '<div class="gl-max-w-62"><story /></div>' })],
+  parameters: { layout: 'fullscreen', replies: { 'DELETE /years': { status: 204 } } },
+  decorators: [
+    () => ({
+      components: { StorySurface },
+      template: '<StorySurface><div class="gl-max-w-62"><story /></div></StorySurface>',
+    }),
+  ],
   render: (args) => {
     const [, updateArgs] = useArgs<{ years: readonly YearHeld[] }>();
 
