@@ -10,8 +10,7 @@ import { useReducedMotion } from '../components/composables/useReducedMotion';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RenderedFrame from './frames/RenderedFrame.vue';
 import { STORY_INKS } from './palette';
-import StoryGround from './StoryGround.vue';
-import StoryStage from './StoryStage.vue';
+import StoryCanvas from './StoryCanvas.vue';
 import type { StoryFrame } from './storyFrames';
 import { announcement, easeInOut, glideDuration, haltsGlide, stepFor, tickFor } from './storySteps';
 import { frameSection, SCRUB, type Section, timelineAt } from './timeline';
@@ -201,17 +200,7 @@ onUnmounted(() => {
 
     <p role="status" aria-live="polite" class="gl-sr-only">{{ said }}</p>
 
-    <div class="gl-pointer-events-none gl-absolute gl-inset-0 gl-z-1 mix-blend-screen">
-      <div class="gl-sticky gl-top-0 gl-h-svh">
-        <StoryGround :stages="stages" :frame="timeline.stage.frame" :progress="timeline.stage.progress" />
-      </div>
-    </div>
-
-    <div class="gl-pointer-events-none gl-absolute gl-inset-0 gl-z-1">
-      <div class="gl-sticky gl-top-0 gl-h-svh">
-        <StoryStage :stages="stages" :frame="timeline.stage.frame" :progress="timeline.stage.progress" />
-      </div>
-    </div>
+    <StoryCanvas :stages="stages" :frame="timeline.stage.frame" :progress="timeline.stage.progress" />
 
     <div
       v-for="(frame, index) in frames"

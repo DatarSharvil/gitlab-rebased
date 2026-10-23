@@ -1,7 +1,6 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
-import StoryGround from '../StoryGround.vue';
-import StoryStage from '../StoryStage.vue';
+import StoryCanvas from '../StoryCanvas.vue';
 import { stageCells } from '../stage';
 import CoverFrame from './CoverFrame.vue';
 import { coverStage } from './coverStage';
@@ -11,7 +10,7 @@ import { FRAME_HOLDER, FRAME_META } from './frameStorybook';
 const holdStage: Decorator = (story, { args }) => {
   const stage = { stages: [coverStage(stageCells(0))], frame: 0, progress: Number(args.progress ?? 0) };
   return {
-    setup: () => () => h('div', { class: FRAME_HOLDER }, [h(story()), h(StoryGround, stage), h(StoryStage, stage)]),
+    setup: () => () => h('div', { class: FRAME_HOLDER }, [h(StoryCanvas, stage), h(story())]),
   };
 };
 

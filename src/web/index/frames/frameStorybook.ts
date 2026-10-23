@@ -1,6 +1,6 @@
 import type { Decorator, Meta } from '@storybook/vue3-vite';
 import { h, type VNode } from 'vue';
-import StoryStage from '../StoryStage.vue';
+import StoryCanvas from '../StoryCanvas.vue';
 import type { FrameStage } from '../stage';
 import type { StoryFigures } from '../storyFigures';
 import { storyFrames } from '../storyFrames';
@@ -23,7 +23,7 @@ export const figuresStory = (figures: StoryFigures) => ({ parameters: { figures 
 const onStage = (frame: VNode, stage: FrameStage, progress: number) =>
   h('div', { class: FRAME_HOLDER }, [
     frame,
-    h(StoryStage, { stages: [undefined, stage], frame: 1, progress: pinnedStage(progress) }),
+    h(StoryCanvas, { stages: [undefined, stage], frame: 1, progress: pinnedStage(progress) }),
   ]);
 
 export const frameMeta = (id: string, progress: number): Meta<{ progress: number }> => ({
