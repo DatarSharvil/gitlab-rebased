@@ -104,32 +104,6 @@ export const lerp = (from: number, to: number, t: number): number => from + (to 
 
 export const breath = (time: number): number => 1 + 0.12 * Math.sin(1.3 * time);
 
-export const LEAD_IN = 1.1;
-
-export const stageAt = (
-  scroll: number,
-  stretches: readonly { start: number; end: number }[],
-): { frame: number; progress: number } => {
-  const frame = Math.max(
-    0,
-    stretches.findLastIndex(({ start }) => start <= scroll),
-  );
-  const stretch = stretches[frame];
-  if (!stretch) return { frame, progress: 0 };
-  const length = stretch.end - stretch.start;
-  return { frame, progress: length > 0 ? clamp((scroll - stretch.start) / length) : 1 };
-};
-
-export const stageProgress = (progress: number) => (LEAD_IN + progress) / (LEAD_IN + 1);
-
-export const stagePhases = (progress: number) => ({
-  hop: clamp((progress - 0.08) / 0.42),
-  arrive: clamp((progress - 0.3) / 0.62),
-  action: clamp((progress - 0.42) / 0.52),
-});
-
-export const SETTLED = stagePhases(1);
-
 const MD_BREAKPOINT = 768;
 
 export interface StageGeometry {

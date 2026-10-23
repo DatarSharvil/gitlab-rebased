@@ -1,5 +1,5 @@
-import { stagePhases, stageProgress } from '../stage';
 import type { StoryFigures } from '../storyFigures';
+import { frameMoment } from '../timeline';
 import { type FrameCopyText, type Phrase, plural } from './frameCopy';
 import { formatFigure } from './frameFigure';
 import { multipliedAt } from './multiplyStage';
@@ -9,7 +9,7 @@ type Multiplied = Pick<StoryFigures, 'totalMergedMRs' | 'longestOpen'>;
 const FACT = 'You began as a single cell. Now look at you: tens of trillions.';
 
 export const rolledCount = (progress: number, total: number): number =>
-  multipliedAt(stagePhases(stageProgress(progress)).action, total);
+  multipliedAt(frameMoment(progress).action, total);
 
 const body = (total: number, shown: number, days: number | undefined): (readonly Phrase[])[] => {
   if (total === 0) return [['Nothing merged this year, yet.']];

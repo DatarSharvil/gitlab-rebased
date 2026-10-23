@@ -1,6 +1,7 @@
 import { mix, type Rgb, shimmer } from './palette';
-import { type FrameStage, type GridPoint, smooth, stageClears, stageGrounded, stagePhases } from './stage';
+import { clamp, type FrameStage, type GridPoint, smooth, stageClears, stageGrounded } from './stage';
 import { hash2 } from './stageLayouts';
+import { stagePhases } from './timeline';
 
 const bayer = (size: number): number[][] => {
   if (size === 1) return [[0]];
@@ -55,7 +56,7 @@ export const groundTile = (): GroundTile => {
         0.3 * valueNoise(x / 8 + 11, y / 8 + 5, 8) +
         0.2 * valueNoise(x / 4 + 3, y / 4 + 9, 16);
       if (cloud > 0.44 + (threshold(x, y) - 0.5) * 0.42) {
-        dots.push({ x, y, alpha: Math.min(Math.max((cloud - 0.38) * 1.5, 0), 1) * 0.2 + 0.04 });
+        dots.push({ x, y, alpha: clamp((cloud - 0.38) * 1.5) * 0.2 + 0.04 });
       }
       if (valueNoise(x / 8 + 30, y / 8 + 60, 8) > 0.68 && ((x + y) & 1) === 0) crosses.push({ x, y });
     }

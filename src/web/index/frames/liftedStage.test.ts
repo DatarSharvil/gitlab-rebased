@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { placed } from '../../testing/stage';
-import { SETTLED, type StageMark, stageCells } from '../stage';
+import { type StageMark, stageCells } from '../stage';
+import { SETTLED } from '../timeline';
 import { liftedStage } from './liftedStage';
 
 const settledMarks = (stage: ReturnType<typeof liftedStage>): readonly StageMark[] =>

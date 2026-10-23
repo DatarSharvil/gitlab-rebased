@@ -43,7 +43,7 @@ export interface StoryContext {
 
 const COVER_LENGTH = 0.6;
 
-const FINALE_LENGTH = 0.45;
+export const FINALE_LENGTH = 0.45;
 
 type FrameSources = StoryFigures & Pick<StoryContext, 'gitlabYear'>;
 

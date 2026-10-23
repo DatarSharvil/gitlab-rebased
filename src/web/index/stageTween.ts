@@ -5,14 +5,13 @@ import {
   type FrameStage,
   type GridPoint,
   lerp,
-  SETTLED,
   type StageGeometry,
   smooth,
   smoother,
   stageCentreX,
-  stagePhases,
 } from './stage';
 import { hash2 } from './stageLayouts';
+import { SETTLED, stagePhases } from './timeline';
 
 const STAGGER = 0.3;
 
