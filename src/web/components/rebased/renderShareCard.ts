@@ -11,7 +11,7 @@ const bytes = async (name: string): Promise<ArrayBuffer> => {
   return read.buffer.slice(read.byteOffset, read.byteOffset + read.byteLength);
 };
 
-export const shareCardAssets = async (): Promise<ShareCardAssets> => ({
+const shareCardAssets = async (): Promise<ShareCardAssets> => ({
   sansRegular: await bytes('fonts/GitLabSans-Regular.ttf'),
   sansSemiBold: await bytes('fonts/GitLabSans-SemiBold.ttf'),
   monoRegular: await bytes('fonts/GitLabMono-Regular.ttf'),

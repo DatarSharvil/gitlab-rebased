@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { placed } from '../testing/stage';
+import { landed, placed } from '../testing/stage';
 import { WHITE } from './palette';
 import { type CellTarget, type FrameStage, stageGeometry } from './stage';
 import { discLayout } from './stageLayouts';
-import { blendCells, type Landing, landingOf, leadAt, stagger, threadOf } from './stageTween';
+import { blendCells, type Landing, settledCells, stageMotion, stagger, threadOf } from './stageTween';
 
 const cell = (x: number, y: number, overrides: Partial<CellTarget> = {}): CellTarget => ({
   x,
@@ -57,45 +57,58 @@ const stageOf = (overrides: Partial<FrameStage>): FrameStage => ({
 
 const WIDE = stageGeometry(1440, 900);
 
+const landingAt = (x: number, y: number, colour: CellTarget['colour']) =>
+  stageOf({
+    lead: 0,
+    place: (_, out) => {
+      out[0] = cell(x, y, { colour });
+    },
+  });
+
+const leadOn = (from: FrameStage | undefined, to: FrameStage | undefined, progress: number) =>
+  stageMotion([from, to], [from, to].map(settledCells), 1, progress, WIDE, false).lead;
+
 describe('the lead block', () => {
   it('lands on the settled position and colour of the cell its frame names', () => {
     const stage = stageOf({ lead: 2 });
     const [, , third] = placed(stage);
-    expect(landingOf(stage, placed(stage), WIDE)).toEqual({ x: third?.x, y: third?.y, colour: third?.colour });
+    expect(landed(stage, WIDE)).toEqual({ x: third?.x, y: third?.y, colour: third?.colour });
   });
 
   it('lands in white on a point its frame names beside the cells', () => {
     const stage = stageOf({ lead: { x: 4, y: -2 } });
-    expect(landingOf(stage, placed(stage), WIDE)).toEqual({ x: 4, y: -2, colour: WHITE });
+    expect(landed(stage, WIDE)).toEqual({ x: 4, y: -2, colour: WHITE });
   });
 
   it('lands in white where its frame works out from the screen, for a point pinned to the page’s chrome', () => {
     const stage = stageOf({ lead: ({ width, unit }) => ({ x: width / unit, y: -1 }) });
-    expect(landingOf(stage, placed(stage), WIDE)).toEqual({ x: 1440 / WIDE.unit, y: -1, colour: WHITE });
+    expect(landed(stage, WIDE)).toEqual({ x: 1440 / WIDE.unit, y: -1, colour: WHITE });
   });
 
   it('rests at the centre when a year with no merged work leaves no cell to land on', () => {
     const stage = stageOf({ lead: 0, cells: { count: 0, perCell: 1 }, place: discLayout(0) });
-    expect(landingOf(stage, [], WIDE)).toEqual({ x: 0, y: 0, colour: WHITE });
+    expect(landed(stage, WIDE)).toEqual({ x: 0, y: 0, colour: WHITE });
   });
 
   it('is off the stage in a frame that names nothing to land on', () => {
-    expect(landingOf(stageOf({}), [], WIDE)).toBeUndefined();
-    expect(landingOf(undefined, [], WIDE)).toBeUndefined();
+    expect(landed(stageOf({}), WIDE)).toBeUndefined();
+    expect(landed(undefined, WIDE)).toBeUndefined();
   });
 
   const home: Landing = { x: 0, y: 0, colour: [0, 0, 0] };
   const away: Landing = { x: 10, y: 0, colour: [255, 255, 255] };
+  const homeStage = landingAt(0, 0, [0, 0, 0]);
+  const awayStage = landingAt(10, 0, [255, 255, 255]);
 
   it('hops from the last landing to the next along a curve', () => {
-    expect(leadAt(home, away, 0, 3)).toMatchObject({ x: 0, y: 0, alpha: 1 });
-    expect(leadAt(home, away, 1, 3)).toMatchObject({ x: 10, y: 0, alpha: 1 });
-    const midway = leadAt(home, away, 0.5, 3);
+    expect(leadOn(homeStage, awayStage, 0)).toMatchObject({ x: 0, y: 0, alpha: 1 });
+    expect(leadOn(homeStage, awayStage, 1)).toMatchObject({ x: 10, y: 0, alpha: 1 });
+    const midway = leadOn(homeStage, awayStage, 0.29);
     expect(Math.abs(midway?.y ?? 0)).toBeGreaterThan(0.5);
   });
 
   it('is always a square a little larger than a cell, tinted toward white, with a dark core drawn by the stage', () => {
-    const lead = leadAt(home, away, 0, 3);
+    const lead = leadOn(homeStage, awayStage, 0);
     const fromWhite = (colour: readonly number[]) =>
       Math.hypot(...colour.map((value, index) => value - (WHITE[index] ?? 0)));
     expect(lead?.size).toBe(1.2);
@@ -103,24 +116,27 @@ describe('the lead block', () => {
   });
 
   it('trails a short tail of itself only while it moves', () => {
-    expect(leadAt(home, away, 0, 3)?.tail).toEqual([]);
-    expect(leadAt(home, away, 0.5, 3)?.tail).toHaveLength(4);
-    expect(leadAt(home, away, 1, 3)?.tail).toEqual([]);
+    expect(leadOn(homeStage, awayStage, 0)?.tail).toEqual([]);
+    expect(leadOn(homeStage, awayStage, 0.29)?.tail).toHaveLength(4);
+    expect(leadOn(homeStage, awayStage, 1)?.tail).toEqual([]);
   });
 
   it('settles a ring round itself, pulsing once as it lands', () => {
-    expect(leadAt(home, away, 0, 3)?.ring).toBeCloseTo(0.2);
-    expect(leadAt(home, away, 1, 3)?.ring).toBeCloseTo(0.6);
-    expect(leadAt(home, away, 0.5, 3)?.pulse).toBeUndefined();
-    expect(leadAt(home, away, 0.93, 3)?.pulse).toEqual({ size: expect.closeTo(3.48), alpha: expect.closeTo(0.35) });
-    expect(leadAt(home, away, 1, 3)?.pulse).toBeUndefined();
+    expect(leadOn(homeStage, awayStage, 0)?.ring).toBeCloseTo(0.2);
+    expect(leadOn(homeStage, awayStage, 1)?.ring).toBeCloseTo(0.6);
+    expect(leadOn(homeStage, awayStage, 0.29)?.pulse).toBeUndefined();
+    expect(leadOn(homeStage, awayStage, 0.4706)?.pulse).toEqual({
+      size: expect.closeTo(3.48),
+      alpha: expect.closeTo(0.35),
+    });
+    expect(leadOn(homeStage, awayStage, 1)?.pulse).toBeUndefined();
   });
 
   it('fades in where it lands when the frame before had it off the stage, and out where it was when the next has', () => {
-    expect(leadAt(undefined, away, 0, 3)).toMatchObject({ x: 10, alpha: 0, tail: [] });
-    expect(leadAt(undefined, away, 1, 3)).toMatchObject({ x: 10, alpha: 1 });
-    expect(leadAt(home, undefined, 1, 3)).toMatchObject({ x: 0, alpha: 0 });
-    expect(leadAt(undefined, undefined, 0.5, 3)).toBeUndefined();
+    expect(leadOn(undefined, awayStage, 0)).toMatchObject({ x: 10, alpha: 0, tail: [] });
+    expect(leadOn(undefined, awayStage, 1)).toMatchObject({ x: 10, alpha: 1 });
+    expect(leadOn(homeStage, undefined, 1)).toMatchObject({ x: 0, alpha: 0 });
+    expect(leadOn(undefined, undefined, 0.29)).toBeUndefined();
   });
 
   describe('leaves a dotted thread of its hops', () => {

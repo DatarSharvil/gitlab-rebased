@@ -2,43 +2,31 @@ import { describe, expect, it } from 'vitest';
 import { coverStage } from './frames/coverStage';
 import { finaleStage } from './frames/finaleStage';
 import {
-  BAYER8,
   createGlow,
   decayGlow,
   ditherField,
-  FIELD_LEVELS,
-  fieldFade,
+  type FieldOptions,
   followPointer,
   groundLevel,
   groundTile,
   hairlines,
   litColour,
-  meshColour,
   paintMesh,
   stampGlow,
   stampWake,
-  valueNoise,
+  threshold,
   type WakeTrack,
 } from './ground';
 import { type FrameStage, stageCells } from './stage';
 
 const COVER = { portrait: false } as const;
 
-describe('BAYER8', () => {
-  it('is the 8×8 ordered-dither matrix, as thresholds in (0, 1)', () => {
-    expect(BAYER8.every((value) => value > 0 && value < 1)).toBe(true);
-    expect(new Set(Array.from(BAYER8)).size).toBe(64);
-  });
-});
-
-describe('valueNoise', () => {
-  it('repeats every period, so a tile built from it is seamless', () => {
-    expect(valueNoise(3.3 + 8, 1.7, 8)).toBeCloseTo(valueNoise(3.3, 1.7, 8), 12);
-    expect(valueNoise(3.3, 1.7 - 8, 8)).toBeCloseTo(valueNoise(3.3, 1.7, 8), 12);
-  });
-
-  it('stays between 0 and 1', () => {
-    for (let x = 0; x < 16; x += 0.37) expect(valueNoise(x, x * 0.6, 16)).toSatisfy((v: number) => v >= 0 && v <= 1);
+describe('threshold', () => {
+  it('is the 8×8 ordered-dither matrix, as thresholds in (0, 1), tiled', () => {
+    const matrix = Array.from({ length: 64 }, (_, index) => threshold(index % 8, index >> 3));
+    expect(matrix.every((value) => value > 0 && value < 1)).toBe(true);
+    expect(new Set(matrix).size).toBe(64);
+    expect(threshold(9, 10)).toBe(threshold(1, 2));
   });
 });
 
@@ -67,7 +55,16 @@ describe('groundTile', () => {
   });
 });
 
-describe('meshColour', () => {
+const MESH_SIDE = 100;
+
+const meshColour = (x: number, y: number, time: number, options: FieldOptions): number[] => {
+  const data = new Uint8ClampedArray(MESH_SIDE * MESH_SIDE * 4);
+  paintMesh(data, MESH_SIDE, MESH_SIDE, time, options);
+  const at = (Math.floor(y * MESH_SIDE) * MESH_SIDE + Math.floor(x * MESH_SIDE)) * 4;
+  return [...data.subarray(at, at + 3)];
+};
+
+describe('the painted mesh', () => {
   it('glows magenta at the magenta anchor on the right', () => {
     const [r, g, b] = meshColour(0.93, 0.52, 0, COVER);
     expect(r).toBeGreaterThan(g * 1.5);
@@ -83,36 +80,31 @@ describe('meshColour', () => {
   it('drifts with time', () => {
     expect(meshColour(0.4, 0.5, 30, COVER)).not.toEqual(meshColour(0.4, 0.5, 0, COVER));
   });
-});
 
-describe('paintMesh', () => {
-  it('fills every pixel opaque, sampled at pixel centres', () => {
+  it('fills every pixel opaque', () => {
     const data = new Uint8ClampedArray(4 * 4 * 3);
     paintMesh(data, 4, 3, 0, COVER);
     expect(Array.from({ length: 12 }, (_, index) => data[index * 4 + 3])).toEqual(new Array(12).fill(255));
-    const [r, g, b] = meshColour(0.625, 0.5, 0, COVER);
-    expect([data[(1 * 4 + 2) * 4], data[(1 * 4 + 2) * 4 + 1], data[(1 * 4 + 2) * 4 + 2]]).toEqual([
-      Math.round(r),
-      Math.round(g),
-      Math.round(b),
-    ]);
-  });
-});
-
-describe('fieldFade', () => {
-  it('on the cover, darkens the bottom of the screen', () => {
-    expect(fieldFade(0, false)).toBe(1);
-    expect(fieldFade(0.8, false)).toBe(1);
-    expect(fieldFade(1, false)).toBeLessThan(0.4);
-    expect(fieldFade(1, false)).toBeGreaterThan(0.24);
   });
 });
 
 describe('ditherField', () => {
+  it('on the cover, darkens the bottom of the screen and nothing above it', () => {
+    const [width, height] = [8, 100];
+    const data = new Uint8ClampedArray(width * height * 4).fill(255);
+    ditherField(data, width, height, false);
+    const red = (row: number) => Array.from({ length: width }, (_, column) => data[(row * width + column) * 4] ?? 0);
+    const mean = (row: number) => red(row).reduce((total, value) => total + value, 0) / width;
+    expect(red(0).every((value) => value === 255)).toBe(true);
+    expect(red(80).every((value) => value === 255)).toBe(true);
+    expect(mean(99)).toBeLessThan(255 * 0.4);
+    expect(mean(99)).toBeGreaterThan(255 * 0.24);
+  });
+
   it('quantises each channel to 14 levels, keeping black black', () => {
     const data = new Uint8ClampedArray([0, 128, 255, 255, 200, 60, 90, 255]);
     ditherField(data, 2, 1, false);
-    const levels = new Set(Array.from({ length: 15 }, (_, level) => Math.round((level * 255) / FIELD_LEVELS)));
+    const levels = new Set(Array.from({ length: 15 }, (_, level) => Math.round((level * 255) / 14)));
     expect(data[0]).toBe(0);
     for (const index of [1, 2, 4, 5, 6]) expect(levels.has(data[index] ?? -1)).toBe(true);
     expect(data[3]).toBe(255);

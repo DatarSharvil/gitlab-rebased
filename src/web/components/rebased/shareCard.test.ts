@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { type ShareCardFigures, shareCardOf } from '../../figures/shareCard';
 import { TANUKI_PATH } from '../../index/frames/cardScene';
 import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../../index/frames/figureFixtures';
-import { shareCardAssets } from './renderShareCard';
-import { artSvg, type CardNode, shareCard, shareCardSvg } from './shareCard';
+import { renderShareCard } from './renderShareCard';
+import { type CardNode, shareCard } from './shareCard';
 
 const cardOf = ({ subject, figures }: StoryFixture): ShareCardFigures =>
   shareCardOf(figures, subject.username, FIXTURE_YEAR);
@@ -62,15 +62,16 @@ describe('shareCard', () => {
 
   it('draws the tanuki and one square per cell of the imprint on the material', () => {
     const minimum = cardOf(FIXTURES.minimum);
+    const drawn = (figures: ShareCardFigures) => decodeURIComponent(imagesOf(shareCard(figures)).join(''));
 
-    expect(imagesOf(shareCard(minimum)).join('')).toContain(encodeURIComponent(TANUKI_PATH));
-    expect(artSvg(minimum.art).match(/class="cell"/g)).toHaveLength(1);
-    expect(artSvg({ ...minimum.art, cells: [] })).not.toContain('class="cell"');
+    expect(drawn(minimum)).toContain(TANUKI_PATH);
+    expect(drawn(minimum).match(/class="cell"/g)).toHaveLength(1);
+    expect(drawn({ ...minimum, art: { ...minimum.art, cells: [] } })).not.toContain('class="cell"');
   });
 
-  it('lays out as an image the size a link preview asks for', async () => {
-    const svg = await shareCardSvg(cardOf(FIXTURES.maximum), await shareCardAssets());
+  it('renders as an image the size a link preview asks for', async () => {
+    const png = await renderShareCard(cardOf(FIXTURES.maximum));
 
-    expect(svg).toMatch(/^<svg width="1200" height="630"/);
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
   });
 });

@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHETYPE_KEYS } from '../archetype';
-import { SHIMMER_DONE, SHIMMER_START } from '../imprint';
+import { ARCHETYPE_KEYS } from '../../testing/archetypes';
+import type { ArchetypeKey } from '../archetype';
+import { shimmerWave } from '../imprint';
 import { CARD_INK, css, INK } from '../palette';
 import { stageCells } from '../stage';
 import {
-  CARD_LOOKS,
-  CARD_PITCH,
-  CARD_SQUARE,
   type CardText,
   cardArt,
   cardFont,
@@ -42,7 +40,13 @@ const face = (count: number, extra: Partial<CardFace> = {}): CardFace => ({
   ...extra,
 });
 
-const compose = (card: CardFace) => composeCard(card, CARD_LOOKS.pioneer, '2026', measure);
+const SQUARE = 25;
+
+const lookOf = (key: ArchetypeKey) => cardArt(FIXTURES[key].figures, 1).look;
+
+const PIONEER = lookOf('pioneer');
+
+const compose = (card: CardFace) => composeCard(card, PIONEER, '2026', measure);
 
 const textOf = (texts: CardText[], text: string) => {
   const found = texts.find((each) => each.text === text);
@@ -65,8 +69,8 @@ describe('the composed card', () => {
   it('labels the art with the year on the archetype’s label colours, in its bottom left corner', () => {
     const { art, texts, labelGround } = compose(face(3));
     const label = textOf(texts, 'rebased 2026');
-    expect(label).toMatchObject({ colour: CARD_LOOKS.pioneer.label, baseline: 'middle' });
-    expect(labelGround.colour).toBe(CARD_LOOKS.pioneer.labelGround);
+    expect(label).toMatchObject({ colour: PIONEER.label, baseline: 'middle' });
+    expect(labelGround.colour).toBe(PIONEER.labelGround);
     expect(labelGround.x).toBeGreaterThan(art.x);
     expect(labelGround.x).toBeLessThan(label.x);
     expect(label.x + measure(label.text, cardFont(label), label.spacing)).toBeLessThan(
@@ -123,7 +127,7 @@ describe('the composed card', () => {
     const role = textOf(texts, 'THE PIONEER');
     expect(avatar.x).toBe(40);
     expect(handle.x).toBeGreaterThan(avatar.x + avatar.size);
-    expect(role).toMatchObject({ x: 40, colour: CARD_LOOKS.pioneer.accent });
+    expect(role).toMatchObject({ x: 40, colour: PIONEER.accent });
     expect(role.y).toBeGreaterThan(handle.y);
     expect(textOf(texts, '★ LONG-HAUL FINISHER')).toMatchObject({ x: 940, y: role.y, align: 'right' });
   });
@@ -174,14 +178,14 @@ describe('the card art', () => {
   it('draws one square per cell of the reader’s imprint, 31px apart about the card’s centre', () => {
     const { cells } = cardArt(FIXTURES.pioneer.figures, stageCells(FIXTURES.pioneer.figures.totalMergedMRs).count);
     expect(cells).toHaveLength(stageCells(FIXTURES.pioneer.figures.totalMergedMRs).count);
-    expect(cells.every(({ x, y }) => (x - 450) % CARD_PITCH === 0 && (y - 450) % CARD_PITCH === 0)).toBe(true);
+    expect(cells.every(({ x, y }) => (x - 450) % 31 === 0 && (y - 450) % 31 === 0)).toBe(true);
     expect(cells.every(({ x, y }) => Math.abs(x - 450) <= 13 * 31 && Math.abs(y - 450) <= 13 * 31)).toBe(true);
   });
 
   it('draws the symbol at full size and the month ring at .62 of it', () => {
     const { cells } = cardArt(FIXTURES.guardian.figures, 120);
     const sizes = new Set(cells.map(({ size }) => size));
-    expect([...sizes].sort()).toEqual([CARD_SQUARE * 0.62, CARD_SQUARE].sort());
+    expect([...sizes].sort()).toEqual([SQUARE * 0.62, SQUARE].sort());
   });
 
   it('fits every fixture, a single square to the 400-cell cap', () => {
@@ -191,17 +195,16 @@ describe('the card art', () => {
   });
 
   it('wears the archetype’s look: its material, accent, ink and label', () => {
-    for (const key of ARCHETYPE_KEYS) expect(CARD_LOOKS[key].material).toBe(key);
-    expect(cardArt(FIXTURES.pioneer.figures, 10).look).toBe(CARD_LOOKS.pioneer);
-    expect(CARD_LOOKS.refactorer).toMatchObject({ accent: '#d8f55a', ink: css(INK) });
-    expect(CARD_LOOKS.guardian).toMatchObject({ accent: '#9fb6d6', ink: css(CARD_INK) });
+    for (const key of ARCHETYPE_KEYS) expect(lookOf(key).material).toBe(key);
+    expect(lookOf('refactorer')).toMatchObject({ accent: '#d8f55a', ink: css(INK) });
+    expect(lookOf('guardian')).toMatchObject({ accent: '#9fb6d6', ink: css(CARD_INK) });
   });
 
   it('falls back to a neutral look when diff statistics are withheld and there is no archetype', () => {
     const art = cardArt(linesWithheld(FIXTURES.guardian).figures, 50);
     expect(art.look.material).toBeNull();
     expect(art.cells).toHaveLength(50);
-    expect(art.cells.every(({ size }) => size === CARD_SQUARE * 0.62)).toBe(true);
+    expect(art.cells.every(({ size }) => size === SQUARE * 0.62)).toBe(true);
   });
 
   it('says what the card shows, with the square count in words', () => {
@@ -223,7 +226,7 @@ describe('the card shimmer', () => {
   });
 
   it('reveals the imprint along the shimmer, hiding the cells it has not reached', () => {
-    expect(cardPaint(cells, look, SHIMMER_START)).toEqual([]);
+    expect(cardPaint(cells, look, shimmerWave(0))).toEqual([]);
     const half = cardPaint(cells, look, 0.5);
     expect(half.length).toBeGreaterThan(0);
     expect(half.length).toBeLessThan(200);
@@ -231,17 +234,17 @@ describe('the card shimmer', () => {
 
   it('stretches and lights the cells under the wave, each with a small core', () => {
     const painted = cardPaint(cells, look, 0.5);
-    const lit = painted.filter(({ height }) => height > CARD_SQUARE);
+    const lit = painted.filter(({ height }) => height > SQUARE);
     expect(lit.length).toBeGreaterThan(0);
-    expect(lit.every(({ width, colour }) => width < CARD_SQUARE && colour !== look.ink)).toBe(true);
+    expect(lit.every(({ width, colour }) => width < SQUARE && colour !== look.ink)).toBe(true);
     expect(painted.filter(({ width }) => width === 4)).toHaveLength(lit.length);
   });
 
   it('sweeps a white sheen across with the wave, faded at both ends', () => {
     const peak = (wave: number) => cardSheen(wave).stops[1]?.[1];
-    expect(peak(SHIMMER_START)).toBe('rgba(255,255,255,0)');
+    expect(peak(shimmerWave(0))).toBe('rgba(255,255,255,0)');
     expect(peak(0.5)).toBe('rgba(255,255,255,0.45)');
-    expect(peak(SHIMMER_DONE)).toBe('rgba(255,255,255,0)');
+    expect(peak(shimmerWave(1))).toBe('rgba(255,255,255,0)');
   });
 });
 

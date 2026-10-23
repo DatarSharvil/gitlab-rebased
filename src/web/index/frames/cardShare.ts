@@ -8,7 +8,7 @@ interface ShareAbilities {
   copy: boolean;
 }
 
-export const shareRoutes = ({ shareFiles, shareLinks, copy }: ShareAbilities): ShareRoute[] => [
+const shareRoutes = ({ shareFiles, shareLinks, copy }: ShareAbilities): ShareRoute[] => [
   ...(shareFiles ? (['image'] as const) : []),
   ...(shareLinks ? (['link'] as const) : []),
   ...(copy ? (['copy'] as const) : []),

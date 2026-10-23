@@ -49,7 +49,7 @@ export interface Landing extends GridPoint {
 
 const CENTRE: Landing = { x: 0, y: 0, colour: WHITE };
 
-export const landingOf = (
+const landingOf = (
   stage: FrameStage | undefined,
   settled: readonly CellTarget[],
   geometry: StageGeometry,
@@ -124,7 +124,7 @@ const resting = (at: Landing, alpha: number): LeadState => ({
   tail: [],
 });
 
-export const leadAt = (
+const leadAt = (
   from: Landing | undefined,
   to: Landing | undefined,
   hop: number,

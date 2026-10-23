@@ -3,7 +3,7 @@ import { placed } from '../../testing/stage';
 import { WHITE } from '../palette';
 import { type FrameStage, type StageMark, type StageMoment, stageCells, stageGeometry, stageView } from '../stage';
 import { FIXTURES } from './figureFixtures';
-import { LAV, togetherStage } from './togetherStage';
+import { togetherStage } from './togetherStage';
 
 const people = (count: number) =>
   Array.from({ length: count }, (_, index) => ({ username: `person${index}`, exchanges: 40 - index }));
@@ -118,7 +118,7 @@ describe('the together stage', () => {
   it('keys the square as the reader’s gathered work and a circle as a person', () => {
     expect(togetherStage(stageCells(39), people(9)).key?.lines).toEqual([
       { text: 'your squares gather into one: you', swatch: { colour: WHITE, shape: 'square' } },
-      { text: 'each circle is someone you built with most', swatch: { colour: LAV, shape: 'circle' } },
+      { text: 'each circle is someone you built with most', swatch: { colour: [169, 155, 240], shape: 'circle' } },
       { text: 'the closer the orbit, the more you traded' },
     ]);
     expect(togetherStage(stageCells(21), []).key?.lines).toEqual([

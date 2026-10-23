@@ -13,7 +13,7 @@ import { hash2, placeAll } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
 
-export const LAV: Rgb = [169, 155, 240];
+const LAV: Rgb = [169, 155, 240];
 const NAME_INK: Rgb = [220, 216, 232];
 const BRIGHT_INK: Rgb = [247, 247, 245];
 

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { type ShareCardSources, shareCardFigures } from './shareCard';
 
-const noMergeRequests = { publicMergeRequests: [], privateMergeRequests: [] };
+type Story = ShareCardSources['story'];
+type Authored = Story['authoredMergeRequests']['publicMergeRequests'][number];
 
-const authoredMR = (overrides: Record<string, unknown> = {}) => ({
+const authoredMR = (overrides: Partial<Authored> = {}): Authored => ({
   projectId: 'p1',
   projectName: 'public/project',
   totalLinesAdded: 0,
@@ -11,37 +12,29 @@ const authoredMR = (overrides: Record<string, unknown> = {}) => ({
   reviewerUsernames: [],
   commitCounts: [],
   commentCounts: [],
-  fileTypeCounts: [],
   createdAt: '2026-04-01T09:00:00Z',
   mergedAt: null,
   ...overrides,
 });
 
-const reviewedMR = (overrides: Record<string, unknown> = {}) => ({
-  projectId: 'p2',
-  authorUsername: 'someone',
-  commentCounts: [],
-  createdAt: '2026-04-01T09:00:00Z',
-  ...overrides,
-});
+const reviewedMR = () => ({ authorUsername: 'someone', commentCounts: [], createdAt: '2026-04-01T09:00:00Z' });
 
 const sources = (
-  story: Record<string, unknown> = {},
+  story: Partial<Story> = {},
   capabilities: ShareCardSources['capabilities'] = { diffStats: true },
-): ShareCardSources =>
-  ({
-    userInfo: { username: 'reader', joinedAt: '2019-03-11T10:00:00Z' },
-    capabilities,
-    story: {
-      authoredMergeRequests: noMergeRequests,
-      reviewedMergeRequests: noMergeRequests,
-      issues: { publicIssues: [], privateIssues: [] },
-      epics: { publicEpics: [], privateEpics: [] },
-      ...story,
-    },
-  }) as unknown as ShareCardSources;
+): ShareCardSources => ({
+  userInfo: { username: 'reader', joinedAt: '2019-03-11T10:00:00Z' },
+  capabilities,
+  story: {
+    authoredMergeRequests: { publicMergeRequests: [], privateMergeRequests: [] },
+    reviewedMergeRequests: { publicMergeRequests: [], privateMergeRequests: [] },
+    issues: { publicIssues: [], privateIssues: [] },
+    epics: { publicEpics: [], privateEpics: [] },
+    ...story,
+  },
+});
 
-const authored = (...publicMergeRequests: unknown[]) => ({
+const authored = (...publicMergeRequests: Authored[]) => ({
   authoredMergeRequests: { publicMergeRequests, privateMergeRequests: [] },
 });
 

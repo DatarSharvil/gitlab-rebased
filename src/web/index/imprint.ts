@@ -208,7 +208,7 @@ const spread = (cells: Point[]): Point[] => {
 
 const SYMBOLS = new Map<ArchetypeKey, Point[]>();
 
-export const symbolCells = (archetype: ArchetypeKey): readonly Point[] => {
+const symbolCells = (archetype: ArchetypeKey): readonly Point[] => {
   let cells = SYMBOLS.get(archetype);
   if (!cells) {
     const set = new CellSet();
@@ -408,7 +408,7 @@ export const SHIMMER_REACH = 14 * 1.35;
 const alongOf = (x: number, y: number): number => ((x * SHIMMER_AXIS[0] + y * SHIMMER_AXIS[1]) / SHIMMER_REACH + 1) / 2;
 
 export const SHIMMER_START = -0.12;
-export const SHIMMER_DONE = 1.18;
+const SHIMMER_DONE = 1.18;
 
 export const shimmerWave = (played: number): number =>
   SHIMMER_START + (SHIMMER_DONE - SHIMMER_START) * smoother(played);

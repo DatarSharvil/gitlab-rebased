@@ -50,7 +50,7 @@ const COMPARISONS: readonly [from: number, to: number, text: string][] = [
   [340, 390, 'about one trip around the Sun'],
 ];
 
-export const everydayLength = (days: number): string | undefined =>
+const everydayLength = (days: number): string | undefined =>
   COMPARISONS.find(([from, to]) => days >= from && days <= to)?.[2];
 
 export interface BestTrack {

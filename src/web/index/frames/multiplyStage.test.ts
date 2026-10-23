@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { placed } from '../../testing/stage';
 import { stageCells } from '../stage';
-import { doublings, multipliedAt, multiplyStage } from './multiplyStage';
+import { multipliedAt, multiplyStage } from './multiplyStage';
 
 const EVEN = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
 
@@ -94,7 +94,6 @@ describe('the Multiply stage', () => {
       [64, [1, 2, 4, 8, 16, 32, 64]],
       [212, [1, 2, 4, 8, 16, 32, 64, 128, 212]],
     ])('that ends at the reader’s own total of %i', (total, steps) => {
-      expect(doublings(total)).toEqual(steps);
       expect(labels(total)).toEqual(steps.map(String));
     });
 
@@ -107,7 +106,6 @@ describe('the Multiply stage', () => {
     });
 
     it('counting merge requests, not squares, when one square stands for several', () => {
-      expect(doublings(1_362)).toEqual([1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1_024, 1_362]);
       expect(labels(1_362)).toEqual(['1', '2', '4', '8', '16', '32', '64', '128', '256', '512', '1,024', '1,362']);
     });
 

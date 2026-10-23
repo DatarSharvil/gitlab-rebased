@@ -3,7 +3,7 @@ import { placed } from '../../testing/stage';
 import { type CellTarget, type StageMark, stageCells } from '../stage';
 import type { ProjectMerges } from '../storyFigures';
 import { FIXTURES } from './figureFixtures';
-import { REACH_BOUNDS, reachStage } from './reachStage';
+import { reachStage } from './reachStage';
 
 const ORANGE = [255, 138, 58];
 const PURPLE = [138, 107, 255];
@@ -69,10 +69,10 @@ describe('the Reach stage', () => {
     expect(cells).toHaveLength(expected);
     expect(new Set(cells.map(({ x, y }) => `${x},${y}`)).size).toBe(cells.length);
     for (const { x, y } of cells) {
-      expect(x).toBeGreaterThanOrEqual(REACH_BOUNDS.left);
-      expect(x).toBeLessThanOrEqual(REACH_BOUNDS.right);
-      expect(y).toBeGreaterThanOrEqual(REACH_BOUNDS.top);
-      expect(y).toBeLessThanOrEqual(REACH_BOUNDS.bottom);
+      expect(x).toBeGreaterThanOrEqual(-12);
+      expect(x).toBeLessThanOrEqual(12);
+      expect(y).toBeGreaterThanOrEqual(-12.5);
+      expect(y).toBeLessThanOrEqual(9.4);
     }
     expect(Math.min(...cells.map(({ scale }) => scale))).toBeGreaterThanOrEqual(0.5);
     const islands = islandsOf(cells);

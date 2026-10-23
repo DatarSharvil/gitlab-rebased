@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardFileName, SAVE_MESSAGES, type ShareDevice, shareableUrl, shareCard, shareRoutes } from './cardShare';
+import { cardFileName, SAVE_MESSAGES, type ShareDevice, shareableUrl, shareCard } from './cardShare';
 
 const IMAGE = new Blob(['png'], { type: 'image/png' });
 const URL_HERE = 'https://rebased.example/2026/';
@@ -26,23 +26,6 @@ const sharing = (data: ShareData, into: ShareData[]) => {
   into.push(data);
   return Promise.resolve();
 };
-
-describe('the share routes', () => {
-  it('shares the image first, then the link, then copies it, then says how', () => {
-    expect(shareRoutes({ shareFiles: true, shareLinks: true, copy: true })).toEqual([
-      'image',
-      'link',
-      'copy',
-      'message',
-    ]);
-  });
-
-  it('skips whatever the browser cannot do and always ends on a message', () => {
-    expect(shareRoutes({ shareFiles: false, shareLinks: true, copy: false })).toEqual(['link', 'message']);
-    expect(shareRoutes({ shareFiles: false, shareLinks: false, copy: true })).toEqual(['copy', 'message']);
-    expect(shareRoutes({ shareFiles: false, shareLinks: false, copy: false })).toEqual(['message']);
-  });
-});
 
 describe('sharing the card', () => {
   it('shares the image as a file where the browser takes files', async () => {
@@ -96,6 +79,9 @@ describe('sharing the card', () => {
     reader.canShare = () => true;
     reader.share = (data) => (data.files ? Promise.reject(new Error('NotAllowed')) : sharing(data, reader.shared));
     expect(await share(reader)).toBe('Link shared');
+    reader.share = () => Promise.reject(new Error('NotAllowed'));
+    reader.writeText = () => Promise.resolve();
+    expect(await share(reader)).toBe('Link copied');
   });
 
   it('says nothing when the reader cancels the share sheet', async () => {

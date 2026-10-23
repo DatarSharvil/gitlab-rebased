@@ -34,7 +34,7 @@ const splitsAt = (merges: number, total: number): number =>
 export const multipliedAt = (action: number, total: number): number =>
   total < 1 ? 0 : Math.min(Math.max(Math.round(Math.exp((action / SPLITS_BY) * Math.log(total + 1)) - 1), 1), total);
 
-export const doublings = (total: number): number[] => {
+const doublings = (total: number): number[] => {
   const steps: number[] = [];
   for (let step = 1; step < total; step *= 2) steps.push(step);
   return total >= 1 ? [...steps, total] : steps;
