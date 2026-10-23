@@ -55,6 +55,13 @@ const MERGE_REQUESTS: Fetching = {
   ],
 };
 
+const REVIEWED_MERGE_REQUESTS: Fetching = {
+  sources: [
+    ...MERGE_REQUESTS.sources,
+    { fetched: 'The reader\u2019s latest approval the contributions walk read, matched to the merge request in memory', cost: 'free', fields: ['approvedAt'] }, // biome-ignore format: the fetch table reads a row at a time
+  ],
+};
+
 const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
   run_capabilities: {
     run_capabilities: {
@@ -152,7 +159,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     },
   },
   assigned_merge_requests: { mergeRequests: MERGE_REQUESTS },
-  reviewed_merge_requests: { mergeRequests: MERGE_REQUESTS },
+  reviewed_merge_requests: { mergeRequests: REVIEWED_MERGE_REQUESTS },
   authored_merge_requests: { mergeRequests: MERGE_REQUESTS },
   user_details: {
     users: {

@@ -10,7 +10,12 @@ import { privateEpicSchema, publicEpicSchema } from './epics/epics_bucketing';
 import { buildFixtures } from './fixtures/builders';
 import { buildWorld } from './fixtures/world';
 import { privateIssueSchema, publicIssueSchema } from './issues/issue_bucketing';
-import { privateMergeRequestSchema, publicMergeRequestSchema } from './merge_request/merge_request_bucketing';
+import {
+  privateMergeRequestSchema,
+  privateReviewedMergeRequestSchema,
+  publicMergeRequestSchema,
+  publicReviewedMergeRequestSchema,
+} from './merge_request/merge_request_bucketing';
 import {
   checkPublishedData,
   describePublishedDataFailures,
@@ -390,6 +395,11 @@ const RECORD_PAIRS: RecordPair[] = [
   { kind: 'issue', open: publicIssueSchema, redacted: privateIssueSchema },
   { kind: 'epic', open: publicEpicSchema, redacted: privateEpicSchema },
   { kind: 'merge request', open: publicMergeRequestSchema, redacted: privateMergeRequestSchema },
+  {
+    kind: 'reviewed merge request',
+    open: publicReviewedMergeRequestSchema,
+    redacted: privateReviewedMergeRequestSchema,
+  },
 ];
 
 const withheldFrom = ({ open, redacted }: RecordPair): string[] =>
@@ -432,6 +442,12 @@ describe('the published record surface', () => {
       'title',
       'webUrl',
     ]);
+  });
+
+  it('dates the approval of a merge request the reader reviewed as it dates the merge, and of no other', () => {
+    expect(publicReviewedMergeRequestSchema.shape.approvedAt).toBe(publicMergeRequestSchema.shape.mergedAt);
+    expect(privateReviewedMergeRequestSchema.shape.approvedAt).toBe(privateMergeRequestSchema.shape.mergedAt);
+    expect(publicMergeRequestSchema.shape).not.toHaveProperty('approvedAt');
   });
 
   it.each(RECORD_PAIRS.map((pair) => [pair.kind, pair] as const))(

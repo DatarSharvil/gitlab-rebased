@@ -10,13 +10,14 @@ import { testConfig } from '../testing/etl_harness';
 import { failing } from '../testing/failing';
 import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
 import { silentLogger } from '../testing/silent_logger';
-import { WORLD } from '../testing/world';
+import { WORLD, type World, type WorldEvent, type WorldMergeRequest } from '../testing/world';
 import { GitLabETL } from './etl';
+import type { Resuming } from './gathered';
 import { ConsoleLogger } from './logger';
 import { ApiRequestError } from './request_failure';
 import { type Sink, toDirectory } from './sink';
 
-const runAgainst = async (options: DoubleOptions) => {
+const runAgainst = async (options: DoubleOptions, world?: World, resuming?: Resuming) => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-etl-'));
   const printed: string[] = [];
   const capture = (line: string) => {
@@ -31,11 +32,11 @@ const runAgainst = async (options: DoubleOptions) => {
     year: WORLD.year,
   });
   const logger = new ConsoleLogger();
-  const client = new GitLabApiClient(logger, gitlabDouble(options));
+  const client = new GitLabApiClient(logger, gitlabDouble(options, world));
 
   const verdicts = new Verdicts(client, logger, config);
 
-  await new GitLabETL(client, logger, config, toDirectory(outputPath), asyncLocalScope(), verdicts).run();
+  await new GitLabETL(client, logger, config, toDirectory(outputPath), asyncLocalScope(), verdicts, resuming).run();
 
   const files = await readdir(outputPath);
   const read = async (file: string): Promise<unknown> => JSON.parse(await readFile(join(outputPath, file), 'utf8'));
@@ -148,6 +149,71 @@ describe('a run that cannot read the projects it is not a member of', () => {
       await expect(gateFailures(outputPath)).resolves.toEqual([]);
     },
   );
+});
+
+describe('the approvals a run reads onto the merge requests the reader reviewed', () => {
+  const at = (day: string) => `${WORLD.year}-${day}T10:00:00Z`;
+  const reviewed = (id: number, author = 'someone-else'): WorldMergeRequest => ({
+    ...WORLD.openMergeRequest,
+    gid: `gid://gitlab/MergeRequest/${id}`,
+    iid: String(id),
+    variant: 'Reviewed',
+    author,
+  });
+  const approved = (target_id: number, created_at: string): WorldEvent => ({
+    project: WORLD.openProject,
+    action_name: 'approved',
+    target_type: 'MergeRequest',
+    target_id,
+    created_at,
+  });
+  const world: World = {
+    ...WORLD,
+    mergeRequests: [WORLD.openMergeRequest, reviewed(71), reviewed(72), reviewed(73), reviewed(74, WORLD.username)],
+    events: [
+      approved(71, at('04-03')),
+      approved(71, at('04-01')),
+      approved(73, `${WORLD.year - 1}-12-31T10:00:00Z`),
+      approved(74, at('04-01')),
+    ],
+  };
+  const published = async (file: string, resuming?: Resuming) => {
+    const { read, outputPath } = await runAgainst({}, world, resuming);
+    const records = (await read(file)) as Record<string, Record<string, unknown>[]>;
+    await rm(outputPath, { recursive: true, force: true });
+    return records;
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('dates each by the reader’s latest approval in the year, and as unapproved one they wrote or never approved', async () => {
+    const { publicMergeRequests } = await published('reviewed_merge_requests.json');
+
+    expect(Object.fromEntries(publicMergeRequests.map((mr) => [mr.iid, mr]))).toMatchObject({
+      71: { approvedAt: at('04-03') },
+      72: { approvedAt: null },
+      73: { approvedAt: null },
+      74: { approvedAt: null },
+    });
+  });
+
+  it('publishes no contribution’s target', async () => {
+    const { publicContributions } = await published('contributions.json');
+
+    expect(new Set(publicContributions.map((contribution) => Object.keys(contribution).join()))).toEqual(
+      new Set(['createdAt,action']),
+    );
+  });
+
+  it('leaves them undated when it resumes with the contributions already held', async () => {
+    const held = new Map([['contributions', { publicContributions: [], privateContributions: [] }]]);
+
+    const { publicMergeRequests } = await published('reviewed_merge_requests.json', { held, finished: async () => {} });
+
+    expect(publicMergeRequests.map((mr) => 'approvedAt' in mr)).toEqual([false, false, false, false]);
+  });
 });
 
 describe('a run whose processor fails', () => {

@@ -9,7 +9,7 @@ export const storySources = (data: PublishedData): Omit<StorySources, 'username'
     publicOnly: ['commentCounts', 'projectName', 'reviewerUsernames', 'commitCounts'],
   });
   const reviewedMergeRequests = mergeRequestFields(data.reviewed_merge_requests, {
-    shared: ['createdAt'],
+    shared: ['createdAt', 'mergedAt', 'approvedAt'],
     publicOnly: ['commentCounts', 'authorUsername'],
   });
   const issues = issueFields(data.issues, { shared: ['createdAt', 'closedAt'], publicOnly: ['commentCounts'] });
@@ -24,9 +24,9 @@ export const storyReader = ({ user_info: { username, avatarUrl, joinedAt } }: Pu
   joinedAt,
 });
 
-export const storyCapabilities = ({ run_capabilities: { diffStats } }: PublishedData): StoryCapabilities => ({
-  diffStats,
-});
+export const storyCapabilities = ({
+  run_capabilities: { diffStats, activityEvents },
+}: PublishedData): StoryCapabilities => ({ diffStats, activityEvents });
 
 export const storyData = (report: PublishedData) => ({
   userInfo: report.user_info,

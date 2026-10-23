@@ -29,9 +29,9 @@ describe('what the processors of a run declare', () => {
       'epics',
       'issues',
       'assigned_merge_requests',
+      'contributions',
       'reviewed_merge_requests',
       'authored_merge_requests',
-      'contributions',
       'run_capabilities',
       'user_details',
     ]);
