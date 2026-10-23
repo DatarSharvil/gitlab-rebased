@@ -1,5 +1,5 @@
 import { type Rgb, WHITE } from '../palette';
-import { type FrameStage, type GridPoint, type StageCells, type StageMark, smoother } from '../stage';
+import { type FrameStage, type GridPoint, HALF_CELL, type StageCells, type StageMark, smoother } from '../stage';
 import { stagger } from '../stageTween';
 import { counted } from './frameCopy';
 
@@ -9,7 +9,6 @@ const RING = 14.5;
 const DIM = 0.2;
 const DIM_SWATCH: Rgb = [110, 108, 122];
 const KEY_GAP = 1.9;
-const HALF_CELL = 0.41;
 const CENTRE: GridPoint = { x: 0, y: 0 };
 
 const reviewGrid = (count: number): GridPoint[] => {

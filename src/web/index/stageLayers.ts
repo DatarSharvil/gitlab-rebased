@@ -2,17 +2,24 @@ import { DOT_INK, DOT_SIZE, dotGrid, dotGridLevel, dotOffset } from './dotGrid';
 import { BG, css, MONO, MUTED_INK, type Rgb, WHITE } from './palette';
 import {
   breath,
+  CELL,
   type CellTarget,
+  type GridPoint,
+  GUTTER,
   lerp,
   type StageGeometry,
   type StageKey,
   type StageMark,
+  type StageMoment,
+  type StageView,
   smooth,
   smoother,
   stageClears,
   stageHaste,
   stagePulses,
   stageView,
+  type TextMark,
+  type TextSize,
 } from './stage';
 import { rng } from './stageLayouts';
 import { blendCells, type LeadState, RING_SIZE, type StageMotion, threadOf } from './stageTween';
@@ -35,6 +42,18 @@ const rgb = ([r, g, b]: Rgb) => {
   return colour;
 };
 
+const TYPE: Record<TextSize, readonly [wide: number, narrow: number]> = { label: [11, 9], caption: [10, 8] };
+const LINE: readonly [wide: number, narrow: number] = [0.4, 0.65];
+const MONO_ADVANCE = 0.6;
+const BESIDE = { gap: 7, drop: 4, shortest: 4 };
+const REACH = { least: 16, beyond: 8 };
+const RING_DOT = { size: 2, every: 12 };
+const TICK = { size: 5, above: 2.5, baseline: 0.35, apart: 6 };
+
+const sized = (pair: readonly [wide: number, narrow: number], { mobile }: StageGeometry) => pair[mobile ? 1 : 0];
+
+const pxOf = (size: TextSize, geometry: StageGeometry) => sized(TYPE[size], geometry);
+
 const fontOf = (px: number, weight = 400) => `${weight} ${px}px ${MONO}`;
 
 const grainOf = (canvasOf: CanvasOf, context: CanvasRenderingContext2D) => {
@@ -55,32 +74,115 @@ const grainOf = (canvasOf: CanvasOf, context: CanvasRenderingContext2D) => {
 
 type View = { geometry: StageGeometry; x: number };
 
-const marksLayer = ({ geometry, x: cx }: View, marks: readonly StageMark[]): Layer => ({
+type Tick = Extract<StageMark, { kind: 'tick' }>;
+
+const fitted = (name: string, suffix: string, chars: number): string => {
+  if (name.length + suffix.length <= chars) return name + suffix;
+  const room = chars - suffix.length;
+  if (room >= 4) return `${name.slice(0, room - 1)}…${suffix}`;
+  if (suffix) return fitted(name, '', chars);
+  return `${name.slice(0, Math.max(2, chars - 1))}…`;
+};
+
+const textAt = (mark: TextMark, room: StageView, geometry: StageGeometry) => {
+  const px = pxOf(mark.size, geometry);
+  const font = fontOf(px, mark.weight);
+  const y = mark.y + (mark.lines ?? 0) * sized(LINE, geometry);
+  if (!mark.beside) return { text: mark.text, x: mark.x, y, align: mark.align ?? 'left', font };
+  const char = (px * MONO_ADVANCE) / room.unit;
+  const gap = (mark.beside.size * CELL) / 2 + BESIDE.gap / room.unit;
+  const space = { right: room.right - (mark.x + gap), left: mark.x - gap - room.left };
+  const outward = mark.x >= 0 ? 'right' : 'left';
+  const side = space[outward] >= BESIDE.shortest * char ? outward : outward === 'right' ? 'left' : 'right';
+  return {
+    text: fitted(mark.text, mark.beside.suffix ?? '', Math.floor(space[side] / char)),
+    x: side === 'right' ? mark.x + gap : mark.x - gap,
+    y: y + BESIDE.drop / room.unit,
+    align: side === 'right' ? ('left' as const) : ('right' as const),
+    font,
+  };
+};
+
+const labelsShown = (ticks: readonly Tick[], px: number, unit: number) => {
+  const width = (index: number) => (ticks[index]?.text.length ?? 0) * px * MONO_ADVANCE;
+  const clears = (from: number, to: number) =>
+    ((ticks[to]?.x ?? 0) - (ticks[from]?.x ?? 0)) * unit >= (width(from) + width(to)) / 2 + TICK.apart;
+  const shown = [0];
+  const last = ticks.length - 1;
+  for (let index = 1; index < last; index++) {
+    if (clears(shown.at(-1) ?? 0, index)) shown.push(index);
+  }
+  while (shown.length > 1 && !clears(shown.at(-1) ?? 0, last)) shown.pop();
+  if (last > 0) shown.push(last);
+  return new Set(shown.map((index) => ticks[index]));
+};
+
+const hoveredOf = (marks: readonly StageMark[], { pointer }: StageView, { unit, cell }: StageGeometry) => {
+  if (!pointer) return undefined;
+  let hovered: number | undefined;
+  let nearest = Number.POSITIVE_INFINITY;
+  for (const mark of marks) {
+    if (!('hover' in mark) || mark.hover === undefined) continue;
+    const distance = Math.hypot(pointer.x - mark.x, pointer.y - mark.y) * unit;
+    if (distance < Math.max(REACH.least, (mark.size * cell) / 2 + REACH.beyond) && distance < nearest) {
+      nearest = distance;
+      hovered = mark.hover;
+    }
+  }
+  return hovered;
+};
+
+const marksLayer = ({ geometry, x: cx }: View, room: StageView, marks: readonly StageMark[]): Layer => ({
   draw: (context) => {
+    const { unit, middle, cell } = geometry;
+    const at = (x: number, y: number) => ({ x: cx + x * unit, y: middle + y * unit });
+    const paint = (alpha: number, colour: Rgb) => {
+      context.globalAlpha = alpha;
+      context.fillStyle = rgb(colour);
+    };
+    const square = ({ x, y }: GridPoint, size: number) => context.fillRect(x - size / 2, y - size / 2, size, size);
+    const write = (text: string, { x, y }: GridPoint, font: string, align: CanvasTextAlign) => {
+      context.font = font;
+      context.textAlign = align;
+      context.textBaseline = 'alphabetic';
+      context.fillText(text, x, y);
+    };
+    const tickPx = pxOf('label', geometry);
+    const shown = labelsShown(
+      marks.filter((mark) => mark.kind === 'tick'),
+      tickPx,
+      unit,
+    );
     for (const mark of marks) {
       if (mark.alpha < 0.01) continue;
-      const x = cx + mark.x * geometry.unit;
-      const y = geometry.middle + mark.y * geometry.unit;
-      context.globalAlpha = mark.alpha;
-      context.fillStyle = rgb(mark.colour);
-      if (mark.kind === 'text') {
-        context.font = fontOf(mark.px, mark.weight);
-        context.textAlign = mark.align ?? 'left';
-        context.textBaseline = 'alphabetic';
-        context.fillText(mark.text, x, y);
+      paint(mark.alpha, mark.colour);
+      if (mark.kind === 'tick') {
+        square(at(mark.x, mark.y - (tickPx + TICK.above) / unit), TICK.size);
+        if (shown.has(mark)) {
+          const font = fontOf(tickPx, mark.weight);
+          write(mark.text, at(mark.x, mark.y + (tickPx * TICK.baseline) / unit), font, 'center');
+        }
+      } else if (mark.kind === 'text') {
+        const { text, x, y, font, align } = textAt(mark, room, geometry);
+        write(text, at(x, y), font, align);
+      } else if (mark.kind === 'ring') {
+        const dots = Math.max(24, Math.round((2 * Math.PI * mark.radius * unit) / RING_DOT.every));
+        for (let dot = 0; dot < dots; dot++) {
+          const angle = (dot / dots) * 2 * Math.PI + mark.turn;
+          square(at(mark.x + Math.cos(angle) * mark.radius, mark.y + Math.sin(angle) * mark.radius), RING_DOT.size);
+        }
       } else if (mark.kind === 'outline') {
-        const size = mark.size * geometry.cell;
+        const { x, y } = at(mark.x, mark.y);
+        const size = mark.size * cell;
         context.strokeStyle = rgb(mark.colour);
         context.lineWidth = 1.2;
         context.strokeRect(x - size / 2, y - size / 2, size, size);
       } else if (mark.kind === 'circle') {
+        const { x, y } = at(mark.x, mark.y);
         context.beginPath();
-        context.arc(x, y, (mark.size * geometry.cell) / 2, 0, 2 * Math.PI);
+        context.arc(x, y, (mark.size * cell) / 2, 0, 2 * Math.PI);
         context.fill();
-      } else {
-        const size = mark.size * geometry.cell;
-        context.fillRect(x - size / 2, y - size / 2, size, size);
-      }
+      } else square(at(mark.x, mark.y), mark.size * cell);
     }
   },
 });
@@ -88,8 +190,8 @@ const marksLayer = ({ geometry, x: cx }: View, marks: readonly StageMark[]): Lay
 const keyLayer = ({ geometry, x: cx }: View, key: StageKey, alpha: number): Layer => ({
   alpha,
   draw: (context) => {
-    const px = geometry.mobile ? 9 : 11;
-    const left = geometry.mobile ? 16 : cx + (key.x ?? -8.4) * geometry.unit;
+    const px = pxOf('label', geometry);
+    const left = geometry.mobile ? GUTTER : cx + (key.x ?? -8.4) * geometry.unit;
     context.font = fontOf(px);
     context.textAlign = 'left';
     context.textBaseline = 'middle';
@@ -262,9 +364,11 @@ export const stageLayers = (canvasOf: CanvasOf) => {
     }
     if (target?.length) layers.push(grainLayer(view));
     if (current?.marks) {
-      const at = stageView(geometry, geometry.width, x, current.side, pointer);
-      const moment = { arrive, action, time: still ? 0 : time, mobile: geometry.mobile, view: at };
-      layers.push(marksLayer(view, current.marks(moment)));
+      const room = stageView(geometry, geometry.width, x, current.side, pointer);
+      const moment: StageMoment = { arrive, action, time: still ? 0 : time };
+      const marks = current.marks(moment);
+      const hovered = hoveredOf(marks, room, geometry);
+      layers.push(marksLayer(view, room, hovered === undefined ? marks : current.marks({ ...moment, hovered })));
     }
     const shown = smoother((arrive - 0.5) / 0.5);
     if (current?.key && shown >= 0.02) layers.push(keyLayer(view, current.key, shown));

@@ -1,5 +1,13 @@
 import { mix, ORANGE, PINK, PURPLE, SOFT_INK } from '../palette';
-import { type CellTarget, cellKey, type FrameStage, type StageCells, type StageMark, smoother } from '../stage';
+import {
+  type CellTarget,
+  cellKey,
+  type FrameStage,
+  HALF_CELL,
+  type StageCells,
+  type StageMark,
+  smoother,
+} from '../stage';
 import { placeAll, radialSort } from '../stageLayouts';
 import type { ProjectMerges } from '../storyFigures';
 import { counted } from './frameCopy';
@@ -14,7 +22,6 @@ const MOST_COLUMNS = 2 * (REACH_BOUNDS.right - REACH_BOUNDS.left);
 const LABEL_ROOM = 1.2;
 const LABEL_DROP = 1.05;
 const KEY_DROP = 2.6;
-const CELL_HALF = 0.41;
 
 const grad3 = (t: number): [number, number, number] =>
   t < 0.5 ? mix(ORANGE, PINK, t / 0.5) : mix(PINK, PURPLE, (t - 0.5) / 0.5);
@@ -181,7 +188,7 @@ export const reachStage = (cells: StageCells, projects: readonly ProjectMerges[]
   const targets = radialSort(placed.flatMap((island) => island.cells));
   const labels = placed.map((island, index) => ({
     x: island.x,
-    y: island.bottom + scale * CELL_HALF + LABEL_DROP - CELL_HALF,
+    y: island.bottom + scale * HALF_CELL + LABEL_DROP - HALF_CELL,
     text: formatFigure(projects[index]?.merged ?? 0),
   }));
   const lowest = Math.max(...placed.map(({ bottom }) => bottom));
@@ -193,7 +200,7 @@ export const reachStage = (cells: StageCells, projects: readonly ProjectMerges[]
     place: placeAll(targets),
     lead: heart ? targets.indexOf(heart) : 0,
     key: {
-      x: Math.min(...placed.map(({ x }) => x)) - scale * CELL_HALF,
+      x: Math.min(...placed.map(({ x }) => x)) - scale * HALF_CELL,
       y: lowest + KEY_DROP,
       lines: [
         {
@@ -206,15 +213,15 @@ export const reachStage = (cells: StageCells, projects: readonly ProjectMerges[]
         { text: 'the number is its merge requests' },
       ],
     },
-    marks: ({ arrive, mobile }): StageMark[] => {
+    marks: ({ arrive }): StageMark[] => {
       const alpha = 0.9 * smoother((arrive - 0.5) / 0.5);
       return labels.map((label) => ({
         kind: 'text',
         ...label,
-        x: label.x - scale * CELL_HALF,
+        x: label.x - scale * HALF_CELL,
         colour: SOFT_INK,
         alpha,
-        px: mobile ? 8 : 10,
+        size: 'caption',
         weight: 500,
       }));
     },

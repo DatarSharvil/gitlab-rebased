@@ -1,32 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { placed } from '../../testing/stage';
 import { WHITE } from '../palette';
-import { type FrameStage, type StageMark, type StageMoment, stageCells, stageGeometry, stageView } from '../stage';
+import { type FrameStage, type StageMark, type StageMoment, stageCells } from '../stage';
 import { FIXTURES } from './figureFixtures';
 import { togetherStage } from './togetherStage';
 
 const people = (count: number) =>
   Array.from({ length: count }, (_, index) => ({ username: `person${index}`, exchanges: 40 - index }));
 
-const wide = stageGeometry(1440, 900);
-const VIEW = stageView(wide, 1440, wide.left, 'left');
+const marksOf = (stage: FrameStage, at: Partial<StageMoment> = {}) =>
+  stage.marks?.({ arrive: 1, action: 1, time: 0, ...at }) ?? [];
 
-const moment = (overrides: Partial<StageMoment> = {}): StageMoment => ({
-  arrive: 1,
-  action: 1,
-  time: 0,
-  mobile: false,
-  view: VIEW,
-  ...overrides,
-});
-
-const marksOf = (stage: FrameStage, at: Partial<StageMoment> = {}) => stage.marks?.(moment(at)) ?? [];
-
-type Shape = Extract<StageMark, { size: number }>;
+type Disc = Extract<StageMark, { kind: 'circle' }>;
 type Text = Extract<StageMark, { text: string }>;
 
 const discs = (marks: readonly StageMark[]) =>
-  marks.filter((mark): mark is Shape => mark.kind === 'circle' && mark.alpha > 0.01);
+  marks.filter((mark): mark is Disc => mark.kind === 'circle' && mark.alpha > 0.01);
 const texts = (marks: readonly StageMark[]) => marks.filter((mark): mark is Text => mark.kind === 'text');
 
 describe('the together stage', () => {
@@ -45,10 +34,10 @@ describe('the together stage', () => {
   });
 
   it('puts the people on three orbits, three to a ring, the most exchanges on the innermost', () => {
-    const radii = discs(marksOf(togetherStage(stageCells(39), people(9)))).map(({ x, y }) =>
-      Number(Math.hypot(x, y).toFixed(1)),
-    );
+    const marks = marksOf(togetherStage(stageCells(39), people(9)));
+    const radii = discs(marks).map(({ x, y }) => Number(Math.hypot(x, y).toFixed(1)));
     expect(radii).toEqual([4.6, 4.6, 4.6, 8, 8, 8, 11.2, 11.2, 11.2]);
+    expect(marks.flatMap((mark) => (mark.kind === 'ring' ? [mark.radius] : []))).toEqual([4.6, 8, 11.2]);
   });
 
   it('draws one circle per person, and none when public work names no one', () => {
@@ -62,57 +51,22 @@ describe('the together stage', () => {
     expect(texts(marksOf(stage)).map(({ text }) => text)).toEqual(['person0', 'person1', 'person2', 'you']);
   });
 
-  it('keeps every name inside the room beside the copy, even the longest, on any screen', () => {
-    const { topCollaborators } = FIXTURES.maximum.figures;
-    const stage = togetherStage(stageCells(1_362), topCollaborators);
-    for (const [width, height] of [
-      [1440, 900],
-      [1024, 700],
-      [390, 844],
-    ] as const) {
-      const geometry = stageGeometry(width, height);
-      const view = stageView(geometry, width, geometry.left, 'left');
-      for (const time of [0, 7, 19]) {
-        for (const label of texts(stage.marks?.(moment({ view, time, mobile: geometry.mobile })) ?? [])) {
-          const span = (label.text.length * label.px * 0.6) / view.unit;
-          const start =
-            label.align === 'right' ? label.x - span : label.align === 'center' ? label.x - span / 2 : label.x;
-          expect(start).toBeGreaterThanOrEqual(view.left - 1e-9);
-          expect(start + span).toBeLessThanOrEqual(view.right + 1e-9);
-          expect(label.text.length).toBeGreaterThan(2);
-        }
-      }
-    }
-  });
-
-  it('sets each name on the side away from the lead block, shortening it rather than crossing the orbit', () => {
-    const narrow = stageGeometry(390, 844);
-    const view = stageView(narrow, 390, narrow.left, 'left');
-    const marks = togetherStage(stageCells(1_362), FIXTURES.maximum.figures.topCollaborators).marks?.(
-      moment({ view, mobile: true }),
-    );
-    const circles = discs(marks ?? []);
-    const names = texts(marks ?? []).slice(0, circles.length);
-    names.forEach((name, index) => {
-      expect(name.align).toBe((circles[index]?.x ?? 0) >= 0 ? 'left' : 'right');
-    });
-    expect(names.some(({ text }) => text.endsWith('…'))).toBe(true);
-  });
-
   it('draws no orbits when no one is on them, still labelling the lead block', () => {
     const marks = marksOf(togetherStage(stageCells(21), []));
     expect(marks.map((mark) => (mark.kind === 'text' ? mark.text : mark.kind))).toEqual(['you']);
   });
 
-  it('names a person with their exchanges, larger, while a mouse or pen rests on them', () => {
+  it('names a person with their exchanges, larger, while hovered, and offers no one before the names show', () => {
     const stage = togetherStage(stageCells(39), people(9));
     const [first] = discs(marksOf(stage));
-    const pointer = { x: first?.x ?? 0, y: first?.y ?? 0 };
-    const hovered = marksOf(stage, { view: { ...VIEW, pointer } });
-    expect(texts(hovered).find(({ weight }) => weight === 500)?.text).toBe('person0  40 exchanges');
+    const hovered = marksOf(stage, { hovered: 0 });
+    expect(texts(hovered).find(({ weight }) => weight === 500)).toMatchObject({
+      text: 'person0',
+      beside: { suffix: '  40 exchanges' },
+    });
     expect(discs(hovered)[0]?.size).toBeCloseTo((first?.size ?? 0) * 1.3);
-    const early = marksOf(stage, { arrive: 0.6, view: { ...VIEW, pointer } });
-    expect(texts(early).some(({ weight }) => weight === 500)).toBe(false);
+    expect(first?.hover).toBe(0);
+    expect(discs(marksOf(stage, { arrive: 0.6 })).some((disc) => disc.hover !== undefined)).toBe(false);
   });
 
   it('keys the square as the reader’s gathered work and a circle as a person', () => {

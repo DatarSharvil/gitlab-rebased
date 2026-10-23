@@ -8,8 +8,8 @@ import { reachStage } from './reachStage';
 const ORANGE = [255, 138, 58];
 const PURPLE = [138, 107, 255];
 
-const labels = (stage: ReturnType<typeof reachStage>, mobile = false) =>
-  (stage.marks?.({ arrive: 1, action: 1, time: 0, mobile }) ?? []).filter(
+const labels = (stage: ReturnType<typeof reachStage>) =>
+  (stage.marks?.({ arrive: 1, action: 1, time: 0 }) ?? []).filter(
     (mark): mark is Extract<StageMark, { kind: 'text' }> => mark.kind === 'text',
   );
 
@@ -120,11 +120,11 @@ describe('the Reach stage', () => {
     );
   });
 
-  it('labels each island smaller on a phone, and fades the labels in with the cells', () => {
-    const stage = reach([30, 12]);
-    expect(labels(stage, true).map(({ px }) => px)).toEqual([8, 8]);
-    expect(stage.marks?.({ arrive: 0.4, action: 0, time: 0, mobile: false }).every(({ alpha }) => alpha === 0)).toBe(
-      true,
-    );
+  it('fades the labels in with the cells', () => {
+    expect(
+      reach([30, 12])
+        .marks?.({ arrive: 0.4, action: 0, time: 0 })
+        .every(({ alpha }) => alpha === 0),
+    ).toBe(true);
   });
 });
