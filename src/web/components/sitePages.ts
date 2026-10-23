@@ -24,6 +24,12 @@ export const NAVIGATED_PAGES: readonly NavigatedPage[] = [
 
 export const pageHref = (base: string, path: string): string => (path === '' ? base || '/' : `${base}/${path}`);
 
+export const SHARE_CARD = 'rebased.png';
+
+// LinkedIn keeps a preview image for days, by its address.
+export const previewImageAt = (site: string, base: string, gatheredAt: string): string =>
+  `${site.replace(/\/$/, '')}${pageHref(base, SHARE_CARD)}?v=${Date.parse(gatheredAt).toString(36)}`;
+
 // `build.format: 'file'` emits a fork's story as `index.html`, which GitLab Pages serves for its directory too.
 const siteRootAt = (story: string): string => {
   const at = new URL(story);

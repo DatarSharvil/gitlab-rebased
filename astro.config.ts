@@ -13,6 +13,8 @@ const faviconDir = `${srcDir}/assets/favicons`;
 
 export default defineConfig({
   output: 'static',
+  // GitLab sets it in CI where Pages is on, and a crawler takes only an absolute preview image.
+  site: process.env.CI_PAGES_URL,
   // Astro routes `<srcDir>/pages`, and its default `./src` holds the CLI too.
   srcDir,
   outDir: publicDir,

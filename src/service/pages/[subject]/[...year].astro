@@ -65,6 +65,7 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
       username={answer.served.data.userInfo.username}
       year={answer.served.year}
       instanceUrl={answer.served.provenance.instanceUrl}
+      previewImage={answer.previewImage}
     >
       {measurement && <MeasurementTags slot="head" measured={measurement} />}
       {measurement && <CookiePreferences slot="foot" />}
