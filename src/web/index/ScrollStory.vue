@@ -5,44 +5,20 @@ export let scrollTriggerDisabled = false;
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { type Component, computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
-import BlankPageFrame from './frames/BlankPageFrame.vue';
-import CoverFrame from './frames/CoverFrame.vue';
-import FinaleFrame from './frames/FinaleFrame.vue';
-import LiftedFrame from './frames/LiftedFrame.vue';
-import MultiplyFrame from './frames/MultiplyFrame.vue';
-import PersonalBestsFrame from './frames/PersonalBestsFrame.vue';
-import ReachFrame from './frames/ReachFrame.vue';
-import RhythmFrame from './frames/RhythmFrame.vue';
-import TogetherFrame from './frames/TogetherFrame.vue';
-import YourCardFrame from './frames/YourCardFrame.vue';
-import YourMarkFrame from './frames/YourMarkFrame.vue';
+import RenderedFrame from './frames/RenderedFrame.vue';
 import { STORY_INKS } from './palette';
 import StoryGround from './StoryGround.vue';
 import StoryStage from './StoryStage.vue';
-import type { FrameComponent, StoryFrame } from './storyFrames';
+import type { StoryFrame } from './storyFrames';
 import { announcement, easeInOut, glideDuration, haltsGlide, stepFor, tickFor } from './storySteps';
 import { frameSection, SCRUB, type Section, timelineAt } from './timeline';
 
 const { frames } = defineProps<{ frames: readonly StoryFrame[] }>();
 
 gsap.registerPlugin(ScrollTrigger);
-
-const COMPONENTS: Record<FrameComponent, Component> = {
-  CoverFrame,
-  BlankPageFrame,
-  MultiplyFrame,
-  ReachFrame,
-  RhythmFrame,
-  LiftedFrame,
-  TogetherFrame,
-  PersonalBestsFrame,
-  YourMarkFrame,
-  FinaleFrame,
-  YourCardFrame,
-};
 
 const reduced = useReducedMotion();
 const scroll = ref(0);
@@ -55,11 +31,6 @@ let context: gsap.Context | undefined;
 let triggers: ScrollTrigger[] = [];
 let pageTrigger: ScrollTrigger | undefined;
 const scrubbed = { scroll: 0 };
-
-const bindings = (frame: StoryFrame, index: number) => ({
-  ...frame.props,
-  progress: timeline.value.sections[index] ?? 0,
-});
 
 const update = () => ScrollTrigger.update();
 
@@ -256,9 +227,9 @@ onUnmounted(() => {
         :style="{ top: frame.flows ? 0 : frameSection(index, frame.length).landing }"
       />
       <div :class="frame.flows ? 'gl-grid gl-min-h-svh' : 'gl-sticky gl-top-0 gl-h-svh gl-overflow-hidden'">
-        <component
-          :is="COMPONENTS[frame.component]"
-          v-bind="bindings(frame, index)"
+        <RenderedFrame
+          :frame="frame"
+          :progress="timeline.sections[index] ?? 0"
           @begin="(keyboard: boolean) => goTo(1, keyboard)"
         />
       </div>

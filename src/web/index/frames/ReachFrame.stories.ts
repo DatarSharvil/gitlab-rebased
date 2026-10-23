@@ -1,44 +1,31 @@
-import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import type { StoryFigures } from '../storyFigures';
+import type { StoryObj } from '@storybook/vue3-vite';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
-import { contentFrameMeta, stageOf } from './frameStorybook';
-import ReachFrame from './ReachFrame.vue';
-import { reachStage } from './reachStage';
-
-const reach = (figures: StoryFigures) => ({
-  args: { projectMerges: figures.projectMerges },
-  parameters: stageOf(figures),
-});
+import { figuresStory, frameMeta } from './frameStorybook';
 
 const evenly = (projects: number, merged: number) =>
-  reach({
+  figuresStory({
     ...FIXTURES.guardian.figures,
     projectMerges: Array.from({ length: projects }, (_, index) => ({ name: `project-${index + 1}`, merged })),
     totalMergedMRs: projects * merged,
   });
 
-const meta = {
-  title: 'Frames/Reach',
-  ...contentFrameMeta((cells, { projectMerges }) => reachStage(cells, projectMerges)),
-  component: ReachFrame,
-  args: { projectMerges: FIXTURES.guardian.figures.projectMerges, progress: 0.5 },
-} satisfies Meta<typeof ReachFrame>;
+const meta = { title: 'Frames/Reach', ...frameMeta('reach', 0.5) };
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Minimum: Story = reach(FIXTURES.minimum.figures);
-export const Sparse: Story = reach(FIXTURES.sparse.figures);
-export const Maximum: Story = reach(FIXTURES.maximum.figures);
-export const Guardian: Story = reach(FIXTURES.guardian.figures);
-export const Mentor: Story = reach(FIXTURES.mentor.figures);
-export const Engine: Story = reach(FIXTURES.engine.figures);
-export const Pioneer: Story = reach(FIXTURES.pioneer.figures);
-export const Refactorer: Story = reach(FIXTURES.refactorer.figures);
-export const Artisan: Story = reach(FIXTURES.artisan.figures);
+export const Minimum: Story = figuresStory(FIXTURES.minimum.figures);
+export const Sparse: Story = figuresStory(FIXTURES.sparse.figures);
+export const Maximum: Story = figuresStory(FIXTURES.maximum.figures);
+export const Guardian: Story = figuresStory(FIXTURES.guardian.figures);
+export const Mentor: Story = figuresStory(FIXTURES.mentor.figures);
+export const Engine: Story = figuresStory(FIXTURES.engine.figures);
+export const Pioneer: Story = figuresStory(FIXTURES.pioneer.figures);
+export const Refactorer: Story = figuresStory(FIXTURES.refactorer.figures);
+export const Artisan: Story = figuresStory(FIXTURES.artisan.figures);
 
-export const PrivateTopProject: Story = reach({
+export const PrivateTopProject: Story = figuresStory({
   ...FIXTURES.guardian.figures,
   projectMerges: FIXTURES.guardian.figures.projectMerges.map((project, index) =>
     index === 0 ? { ...project, name: null } : project,
@@ -47,4 +34,4 @@ export const PrivateTopProject: Story = reach({
 
 export const SixtyEvenProjects: Story = evenly(60, 6);
 
-export const NothingMerged: Story = reach(EDGE_CASES.nothingMerged);
+export const NothingMerged: Story = figuresStory(EDGE_CASES.nothingMerged);

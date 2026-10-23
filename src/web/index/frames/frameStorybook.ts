@@ -1,38 +1,46 @@
-import type { Decorator } from '@storybook/vue3-vite';
-import { h } from 'vue';
+import type { Decorator, Meta } from '@storybook/vue3-vite';
+import { h, type VNode } from 'vue';
 import StoryStage from '../StoryStage.vue';
-import { type FrameStage, type StageCells, stageCells } from '../stage';
+import type { FrameStage } from '../stage';
 import type { StoryFigures } from '../storyFigures';
+import { storyFrames } from '../storyFrames';
 import { pinnedStage } from '../timeline';
-import { FIXTURES } from './figureFixtures';
+import { FIXTURE_YEAR, FIXTURES } from './figureFixtures';
+import RenderedFrame from './RenderedFrame.vue';
 
-export const PROGRESS_ARG_TYPES = { progress: { control: { type: 'range', min: 0, max: 1, step: 0.01 } } } as const;
+const PROGRESS_ARG_TYPES = { progress: { control: { type: 'range', min: 0, max: 1, step: 0.01 } } } as const;
 
 export const FRAME_HOLDER = 'gl-relative gl-grid gl-min-h-svh';
 
 const holdFrame: Decorator = (story) => ({ setup: () => () => h('div', { class: FRAME_HOLDER }, [h(story())]) });
 
-export const FRAME_META = {
-  argTypes: PROGRESS_ARG_TYPES,
-  parameters: { layout: 'fullscreen' },
-  decorators: [holdFrame],
-};
+const FULLSCREEN = { argTypes: PROGRESS_ARG_TYPES, parameters: { layout: 'fullscreen' } };
 
-export const stageOf = (figures: StoryFigures) => ({ figures });
+export const FRAME_META = { ...FULLSCREEN, decorators: [holdFrame] };
 
-export const contentFrameMeta = (stage: (cells: StageCells, sources: StoryFigures) => FrameStage, frame = 1) => {
-  const holdStage: Decorator = (story, { args, parameters }) => {
+export const figuresStory = (figures: StoryFigures) => ({ parameters: { figures } });
+
+const onStage = (frame: VNode, stage: FrameStage, progress: number) =>
+  h('div', { class: FRAME_HOLDER }, [
+    frame,
+    h(StoryStage, { stages: [undefined, stage], frame: 1, progress: pinnedStage(progress) }),
+  ]);
+
+export const frameMeta = (id: string, progress: number): Meta<{ progress: number }> => ({
+  ...FULLSCREEN,
+  args: { progress },
+  render: (args, { parameters }) => {
     const figures: StoryFigures = parameters.figures ?? FIXTURES.guardian.figures;
-    const stages = Array.from({ length: frame + 1 }, (_, index) =>
-      index === frame ? stage(stageCells(figures.totalMergedMRs), figures) : undefined,
-    );
-    return {
-      setup: () => () =>
-        h('div', { class: FRAME_HOLDER }, [
-          h(story()),
-          h(StoryStage, { stages, frame, progress: pinnedStage(Number(args.progress ?? 1)) }),
-        ]),
-    };
-  };
+    const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
+    const frame = storyFrames(figures, context).find((each) => each.id === id);
+    if (!frame) throw new Error(`the story has no ${id} frame`);
+    return () => onStage(h(RenderedFrame, { frame, progress: args.progress }), frame.stage, args.progress);
+  },
+});
+
+export const onStageMeta = (stage: FrameStage) => {
+  const holdStage: Decorator = (story, { args }) => ({
+    setup: () => () => onStage(h(story()), stage, Number(args.progress ?? 1)),
+  });
   return { ...FRAME_META, decorators: [holdStage] };
 };

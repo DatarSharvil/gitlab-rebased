@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { PICK_KEY, savePick } from './cardStatPick';
 import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, type StoryFixture } from './figureFixtures';
-import { contentFrameMeta, stageOf } from './frameStorybook';
+import { figuresStory, onStageMeta } from './frameStorybook';
 import YourCardFrame from './YourCardFrame.vue';
 import type { CardStatId } from './yourCardFrame';
 import { yourCardStage } from './yourCardStage';
@@ -13,11 +13,11 @@ const cardOf = ({ subject, figures }: StoryFixture) => ({
   figures,
 });
 
-const reader = (fixture: StoryFixture): Story => ({ args: cardOf(fixture), parameters: stageOf(fixture.figures) });
+const reader = (fixture: StoryFixture): Story => ({ args: cardOf(fixture), ...figuresStory(fixture.figures) });
 
 const meta = {
   title: 'Frames/Your card',
-  ...contentFrameMeta(() => yourCardStage(undefined)),
+  ...onStageMeta(yourCardStage(undefined)),
   component: YourCardFrame,
   args: { ...cardOf(FIXTURES.pioneer), progress: 1 },
   beforeEach: () => localStorage.removeItem(PICK_KEY),

@@ -10,7 +10,7 @@ import { pinnedStage } from '../timeline';
 import FinaleFrame from './FinaleFrame.vue';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
 import { finaleStage } from './finaleStage';
-import { FRAME_HOLDER, FRAME_META, stageOf } from './frameStorybook';
+import { FRAME_HOLDER, FRAME_META, figuresStory } from './frameStorybook';
 
 const before = (merged: number): FrameStage => {
   const cells = stageCells(merged);
@@ -42,14 +42,14 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Minimum: Story = { parameters: stageOf(FIXTURES.minimum.figures) };
-export const Sparse: Story = { parameters: stageOf(FIXTURES.sparse.figures) };
-export const Maximum: Story = { parameters: stageOf(FIXTURES.maximum.figures) };
-export const Guardian: Story = { parameters: stageOf(FIXTURES.guardian.figures) };
-export const Mentor: Story = { parameters: stageOf(FIXTURES.mentor.figures) };
-export const Engine: Story = { parameters: stageOf(FIXTURES.engine.figures) };
-export const Pioneer: Story = { parameters: stageOf(FIXTURES.pioneer.figures) };
-export const Refactorer: Story = { parameters: stageOf(FIXTURES.refactorer.figures) };
-export const Artisan: Story = { parameters: stageOf(FIXTURES.artisan.figures) };
+export const Minimum: Story = figuresStory(FIXTURES.minimum.figures);
+export const Sparse: Story = figuresStory(FIXTURES.sparse.figures);
+export const Maximum: Story = figuresStory(FIXTURES.maximum.figures);
+export const Guardian: Story = figuresStory(FIXTURES.guardian.figures);
+export const Mentor: Story = figuresStory(FIXTURES.mentor.figures);
+export const Engine: Story = figuresStory(FIXTURES.engine.figures);
+export const Pioneer: Story = figuresStory(FIXTURES.pioneer.figures);
+export const Refactorer: Story = figuresStory(FIXTURES.refactorer.figures);
+export const Artisan: Story = figuresStory(FIXTURES.artisan.figures);
 
-export const NothingMerged: Story = { parameters: stageOf(EDGE_CASES.nothingMerged) };
+export const NothingMerged: Story = figuresStory(EDGE_CASES.nothingMerged);

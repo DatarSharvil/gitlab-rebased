@@ -1,54 +1,32 @@
-import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import type { StoryFigures } from '../storyFigures';
+import type { StoryObj } from '@storybook/vue3-vite';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
-import { contentFrameMeta, stageOf } from './frameStorybook';
-import PersonalBestsFrame from './PersonalBestsFrame.vue';
-import { personalBestsStage } from './personalBestsStage';
+import { figuresStory, frameMeta } from './frameStorybook';
 
-const bests = ({
-  fastestMergeHours,
-  medianMergeHours,
-  longestStreak,
-  medianStreakDays,
-  longestOpen,
-  medianOpenDays,
-}: StoryFigures) => ({
-  fastestMergeHours,
-  medianMergeHours,
-  longestStreak,
-  medianStreakDays,
-  longestOpen,
-  medianOpenDays,
-});
-
-const of = (figures: StoryFigures) => ({ args: bests(figures), parameters: stageOf(figures) });
-
-const meta = {
-  title: 'Frames/Personal bests',
-  ...contentFrameMeta(personalBestsStage),
-  component: PersonalBestsFrame,
-  args: { ...bests(FIXTURES.guardian.figures), progress: 0.5 },
-} satisfies Meta<typeof PersonalBestsFrame>;
+const meta = { title: 'Frames/Personal bests', ...frameMeta('personal-bests', 0.5) };
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Minimum: Story = of(FIXTURES.minimum.figures);
-export const Sparse: Story = of(FIXTURES.sparse.figures);
-export const Maximum: Story = of(FIXTURES.maximum.figures);
-export const Guardian: Story = of(FIXTURES.guardian.figures);
-export const Mentor: Story = of(FIXTURES.mentor.figures);
-export const Engine: Story = of(FIXTURES.engine.figures);
-export const Pioneer: Story = of(FIXTURES.pioneer.figures);
-export const Refactorer: Story = of(FIXTURES.refactorer.figures);
-export const Artisan: Story = of(FIXTURES.artisan.figures);
+export const Minimum: Story = figuresStory(FIXTURES.minimum.figures);
+export const Sparse: Story = figuresStory(FIXTURES.sparse.figures);
+export const Maximum: Story = figuresStory(FIXTURES.maximum.figures);
+export const Guardian: Story = figuresStory(FIXTURES.guardian.figures);
+export const Mentor: Story = figuresStory(FIXTURES.mentor.figures);
+export const Engine: Story = figuresStory(FIXTURES.engine.figures);
+export const Pioneer: Story = figuresStory(FIXTURES.pioneer.figures);
+export const Refactorer: Story = figuresStory(FIXTURES.refactorer.figures);
+export const Artisan: Story = figuresStory(FIXTURES.artisan.figures);
 
-export const NothingMerged: Story = of(EDGE_CASES.nothingMerged);
+export const NothingMerged: Story = figuresStory(EDGE_CASES.nothingMerged);
 
-export const NoBests: Story = of({ ...EDGE_CASES.nothingMerged, longestStreak: null, medianStreakDays: null });
+export const NoBests: Story = figuresStory({
+  ...EDGE_CASES.nothingMerged,
+  longestStreak: null,
+  medianStreakDays: null,
+});
 
-export const TripToMars: Story = of({
+export const TripToMars: Story = figuresStory({
   ...FIXTURES.guardian.figures,
   fastestMergeHours: 14 / 60,
   medianMergeHours: 50.4,

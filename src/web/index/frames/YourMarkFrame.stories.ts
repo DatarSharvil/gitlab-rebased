@@ -1,40 +1,23 @@
-import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { EDGE_CASES, FIXTURES, type StoryFixture } from './figureFixtures';
-import { contentFrameMeta, stageOf } from './frameStorybook';
-import YourMarkFrame from './YourMarkFrame.vue';
-import { yourMarkStage } from './yourMarkStage';
+import type { StoryObj } from '@storybook/vue3-vite';
+import { EDGE_CASES, FIXTURES } from './figureFixtures';
+import { figuresStory, frameMeta } from './frameStorybook';
 
-const markOf = ({ figures }: StoryFixture) => ({
-  totalAuthoredMRs: figures.totalAuthoredMRs,
-  totalReviewedMRs: figures.totalReviewedMRs,
-  totalLinesAdded: figures.totalLinesAdded,
-  totalLinesDeleted: figures.totalLinesDeleted,
-  totalMergedMRs: figures.totalMergedMRs,
-});
-
-const reader = (fixture: StoryFixture): Story => ({ args: markOf(fixture), parameters: stageOf(fixture.figures) });
-
-const meta = {
-  title: 'Frames/Your mark',
-  ...contentFrameMeta(yourMarkStage),
-  component: YourMarkFrame,
-  args: { ...markOf(FIXTURES.pioneer), progress: 1 },
-} satisfies Meta<typeof YourMarkFrame>;
+const meta = { title: 'Frames/Your mark', ...frameMeta('your-mark', 1) };
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Minimum: Story = reader(FIXTURES.minimum);
-export const Sparse: Story = reader(FIXTURES.sparse);
-export const Maximum: Story = reader(FIXTURES.maximum);
-export const Guardian: Story = reader(FIXTURES.guardian);
-export const Mentor: Story = reader(FIXTURES.mentor);
-export const Engine: Story = reader(FIXTURES.engine);
-export const Pioneer: Story = reader(FIXTURES.pioneer);
-export const Refactorer: Story = reader(FIXTURES.refactorer);
-export const Artisan: Story = reader(FIXTURES.artisan);
+export const Minimum: Story = figuresStory(FIXTURES.minimum.figures);
+export const Sparse: Story = figuresStory(FIXTURES.sparse.figures);
+export const Maximum: Story = figuresStory(FIXTURES.maximum.figures);
+export const Guardian: Story = figuresStory(FIXTURES.guardian.figures);
+export const Mentor: Story = figuresStory(FIXTURES.mentor.figures);
+export const Engine: Story = figuresStory(FIXTURES.engine.figures);
+export const Pioneer: Story = figuresStory(FIXTURES.pioneer.figures);
+export const Refactorer: Story = figuresStory(FIXTURES.refactorer.figures);
+export const Artisan: Story = figuresStory(FIXTURES.artisan.figures);
 
-export const Shimmering: Story = { ...reader(FIXTURES.pioneer), args: { ...markOf(FIXTURES.pioneer), progress: 0.55 } };
+export const Shimmering: Story = { ...figuresStory(FIXTURES.pioneer.figures), args: { progress: 0.55 } };
 
-export const NothingMerged: Story = reader({ ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged });
+export const NothingMerged: Story = figuresStory(EDGE_CASES.nothingMerged);
