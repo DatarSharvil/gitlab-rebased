@@ -21,3 +21,5 @@ export const Artisan: Story = figuresStory(FIXTURES.artisan.figures);
 export const OneReview: Story = figuresStory(EDGE_CASES.oneReview);
 
 export const ReviewsWithNothingMerged: Story = figuresStory(EDGE_CASES.nothingMerged);
+
+export const MovedForwardWithheld: Story = figuresStory({ ...FIXTURES.guardian.figures, movedSomeoneForward: null });

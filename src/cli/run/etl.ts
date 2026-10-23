@@ -6,7 +6,7 @@ import { ContributionETLProcessor } from '../contributions/contribution_etl';
 import { EpicETLProcessor } from '../epics/epics_etl';
 import { GroupETLProcessor } from '../groups/group_etl';
 import { IssueETLProcessor } from '../issues/issue_etl';
-import { type Enriched, MergeRequestETLProcessor } from '../merge_request/merge_request_etl';
+import { type Approvals, type Enriched, MergeRequestETLProcessor } from '../merge_request/merge_request_etl';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
 import type { Lookup, Verdicts } from '../publishability/verdicts';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_files';
@@ -33,6 +33,7 @@ export class GitLabETL {
     this.logger.info('Starting GitLab ETL pipeline');
 
     const gathered = new Gathered(this.resuming?.held);
+    const held = new Set(this.resuming?.held.keys());
     const dependencies = {
       client: this.client,
       config: this.config,
@@ -41,9 +42,8 @@ export class GitLabETL {
       classifier: this.verdicts,
       lookup: this.verdicts.lookup,
       enriched: new Map(),
+      approvals: held.has('contributions') ? undefined : new Map(),
     };
-
-    const held = new Set(this.resuming?.held.keys());
 
     for (const processor of inRunOrder(processorsFor(dependencies, this.logger), held)) {
       await processor.process();
@@ -62,7 +62,7 @@ export class GitLabETL {
 }
 
 export const processorsFor = (
-  dependencies: Omit<ETLProcessorOptions, 'logger'> & { lookup: Lookup; enriched: Enriched },
+  dependencies: Omit<ETLProcessorOptions, 'logger'> & { lookup: Lookup; enriched: Enriched; approvals?: Approvals },
   logger: Logger,
 ): Runnable[] => [
   new CapabilityETLProcessor({ ...dependencies, logger: logger.prefixed('[Capabilities]') }),

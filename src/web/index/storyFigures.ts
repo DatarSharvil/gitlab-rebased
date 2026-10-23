@@ -20,6 +20,12 @@ interface AuthoredAggregates {
   totalLinesDeleted: number;
 }
 
+interface ReviewedAggregates {
+  createdAt: string;
+  mergedAt?: string | null;
+  approvedAt?: string | null;
+}
+
 interface Moments {
   createdAt: string;
   closedAt: string | null;
@@ -37,8 +43,8 @@ export interface StorySources {
     AuthoredAggregates
   >;
   reviewedMergeRequests: MergeRequestBuckets<
-    { createdAt: string } & Exchanged<'publicReviewedMergeRequests'>,
-    { createdAt: string }
+    ReviewedAggregates & Exchanged<'publicReviewedMergeRequests'>,
+    ReviewedAggregates
   >;
   issues: IssueBuckets<Moments & Exchanged<'publicIssueRecords'>, Moments>;
   epics: EpicBuckets<Moments & Exchanged<'publicEpicRecords'>, Moments>;
@@ -50,6 +56,7 @@ export interface StorySources {
 export interface StoryFigures {
   totalAuthoredMRs: number;
   totalReviewedMRs: number;
+  movedSomeoneForward: number | null;
   totalLinesAdded: number | null;
   totalLinesDeleted: number | null;
   uniqueCollaborators: number;
@@ -81,12 +88,23 @@ const byMergesThenName = (a: ProjectMerges, b: ProjectMerges): number =>
 
 const HOURS_PER_DAY = 24;
 
+const DAY_MS = 86_400_000;
+
+const movedSomeoneForward = (reviewed: ReviewedAggregates[]): number | null => {
+  if (reviewed.some((mr) => mr.approvedAt === undefined)) return null;
+  return reviewed.filter(({ approvedAt, mergedAt }) => {
+    const waited = Date.parse(mergedAt ?? '') - Date.parse(approvedAt ?? '');
+    return waited >= 0 && waited <= DAY_MS;
+  }).length;
+};
+
 const TOP_COLLABORATORS = 9;
 
 export const storyFigures = ({ sources, year, asOf, merged, weeksSoFar, withheld }: StoryYear): StoryFigures => {
   const { authoredMergeRequests, reviewedMergeRequests, issues, epics, username } = sources;
 
   const authored = population(authoredMergeRequests);
+  const reviewed = population(reviewedMergeRequests);
   const publicAuthored = itemised(authoredMergeRequests);
   const publicReviewed = itemised(reviewedMergeRequests);
   const mergedThisYear = population(merged);
@@ -112,7 +130,8 @@ export const storyFigures = ({ sources, year, asOf, merged, weeksSoFar, withheld
 
   const figures: StoryFigures = {
     totalAuthoredMRs: authored.length,
-    totalReviewedMRs: population(reviewedMergeRequests).length,
+    totalReviewedMRs: reviewed.length,
+    movedSomeoneForward: movedSomeoneForward(reviewed),
     totalLinesAdded: authored.reduce((sum, mr) => sum + mr.totalLinesAdded, 0),
     totalLinesDeleted: authored.reduce((sum, mr) => sum + mr.totalLinesDeleted, 0),
     uniqueCollaborators: [...collaborators].filter((name) => isCollaborator(name, username)).length,

@@ -81,3 +81,23 @@ export const mergeRequestsSchema = z
     privateMergeRequests: listOf(privateMergeRequestSchema),
   })
   .strict();
+
+export type ReviewedMergeRequest = MergeRequest & { approvedAt?: string | null };
+
+const REVIEWED_FIELDS = { ...FIELDS, approvedAt: FIELDS.mergedAt };
+
+export const REVIEWED_MERGE_REQUESTS: Bucketing<ReviewedMergeRequest, typeof REVIEWED_FIELDS> = {
+  ...MERGE_REQUESTS,
+  fields: REVIEWED_FIELDS,
+  shared: (mr) => ({ ...MERGE_REQUESTS.shared(mr), approvedAt: mr.approvedAt }),
+};
+
+export const { open: publicReviewedMergeRequestSchema, redacted: privateReviewedMergeRequestSchema } =
+  schemasOf(REVIEWED_MERGE_REQUESTS);
+
+export const reviewedMergeRequestsSchema = z
+  .object({
+    publicMergeRequests: listOf(publicReviewedMergeRequestSchema),
+    privateMergeRequests: listOf(privateReviewedMergeRequestSchema),
+  })
+  .strict();

@@ -245,6 +245,10 @@
               "page": "dashboard"
             },
             {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
               "island": "IssueEpicStats",
               "page": "dashboard"
             },
@@ -1547,6 +1551,10 @@
               "page": "dashboard"
             },
             {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
               "island": "MergeRequestStats",
               "page": "dashboard"
             }
@@ -1895,6 +1903,21 @@
             {
               "island": "DataTables",
               "page": "data"
+            }
+          ]
+        },
+        {
+          "collection": "mergeRequests",
+          "field": "approvedAt",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
             }
           ]
         }
@@ -2825,7 +2848,7 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 132,
+      "fields": 133,
       "requests": 120
     },
     {
@@ -2851,7 +2874,7 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 24,
+      "fields": 27,
       "requests": 105
     }
   ]

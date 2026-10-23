@@ -59,7 +59,8 @@
         "frontend",
         "bug",
         "feature"
-      ]
+      ],
+      "approvedAt": "2026-12-04T02:08:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -161,7 +162,8 @@
         "feature",
         "documentation",
         "security"
-      ]
+      ],
+      "approvedAt": "2026-12-09T14:18:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -335,7 +337,8 @@
         "bug",
         "feature",
         "documentation"
-      ]
+      ],
+      "approvedAt": "2026-12-18T16:33:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -408,7 +411,8 @@
         "tech debt",
         "ux",
         "performance"
-      ]
+      ],
+      "approvedAt": "2026-12-01T01:08:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -477,7 +481,8 @@
         "finn-quinn",
         "dara-ulloa"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-12-13T10:03:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -624,7 +629,8 @@
       ],
       "labels": [
         "bug"
-      ]
+      ],
+      "approvedAt": "2026-12-28T03:22:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -681,7 +687,8 @@
         "hugo-sato",
         "finn-okoro"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-12-08T08:15:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -746,7 +753,8 @@
         "security",
         "tech debt",
         "ux"
-      ]
+      ],
+      "approvedAt": "2026-11-14T13:04:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -820,7 +828,8 @@
         "ux",
         "performance",
         "flaky test"
-      ]
+      ],
+      "approvedAt": "2026-11-28T07:34:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3006",
@@ -906,7 +915,8 @@
         "database",
         "ci",
         "dependency"
-      ]
+      ],
+      "approvedAt": "2026-11-26T09:43:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -991,7 +1001,8 @@
         "feature",
         "documentation",
         "security"
-      ]
+      ],
+      "approvedAt": "2026-11-26T08:51:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -1067,7 +1078,8 @@
         "documentation",
         "security",
         "tech debt"
-      ]
+      ],
+      "approvedAt": "2026-11-29T03:15:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -1161,7 +1173,8 @@
         "ux",
         "performance",
         "flaky test"
-      ]
+      ],
+      "approvedAt": "2026-11-03T14:32:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -1227,7 +1240,8 @@
       ],
       "labels": [
         "frontend"
-      ]
+      ],
+      "approvedAt": "2026-11-30T20:20:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -1349,7 +1363,8 @@
         "ci",
         "dependency",
         "backend"
-      ]
+      ],
+      "approvedAt": null
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -1432,7 +1447,8 @@
       "labels": [
         "performance",
         "flaky test"
-      ]
+      ],
+      "approvedAt": "2026-11-09T22:46:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -1496,7 +1512,8 @@
         "documentation",
         "security",
         "tech debt"
-      ]
+      ],
+      "approvedAt": "2026-11-26T14:03:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3000",
@@ -1564,7 +1581,8 @@
       ],
       "labels": [
         "frontend"
-      ]
+      ],
+      "approvedAt": "2026-11-30T21:38:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3000",
@@ -1664,7 +1682,8 @@
         "frontend",
         "bug",
         "feature"
-      ]
+      ],
+      "approvedAt": "2026-11-27T17:12:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -1737,7 +1756,8 @@
         "bug",
         "feature",
         "documentation"
-      ]
+      ],
+      "approvedAt": "2026-11-24T04:25:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -1799,7 +1819,8 @@
         "performance",
         "flaky test",
         "database"
-      ]
+      ],
+      "approvedAt": "2026-10-10T06:28:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3000",
@@ -1878,7 +1899,8 @@
         "documentation",
         "security",
         "tech debt"
-      ]
+      ],
+      "approvedAt": "2026-10-28T18:35:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3004",
@@ -1941,7 +1963,8 @@
         "tech debt",
         "ux",
         "performance"
-      ]
+      ],
+      "approvedAt": "2026-10-07T17:26:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -2039,7 +2062,8 @@
         "feature",
         "documentation",
         "security"
-      ]
+      ],
+      "approvedAt": "2026-10-14T04:37:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -2109,7 +2133,8 @@
         "security",
         "tech debt",
         "ux"
-      ]
+      ],
+      "approvedAt": "2026-10-30T20:37:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -2179,7 +2204,8 @@
         "bug",
         "feature",
         "documentation"
-      ]
+      ],
+      "approvedAt": "2026-09-14T22:46:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -2251,7 +2277,8 @@
       "reviewerUsernames": [
         "esme-ulloa"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-09-24T16:52:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -2351,7 +2378,8 @@
         "bug",
         "feature",
         "documentation"
-      ]
+      ],
+      "approvedAt": "2026-09-07T21:38:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -2411,7 +2439,8 @@
       "labels": [
         "performance",
         "flaky test"
-      ]
+      ],
+      "approvedAt": "2026-09-25T15:58:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3003",
@@ -2533,7 +2562,8 @@
         "documentation",
         "security",
         "tech debt"
-      ]
+      ],
+      "approvedAt": "2026-09-17T03:45:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -2592,7 +2622,8 @@
       ],
       "labels": [
         "security"
-      ]
+      ],
+      "approvedAt": "2026-09-06T18:49:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3001",
@@ -2717,7 +2748,8 @@
         "ci",
         "dependency",
         "backend"
-      ]
+      ],
+      "approvedAt": "2026-09-11T00:36:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3001",
@@ -2774,7 +2806,8 @@
         "documentation",
         "security",
         "tech debt"
-      ]
+      ],
+      "approvedAt": "2026-09-03T10:03:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -2855,7 +2888,8 @@
         "performance",
         "flaky test",
         "database"
-      ]
+      ],
+      "approvedAt": "2026-09-04T12:11:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -2913,7 +2947,8 @@
         "database",
         "ci",
         "dependency"
-      ]
+      ],
+      "approvedAt": "2026-09-13T12:26:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3003",
@@ -2979,7 +3014,8 @@
         "database",
         "ci",
         "dependency"
-      ]
+      ],
+      "approvedAt": "2026-08-08T13:53:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -3098,7 +3134,8 @@
         "backend",
         "frontend",
         "bug"
-      ]
+      ],
+      "approvedAt": "2026-08-11T07:24:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -3178,7 +3215,8 @@
         "ux",
         "performance",
         "flaky test"
-      ]
+      ],
+      "approvedAt": "2026-08-08T23:51:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -3253,7 +3291,8 @@
       ],
       "labels": [
         "documentation"
-      ]
+      ],
+      "approvedAt": "2026-08-25T18:18:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -3324,7 +3363,8 @@
         "bo-tran",
         "finn-tran"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-08-16T19:36:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -3410,7 +3450,8 @@
         "database",
         "ci",
         "dependency"
-      ]
+      ],
+      "approvedAt": "2026-08-06T21:16:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -3530,7 +3571,8 @@
       ],
       "labels": [
         "ci"
-      ]
+      ],
+      "approvedAt": "2026-08-03T16:18:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -3603,7 +3645,8 @@
         "feature",
         "documentation",
         "security"
-      ]
+      ],
+      "approvedAt": "2026-08-07T21:53:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -3690,7 +3733,8 @@
         "documentation",
         "security",
         "tech debt"
-      ]
+      ],
+      "approvedAt": "2026-08-06T05:41:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -3779,7 +3823,8 @@
       "reviewerUsernames": [
         "cleo-sato"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-08-24T15:29:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -3869,7 +3914,8 @@
         "database",
         "ci",
         "dependency"
-      ]
+      ],
+      "approvedAt": "2026-08-21T03:39:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -3925,7 +3971,8 @@
         "performance",
         "flaky test",
         "database"
-      ]
+      ],
+      "approvedAt": "2026-07-14T17:31:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -3998,7 +4045,8 @@
         "performance",
         "flaky test",
         "database"
-      ]
+      ],
+      "approvedAt": "2026-07-10T12:32:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -4063,7 +4111,8 @@
         "bug",
         "feature",
         "documentation"
-      ]
+      ],
+      "approvedAt": "2026-07-19T18:40:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -4142,7 +4191,8 @@
         "performance",
         "flaky test",
         "database"
-      ]
+      ],
+      "approvedAt": "2026-07-30T22:25:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3002",
@@ -4273,7 +4323,8 @@
       "labels": [
         "backend",
         "frontend"
-      ]
+      ],
+      "approvedAt": "2026-07-15T05:55:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -4374,7 +4425,8 @@
         "ux",
         "performance",
         "flaky test"
-      ]
+      ],
+      "approvedAt": "2026-07-21T10:33:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3000",
@@ -4562,7 +4614,8 @@
         "security",
         "tech debt",
         "ux"
-      ]
+      ],
+      "approvedAt": "2026-07-07T11:34:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3005",
@@ -4624,7 +4677,8 @@
         "cleo-okoro",
         "esme-tran"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-06-27T13:22:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -4685,7 +4739,8 @@
         "tech debt",
         "ux",
         "performance"
-      ]
+      ],
+      "approvedAt": "2026-06-05T10:20:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -4745,7 +4800,8 @@
       ],
       "labels": [
         "security"
-      ]
+      ],
+      "approvedAt": "2026-06-10T02:05:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -4832,7 +4888,8 @@
         "documentation",
         "security",
         "tech debt"
-      ]
+      ],
+      "approvedAt": "2026-06-18T20:14:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -5005,7 +5062,8 @@
         "documentation",
         "security",
         "tech debt"
-      ]
+      ],
+      "approvedAt": "2026-06-16T13:38:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3001",
@@ -5076,7 +5134,8 @@
         "bo-petrov",
         "hugo-petrov"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-06-07T08:56:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -5176,7 +5235,8 @@
       "reviewerUsernames": [
         "gita-tran"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-06-05T07:14:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -5282,7 +5342,8 @@
         "esme-okoro",
         "bo-petrov"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-05-10T00:17:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -5394,7 +5455,8 @@
         "dependency",
         "backend",
         "frontend"
-      ]
+      ],
+      "approvedAt": "2026-05-21T23:49:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -5461,7 +5523,8 @@
         "database",
         "ci",
         "dependency"
-      ]
+      ],
+      "approvedAt": "2026-05-11T15:54:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -5570,7 +5633,8 @@
         "backend",
         "frontend",
         "bug"
-      ]
+      ],
+      "approvedAt": "2026-05-06T06:59:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -5660,7 +5724,8 @@
         "frontend",
         "bug",
         "feature"
-      ]
+      ],
+      "approvedAt": "2026-05-29T03:05:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -5765,7 +5830,8 @@
       "reviewerUsernames": [
         "bo-quinn"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-05-11T02:36:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -5835,7 +5901,8 @@
       "reviewerUsernames": [
         "esme-sato"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-05-15T18:42:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -6068,7 +6135,8 @@
         "ci",
         "dependency",
         "backend"
-      ]
+      ],
+      "approvedAt": "2026-05-05T21:34:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3005",
@@ -6126,7 +6194,8 @@
         "gita-okoro",
         "cleo-okoro"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-05-12T03:34:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -6191,7 +6260,8 @@
         "backend",
         "frontend",
         "bug"
-      ]
+      ],
+      "approvedAt": "2026-05-03T10:26:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -6305,7 +6375,8 @@
         "database",
         "ci",
         "dependency"
-      ]
+      ],
+      "approvedAt": "2026-04-17T18:31:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -6368,7 +6439,8 @@
         "database",
         "ci",
         "dependency"
-      ]
+      ],
+      "approvedAt": "2026-04-15T11:09:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -6530,7 +6602,8 @@
       "labels": [
         "database",
         "ci"
-      ]
+      ],
+      "approvedAt": "2026-04-30T04:00:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3002",
@@ -6629,7 +6702,8 @@
         "performance",
         "flaky test",
         "database"
-      ]
+      ],
+      "approvedAt": "2026-04-29T07:55:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -6735,7 +6809,8 @@
         "tech debt",
         "ux",
         "performance"
-      ]
+      ],
+      "approvedAt": "2026-04-04T07:00:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -6800,7 +6875,8 @@
         "backend",
         "frontend",
         "bug"
-      ]
+      ],
+      "approvedAt": "2026-04-03T22:34:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3002",
@@ -6898,7 +6974,8 @@
         "feature",
         "documentation",
         "security"
-      ]
+      ],
+      "approvedAt": "2026-04-30T15:08:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -6967,7 +7044,8 @@
       ],
       "labels": [
         "tech debt"
-      ]
+      ],
+      "approvedAt": "2026-04-06T02:11:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -7028,7 +7106,8 @@
         "frontend",
         "bug",
         "feature"
-      ]
+      ],
+      "approvedAt": "2026-03-04T12:47:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -7267,7 +7346,8 @@
         "ux",
         "performance",
         "flaky test"
-      ]
+      ],
+      "approvedAt": "2026-03-20T11:48:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3004",
@@ -7364,7 +7444,8 @@
         "backend",
         "frontend",
         "bug"
-      ]
+      ],
+      "approvedAt": "2026-03-13T22:25:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -7432,7 +7513,8 @@
       "labels": [
         "backend",
         "frontend"
-      ]
+      ],
+      "approvedAt": "2026-03-11T16:40:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -7535,7 +7617,8 @@
         "bug",
         "feature",
         "documentation"
-      ]
+      ],
+      "approvedAt": "2026-03-02T10:19:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -7574,7 +7657,8 @@
       ],
       "authorUsername": "test-user",
       "reviewerUsernames": [],
-      "labels": []
+      "labels": [],
+      "approvedAt": null
     },
     {
       "projectId": "gid://gitlab/Project/3004",
@@ -7675,7 +7759,8 @@
       "reviewerUsernames": [
         "finn-quinn"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": null
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -7742,7 +7827,8 @@
         "dara-rios",
         "esme-rios"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-02-11T05:58:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3000",
@@ -7803,7 +7889,8 @@
         "documentation",
         "security",
         "tech debt"
-      ]
+      ],
+      "approvedAt": "2026-02-17T15:01:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3001",
@@ -8012,7 +8099,8 @@
         "ux",
         "performance",
         "flaky test"
-      ]
+      ],
+      "approvedAt": "2026-02-04T20:55:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -8118,7 +8206,8 @@
         "dependency",
         "backend",
         "frontend"
-      ]
+      ],
+      "approvedAt": "2026-02-27T15:04:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -8186,7 +8275,8 @@
         "flaky test",
         "database",
         "ci"
-      ]
+      ],
+      "approvedAt": "2026-01-10T18:06:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -8289,7 +8379,8 @@
         "hugo-petrov",
         "gita-petrov"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-01-28T15:21:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -8385,7 +8476,8 @@
         "documentation",
         "security",
         "tech debt"
-      ]
+      ],
+      "approvedAt": "2026-01-09T01:11:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -8455,7 +8547,8 @@
       ],
       "labels": [
         "ux"
-      ]
+      ],
+      "approvedAt": "2026-01-23T11:12:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -8512,7 +8605,8 @@
         "bo-tran",
         "ada-sato"
       ],
-      "labels": []
+      "labels": [],
+      "approvedAt": "2026-01-05T00:19:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/1",
@@ -8652,7 +8746,8 @@
         "ux",
         "performance",
         "flaky test"
-      ]
+      ],
+      "approvedAt": "2026-01-25T23:33:00.000Z"
     },
     {
       "projectId": "gid://gitlab/Project/3003",
@@ -8722,7 +8817,8 @@
         "frontend",
         "bug",
         "feature"
-      ]
+      ],
+      "approvedAt": "2026-01-07T16:06:00.000Z"
     }
   ],
   "privateMergeRequests": [
@@ -8740,7 +8836,8 @@
       "jobCount": 0,
       "failedJobCount": 0,
       "pipelineStatusCounts": [],
-      "milestone": null
+      "milestone": null,
+      "approvedAt": null
     },
     {
       "projectId": "gid://gitlab/Project/3",
@@ -8756,7 +8853,8 @@
       "jobCount": 0,
       "failedJobCount": 0,
       "pipelineStatusCounts": [],
-      "milestone": null
+      "milestone": null,
+      "approvedAt": null
     },
     {
       "projectId": "gid://gitlab/Project/3",
@@ -8772,7 +8870,8 @@
       "jobCount": 0,
       "failedJobCount": 0,
       "pipelineStatusCounts": [],
-      "milestone": null
+      "milestone": null,
+      "approvedAt": null
     },
     {
       "projectId": "gid://gitlab/Project/3",
@@ -8788,7 +8887,8 @@
       "jobCount": 0,
       "failedJobCount": 0,
       "pipelineStatusCounts": [],
-      "milestone": null
+      "milestone": null,
+      "approvedAt": null
     },
     {
       "projectId": "gid://gitlab/Project/3",
@@ -8804,7 +8904,8 @@
       "jobCount": 0,
       "failedJobCount": 0,
       "pipelineStatusCounts": [],
-      "milestone": null
+      "milestone": null,
+      "approvedAt": null
     },
     {
       "projectId": "gid://gitlab/Project/3",
@@ -8820,7 +8921,8 @@
       "jobCount": 0,
       "failedJobCount": 0,
       "pipelineStatusCounts": [],
-      "milestone": null
+      "milestone": null,
+      "approvedAt": null
     },
     {
       "projectId": "gid://gitlab/Project/3",
@@ -8836,7 +8938,8 @@
       "jobCount": 0,
       "failedJobCount": 0,
       "pipelineStatusCounts": [],
-      "milestone": null
+      "milestone": null,
+      "approvedAt": null
     },
     {
       "projectId": "gid://gitlab/Project/3",
@@ -8852,7 +8955,8 @@
       "jobCount": 0,
       "failedJobCount": 0,
       "pipelineStatusCounts": [],
-      "milestone": null
+      "milestone": null,
+      "approvedAt": null
     }
   ]
 }

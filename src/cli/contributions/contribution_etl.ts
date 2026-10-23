@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import { withinTheYear } from '~/shared/years';
 import { errorMessage, responseStatus, serverFailed, timedOut } from '../client';
+import type { Approvals } from '../merge_request/merge_request_etl';
 import type { ProjectInfo } from '../projects/project_info';
 import type { Lookup } from '../publishability/verdicts';
 import { byMonth, type Days, dayOf } from '../run/batching';
@@ -61,10 +62,12 @@ export class ContributionETLProcessor extends ETLProcessor<Contribution[], z.inf
   readonly gathers = 'contributions' as const;
 
   readonly #lookup: Pick<Lookup, 'projects'>;
+  readonly #approvals: Approvals;
 
-  constructor(options: ETLProcessorOptions & { lookup: Pick<Lookup, 'projects'> }) {
+  constructor(options: ETLProcessorOptions & { lookup: Pick<Lookup, 'projects'>; approvals?: Approvals }) {
     super(options);
     this.#lookup = options.lookup;
+    this.#approvals = options.approvals ?? new Map();
   }
 
   protected async extract(): Promise<Contribution[]> {
@@ -74,6 +77,13 @@ export class ContributionETLProcessor extends ETLProcessor<Contribution[], z.inf
       const counts = event.project_id !== null && withinTheYear(event.created_at, this.config.year);
       return action && counts ? [{ event, action }] : [];
     });
+    for (const { event, action } of counted) {
+      // An event's `target_id` is the id in the merge request's GraphQL global ID (gitlab.com, 2026-10-23).
+      const target = `gid://gitlab/MergeRequest/${event.target_id}`;
+      if (action === 'approved' && (this.#approvals.get(target) ?? '') < event.created_at) {
+        this.#approvals.set(target, event.created_at);
+      }
+    }
     const ids = [...new Set(counted.map(({ event }) => String(event.project_id)))];
     const projects = new Map((await this.#lookup.projects(ids)).map((project, at) => [ids[at], project]));
 

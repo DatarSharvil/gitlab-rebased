@@ -25,12 +25,15 @@ const describeGrid = (marks: number, perMark: number): string =>
     ? 'No reviews this year, so the stage holds only the lead block'
     : `A grid of ${counted(marks, 'dim square')}, ${perMark === 1 ? 'one for each review' : `each for ${counted(perMark, 'review')}`} you gave`;
 
-export const liftedStage = (cells: StageCells, reviews: number): FrameStage => {
+export const liftedStage = (cells: StageCells, reviews: number, moved: number | null): FrameStage => {
   const perMark = Math.max(1, Math.ceil(reviews / MOST_MARKS));
   const grid = reviewGrid(Math.ceil(Math.max(0, reviews) / perMark));
   const bottom = grid.at(-1)?.y ?? 0;
+  const lit = Math.ceil((moved ?? 0) / perMark);
+  const isLit = (index: number) =>
+    Math.floor(((index + 1) * lit) / grid.length) > Math.floor((index * lit) / grid.length);
   return {
-    label: describeGrid(grid.length, perMark),
+    label: `${describeGrid(grid.length, perMark)}${lit ? `, ${lit} of them lit for moving someone forward` : ''}`,
     side: 'right',
     cells,
     place: (_action, out) => {
@@ -50,6 +53,9 @@ export const liftedStage = (cells: StageCells, reviews: number): FrameStage => {
               text: perMark === 1 ? 'each square is one review' : `each square is ${counted(perMark, 'review')}`,
               swatch: { colour: DIM_SWATCH, shape: 'square' },
             },
+            ...(lit
+              ? [{ text: 'lit: it moved someone forward', swatch: { colour: WHITE, shape: 'square' as const } }]
+              : []),
           ],
         }
       : undefined,
@@ -60,7 +66,7 @@ export const liftedStage = (cells: StageCells, reviews: number): FrameStage => {
         y,
         size: 1,
         colour: WHITE,
-        alpha: DIM * smoother((arrive - stagger(index)) / 0.7),
+        alpha: (isLit(index) ? 1 : DIM) * smoother((arrive - stagger(index)) / 0.7),
       })),
   };
 };

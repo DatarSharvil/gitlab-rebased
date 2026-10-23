@@ -27,6 +27,7 @@ interface ReadersYear {
   hoursToMerge: { fastest: number; usual: number };
   longestOpenDays: number;
   reviewedByMonth: number[];
+  movedForward: number;
   streak: { from: string; days: number; usual: number };
   coauthors: number;
   comments: Record<string, number>;
@@ -110,9 +111,12 @@ const sourcesOf = (year: ReadersYear): Sources => {
     },
     reviewedMergeRequests: {
       publicMergeRequests: [],
-      privateMergeRequests: byMonth(year.reviewedByMonth).map((month) => ({
-        createdAt: `${monthOf(month)}-15T12:00:00Z`,
-      })),
+      privateMergeRequests: byMonth(year.reviewedByMonth).map((month, index) => {
+        const createdAt = `${monthOf(month)}-15T12:00:00Z`;
+        return index < year.movedForward
+          ? { createdAt, approvedAt: createdAt, mergedAt: `${monthOf(month)}-15T15:00:00Z` }
+          : { createdAt, approvedAt: null };
+      }),
     },
     issues: { publicIssues: [], privateIssues: [] },
     epics: { publicEpics: [], privateEpics: [] },
@@ -130,7 +134,7 @@ const fixture = (subject: UserInfo, sources: Sources, diffStats = true) => ({
     storyYear(
       { ...sources, username: subject.username, joinedAt: subject.joinedAt },
       FIXTURE_YEAR,
-      { diffStats },
+      { diffStats, activityEvents: true },
       READ_ON,
     ),
   ),
@@ -173,6 +177,7 @@ const GUARDIAN: ReadersYear = {
   hoursToMerge: { fastest: 0.8, usual: 22.08 },
   longestOpenDays: 23.4,
   reviewedByMonth: [8, 9, 6, 11, 10, 7, 12, 9, 8, 10, 8, 5],
+  movedForward: 41,
   streak: { from: '2026-03-02', days: 14, usual: 2 },
   coauthors: 22,
   comments: {
@@ -198,6 +203,7 @@ export const FIXTURES = {
     hoursToMerge: { fastest: 26.4, usual: 26.4 },
     longestOpenDays: 1.1,
     reviewedByMonth: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    movedForward: 0,
     streak: { from: '2026-10-02', days: 1, usual: 1 },
     coauthors: 1,
     comments: { jbrennan: 1 },
@@ -213,6 +219,7 @@ export const FIXTURES = {
       hoursToMerge: { fastest: 4.5, usual: 38.4 },
       longestOpenDays: 18.2,
       reviewedByMonth: [3, 2, 4, 1, 2, 5, 3, 4, 2, 3, 2, 0],
+      movedForward: 9,
       streak: { from: '2026-05-11', days: 6, usual: 1 },
       coauthors: 0,
       comments: {},
@@ -295,6 +302,7 @@ export const FIXTURES = {
       hoursToMerge: { fastest: 0.2, usual: 11.76 },
       longestOpenDays: 188.6,
       reviewedByMonth: [71, 80, 62, 77, 85, 90, 66, 58, 83, 79, 81, 71],
+      movedForward: 512,
       streak: { from: '2026-02-02', days: 97, usual: 4 },
       coauthors: 342,
       comments: {
@@ -335,6 +343,7 @@ export const FIXTURES = {
     hoursToMerge: { fastest: 1.2, usual: 30 },
     longestOpenDays: 61.3,
     reviewedByMonth: [9, 11, 8, 12, 10, 7, 13, 9, 11, 10, 10, 8],
+    movedForward: 52,
     streak: { from: '2026-06-01', days: 19, usual: 2 },
     coauthors: 47,
     comments: {
@@ -380,6 +389,7 @@ export const FIXTURES = {
     hoursToMerge: { fastest: 0.4, usual: 9.61 },
     longestOpenDays: 47.8,
     reviewedByMonth: [10, 12, 11, 13, 12, 10, 14, 9, 12, 13, 14, 11],
+    movedForward: 38,
     streak: { from: '2026-08-24', days: 41, usual: 3 },
     coauthors: 63,
     comments: {
@@ -411,6 +421,7 @@ export const FIXTURES = {
     hoursToMerge: { fastest: 2.1, usual: 26.4 },
     longestOpenDays: 34.6,
     reviewedByMonth: [3, 2, 4, 6, 5, 3, 7, 1, 2, 3, 3, 2],
+    movedForward: 17,
     streak: { from: '2026-02-09', days: 11, usual: 2 },
     coauthors: 18,
     comments: {
@@ -441,6 +452,7 @@ export const FIXTURES = {
     hoursToMerge: { fastest: 3.2, usual: 40.8 },
     longestOpenDays: 72.4,
     reviewedByMonth: [2, 3, 4, 2, 3, 5, 4, 1, 2, 3, 2, 2],
+    movedForward: 12,
     streak: { from: '2026-11-02', days: 9, usual: 2 },
     coauthors: 15,
     comments: {
@@ -464,6 +476,7 @@ export const FIXTURES = {
     hoursToMerge: { fastest: 1.9, usual: 28.8 },
     longestOpenDays: 29.5,
     reviewedByMonth: [2, 3, 2, 1, 3, 4, 3, 2, 3, 2, 2, 2],
+    movedForward: 14,
     streak: { from: '2026-04-13', days: 8, usual: 2 },
     coauthors: 12,
     comments: {

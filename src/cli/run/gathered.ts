@@ -4,7 +4,7 @@ import { contributionsSchema } from '../contributions/contribution_bucketing';
 import { epicsSchema } from '../epics/epics_bucketing';
 import { groupsSchema } from '../groups/group_schema';
 import { issuesSchema } from '../issues/issue_bucketing';
-import { mergeRequestsSchema } from '../merge_request/merge_request_bucketing';
+import { mergeRequestsSchema, reviewedMergeRequestsSchema } from '../merge_request/merge_request_bucketing';
 import { userDetailsOutputSchema, userInfoSchema } from '../user_info/user_schema';
 
 export const RECORD_SETS = {
@@ -14,7 +14,7 @@ export const RECORD_SETS = {
   epics: epicsSchema,
   issues: issuesSchema,
   assigned_merge_requests: mergeRequestsSchema,
-  reviewed_merge_requests: mergeRequestsSchema,
+  reviewed_merge_requests: reviewedMergeRequestsSchema,
   authored_merge_requests: mergeRequestsSchema,
   contributions: contributionsSchema,
   user_details: userDetailsOutputSchema,

@@ -109,9 +109,10 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'lifted',
     label: 'Lifted',
-    reads: ['totalReviewedMRs'],
-    copy: ({ totalReviewedMRs }) => liftedFrameCopy(totalReviewedMRs),
-    stage: (cells, { totalReviewedMRs }) => liftedStage(cells, totalReviewedMRs),
+    reads: ['totalReviewedMRs', 'movedSomeoneForward'],
+    copy: ({ totalReviewedMRs, movedSomeoneForward }) => liftedFrameCopy(totalReviewedMRs, movedSomeoneForward),
+    stage: (cells, { totalReviewedMRs, movedSomeoneForward }) =>
+      liftedStage(cells, totalReviewedMRs, movedSomeoneForward),
   }),
   together,
   content({

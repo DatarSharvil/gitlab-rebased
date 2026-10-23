@@ -3,7 +3,12 @@ import { CONNECTION_PAGE, type Connection, PAGE_AFTER_A_TIMEOUT, wholeConnection
 import { MERGE_REQUEST } from '../publishability/privacy';
 import { askedByProject, BY_IID, byMonth, MERGE_REQUEST_BATCH, type ProjectQuery, timesOf } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
-import { MERGE_REQUESTS, type mergeRequestsSchema } from './merge_request_bucketing';
+import {
+  MERGE_REQUESTS,
+  type mergeRequestsSchema,
+  REVIEWED_MERGE_REQUESTS,
+  type ReviewedMergeRequest,
+} from './merge_request_bucketing';
 import type {
   ActivityLeg,
   DiffStats,
@@ -20,24 +25,31 @@ import {
   mergeRequestsQuery,
   mergeRequestTrackingQuery,
 } from './merge_request_fetch';
-import type { MergeRequestVariant } from './merge_request_variants';
+import { type MergeRequestVariant, REVIEWED_MRS } from './merge_request_variants';
 
 export type Enriched = Map<string, Pick<MergeRequest, 'labels' | 'milestone' | 'notes' | 'commits' | 'pipelines'>>;
+
+export type Approvals = Map<string, string>;
 
 const keyOf = (mr: MergeRequest): string => `${mr.project.fullPath}!${mr.iid}`;
 
 export class MergeRequestETLProcessor extends ETLProcessor<MergeRequest[], z.infer<typeof mergeRequestsSchema>> {
   readonly #variant: MergeRequestVariant;
   readonly #enriched: Enriched;
+  readonly #approvals: Approvals | undefined;
 
-  constructor(options: ETLProcessorOptions & { variant: MergeRequestVariant; enriched: Enriched }) {
+  constructor(
+    options: ETLProcessorOptions & { variant: MergeRequestVariant; enriched: Enriched; approvals?: Approvals },
+  ) {
     super(options);
     this.#variant = options.variant;
     this.#enriched = options.enriched;
+    this.#approvals = options.approvals;
     this.gathers = options.variant.file;
+    this.takes = options.variant.takes;
   }
 
-  readonly takes = ['probed_capabilities'] as const;
+  readonly takes: MergeRequestVariant['takes'];
 
   readonly gathers: MergeRequestVariant['file'];
 
@@ -48,6 +60,12 @@ export class MergeRequestETLProcessor extends ETLProcessor<MergeRequest[], z.inf
     await this.#enrich(mergeRequests.filter((mr) => !this.#enriched.has(keyOf(mr))));
 
     return mergeRequests.map((mr) => ({ ...mr, ...this.#enriched.get(keyOf(mr)) }));
+  }
+
+  #approved(mr: MergeRequest): ReviewedMergeRequest {
+    if (this.#approvals === undefined) return mr;
+    const approvedAt = mr.author.username === this.config.username ? null : (this.#approvals.get(mr.id) ?? null);
+    return { ...mr, approvedAt };
   }
 
   async #fetchMergeRequests(): Promise<MergeRequest[]> {
@@ -144,7 +162,13 @@ export class MergeRequestETLProcessor extends ETLProcessor<MergeRequest[], z.inf
   }
 
   protected async transform(data: MergeRequest[]): Promise<z.infer<typeof mergeRequestsSchema>> {
-    const { publicBucket, privateBucket } = await this.buckets(data, MERGE_REQUESTS);
+    const { publicBucket, privateBucket } =
+      this.#variant === REVIEWED_MRS
+        ? await this.buckets(
+            data.map((mr) => this.#approved(mr)),
+            REVIEWED_MERGE_REQUESTS,
+          )
+        : await this.buckets(data, MERGE_REQUESTS);
 
     return {
       publicMergeRequests: publicBucket,

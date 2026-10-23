@@ -4,7 +4,11 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import type { ContributionAction, contributionsSchema } from '../contributions/contribution_bucketing';
 import { EPICS, type epicsSchema, type UniqueEpic } from '../epics/epics_bucketing';
 import { ISSUES, type issuesSchema, type UniqueIssue } from '../issues/issue_bucketing';
-import { MERGE_REQUESTS, type mergeRequestsSchema } from '../merge_request/merge_request_bucketing';
+import {
+  MERGE_REQUESTS,
+  type mergeRequestsSchema,
+  type reviewedMergeRequestsSchema,
+} from '../merge_request/merge_request_bucketing';
 import type { MergeRequest } from '../merge_request/merge_request_fetch';
 import { bucket } from '../publishability/buckets';
 import { EVERYTHING_PUBLIC } from '../testing/classifier';
@@ -26,6 +30,7 @@ import {
 } from './world';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
+type ReviewedMergeRequests = z.infer<typeof reviewedMergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
 type Epics = z.infer<typeof epicsSchema>;
 type Contributions = z.infer<typeof contributionsSchema>;
@@ -37,7 +42,7 @@ export type FixtureBundle = {
   epics: Epics;
   issues: Issues;
   assigned_merge_requests: MergeRequests;
-  reviewed_merge_requests: MergeRequests;
+  reviewed_merge_requests: ReviewedMergeRequests;
   authored_merge_requests: MergeRequests;
   contributions: Contributions;
   user_details: z.infer<typeof userDetailsOutputSchema>;
@@ -179,6 +184,11 @@ const buildMergeRequests = async (
 
   return { publicMergeRequests: publicBucket, privateMergeRequests: privateBucket };
 };
+
+const approvedOnOpening = ({ publicMergeRequests, privateMergeRequests }: MergeRequests): ReviewedMergeRequests => ({
+  publicMergeRequests: publicMergeRequests.map((mr) => ({ ...mr, approvedAt: mr.createdAt })),
+  privateMergeRequests: privateMergeRequests.map((mr) => ({ ...mr, approvedAt: mr.createdAt })),
+});
 
 const notes = (world: FixtureWorld) => ({
   nodes: pickCollaborators(world, 5).flatMap((author) =>
@@ -361,7 +371,7 @@ export const buildFixtures = async (world: FixtureWorld): Promise<FixtureBundle>
     epics,
     issues,
     assigned_merge_requests: assigned,
-    reviewed_merge_requests: reviewed,
+    reviewed_merge_requests: approvedOnOpening(reviewed),
     authored_merge_requests: authored,
     contributions: buildContributions(world, issues, authored, reviewed),
     user_details: userDetails,

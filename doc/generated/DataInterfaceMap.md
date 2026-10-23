@@ -46,7 +46,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `issueBlocking` | — | A probe for one field of the instance’s schema, one document per field in one envelope so a rejection names it | free | handed whole, `publishedFileExamples`, `storyCardSources` | `ContributionHeatmap`, `DataTables`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `IssueEpicStats`, `MergeRequestStats` |
 | `diffStats` | — | Which class the run’s token is, off one REST call for the token itself and a second where that route is for another class | free | handed whole, `publishedFileExamples`, `storyCapabilities`, `storyCardSources` | `ContributionHeatmap`, `DataTables`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `HomepageStory`, `IssueEpicStats`, `MergeRequestStats` |
 | `privateWork` | — | Nothing: the run was told which work to gather before it asked the instance anything | free | handed whole, `publishedFileExamples`, `storyCardSources` | `ContributionHeatmap`, `DataTables`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `IssueEpicStats`, `MergeRequestStats` |
-| `activityEvents` | — | Whether the Events API answered any contribution, or the run holds no merge request or issue it would have | free | handed whole, `publishedFileExamples`, `storyCardSources` | `ContributionHeatmap`, `DataTables`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `IssueEpicStats`, `MergeRequestStats` |
+| `activityEvents` | — | Whether the Events API answered any contribution, or the run holds no merge request or issue it would have | free | handed whole, `publishedFileExamples`, `storyCapabilities`, `storyCardSources` | `ContributionHeatmap`, `DataTables`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `HomepageStory`, `IssueEpicStats`, `MergeRequestStats` |
 
 ### `user_info` — 1 API request
 
@@ -148,7 +148,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `private` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | `mergeRequestStatSources`, `publishedFileExamples` | `DataTables`, `MergeRequestStats` |
 | `projectVisibility` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
 | `createdAt` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
-| `mergedAt` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators`, `MergeRequestStats` |
+| `mergedAt` | public, private | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `storySources` | `DataTables`, `GitLabMRCollaborators`, `HomepageStory`, `MergeRequestStats` |
 | `mergeDurationSeconds` | public, private | The span between the two timestamps that walk carried | free | `publishedFileExamples` | `DataTables` |
 | `totalLinesAdded` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators`, `MergeRequestStats` |
 | `totalLinesDeleted` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators`, `MergeRequestStats` |
@@ -171,6 +171,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `authorUsername` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `HomepageStory` |
 | `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
 | `labels` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `publishedFileExamples` | `DataTables` |
+| `approvedAt` | public, private | The reader’s latest approval the contributions walk read, matched to the merge request in memory | free | `publishedFileExamples`, `storySources` | `DataTables`, `HomepageStory` |
 
 ### `authored_merge_requests` — 12 API requests
 
@@ -255,9 +256,9 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `GitLabSocialNetwork` | dashboard | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 33 | 94 |
 | `GitLabMRCollaborators` | dashboard | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 36 | 53 |
 | `PageShell` | data | server | handed whole | `user_info` | 7 | 1 |
-| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 132 | 120 |
+| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 133 | 120 |
 | `PageShell` | index | server | handed whole | `user_info` | 7 | 1 |
-| `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 24 | 105 |
+| `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 27 | 105 |
 
 The reference run made 134 API requests in all.
 

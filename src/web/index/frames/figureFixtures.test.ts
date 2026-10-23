@@ -26,6 +26,14 @@ describe('the story fixtures', () => {
     expect(figures.monthlyMerges.filter((merged) => merged > 0)).toHaveLength(1);
   });
 
+  it('have every reader who reviewed move someone forward, so their Lifted frame lights squares', () => {
+    for (const { figures } of Object.values(FIXTURES)) {
+      expect(figures.movedSomeoneForward, `${figures.totalReviewedMRs} reviews`).toSatisfy((moved: number) =>
+        figures.totalReviewedMRs ? moved > 0 && moved < figures.totalReviewedMRs : moved === 0,
+      );
+    }
+  });
+
   it('withhold the line counts from the sparse reader, who has no collaborator to name', () => {
     const { figures } = FIXTURES.sparse;
     expect(figures).toMatchObject({
