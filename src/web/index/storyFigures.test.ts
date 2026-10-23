@@ -3,21 +3,19 @@ import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { type StorySources, storyFigures } from './storyFigures';
 import { storyYear } from './storyYear';
 
-const noMergeRequests = { publicMergeRequests: [], privateMergeRequests: [] };
-const noIssues = { publicIssues: [], privateIssues: [] };
-const noEpics = { publicEpics: [], privateEpics: [] };
+type Authored = StorySources['authoredMergeRequests'];
+type Reviewed = StorySources['reviewedMergeRequests'];
 
-const sources = (overrides: Record<string, unknown> = {}): StorySources =>
-  ({
-    authoredMergeRequests: noMergeRequests,
-    reviewedMergeRequests: noMergeRequests,
-    issues: noIssues,
-    epics: noEpics,
-    username: 'reader',
-    ...overrides,
-  }) as unknown as StorySources;
+const sources = (overrides: Partial<StorySources> = {}): StorySources => ({
+  authoredMergeRequests: { publicMergeRequests: [], privateMergeRequests: [] },
+  reviewedMergeRequests: { publicMergeRequests: [], privateMergeRequests: [] },
+  issues: { publicIssues: [], privateIssues: [] },
+  epics: { publicEpics: [], privateEpics: [] },
+  username: 'reader',
+  ...overrides,
+});
 
-const publicMR = (overrides: Record<string, unknown> = {}) => ({
+const publicMR = (overrides: Partial<Authored['publicMergeRequests'][number]> = {}) => ({
   projectId: 'p1',
   projectName: 'public/project',
   totalLinesAdded: 0,
@@ -30,7 +28,7 @@ const publicMR = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const privateMR = (overrides: Record<string, unknown> = {}) => ({
+const privateMR = (overrides: Partial<Authored['privateMergeRequests'][number]> = {}) => ({
   projectId: 'p9',
   totalLinesAdded: 0,
   totalLinesDeleted: 0,
@@ -39,16 +37,25 @@ const privateMR = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const authored = (publicMergeRequests: unknown[], privateMergeRequests: unknown[] = []) => ({
-  authoredMergeRequests: { publicMergeRequests, privateMergeRequests },
+const reviewedMR = (overrides: Partial<Reviewed['publicMergeRequests'][number]> = {}) => ({
+  authorUsername: 'author',
+  commentCounts: [],
+  createdAt: '2026-02-01T00:00:00Z',
+  ...overrides,
 });
 
-const reviewed = (publicMergeRequests: unknown[], privateMergeRequests: unknown[] = []) => ({
-  reviewedMergeRequests: { publicMergeRequests, privateMergeRequests },
-});
+const authored = (
+  publicMergeRequests: Authored['publicMergeRequests'],
+  privateMergeRequests: Authored['privateMergeRequests'] = [],
+) => ({ authoredMergeRequests: { publicMergeRequests, privateMergeRequests } });
+
+const reviewed = (
+  publicMergeRequests: Reviewed['publicMergeRequests'],
+  privateMergeRequests: Reviewed['privateMergeRequests'] = [],
+) => ({ reviewedMergeRequests: { publicMergeRequests, privateMergeRequests } });
 
 const figures = (
-  overrides: Record<string, unknown> = {},
+  overrides: Partial<StorySources> = {},
   year: string | number = 2026,
   capabilities: Pick<RunCapabilities, 'diffStats'> = EVERY_CAPABILITY,
   asOf = new Date(),
@@ -58,7 +65,7 @@ describe('the counts of authored and reviewed work', () => {
   it('counts private work, because a count is an aggregate not content', () => {
     const counted = figures({
       ...authored([publicMR()], [privateMR()]),
-      ...reviewed([publicMR()], [privateMR(), privateMR()]),
+      ...reviewed([reviewedMR()], [privateMR(), privateMR()]),
     });
 
     expect(counted.totalAuthoredMRs).toBe(2);
@@ -90,8 +97,8 @@ describe('the line counts', () => {
 describe('the collaborator count', () => {
   it('counts reviewers, commit authors and the authors of what the reader reviewed', () => {
     const counted = figures({
-      ...authored([publicMR({ reviewerUsernames: ['ada'], commitCounts: [{ author: 'grace', numberOfCommits: 2 }] })]),
-      ...reviewed([publicMR({ authorUsername: 'linus' })]),
+      ...authored([publicMR({ reviewerUsernames: ['ada'], commitCounts: [{ author: 'grace' }] })]),
+      ...reviewed([reviewedMR({ authorUsername: 'linus' })]),
     });
 
     expect(counted.uniqueCollaborators).toBe(3);
@@ -102,7 +109,7 @@ describe('the collaborator count', () => {
       ...authored([
         publicMR({ reviewerUsernames: ['reader', 'gitlab-bot', 'project_8_bot', 'unknown', 'GitLabDuo', 'ada'] }),
       ]),
-      ...reviewed([publicMR({ authorUsername: 'ghost1' })]),
+      ...reviewed([reviewedMR({ authorUsername: 'ghost1' })]),
     });
 
     expect(counted.uniqueCollaborators).toBe(1);
@@ -283,7 +290,7 @@ describe('the reviews per month', () => {
   it('counts the merge requests reviewed in each month of the year, private work included', () => {
     const counted = figures(
       reviewed(
-        [publicMR({ createdAt: '2026-01-04T10:00:00Z' }), publicMR({ createdAt: '2025-05-04T10:00:00Z' })],
+        [reviewedMR({ createdAt: '2026-01-04T10:00:00Z' }), reviewedMR({ createdAt: '2025-05-04T10:00:00Z' })],
         [privateMR({ createdAt: '2026-05-09T10:00:00Z' }), privateMR({ createdAt: '2026-05-19T10:00:00Z' })],
       ),
     );
@@ -328,9 +335,9 @@ describe('the longest-open merge request', () => {
   it('counts the days of the merge request that stayed open longest before merging', () => {
     const counted = figures(
       authored([
-        publicMR({ title: 'Quick fix', createdAt: '2026-02-01T00:00:00Z', mergedAt: '2026-02-02T00:00:00Z' }),
-        publicMR({ title: 'Long haul', createdAt: '2026-01-01T00:00:00Z', mergedAt: '2026-01-31T12:00:00Z' }),
-        publicMR({ title: 'Never merged', createdAt: '2025-01-01T00:00:00Z', mergedAt: null }),
+        publicMR({ createdAt: '2026-02-01T00:00:00Z', mergedAt: '2026-02-02T00:00:00Z' }),
+        publicMR({ createdAt: '2026-01-01T00:00:00Z', mergedAt: '2026-01-31T12:00:00Z' }),
+        publicMR({ createdAt: '2025-01-01T00:00:00Z', mergedAt: null }),
       ]),
     );
 
@@ -353,10 +360,14 @@ describe('the top collaborators', () => {
   it('ranks people by exchanges: their comments, their reviews of your work and your reviews of theirs', () => {
     const counted = figures({
       ...authored([publicMR({ reviewerUsernames: ['ada'], commentCounts: [{ author: 'ada', numberOfComments: 3 }] })]),
-      ...reviewed([publicMR({ authorUsername: 'grace', commentCounts: [{ author: 'grace', numberOfComments: 2 }] })]),
+      ...reviewed([reviewedMR({ authorUsername: 'grace', commentCounts: [{ author: 'grace', numberOfComments: 2 }] })]),
       issues: {
         publicIssues: [
-          { createdAt: '2026-02-01T00:00:00Z', commentCounts: [{ author: 'linus', numberOfComments: 5 }] },
+          {
+            createdAt: '2026-02-01T00:00:00Z',
+            closedAt: null,
+            commentCounts: [{ author: 'linus', numberOfComments: 5 }],
+          },
         ],
         privateIssues: [],
       },

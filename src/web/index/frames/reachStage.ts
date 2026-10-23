@@ -5,7 +5,7 @@ import type { ProjectMerges } from '../storyFigures';
 import { counted } from './frameCopy';
 import { formatFigure } from './frameFigure';
 
-export const REACH_BOUNDS = { left: -12, right: 12, top: -12.5, bottom: 9.4 } as const;
+const REACH_BOUNDS = { left: -12, right: 12, top: -12.5, bottom: 9.4 } as const;
 
 const GAP = 1;
 const ROW_GAPS = [2.4, 2, 1.6, 1.2];

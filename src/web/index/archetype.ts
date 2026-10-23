@@ -5,7 +5,7 @@ export type ArchetypeFigures = Pick<
   'totalAuthoredMRs' | 'totalReviewedMRs' | 'totalLinesAdded' | 'totalLinesDeleted'
 >;
 
-export const ARCHETYPE_KEYS = ['guardian', 'mentor', 'engine', 'pioneer', 'refactorer', 'artisan'] as const;
+const ARCHETYPE_KEYS = ['guardian', 'mentor', 'engine', 'pioneer', 'refactorer', 'artisan'] as const;
 
 export type ArchetypeKey = (typeof ARCHETYPE_KEYS)[number];
 

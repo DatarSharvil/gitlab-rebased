@@ -19,8 +19,8 @@ import type { CardFace } from './yourCardFrame';
 import type { YourMarkSources } from './yourMarkStage';
 
 export const CARD_SIZE = 900;
-export const CARD_PITCH = 31;
-export const CARD_SQUARE = 25;
+const CARD_PITCH = 31;
+const CARD_SQUARE = 25;
 
 const CENTRE = CARD_SIZE / 2;
 const INK = css(INK_RGB);
@@ -37,7 +37,7 @@ export interface CardLook {
 const DARK_INK = { ink: css(CARD_INK), label: css(CARD_INK), labelGround: css(HAIRLINE_INK, 0.62) };
 const LIGHT_INK = { ink: INK, label: INK, labelGround: css(CARD_SHADE, 0.72) };
 
-export const CARD_LOOKS: Record<ArchetypeKey, CardLook> = {
+const CARD_LOOKS: Record<ArchetypeKey, CardLook> = {
   guardian: { material: 'guardian', accent: CARD_ACCENTS.guardian, ...DARK_INK },
   mentor: { material: 'mentor', accent: CARD_ACCENTS.mentor, ...DARK_INK },
   engine: { material: 'engine', accent: CARD_ACCENTS.engine, ...DARK_INK },

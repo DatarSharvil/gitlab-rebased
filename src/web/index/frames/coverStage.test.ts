@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { placed } from '../../testing/stage';
+import { landed, placed } from '../../testing/stage';
 import { WHITE } from '../palette';
 import { type GridPoint, stageCells, stageGeometry } from '../stage';
-import { landingOf } from '../stageTween';
 import { coverEyebrow, coverStage } from './coverStage';
 
 const onScreen = (width: number, height: number) => {
   const geometry = stageGeometry(width, height);
   const stage = coverStage(stageCells(212));
-  const lead = landingOf(stage, [], geometry) as GridPoint;
+  const lead = landed(stage, geometry) as GridPoint;
   return {
     geometry,
     x: geometry.right + lead.x * geometry.unit,
@@ -37,7 +36,7 @@ describe('the cover’s stage', () => {
     expect(x + (geometry.cell * 1.2) / 2).toBeCloseTo(1440 - 72);
     expect(y).toBeCloseTo(eyebrow.middle);
     expect(eyebrow.middle).toBe(42);
-    expect(landingOf(coverStage(stageCells(212)), [], geometry)?.colour).toEqual(WHITE);
+    expect(landed(coverStage(stageCells(212)), geometry)?.colour).toEqual(WHITE);
   });
 
   it('keeps it a full stop after the eyebrow: the eyebrow ends a little over one block to its left', () => {

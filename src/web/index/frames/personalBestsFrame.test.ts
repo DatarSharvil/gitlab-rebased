@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
 import { shownCopy } from './frameCopy';
-import { bestTracks, everydayLength, personalBestsFrameCopy } from './personalBestsFrame';
+import { bestTracks, personalBestsFrameCopy } from './personalBestsFrame';
 
 const text = (figures: Parameters<typeof personalBestsFrameCopy>[0]) => {
   const copy = shownCopy(personalBestsFrameCopy(figures));
@@ -62,15 +62,15 @@ describe('the Personal bests frame copy', () => {
     expect(bestTracks({ ...PROTOTYPE, fastestMergeHours })[0]?.best).toBe('under 1 min');
   });
 
-  it('scales the everyday comparison with the haul, or drops it', () => {
-    expect(everydayLength(3)).toBe('about as long as Apollo 11 took to reach the Moon');
-    expect(everydayLength(29.5)).toBe('about one full turn of the Moon’s phases');
-    expect(everydayLength(91)).toBe('about the length of a season');
-    expect(everydayLength(188.6)).toBe('about the length of a trip to Mars');
-    expect(everydayLength(365)).toBe('about one trip around the Sun');
-    expect(everydayLength(47.8)).toBeUndefined();
-    expect(text(FIXTURES.artisan.figures).body).toContain('took 30 days, about one full turn of the Moon’s phases.');
-    expect(text(FIXTURES.engine.figures).body).toContain('took 48 days. You stuck');
+  it.each([
+    [3, 'took 3 days, about as long as Apollo 11 took to reach the Moon.'],
+    [29.5, 'took 30 days, about one full turn of the Moon’s phases.'],
+    [91, 'took 91 days, about the length of a season.'],
+    [188.6, 'took 189 days, about the length of a trip to Mars.'],
+    [365, 'took 365 days, about one trip around the Sun.'],
+    [47.8, 'took 48 days. You stuck'],
+  ])('scales the everyday comparison with a %f-day haul, or drops it', (days, told) => {
+    expect(text({ ...PROTOTYPE, longestOpen: { days } }).body).toContain(told);
   });
 
   it('leaves out each best the run has no figure for', () => {

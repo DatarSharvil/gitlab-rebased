@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHETYPE_KEYS } from './archetype';
-import { imprint, monthMarks, SHIMMER_DONE, SHIMMER_START, shimmerWave } from './imprint';
+import { ARCHETYPE_KEYS } from '../testing/archetypes';
+import { imprint, monthMarks, shimmerWave } from './imprint';
 
 const QUIET_YEAR = { monthlyMerges: Array(12).fill(0), monthlyReviews: Array(12).fill(0) };
 
@@ -71,9 +71,9 @@ describe('the imprint, fitted to the reader’s cells', () => {
 
 describe('the shimmer', () => {
   it('runs from before the first cell to past the last over its play', () => {
-    expect(shimmerWave(0)).toBe(SHIMMER_START);
-    expect(shimmerWave(1)).toBeCloseTo(SHIMMER_DONE);
-    expect(shimmerWave(0.5)).toBeGreaterThan(SHIMMER_START);
+    expect(shimmerWave(0)).toBeLessThan(0);
+    expect(shimmerWave(1)).toBeGreaterThan(1);
+    expect(shimmerWave(0.5)).toBeGreaterThan(shimmerWave(0));
   });
 });
 

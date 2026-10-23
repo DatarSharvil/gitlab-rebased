@@ -19,13 +19,13 @@ const bayer = (size: number): number[][] => {
   );
 };
 
-export const BAYER8 = Float32Array.from(bayer(8).flat(), (value) => (value + 0.5) / 64);
+const BAYER8 = Float32Array.from(bayer(8).flat(), (value) => (value + 0.5) / 64);
 
 export const threshold = (x: number, y: number): number => BAYER8[((y & 7) << 3) | (x & 7)] ?? 0.5;
 
 const wrap = (value: number, period: number) => ((value % period) + period) % period;
 
-export const valueNoise = (x: number, y: number, period: number): number => {
+const valueNoise = (x: number, y: number, period: number): number => {
   const ix = Math.floor(x);
   const iy = Math.floor(y);
   const fx = smooth(x - ix);
@@ -166,9 +166,6 @@ const sample = (
   return out;
 };
 
-export const meshColour = (x: number, y: number, time: number, options: FieldOptions): number[] =>
-  sample(anchorsAt(time, options), x, y, time, options, [0, 0, 0]);
-
 export const paintMesh = (
   data: Uint8ClampedArray,
   width: number,
@@ -191,12 +188,12 @@ export const paintMesh = (
   }
 };
 
-export const fieldFade = (y: number, mobile: boolean): number => {
+const fieldFade = (y: number, mobile: boolean): number => {
   const top = mobile ? 0.88 : 0.84;
   return 1 - 0.76 * smooth((y - top) / (1.04 - top));
 };
 
-export const FIELD_LEVELS = 14;
+const FIELD_LEVELS = 14;
 
 export const ditherField = (data: Uint8ClampedArray, width: number, height: number, mobile: boolean): void => {
   const step = FIELD_LEVELS / 255;

@@ -3,16 +3,30 @@ import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import type { StorySources } from './storyFigures';
 import { storyYear } from './storyYear';
 
-const merging = (mergedAt: string | null) => ({ createdAt: '2025-12-01T00:00:00Z', mergedAt });
+const merging = (mergedAt: string | null) => ({
+  projectId: 'p1',
+  projectName: 'public/project',
+  totalLinesAdded: 0,
+  totalLinesDeleted: 0,
+  reviewerUsernames: [],
+  commitCounts: [],
+  commentCounts: [],
+  createdAt: '2025-12-01T00:00:00Z',
+  mergedAt,
+});
 
-const authored = (publicMergeRequests: unknown[], privateMergeRequests: unknown[] = []): StorySources =>
-  ({
-    authoredMergeRequests: { publicMergeRequests, privateMergeRequests },
-    reviewedMergeRequests: { publicMergeRequests: [], privateMergeRequests: [] },
-    issues: { publicIssues: [], privateIssues: [] },
-    epics: { publicEpics: [], privateEpics: [] },
-    username: 'reader',
-  }) as unknown as StorySources;
+type Authored = StorySources['authoredMergeRequests'];
+
+const authored = (
+  publicMergeRequests: Authored['publicMergeRequests'],
+  privateMergeRequests: Authored['privateMergeRequests'] = [],
+): StorySources => ({
+  authoredMergeRequests: { publicMergeRequests, privateMergeRequests },
+  reviewedMergeRequests: { publicMergeRequests: [], privateMergeRequests: [] },
+  issues: { publicIssues: [], privateIssues: [] },
+  epics: { publicEpics: [], privateEpics: [] },
+  username: 'reader',
+});
 
 describe('the year of the story', () => {
   it('keeps the merges of the UTC year to the millisecond, in the bucket each came from', () => {

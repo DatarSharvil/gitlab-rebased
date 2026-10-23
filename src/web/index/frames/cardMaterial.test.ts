@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHETYPE_KEYS } from '../archetype';
+import { ARCHETYPE_KEYS } from '../../testing/archetypes';
 import { GRAIN_SIZE, grainTile, type MaterialLayer, material } from './cardMaterial';
 
 const kinds = (layers: readonly MaterialLayer[]) => layers.map(({ kind }) => kind);

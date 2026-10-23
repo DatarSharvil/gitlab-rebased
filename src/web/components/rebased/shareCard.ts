@@ -143,7 +143,7 @@ const splitAtGlyphs = (art: CardArt) => {
 const tanukiSvg = () =>
   `<g transform="translate(${TANUKI.x} ${TANUKI.y}) scale(${TANUKI.width / TANUKI_VIEW.width}) translate(${-TANUKI_VIEW.x} ${-TANUKI_VIEW.y})"><path d="${TANUKI_PATH}" fill="${TANUKI_INK}"/></g>`;
 
-export const artSvg = (art: CardArt): string => {
+const artSvg = (art: CardArt): string => {
   const { over, overFrom } = splitAtGlyphs(art);
   const cells = art.cells
     .map(
