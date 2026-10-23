@@ -79,7 +79,7 @@
     "@storybook/vue3-vite": "10.6.2",
     "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",
-    "@typescript-eslint/parser": "^8.71.2",
+    "@typescript-eslint/parser": "^8.72.0",
     "@vitejs/plugin-vue": "6.0.10",
     "@vitest/coverage-v8": "4.1.12",
     "dotenv": "^18.0.8",
