@@ -366,8 +366,8 @@ test.describe('every published page', () => {
 
     test('drops the foil and the fact mark’s gradient for system colors', async ({ page }) => {
       await page.goto('/index.html', { waitUntil: 'load' });
-      const figure = page.locator('.frame-copy-key').first();
-      const fact = page.locator('.frame-copy-fact').first();
+      const figure = page.locator('.foil').first();
+      const fact = page.locator('.fact-mark').first();
       await expect(figure).toBeAttached();
       await expect(fact).toBeAttached();
 

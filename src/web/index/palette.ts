@@ -52,9 +52,7 @@ export const CARD_ACCENTS: Record<ArchetypeKey, string> = {
 
 export const NO_ARCHETYPE_ACCENT = '#a99bf0';
 
-export const STORY_INKS = { '--ink': css(INK), '--mute': css(MUTED_INK), '--bg': css(BG) };
-
-export const FOIL = gradient('105deg', [
+const FOIL = gradient('105deg', [
   [0, STEEL],
   [0.12, [198, 201, 224]],
   [0.24, HAIRLINE_INK],
@@ -75,7 +73,15 @@ export const MARK_STOPS: Stops = [
   [1, [165, 79, 176]],
 ];
 
-export const FACT_MARK = gradient('180deg', MARK_STOPS);
+const FACT_MARK = gradient('180deg', MARK_STOPS);
+
+export const STORY_INKS = {
+  '--ink': css(INK),
+  '--mute': css(MUTED_INK),
+  '--bg': css(BG),
+  '--foil': FOIL,
+  '--fact-mark': FACT_MARK,
+};
 
 export const HALFTONE_INKS = { forward: [ORANGE, PINK, PURPLE, AQUA], mirrored: [AQUA, BLUE, MAGENTA, AMBER] };
 

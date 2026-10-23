@@ -113,7 +113,7 @@ defineExpose({ canvas, replay });
           :aria-label="art.label"
         />
         <span
-          class="gl-absolute bottom-[10px] left-[10px] px-[6px] py-[3px] gl-font-monospace text-[11px] gl-leading-1 tracking-[.04em]"
+          class="gl-absolute gl-bottom-4 gl-left-4 gl-px-2-5 gl-py-2 gl-font-monospace text-[11px] gl-leading-1 tracking-[.04em]"
           :style="{ color: art.look.label, background: art.look.labelGround }"
           aria-hidden="true"
           >{{ cardLabel(year) }}</span
@@ -130,10 +130,10 @@ defineExpose({ canvas, replay });
           <span class="gl-sr-only">Replay the shimmer on your card</span>
         </RebasedButton>
       </div>
-      <div class="px-[6px] pb-[6px] gl-pt-5">
+      <div class="gl-px-2-5 gl-pb-2-5 gl-pt-5">
         <p
           :class="[
-            'gl-flex gl-min-w-0 gl-items-center gap-[11px] gl-font-semibold tracking-[-.02em] gl-wrap-anywhere',
+            'gl-flex gl-min-w-0 gl-items-center gl-gap-4 gl-font-semibold tracking-[-.02em] gl-wrap-anywhere',
             face.handle.length > LONG_HANDLE ? 'gl-text-500-fixed' : 'gl-text-700-fixed',
           ]"
         >
@@ -142,16 +142,16 @@ defineExpose({ canvas, replay });
         </p>
         <p
           v-if="face.role"
-          class="mt-[6px] gl-flex gl-flex-wrap gl-items-baseline gl-justify-between gl-gap-x-4 gl-gap-y-3 gl-font-monospace"
+          class="gl-mt-2-5 gl-flex gl-flex-wrap gl-items-baseline gl-justify-between gl-gap-x-4 gl-gap-y-3 gl-font-monospace"
         >
           <span class="gl-text-sm tracking-[.08em] text-(--accent) forced-colors:text-[CanvasText]">{{
             face.role
           }}</span>
           <span v-if="face.tagline" class="gl-text-xs tracking-[.06em] opacity-[.92]">★ {{ face.tagline }}</span>
         </p>
-        <dl v-if="face.stats.length" class="mt-[18px] gl-grid gl-grid-cols-3 gap-x-[10px] gap-y-[14px]">
+        <dl v-if="face.stats.length" class="gl-mt-5 gl-grid gl-grid-cols-3 gl-gap-x-4 gl-gap-y-5">
           <div v-for="stat in face.stats" :key="stat.id" class="gl-flex gl-flex-col-reverse gl-justify-end">
-            <dt class="mt-[3px] gl-text-xs leading-[1.3] text-(--mute)">{{ stat.label }}</dt>
+            <dt class="gl-mt-2 gl-text-xs leading-[1.3] text-(--mute)">{{ stat.label }}</dt>
             <dd class="gl-text-600-fixed gl-font-semibold leading-[1.1] tracking-[-.02em] gl-tabular-nums">
               {{ stat.value
               }}<small v-if="stat.unit" class="gl-text-sm gl-font-normal gl-tracking-normal text-(--mute)">

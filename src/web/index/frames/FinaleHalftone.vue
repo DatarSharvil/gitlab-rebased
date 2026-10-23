@@ -25,7 +25,7 @@ const dots = computed(() => halftoneDots(mirrored).map(({ x, y, radius }) => ({ 
   <svg
     aria-hidden="true"
     focusable="false"
-    class="gl-hidden gl-overflow-hidden forced-colors:[forced-color-adjust:none] md:gl-mx-[0.08em] md:gl-inline-block md:gl-h-[0.64em] md:gl-w-[1.5em]"
+    class="gl-hidden gl-overflow-hidden forced-colors:forced-color-adjust-none md:gl-mx-[0.08em] md:gl-inline-block md:gl-h-[0.64em] md:gl-w-[1.5em]"
     :viewBox="`0 0 ${width} ${height}`"
     preserveAspectRatio="none"
   >
