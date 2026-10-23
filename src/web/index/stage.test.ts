@@ -4,14 +4,12 @@ import {
   cellKey,
   type FrameStage,
   type StageScene,
-  stageAt,
   stageCells,
   stageCentreX,
   stageClears,
   stageGeometry,
   stageGrounded,
   stageHaste,
-  stagePhases,
   stagePulses,
   stageView,
 } from './stage';
@@ -67,37 +65,11 @@ describe('the stage', () => {
     });
   });
 
-  describe('reads the scroll as a frame and its progress', () => {
-    const stretches = [
-      { start: 0, end: 900 },
-      { start: 800, end: 2700 },
-      { start: 2600, end: 4500 },
-    ];
-
-    it('starting the next frame while the last one is still leaving, so the lead block carries over', () => {
-      expect(stageAt(799, stretches)).toEqual({ frame: 0, progress: expect.closeTo(799 / 900) });
-      expect(stageAt(800, stretches)).toEqual({ frame: 1, progress: 0 });
-      expect(stageAt(1750, stretches)).toEqual({ frame: 1, progress: 0.5 });
-    });
-
-    it('holding the last frame settled past its end, and the first before it starts', () => {
-      expect(stageAt(9000, stretches)).toEqual({ frame: 2, progress: 1 });
-      expect(stageAt(-50, stretches)).toEqual({ frame: 0, progress: 0 });
-      expect(stageAt(0, [])).toEqual({ frame: 0, progress: 0 });
-    });
-  });
-
   it('breathes a pulsing lead block 12% either side of its size, once every 2π/1.3 seconds', () => {
     expect(breath(0)).toBe(1);
     expect(breath(Math.PI / 2.6)).toBeCloseTo(1.12);
     expect(breath((3 * Math.PI) / 2.6)).toBeCloseTo(0.88);
     expect(breath((2 * Math.PI) / 1.3)).toBeCloseTo(1);
-  });
-
-  it('splits a frame’s progress into the lead block’s hop, the cells’ arrival and the frame’s own action', () => {
-    expect(stagePhases(0)).toEqual({ hop: 0, arrive: 0, action: 0 });
-    expect(stagePhases(0.5)).toEqual({ hop: 1, arrive: expect.closeTo(0.3226, 4), action: expect.closeTo(0.1538, 4) });
-    expect(stagePhases(1)).toEqual({ hop: 1, arrive: 1, action: 1 });
   });
 
   describe('sits', () => {

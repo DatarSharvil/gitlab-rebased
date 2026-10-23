@@ -11,7 +11,6 @@ import RebasedButton from '../components/rebased/RebasedButton.vue';
 import BlankPageFrame from './frames/BlankPageFrame.vue';
 import CoverFrame from './frames/CoverFrame.vue';
 import FinaleFrame from './frames/FinaleFrame.vue';
-import { shownProgress } from './frames/frameProgress';
 import LiftedFrame from './frames/LiftedFrame.vue';
 import MultiplyFrame from './frames/MultiplyFrame.vue';
 import PersonalBestsFrame from './frames/PersonalBestsFrame.vue';
@@ -23,10 +22,9 @@ import YourMarkFrame from './frames/YourMarkFrame.vue';
 import { STORY_INKS } from './palette';
 import StoryGround from './StoryGround.vue';
 import StoryStage from './StoryStage.vue';
-import { currentFrame, frameSection, SCRUB } from './scrollStory';
-import { LEAD_IN, stageAt } from './stage';
 import type { FrameComponent, StoryFrame } from './storyFrames';
 import { announcement, easeInOut, glideDuration, haltsGlide, stepFor, tickFor } from './storySteps';
+import { frameSection, SCRUB, type Section, timelineAt } from './timeline';
 
 const { frames } = defineProps<{ frames: readonly StoryFrame[] }>();
 
@@ -47,39 +45,36 @@ const COMPONENTS: Record<FrameComponent, Component> = {
 };
 
 const reduced = useReducedMotion();
-const progress = ref<number[]>([]);
-const page = ref(0);
-const current = ref(0);
-const stage = ref({ frame: 0, progress: 0 });
+const scroll = ref(0);
+const measured = ref<Section[]>([]);
+const viewport = ref(1);
+const timeline = computed(() => timelineAt(scroll.value, measured.value, viewport.value, reduced.value));
 const stages = computed(() => frames.map((frame) => frame.stage));
 const root = useTemplateRef<HTMLElement>('root');
 let context: gsap.Context | undefined;
-let triggers: (ScrollTrigger | undefined)[] = [];
+let triggers: ScrollTrigger[] = [];
 let pageTrigger: ScrollTrigger | undefined;
 const scrubbed = { scroll: 0 };
 
 const bindings = (frame: StoryFrame, index: number) => ({
   ...frame.props,
-  progress: shownProgress(progress.value[index] ?? 0, reduced.value),
+  progress: timeline.value.sections[index] ?? 0,
 });
 
 const update = () => ScrollTrigger.update();
 
 const sections = () => gsap.utils.toArray<HTMLElement>('[data-frame]', root.value);
 
-const stretches = () =>
-  triggers.map((trigger) => ({
-    start: Math.max(0, (trigger?.start ?? 0) - LEAD_IN * window.innerHeight),
-    end: trigger?.end ?? 0,
-  }));
-
 const follow = () => {
   const start = pageTrigger?.start ?? 0;
-  const scroll = reduced.value
-    ? (pageTrigger?.scroll() ?? 0)
-    : start + scrubbed.scroll * ((pageTrigger?.end ?? 0) - start);
-  const at = stageAt(scroll, stretches());
-  if (at.frame !== stage.value.frame || at.progress !== stage.value.progress) stage.value = at;
+  // ScrollTrigger's scroll() is cached until its next update, so a key pressed right after a jump would read it stale.
+  scroll.value = reduced.value ? document.body.scrollTop : start + scrubbed.scroll * ((pageTrigger?.end ?? 0) - start);
+  viewport.value = window.innerHeight;
+};
+
+const measure = () => {
+  measured.value = triggers.map(({ start, end }) => ({ start, end }));
+  follow();
 };
 
 watch(reduced, follow);
@@ -102,7 +97,7 @@ const glideTo = (y: number, index: number) => {
   const distance = y - from;
   if (reduced.value || Math.abs(distance) < 4) {
     body.scrollTop = y;
-    current.value = index;
+    follow();
     return;
   }
   const duration = glideDuration(distance);
@@ -148,7 +143,7 @@ const step = (event: KeyboardEvent) => {
   const target = event.target instanceof Element ? event.target.tagName : '';
   const editable = event.target instanceof HTMLElement && event.target.isContentEditable;
   const modified = event.altKey || event.ctrlKey || event.metaKey;
-  const next = stepFor({ key: event.key, modified, target, editable }, aim ?? current.value, frames.length);
+  const next = stepFor({ key: event.key, modified, target, editable }, aim ?? timeline.value.current, frames.length);
   if (next === undefined) return;
   event.preventDefault();
   goTo(next, true);
@@ -161,30 +156,16 @@ onMounted(() => {
   // gsap's viewport reads the <body> it first saw, and the client router swaps <body> on every navigation.
   const scroller = document.body;
   context = gsap.context(() => {
-    triggers = sections().map((section, index) => {
-      const proxy = { progress: 0 };
-      return gsap.to(proxy, {
-        progress: 1,
-        ease: 'none',
-        onUpdate: () => {
-          progress.value[index] = proxy.progress;
-        },
-        scrollTrigger: { trigger: section, scroller, start: 'top top', end: 'bottom bottom', scrub: SCRUB },
-      }).scrollTrigger;
-    });
-    const read = (self: ScrollTrigger) => {
-      const starts = triggers.map((trigger) => trigger?.start ?? 0);
-      page.value = self.progress;
-      current.value = currentFrame(self.scroll(), window.innerHeight, starts);
-      follow();
-    };
+    triggers = sections().map((section) =>
+      ScrollTrigger.create({ trigger: section, scroller, start: 'top top', end: 'bottom bottom' }),
+    );
     pageTrigger = ScrollTrigger.create({
       trigger: root.value,
       scroller,
       start: 'top top',
       end: 'bottom bottom',
-      onUpdate: read,
-      onRefresh: read,
+      onUpdate: follow,
+      onRefresh: measure,
     });
     gsap.to(scrubbed, {
       scroll: 1,
@@ -215,7 +196,7 @@ onUnmounted(() => {
 <template>
   <div ref="root" class="scroll-story gl-relative gl-bg-application-chrome gl-text-default" :style="STORY_INKS">
     <nav aria-label="Story parts" class="gl-fixed gl-bottom-4 gl-left-4 gl-z-3 md:gl-bottom-5 md:gl-left-7">
-      <p aria-hidden="true" class="gl-mb-1 gl-ml-2 gl-text-sm gl-text-subtle">{{ frames[current]?.label }}</p>
+      <p aria-hidden="true" class="gl-mb-1 gl-ml-2 gl-text-sm gl-text-subtle">{{ frames[timeline.current]?.label }}</p>
       <div role="toolbar" aria-label="Parts" class="gl-flex gl-items-end">
         <RebasedButton
           v-for="(frame, index) in frames"
@@ -225,14 +206,16 @@ onUnmounted(() => {
           size="small"
           class="group"
           :aria-label="announcement(index, frames.length, frame.label, '')"
-          :aria-current="index === current ? 'step' : undefined"
-          :tabindex="index === current ? 0 : -1"
+          :aria-current="index === timeline.current ? 'step' : undefined"
+          :tabindex="index === timeline.current ? 0 : -1"
           @click="goTo(index, $event.detail === 0)"
           @keydown="moveTick($event, index)"
         >
           <span
             class="gl-mb-1 gl-block gl-w-1 gl-self-end bg-current gl-transition-all gl-duration-slow motion-reduce:gl-transition-none"
-            :class="index === current ? 'gl-h-5 opacity-[.95]' : 'gl-h-3 opacity-[.35] group-hover:opacity-[.7]'"
+            :class="
+              index === timeline.current ? 'gl-h-5 opacity-[.95]' : 'gl-h-3 opacity-[.35] group-hover:opacity-[.7]'
+            "
           />
         </RebasedButton>
       </div>
@@ -249,13 +232,13 @@ onUnmounted(() => {
 
     <div class="gl-pointer-events-none gl-absolute gl-inset-0 gl-z-1 mix-blend-screen">
       <div class="gl-sticky gl-top-0 gl-h-svh">
-        <StoryGround :stages="stages" :frame="stage.frame" :progress="stage.progress" />
+        <StoryGround :stages="stages" :frame="timeline.stage.frame" :progress="timeline.stage.progress" />
       </div>
     </div>
 
     <div class="gl-pointer-events-none gl-absolute gl-inset-0 gl-z-1">
       <div class="gl-sticky gl-top-0 gl-h-svh">
-        <StoryStage :stages="stages" :frame="stage.frame" :progress="stage.progress" />
+        <StoryStage :stages="stages" :frame="timeline.stage.frame" :progress="timeline.stage.progress" />
       </div>
     </div>
 
@@ -282,7 +265,7 @@ onUnmounted(() => {
     </div>
 
     <div aria-hidden="true" class="gl-fixed gl-inset-x-0 gl-bottom-0 gl-z-3 gl-h-px gl-bg-strong">
-      <div class="gl-h-full gl-origin-left gl-bg-brand-orange-02p" :style="{ transform: `scaleX(${page})` }" />
+      <div class="gl-h-full gl-origin-left gl-bg-brand-orange-02p" :style="{ transform: `scaleX(${timeline.page})` }" />
     </div>
   </div>
 </template>

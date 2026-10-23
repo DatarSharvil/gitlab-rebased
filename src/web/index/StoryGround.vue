@@ -21,7 +21,7 @@ import {
   wakeColour,
 } from './ground';
 import { css, GRID_INK, HAIRLINE_INK, type Rgb } from './palette';
-import { type FrameStage, type GridPoint, stageGeometry } from './stage';
+import { clamp, type FrameStage, type GridPoint, stageGeometry } from './stage';
 import { hash2 } from './stageLayouts';
 import { settledCells, stageMotion } from './stageTween';
 
@@ -289,7 +289,7 @@ const drawGround = (
     context.restore();
   }
   const pointer = still ? undefined : { ...glow, intensity: glow.intensity * light };
-  const middle = Math.min(Math.max(glow.y / height, 0), 1);
+  const middle = clamp(glow.y / height);
   context.globalAlpha = alpha;
   for (const line of hairlines(width, pointer)) {
     if (line.glow < 0.01) {
