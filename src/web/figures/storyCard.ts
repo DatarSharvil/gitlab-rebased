@@ -1,53 +1,31 @@
 import type { Capability, RunCapabilities } from '~/shared/capabilities';
 import { type StorySources, storyFigures } from '../index/storyFigures';
-import {
-  type EpicBuckets,
-  type IssueBuckets,
-  itemised,
-  type MergeRequestBuckets,
-  population,
-  withheld,
-} from '../projections/population';
+import { itemised, type MergeRequestBuckets, population, withheld } from '../projections/population';
 import { streakFigures, timeOfDayFigures, weekdayFigures } from './activity';
-import { median, recomputedDurationsInHours } from './mergeRequestDurations';
+import { longestOpen, median, recomputedDurationsInHours } from './mergeRequestDurations';
 import { sum } from './sums';
 
 interface Comments {
   commentCounts: { author: string; numberOfComments: number }[];
 }
 
-interface AuthoredAggregates {
-  createdAt: string;
-  mergedAt?: string | null;
-  projectId: string;
-  totalLinesAdded: number;
-  totalLinesDeleted: number;
+interface Pipelines {
   pipelineCount: number;
   failedJobCount: number;
   pipelineDuration: number;
 }
 
+type StoryAuthored = StorySources['authoredMergeRequests'];
+
 export interface StoryCardSources {
   authoredMergeRequests: MergeRequestBuckets<
-    AuthoredAggregates & {
-      title: string;
-      projectName: string;
-      reviewerUsernames: string[];
-      commitCounts: { author: string }[];
-      fileTypeCounts: { extension: string; count: number }[];
-    },
-    AuthoredAggregates
+    StoryAuthored['publicMergeRequests'][number] & Pipelines,
+    StoryAuthored['privateMergeRequests'][number] & Pipelines
   >;
   reviewedMergeRequests: StorySources['reviewedMergeRequests'];
-  issues: IssueBuckets<
-    { createdAt: string; closedAt: string | null } & Comments,
-    { createdAt: string; closedAt: string | null }
-  >;
-  epics: EpicBuckets<
-    { createdAt: string; closedAt: string | null } & Comments,
-    { createdAt: string; closedAt: string | null }
-  >;
-  contributions: StorySources['contributions'];
+  issues: StorySources['issues'];
+  epics: StorySources['epics'];
+  contributions?: StorySources['contributions'];
   username: string;
   joinedAt: string;
   capabilities: RunCapabilities;
@@ -57,7 +35,7 @@ export const WITHHELD = 'withheld';
 
 export const CARD_GROUPS = ['Volume', 'Code', 'Speed', 'Reviews', 'Rhythm', 'Reach', 'CI'] as const;
 
-export interface AboutFigure {
+interface AboutFigure {
   group: (typeof CARD_GROUPS)[number];
   neededForCard: boolean;
   approximate?: true;
@@ -120,7 +98,6 @@ const READS = {
   ciDurationSeconds: [`${AUTHORED}.pipelineDuration`],
 } satisfies Record<string, readonly string[]>;
 
-const DAY_MS = 86_400_000;
 const NIGHT_FROM = 22;
 const NIGHT_UNTIL = 6;
 const SMALL_DIFF = 20;
@@ -148,15 +125,6 @@ const isDocs = (mr: {
   return markdown / Math.max(files, 1) > 0.5 || mr.totalLinesAdded + mr.totalLinesDeleted < SMALL_DIFF;
 };
 
-const daysOpen = (mr: { createdAt: string; mergedAt?: string | null }): number | null =>
-  mr.mergedAt ? (Date.parse(mr.mergedAt) - Date.parse(mr.createdAt)) / DAY_MS : null;
-
-const longestOf = <Record extends { createdAt: string; mergedAt?: string | null }>(records: Record[]) =>
-  records.reduce<{ days: number; record: Record } | null>((longest, record) => {
-    const days = daysOpen(record);
-    return days !== null && (longest === null || days > longest.days) ? { days, record } : longest;
-  }, null);
-
 export const storyCardFigures = (sources: StoryCardSources, year: string) => {
   const { authoredMergeRequests, reviewedMergeRequests, issues, epics, username, capabilities } = sources;
   const story = storyFigures(sources, year);
@@ -181,9 +149,8 @@ export const storyCardFigures = (sources: StoryCardSources, year: string) => {
   );
   const night = sum(hourCounts.filter((_, hour) => hour >= NIGHT_FROM || hour < NIGHT_UNTIL));
 
-  const longest = longestOf(authored);
-  const longestPublic = longest && publicAuthored.find((mr) => mr === longest.record);
   const durations = recomputedDurationsInHours(authoredMergeRequests);
+  const longest = longestOpen(authored);
   const diffs = capabilities.diffStats;
 
   const figures = {
@@ -198,7 +165,7 @@ export const storyCardFigures = (sources: StoryCardSources, year: string) => {
     medianMergeHours: durations.length > 0 ? rounded(median(durations), 1) : null,
     longestOpen: longest && {
       days: rounded(longest.days, 1),
-      title: longestPublic?.title ?? null,
+      title: publicAuthored.find((mr) => mr === longest.record)?.title ?? null,
     },
     reviewsGiven: story.totalReviewedMRs,
     reviewsReceived: sum(publicAuthored.map((mr) => mr.reviewerUsernames.filter((name) => name !== username).length)),

@@ -2,17 +2,22 @@ import type { PublishedData } from '~/cli/published_data';
 import type { StorySources } from '../index/storyFigures';
 import { contributionsOf, epicFields, issueFields, mergeRequestFields } from './population';
 
-export const storySources = (data: PublishedData): Omit<StorySources, 'username'> => {
+const LINKED = ['title', 'webUrl', 'commentCounts'] as const;
+
+export const storySources = (data: PublishedData): Omit<StorySources, 'username' | 'joinedAt'> => {
   const authoredMergeRequests = mergeRequestFields(data.authored_merge_requests, {
     shared: ['createdAt', 'mergedAt', 'projectId', 'totalLinesAdded', 'totalLinesDeleted'],
-    publicOnly: ['projectName', 'reviewerUsernames', 'commitCounts', 'fileTypeCounts'],
+    publicOnly: [...LINKED, 'projectName', 'projectFullPath', 'reviewerUsernames', 'commitCounts', 'fileTypeCounts'],
   });
   const reviewedMergeRequests = mergeRequestFields(data.reviewed_merge_requests, {
     shared: ['createdAt', 'projectId'],
-    publicOnly: ['authorUsername', 'commentCounts'],
+    publicOnly: [...LINKED, 'projectFullPath', 'authorUsername'],
   });
-  const issues = issueFields(data.issues, { shared: ['createdAt', 'closedAt'] });
-  const epics = epicFields(data.epics, { shared: ['createdAt', 'closedAt'] });
+  const issues = issueFields(data.issues, {
+    shared: ['createdAt', 'closedAt'],
+    publicOnly: [...LINKED, 'projectFullPath'],
+  });
+  const epics = epicFields(data.epics, { shared: ['createdAt', 'closedAt'], publicOnly: [...LINKED, 'groupFullPath'] });
 
   return { authoredMergeRequests, reviewedMergeRequests, issues, epics, contributions: contributionsOf(data) };
 };

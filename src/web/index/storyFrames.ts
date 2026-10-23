@@ -1,36 +1,32 @@
 import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import type { RunCapabilities } from '~/shared/capabilities';
-import type { FrameBlocks } from './blockLayer';
-import {
-  activeDaysBlocks,
-  busiestMonthBlocks,
-  codeReviewsBlocks,
-  collaboratorsBlocks,
-  cycleTimeBlocks,
-  issuesEpicsBlocks,
-  languagesBlocks,
-  linesOfCodeBlocks,
-  personalityBlocks,
-  topProjectBlocks,
-  totalMergeRequestsBlocks,
-} from './frames/frameBlocks';
+import { blankPageStage } from './frames/blankPageStage';
+import { coverStage } from './frames/coverStage';
+import { finaleStage } from './frames/finaleStage';
+import { liftedStage } from './frames/liftedStage';
+import { multiplyStage } from './frames/multiplyStage';
+import { personalBestsStage } from './frames/personalBestsStage';
+import { reachStage } from './frames/reachStage';
+import { rhythmStage } from './frames/rhythmStage';
+import { togetherStage } from './frames/togetherStage';
+import { yourCardStage } from './frames/yourCardStage';
+import { yourMarkStage } from './frames/yourMarkStage';
+import { type FrameStage, type StageCells, stageCells } from './stage';
 import type { StoryFigures } from './storyFigures';
 
 export type FrameComponent =
   | 'CoverFrame'
-  | 'TotalMergeRequestsFrame'
-  | 'LinesOfCodeFrame'
-  | 'ActiveDaysFrame'
-  | 'BusiestMonthFrame'
-  | 'CollaboratorsFrame'
-  | 'TopProjectFrame'
-  | 'LanguagesFrame'
-  | 'CodeReviewsFrame'
-  | 'IssuesEpicsFrame'
-  | 'CycleTimeFrame'
-  | 'PersonalityFrame'
-  | 'ClosingFrame';
+  | 'BlankPageFrame'
+  | 'MultiplyFrame'
+  | 'ReachFrame'
+  | 'RhythmFrame'
+  | 'LiftedFrame'
+  | 'TogetherFrame'
+  | 'PersonalBestsFrame'
+  | 'YourMarkFrame'
+  | 'FinaleFrame'
+  | 'YourCardFrame';
 
 export interface StoryFrame {
   id: string;
@@ -38,17 +34,19 @@ export interface StoryFrame {
   component: FrameComponent;
   props: Record<string, unknown>;
   length?: number;
-  blocks?: FrameBlocks;
+  stage?: FrameStage;
+  flows?: boolean;
 }
 
 export interface StoryContext {
   userInfo: z.infer<typeof userInfoSchema>;
   capabilities: RunCapabilities;
   gitlabYear: string;
-  base: string;
 }
 
 const COVER_LENGTH = 0.6;
+
+const FINALE_LENGTH = 0.45;
 
 type FrameSources = StoryFigures & Pick<StoryContext, 'capabilities' | 'gitlabYear'>;
 
@@ -58,69 +56,90 @@ const content =
     label: string,
     component: FrameComponent,
     keys: readonly K[],
-    blocks: (props: Pick<FrameSources, K>) => FrameBlocks,
+    stage: (cells: StageCells, sources: FrameSources) => FrameStage,
   ) =>
-  (sources: FrameSources): StoryFrame => {
+  (sources: FrameSources, cells: StageCells): StoryFrame => {
     const props = Object.fromEntries(keys.map((key) => [key, sources[key]])) as Pick<FrameSources, K>;
-    return { id, label, component, props, blocks: blocks(props) };
+    return { id, label, component, props, stage: stage(cells, sources) };
   };
 
 const CONTENT_FRAMES = [
-  content(
-    'total-mrs',
-    'Merge requests',
-    'TotalMergeRequestsFrame',
-    ['totalAuthoredMRs', 'totalReviewedMRs', 'uniqueProjects'],
-    totalMergeRequestsBlocks,
+  content('blank-page', 'Blank page', 'BlankPageFrame', ['firstMergedOn'], blankPageStage),
+  content('multiply', 'Multiply', 'MultiplyFrame', ['totalMergedMRs', 'longestOpen'], multiplyStage),
+  content('reach', 'Reach', 'ReachFrame', ['projectMerges'], (cells, { projectMerges }) =>
+    reachStage(cells, projectMerges),
   ),
   content(
-    'lines-of-code',
-    'Lines of code',
-    'LinesOfCodeFrame',
-    ['totalLinesAdded', 'totalLinesDeleted', 'capabilities'],
-    linesOfCodeBlocks,
+    'rhythm',
+    'Rhythm',
+    'RhythmFrame',
+    ['monthlyMerges', 'mergesPerWeek', 'longestStreak'],
+    (cells, { monthlyMerges }) => rhythmStage(cells, monthlyMerges),
   ),
-  content('active-days', 'Active days', 'ActiveDaysFrame', ['activeDays', 'gitlabYear'], activeDaysBlocks),
-  content('busiest-month', 'Busiest month', 'BusiestMonthFrame', ['busiestMonth'], busiestMonthBlocks),
-  content('collaborators', 'Collaborators', 'CollaboratorsFrame', ['uniqueCollaborators'], collaboratorsBlocks),
-  content('top-project', 'Top project', 'TopProjectFrame', ['mostActiveProject'], topProjectBlocks),
-  content('languages', 'Languages', 'LanguagesFrame', ['topLanguages', 'capabilities'], languagesBlocks),
-  content('code-reviews', 'Code reviews', 'CodeReviewsFrame', ['totalReviewedMRs', 'totalComments'], codeReviewsBlocks),
-  content(
-    'issues-epics',
-    'Issues and epics',
-    'IssuesEpicsFrame',
-    ['totalIssues', 'totalEpics', 'capabilities'],
-    issuesEpicsBlocks,
+  content('lifted', 'Lifted', 'LiftedFrame', ['totalReviewedMRs'], (cells, { totalReviewedMRs }) =>
+    liftedStage(cells, totalReviewedMRs),
   ),
-  content('cycle-time', 'Cycle time', 'CycleTimeFrame', ['averageMRCycleTime', 'totalMergedMRs'], cycleTimeBlocks),
   content(
-    'personality',
-    'Code personality',
-    'PersonalityFrame',
-    ['totalAuthoredMRs', 'totalReviewedMRs', 'totalLinesAdded', 'totalLinesDeleted', 'capabilities'],
-    personalityBlocks,
+    'together',
+    'Together',
+    'TogetherFrame',
+    ['uniqueCollaborators', 'topCollaborators'],
+    (cells, { topCollaborators }) => togetherStage(cells, topCollaborators),
+  ),
+  content(
+    'personal-bests',
+    'Personal bests',
+    'PersonalBestsFrame',
+    ['fastestMergeHours', 'medianMergeHours', 'longestStreak', 'medianStreakDays', 'longestOpen', 'medianOpenDays'],
+    personalBestsStage,
+  ),
+  content(
+    'your-mark',
+    'Your mark',
+    'YourMarkFrame',
+    ['totalAuthoredMRs', 'totalReviewedMRs', 'totalLinesAdded', 'totalLinesDeleted', 'totalMergedMRs', 'capabilities'],
+    yourMarkStage,
   ),
 ];
 
 export const storyFrames = (figures: StoryFigures, context: StoryContext): StoryFrame[] => {
-  const { userInfo, capabilities, gitlabYear, base } = context;
+  const { userInfo, capabilities, gitlabYear } = context;
   const sources = { ...figures, capabilities, gitlabYear };
+  const cells = stageCells(figures.totalMergedMRs);
+
+  const content = CONTENT_FRAMES.map((frame) => frame(sources, cells));
+  const finale = finaleStage(content.at(-1)?.stage);
 
   return [
     {
       id: 'cover',
       label: 'Cover',
       component: 'CoverFrame',
-      props: { userInfo, gitlabYear },
+      props: { username: userInfo.username, gitlabYear },
       length: COVER_LENGTH,
+      stage: coverStage(cells),
     },
-    ...CONTENT_FRAMES.map((frame) => frame(sources)),
+    ...content,
     {
-      id: 'closing',
-      label: 'Closing',
-      component: 'ClosingFrame',
-      props: { userInfo, gitlabYear, base },
+      id: 'finale',
+      label: 'Finale',
+      component: 'FinaleFrame',
+      props: {},
+      length: FINALE_LENGTH,
+      stage: finale,
+    },
+    {
+      id: 'your-card',
+      label: 'Your card',
+      component: 'YourCardFrame',
+      props: {
+        username: userInfo.username,
+        avatarUrl: userInfo.avatarUrl,
+        gitlabYear,
+        figures: sources,
+      },
+      flows: true,
+      stage: yourCardStage(finale),
     },
   ];
 };

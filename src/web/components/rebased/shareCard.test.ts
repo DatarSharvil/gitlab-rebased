@@ -1,79 +1,75 @@
 import { describe, expect, it } from 'vitest';
-import type { ShareCardFigures } from '../../figures/shareCard';
+import { type ShareCardFigures, shareCardOf } from '../../figures/shareCard';
+import { TANUKI_PATH } from '../../index/frames/cardComposition';
+import { FIXTURE_YEAR, FIXTURES, type StoryFixture, withheld } from '../../index/frames/figureFixtures';
 import { shareCardAssets } from './renderShareCard';
-import { type CardNode, shareCard, shareCardCount, shareCardDays, shareCardHours, shareCardSvg } from './shareCard';
+import { artSvg, type CardNode, shareCard, shareCardSvg } from './shareCard';
 
-const FIGURES_ON_CARD: ShareCardFigures = {
-  username: 'reader',
-  year: '2026',
-  archetype: 'The Guardian',
-  mergeRequests: 39,
-  reviews: 103,
-  comments: 241,
-  longestStreakDays: 14,
-  averageMergeHours: 31,
-};
+const cardOf = ({ subject, figures, capabilities }: StoryFixture): ShareCardFigures =>
+  shareCardOf({ ...figures, capabilities }, subject.username, FIXTURE_YEAR);
 
-const textOf = (node: CardNode | string): string[] => {
-  if (typeof node === 'string') return [node];
+const childrenOf = (node: CardNode): (CardNode | string)[] => {
+  if (node.type === 'img') return [];
   const { children } = node.props;
   if (children === undefined) return [];
-  return (Array.isArray(children) ? children : [children]).flatMap(textOf);
+  return Array.isArray(children) ? children : [children];
 };
 
-describe('shareCardCount', () => {
-  it('writes a count in full below ten thousand and compact above', () => {
-    expect(shareCardCount(0)).toBe('0');
-    expect(shareCardCount(9999)).toBe('9,999');
-    expect(shareCardCount(12_345)).toBe('12.3K');
-    expect(shareCardCount(1_000_000)).toBe('1M');
-  });
-});
+const textOf = (node: CardNode | string): string[] =>
+  typeof node === 'string' ? [node] : childrenOf(node).flatMap(textOf);
 
-describe('shareCardDays', () => {
-  it('writes one day as one, and every other count as days', () => {
-    expect(shareCardDays(1)).toBe('1 day');
-    expect(shareCardDays(0)).toBe('0 days');
-    expect(shareCardDays(17)).toBe('17 days');
-  });
-});
+const imagesOf = (node: CardNode | string): string[] => {
+  if (typeof node === 'string') return [];
+  if (node.type === 'img') return [node.props.src];
+  return childrenOf(node).flatMap(imagesOf);
+};
 
-describe('shareCardHours', () => {
-  it('writes hours below two days, days from there, and a dash with nothing merged', () => {
-    expect(shareCardHours(31)).toBe('31h');
-    expect(shareCardHours(211)).toBe('9 days');
-    expect(shareCardHours(null)).toBe('–');
-  });
-});
+const GUARDIAN = cardOf(FIXTURES.guardian);
 
 describe('shareCard', () => {
-  it('carries the personality, the year, the subject and every figure', () => {
-    expect(textOf(shareCard(FIGURES_ON_CARD))).toEqual([
-      'The Guardian',
-      'GITLAB REBASED 2026',
-      '@reader',
+  it('carries the label, the subject, the archetype and tagline, the stats and since when', () => {
+    const { face } = GUARDIAN;
+    const [merged, reviews, streak] = face.stats;
+
+    expect(textOf(shareCard(GUARDIAN))).toEqual([
+      'rebased 2026',
+      face.handle,
       'THE GUARDIAN',
-      '39',
-      'Merge requests',
-      '103',
-      'Reviews',
-      '241',
-      'Comments',
-      '14 days',
-      'Longest streak',
-      '31h',
-      'Average merge time',
+      'PIPELINE WHISPERER',
+      merged?.value,
+      merged?.label,
+      reviews?.value,
+      reviews?.label,
+      streak?.value,
+      streak?.unit,
+      streak?.label,
+      face.since?.toUpperCase(),
     ]);
   });
 
-  it('leaves the personality out when it was withheld, rather than naming one', () => {
-    const text = textOf(shareCard({ ...FIGURES_ON_CARD, archetype: null }));
+  it('leaves the archetype and tagline out when they were withheld, rather than naming one', () => {
+    const text = textOf(shareCard(cardOf({ ...FIXTURES.guardian, capabilities: withheld('diffStats') })));
 
     expect(text).not.toContain('THE GUARDIAN');
+    expect(text).not.toContain('PIPELINE WHISPERER');
+  });
+
+  it('lays out without stats, and without a since date', () => {
+    const text = textOf(shareCard({ ...GUARDIAN, face: { handle: '@reader', stats: [] } }));
+
+    expect(text).toEqual(['rebased 2026', '@reader']);
+  });
+
+  it('draws the tanuki and one square per cell of the imprint on the material', () => {
+    const minimum = cardOf(FIXTURES.minimum);
+
+    expect(imagesOf(shareCard(minimum)).join('')).toContain(encodeURIComponent(TANUKI_PATH));
+    expect(artSvg(minimum.art).match(/class="cell"/g)).toHaveLength(1);
+    expect(artSvg({ ...minimum.art, cells: [] })).not.toContain('class="cell"');
   });
 
   it('lays out as an image the size a link preview asks for', async () => {
-    const svg = await shareCardSvg(FIGURES_ON_CARD, await shareCardAssets());
+    const svg = await shareCardSvg(cardOf(FIXTURES.maximum), await shareCardAssets());
 
     expect(svg).toMatch(/^<svg width="1200" height="630"/);
   });

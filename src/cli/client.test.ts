@@ -68,26 +68,24 @@ describe('how occupied the limiter was', () => {
   const HELD_MS = 25;
   const OVERLAPPING = 4;
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const holdingClient = () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const inFlight: (() => void)[] = [];
     const client = clientWith(<T>(): Promise<T> => new Promise((resolve) => inFlight.push(() => resolve({} as T))));
 
     return {
       client,
       release: async () => {
-        await new Promise((done) => setTimeout(done, HELD_MS));
+        await vi.advanceTimersByTimeAsync(HELD_MS);
         for (const resolve of inFlight.splice(0)) {
           resolve();
         }
       },
     };
-  };
-
-  const spanOf = async (work: () => Promise<void>): Promise<number> => {
-    const started = performance.now();
-    await work();
-
-    return performance.now() - started;
   };
 
   it('reports nothing for a client that has issued no request', () => {
@@ -97,33 +95,23 @@ describe('how occupied the limiter was', () => {
   it('reports a mean at the number of requests that overlapped', async () => {
     const { client, release } = holdingClient();
 
-    const span = await spanOf(async () => {
-      const requests = range(0, OVERLAPPING).map(() => client.fetchGql('query {}', {}));
-      await release();
-      await Promise.all(requests);
-    });
+    const requests = range(0, OVERLAPPING).map(() => client.fetchGql('query {}', {}));
+    await release();
+    await Promise.all(requests);
 
-    expect(client.occupancy.mean).toBeGreaterThan(OVERLAPPING - 0.5);
-    expect(client.occupancy.mean).toBeLessThanOrEqual(OVERLAPPING);
-    expect(client.occupancy.elapsedMs).toBeGreaterThan(span * 0.9);
-    expect(client.occupancy.elapsedMs).toBeLessThanOrEqual(span);
+    expect(client.occupancy).toEqual({ mean: OVERLAPPING, elapsedMs: HELD_MS });
   });
 
   it('reports a mean of one for the same requests issued one after another', async () => {
     const { client, release } = holdingClient();
 
-    const span = await spanOf(async () => {
-      for (const _ of range(0, OVERLAPPING)) {
-        const request = client.fetchGql('query {}', {});
-        await release();
-        await request;
-      }
-    });
+    for (const _ of range(0, OVERLAPPING)) {
+      const request = client.fetchGql('query {}', {});
+      await release();
+      await request;
+    }
 
-    expect(client.occupancy.mean).toBeGreaterThan(0.9);
-    expect(client.occupancy.mean).toBeLessThanOrEqual(1);
-    expect(client.occupancy.elapsedMs).toBeGreaterThan(span * 0.9);
-    expect(client.occupancy.elapsedMs).toBeLessThanOrEqual(span);
+    expect(client.occupancy).toEqual({ mean: 1, elapsedMs: HELD_MS * OVERLAPPING });
   });
 });
 

@@ -1,6 +1,6 @@
 const SECTION_LENGTH = 1;
 
-const RAIL_LANDING = 0.6;
+const SETTLED_POINT = 0.6;
 
 export const SCRUB = 0.5;
 
@@ -14,5 +14,5 @@ const svh = (screens: number) => `${Math.round(screens * 100)}svh`;
 
 export const frameSection = (index: number, length = SECTION_LENGTH) => ({
   height: svh(1 + length),
-  landing: svh(index === 0 ? 0 : length * RAIL_LANDING),
+  landing: svh(index === 0 ? 0 : length * SETTLED_POINT),
 });

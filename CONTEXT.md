@@ -139,9 +139,32 @@ _Avoid_: hero, custom section, off-system
 
 **Frame** — one pinned, full-height screen of the Rebased story on the homepage. A content frame pairs a figure and
 its context with a visualisation that illustrates what the copy already states, so it is a branded moment whole and its
-visualisation is not a chart; the cover and the closing frame bracket them. A Storybook story is always called that in
-full, never a story.
+visualisation is not a chart; the cover opens them, and the finale and the reader's card close them. A reader steps
+between frames as parts: "Part 3 of 11". A Storybook story is always called that in full, never a story.
 _Avoid_: slide, chapter, Storybook "story" unqualified
+
+**Frame copy** — what a content frame says, in four parts: a headline; a body in the second person that carries the
+reader's own figures; a fact, one line from nature or science that the year rhymes with, the same for every reader;
+and a caption of plain `key value` pairs. A clause whose figure the run withheld is left out, never filled.
+_Avoid_: slide text, blurb
+
+**Lead block** — the one square that travels the whole story, landing in each frame on the cell that frame is about:
+the first merge, the top project, the peak month, your fastest merge. It is the reader, and the only thing on the stage
+that never changes shape.
+_Avoid_: protagonist, cursor, block grid
+
+**Cell** — one square on the stage standing for work merged within the year: one merge request each, or a stated
+number of them once a year has more than the stage holds. Cells take a new arrangement in each frame; a year with no
+merged work has none.
+_Avoid_: block, pixel, dot
+
+**Archetype** — the one of six kinds a reader's year is read as: Guardian, Mentor, Engine, Pioneer, Refactorer,
+Artisan, decided by how much they reviewed against wrote, how much they merged, and what they added against removed.
+_Avoid_: personality, code personality, Machine, Builder
+
+**Imprint** — a reader's year drawn as their cells: their archetype's symbol inside a ring of twelve month marks, a
+square for a month they mostly shipped, an x for one they mostly reviewed. It is what their card carries.
+_Avoid_: avatar, badge, logo
 
 **Rebased component** — this app's recreation of a Pajamas component, named `Rebased<Name>`: `RebasedButton`. It
 carries only the props and states the app uses today, copied from `@gitlab/ui` where one fits. A `Gl` name means

@@ -301,6 +301,7 @@ describe('streakFigures', () => {
       activeDays: 0,
       consistencyPercent: 0,
       longest: { days: 0, from: '', to: '' },
+      medianDays: null,
       current: { days: 0, from: '', to: '' },
       busiestWeekday: { weekday: 0, contributions: 0 },
       busiestMonth: { month: 0, activeDays: 0 },

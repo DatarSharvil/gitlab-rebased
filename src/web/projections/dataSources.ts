@@ -2,7 +2,8 @@ import { fetchingOf } from '~/cli/interface_map/fetching';
 import { publishedRecords } from '~/cli/interface_map/published_fields';
 import type { PublishedData, PublishedFile } from '~/cli/published_data';
 import type { StoryCardSources } from '../figures/storyCard';
-import { contributionsOf, epicFields, issueFields, mergeRequestFields } from './population';
+import { mergeRequestFields } from './population';
+import { storySources } from './storySources';
 
 export const LISTED_FILES = [
   'user_info',
@@ -66,6 +67,7 @@ export const publishedFileExamples = (report: PublishedData) =>
   >;
 
 export const storyCardSources = (report: PublishedData): StoryCardSources => ({
+  ...storySources(report),
   authoredMergeRequests: mergeRequestFields(report.authored_merge_requests, {
     shared: [
       'createdAt',
@@ -77,15 +79,17 @@ export const storyCardSources = (report: PublishedData): StoryCardSources => ({
       'failedJobCount',
       'pipelineDuration',
     ],
-    publicOnly: ['title', 'projectName', 'reviewerUsernames', 'commitCounts', 'fileTypeCounts'],
+    publicOnly: [
+      'title',
+      'webUrl',
+      'commentCounts',
+      'projectName',
+      'projectFullPath',
+      'reviewerUsernames',
+      'commitCounts',
+      'fileTypeCounts',
+    ],
   }),
-  reviewedMergeRequests: mergeRequestFields(report.reviewed_merge_requests, {
-    shared: ['createdAt', 'projectId'],
-    publicOnly: ['authorUsername', 'commentCounts'],
-  }),
-  issues: issueFields(report.issues, { shared: ['createdAt', 'closedAt'], publicOnly: ['commentCounts'] }),
-  epics: epicFields(report.epics, { shared: ['createdAt', 'closedAt'], publicOnly: ['commentCounts'] }),
-  contributions: contributionsOf(report),
   username: report.user_info.username,
   joinedAt: report.user_info.joinedAt,
   capabilities: report.run_capabilities,

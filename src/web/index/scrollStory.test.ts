@@ -30,12 +30,12 @@ describe('the scroll story', () => {
       expect(frameSection(0, 0.6).height).toBe('160svh');
     });
 
-    it('that a rail dot lands at progress 0.6, after a figure has counted up by 0.3', () => {
+    it('that stepping settles at progress 0.6, after a figure has counted up by 0.3', () => {
       expect(frameSection(3).landing).toBe('60svh');
       expect(frameSection(3, 2).landing).toBe('120svh');
     });
 
-    it('that the cover’s dot lands at its start', () => {
+    it('that stepping settles on the cover at its start', () => {
       expect(frameSection(0, 0.6).landing).toBe('0svh');
     });
   });

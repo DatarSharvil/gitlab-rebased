@@ -1,62 +1,65 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { z } from 'zod';
-import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
-import RebasedAvatar from '../../components/rebased/RebasedAvatar.vue';
-import RebasedIcon from '../../components/rebased/RebasedIcon.vue';
-import { FRAME_DISPLAY, FRAME_STAGE } from './frameClasses';
-import { entered } from './frameProgress';
+import RebasedButton from '../../components/rebased/RebasedButton.vue';
+import { coverFrameCopy, coverPresence } from './coverFrame';
+import { shownCopy } from './frameCopy';
+import StoryEyebrow from './StoryEyebrow.vue';
 
-const { userInfo, gitlabYear, progress } = defineProps<{
-  userInfo: z.infer<typeof userInfoSchema>;
+const { username, gitlabYear, progress } = defineProps<{
+  username: string;
   gitlabYear: string;
   progress: number;
 }>();
 
-const reducedMotion = useReducedMotion();
+const emit = defineEmits<{ begin: [keyboard: boolean] }>();
 
-// The cue fades out as the reader starts scrolling, gone by 0.3; under reduced motion it stays.
-const cue = computed(() => ({ opacity: reducedMotion.value ? 1 : 1 - entered(progress) }));
+const reducedMotion = useReducedMotion();
+const shown = computed(() => shownCopy(coverFrameCopy(username, gitlabYear)));
+const title = computed(() => shown.value.headline.split(' '));
+const presence = computed(() => coverPresence(progress, reducedMotion.value));
+const present = computed(() => presence.value > 0.5);
 </script>
 
 <template>
-  <div :class="['gl-flex gl-flex-col gl-items-center gl-justify-center gl-text-center', FRAME_STAGE]">
-    <h1 :class="['gl-flex gl-flex-col gl-items-center gl-gap-2 gl-tracking-tight', FRAME_DISPLAY]">
-      <span>GitLab</span>
+  <div
+    class="gl-dark-scope gl-relative gl-flex gl-h-full gl-items-start gl-overflow-hidden px-[clamp(20px,5vw,72px)] gl-pt-18 bg-(--bg) text-(--ink) gl-antialiased [color-scheme:dark] md:gl-items-end md:gl-pt-0 md:pb-[clamp(88px,14vh,130px)]"
+    :style="{ opacity: presence, pointerEvents: present ? undefined : 'none' }"
+  >
+    <StoryEyebrow />
 
-      <span class="gl-flex gl-flex-wrap gl-items-center gl-justify-center gl-gap-x-3 gl-gap-y-2 md:gl-gap-x-5">
-        <span>Rebased</span>
-
-        <span class="gl-tabular-nums">{{ gitlabYear }}</span>
-      </span>
-    </h1>
-
-    <div class="gl-mt-5 gl-w-15 gl-h-2 gl-rounded-full bg-(--gl-border-color-strong) gl-mx-auto"></div>
-
-    <div class="gl-mt-7 gl-flex gl-max-w-full gl-items-center gl-gap-4">
-      <img
-        v-if="userInfo.avatarUrl"
-        :src="userInfo.avatarUrl"
-        :alt="userInfo.name"
-        width="64"
-        height="64"
-        fetchpriority="high"
-        decoding="async"
-        class="gl-w-11 gl-h-11 gl-shrink-0 gl-rounded-full gl-border-4 gl-border-default"
-      />
-      <RebasedAvatar v-else class="gl-shrink-0" :entity-name="userInfo.username" :size="64" />
-      <div class="gl-min-w-0 gl-text-left">
-        <p class="gl-text-default gl-font-bold gl-text-size-h2 gl-leading-28 gl-wrap-break-word gl-mb-0">
-          {{ userInfo.name }}
-        </p>
-        <p class="gl-text-subtle gl-wrap-break-word gl-mb-0">@{{ userInfo.username }}</p>
+    <div class="gl-min-w-0 gl-max-w-full">
+      <h1
+        class="ml-[-.07em] gl-font-semibold leading-[.84] tracking-[-.06em] text-[clamp(68px,22vw,150px)] md:text-[clamp(76px,17vw,280px)]"
+      >
+        <template v-for="(word, index) in title" :key="word">
+          <template v-if="index"> </template>
+          <span class="gl-block">{{ word }}</span>
+        </template>
+      </h1>
+      <p
+        v-for="(clause, index) in shown.body"
+        :key="index"
+        class="mt-[22px] max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]"
+      >
+        {{ clause.join('') }}
+      </p>
+      <div class="mt-[26px] gl-flex gl-flex-wrap gl-items-center gap-[14px]">
+        <RebasedButton
+          variant="confirm"
+          :tabindex="present ? undefined : -1"
+          @click="emit('begin', $event.detail === 0)"
+        >
+          Begin
+        </RebasedButton>
+        <span
+          v-for="[key, value] in shown.caption"
+          :key="key"
+          class="gl-font-monospace gl-text-sm text-(--mute) gl-wrap-anywhere"
+          >{{ key }} {{ value }}</span
+        >
+        <span class="gl-hidden gl-font-monospace gl-text-sm text-(--mute) pointer-fine:gl-inline">or press Enter</span>
       </div>
     </div>
-
-    <p class="gl-mt-7 gl-mb-0 gl-flex gl-items-center gl-gap-2 gl-text-subtle gl-text-base gl-leading-20" :style="cue">
-      Scroll
-      <RebasedIcon name="chevron-down" />
-    </p>
   </div>
 </template>

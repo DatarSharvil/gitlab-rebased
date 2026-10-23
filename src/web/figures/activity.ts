@@ -6,6 +6,7 @@ import {
   type MergeRequestBuckets,
   population,
 } from '../projections/population';
+import { median } from './mergeRequestDurations';
 import { sum, sumBy } from './sums';
 
 export interface ActivitySources {
@@ -203,6 +204,7 @@ interface StreakFigures {
   activeDays: number;
   consistencyPercent: number;
   longest: Streak;
+  medianDays: number | null;
   current: Streak;
   busiestWeekday: BusiestWeekday;
   busiestMonth: { month: number; activeDays: number };
@@ -214,21 +216,27 @@ const lastDayOf = (year: string | number, asOf: Date): string => {
   return read < yearEnd ? read : yearEnd;
 };
 
-const longestRun = (days: number[], active: string[]): Streak => {
-  let longest = NO_STREAK;
+const runsOf = (days: number[], active: string[]): Streak[] => {
+  const runs: Streak[] = [];
   let start = 0;
 
   for (let index = 0; index < days.length; index++) {
     if (index > 0 && days[index] !== days[index - 1] + 1) {
       start = index;
     }
-    if (index - start + 1 > longest.days) {
-      longest = { days: index - start + 1, from: active[start], to: active[index] };
+    if (index === days.length - 1 || days[index + 1] !== days[index] + 1) {
+      runs.push({ days: index - start + 1, from: active[start], to: active[index] });
     }
   }
 
-  return longest;
+  return runs;
 };
+
+const longestOf = (runs: Streak[]): Streak =>
+  runs.reduce((longest, run) => (run.days > longest.days ? run : longest), NO_STREAK);
+
+const medianOf = (runs: Streak[]): number | null =>
+  runs.length === 0 ? null : median(runs.map((run) => run.days).sort((a, b) => a - b));
 
 const runEndingOn = (days: number[], active: string[], reference: number): Streak => {
   const end = days.includes(reference) ? days.indexOf(reference) : days.indexOf(reference - 1);
@@ -249,11 +257,13 @@ export const streakFigures = (sources: ActivitySources, year: string | number, a
   const active = [...weighed(events, (moment) => moment.day).keys()].sort();
   const days = active.map(dayNumber);
   const month = peak(along(12, counted(active.map(monthOf))));
+  const runs = runsOf(days, active);
 
   return {
     activeDays: active.length,
     consistencyPercent: Math.round((active.length / daysInYear(year)) * 100),
-    longest: longestRun(days, active),
+    longest: longestOf(runs),
+    medianDays: medianOf(runs),
     current: runEndingOn(days, active, dayNumber(lastDayOf(year, asOf))),
     busiestWeekday: busiestWeekdayOf(events),
     busiestMonth: { month: month.slot, activeDays: month.total },
@@ -262,6 +272,7 @@ export const streakFigures = (sources: ActivitySources, year: string | number, a
 
 export interface MonthlyFigures {
   mergeRequestsMerged: number[];
+  mergeRequestsReviewed: number[];
   issuesClosed: number[];
   epicsClosed: number[];
   bestMonth: { month: number; delivered: number };
@@ -285,6 +296,7 @@ export const monthlyFigures = (sources: ActivitySources, year: string | number):
 
   return {
     mergeRequestsMerged,
+    mergeRequestsReviewed: monthlyCount(events, 'reviewedOpened'),
     issuesClosed,
     epicsClosed,
     bestMonth: { month: best.slot, delivered: best.total },
