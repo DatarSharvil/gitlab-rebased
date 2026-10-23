@@ -289,6 +289,102 @@ test.describe('every published page', () => {
     });
   }
 
+  test.describe('stepping the story with the keyboard', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('begins on Enter, steps each part with the arrows and j/k, and says where it landed', async ({ page }) => {
+      await page.goto('/index.html', { waitUntil: 'load' });
+      const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
+      await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
+      const count = await ticks.count();
+      const heard = page.getByRole('status').filter({ hasText: /^Part / });
+
+      await page.keyboard.press('Enter');
+      await expect(heard).toHaveText(new RegExp(`^Part 2 of ${count}: `));
+      await expect(ticks.nth(1)).toHaveAttribute('aria-current', 'step');
+
+      for (let part = 3; part <= count; part += 1) {
+        await page.keyboard.press(part % 2 ? 'ArrowRight' : 'j');
+        await expect(heard).toHaveText(new RegExp(`^Part ${part} of ${count}: `));
+        await expect(ticks.nth(part - 1)).toHaveAttribute('aria-current', 'step');
+      }
+      await expect(heard).toHaveText(`Part ${count} of ${count}: Your card. This is the shape of your year.`);
+
+      await page.keyboard.press('ArrowLeft');
+      await expect(heard).toHaveText(new RegExp(`^Part ${count - 1} of ${count}: `));
+      await page.keyboard.press('k');
+      await expect(heard).toHaveText(new RegExp(`^Part ${count - 2} of ${count}: `));
+      await expect(ticks.nth(count - 3)).toHaveAttribute('aria-current', 'step');
+    });
+
+    test('rings no heading it steps focus to, while a tick it moves to keeps its ring', async ({ page }) => {
+      const ring = () =>
+        page.evaluate(() => {
+          const focused = document.activeElement as HTMLElement;
+          const { outlineStyle, boxShadow } = getComputedStyle(focused);
+          return { tag: focused.tagName, ringed: outlineStyle !== 'none' || boxShadow !== 'none' };
+        });
+
+      await page.goto('/index.html', { waitUntil: 'load' });
+      const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
+      await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
+
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('ArrowRight');
+      await expect(ticks.nth(2)).toHaveAttribute('aria-current', 'step');
+      expect(await ring()).toEqual({ tag: 'H2', ringed: false });
+
+      await ticks.nth(2).focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(ticks.nth(3)).toBeFocused();
+      expect(await ring()).toEqual({ tag: 'BUTTON', ringed: true });
+    });
+
+    test('moves along the tick bar with the arrows and End, and goes to a part on Enter', async ({ page }) => {
+      await page.goto('/index.html', { waitUntil: 'load' });
+      const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
+      await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
+      const count = await ticks.count();
+      await ticks.first().focus();
+
+      await page.keyboard.press('End');
+      await expect(ticks.last()).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(ticks.nth(count - 2)).toBeFocused();
+      await page.keyboard.press('Enter');
+
+      await expect(page.getByRole('status').filter({ hasText: /^Part / })).toHaveText(
+        new RegExp(`^Part ${count - 1} of ${count}: `),
+      );
+      await expect(ticks.nth(count - 2)).toHaveAttribute('aria-current', 'step');
+      await expect(ticks.nth(count - 2)).not.toBeFocused();
+    });
+  });
+
+  test.describe('the story in forced colors', () => {
+    test.use({ forcedColors: 'active' });
+
+    test('drops the foil and the fact mark’s gradient for system colors', async ({ page }) => {
+      await page.goto('/index.html', { waitUntil: 'load' });
+      const figure = page.locator('.frame-copy-key').first();
+      const fact = page.locator('.frame-copy-fact').first();
+      await expect(figure).toBeAttached();
+      await expect(fact).toBeAttached();
+
+      const foil = await figure.evaluate((element) => {
+        const { backgroundImage, filter } = getComputedStyle(element);
+        return { backgroundImage, filter };
+      });
+      expect(foil).toEqual({ backgroundImage: 'none', filter: 'none' });
+
+      const mark = await fact.evaluate((element) => {
+        const { backgroundImage, backgroundColor } = getComputedStyle(element, '::before');
+        return { backgroundImage, painted: backgroundColor !== 'rgba(0, 0, 0, 0)' };
+      });
+      expect(mark).toEqual({ backgroundImage: 'none', painted: true });
+    });
+  });
+
   test('leaves the story by the action bar', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'load' });
 

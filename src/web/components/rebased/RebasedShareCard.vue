@@ -34,6 +34,6 @@ watchEffect(async () => {
     :src="src"
     :width="width"
     :height="Math.round((width * SHARE_CARD_HEIGHT) / SHARE_CARD_WIDTH)"
-    :alt="`GitLab Rebased ${figures.year} for @${figures.username}`"
+    :alt="`GitLab Rebased ${figures.year} for ${figures.face.handle}. ${figures.art.label}`"
   />
 </template>

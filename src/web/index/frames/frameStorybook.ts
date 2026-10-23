@@ -1,60 +1,43 @@
 import type { Decorator } from '@storybook/vue3-vite';
-import { defineComponent, h, onMounted, onUnmounted, type PropType, shallowRef, useTemplateRef, watch } from 'vue';
-import { useReducedMotion } from '../../components/composables/useReducedMotion';
-import BlockLayer from '../BlockLayer.vue';
-import { type BlockScene, type FrameBlocks, NO_BLOCKS, sceneIn, squareIn } from '../blockLayer';
+import { h } from 'vue';
+import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
+import StoryStage from '../StoryStage.vue';
+import { type FrameStage, type StageCells, stageCells, stageProgress } from '../stage';
+import type { StoryFigures } from '../storyFigures';
+import { FIXTURES, type StoryFixture } from './figureFixtures';
 
 export const PROGRESS_ARG_TYPES = { progress: { control: { type: 'range', min: 0, max: 1, step: 0.01 } } } as const;
+
+export const FRAME_HOLDER = 'gl-relative gl-grid gl-min-h-svh';
+
+const holdFrame: Decorator = (story) => ({ setup: () => () => h('div', { class: FRAME_HOLDER }, [h(story())]) });
 
 export const FRAME_META = {
   argTypes: PROGRESS_ARG_TYPES,
   parameters: { layout: 'fullscreen' },
-} as const;
+  decorators: [holdFrame],
+};
 
-const HeldBlocks = defineComponent({
-  props: {
-    blocks: { type: Object as PropType<FrameBlocks>, required: true },
-    index: { type: Number, required: true },
-    progress: { type: Number, required: true },
-  },
-  setup(props, { slots }) {
-    const root = useTemplateRef<HTMLElement>('root');
-    const reduced = useReducedMotion();
-    const scene = shallowRef<BlockScene>(NO_BLOCKS);
-    let resizing: ResizeObserver | undefined;
+export const stageOf = (figures: StoryFigures) => ({ figures });
 
-    const measure = () => {
-      const cell = root.value?.querySelector('[data-blocks]');
-      if (!root.value || !cell) return;
-      scene.value = sceneIn({
-        blocks: props.blocks,
-        index: props.index,
-        progress: props.progress,
-        reduced: reduced.value,
-        square: squareIn(cell.getBoundingClientRect(), root.value.getBoundingClientRect()),
-      });
+export const stageFrom = ({ figures, capabilities }: StoryFixture) => ({ figures, capabilities });
+
+type StageSources = StoryFigures & { capabilities: RunCapabilities };
+
+export const contentFrameMeta = (stage: (cells: StageCells, sources: StageSources) => FrameStage, frame = 1) => {
+  const holdStage: Decorator = (story, { args, parameters }) => {
+    const figures: StoryFigures = parameters.figures ?? FIXTURES.guardian.figures;
+    const capabilities: RunCapabilities = parameters.capabilities ?? EVERY_CAPABILITY;
+    const stages = Array.from({ length: frame + 1 }, (_, index) =>
+      index === frame ? stage(stageCells(figures.totalMergedMRs), { ...figures, capabilities }) : undefined,
+    );
+    return {
+      setup: () => () =>
+        h('div', { class: FRAME_HOLDER }, [
+          h(story()),
+          h(StoryStage, { stages, frame, progress: stageProgress(Number(args.progress ?? 1)) }),
+        ]),
     };
-
-    watch(() => [props.blocks, props.index, props.progress, reduced.value], measure, { flush: 'post' });
-    onMounted(() => {
-      resizing = new ResizeObserver(measure);
-      if (root.value) resizing.observe(root.value);
-      measure();
-    });
-    onUnmounted(() => resizing?.disconnect());
-
-    return () =>
-      h('div', { ref: 'root', class: 'gl-relative' }, [
-        slots.default?.(),
-        h(BlockLayer, { blocks: scene.value.blocks, label: scene.value.label }),
-      ]);
-  },
-});
-
-export const contentFrameMeta = <A>(blocks: (args: A) => FrameBlocks) => {
-  const holdBlocks: Decorator = (story, { args }) => ({
-    setup: () => () =>
-      h(HeldBlocks, { blocks: blocks(args as A), index: 1, progress: Number(args.progress ?? 1) }, () => h(story())),
-  });
-  return { ...FRAME_META, decorators: [holdBlocks] };
+  };
+  return { ...FRAME_META, decorators: [holdStage] };
 };

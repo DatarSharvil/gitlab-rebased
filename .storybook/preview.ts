@@ -1,29 +1,28 @@
 import type { Preview } from '@storybook/vue3-vite';
 import { h } from 'vue';
+import { STORY_INKS } from '../src/web/index/palette';
 import { replying } from './replying';
 import './preview.css';
 
 const preview: Preview = {
   parameters: {
     options: {
-      // The frames in the order the homepage tells them, under their rail labels (storyFrames.ts).
+      // The frames in the order the homepage tells them, under their labels (storyFrames.ts).
       storySort: {
         order: [
           'Frames',
           [
             'Cover',
-            'Merge requests',
-            'Lines of code',
-            'Active days',
-            'Busiest month',
-            'Collaborators',
-            'Top project',
-            'Languages',
-            'Code reviews',
-            'Issues and epics',
-            'Cycle time',
-            'Code personality',
-            'Closing',
+            'Blank page',
+            'Multiply',
+            'Reach',
+            'Rhythm',
+            'Lifted',
+            'Together',
+            'Personal bests',
+            'Your mark',
+            'Finale',
+            'Your card',
           ],
           'Homepage story',
           'Components',
@@ -50,6 +49,7 @@ const preview: Preview = {
   decorators: [
     (story, { globals }) => {
       document.documentElement.classList.toggle('gl-dark', globals.theme === 'dark');
+      for (const [name, value] of Object.entries(STORY_INKS)) document.documentElement.style.setProperty(name, value);
       return story();
     },
   ],

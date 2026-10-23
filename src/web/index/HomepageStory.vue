@@ -14,11 +14,13 @@ const props = defineProps<{
   userInfo: StoryContext['userInfo'];
   gitlabYear: string;
   capabilities: RunCapabilities;
-  base: string;
 }>();
 
 const frames = computed(() =>
-  storyFrames(storyFigures({ ...props, username: props.userInfo.username }, props.gitlabYear), props),
+  storyFrames(
+    storyFigures({ ...props, username: props.userInfo.username, joinedAt: props.userInfo.joinedAt }, props.gitlabYear),
+    props,
+  ),
 );
 </script>
 

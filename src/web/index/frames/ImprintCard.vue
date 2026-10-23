@@ -1,0 +1,173 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
+import { useReducedMotion } from '../../components/composables/useReducedMotion';
+import RebasedAvatar from '../../components/rebased/RebasedAvatar.vue';
+import RebasedButton from '../../components/rebased/RebasedButton.vue';
+import { clamp } from '../stage';
+import { TANUKI_PATH, TANUKI_VIEW } from './cardComposition';
+import { paintCard } from './paintCard';
+import type { CardFace } from './yourCardFrame';
+import { CARD_SIZE, type CardArt, SHIMMER_MS, SHIMMER_START, shimmerWave } from './yourCardStage';
+
+const { art, face, year, avatarUrl } = defineProps<{
+  art: CardArt;
+  face: CardFace;
+  year: string;
+  avatarUrl: string | null;
+}>();
+
+const TILT_DEGREES = 9;
+const SEEN_AT = 0.35;
+const LONG_HANDLE = 22;
+
+const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
+const reduced = useReducedMotion();
+const tilt = ref('');
+let playing = 0;
+let started = false;
+
+const paint = (wave?: number, time = 0) => {
+  const context = canvas.value?.getContext('2d');
+  if (context) paintCard(context, CARD_SIZE, art, wave, time);
+};
+
+const replay = () => {
+  cancelAnimationFrame(playing);
+  if (reduced.value) return paint();
+  const start = performance.now();
+  const step = (now: number) => {
+    const played = clamp((now - start) / SHIMMER_MS);
+    if (played < 1) {
+      paint(shimmerWave(played), (now - start) / 1000);
+      playing = requestAnimationFrame(step);
+    } else paint();
+  };
+  playing = requestAnimationFrame(step);
+};
+
+const lean = (event: PointerEvent) => {
+  if (reduced.value || event.pointerType === 'touch') return;
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  const across = (event.clientX - box.left) / box.width - 0.5;
+  const down = (event.clientY - box.top) / box.height - 0.5;
+  tilt.value = `rotateY(${across * TILT_DEGREES}deg) rotateX(${-down * TILT_DEGREES}deg)`;
+};
+
+watch(
+  () => art,
+  () => (started ? replay() : paint(SHIMMER_START)),
+);
+watch(reduced, (now) => {
+  if (now) tilt.value = '';
+});
+
+let seeing: IntersectionObserver | undefined;
+
+onMounted(() => {
+  paint(reduced.value ? undefined : SHIMMER_START);
+  seeing = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry?.isIntersecting || started) return;
+      started = true;
+      seeing?.disconnect();
+      replay();
+    },
+    { threshold: SEEN_AT },
+  );
+  if (canvas.value) seeing.observe(canvas.value);
+});
+
+onUnmounted(() => {
+  cancelAnimationFrame(playing);
+  seeing?.disconnect();
+});
+
+defineExpose({ canvas, replay });
+</script>
+
+<template>
+  <div class="gl-w-full max-w-[440px] perspective-[1000px]">
+    <article
+      class="imprint-card rounded-[6px] gl-p-4 text-(--ink) transform-3d gl-transition-transform motion-reduce:gl-transition-none"
+      aria-label="Your imprint card"
+      :style="{ transform: tilt, '--accent': art.look.accent }"
+      @pointermove="lean"
+      @pointerleave="tilt = ''"
+    >
+      <div class="gl-relative">
+        <canvas
+          ref="canvas"
+          class="gl-h-auto gl-w-full aspect-square"
+          :width="CARD_SIZE"
+          :height="CARD_SIZE"
+          role="img"
+          :aria-label="art.label"
+        />
+        <span
+          class="gl-absolute bottom-[10px] left-[10px] px-[6px] py-[3px] gl-font-monospace text-[11px] gl-leading-1 tracking-[.04em]"
+          :style="{ color: art.look.label, background: art.look.labelGround }"
+          aria-hidden="true"
+          >rebased {{ year }}</span
+        >
+        <svg
+          class="gl-absolute right-[4%] top-[4%] gl-h-auto w-[5%]"
+          :viewBox="`${TANUKI_VIEW.x} ${TANUKI_VIEW.y} ${TANUKI_VIEW.width} ${TANUKI_VIEW.height}`"
+          aria-hidden="true"
+        >
+          <path fill="#fff" :d="TANUKI_PATH" />
+        </svg>
+        <RebasedButton category="tertiary" class="gl-absolute gl-inset-0" @click="replay">
+          <span class="gl-sr-only">Replay the shimmer on your card</span>
+        </RebasedButton>
+      </div>
+      <div class="px-[6px] pb-[6px] gl-pt-5">
+        <p
+          :class="[
+            'gl-flex gl-min-w-0 gl-items-center gap-[11px] gl-font-semibold tracking-[-.02em] gl-wrap-anywhere',
+            face.handle.length > LONG_HANDLE ? 'gl-text-500-fixed' : 'gl-text-700-fixed',
+          ]"
+        >
+          <RebasedAvatar :entity-name="face.handle.slice(1)" :src="avatarUrl" :size="24" />
+          {{ face.handle }}
+        </p>
+        <p
+          v-if="face.role"
+          class="mt-[6px] gl-flex gl-flex-wrap gl-items-baseline gl-justify-between gl-gap-x-4 gl-gap-y-3 gl-font-monospace"
+        >
+          <span class="gl-text-sm tracking-[.08em] text-(--accent) forced-colors:text-[CanvasText]">{{
+            face.role
+          }}</span>
+          <span v-if="face.tagline" class="gl-text-xs tracking-[.06em] opacity-[.92]">★ {{ face.tagline }}</span>
+        </p>
+        <dl v-if="face.stats.length" class="mt-[18px] gl-grid gl-grid-cols-3 gap-x-[10px] gap-y-[14px]">
+          <div v-for="stat in face.stats" :key="stat.id" class="gl-flex gl-flex-col-reverse gl-justify-end">
+            <dt class="mt-[3px] gl-text-xs leading-[1.3] text-(--mute)">{{ stat.label }}</dt>
+            <dd class="gl-text-600-fixed gl-font-semibold leading-[1.1] tracking-[-.02em] gl-tabular-nums">
+              {{ stat.value
+              }}<small v-if="stat.unit" class="gl-text-sm gl-font-normal gl-tracking-normal text-(--mute)">
+                {{ stat.unit }}</small
+              >
+            </dd>
+          </div>
+        </dl>
+        <p v-if="face.since" class="gl-mt-5 gl-font-monospace gl-text-xs leading-[1.5] tracking-[.06em] text-(--mute)">
+          {{ face.since }}
+        </p>
+      </div>
+    </article>
+  </div>
+</template>
+
+<style scoped>
+.imprint-card {
+  border: 1px solid #22202c;
+  background: #0b0a10;
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
+}
+
+@media (forced-colors: active) {
+  .imprint-card {
+    border-color: CanvasText;
+  }
+}
+</style>

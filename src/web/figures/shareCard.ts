@@ -1,40 +1,33 @@
 import type { RunCapabilities } from '~/shared/capabilities';
-import { codePersonality } from '../index/codePersonality';
+import { type CardFace, type CardStatId, cardFace, type YourCardSources } from '../index/frames/yourCardFrame';
+import { type CardArt, cardArt } from '../index/frames/yourCardStage';
+import { stageCells } from '../index/stage';
 import { type StorySources, storyFigures } from '../index/storyFigures';
-import { streakFigures } from './activity';
 
 export interface ShareCardSources {
-  userInfo: { username: string };
+  userInfo: { username: string; joinedAt?: string };
   capabilities: Pick<RunCapabilities, 'diffStats'>;
-  story: Omit<StorySources, 'username'>;
+  story: Omit<StorySources, 'username' | 'joinedAt'>;
 }
 
+const SHARE_CARD_STATS: readonly CardStatId[] = ['merged', 'reviews', 'streak'];
+
 export interface ShareCardFigures {
-  username: string;
   year: string;
-  archetype: string | null;
-  mergeRequests: number;
-  reviews: number;
-  comments: number;
-  longestStreakDays: number;
-  averageMergeHours: number | null;
+  face: CardFace;
+  art: CardArt;
 }
+
+export const shareCardOf = (sources: YourCardSources, username: string, year: string): ShareCardFigures => ({
+  year,
+  face: cardFace(sources, username, SHARE_CARD_STATS),
+  art: cardArt(sources, stageCells(sources.totalMergedMRs).count),
+});
 
 export const shareCardFigures = (
   { userInfo, capabilities, story }: ShareCardSources,
   year: string,
 ): ShareCardFigures => {
-  const sources = { ...story, username: userInfo.username };
-  const figures = storyFigures(sources, year);
-
-  return {
-    username: userInfo.username,
-    year,
-    archetype: capabilities.diffStats ? codePersonality(figures).title : null,
-    mergeRequests: figures.totalAuthoredMRs,
-    reviews: figures.totalReviewedMRs,
-    comments: figures.totalComments,
-    longestStreakDays: streakFigures(sources, year, new Date()).longest.days,
-    averageMergeHours: figures.totalMergedMRs > 0 ? figures.averageMRCycleTime : null,
-  };
+  const figures = storyFigures({ ...story, username: userInfo.username, joinedAt: userInfo.joinedAt }, year);
+  return shareCardOf({ ...figures, capabilities }, userInfo.username, year);
 };

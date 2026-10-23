@@ -32,6 +32,14 @@ const MEASURES = /\bmeasured\s*\(/;
 
 const GRANTING_ROUTES = ['src/service/pages/authorised.astro', 'src/service/pages/gather.astro'];
 
+const STORY = 'src/web/index/';
+
+/** Stories and the fixtures only they import, none of which the service serves. */
+const STORYBOOK_ONLY = /\.stories\.ts$|\/(?:figureFixtures|frameStorybook)\.ts$/;
+
+/** A `data:` image, as a URL a page loads or a CSS `url()`. */
+const DATA_IMAGE = /data:image\//;
+
 const MEASURED_ENV = {
   REBASED_GTM_CONTAINER_ID: 'GTM-NJXWQL',
   REBASED_ONETRUST_DOMAIN_ID: '7f944245-c5cd-4eed-a90e-dd955adfdd08',
@@ -124,6 +132,16 @@ describe('the policy the service answers with', () => {
       csp()?.styleDirective?.resources,
       `${CONFIG} widens style-src beyond an inline style attribute: a style element the policy does not hash is one a report could inject.`,
     ).toEqual([{ resource: "'unsafe-inline'", kind: 'attribute' }]);
+  });
+
+  it('serves a story that loads no data: image, which img-src refuses', () => {
+    expect(
+      sourcesOf('web')
+        .filter(({ name }) => name.startsWith(STORY) && !STORYBOOK_ONLY.test(name))
+        .filter(({ source }) => DATA_IMAGE.test(source))
+        .map(({ name }) => name),
+      "The service's img-src names no data:, so the browser refuses these images. Draw them as inline SVG or on a canvas.",
+    ).toEqual([]);
   });
 
   it('is started from the entry that secures every response, files included', () => {

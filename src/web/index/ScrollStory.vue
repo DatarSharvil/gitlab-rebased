@@ -1,41 +1,32 @@
 <script lang="ts">
-let disabled = false;
+export let scrollTriggerDisabled = false;
 </script>
 
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import {
-  type Component,
-  computed,
-  nextTick,
-  onMounted,
-  onUnmounted,
-  ref,
-  shallowRef,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { type Component, computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
-import BlockLayer from './BlockLayer.vue';
-import { type Block, type BlockScene, litBlocks, NO_BLOCKS, type Square, sceneIn, squareIn } from './blockLayer';
-import { passageAt, tweenBlocks } from './blockTween';
-import ActiveDaysFrame from './frames/ActiveDaysFrame.vue';
-import BusiestMonthFrame from './frames/BusiestMonthFrame.vue';
-import ClosingFrame from './frames/ClosingFrame.vue';
-import CodeReviewsFrame from './frames/CodeReviewsFrame.vue';
-import CollaboratorsFrame from './frames/CollaboratorsFrame.vue';
+import RebasedButton from '../components/rebased/RebasedButton.vue';
+import BlankPageFrame from './frames/BlankPageFrame.vue';
 import CoverFrame from './frames/CoverFrame.vue';
-import CycleTimeFrame from './frames/CycleTimeFrame.vue';
+import FinaleFrame from './frames/FinaleFrame.vue';
 import { shownProgress } from './frames/frameProgress';
-import IssuesEpicsFrame from './frames/IssuesEpicsFrame.vue';
-import LanguagesFrame from './frames/LanguagesFrame.vue';
-import LinesOfCodeFrame from './frames/LinesOfCodeFrame.vue';
-import PersonalityFrame from './frames/PersonalityFrame.vue';
-import TopProjectFrame from './frames/TopProjectFrame.vue';
-import TotalMergeRequestsFrame from './frames/TotalMergeRequestsFrame.vue';
+import LiftedFrame from './frames/LiftedFrame.vue';
+import MultiplyFrame from './frames/MultiplyFrame.vue';
+import PersonalBestsFrame from './frames/PersonalBestsFrame.vue';
+import ReachFrame from './frames/ReachFrame.vue';
+import RhythmFrame from './frames/RhythmFrame.vue';
+import TogetherFrame from './frames/TogetherFrame.vue';
+import YourCardFrame from './frames/YourCardFrame.vue';
+import YourMarkFrame from './frames/YourMarkFrame.vue';
+import { STORY_INKS } from './palette';
+import StoryGround from './StoryGround.vue';
+import StoryStage from './StoryStage.vue';
 import { currentFrame, frameSection, SCRUB } from './scrollStory';
+import { LEAD_IN, stageAt } from './stage';
 import type { FrameComponent, StoryFrame } from './storyFrames';
+import { announcement, easeInOut, glideDuration, haltsGlide, stepFor, tickFor } from './storySteps';
 
 const { frames } = defineProps<{ frames: readonly StoryFrame[] }>();
 
@@ -43,38 +34,29 @@ gsap.registerPlugin(ScrollTrigger);
 
 const COMPONENTS: Record<FrameComponent, Component> = {
   CoverFrame,
-  TotalMergeRequestsFrame,
-  LinesOfCodeFrame,
-  ActiveDaysFrame,
-  BusiestMonthFrame,
-  CollaboratorsFrame,
-  TopProjectFrame,
-  LanguagesFrame,
-  CodeReviewsFrame,
-  IssuesEpicsFrame,
-  CycleTimeFrame,
-  PersonalityFrame,
-  ClosingFrame,
+  BlankPageFrame,
+  MultiplyFrame,
+  ReachFrame,
+  RhythmFrame,
+  LiftedFrame,
+  TogetherFrame,
+  PersonalBestsFrame,
+  YourMarkFrame,
+  FinaleFrame,
+  YourCardFrame,
 };
 
 const reduced = useReducedMotion();
 const progress = ref<number[]>([]);
 const page = ref(0);
 const current = ref(0);
-// The current frame, when it is one with blocks (the cover and the closing frame have none).
-const shown = computed(() => (frames[current.value]?.blocks ? current.value : undefined));
-const scene = shallowRef<BlockScene>(NO_BLOCKS);
+const stage = ref({ frame: 0, progress: 0 });
+const stages = computed(() => frames.map((frame) => frame.stage));
 const root = useTemplateRef<HTMLElement>('root');
-const layer = useTemplateRef<HTMLElement>('layer');
-const blockLayer = useTemplateRef<InstanceType<typeof BlockLayer>>('blockLayer');
 let context: gsap.Context | undefined;
 let triggers: (ScrollTrigger | undefined)[] = [];
 let pageTrigger: ScrollTrigger | undefined;
-let squares: (Square | undefined)[] | undefined;
-let composing = 0;
-const outgoing: Block[] = [];
-const incoming: Block[] = [];
-const between: Block[] = [];
+const scrubbed = { scroll: 0 };
 
 const bindings = (frame: StoryFrame, index: number) => ({
   ...frame.props,
@@ -85,74 +67,97 @@ const update = () => ScrollTrigger.update();
 
 const sections = () => gsap.utils.toArray<HTMLElement>('[data-frame]', root.value);
 
-const stageOf = (section: HTMLElement | undefined) => section?.querySelector<HTMLElement>(':scope > .gl-sticky');
+const stretches = () =>
+  triggers.map((trigger) => ({
+    start: Math.max(0, (trigger?.start ?? 0) - LEAD_IN * window.innerHeight),
+    end: trigger?.end ?? 0,
+  }));
 
-// Where each frame's grid sits while its stage is stuck, which is where the sticky layer is.
-const stuckSquares = () =>
-  sections().map((section) => {
-    const cell = section.querySelector('[data-blocks]');
-    const stage = stageOf(section);
-    return cell && stage ? squareIn(cell.getBoundingClientRect(), stage.getBoundingClientRect()) : undefined;
-  });
-
-const shapeOf = (index: number, square: Square | undefined, out: Block[]) => {
-  const blocks = frames[index]?.blocks;
-  if (!blocks || !square) return undefined;
-  return sceneIn({ blocks, index, progress: progress.value[index] ?? 0, reduced: reduced.value, square }, out).blocks;
+const follow = () => {
+  const start = pageTrigger?.start ?? 0;
+  const scroll = reduced.value
+    ? (pageTrigger?.scroll() ?? 0)
+    : start + scrubbed.scroll * ((pageTrigger?.end ?? 0) - start);
+  const at = stageAt(scroll, stretches());
+  if (at.frame !== stage.value.frame || at.progress !== stage.value.progress) stage.value = at;
 };
 
-const liveSquare = (index: number): Square | undefined => {
-  const square = squares?.[index];
-  const stage = stageOf(sections()[index])?.getBoundingClientRect();
-  const origin = layer.value?.getBoundingClientRect();
-  if (!square || !stage || !origin) return undefined;
-  return { ...square, x: square.x + stage.left - origin.left, y: square.y + stage.top - origin.top };
+watch(reduced, follow);
+
+const ticks = useTemplateRef<InstanceType<typeof RebasedButton>[]>('ticks');
+const said = ref('');
+let glide = 0;
+let aim: number | undefined;
+
+const stopGlide = () => {
+  cancelAnimationFrame(glide);
+  glide = 0;
+  aim = undefined;
 };
 
-const tweened = () => {
-  const passage = passageAt(
-    pageTrigger?.scroll() ?? 0,
-    triggers.map((trigger) => ({ start: trigger?.start ?? 0, end: trigger?.end ?? 0 })),
-  );
-  const from = shapeOf(passage.from, squares?.[passage.from], outgoing);
-  if (passage.from === passage.to) return from;
-  const to = shapeOf(passage.to, squares?.[passage.to], incoming);
-  const coming = frames[passage.to]?.blocks;
-  const arriving = coming ? litBlocks(coming.value, 1) : 0;
-  return from || to ? tweenBlocks({ from, to, arriving }, passage.progress, between) : undefined;
-};
-
-const cut = (index: number | undefined) =>
-  index === undefined ? undefined : shapeOf(index, liveSquare(index), between);
-
-const compose = () => {
-  composing = 0;
-  squares ??= stuckSquares();
-  const index = shown.value;
-  const label = (index === undefined ? undefined : frames[index]?.blocks?.label) ?? '';
-  const blocks = reduced.value ? cut(index) : tweened();
-  if (scene.value.label !== label || scene.value.blocks !== (blocks ?? NO_BLOCKS.blocks)) {
-    scene.value = blocks ? { label, blocks } : NO_BLOCKS;
+const glideTo = (y: number, index: number) => {
+  stopGlide();
+  const body = document.body;
+  const from = body.scrollTop;
+  const distance = y - from;
+  if (reduced.value || Math.abs(distance) < 4) {
+    body.scrollTop = y;
+    current.value = index;
+    return;
   }
-  blockLayer.value?.draw();
+  const duration = glideDuration(distance);
+  const start = performance.now();
+  const frame = (now: number) => {
+    const done = Math.min((now - start) / duration, 1);
+    body.scrollTop = from + distance * easeInOut(done);
+    if (done < 1) glide = requestAnimationFrame(frame);
+    else stopGlide();
+  };
+  glide = requestAnimationFrame(frame);
+  aim = index;
 };
 
-const redraw = () => {
-  if (!composing) composing = requestAnimationFrame(compose);
+const headingOf = (section: HTMLElement | undefined) =>
+  section?.querySelector<HTMLElement>('h1, h2, h3') ??
+  section?.querySelector<HTMLElement>(':scope > .gl-sticky') ??
+  undefined;
+
+const goTo = (index: number, keyboard: boolean) => {
+  const landing = root.value?.querySelectorAll<HTMLElement>('[data-landing]')[index];
+  if (!landing) return;
+  const body = document.body;
+  glideTo(landing.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop, index);
+  if (!keyboard) return;
+  const heading = headingOf(sections()[index]);
+  heading?.setAttribute('tabindex', '-1');
+  heading?.focus({ preventScroll: true });
+  const frame = frames[index];
+  if (frame) said.value = announcement(index, frames.length, frame.label, heading?.textContent ?? '');
 };
 
-watch([reduced, () => frames], () => {
-  squares = undefined;
-  redraw();
-});
+const moveTick = (event: KeyboardEvent, index: number) => {
+  const next = tickFor(event.key, index, frames.length);
+  if (next === undefined) return;
+  event.preventDefault();
+  ticks.value?.[next]?.$el.focus();
+};
 
-const goTo = (index: number) =>
-  root.value
-    ?.querySelectorAll<HTMLElement>('[data-landing]')
-    [index]?.scrollIntoView({ behavior: reduced.value ? 'auto' : 'smooth', block: 'start' });
+const step = (event: KeyboardEvent) => {
+  if (event.defaultPrevented) return;
+  if (haltsGlide(event.key)) stopGlide();
+  const target = event.target instanceof Element ? event.target.tagName : '';
+  const editable = event.target instanceof HTMLElement && event.target.isContentEditable;
+  const modified = event.altKey || event.ctrlKey || event.metaKey;
+  const next = stepFor({ key: event.key, modified, target, editable }, aim ?? current.value, frames.length);
+  if (next === undefined) return;
+  event.preventDefault();
+  goTo(next, true);
+};
+
+const INTERRUPTIONS = ['wheel', 'touchstart', 'mousedown'] as const;
 
 onMounted(() => {
-  if (disabled) ScrollTrigger.enable();
+  if (scrollTriggerDisabled) ScrollTrigger.enable();
   // gsap's viewport reads the <body> it first saw, and the client router swaps <body> on every navigation.
   const scroller = document.body;
   context = gsap.context(() => {
@@ -163,69 +168,94 @@ onMounted(() => {
         ease: 'none',
         onUpdate: () => {
           progress.value[index] = proxy.progress;
-          redraw();
         },
         scrollTrigger: { trigger: section, scroller, start: 'top top', end: 'bottom bottom', scrub: SCRUB },
       }).scrollTrigger;
     });
-    const follow = (self: ScrollTrigger) => {
+    const read = (self: ScrollTrigger) => {
       const starts = triggers.map((trigger) => trigger?.start ?? 0);
       page.value = self.progress;
       current.value = currentFrame(self.scroll(), window.innerHeight, starts);
-      redraw();
+      follow();
     };
     pageTrigger = ScrollTrigger.create({
       trigger: root.value,
       scroller,
       start: 'top top',
       end: 'bottom bottom',
+      onUpdate: read,
+      onRefresh: read,
+    });
+    gsap.to(scrubbed, {
+      scroll: 1,
+      ease: 'none',
       onUpdate: follow,
-      onRefresh: (self) => {
-        squares = undefined;
-        follow(self);
-      },
+      scrollTrigger: { trigger: root.value, scroller, start: 'top top', end: 'bottom bottom', scrub: SCRUB },
     });
   }, root.value ?? undefined);
   // The site's layout makes <body> the scroll container, whose scroll events never reach window.
   document.body.addEventListener('scroll', update, { passive: true });
+  document.addEventListener('keydown', step);
+  for (const type of INTERRUPTIONS) window.addEventListener(type, stopGlide, { passive: true });
   nextTick(() => ScrollTrigger.refresh());
 });
 
 onUnmounted(() => {
-  cancelAnimationFrame(composing);
+  stopGlide();
   document.body.removeEventListener('scroll', update);
+  document.removeEventListener('keydown', step);
+  for (const type of INTERRUPTIONS) window.removeEventListener(type, stopGlide);
   context?.revert();
   // ScrollTrigger keeps its window listeners after its last trigger, and the client router keeps the window.
   ScrollTrigger.disable();
-  disabled = true;
+  scrollTriggerDisabled = true;
 });
 </script>
 
 <template>
-  <div ref="root" class="gl-relative gl-bg-application-chrome gl-text-default">
-    <nav
-      aria-label="Frames"
-      class="gl-fixed gl-right-2 gl-top-1/2 -gl-translate-y-1/2 gl-z-3 gl-flex gl-flex-col gl-gap-3 md:gl-right-5"
-    >
-      <button
-        v-for="(frame, index) in frames"
-        :key="frame.id"
-        type="button"
-        class="group gl-flex gl-h-3 gl-w-3 gl-cursor-pointer gl-items-center gl-justify-center focus-visible:gl-focus"
-        :aria-label="frame.label"
-        :aria-current="index === current ? 'step' : undefined"
-        @click="goTo(index)"
-      >
-        <span
-          class="gl-size-full bg-current gl-transition-opacity gl-duration-slow motion-reduce:gl-transition-none"
-          :class="index === current ? 'opacity-[.95]' : 'opacity-[.22] group-hover:opacity-[.6]'"
-        />
-      </button>
+  <div ref="root" class="scroll-story gl-relative gl-bg-application-chrome gl-text-default" :style="STORY_INKS">
+    <nav aria-label="Story parts" class="gl-fixed gl-bottom-4 gl-left-4 gl-z-3 md:gl-bottom-5 md:gl-left-7">
+      <p aria-hidden="true" class="gl-mb-1 gl-ml-2 gl-text-sm gl-text-subtle">{{ frames[current]?.label }}</p>
+      <div role="toolbar" aria-label="Parts" class="gl-flex gl-items-end">
+        <RebasedButton
+          v-for="(frame, index) in frames"
+          :key="frame.id"
+          ref="ticks"
+          category="tertiary"
+          size="small"
+          class="group"
+          :aria-label="announcement(index, frames.length, frame.label, '')"
+          :aria-current="index === current ? 'step' : undefined"
+          :tabindex="index === current ? 0 : -1"
+          @click="goTo(index, $event.detail === 0)"
+          @keydown="moveTick($event, index)"
+        >
+          <span
+            class="gl-mb-1 gl-block gl-w-1 gl-self-end bg-current gl-transition-all gl-duration-slow motion-reduce:gl-transition-none"
+            :class="index === current ? 'gl-h-5 opacity-[.95]' : 'gl-h-3 opacity-[.35] group-hover:opacity-[.7]'"
+          />
+        </RebasedButton>
+      </div>
     </nav>
 
+    <p
+      aria-hidden="true"
+      class="gl-fixed gl-bottom-5 gl-right-4 gl-z-3 gl-hidden gl-text-sm gl-text-subtle pointer-fine:gl-block md:gl-right-7"
+    >
+      ← → to step
+    </p>
+
+    <p role="status" aria-live="polite" class="gl-sr-only">{{ said }}</p>
+
+    <div class="gl-pointer-events-none gl-absolute gl-inset-0 gl-z-1 mix-blend-screen">
+      <div class="gl-sticky gl-top-0 gl-h-svh">
+        <StoryGround :stages="stages" :frame="stage.frame" :progress="stage.progress" />
+      </div>
+    </div>
+
     <div class="gl-pointer-events-none gl-absolute gl-inset-0 gl-z-1">
-      <div ref="layer" class="gl-sticky gl-top-0 gl-h-svh">
-        <BlockLayer ref="blockLayer" v-bind="scene" />
+      <div class="gl-sticky gl-top-0 gl-h-svh">
+        <StoryStage :stages="stages" :frame="stage.frame" :progress="stage.progress" />
       </div>
     </div>
 
@@ -234,16 +264,20 @@ onUnmounted(() => {
       :key="frame.id"
       data-frame
       class="gl-relative"
-      :style="{ height: frameSection(index, frame.length).height }"
+      :style="frame.flows ? { minHeight: '100svh' } : { height: frameSection(index, frame.length).height }"
     >
       <span
         data-landing
         aria-hidden="true"
         class="gl-absolute gl-left-0"
-        :style="{ top: frameSection(index, frame.length).landing }"
+        :style="{ top: frame.flows ? 0 : frameSection(index, frame.length).landing }"
       />
-      <div class="gl-sticky gl-top-0 gl-h-svh gl-overflow-hidden">
-        <component :is="COMPONENTS[frame.component]" v-bind="bindings(frame, index)" />
+      <div :class="frame.flows ? 'gl-grid gl-min-h-svh' : 'gl-sticky gl-top-0 gl-h-svh gl-overflow-hidden'">
+        <component
+          :is="COMPONENTS[frame.component]"
+          v-bind="bindings(frame, index)"
+          @begin="(keyboard: boolean) => goTo(1, keyboard)"
+        />
       </div>
     </div>
 
@@ -252,3 +286,11 @@ onUnmounted(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Stepping focuses a frame's heading for a screen reader, not the eye, so it draws no ring, as the prototype. */
+.scroll-story :deep(:is(h1, h2, h3)[tabindex='-1']:focus) {
+  outline: none;
+  box-shadow: none;
+}
+</style>

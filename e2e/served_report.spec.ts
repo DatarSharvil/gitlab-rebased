@@ -273,7 +273,7 @@ test.describe('a report served at a URL', () => {
 
     await page.goto(at, { waitUntil: 'load' });
 
-    const onward = page.locator('main a', { hasText: 'Explore Full Dashboard' });
+    const onward = page.locator('#action-bar').getByRole('link', { name: 'Dashboard' });
 
     await expect(onward).toHaveAttribute('href', pageHref(at, 'dashboard'));
     expect((await page.request.get(pageHref(at, 'dashboard'))).status()).toBe(200);
