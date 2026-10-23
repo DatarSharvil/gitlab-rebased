@@ -1,35 +1,23 @@
-import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import type { StoryFigures } from '../storyFigures';
+import type { StoryObj } from '@storybook/vue3-vite';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
-import { contentFrameMeta, stageOf } from './frameStorybook';
-import LiftedFrame from './LiftedFrame.vue';
-import { liftedStage } from './liftedStage';
+import { figuresStory, frameMeta } from './frameStorybook';
 
-const reviews = ({ totalReviewedMRs }: StoryFigures) => ({ totalReviewedMRs });
-
-const reader = (figures: StoryFigures): Story => ({ args: reviews(figures), parameters: stageOf(figures) });
-
-const meta = {
-  title: 'Frames/Lifted',
-  ...contentFrameMeta((cells, { totalReviewedMRs }) => liftedStage(cells, totalReviewedMRs)),
-  component: LiftedFrame,
-  args: { ...reviews(FIXTURES.guardian.figures), progress: 0.5 },
-} satisfies Meta<typeof LiftedFrame>;
+const meta = { title: 'Frames/Lifted', ...frameMeta('lifted', 0.5) };
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Minimum: Story = reader(FIXTURES.minimum.figures);
-export const Sparse: Story = reader(FIXTURES.sparse.figures);
-export const Maximum: Story = reader(FIXTURES.maximum.figures);
-export const Guardian: Story = reader(FIXTURES.guardian.figures);
-export const Mentor: Story = reader(FIXTURES.mentor.figures);
-export const Engine: Story = reader(FIXTURES.engine.figures);
-export const Pioneer: Story = reader(FIXTURES.pioneer.figures);
-export const Refactorer: Story = reader(FIXTURES.refactorer.figures);
-export const Artisan: Story = reader(FIXTURES.artisan.figures);
+export const Minimum: Story = figuresStory(FIXTURES.minimum.figures);
+export const Sparse: Story = figuresStory(FIXTURES.sparse.figures);
+export const Maximum: Story = figuresStory(FIXTURES.maximum.figures);
+export const Guardian: Story = figuresStory(FIXTURES.guardian.figures);
+export const Mentor: Story = figuresStory(FIXTURES.mentor.figures);
+export const Engine: Story = figuresStory(FIXTURES.engine.figures);
+export const Pioneer: Story = figuresStory(FIXTURES.pioneer.figures);
+export const Refactorer: Story = figuresStory(FIXTURES.refactorer.figures);
+export const Artisan: Story = figuresStory(FIXTURES.artisan.figures);
 
-export const OneReview: Story = reader(EDGE_CASES.oneReview);
+export const OneReview: Story = figuresStory(EDGE_CASES.oneReview);
 
-export const ReviewsWithNothingMerged: Story = reader(EDGE_CASES.nothingMerged);
+export const ReviewsWithNothingMerged: Story = figuresStory(EDGE_CASES.nothingMerged);
