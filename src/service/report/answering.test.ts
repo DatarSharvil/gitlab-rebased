@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CORPUS_YEAR, publicCorpus as corpus } from '~/cli/published_data_double';
-import { pageHref } from '~/web/components/sitePages';
+import { pageHref, SHARE_CARD } from '~/web/components/sitePages';
 import { dashboardData } from '~/web/projections/dashboardSources';
+import { storyData } from '~/web/projections/storySources';
 import { publicReport } from '../serving/publicReport';
 import { CACHING, PAGES_VERSION, pagesOf, reportsIn } from '../serving/reports';
 import type { Provenance, Store } from '../serving/store';
@@ -137,6 +138,23 @@ describe('what the service answers at a subject’s address', () => {
     });
   });
 
+  it('answers the share card’s address with the story it is drawn off', async () => {
+    const card = `${YEAR}/${SHARE_CARD}`;
+    const answer = await answering(`/${SUBJECT}/${card}`, card, asAnyone(await storeOf(YEAR)));
+
+    expect(answer.kind === 'page' && answer.served.data).toEqual(storyData(publicCorpus));
+  });
+
+  it('previews the page on the host it was asked at, behind a proxy', async () => {
+    const behindAProxy = new URL(`http://localhost:4321/${SUBJECT}/${YEAR}`);
+    const headers = new Headers({ host: 'rebased.example.com' });
+    const answer = await answerFor({ url: behindAProxy, headers }, SUBJECT, YEAR, asAnyone(await storeOf(YEAR)));
+
+    expect(answer.kind === 'page' && answer.previewImage).toMatch(
+      new RegExp(`^https://rebased\\.example\\.com/${SUBJECT}/${YEAR}/rebased\\.png\\?v=\\w+$`),
+    );
+  });
+
   it('sends a reader to the year the store answered with, rather than the year they asked for', async () => {
     const store = await storeOf(YEAR);
     const answeringWith: Store = { ...store, pageOf: (_subject, _year, page) => store.pageOf(SUBJECT, YEAR, page) };
@@ -201,7 +219,7 @@ describe('what a cache may do with what the service answered', () => {
     const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asAnyone(await storeOf(YEAR)));
 
     expect(directives(answer)).toContain('public');
-    expect(answer.kind !== 'elsewhere' && answer.headers.get('vary')).toBe('cookie');
+    expect(answer.kind !== 'elsewhere' && answer.headers.get('vary')).toBe('cookie, host');
   });
 
   it.each([
@@ -218,7 +236,7 @@ describe('what a cache may do with what the service answered', () => {
     const answer = await answering(`/${SUBJECT}/2019`, '2019', asAnyone(await storeOf(YEAR)));
 
     expect(directives(answer)).toContain('s-maxage=3600');
-    expect(answer.kind !== 'elsewhere' && answer.headers.get('vary')).toBe('cookie');
+    expect(answer.kind !== 'elsewhere' && answer.headers.get('vary')).toBe('cookie, host');
   });
 });
 
@@ -249,7 +267,7 @@ describe('what a reader’s browser revalidates a page it holds against', () => 
     expect(answer.kind === 'unchanged' && Object.fromEntries(answer.headers)).toEqual({
       etag,
       'cache-control': CACHING,
-      vary: 'cookie',
+      vary: 'cookie, host',
     });
   });
 
@@ -261,6 +279,14 @@ describe('what a reader’s browser revalidates a page it holds against', () => 
     const store = await storeOf(YEAR);
 
     expect((await answering(PATH, REST, deployed(store), holding(held(await tagOf(store))))).kind).toBe('unchanged');
+  });
+
+  it('answers the share card it carries the tag of as unchanged', async () => {
+    const card = `${YEAR}/${SHARE_CARD}`;
+    const store = await storeOf(YEAR);
+    const answer = await answering(`/${SUBJECT}/${card}`, card, deployed(store), holding(await tagOf(store)));
+
+    expect(answer.kind).toBe('unchanged');
   });
 
   it('tags it anew when the year is gathered again', async () => {

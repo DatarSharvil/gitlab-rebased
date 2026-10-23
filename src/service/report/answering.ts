@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { isYear } from '~/shared/years';
-import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
+import { pageHref, previewImageAt, SHARE_CARD, SITE_PAGES } from '~/web/components/sitePages';
 import type { PagePath } from '~/web/projections/pageData';
 import { aPathHere } from '../authorising/authorisation';
 import { CACHING, type Reports, type Served, theReports } from '../serving/reports';
@@ -9,19 +9,24 @@ import type { Stamp } from '../serving/store';
 export interface Asked {
   readonly year?: string;
   readonly page: PagePath;
+  readonly card?: true;
 }
 
 export const askedFor = (rest: string | undefined): Asked => {
   const [year, page = '', ...beyond] = (rest ?? '').replace(/\/$/, '').split('/');
 
-  if (beyond.length > 0 || !isYear(year) || !Object.hasOwn(SITE_PAGES, page)) return { page: '' };
+  if (beyond.length > 0 || !isYear(year)) return { page: '' };
+  if (page === SHARE_CARD) return { year, page: '', card: true };
+  if (!Object.hasOwn(SITE_PAGES, page)) return { page: '' };
   return { year, page: page as PagePath };
 };
+
+const addressOf = (base: string, { page, card }: Asked): string => pageHref(base, card ? SHARE_CARD : page);
 
 const headersFor = (etag?: string): Headers => {
   const headers = new Headers();
 
-  headers.set('vary', 'cookie');
+  headers.set('vary', 'cookie, host');
   headers.set('cache-control', CACHING);
   if (etag !== undefined) headers.set('etag', etag);
   return headers;
@@ -62,6 +67,7 @@ export type Answer =
       readonly base: string;
       readonly served: Served;
       readonly years: readonly string[];
+      readonly previewImage: string;
       readonly headers: Headers;
     };
 
@@ -69,6 +75,13 @@ export interface Arrived {
   readonly url: URL;
   readonly headers: Headers;
 }
+
+// Astro trusts a Host only where it is configured to, so behind a proxy its own url is localhost.
+const siteOf = ({ url, headers }: Arrived): string => {
+  const host = headers.get('host');
+
+  return host === null || host === url.host ? url.origin : `https://${host}`;
+};
 
 /** A page reads its environment as it renders, and a deployment changes that without a build. */
 const THIS_DEPLOY: string | undefined = import.meta.env.DEV ? undefined : randomUUID();
@@ -92,7 +105,7 @@ export const answerFor = async (
   if (ifNoneMatch !== null && deploy !== undefined && asked.year !== undefined) {
     const stamp = await reports.stampOf(subject, asked.year);
     const etag = stamp && tagOf(stamp, deploy);
-    const atItsAddress = stamp && pageHref(`/${stamp.username}/${asked.year}`, asked.page) === pathname;
+    const atItsAddress = stamp && addressOf(`/${stamp.username}/${asked.year}`, asked) === pathname;
 
     if (atItsAddress && carries(ifNoneMatch, etag)) return { kind: 'unchanged', headers: headersFor(etag) };
   }
@@ -113,7 +126,7 @@ export const answerFor = async (
   }
 
   const base = `/${served.data.userInfo.username}/${served.year}`;
-  const itsAddress = pageHref(base, asked.page);
+  const itsAddress = addressOf(base, asked);
 
   if (itsAddress !== pathname) {
     return elsewhere(itsAddress);
@@ -125,6 +138,7 @@ export const answerFor = async (
     base,
     served,
     years,
+    previewImage: previewImageAt(siteOf({ url, headers }), base, served.provenance.gatheredAt),
     headers: headersFor(tagOf({ gatheredAt: served.provenance.gatheredAt, years }, deploy)),
   };
 };

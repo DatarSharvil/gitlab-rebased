@@ -110,12 +110,17 @@ test.describe('a report served at a URL', () => {
     expect([...new Set(moving)].sort()).toEqual(NAVIGATED_PAGES.map(({ path }) => pageHref(at, path)).sort());
   });
 
-  test('offers no preview image, there being none yet that would be about its subject', async ({ request }) => {
-    const source = await (await request.get(await servedPage())).text();
+  test('previews as its subject’s share card, at an address a crawler can fetch', async ({ request, baseURL }) => {
+    const at = await servedPage();
+    const source = await (await request.get(`${at}/dashboard`)).text();
+    const image = meta(source, 'property', 'og:image') ?? '';
+    const card = await request.get(image);
 
-    expect(meta(source, 'name', 'twitter:card')).toBe('summary');
-    expect(meta(source, 'property', 'og:image')).toBeUndefined();
-    expect(meta(source, 'name', 'twitter:image')).toBeUndefined();
+    expect(meta(source, 'name', 'twitter:card')).toBe('summary_large_image');
+    expect(meta(source, 'name', 'twitter:image')).toBe(image);
+    expect(image).toMatch(new RegExp(`^${baseURL}${at}/rebased\\.png\\?v=\\w+$`));
+    expect(card.status()).toBe(200);
+    expect(card.headers()['content-type']).toBe('image/png');
   });
 
   test('names the person its report is about, and not the person the service was built for', async ({ request }) => {
