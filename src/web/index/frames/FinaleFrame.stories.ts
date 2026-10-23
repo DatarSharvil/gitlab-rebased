@@ -1,7 +1,6 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
-import StoryGround from '../StoryGround.vue';
-import StoryStage from '../StoryStage.vue';
+import StoryCanvas from '../StoryCanvas.vue';
 import { type FrameStage, stageCells } from '../stage';
 import { discLayout } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
@@ -26,7 +25,7 @@ const holdStage: Decorator = (story, { args, parameters }) => {
     progress: pinnedStage(Number(args.progress ?? 1), FINALE_LENGTH),
   };
   return {
-    setup: () => () => h('div', { class: FRAME_HOLDER }, [h(story()), h(StoryGround, stage), h(StoryStage, stage)]),
+    setup: () => () => h('div', { class: FRAME_HOLDER }, [h(StoryCanvas, stage), h(story())]),
   };
 };
 
