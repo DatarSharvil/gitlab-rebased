@@ -16,7 +16,7 @@ const { data, year, lastUpdated, base } = Astro.props;
     client:only="vue"
     {...data.story}
     capabilities={data.capabilities}
-    userInfo={data.userInfo}
+    reader={data.reader}
     gitlabYear={year}
   />
 </PageShell>

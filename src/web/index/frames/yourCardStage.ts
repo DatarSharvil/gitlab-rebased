@@ -1,4 +1,4 @@
-import { type ArchetypeKey, readArchetype } from '../archetype';
+import { type ArchetypeKey, archetype } from '../archetype';
 import { imprint, SYMBOL_NAMES } from '../imprint';
 import { css, INK, shimmer } from '../palette';
 import { cellKey, clamp, type FrameStage, type StageCells, smooth, smoother } from '../stage';
@@ -59,7 +59,7 @@ export interface CardArt {
 }
 
 export const cardArt = (sources: YourMarkSources, count: number): CardArt => {
-  const found = readArchetype(sources);
+  const found = archetype(sources);
   const drawn = imprint({ ...sources, archetype: found?.key ?? null }, count);
   const ringShown = drawn.some(({ ring }) => ring);
   const shape = found ? `${found.title}’s ${SYMBOL_NAMES[found.key]}` : undefined;

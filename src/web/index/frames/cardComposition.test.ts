@@ -131,8 +131,7 @@ describe('the composed card', () => {
 
   it('fits every fixture’s card in its columns', () => {
     for (const fixture of Object.values(FIXTURES)) {
-      const sources = { ...fixture.figures, capabilities: fixture.capabilities };
-      const shown = { ...cardFace(sources, fixture.subject.username), stats: cardStats(sources) };
+      const shown = { ...cardFace(fixture.figures, fixture.subject.username), stats: cardStats(fixture.figures) };
       const card = compose(shown);
       expect(card.stats).toHaveLength(shown.stats.length);
       for (const { value, unit, label } of card.stats) {

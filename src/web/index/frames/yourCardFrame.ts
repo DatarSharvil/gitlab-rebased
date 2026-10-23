@@ -1,4 +1,4 @@
-import { type ArchetypeKey, readArchetype } from '../archetype';
+import { type ArchetypeKey, archetype } from '../archetype';
 import type { StoryFigures } from '../storyFigures';
 import { type FrameCopyText, plural } from './frameCopy';
 import { formatFigure } from './frameFigure';
@@ -79,7 +79,7 @@ const sinceOf = (joinedAt: string | null): string | undefined => {
 };
 
 export const cardFace = (sources: YourCardSources, username: string, picked?: readonly CardStatId[]): CardFace => {
-  const found = readArchetype(sources);
+  const found = archetype(sources);
   const since = sinceOf(sources.joinedAt);
   const offered = cardStats(sources);
   return {

@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { placed } from '../../testing/stage';
 import { ARCHETYPE_KEYS } from '../archetype';
 import { css, INK } from '../palette';
 import { stageCells, stageGeometry } from '../stage';
 import { discLayout } from '../stageLayouts';
 import { besideEyebrow } from './coverStage';
-import { FIXTURES, withheld } from './figureFixtures';
+import { FIXTURES, linesWithheld, type StoryFixture } from './figureFixtures';
 import { finaleStage } from './finaleStage';
 import {
   CARD_LOOKS,
@@ -22,10 +21,7 @@ import {
   yourCardStage,
 } from './yourCardStage';
 
-const sourcesOf = (fixture: (typeof FIXTURES)[keyof typeof FIXTURES]) => ({
-  ...fixture.figures,
-  capabilities: fixture.capabilities,
-});
+const sourcesOf = (fixture: StoryFixture) => fixture.figures;
 
 const finale = () => {
   const cells = stageCells(212);
@@ -85,17 +81,15 @@ describe('the card art', () => {
   });
 
   it('falls back to a neutral look when diff statistics are withheld and there is no archetype', () => {
-    const art = cardArt({ ...sourcesOf(FIXTURES.guardian), capabilities: withheld('diffStats') }, 50);
+    const art = cardArt(sourcesOf(linesWithheld(FIXTURES.guardian)), 50);
     expect(art.look.material).toBeNull();
     expect(art.cells).toHaveLength(50);
     expect(art.cells.every(({ size }) => size === CARD_SQUARE * 0.62)).toBe(true);
   });
 
   it('says what the card shows, with the square count in words', () => {
-    expect(cardArt({ ...sourcesOf(FIXTURES.pioneer), capabilities: EVERY_CAPABILITY }, 1).label).toBe(
-      'Your imprint card: The Pioneer’s rocket, in 1 square',
-    );
-    expect(cardArt({ ...sourcesOf(FIXTURES.guardian), capabilities: withheld('diffStats') }, 212).label).toBe(
+    expect(cardArt(sourcesOf(FIXTURES.pioneer), 1).label).toBe('Your imprint card: The Pioneer’s rocket, in 1 square');
+    expect(cardArt(sourcesOf(linesWithheld(FIXTURES.guardian)), 212).label).toBe(
       'Your imprint card: a ring of your twelve months, in 212 squares',
     );
     expect(cardArt(sourcesOf(FIXTURES.guardian), 0).label).toBe('Your imprint card, with no merged work on it yet');

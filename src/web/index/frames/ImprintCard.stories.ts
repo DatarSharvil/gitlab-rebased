@@ -1,19 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { stageCells } from '../stage';
-import { FIXTURE_YEAR, FIXTURES, type StoryFixture, withheld } from './figureFixtures';
+import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from './figureFixtures';
 import ImprintCard from './ImprintCard.vue';
 import { cardFace } from './yourCardFrame';
 import { cardArt } from './yourCardStage';
 
-const cardOf = ({ subject, figures, capabilities }: StoryFixture) => {
-  const sources = { ...figures, capabilities };
-  return {
-    art: cardArt(sources, stageCells(figures.totalMergedMRs).count),
-    face: cardFace(sources, subject.username),
-    year: FIXTURE_YEAR,
-    avatarUrl: subject.avatarUrl,
-  };
-};
+const cardOf = ({ subject, figures }: StoryFixture) => ({
+  art: cardArt(figures, stageCells(figures.totalMergedMRs).count),
+  face: cardFace(figures, subject.username),
+  year: FIXTURE_YEAR,
+  avatarUrl: subject.avatarUrl,
+});
 
 const meta = {
   title: 'Frames/Your card/Imprint card',
@@ -30,6 +27,6 @@ export const Pioneer: Story = {};
 
 export const LightInk: Story = { args: cardOf(FIXTURES.refactorer) };
 
-export const NoArchetype: Story = { args: cardOf({ ...FIXTURES.guardian, capabilities: withheld('diffStats') }) };
+export const NoArchetype: Story = { args: cardOf(linesWithheld(FIXTURES.guardian)) };
 
 export const NoStats: Story = { args: { ...cardOf(FIXTURES.guardian), face: { handle: '@priya.raman', stats: [] } } };

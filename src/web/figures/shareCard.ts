@@ -3,6 +3,7 @@ import { type CardFace, type CardStatId, cardFace, type YourCardSources } from '
 import { type CardArt, cardArt } from '../index/frames/yourCardStage';
 import { stageCells } from '../index/stage';
 import { type StorySources, storyFigures } from '../index/storyFigures';
+import { storyYear } from '../index/storyYear';
 
 export interface ShareCardSources {
   userInfo: { username: string; joinedAt?: string };
@@ -28,6 +29,6 @@ export const shareCardFigures = (
   { userInfo, capabilities, story }: ShareCardSources,
   year: string,
 ): ShareCardFigures => {
-  const figures = storyFigures({ ...story, username: userInfo.username, joinedAt: userInfo.joinedAt }, year);
-  return shareCardOf({ ...figures, capabilities }, userInfo.username, year);
+  const sources = { ...story, username: userInfo.username, joinedAt: userInfo.joinedAt };
+  return shareCardOf(storyFigures(storyYear(sources, year, capabilities)), userInfo.username, year);
 };

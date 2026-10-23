@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { readArchetype } from '../archetype';
+import { archetype as archetypeOf } from '../archetype';
 import { stageCells } from '../stage';
 import CardShare from './CardShare.vue';
 import CardStatPicker from './CardStatPicker.vue';
@@ -43,7 +43,7 @@ const toggle = (id: CardStatId) => {
   savePick(browserStorage, stored.value);
 };
 const key = computed(() => cardKey(cells.value, art.value.ringShown));
-const archetype = computed(() => readArchetype(props.figures)?.key ?? null);
+const archetype = computed(() => archetypeOf(props.figures)?.key ?? null);
 </script>
 
 <template>

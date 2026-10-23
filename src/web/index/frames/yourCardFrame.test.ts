@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { FIXTURES, withheld } from './figureFixtures';
+import { FIXTURES, linesWithheld, type StoryFixture } from './figureFixtures';
 import { shownCopy } from './frameCopy';
 import { CARD_STATS, cardFace, cardStats, YOUR_CARD_EYEBROW, yourCardCopy } from './yourCardFrame';
 
-const sourcesOf = (fixture: (typeof FIXTURES)[keyof typeof FIXTURES]) => ({
-  ...fixture.figures,
-  capabilities: fixture.capabilities,
-});
+const sourcesOf = (fixture: StoryFixture) => fixture.figures;
 
 describe('the your card copy', () => {
   it('names the card as the shape of the reader’s year and asks them to share it', () => {
@@ -50,7 +47,7 @@ describe('the card face', () => {
   });
 
   it('leaves the archetype off when diff statistics are withheld, rather than guessing one', () => {
-    const face = cardFace({ ...sourcesOf(FIXTURES.guardian), capabilities: withheld('diffStats') }, 'x');
+    const face = cardFace(sourcesOf(linesWithheld(FIXTURES.guardian)), 'x');
     expect(face.role).toBeUndefined();
     expect(face.tagline).toBeUndefined();
   });

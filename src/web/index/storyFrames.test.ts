@@ -1,14 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { compileScript, parse } from 'vue/compiler-sfc';
-import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { placed } from '../testing/stage';
 import { EDGE_CASES, FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
 import { storyFrames } from './storyFrames';
 
 const frames = storyFrames(FIXTURES.guardian.figures, {
-  userInfo: FIXTURES.guardian.subject,
-  capabilities: EVERY_CAPABILITY,
+  reader: FIXTURES.guardian.subject,
   gitlabYear: FIXTURE_YEAR,
 });
 
@@ -51,8 +49,7 @@ describe('the Rebased story frames', () => {
 
   const NOTHING_MERGED = 'No merge requests merged this year, so the stage holds only the lead block';
   const nothingMerged = storyFrames(EDGE_CASES.nothingMerged, {
-    userInfo: FIXTURES.guardian.subject,
-    capabilities: EVERY_CAPABILITY,
+    reader: FIXTURES.guardian.subject,
     gitlabYear: FIXTURE_YEAR,
   });
 

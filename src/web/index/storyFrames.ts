@@ -1,6 +1,4 @@
-import type { z } from 'zod';
-import type { userInfoSchema } from '~/cli/user_info/user_schema';
-import type { RunCapabilities } from '~/shared/capabilities';
+import type { PublishedData } from '~/cli/published_data';
 import { blankPageStage } from './frames/blankPageStage';
 import { coverStage } from './frames/coverStage';
 import { finaleStage } from './frames/finaleStage';
@@ -39,8 +37,7 @@ export interface StoryFrame {
 }
 
 export interface StoryContext {
-  userInfo: z.infer<typeof userInfoSchema>;
-  capabilities: RunCapabilities;
+  reader: Pick<PublishedData['user_info'], 'username' | 'avatarUrl' | 'joinedAt'>;
   gitlabYear: string;
 }
 
@@ -48,7 +45,7 @@ const COVER_LENGTH = 0.6;
 
 const FINALE_LENGTH = 0.45;
 
-type FrameSources = StoryFigures & Pick<StoryContext, 'capabilities' | 'gitlabYear'>;
+type FrameSources = StoryFigures & Pick<StoryContext, 'gitlabYear'>;
 
 const content =
   <K extends keyof FrameSources>(
@@ -97,14 +94,14 @@ const CONTENT_FRAMES = [
     'your-mark',
     'Your mark',
     'YourMarkFrame',
-    ['totalAuthoredMRs', 'totalReviewedMRs', 'totalLinesAdded', 'totalLinesDeleted', 'totalMergedMRs', 'capabilities'],
+    ['totalAuthoredMRs', 'totalReviewedMRs', 'totalLinesAdded', 'totalLinesDeleted', 'totalMergedMRs'],
     yourMarkStage,
   ),
 ];
 
 export const storyFrames = (figures: StoryFigures, context: StoryContext): StoryFrame[] => {
-  const { userInfo, capabilities, gitlabYear } = context;
-  const sources = { ...figures, capabilities, gitlabYear };
+  const { reader, gitlabYear } = context;
+  const sources = { ...figures, gitlabYear };
   const cells = stageCells(figures.totalMergedMRs);
 
   const content = CONTENT_FRAMES.map((frame) => frame(sources, cells));
@@ -115,7 +112,7 @@ export const storyFrames = (figures: StoryFigures, context: StoryContext): Story
       id: 'cover',
       label: 'Cover',
       component: 'CoverFrame',
-      props: { username: userInfo.username, gitlabYear },
+      props: { username: reader.username, gitlabYear },
       length: COVER_LENGTH,
       stage: coverStage(cells),
     },
@@ -133,8 +130,8 @@ export const storyFrames = (figures: StoryFigures, context: StoryContext): Story
       label: 'Your card',
       component: 'YourCardFrame',
       props: {
-        username: userInfo.username,
-        avatarUrl: userInfo.avatarUrl,
+        username: reader.username,
+        avatarUrl: reader.avatarUrl,
         gitlabYear,
         figures: sources,
       },

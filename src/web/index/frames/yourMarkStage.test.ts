@@ -5,8 +5,7 @@ import { stageCells } from '../stage';
 import { FIXTURES, type StoryFixture } from './figureFixtures';
 import { yourMarkStage } from './yourMarkStage';
 
-const stageOf = ({ figures, capabilities }: StoryFixture) =>
-  yourMarkStage(stageCells(figures.totalMergedMRs), { ...figures, capabilities });
+const stageOf = ({ figures }: StoryFixture) => yourMarkStage(stageCells(figures.totalMergedMRs), figures);
 
 describe('the your-mark stage', () => {
   it('sits beside the copy on the right', () => {

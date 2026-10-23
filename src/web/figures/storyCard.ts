@@ -1,9 +1,10 @@
 import type { Capability, RunCapabilities } from '~/shared/capabilities';
 import { type StorySources, storyFigures } from '../index/storyFigures';
+import { storyYear } from '../index/storyYear';
 import { itemised, type MergeRequestBuckets, population, withheld } from '../projections/population';
-import { streakFigures, timeOfDayFigures, weekdayFigures } from './activity';
-import { longestOpen, median, recomputedDurationsInHours } from './mergeRequestDurations';
-import { sum } from './sums';
+import { activeDayCount, streakFigures, timeOfDayFigures, weekdayFigures } from './activity';
+import { longestOpen } from './mergeRequestDurations';
+import { sum, sumBy } from './sums';
 
 interface Comments {
   commentCounts: { author: string; numberOfComments: number }[];
@@ -19,10 +20,14 @@ type StoryAuthored = StorySources['authoredMergeRequests'];
 
 export interface StoryCardSources {
   authoredMergeRequests: MergeRequestBuckets<
-    StoryAuthored['publicMergeRequests'][number] & Pipelines,
+    StoryAuthored['publicMergeRequests'][number] &
+      Pipelines & { title: string; fileTypeCounts: { extension: string; count: number }[] },
     StoryAuthored['privateMergeRequests'][number] & Pipelines
   >;
-  reviewedMergeRequests: StorySources['reviewedMergeRequests'];
+  reviewedMergeRequests: MergeRequestBuckets<
+    StorySources['reviewedMergeRequests']['publicMergeRequests'][number] & { projectId: string },
+    { createdAt: string; projectId: string }
+  >;
   issues: StorySources['issues'];
   epics: StorySources['epics'];
   contributions?: StorySources['contributions'];
@@ -127,18 +132,16 @@ const isDocs = (mr: {
 
 export const storyCardFigures = (sources: StoryCardSources, year: string) => {
   const { authoredMergeRequests, reviewedMergeRequests, issues, epics, username, capabilities } = sources;
-  const story = storyFigures(sources, year);
-  const streak = streakFigures(sources, year, new Date());
+  const cut = storyYear(sources, year, capabilities);
+  const story = storyFigures(cut);
+  const streak = streakFigures(sources, year, cut.asOf);
 
   const authored = population(authoredMergeRequests);
   const publicAuthored = itemised(authoredMergeRequests);
   const privateAuthored = withheld(authoredMergeRequests);
-  const prefix = `${year}-`;
+  const [leadingProject] = [...sumBy(publicAuthored, (mr) => mr.projectName || null)].sort((a, b) => b[1] - a[1]);
 
-  const monthsMR = Array.from({ length: 12 }, () => 0);
-  for (const { mergedAt } of authored) {
-    if (mergedAt?.startsWith(prefix)) monthsMR[Number(mergedAt.slice(5, 7)) - 1]++;
-  }
+  const monthsMR = story.monthlyMerges;
   const busiest = Math.max(...monthsMR);
   const busiestIndex = monthsMR.indexOf(busiest);
 
@@ -149,8 +152,7 @@ export const storyCardFigures = (sources: StoryCardSources, year: string) => {
   );
   const night = sum(hourCounts.filter((_, hour) => hour >= NIGHT_FROM || hour < NIGHT_UNTIL));
 
-  const durations = recomputedDurationsInHours(authoredMergeRequests);
-  const longest = longestOpen(authored);
+  const longest = longestOpen(population(cut.merged));
   const diffs = capabilities.diffStats;
 
   const figures = {
@@ -159,25 +161,22 @@ export const storyCardFigures = (sources: StoryCardSources, year: string) => {
     firstMrDate: authored.map((mr) => mr.createdAt.slice(0, 10)).sort()[0] ?? null,
     busiestMonth: busiest > 0 ? `${year}-${String(busiestIndex + 1).padStart(2, '0')}` : null,
     busiestMonthMrs: busiest,
-    linesAdded: diffs ? story.totalLinesAdded : WITHHELD,
-    linesDeleted: diffs ? story.totalLinesDeleted : WITHHELD,
+    linesAdded: story.totalLinesAdded ?? WITHHELD,
+    linesDeleted: story.totalLinesDeleted ?? WITHHELD,
     maxChange: diffs ? Math.max(0, ...authored.map((mr) => mr.totalLinesAdded + mr.totalLinesDeleted)) : WITHHELD,
-    medianMergeHours: durations.length > 0 ? rounded(median(durations), 1) : null,
+    medianMergeHours: story.medianMergeHours === null ? null : rounded(story.medianMergeHours, 1),
     longestOpen: longest && {
       days: rounded(longest.days, 1),
       title: publicAuthored.find((mr) => mr === longest.record)?.title ?? null,
     },
     reviewsGiven: story.totalReviewedMRs,
     reviewsReceived: sum(publicAuthored.map((mr) => mr.reviewerUsernames.filter((name) => name !== username).length)),
-    activeDays: story.activeDays,
+    activeDays: activeDayCount(sources, year),
     longestStreak: { len: streak.longest.days, start: streak.longest.from || null, end: streak.longest.to || null },
-    projects: story.uniqueProjects,
-    topProject: {
-      name: story.mostActiveProject[1] > 0 ? story.mostActiveProject[0] : null,
-      mrs: story.mostActiveProject[1],
-    },
-    issues: story.totalIssues,
-    epics: capabilities.epics ? story.totalEpics : WITHHELD,
+    projects: new Set([...authored, ...population(reviewedMergeRequests)].map((mr) => mr.projectId)).size,
+    topProject: { name: leadingProject?.[0] ?? null, mrs: leadingProject?.[1] ?? 0 },
+    issues: population(issues).length,
+    epics: capabilities.epics ? population(epics).length : WITHHELD,
     collaborators: story.uniqueCollaborators,
     joinedAt: sources.joinedAt,
     commentsOnOthersWork:
