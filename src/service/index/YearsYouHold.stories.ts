@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { useArgs } from 'storybook/preview-api';
 import { h } from 'vue';
 import type { YearHeld } from '../serving/yourYears';
+import StorySurface from '../surface/StorySurface.vue';
 import { YEARS } from '../testing/stories';
-import StorySurface from './StorySurface.vue';
 import YearsYouHold from './YearsYouHold.vue';
 
 const meta = {

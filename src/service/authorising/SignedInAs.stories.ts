@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import StorySurface from '../surface/StorySurface.vue';
 import { A_VIEWER } from '../testing/stories';
 import SignedInAs from './SignedInAs.vue';
 
 const meta = {
   component: SignedInAs,
   args: { viewer: A_VIEWER },
-  decorators: [() => ({ template: '<div class="gl-max-w-31"><story /></div>' })],
+  parameters: { layout: 'fullscreen' },
+  decorators: [() => ({ components: { StorySurface }, template: '<StorySurface><story /></StorySurface>' })],
 } satisfies Meta<typeof SignedInAs>;
 
 export default meta;

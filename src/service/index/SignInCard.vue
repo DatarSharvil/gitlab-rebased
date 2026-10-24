@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
-import RebasedAvatar from '~/web/components/rebased/RebasedAvatar.vue';
+import { computed, ref, watch } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import type { Application } from '../authorising/authorisation';
+import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
 import { type YearHeld, yourYears } from '../serving/yourYears';
+import StorySurface from '../surface/StorySurface.vue';
+import { dims, type Gathering, REST } from '../surface/storyLights';
 import GatherAYear from './GatherAYear.vue';
-import StorySurface from './StorySurface.vue';
 import YearsYouHold from './YearsYouHold.vue';
 
 interface Props {
@@ -32,11 +33,20 @@ const takenDown = (taken: string): void => {
   years.value = years.value?.filter((held) => held.year !== taken);
 };
 
+const asked = ref<number>();
+const gathering = ref<Gathering>(REST);
+const inFlight = computed(() => gathering.value.kind === 'queued' || gathering.value.kind === 'sets');
+
+const follow = (year: number, now: Gathering): void => {
+  asked.value = year;
+  gathering.value = now;
+};
+
 const LEDE = 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]';
 </script>
 
 <template>
-  <StorySurface>
+  <StorySurface :gathering="viewer ? gathering : REST" :year="asked">
     <p v-if="!application" :class="LEDE">
       No sign-in here. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
     </p>
@@ -46,20 +56,24 @@ const LEDE = 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]';
     <template v-else-if="viewer">
       <p v-if="years === undefined" :class="LEDE">Looking for your Rebased…</p>
       <template v-else>
-        <p v-if="years.length === 0" :class="LEDE">
+        <p v-if="years.length === 0 && !dims(gathering)" :class="LEDE">
           There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.
         </p>
-        <GatherAYear :joined-at="viewer.joinedAt" :years="years" :offers-a-gather="offersAGather" @stored="stored" />
-        <div v-if="years.length > 0" class="gl-max-w-62">
+        <GatherAYear
+          :joined-at="viewer.joinedAt"
+          :years="years"
+          :offers-a-gather="offersAGather"
+          @stored="stored"
+          @gathering="follow"
+        />
+        <div v-if="years.length > 0 && !inFlight" class="gl-max-w-62">
           <YearsYouHold :years="years" @taken-down="takenDown" />
         </div>
       </template>
 
-      <div class="gl-mt-6 gl-flex gl-flex-wrap gl-items-center gl-gap-4">
-        <RebasedAvatar :entity-name="viewer.username" :src="viewer.avatarUrl" :size="32" />
-        <span class="gl-font-monospace gl-text-sm text-(--mute)">signed in as @{{ viewer.username }}</span>
+      <SignedInAs v-if="!inFlight" :viewer="viewer" class="gl-mt-6">
         <RebasedButton category="tertiary" @click="signOut">Sign out</RebasedButton>
-      </div>
+      </SignedInAs>
     </template>
 
     <div v-else class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-5">

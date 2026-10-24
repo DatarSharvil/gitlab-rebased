@@ -1,10 +1,29 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { A_VIEWER, askedForAGather, IN_AN_HOUR, refusing, theQueue, YEARS } from '../testing/stories';
+import { h, ref } from 'vue';
+import StorySurface from '../surface/StorySurface.vue';
+import { type Gathering, REST } from '../surface/storyLights';
+import { A_VIEWER, A_WHOLE_RUN, askedForAGather, IN_AN_HOUR, refusing, theQueue, YEARS } from '../testing/stories';
 import GatherAYear from './GatherAYear.vue';
 
 const meta = {
   component: GatherAYear,
   args: { joinedAt: A_VIEWER.joinedAt, years: [], offersAGather: false },
+  parameters: { layout: 'fullscreen' },
+  render: (args) => ({
+    setup: () => {
+      const year = ref<number>();
+      const gathering = ref<Gathering>(REST);
+      const follow = (asked: number, now: Gathering) => {
+        year.value = asked;
+        gathering.value = now;
+      };
+
+      return () =>
+        h(StorySurface, { year: year.value, gathering: gathering.value }, () =>
+          h(GatherAYear, { ...args, onGathering: follow }),
+        );
+    },
+  }),
 } satisfies Meta<typeof GatherAYear>;
 
 export default meta;
@@ -43,3 +62,5 @@ export const Refused: Story = {
   parameters: { replies: refusing(429, 'Ask again in ten minutes.') },
   play: askedForAGather,
 };
+
+export const AWholeRun: Story = { parameters: { replies: A_WHOLE_RUN }, play: askedForAGather };

@@ -8,6 +8,7 @@ import type { Logger } from '~/cli/run/logger';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import type { Sink } from '~/cli/run/sink';
 import { type Application, type Authorisation, failureIn } from '../authorising/authorisation';
+import { type Gathering, REST } from '../surface/storyLights';
 import type { Arrival, Run, Shelf, Whose } from './shelf';
 
 export const RAN_OUT = 'The authorisation ran out before the gather finished';
@@ -41,10 +42,17 @@ export const firstFigureMs = (run: Run): number | undefined =>
 
 export const EVERY_SET = PUBLISHED_FILES.length;
 
-export const stillToCome = (run: Run): string[] => {
-  const arrived = new Set(run.arrivals.map((arrival) => arrival.name));
+export const setsIn = (run: Run): { name: string; tallies?: Tally[] }[] =>
+  PUBLISHED_FILES.map((name) => {
+    const arrival = run.arrivals.find((each) => each.name === name);
 
-  return PUBLISHED_FILES.filter((file) => !arrived.has(file));
+    return { name, tallies: arrival && figuresIn(arrival.records) };
+  });
+
+export const gatheringIn = (run: Run | undefined, going: boolean): Gathering => {
+  if (going && run !== undefined) return { kind: 'sets', done: run.arrivals.length, of: EVERY_SET, held: false };
+  if (run?.endedMs === undefined) return REST;
+  return run.failure === undefined ? { kind: 'whole', of: EVERY_SET } : { kind: 'stopped' };
 };
 
 export const titleOf = (name: string): string => {

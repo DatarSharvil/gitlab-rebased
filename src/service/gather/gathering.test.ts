@@ -13,10 +13,11 @@ import {
   figuresIn,
   firstFigureMs,
   gatherInBrowser,
+  gatheringIn,
   RAN_OUT,
   readingAs,
   seconds,
-  stillToCome,
+  setsIn,
   titleOf,
 } from './gathering';
 import type { Run, Shelf, Whose } from './shelf';
@@ -128,17 +129,19 @@ describe('a gather run in a browser', () => {
   });
 });
 
-describe('what a run has still to collect', () => {
-  it('is every set a whole report is made of, before one has arrived', async () => {
+describe('the record sets a run shows', () => {
+  it('is every set a whole report is made of, with no tallies before one has arrived', async () => {
     const { run } = await ran(refusing());
 
-    expect(stillToCome(run)).toEqual(PUBLISHED_FILES);
+    expect(setsIn(run)).toEqual(PUBLISHED_FILES.map((name) => ({ name, tallies: undefined })));
   });
 
-  it('is nothing at all once the run has collected them', async () => {
+  it('holds the tallies of each set once the run has collected it', async () => {
     const { run } = await ran();
+    const issues = setsIn(run).find(({ name }) => name === 'issues');
 
-    expect(stillToCome(run)).toEqual([]);
+    expect(setsIn(run).every(({ tallies }) => tallies !== undefined)).toBe(true);
+    expect(issues?.tallies?.map(({ label }) => label)).toContain('public issues');
   });
 });
 
@@ -196,6 +199,25 @@ describe('an authorisation a gather reads with', () => {
       .catch((caught: unknown) => caught);
 
     expect(errorChain(failure)).toEqual(['Failed to fetch REST /user after 1 attempts', `  caused by: ${RAN_OUT}`]);
+  });
+});
+
+describe('what a gather in the browser is drawn as', () => {
+  const run = (arrived: number, ended: Pick<Run, 'endedMs' | 'failure'> = {}): Run => ({
+    ...WHOSE,
+    startedAt: 0,
+    arrivals: PUBLISHED_FILES.slice(0, arrived).map((name) => ({ name, records: {}, afterMs: 0 })),
+    ...ended,
+  });
+
+  it.each([
+    ['nothing before a run', undefined, false, { kind: 'rest' }],
+    ['the sets arrived, of every published one, while it goes', run(3), true, { kind: 'sets', done: 3, of: 9, held: false }], // biome-ignore format: one case a line
+    ['whole once it ended with every set', run(9, { endedMs: 900 }), false, { kind: 'whole', of: 9 }],
+    ['stopped once it ended on a failure', run(3, { endedMs: 300, failure: 'Refused' }), false, { kind: 'stopped' }],
+    ['nothing for one the shelf kept from a tab since closed', run(3), false, { kind: 'rest' }],
+  ])('is %s', (_case, gathered, going, drawn) => {
+    expect(gatheringIn(gathered, going)).toEqual(drawn);
   });
 });
 

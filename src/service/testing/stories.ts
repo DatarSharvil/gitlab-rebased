@@ -1,5 +1,5 @@
 import type { StoryContext } from '@storybook/vue3-vite';
-import type { Replies } from '../../../.storybook/replying';
+import type { Replies, Reply } from '../../../.storybook/replying';
 import type { Application, Viewer } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import type { YearHeld } from '../serving/yourYears';
@@ -34,6 +34,16 @@ export const SIGNED_IN: Replies = {
 export const holding = (years: readonly YearHeld[]): Replies => ({ '/years': { json: { years } } });
 
 export const theQueue = (run: RunState): Replies => ({ '/runs': { json: run } });
+
+export const A_WHOLE_RUN: Replies = {
+  '/runs': [
+    ...[3, 3, 2, 2, 1, 1].map((position): RunState => ({ state: 'queued', position })),
+    ...[0, 1, 1, 2, 3, 3, 4].map((sets): RunState => ({ state: 'running', sets, of: 9 })),
+    ...Array.from({ length: 5 }, (): RunState => ({ state: 'waiting', until: IN_AN_HOUR, sets: 4, of: 9 })),
+    ...[5, 6, 6, 7, 8, 8, 9].map((sets): RunState => ({ state: 'running', sets, of: 9 })),
+    { state: 'stored', at: `/${A_VIEWER.username}/2026` } satisfies RunState,
+  ].map((run): Reply => ({ json: run })),
+};
 
 export const refusing = (status: number, refused: string): Replies => ({ '/runs': { status, json: { refused } } });
 

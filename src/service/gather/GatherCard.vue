@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
-import RebasedCard from '~/web/components/rebased/RebasedCard.vue';
 import { type Application, failureIn } from '../authorising/authorisation';
 import { authorisationIn, browser } from '../authorising/browser';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
+import GatherSets from '../surface/GatherSets.vue';
+import StorySurface from '../surface/StorySurface.vue';
 import {
   EVERY_SET,
-  figuresIn,
   firstFigureMs,
   gatherInBrowser,
+  gatheringIn,
   readingAs,
   seconds,
-  stillToCome,
+  setsIn,
   titleOf,
 } from './gathering';
 import { reportIn, sendReport } from './sending';
@@ -87,6 +88,10 @@ const start = async (): Promise<void> => {
 
 const whole = computed(() => !gathering.value && run.value !== undefined && reportIn(run.value) !== undefined);
 
+const drawn = computed(() => gatheringIn(run.value, gathering.value));
+
+const sets = computed(() => run.value && setsIn(run.value).map((set) => ({ ...set, name: titleOf(set.name) })));
+
 const sending = ref(false);
 const served = ref<string>();
 const refusal = ref<string>();
@@ -104,77 +109,52 @@ const publish = async (): Promise<void> => {
     sending.value = false;
   }
 };
+
+const LEDE = 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]';
 </script>
 
 <template>
-  <RebasedCard class="gl-w-full gl-max-w-80 gl-text-left">
-    <h1 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong">Gather your {{ year }}</h1>
+  <StorySurface :gathering="drawn" :year="year">
+    <h2 v-if="drawn.kind === 'rest' || drawn.kind === 'stopped'" :class="LEDE">Gather your {{ year }}</h2>
 
-    <p v-if="!application" class="gl-mt-5 gl-text-base gl-leading-20 gl-text-subtle">
+    <p v-if="!application" :class="LEDE">
       No sign-in here, so no gather either. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
     </p>
 
-    <div v-else-if="asking" class="gl-mt-5 gl-text-base gl-leading-20 gl-text-subtle">One moment…</div>
+    <p v-else-if="asking" :class="LEDE">One moment…</p>
 
     <template v-else>
-      <SignedInAs v-if="viewer" :viewer="viewer" class="gl-mt-5" />
-
-      <div v-else class="gl-mt-5">
+      <div v-if="!viewer" class="gl-mt-7">
         <RebasedButton variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
       </div>
-
-      <RebasedButton v-if="viewer && heldHere" variant="confirm" :disabled="gathering" class="gl-mt-5" @click="start">
-        {{ gathering ? 'Gathering…' : `Gather my ${year}` }}
-      </RebasedButton>
-      <RebasedButton v-else-if="viewer" variant="confirm" class="gl-mt-5" @click="askToGather">
-        Let this tab gather
-      </RebasedButton>
+      <div v-else-if="heldHere" class="gl-mt-7">
+        <RebasedButton variant="confirm" :disabled="gathering" @click="start">
+          {{ gathering ? 'Gathering…' : `Gather my ${year}` }}
+        </RebasedButton>
+      </div>
+      <div v-else class="gl-mt-7">
+        <RebasedButton variant="confirm" @click="askToGather">Let this tab gather</RebasedButton>
+      </div>
     </template>
 
-    <section v-if="run" class="gl-mt-5 gl-border-t-1 gl-border-default gl-pt-5">
-      <h2 class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">@{{ run.username }} · {{ run.year }}</h2>
+    <GatherSets v-if="run" :share="run.arrivals.length / EVERY_SET" :sets="sets">
+      <span>{{ run.arrivals.length }} of {{ EVERY_SET }} record sets</span>
+      <span v-if="firstFigure !== undefined">first figure after {{ seconds(firstFigure) }}</span>
+      <span v-if="!gathering && run.endedMs !== undefined">
+        {{ run.failure ? 'stopped after' : 'whole run' }} {{ seconds(run.endedMs) }}
+      </span>
+      <template #beside>
+        <span v-if="gathering" class="gl-font-monospace gl-text-sm text-(--mute)">{{ seconds(runningMs) }}</span>
+        <template v-if="whole">
+          <RebasedButton v-if="served" variant="confirm" :href="served">Open my {{ run.year }}</RebasedButton>
+          <RebasedButton v-else variant="confirm" :disabled="sending" @click="publish">
+            {{ sending ? 'Publishing…' : 'Publish my report' }}
+          </RebasedButton>
+        </template>
+      </template>
+    </GatherSets>
+    <p v-if="refusal" class="gl-mt-4 gl-text-base gl-leading-20 gl-text-subtle">{{ refusal }}</p>
 
-      <dl class="gl-mt-3 gl-flex gl-flex-wrap gl-gap-x-5 gl-text-base gl-leading-20 gl-text-subtle">
-        <div class="gl-flex gl-gap-3">
-          <dt>Record sets</dt>
-          <dd class="gl-font-bold gl-text-strong">{{ run.arrivals.length }} of {{ EVERY_SET }}</dd>
-        </div>
-        <div v-if="firstFigure !== undefined" class="gl-flex gl-gap-3">
-          <dt>First figure after</dt>
-          <dd class="gl-font-bold gl-text-strong">{{ seconds(firstFigure) }}</dd>
-        </div>
-        <div v-if="gathering" class="gl-flex gl-gap-3">
-          <dt>Running</dt>
-          <dd class="gl-font-bold gl-text-strong">{{ seconds(runningMs) }}</dd>
-        </div>
-        <div v-else-if="run.endedMs !== undefined" class="gl-flex gl-gap-3">
-          <dt>{{ run.failure ? 'Stopped after' : 'Whole run' }}</dt>
-          <dd class="gl-font-bold gl-text-strong">{{ seconds(run.endedMs) }}</dd>
-        </div>
-      </dl>
-
-      <ol class="gl-mt-5 gl-space-y-4">
-        <li v-for="arrival of run.arrivals" :key="arrival.name">
-          <h3 class="gl-text-base gl-leading-20 gl-font-semibold gl-text-strong">{{ titleOf(arrival.name) }}</h3>
-          <ul class="gl-mt-2 gl-flex gl-flex-wrap gl-gap-x-5 gl-text-base gl-leading-20 gl-text-subtle">
-            <li v-for="tally of figuresIn(arrival.records)" :key="tally.label">
-              <span class="gl-font-bold gl-text-strong">{{ tally.count }}</span>
-              {{ tally.label }}
-            </li>
-          </ul>
-        </li>
-        <li v-for="name of gathering ? stillToCome(run) : []" :key="name">
-          <h3 class="gl-text-base gl-leading-20 gl-font-semibold gl-text-disabled">{{ titleOf(name) }}</h3>
-        </li>
-      </ol>
-
-      <div v-if="whole" class="gl-mt-5">
-        <RebasedButton v-if="served" variant="confirm" :href="served">Open my {{ run.year }}</RebasedButton>
-        <RebasedButton v-else variant="confirm" :disabled="sending" @click="publish">
-          {{ sending ? 'Publishing…' : 'Publish my report' }}
-        </RebasedButton>
-        <p v-if="refusal" class="gl-mt-4 gl-text-base gl-leading-20 gl-text-subtle">{{ refusal }}</p>
-      </div>
-    </section>
-  </RebasedCard>
+    <SignedInAs v-if="viewer" :viewer="viewer" class="gl-mt-6" />
+  </StorySurface>
 </template>

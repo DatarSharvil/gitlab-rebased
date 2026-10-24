@@ -213,7 +213,7 @@ const keyLayer = ({ geometry, x: cx }: View, key: StageKey, alpha: number): Laye
   },
 });
 
-const leadLayer = ({ geometry, x: cx }: View, lead: LeadState, still: boolean): Layer => ({
+export const leadLayer = ({ geometry, x: cx }: View, lead: LeadState, still: boolean): Layer => ({
   draw: (context) => {
     const at = (point: { x: number; y: number }) => ({
       x: cx + point.x * geometry.unit,
