@@ -5,7 +5,7 @@ import GatherCard from './GatherCard.vue';
 const meta = {
   component: GatherCard,
   args: { application: AN_APPLICATION },
-  parameters: { replies: SIGNED_OUT },
+  parameters: { layout: 'fullscreen', replies: SIGNED_OUT },
 } satisfies Meta<typeof GatherCard>;
 
 export default meta;

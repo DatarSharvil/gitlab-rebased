@@ -35,7 +35,7 @@ const settledOf = (stages: StoryScene['stages']): Settled => {
   return { stages, cells, faded: cells.map((settled) => settled?.map((cell) => ({ ...cell, alpha: 0 }))) };
 };
 
-const surface = (canvas: HTMLCanvasElement) => {
+export const canvasSurface = (canvas: HTMLCanvasElement) => {
   let painted = true;
   return (width: number, height: number, ratio: number, layers: readonly Layer[]) => {
     const context = canvas.getContext('2d');
@@ -54,8 +54,8 @@ const surface = (canvas: HTMLCanvasElement) => {
 };
 
 export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLCanvasElement }, canvasOf: CanvasOf) => {
-  const ground = { layers: groundLayers(canvasOf), paint: surface(canvases.ground) };
-  const stage = { layers: stageLayers(canvasOf), paint: surface(canvases.stage) };
+  const ground = { layers: groundLayers(canvasOf), paint: canvasSurface(canvases.ground) };
+  const stage = { layers: stageLayers(canvasOf), paint: canvasSurface(canvases.stage) };
   let settled: Settled | undefined;
 
   return (scene: StoryScene): void => {
