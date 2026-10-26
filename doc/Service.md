@@ -77,7 +77,7 @@ The store holds public reports only: `pnpm store:load` and `POST /publish` refus
 private work, so a CLI run for the store leaves out `--includePrivate`.
 
 An address naming nobody the store holds, or a year it holds none of, is a 404 offering the years
-that subject does have. `/<subject>` redirects to the newest.
+that subject does have. `/<subject>` redirects to the newest, query string and all.
 
 A page previews as its subject's share card, `/<subject>/<year>/rebased.png` on the host it was
 asked at, over `https` unless that host is the server's own.
