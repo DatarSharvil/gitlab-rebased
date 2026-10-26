@@ -212,8 +212,10 @@ const lastDayOf = (year: string | number, asOf: Date): string => {
   return read < yearEnd ? read : yearEnd;
 };
 
-export const daysSoFar = (year: string | number, asOf: Date): number =>
-  dayNumber(lastDayOf(year, asOf)) - dayNumber(`${Number(year)}-01-01`) + 1;
+const daysThrough = (year: string | number, lastDay: string): number =>
+  dayNumber(lastDay) - dayNumber(`${Number(year)}-01-01`) + 1;
+
+export const daysSoFar = (year: string | number, asOf: Date): number => daysThrough(year, lastDayOf(year, asOf));
 
 const runsOf = (days: number[], active: string[]): Streak[] => {
   const runs: Streak[] = [];
@@ -261,7 +263,7 @@ export const streakFigures = (sources: ActivitySources, year: string | number, a
 
   return {
     activeDays: active.length,
-    consistencyPercent: Math.round((active.length / daysSoFar(year, asOf)) * 100),
+    consistencyPercent: Math.round((active.length / daysThrough(year, lastDay)) * 100),
     yearSoFar: !lastDay.endsWith('-12-31'),
     longest: longestOf(runs),
     medianDays: medianOf(runs),
