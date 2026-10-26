@@ -18,7 +18,9 @@ defineProps<{ highlights: Highlight[] }>();
           target="_blank"
           rel="noopener noreferrer"
           class="gl-text-link gl-font-semibold"
-          >{{ highlight.named }}</a
+          >{{
+            highlight.named
+          }}</a
         ><span v-else-if="highlight.named" class="gl-font-semibold">{{ highlight.named }}</span
         ><template v-if="highlight.named"> · </template>{{ highlight.figure }}
       </dd>

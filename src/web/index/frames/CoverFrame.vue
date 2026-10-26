@@ -54,7 +54,7 @@ const present = computed(() => presence.value > 0.5);
           Begin
         </RebasedButton>
         <span
-          v-for="[key, value] in shown.caption"
+          v-for="[ key, value ] in shown.caption"
           :key="key"
           class="gl-font-monospace gl-text-sm text-(--mute) gl-wrap-anywhere"
           >{{ key }} {{ value }}</span

@@ -116,7 +116,9 @@ defineExpose({ canvas, replay });
           class="gl-absolute gl-bottom-4 gl-left-4 gl-px-2-5 gl-py-2 gl-font-monospace text-[11px] gl-leading-1 tracking-[.04em]"
           :style="{ color: art.look.label, background: art.look.labelGround }"
           aria-hidden="true"
-          >{{ cardLabel(year) }}</span
+          >{{
+            cardLabel(year)
+          }}</span
         >
         <svg
           class="gl-absolute gl-h-auto"

@@ -103,7 +103,7 @@ const highlights = computed(() =>
       <RebasedCard v-if="labelTally.length" variant="subtle" class="gl-mt-5">
         <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-mb-5">Top labels</p>
         <div :class="[PROGRESS_ROWS, 'gl-gap-y-4']" :style="PROGRESS_ROWS_STYLE">
-          <div v-for="[label, count] in labelTally" :key="label" :class="PROGRESS_ROW">
+          <div v-for="[ label, count ] in labelTally" :key="label" :class="PROGRESS_ROW">
             <span :class="PROGRESS_ROW_LABEL">{{ label }}</span>
             <RebasedProgressBar :class="PROGRESS_ROW_BAR" :value="count" :max="labelTally[0][1]" :label="label" />
             <span :class="PROGRESS_ROW_COUNT">

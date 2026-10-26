@@ -21,7 +21,7 @@ const LONGEST_RUN = 1;
 const LONGEST_BLOCK = 3;
 const LONGEST_MARKUP = 1;
 
-const PRINT_WIDTH: number = JSON.parse(readFileSync(join(ROOT, '.prettierrc.json'), 'utf8')).printWidth;
+const PRINT_WIDTH: number = JSON.parse(readFileSync(join(ROOT, 'biome.json'), 'utf8')).formatter.lineWidth;
 
 interface Found {
   readonly line: number;
@@ -109,10 +109,10 @@ describe('a comment in a module here', () => {
     ).toEqual([]);
   });
 
-  it('is one line prettier would not have wrapped, so the one line is a real bound', () => {
+  it('is one line the formatter would not have wrapped, so the one line is a real bound', () => {
     expect(
       across(overWideIn),
-      `a comment line is no wider than the ${PRINT_WIDTH} columns prettier wraps code at: cut the sentence rather than wrapping it, and two facts are two comments.`,
+      `a comment line is no wider than the ${PRINT_WIDTH} columns the formatter wraps code at: cut the sentence rather than wrapping it, and two facts are two comments.`,
     ).toEqual([]);
   });
 

@@ -18,7 +18,8 @@
       "!**/*.svg",
       "!doc/generated",
       "!src/cli/reference/expected",
-      "!src/cli/reference/census.json"
+      "!src/cli/reference/census.json",
+      "!pnpm-lock.yaml"
     ]
   },
   "formatter": {
@@ -28,10 +29,12 @@
     "lineWidth": 120
   },
   "javascript": { "formatter": { "quoteStyle": "single", "trailingCommas": "all" } },
-  "html": { "experimentalFullSupportEnabled": true, "formatter": { "enabled": false } },
+  "html": {
+    "experimentalFullSupportEnabled": true,
+    "formatter": { "enabled": true, "selfCloseVoidElements": "always" }
+  },
   "css": { "parser": { "tailwindDirectives": true } },
-  "yaml": { "formatter": { "enabled": false } },
-  "markdown": { "formatter": { "enabled": false } },
+  "yaml": { "formatter": { "quoteStyle": "single" } },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "linter": {
     "enabled": true,
@@ -49,6 +52,7 @@
     }
   },
   "overrides": [
+    { "includes": ["**/*.astro"], "html": { "formatter": { "indentScriptAndStyle": true } } },
     {
       "includes": ["src/**"],
       "linter": { "rules": { "correctness": { "usePlaywrightValidDescribeCallback": "off" } } }

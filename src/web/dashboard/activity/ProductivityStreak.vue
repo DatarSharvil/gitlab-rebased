@@ -53,7 +53,8 @@ onMounted(() => {
 
       <div class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">
         <span v-if="figures.longest.from && figures.longest.to">
-          {{ formatDate(figures.longest.from) }} - {{ formatDate(figures.longest.to) }}
+          {{ formatDate(figures.longest.from) }}
+          - {{ formatDate(figures.longest.to) }}
         </span>
       </div>
     </div>
@@ -66,7 +67,8 @@ onMounted(() => {
             <div class="gl-text-sm gl-leading-16 gl-text-subtle">Current streak</div>
             <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
               <span v-if="figures.current.days">
-                {{ formatDate(figures.current.from) }} - {{ formatDate(figures.current.to) }}
+                {{ formatDate(figures.current.from) }}
+                - {{ formatDate(figures.current.to) }}
               </span>
               <span v-else>None running</span>
             </div>

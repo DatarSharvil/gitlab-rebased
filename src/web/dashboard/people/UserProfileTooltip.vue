@@ -62,9 +62,7 @@ const tooltipStyle = computed(() => {
         <div v-if="bio" class="gl-text-subtle gl-whitespace-pre-line">{{ bio }}</div>
 
         <div class="gl-space-y-2 gl-text-subtle">
-          <div v-if="groupCount">
-            <span class="gl-font-semibold">{{ groupCount }}</span> GitLab groups
-          </div>
+          <div v-if="groupCount"><span class="gl-font-semibold">{{ groupCount }}</span> GitLab groups</div>
           <div v-if="createdAt">Joined {{ formattedDate }}</div>
         </div>
       </div>

@@ -18,7 +18,6 @@ https://gitlab.com/gitlab-org/gitlab-rebased/-/blob/main/CODEOWNERS
 -->
 
 > Nothing the user cannot already see publicly may appear in the published output.
-
 - [ ] Takes the computed `isPrivate` verdict and fails closed when it cannot be reached. A raw `visibility` field may narrow that answer, never replace it.
 - [ ] Every linked object — epic, blocking issue — carries its own verdict, not its parent's.
 - [ ] Private records contribute aggregates only: a count, a duration, a date. Nothing itemised, no title, path, URL or username.

@@ -30,13 +30,11 @@ const measurement = measured(Astro.csp);
   <body class="gl-bg-application-chrome">
     <main class="gl-relative">
       <SignInCard client:only="vue" application={application} offersAGather={theSending().offersAGather} />
-      {
-        measurement && (
-          <div class="gl-dark-scope gl-absolute gl-inset-x-0 gl-bottom-0 gl-z-1">
-            <CookiePreferences />
-          </div>
-        )
-      }
+      {measurement && (
+        <div class="gl-dark-scope gl-absolute gl-inset-x-0 gl-bottom-0 gl-z-1">
+          <CookiePreferences />
+        </div>
+      )}
     </main>
   </body>
 </html>

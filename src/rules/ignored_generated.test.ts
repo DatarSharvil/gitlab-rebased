@@ -23,7 +23,6 @@ const missingFrom = (named: string[]): string[] => GENERATED.filter((path) => !n
 describe('what a generator wrote', () => {
   it.each([
     ['biome.json, under files.includes', biomeNegations()],
-    ['.prettierignore', listed('.prettierignore')],
     ['.ignore', listed('.ignore')],
   ])('is passed over by %s', (_where, named) => {
     expect(

@@ -17,7 +17,7 @@ export default [
   prettier,
   {
     rules: {
-      // eslint-config-prettier misses this one, and it disagrees with Prettier's line breaking.
+      // eslint-config-prettier misses this one, and it disagrees with Biome's line breaking.
       'vue/first-attribute-linebreak': 'off',
       // A slot prop destructured only to keep it out of a v-bind rest object.
       'vue/no-unused-vars': ['error', { ignorePattern: '^_' }],
