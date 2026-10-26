@@ -14,6 +14,7 @@ const publicCorpus = publicReport(corpus, 'the public corpus');
 const SUBJECT = publicCorpus.user_info.username;
 const YEAR = String(CORPUS_YEAR);
 const A_FINISHED_YEAR = String(CORPUS_YEAR - 1);
+const CAMPAIGN = '?utm_source=share&utm_medium=social';
 
 const GATHERED: Provenance = {
   instanceUrl: THE_INSTANCE.instanceUrl,
@@ -54,7 +55,7 @@ const watched = (store: Store): { store: Store; asked: string[] } => {
 };
 
 const answering = (path: string, rest: string | undefined, deps: Answering, headers = new Headers()) => {
-  const [, subject] = path.split('/');
+  const [, subject] = path.split(/[/?]/);
 
   return answerFor({ url: new URL(`https://rebased.example.com${path}`), headers }, subject ?? '', rest, deps);
 };
@@ -82,12 +83,12 @@ describe('what the rest of an address asked for', () => {
 });
 
 describe('what the service answers at a subject’s address', () => {
-  it('sends an address carrying only the person to the newest year held of them', async () => {
+  it('sends an address carrying only the person to the newest year held of them, campaign and all', async () => {
     const store = await storeOf(A_FINISHED_YEAR, YEAR);
 
-    expect(await answering(`/${SUBJECT}`, undefined, asAnyone(store))).toEqual({
+    expect(await answering(`/${SUBJECT}${CAMPAIGN}`, undefined, asAnyone(store))).toEqual({
       kind: 'elsewhere',
-      at: `/${SUBJECT}/${YEAR}`,
+      at: `/${SUBJECT}/${YEAR}${CAMPAIGN}`,
     });
   });
 
@@ -131,10 +132,10 @@ describe('what the service answers at a subject’s address', () => {
   it.each([
     ['a username spelled another way', `/${SUBJECT.toUpperCase()}/${YEAR}/dashboard`, `${YEAR}/dashboard`],
     ['a path ending in a separator', `/${SUBJECT}/${YEAR}/dashboard/`, `${YEAR}/dashboard/`],
-  ])('sends %s to the one address that page has', async (_case, path, rest) => {
-    expect(await answering(path, rest, asAnyone(await storeOf(YEAR)))).toEqual({
+  ])('sends %s to the one address that page has, campaign and all', async (_case, path, rest) => {
+    expect(await answering(`${path}${CAMPAIGN}`, rest, asAnyone(await storeOf(YEAR)))).toEqual({
       kind: 'elsewhere',
-      at: `/${SUBJECT}/${YEAR}/dashboard`,
+      at: `/${SUBJECT}/${YEAR}/dashboard${CAMPAIGN}`,
     });
   });
 

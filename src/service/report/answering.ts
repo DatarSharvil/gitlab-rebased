@@ -98,8 +98,8 @@ export const answerFor = async (
   { reports = theReports(), deploy = THIS_DEPLOY }: Answering = {},
 ): Promise<Answer> => {
   const asked = askedFor(rest);
-  const { origin, pathname } = url;
-  const elsewhere = (at: string): Answer => ({ kind: 'elsewhere', at: aPathHere(at, origin) });
+  const { origin, pathname, search } = url;
+  const elsewhere = (at: string): Answer => ({ kind: 'elsewhere', at: aPathHere(`${at}${search}`, origin) });
   const ifNoneMatch = headers.get('if-none-match');
 
   if (ifNoneMatch !== null && deploy !== undefined && asked.year !== undefined) {
