@@ -3281,11 +3281,11 @@
       "totalLinesAdded": 79,
       "totalLinesDeleted": 16,
       "commitCount": 1,
-      "pipelineCount": 0,
-      "pipelineDuration": 0,
-      "jobCount": 0,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [],
+      "pipelineCount": null,
+      "pipelineDuration": null,
+      "jobCount": null,
+      "failedJobCount": null,
+      "pipelineStatusCounts": null,
       "milestone": null
     },
     {
@@ -3297,11 +3297,11 @@
       "totalLinesAdded": 242,
       "totalLinesDeleted": 98,
       "commitCount": 1,
-      "pipelineCount": 0,
-      "pipelineDuration": 0,
-      "jobCount": 0,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [],
+      "pipelineCount": null,
+      "pipelineDuration": null,
+      "jobCount": null,
+      "failedJobCount": null,
+      "pipelineStatusCounts": null,
       "milestone": null
     },
     {
@@ -3313,11 +3313,11 @@
       "totalLinesAdded": 12,
       "totalLinesDeleted": 5,
       "commitCount": 1,
-      "pipelineCount": 0,
-      "pipelineDuration": 0,
-      "jobCount": 0,
-      "failedJobCount": 0,
-      "pipelineStatusCounts": [],
+      "pipelineCount": null,
+      "pipelineDuration": null,
+      "jobCount": null,
+      "failedJobCount": null,
+      "pipelineStatusCounts": null,
       "milestone": null
     }
   ]

@@ -17,6 +17,7 @@ import RebasedProgressBar from '../../components/rebased/RebasedProgressBar.vue'
 import RebasedStat from '../../components/rebased/RebasedStat.vue';
 import RebasedToggle from '../../components/rebased/RebasedToggle.vue';
 import { statGridClasses } from '../../components/rebased/stat';
+import { pluralize } from '../../components/utils';
 import type { MergeRequestBuckets } from '../../projections/population';
 import { type ProjectPathRecord, useRecordFilter } from '../useRecordFilter';
 import { ciTotals, type PipelineRecord } from './ciStats';
@@ -82,6 +83,10 @@ const statusVariant = (status: string): ProgressBarVariant => STATUS_VARIANTS[st
 
       <RebasedToggle v-if="withheld" v-model="includePrivate" label="Include private" />
     </template>
+
+    <p v-if="ciStats.unread" class="gl-text-sm gl-leading-16 gl-text-subtle gl-mb-5">
+      Not counted: the pipelines of {{ pluralize(ciStats.unread, 'merge request') }} this report could not read.
+    </p>
 
     <div :class="[statGridClasses(3), 'gl-mb-7']">
       <RebasedStat

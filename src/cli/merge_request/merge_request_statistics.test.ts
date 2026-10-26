@@ -71,14 +71,4 @@ describe('the pipeline aggregates', () => {
     expect(aggregate.jobCount).toBe(42);
     expect(aggregate.failedJobCount).toBe(4);
   });
-
-  it('counts nothing for a merge request whose pipelines were never asked for', () => {
-    const { aggregate } = getMergeRequestStatistics({ ...mergeRequestWith([]), pipelines: undefined });
-
-    expect(aggregate.pipelineCount).toBe(0);
-    expect(aggregate.pipelineDuration).toBe(0);
-    expect(aggregate.pipelineStatusCounts).toEqual([]);
-    expect(aggregate.jobCount).toBe(0);
-    expect(aggregate.failedJobCount).toBe(0);
-  });
 });

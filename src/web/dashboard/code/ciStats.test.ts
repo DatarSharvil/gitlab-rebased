@@ -46,6 +46,13 @@ describe('ciTotals', () => {
     expect(totals.successRate).toBe(75);
   });
 
+  it('counts a record whose pipelines were not read as unread, adding nothing for it', () => {
+    const unread = record({ pipelineCount: null, pipelineDuration: null, pipelineStatusCounts: null });
+    const totals = ciTotals([record({ pipelineCount: 2, pipelineDuration: 60 }), unread]);
+
+    expect(totals).toMatchObject({ totalPipelines: 2, totalPipelineDurationSeconds: 60, unread: 1 });
+  });
+
   it('rates success against the pipelines counted, not the statuses named', () => {
     const totals = ciTotals([record({ pipelineCount: 4, pipelineStatusCounts: [{ status: 'SUCCESS', count: 1 }] })]);
 

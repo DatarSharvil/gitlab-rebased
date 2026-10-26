@@ -105,6 +105,7 @@ export const GITLAB_SCHEMA = buildSchema(`
     issues(iids: [String!], ${PAGED}): IssueConnection
     mergeRequest(iid: String!): MergeRequest
     mergeRequests(iids: [String!], ${PAGED}): MergeRequestConnection
+    jobs: CiJobConnection
   }
 
   type Issue {
@@ -176,6 +177,10 @@ export const GITLAB_SCHEMA = buildSchema(`
     failedJobsCount: Int
   }
 
+  type CiJob {
+    id: ID!
+  }
+
   ${[
     'User',
     'GroupMember',
@@ -188,6 +193,7 @@ export const GITLAB_SCHEMA = buildSchema(`
     'Note',
     'Commit',
     'Pipeline',
+    'CiJob',
   ]
     .map(connection)
     .join('')}

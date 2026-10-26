@@ -11,9 +11,9 @@ interface Comments {
 }
 
 interface Pipelines {
-  pipelineCount: number;
-  failedJobCount: number;
-  pipelineDuration: number;
+  pipelineCount: number | null;
+  failedJobCount: number | null;
+  pipelineDuration: number | null;
 }
 
 type StoryAuthored = StorySources['authoredMergeRequests'];
@@ -185,9 +185,9 @@ export const storyCardFigures = (sources: StoryCardSources, year: string) => {
       ownComments(itemised(epics), username),
     nightShare: shareOf(night, sum(hourCounts)),
     docsShare: diffs ? shareOf(publicAuthored.filter(isDocs).length, publicAuthored.length) : WITHHELD,
-    ciPipelines: sum(authored.map((mr) => mr.pipelineCount)),
-    ciFailedJobs: sum(authored.map((mr) => mr.failedJobCount)),
-    ciDurationSeconds: sum(authored.map((mr) => mr.pipelineDuration)),
+    ciPipelines: sum(authored.map((mr) => mr.pipelineCount ?? 0)),
+    ciFailedJobs: sum(authored.map((mr) => mr.failedJobCount ?? 0)),
+    ciDurationSeconds: sum(authored.map((mr) => mr.pipelineDuration ?? 0)),
     weekdayCounts,
     hourCounts,
   } satisfies Record<string, unknown>;
@@ -199,6 +199,10 @@ export const storyCardFigures = (sources: StoryCardSources, year: string) => {
   });
   const publicOnly = (privateLeftOut: number) => ({ privateLeftOut });
   const withEpics = capabilities.epics ? {} : { without: 'epics' as const };
+  const ci = card('CI', {
+    neededForCard: false,
+    ...(authored.some((mr) => mr.pipelineCount === null) && { approximate: true as const }),
+  });
 
   const described: Record<keyof typeof figures, Omit<AboutFigure, 'reads'>> = {
     mrs: card('Volume'),
@@ -229,9 +233,9 @@ export const storyCardFigures = (sources: StoryCardSources, year: string) => {
     epics: card('Reach'),
     collaborators: card('Reach', publicOnly(privateAuthored + withheld(reviewedMergeRequests))),
     joinedAt: card('Reach'),
-    ciPipelines: card('CI', { neededForCard: false }),
-    ciFailedJobs: card('CI', { neededForCard: false }),
-    ciDurationSeconds: card('CI', { neededForCard: false }),
+    ciPipelines: ci,
+    ciFailedJobs: ci,
+    ciDurationSeconds: ci,
   };
 
   const reads: Record<keyof typeof figures, readonly string[]> = READS;

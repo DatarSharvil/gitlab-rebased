@@ -277,8 +277,8 @@ describe('when a project answers with no project at all', () => {
     expect(published.publicMergeRequests).toHaveLength(1);
     expect(published.publicMergeRequests[0]).toMatchObject({
       commitCount: 0,
-      pipelineCount: 0,
-      pipelineDuration: 0,
+      pipelineCount: null,
+      pipelineDuration: null,
     });
   });
 
@@ -300,6 +300,33 @@ describe('a merge request from a fork deleted since it merged', () => {
   });
 });
 
+describe('a merge request in a project whose CI the token cannot read', () => {
+  const timingOut = (transport: GitLabTransport) =>
+    failing(transport, (operation) =>
+      operation === 'GetMRActivity' ? operationFailure(requestTimedOutResponse) : undefined,
+    );
+
+  it.each([
+    ['asked in a batch', undefined],
+    ['paged after the batch timed out', timingOut],
+  ])('is published with its pipeline figures withheld, not counted to zero, %s', async (_, through) => {
+    const { dependencies } = over(authored(1, 9000, { pipelines: [A_PIPELINE] }), {
+      options: { ciUnreadable: [WORLD.openProject] },
+      through,
+    });
+
+    const published = await withoutRetryBackoff(() => new TestableMergeRequestETLProcessor(dependencies).process());
+
+    expect(published.publicMergeRequests[0]).toMatchObject({
+      pipelineCount: null,
+      pipelineDuration: null,
+      jobCount: null,
+      failedJobCount: null,
+      pipelineStatusCounts: null,
+    });
+  });
+});
+
 describe('when a project answers without a merge request it was asked about', () => {
   const processWithRecordMissing = async () => {
     const [unread, read] = authored(2, 9000);
@@ -313,7 +340,7 @@ describe('when a project answers without a merge request it was asked about', ()
     const { published } = await processWithRecordMissing();
 
     expect(published.publicMergeRequests).toHaveLength(2);
-    expect(published.publicMergeRequests[0]).toMatchObject({ pipelineCount: 0 });
+    expect(published.publicMergeRequests[0]).toMatchObject({ pipelineCount: null });
   });
 
   it('counts the record the answer had nothing for, rather than letting it read as empty', async () => {
