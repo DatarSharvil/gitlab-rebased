@@ -54,38 +54,36 @@ if (answer.kind === 'page') {
 const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
 ---
 
-{
-  answer.kind === 'nothing' ? (
-    <NoReport subject={answer.subject} year={answer.year} years={answer.years}>
-      {measurement && <MeasurementTags slot="head" measured={measurement} />}
-      {measurement && <CookiePreferences slot="foot" />}
-    </NoReport>
-  ) : (
-    <Layout
-      username={answer.served.data.userInfo.username}
+{answer.kind === 'nothing' ? (
+  <NoReport subject={answer.subject} year={answer.year} years={answer.years}>
+    {measurement && <MeasurementTags slot="head" measured={measurement} />}
+    {measurement && <CookiePreferences slot="foot" />}
+  </NoReport>
+) : (
+  <Layout
+    username={answer.served.data.userInfo.username}
+    year={answer.served.year}
+    instanceUrl={answer.served.provenance.instanceUrl}
+    previewImage={answer.previewImage}
+  >
+    {measurement && <MeasurementTags slot="head" measured={measurement} />}
+    {measurement && <CookiePreferences slot="foot" />}
+    <View
+      data={answer.served.data as never}
       year={answer.served.year}
       instanceUrl={answer.served.provenance.instanceUrl}
-      previewImage={answer.previewImage}
+      lastUpdated={answer.served.provenance.gatheredAt}
+      base={answer.base}
     >
-      {measurement && <MeasurementTags slot="head" measured={measurement} />}
-      {measurement && <CookiePreferences slot="foot" />}
-      <View
-        data={answer.served.data as never}
-        year={answer.served.year}
-        instanceUrl={answer.served.provenance.instanceUrl}
-        lastUpdated={answer.served.provenance.gatheredAt}
-        base={answer.base}
-      >
-        <Fragment slot="controls">
-          <YearsHeld
-            subject={answer.served.data.userInfo.username}
-            year={answer.served.year}
-            years={answer.years}
-            page={answer.page}
-          />
-          {application && <ViewerMenu client:only="vue" application={application} />}
-        </Fragment>
-      </View>
-    </Layout>
-  )
-}
+      <Fragment slot="controls">
+        <YearsHeld
+          subject={answer.served.data.userInfo.username}
+          year={answer.served.year}
+          years={answer.years}
+          page={answer.page}
+        />
+        {application && <ViewerMenu client:only="vue" application={application} />}
+      </Fragment>
+    </View>
+  </Layout>
+)}

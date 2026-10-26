@@ -20,20 +20,18 @@ const { currentPage, base, userInfo } = Astro.props;
   aria-label="Main"
   class="rebased-action-bar gl-fixed gl-top-5 gl-inset-x-0 gl-mx-auto gl-w-fit gl-z-200 gl-flex gl-items-center gl-gap-2 gl-p-2 gl-rounded-full gl-border-1 gl-border-subtle gl-shadow-lg"
 >
-  {
-    NAVIGATED_PAGES.map(({ path, label, icon }) => (
-      <RebasedButton
-        href={pageHref(base, path)}
-        size="circle"
-        category="tertiary"
-        icon={icon}
-        selected={currentPage === path}
-        aria-label={label}
-        aria-current={currentPage === path ? 'page' : undefined}
-        data-astro-prefetch="hover"
-      />
-    ))
-  }
+  {NAVIGATED_PAGES.map(({ path, label, icon }) => (
+    <RebasedButton
+      href={pageHref(base, path)}
+      size="circle"
+      category="tertiary"
+      icon={icon}
+      selected={currentPage === path}
+      aria-label={label}
+      aria-current={currentPage === path ? 'page' : undefined}
+      data-astro-prefetch="hover"
+    />
+  ))}
   <DarkModeToggle />
   <RebasedButton
     href={userInfo.webUrl}

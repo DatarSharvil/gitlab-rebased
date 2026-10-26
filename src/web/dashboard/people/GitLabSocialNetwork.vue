@@ -373,7 +373,8 @@ const groupedInteractions = computed(() => {
                     :aria-pressed="selected === user.username"
                     @click="select(user.username)"
                   >
-                    {{ pluralize(user.items.length, 'item') }} together
+                    {{ pluralize(user.items.length, 'item') }}
+                    together
                   </RebasedButton>
                 </div>
               </div>

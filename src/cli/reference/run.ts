@@ -150,7 +150,6 @@ export const capture = async (
   await mkdir(expected, { recursive: true });
   await Promise.all([
     ...[...run.published].map(([file, content]) => writeFile(join(expected, `${file}.json`), content)),
-    // Formatted as prettier would: this file is not in `.prettierignore`, so any other way leaves `pnpm lint` red.
     writeFile(census, `${JSON.stringify(requestsOf(run), null, 2)}\n`),
   ]);
 };

@@ -37,7 +37,9 @@ watch(
               phrase.key ? 'foil gl-font-monospace' : 'gl-font-bold',
               { 'animate-foil': phrase.key && playing && !reducedMotion },
             ]"
-            >{{ phrase.text }}</span
+            >{{
+              phrase.text
+            }}</span
           >
         </template>
       </p>
@@ -52,7 +54,7 @@ watch(
         v-if="shown.caption.length"
         class="gl-mt-5 gl-flex gl-flex-wrap gl-gap-x-6 gl-gap-y-2-5 gl-font-monospace gl-text-sm text-(--mute) md:gl-mt-7"
       >
-        <div v-for="[key, value] in shown.caption" :key="key" class="gl-flex gl-gap-3">
+        <div v-for="[ key, value ] in shown.caption" :key="key" class="gl-flex gl-gap-3">
           <dt>{{ key }}</dt>
           <dd class="text-(--ink)">{{ value }}</dd>
         </div>

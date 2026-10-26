@@ -1,9 +1,3 @@
 {
-  "recommendations": [
-    "biomejs.biome",
-    "esbenp.prettier-vscode",
-    "dbaeumer.vscode-eslint",
-    "astro-build.astro-vscode",
-    "Vue.volar"
-  ]
+  "recommendations": ["biomejs.biome", "dbaeumer.vscode-eslint", "astro-build.astro-vscode", "Vue.volar"]
 }

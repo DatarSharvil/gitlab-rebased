@@ -191,9 +191,8 @@ fields there are — if you add one, say where it comes from there.
 
 ## Style
 
-[Biome](https://biomejs.dev/) formats and lints the TypeScript, [Prettier](https://prettier.io/)
-formats the templates, Markdown and YAML, and eslint-plugin-vue lints Vue templates —
-`pnpm lint:fix` runs all three. Don't hand-format.
+[Biome](https://biomejs.dev/) formats everything and lints the code, and eslint-plugin-vue lints Vue
+templates — `pnpm lint:fix` runs both. Don't hand-format.
 
 An import that crosses between the parts of `src/` — the CLI, the web app, the service, the
 shared modules and the rules — names its target `~/…`, so moving the file that holds it changes

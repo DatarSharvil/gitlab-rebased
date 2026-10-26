@@ -16,10 +16,7 @@ const named = computed(() => rebasedNamed(year));
 
 <template>
   <h1 class="gl-text-700-fixed gl-leading-32 gl-font-bold">Nothing here yet</h1>
-  <p class="gl-mt-3">
-    There is no {{ named }} for <strong>@{{ subject }}</strong
-    >.
-  </p>
+  <p class="gl-mt-3">There is no {{ named }} for <strong>@{{ subject }}</strong>.</p>
   <template v-if="years.length > 0">
     <p class="gl-mt-5 gl-text-base gl-leading-20 gl-text-subtle">Read one of these instead:</p>
     <div class="gl-mt-3 gl-flex gl-justify-center">
