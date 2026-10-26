@@ -1,6 +1,6 @@
 import type { Capability, RunCapabilities } from '~/shared/capabilities';
 import { withinTheYear } from '~/shared/years';
-import { daysInYear } from '../figures/activity';
+import { daysSoFar } from '../figures/activity';
 import type { StoryFigures, StorySources } from './storyFigures';
 
 const WITHHELD_WITHOUT = {
@@ -23,12 +23,7 @@ export interface StoryYear {
   withheld: ReadonlySet<WithheldFigure>;
 }
 
-const DAY_MS = 86_400_000;
-
 const DAYS_PER_WEEK = 7;
-
-const daysSoFar = (year: number, asOf: Date): number =>
-  Math.min(daysInYear(year), Math.floor((asOf.getTime() - Date.UTC(year, 0, 1)) / DAY_MS) + 1);
 
 export const storyYear = (
   sources: StorySources,

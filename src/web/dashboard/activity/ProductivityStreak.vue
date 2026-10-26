@@ -4,7 +4,7 @@ import { computed, onMounted, ref } from 'vue';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import { type ActivitySources, streakFigures } from '../../figures/activity';
 
-const props = defineProps<ActivitySources & { gitlabYear: string }>();
+const props = defineProps<ActivitySources & { gitlabYear: string; lastUpdated: string }>();
 
 const animatedStreak = ref(0);
 const animatedCurrent = ref(0);
@@ -12,7 +12,7 @@ const animatedCurrent = ref(0);
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-const figures = computed(() => streakFigures(props, props.gitlabYear, new Date()));
+const figures = computed(() => streakFigures(props, props.gitlabYear, new Date(props.lastUpdated)));
 
 const formatDate = (day: string) =>
   day
@@ -124,7 +124,7 @@ onMounted(() => {
           <div>
             <div class="gl-text-sm gl-leading-16 gl-text-subtle">Consistency</div>
             <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
-              {{ figures.consistencyPercent }}% of year
+              {{ figures.consistencyPercent }}% of the year{{ figures.yearSoFar ? ' so far' : '' }}
             </div>
           </div>
         </div>
