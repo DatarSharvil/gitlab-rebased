@@ -35,7 +35,7 @@ const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
     <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-      <ProductivityStreak client:only="vue" {...data.activity} gitlabYear={year} />
+      <ProductivityStreak client:only="vue" {...data.activity} gitlabYear={year} lastUpdated={lastUpdated} />
       <TimePatterns client:only="vue" {...data.activity} gitlabYear={year} />
       <WeekdayHeatmap client:only="vue" {...data.activity} gitlabYear={year} />
       <MonthlyMomentum client:only="vue" {...data.activity} gitlabYear={year} />

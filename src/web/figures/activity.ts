@@ -106,11 +106,6 @@ export const activityDays = (sources: ActivitySources, year: string | number): M
 export const activeDayCount = (sources: ActivitySources, year: string | number): number =>
   activityDays(sources, year).size;
 
-export const daysInYear = (year: string | number): number => {
-  const y = Number(year);
-  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365;
-};
-
 const DAY_PARTS = [
   { part: 'night', from: 0 },
   { part: 'morning', from: 6 },
@@ -203,6 +198,7 @@ const NO_STREAK: Streak = { days: 0, from: '', to: '' };
 interface StreakFigures {
   activeDays: number;
   consistencyPercent: number;
+  yearSoFar: boolean;
   longest: Streak;
   medianDays: number | null;
   current: Streak;
@@ -215,6 +211,9 @@ const lastDayOf = (year: string | number, asOf: Date): string => {
   const yearEnd = `${Number(year)}-12-31`;
   return read < yearEnd ? read : yearEnd;
 };
+
+export const daysSoFar = (year: string | number, asOf: Date): number =>
+  dayNumber(lastDayOf(year, asOf)) - dayNumber(`${Number(year)}-01-01`) + 1;
 
 const runsOf = (days: number[], active: string[]): Streak[] => {
   const runs: Streak[] = [];
@@ -258,13 +257,15 @@ export const streakFigures = (sources: ActivitySources, year: string | number, a
   const days = active.map(dayNumber);
   const month = peak(along(12, counted(active.map(monthOf))));
   const runs = runsOf(days, active);
+  const lastDay = lastDayOf(year, asOf);
 
   return {
     activeDays: active.length,
-    consistencyPercent: Math.round((active.length / daysInYear(year)) * 100),
+    consistencyPercent: Math.round((active.length / daysSoFar(year, asOf)) * 100),
+    yearSoFar: !lastDay.endsWith('-12-31'),
     longest: longestOf(runs),
     medianDays: medianOf(runs),
-    current: runEndingOn(days, active, dayNumber(lastDayOf(year, asOf))),
+    current: runEndingOn(days, active, dayNumber(lastDay)),
     busiestWeekday: busiestWeekdayOf(events),
     busiestMonth: { month: month.slot, activeDays: month.total },
   };

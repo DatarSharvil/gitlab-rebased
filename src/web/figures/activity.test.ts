@@ -4,7 +4,7 @@ import {
   activeDayCount,
   activityDays,
   dayPartOf,
-  daysInYear,
+  daysSoFar,
   monthlyFigures,
   streakFigures,
   timeOfDayFigures,
@@ -273,11 +273,12 @@ describe('streakFigures', () => {
     });
   });
 
-  it('counts the active days and what share of the year they are', () => {
-    const figures = streakFigures(runOfDays, 2026, new Date('2026-12-31T00:00:00Z'));
-
-    expect(figures.activeDays).toBe(4);
-    expect(figures.consistencyPercent).toBe(1);
+  it('counts the active days and what share of the year so far they are', () => {
+    expect(streakFigures(runOfDays, 2026, new Date('2026-04-10T20:00:00Z'))).toMatchObject({
+      activeDays: 4,
+      consistencyPercent: 4,
+      yearSoFar: true,
+    });
   });
 
   it('names the month the most days were active in', () => {
@@ -300,6 +301,7 @@ describe('streakFigures', () => {
     expect(figures).toEqual({
       activeDays: 0,
       consistencyPercent: 0,
+      yearSoFar: false,
       longest: { days: 0, from: '', to: '' },
       medianDays: null,
       current: { days: 0, from: '', to: '' },
@@ -360,11 +362,9 @@ describe('monthlyFigures', () => {
   });
 });
 
-describe('daysInYear', () => {
-  it('knows about leap years', () => {
-    expect(daysInYear(2026)).toBe(365);
-    expect(daysInYear(2024)).toBe(366);
-    expect(daysInYear(2000)).toBe(366);
-    expect(daysInYear(1900)).toBe(365);
+describe('daysSoFar', () => {
+  it('counts 1 January as one day, and a past leap year whole', () => {
+    expect(daysSoFar(2026, new Date('2026-01-01T00:00:00Z'))).toBe(1);
+    expect(daysSoFar(2024, new Date('2026-03-01T00:00:00Z'))).toBe(366);
   });
 });
