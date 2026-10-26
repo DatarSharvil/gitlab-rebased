@@ -59,7 +59,7 @@ export class EpicETLProcessor extends ETLProcessor<UniqueEpic[], z.infer<typeof 
       }
     }
 
-    const answered = await askedByProject(this.asking, this.#details, reached.values());
+    const answered = await askedByProject(this.asking, this.#details, this.upToAList([...reached.values()]));
     const epics = await Promise.all([...answered].map(([ref, epic]) => this.#withComments(ref, this.reachable(epic))));
 
     return epics.filter((epic) => epic !== undefined);

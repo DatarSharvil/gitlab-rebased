@@ -1,5 +1,6 @@
 import { GraphQLClient } from 'graphql-request';
 import { z } from 'zod';
+import type { Budget } from './run/batching';
 import type { Logger } from './run/logger';
 import {
   ApiRequestError,
@@ -26,6 +27,7 @@ export const wholeConnection = <TNode>(nodes: TNode[]): Connection<TNode> => ({
 });
 
 export interface Connection<TNode> {
+  count?: number;
   nodes: TNode[];
   pageInfo: {
     hasNextPage: boolean;
@@ -309,7 +311,11 @@ export class GitLabApiClient {
     return this.#fetch(requestLabel({ rest: url }), (signal) => this.#transport.rest<T>(url, signal, auth));
   }
 
-  async drainPages<TNode>(url: string, canAskForLess = false): Promise<{ nodes: TNode[]; stopped: boolean }> {
+  async drainPages<TNode>(
+    url: string,
+    canAskForLess = false,
+    budget?: Budget<TNode>,
+  ): Promise<{ nodes: TNode[]; stopped: boolean }> {
     const label = requestLabel({ rest: url });
     const paged = new URL(url);
     const nodes: TNode[] = [];
@@ -322,23 +328,29 @@ export class GitLabApiClient {
         );
       }
       let next = '';
+      let total = '';
       paged.searchParams.set('page', page);
       const asked = paged.href;
 
+      let answered: TNode[];
       try {
-        nodes.push(
-          ...(await this.#fetch(
-            label,
-            (signal) =>
-              this.#transport.rest<TNode[]>(asked, signal, 'private-token', (headers) => {
-                next = headers.get('x-next-page') ?? '';
-              }),
-            outOfTime,
-          )),
+        answered = await this.#fetch(
+          label,
+          (signal) =>
+            this.#transport.rest<TNode[]>(asked, signal, 'private-token', (headers) => {
+              next = headers.get('x-next-page') ?? '';
+              total = headers.get('x-total') ?? '';
+            }),
+          outOfTime,
         );
       } catch (error) {
         if (nodes.length === 0 || !serverFailed(error)) throw error;
         return { nodes, stopped: true };
+      }
+      nodes.push(...answered);
+      if (page === '1' && total !== '') budget?.bound(Number(total));
+      for (const node of answered) {
+        if (await budget?.hold(node)) return { nodes, stopped: false };
       }
       if (next === '') return { nodes, stopped: Number(page) >= LAST_NEXT_PAGE };
       page = next;
@@ -438,11 +450,18 @@ export class GitLabApiClient {
     variables: Record<string, unknown>,
     selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
     pageSize?: number,
+    budget?: Budget<TNode>,
   ): Promise<TNode[]> {
     const nodes: TNode[] = [];
-    const walk = this.walkConnection<TResponse, TNode>(graphqlQuery, variables, selectConnection, pageSize);
+    const counted = (response: TResponse) => {
+      const connection = selectConnection(response);
+      if (connection?.count !== undefined) budget?.bound(connection.count);
+      return connection;
+    };
+    const walk = this.walkConnection<TResponse, TNode>(graphqlQuery, variables, counted, pageSize);
     for await (const node of walk) {
       nodes.push(node);
+      if (await budget?.hold(node)) break;
     }
     return nodes;
   }

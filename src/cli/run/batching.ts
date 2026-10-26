@@ -1,3 +1,4 @@
+import { A_LIST } from '~/shared/bounds';
 import { CONNECTION_PAGE, errorMessage, type GitLabApiClient, timedOut } from '../client';
 import type { Logger } from './logger';
 import { requestLabel } from './request_failure';
@@ -26,16 +27,58 @@ export const timesOf = ({ from, to }: Days) => ({
   endDate: dayAt(to).toISOString(),
 });
 
+export interface Budget<TNode> {
+  readonly bound: (total: number) => void;
+  readonly hold: (node: TNode, counts?: boolean) => Promise<boolean>;
+}
+
 // Newest first, the order the Events API answers in.
 export const byMonth = async <TNode extends { readonly id: unknown }>(
   year: number,
-  walk: (month: Days) => Promise<TNode[]>,
+  walk: (month: Days, budget: Budget<TNode>) => Promise<TNode[]>,
 ): Promise<TNode[]> => {
   const months = Array.from({ length: MONTHS }, (_, at) => ({
     from: Date.UTC(year, MONTHS - 1 - at, 1) / A_DAY,
     to: Date.UTC(year, MONTHS - at, 1) / A_DAY,
   }));
-  const walked = await Promise.all(months.map(walk));
+  const newestIn = new Map<unknown, number>();
+  const held = months.map(() => 0);
+  const bounds = months.map(() => Number.POSITIVE_INFINITY);
+  const done = months.map(() => false);
+  const waiting: (() => void)[] = [];
+  const wake = () => {
+    for (const resume of waiting.splice(0)) resume();
+  };
+
+  const budgetOf = (at: number): Budget<TNode> => ({
+    bound: (total) => {
+      bounds[at] = total;
+      wake();
+    },
+    hold: async ({ id }, counts = true) => {
+      const seen = newestIn.get(id) ?? MONTHS;
+      if (counts && at < seen) {
+        if (seen < MONTHS) held[seen]--;
+        newestIn.set(id, at);
+        held[at]++;
+      }
+      for (;;) {
+        const newer = held.slice(0, at).reduce((sum, count, month) => sum + (done[month] ? count : bounds[month]), 0);
+        if (newer + held[at] <= A_LIST) return false;
+        if (done.slice(0, at).every(Boolean)) return true;
+        await new Promise<void>((resume) => waiting.push(resume));
+      }
+    },
+  });
+
+  const walked = await Promise.all(
+    months.map((month, at) =>
+      walk(month, budgetOf(at)).finally(() => {
+        done[at] = true;
+        wake();
+      }),
+    ),
+  );
 
   return [...new Map(walked.flat().map((node) => [node.id, node])).values()];
 };

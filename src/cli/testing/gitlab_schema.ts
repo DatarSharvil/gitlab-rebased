@@ -2,6 +2,7 @@ import { buildSchema } from 'graphql';
 
 const connection = (node: string): string => `
   type ${node}Connection {
+    count: Int!
     nodes: [${node}!]!
     pageInfo: PageInfo!
   }

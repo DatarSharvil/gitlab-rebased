@@ -71,16 +71,20 @@ export class MergeRequestETLProcessor extends ETLProcessor<MergeRequest[], z.inf
   async #fetchMergeRequests(): Promise<MergeRequest[]> {
     const capabilities = this.take('probed_capabilities');
 
-    const fetched = await byMonth(this.config.year, (month) =>
+    const fetched = await byMonth<FetchedMergeRequest>(this.config.year, (month, budget) =>
       this.client.drainConnection<GitLabMRs, FetchedMergeRequest>(
         mergeRequestsQuery(this.#variant, capabilities),
         { username: this.config.username, ...timesOf(month) },
         (response) => response.user[this.#variant.connection],
         CONNECTION_PAGE,
+        budget,
       ),
     );
 
-    return fetched.map((mr) => ({ ...mr, diffStats: capabilities.diffStats ? (mr.diffStats as DiffStats[]) : [] }));
+    return this.upToAList(fetched).map((mr) => ({
+      ...mr,
+      diffStats: capabilities.diffStats ? (mr.diffStats as DiffStats[]) : [],
+    }));
   }
 
   async #enrich(mergeRequests: MergeRequest[]): Promise<void> {

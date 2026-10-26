@@ -119,7 +119,10 @@ export const gitlabDouble = (
   const mergeRequestsIn = byIid(world.mergeRequests, ({ project }) => project);
   const epicsIn = byIid(world.epics, ({ group }) => group);
 
-  const connection = (nodes: readonly unknown[], { after, first }: Args) => pageFrom(nodes, after, first);
+  const connection = (nodes: readonly unknown[], { after, first }: Args) => ({
+    ...pageFrom(nodes, after, first),
+    count: nodes.length,
+  });
   const named = (username: string) => ({ username });
   const between = (at: string, after: unknown = at, before: unknown = at) =>
     Date.parse(String(after)) <= Date.parse(at) && Date.parse(at) <= Date.parse(String(before));
@@ -341,7 +344,10 @@ export const gitlabDouble = (
     const within = events.filter(({ created_at: at }) => at.slice(0, 10) > after && at.slice(0, 10) < before);
     const more = page * perPage < within.length && page < LAST_NEXT_PAGE;
 
-    heard?.(new Headers({ 'x-next-page': more ? String(page + 1) : '' }));
+    // GitLab counts before it drops what the reader may not see, and sends no X-Total from 10,000 on.
+    const total: Record<string, string> = within.length < 10_000 ? { 'x-total': String(within.length) } : {};
+
+    heard?.(new Headers({ 'x-next-page': more ? String(page + 1) : '', ...total }));
     return within
       .slice((page - 1) * perPage, page * perPage)
       .filter(({ project_id }) => project_id === null || readableProjects.has(project_id));

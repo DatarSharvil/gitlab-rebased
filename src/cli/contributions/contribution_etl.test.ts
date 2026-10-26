@@ -92,6 +92,17 @@ describe('the Events API walk', () => {
     expect(requests).toBe(216);
   });
 
+  it('keeps the newest 50,000 of a year of 60,000, asks for no older month past its first page, and says it cut them', async () => {
+    const year = Array.from({ length: 12 }, (_, at) => pushes(5_000, String(at + 1).padStart(2, '0'))).flat();
+
+    const { publicContributions, logger, requests } = await gathered(year);
+
+    expect(publicContributions).toHaveLength(50_000);
+    expect(publicContributions.at(-1)?.createdAt.slice(0, 7)).toBe(`${WORLD.year}-03`);
+    expect(logger.warnings).toEqual([expect.stringContaining('1 contributions')]);
+    expect(requests).toBe(505);
+  });
+
   it('publishes every day but one that answers 500 at every size, and says it is missing', async () => {
     const holdingIdes = (double: GitLabTransport) =>
       around(double, async (send, signal) => {
