@@ -55,6 +55,7 @@ export const mergeRequestsQuery = (variant: MergeRequestVariant, capabilities: R
   query ${variant.mrType}MergeRequests($username: String!, $startDate: Time!, $endDate: Time!, $first: Int!, $after: String) {
     user(username: $username) {
       ${variant.connection}(mergedAfter: $startDate, mergedBefore: $endDate, first: $first, after: $after) {
+        count
         pageInfo {
           hasNextPage
           endCursor

@@ -4,7 +4,7 @@ import { errorMessage, responseStatus, serverFailed, timedOut } from '../client'
 import type { Approvals } from '../merge_request/merge_request_etl';
 import type { ProjectInfo } from '../projects/project_info';
 import type { Lookup } from '../publishability/verdicts';
-import { byMonth, type Days, dayOf } from '../run/batching';
+import { type Budget, byMonth, type Days, dayOf } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
 import {
   CONTRIBUTIONS,
@@ -29,6 +29,9 @@ const actionOf = ({ action_name, target_type }: GitLabEvent): ContributionAction
   if (target_type === 'DesignManagement::Design') return 'design';
   return ACTIONS[target_type ?? '']?.[action_name];
 };
+
+const contributionOf = (event: GitLabEvent, year: number): ContributionAction | undefined =>
+  event.project_id !== null && withinTheYear(event.created_at, year) ? actionOf(event) : undefined;
 
 type Feature = keyof ProjectInfo['permissions'];
 
@@ -72,11 +75,12 @@ export class ContributionETLProcessor extends ETLProcessor<Contribution[], z.inf
 
   protected async extract(): Promise<Contribution[]> {
     const publicIssues = new Set(this.take('issues').publicIssues.map(({ id }) => id));
-    const counted = (await this.#walk()).flatMap((event) => {
-      const action = actionOf(event);
-      const counts = event.project_id !== null && withinTheYear(event.created_at, this.config.year);
-      return action && counts ? [{ event, action }] : [];
-    });
+    const counted = this.upToAList(
+      (await this.#walk()).flatMap((event) => {
+        const action = contributionOf(event, this.config.year);
+        return action ? [{ event, action }] : [];
+      }),
+    );
     for (const { event, action } of counted) {
       // An event's `target_id` is the id in the merge request's GraphQL global ID (gitlab.com, 2026-10-23).
       const target = `gid://gitlab/MergeRequest/${event.target_id}`;
@@ -95,7 +99,10 @@ export class ContributionETLProcessor extends ETLProcessor<Contribution[], z.inf
 
   async #walk(): Promise<GitLabEvent[]> {
     try {
-      return await byMonth(this.config.year, (month) => this.#walkDays(month));
+      const { year } = this.config;
+      return await byMonth(year, (month, { bound, hold }) =>
+        this.#walkDays(month, { bound, hold: (event) => hold(event, contributionOf(event, year) !== undefined) }),
+      );
     } catch (error) {
       if (![401, 403, 404].includes(responseStatus(error) ?? 0)) throw error;
       this.logger.warning(`GitLab refused the Events API, so no contributions are published: ${errorMessage(error)}`);
@@ -103,15 +110,15 @@ export class ContributionETLProcessor extends ETLProcessor<Contribution[], z.inf
     }
   }
 
-  async #walkDays({ from, to }: Days): Promise<GitLabEvent[]> {
+  async #walkDays({ from, to }: Days, budget: Budget<GitLabEvent>): Promise<GitLabEvent[]> {
     const splittable = to - from > 1;
     let drained: { nodes: GitLabEvent[]; stopped: boolean };
 
     try {
-      drained = await this.client.drainPages<GitLabEvent>(eventsUrl(this.config, from, to), splittable);
+      drained = await this.client.drainPages(eventsUrl(this.config, from, to), splittable, budget);
     } catch (error) {
       const middle = from + Math.floor((to - from) / 2);
-      if (splittable && timedOut(error)) return this.#inParts({ from: middle, to }, { from, to: middle });
+      if (splittable && timedOut(error)) return this.#inParts(budget, { from: middle, to }, { from, to: middle });
       if (splittable || !serverFailed(error)) throw error;
       drained = { nodes: [], stopped: true };
     }
@@ -122,11 +129,15 @@ export class ContributionETLProcessor extends ETLProcessor<Contribution[], z.inf
     if (!stopped || !splittable || last === undefined) return nodes;
 
     const oldest = Math.min(Math.max(dayOf(last.created_at), from), to - 1);
-    return [...nodes, ...(await this.#inParts({ from: oldest, to: oldest + 1 }, { from, to: oldest }))];
+    return [...nodes, ...(await this.#inParts(budget, { from: oldest, to: oldest + 1 }, { from, to: oldest }))];
   }
 
-  async #inParts(...parts: Days[]): Promise<GitLabEvent[]> {
-    return (await Promise.all(parts.filter(({ from, to }) => from < to).map((part) => this.#walkDays(part)))).flat();
+  async #inParts({ hold }: Budget<GitLabEvent>, ...parts: Days[]): Promise<GitLabEvent[]> {
+    const walked: GitLabEvent[] = [];
+    for (const part of parts.filter(({ from, to }) => from < to)) {
+      walked.push(...(await this.#walkDays(part, { bound: () => {}, hold })));
+    }
+    return walked;
   }
 
   protected async transform(data: Contribution[]): Promise<z.infer<typeof contributionsSchema>> {

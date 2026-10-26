@@ -1,3 +1,4 @@
+import { A_LIST } from '~/shared/bounds';
 import type { CallScope } from '../census';
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
@@ -103,6 +104,12 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     for (const { subject, reason } of redactions) {
       this.logger.safe(`Marking ${subject} as private: ${reason}`);
     }
+  }
+
+  protected upToAList<T>(records: T[], newestFirst?: (one: T, other: T) => number): T[] {
+    if (records.length <= A_LIST) return records;
+    this.client.truncated.record(this.gathers.replaceAll('_', ' '));
+    return (newestFirst ? [...records].sort(newestFirst) : records).slice(0, A_LIST);
   }
 
   protected get asking(): Asking {

@@ -15,6 +15,7 @@ const issueQuery = (operationName: string, subjectFilter: string, capabilities: 
       createdBefore: $endDate
       updatedAfter: $startDate
     ) {
+      count
       pageInfo {
         hasNextPage
         endCursor

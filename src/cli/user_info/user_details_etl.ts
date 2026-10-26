@@ -70,7 +70,7 @@ export class UserDetailsETLProcessor extends ETLProcessor<Profile[], z.infer<typ
     const uniqueUsernames = this.#collectUniqueUsernames();
     this.logger.info(`Found ${uniqueUsernames.size} unique usernames`);
 
-    return askedInBatches(this.asking, PROFILES, Array.from(uniqueUsernames).sort());
+    return askedInBatches(this.asking, PROFILES, this.upToAList(Array.from(uniqueUsernames).sort()));
   }
 
   protected async transform(profiles: Profile[]): Promise<z.infer<typeof userDetailsOutputSchema>> {

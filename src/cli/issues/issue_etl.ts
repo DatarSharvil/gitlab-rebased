@@ -60,7 +60,7 @@ export class IssueETLProcessor extends ETLProcessor<UniqueIssue[], z.infer<typeo
       }
     }
 
-    const issues = [...unique.values()];
+    const issues = this.upToAList([...unique.values()], (one, other) => (one.createdAt < other.createdAt ? 1 : -1));
     const projects = await this.#lookup.projects(issues.map((issue) => issue.projectId));
     const reached = issues.map((issue, at) => this.#inProject(issue, projects[at]));
     const comments = await this.#commentsByProject(reached);
@@ -71,12 +71,13 @@ export class IssueETLProcessor extends ETLProcessor<UniqueIssue[], z.infer<typeo
   async #walk(type: Role): Promise<Issue[]> {
     const query = (type === 'Authored' ? issueAuthoredQuery : issueAssignedQuery)(this.take('probed_capabilities'));
 
-    return byMonth(this.config.year, (month) =>
+    return byMonth(this.config.year, (month, budget) =>
       this.client.drainConnection<GitLabIssues, Issue>(
         query,
         { username: this.config.username, ...timesOf(month) },
         (response) => response.issues,
         CONNECTION_PAGE,
+        budget,
       ),
     );
   }
