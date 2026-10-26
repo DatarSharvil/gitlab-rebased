@@ -94,6 +94,9 @@ const PIPELINE_TOTALS = gql`
   }
 `;
 
+/** `null` where the token cannot read the project's CI, whose pipelines then answer as none. */
+const CI_READABLE = 'jobs { __typename }';
+
 const TRACKING = gql`
   fragment Tracking on MergeRequest {
     milestone {
@@ -118,6 +121,7 @@ export const mergeRequestActivityQuery = gql`
 
   query GetMRActivity($fullPath: ID!, $iids: [String!]!, $published: Boolean!) {
     project(fullPath: $fullPath) {
+      ${CI_READABLE}
       mergeRequests(iids: $iids, first: ${MERGE_REQUEST_BATCH}) {
         pageInfo {
           hasNextPage
@@ -243,6 +247,7 @@ export const mergeRequestTrackingQuery = gql`
 
   query MRTracking($fullPath: ID!, $iid: String!, $published: Boolean!) {
     project(fullPath: $fullPath) {
+      ${CI_READABLE}
       mergeRequest(iid: $iid) {
         ...Tracking
       }
@@ -331,6 +336,7 @@ export interface MergeRequestActivity extends MergeRequestTracking {
 
 export interface MergeRequestActivityResponse {
   project: {
+    jobs: object | null;
     mergeRequests: Bounded<MergeRequestActivity>;
   } | null;
 }
@@ -350,7 +356,7 @@ interface MRPipelinesResponse {
 type MergeRequestTracking = Pick<FetchedMergeRequest, 'labels' | 'milestone'>;
 
 export interface MergeRequestTrackingResponse {
-  project: { mergeRequest: MergeRequestTracking | null } | null;
+  project: { jobs: object | null; mergeRequest: MergeRequestTracking | null } | null;
 }
 
 export interface GitLabMRs {

@@ -2,17 +2,17 @@ import { z } from 'zod';
 import { A_FIELD, count, listOf, text, UNBOUNDED_TEXT } from '~/shared/bounds';
 import { extensionOf } from '~/shared/fileExtension';
 import { spanSeconds } from '~/shared/recordSpan';
-import type { MergeRequest } from './merge_request_fetch';
+import type { MergeRequest, MRPipeline } from './merge_request_fetch';
 
 export const mergeRequestAggregateStatisticsSchema = z.object({
   mergeDurationSeconds: z.number().nullable(),
   totalLinesAdded: count,
   totalLinesDeleted: count,
   commitCount: count,
-  pipelineCount: count,
-  pipelineDuration: z.number(),
-  jobCount: count,
-  failedJobCount: count,
+  pipelineCount: count.nullable(),
+  pipelineDuration: z.number().nullable(),
+  jobCount: count.nullable(),
+  failedJobCount: count.nullable(),
   pipelineStatusCounts: listOf(
     z
       .object({
@@ -20,7 +20,7 @@ export const mergeRequestAggregateStatisticsSchema = z.object({
         count: count,
       })
       .strict(),
-  ),
+  ).nullable(),
 });
 
 export const mergeRequestItemisedStatisticsSchema = z.object({
@@ -55,6 +55,27 @@ export interface MergeRequestStatistics {
   itemised: z.infer<typeof mergeRequestItemisedStatisticsSchema>;
 }
 
+const UNREAD_PIPELINES = {
+  pipelineCount: null,
+  pipelineDuration: null,
+  jobCount: null,
+  failedJobCount: null,
+  pipelineStatusCounts: null,
+};
+
+const pipelineAggregates = (pipelines: MRPipeline[]) => {
+  const statusCounts = new Map<string, number>();
+  for (const { status } of pipelines) statusCounts.set(status, (statusCounts.get(status) ?? 0) + 1);
+
+  return {
+    pipelineCount: pipelines.length,
+    pipelineDuration: pipelines.reduce((total, { duration }) => total + (duration ?? 0), 0),
+    jobCount: pipelines.reduce((total, { totalJobs }) => total + totalJobs, 0),
+    failedJobCount: pipelines.reduce((total, { failedJobsCount }) => total + failedJobsCount, 0),
+    pipelineStatusCounts: Array.from(statusCounts, ([status, count]) => ({ status, count })),
+  };
+};
+
 export function getMergeRequestStatistics(mr: MergeRequest): MergeRequestStatistics {
   const { diffStats } = mr;
   const unknownUser = 'unknown';
@@ -86,22 +107,6 @@ export function getMergeRequestStatistics(mr: MergeRequest): MergeRequestStatist
     totalLinesDeleted += deletions;
   }
 
-  let pipelineCount = 0;
-  let pipelineDuration = 0;
-  let jobCount = 0;
-  let failedJobCount = 0;
-  const pipelineStatusCounts = new Map<string, number>();
-
-  if (mr.pipelines) {
-    for (const pipeline of mr.pipelines.nodes) {
-      pipelineCount++;
-      pipelineDuration += pipeline.duration ?? 0;
-      jobCount += pipeline.totalJobs;
-      failedJobCount += pipeline.failedJobsCount;
-      pipelineStatusCounts.set(pipeline.status, (pipelineStatusCounts.get(pipeline.status) || 0) + 1);
-    }
-  }
-
   return {
     aggregate: {
       mergeDurationSeconds: spanSeconds(mr.createdAt, mr.mergedAt),
@@ -109,14 +114,7 @@ export function getMergeRequestStatistics(mr: MergeRequest): MergeRequestStatist
       totalLinesDeleted,
       // A merge request GitLab holds no diff for has no commits to count: a zero, not a run to fail.
       commitCount: mr.commitCount ?? 0,
-      pipelineCount,
-      pipelineDuration,
-      jobCount,
-      failedJobCount,
-      pipelineStatusCounts: Array.from(pipelineStatusCounts.entries()).map(([status, count]) => ({
-        status,
-        count,
-      })),
+      ...(mr.pipelines ? pipelineAggregates(mr.pipelines.nodes) : UNREAD_PIPELINES),
     },
     itemised: {
       fileTypeCounts: Array.from(fileCountsMap.entries()).map(([extension, count]) => ({

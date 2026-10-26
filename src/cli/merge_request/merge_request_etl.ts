@@ -104,7 +104,8 @@ export class MergeRequestETLProcessor extends ETLProcessor<MergeRequest[], z.inf
         query: mergeRequestActivityQuery,
         variables: { fullPath, iids, published: !isPrivate },
       }),
-      read: ({ project }) => project?.mergeRequests.nodes,
+      read: ({ project }) =>
+        project?.mergeRequests.nodes.map((mr) => (project.jobs ? mr : { ...mr, pipelines: undefined })),
       matchedBy: BY_IID,
       pageAfterATimeout: (fullPath, iid) => this.#pagedActivity(fullPath, isPrivate, iid),
     };
@@ -134,7 +135,10 @@ export class MergeRequestETLProcessor extends ETLProcessor<MergeRequest[], z.inf
           milestone: found?.milestone,
           notes: { nodes: await complete(found?.notes, MERGE_REQUEST_ACTIVITY.notes) },
           commits: { nodes: await complete(found?.commits, MERGE_REQUEST_ACTIVITY.commits) },
-          pipelines: { nodes: await complete(found?.pipelines, MERGE_REQUEST_ACTIVITY.pipelines) },
+          pipelines:
+            found?.pipelines === undefined
+              ? undefined
+              : { nodes: await complete(found.pipelines, MERGE_REQUEST_ACTIVITY.pipelines) },
         });
       }),
     );
@@ -157,7 +161,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<MergeRequest[], z.inf
       ...tracked.project?.mergeRequest,
       notes: isPrivate ? undefined : await paged(MERGE_REQUEST_ACTIVITY.notes),
       commits: isPrivate ? undefined : await paged(MERGE_REQUEST_ACTIVITY.commits),
-      pipelines: await paged(MERGE_REQUEST_ACTIVITY.pipelines),
+      pipelines: tracked.project?.jobs ? await paged(MERGE_REQUEST_ACTIVITY.pipelines) : undefined,
     };
   }
 

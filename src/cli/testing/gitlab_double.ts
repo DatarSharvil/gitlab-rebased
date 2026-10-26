@@ -31,6 +31,7 @@ import { WORLD } from './world';
 
 export interface DoubleOptions {
   unreachable?: readonly { readonly gid: string }[];
+  ciUnreadable?: readonly { readonly gid: string }[];
   nullRoots?: readonly string[];
   refusedRoutes?: readonly ('/groups/:group' | '/projects/:project')[];
   granularToken?: boolean;
@@ -89,6 +90,7 @@ export const THE_SUBJECT_ID = 'gid://gitlab/User/1';
 export const gitlabDouble = (
   {
     unreachable = [],
+    ciUnreadable = [],
     nullRoots = [],
     refusedRoutes = [],
     granularToken = false,
@@ -99,6 +101,7 @@ export const gitlabDouble = (
   world: World = WORLD,
 ): GitLabTransport => {
   const withheld = new Set(unreachable.map(({ gid }) => gid));
+  const ciHidden = new Set(ciUnreadable.map(({ gid }) => gid));
   const readable = <T extends { readonly gid: string }>(record: T | undefined): T | null =>
     record === undefined || withheld.has(record.gid) ? null : record;
 
@@ -216,6 +219,7 @@ export const gitlabDouble = (
       issues: (project, args) => connection(issuesIn(project, args.iids), args),
       mergeRequest: (project, { iid }) => mergeRequestsIn(project, [iid])[0] ?? null,
       mergeRequests: (project, args) => connection(mergeRequestsIn(project, args.iids), args),
+      jobs: (project, args) => (ciHidden.has(project.gid) ? null : connection([], args)),
     },
     Issue: {
       ...tracked,
@@ -234,7 +238,8 @@ export const gitlabDouble = (
           mr.commitAuthors.map((username) => ({ author: named(username) })),
           args,
         ),
-      pipelines: (mr, args) => (mr.sourceProjectDeleted ? null : connection(mr.pipelines, args)),
+      pipelines: (mr, args) =>
+        mr.sourceProjectDeleted ? null : connection(ciHidden.has(mr.project.gid) ? [] : mr.pipelines, args),
     },
   };
 
