@@ -409,7 +409,7 @@
       "id": 6,
       "type": "bargauge",
       "title": "Gather requests, by processor",
-      "description": "Server runs only: pnpm store:gather is not scraped.",
+      "description": "Counted as sent, runs still going included. Server runs only: pnpm store:gather is not scraped.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

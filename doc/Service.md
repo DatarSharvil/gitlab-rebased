@@ -193,7 +193,7 @@ collector scrape it into Mimir, under the service's `type` label.
 | `rebased_http_request_duration_seconds`   | `route`, `method`; up to the response's headers                    |
 | `rebased_reports_sent_total`              | `outcome`: `accepted`, or the reason it was refused                |
 | `rebased_gathers_total`                   | `outcome`: `stored`, `stopped`, or `dropped` for a year taken down |
-| `rebased_gather_requests_total`           | `processor`; every attempt, as the census charges it               |
+| `rebased_gather_requests_total`           | `processor`; each request as it is sent, a `429`'s resend included |
 | `rebased_gather_retries_total`            | `processor`; a request sent again after the instance failed it     |
 | `rebased_gather_processor_failures_total` | `processor`                                                        |
 | `rebased_gather_rate_limited_total`       | None: every `429`, each pausing every run, charged to no processor |
