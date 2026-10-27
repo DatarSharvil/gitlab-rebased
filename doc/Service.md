@@ -243,7 +243,8 @@ anything.
 
 A run writes the report straight into the store the routes answer out of, and itself down beside
 it from the moment it is queued. Every run and publish check spends the service account's one rate
-limit, paced together under `REBASED_REQUESTS_PER_MINUTE`, and a `429` to any run pauses them all for its `Retry-After`,
+limit, paced together under `REBASED_REQUESTS_PER_MINUTE`, whichever has sent fewest going next,
+and a `429` to any run pauses them all for its `Retry-After`,
 else until its `RateLimit-ResetTime`, else until the next minute, and `/` shows until when. A run
 that would wait longer than an hour stops instead.
 

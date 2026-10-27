@@ -45,11 +45,24 @@ export interface Pause {
   until(): number | undefined;
 }
 
+interface Run {
+  spent: number;
+}
+
+interface Waiter {
+  readonly run: Run;
+  pacedMs: number;
+  go: () => void;
+  stop: (cause: LimitTooLong) => void;
+}
+
 export const aPause = ({ waiting = () => undefined, perMinute = Number.POSITIVE_INFINITY }: Pausing = {}): Pause => {
   let until = 0;
   let ceiling = perMinute;
   let pacedUntil = 0;
   const sent: number[] = [];
+  const waiters: Waiter[] = [];
+  let releasing: ReturnType<typeof setTimeout> | undefined;
 
   const pacedTo = (from: number, opens: number): number => {
     const added = Math.max(0, opens - Math.max(from, pacedUntil));
@@ -79,37 +92,68 @@ export const aPause = ({ waiting = () => undefined, perMinute = Number.POSITIVE_
     }
   };
 
-  const waitOut = (left: number, abandoned?: AbortSignal): Promise<void> =>
-    new Promise((resume) => {
-      const resumed = (): void => {
-        clearTimeout(resuming);
-        abandoned?.removeEventListener('abort', resumed);
-        resume();
-      };
-      const resuming = setTimeout(resumed, left);
+  const claim = (run: Run, now: number): void => {
+    sent.push(now);
+    run.spent += 1;
+  };
 
-      abandoned?.addEventListener('abort', resumed, { once: true });
+  const release = (): void => {
+    releasing = undefined;
+    while (waiters.length > 0) {
+      const now = Date.now();
+      const opens = opensAt(now);
+      const wait = Math.max(until, opens) - now;
+
+      if (wait > WAITS_AT_MOST_MS) {
+        for (const each of waiters.splice(0)) each.stop(new LimitTooLong(wait, WAITS_AT_MOST_MS));
+        return;
+      }
+      if (wait > 0) {
+        waiters[0].pacedMs += pacedTo(Math.max(now, until), opens);
+        releasing = setTimeout(release, wait);
+        return;
+      }
+      const least = waiters.reduce((first, each) => (each.run.spent < first.run.spent ? each : first));
+
+      waiters.splice(waiters.indexOf(least), 1);
+      claim(least.run, now);
+      least.go();
+    }
+  };
+
+  const turn = async (run: Run, abandoned?: AbortSignal): Promise<number> => {
+    const waiter: Waiter = { run, pacedMs: 0, go: () => undefined, stop: () => undefined };
+    const turned = new Promise<void>((go, stop) => {
+      waiter.go = go;
+      waiter.stop = stop;
     });
+    const left = (): void => {
+      waiters.splice(waiters.indexOf(waiter), 1);
+      waiter.go();
+    };
+
+    abandoned?.addEventListener('abort', left, { once: true });
+    waiters.push(waiter);
+    if (releasing === undefined) release();
+    await turned.finally(() => abandoned?.removeEventListener('abort', left));
+    return waiter.pacedMs;
+  };
 
   const sending = async <T>(
+    run: Run,
     signal: AbortSignal,
     send: (signal: AbortSignal) => Promise<T>,
     { abandoned, limited, paced }: Observing,
   ): Promise<T> => {
     for (;;) {
-      let waited = false;
+      const now = Date.now();
+      const waited = !abandoned?.aborted && (waiters.length > 0 || Math.max(until, opensAt(now)) > now);
 
-      for (let now = Date.now(); !abandoned?.aborted; now = Date.now()) {
-        const opens = opensAt(now);
-        const wait = Math.max(until, opens) - now;
+      if (waited) {
+        const pacedMs = await turn(run, abandoned);
 
-        if (wait <= 0) break;
-        if (wait > WAITS_AT_MOST_MS) throw new LimitTooLong(wait, WAITS_AT_MOST_MS);
-        paced?.(pacedTo(Math.max(now, until), opens));
-        waited = true;
-        await waitOut(wait, abandoned);
-      }
-      if (!abandoned?.aborted) sent.push(Date.now());
+        paced?.(pacedMs);
+      } else if (!abandoned?.aborted) claim(run, now);
       try {
         return await send(waited ? AbortSignal.timeout(GitLabApiClient.REQUEST_TIMEOUT_MS) : signal);
       } catch (cause) {
@@ -129,14 +173,18 @@ export const aPause = ({ waiting = () => undefined, perMinute = Number.POSITIVE_
     };
 
   return {
-    through: (transport, observing = {}) => ({
-      gql: (query, variables, signal, also) =>
-        sending(signal, (sent) => transport.gql(query, variables, sent, alsoHeard(also)), observing),
-      envelope: (operations, signal, also) =>
-        sending(signal, (sent) => transport.envelope(operations, sent, alsoHeard(also)), observing),
-      rest: (url, signal, auth, also) =>
-        sending(signal, (sent) => transport.rest(url, sent, auth, alsoHeard(also)), observing),
-    }),
+    through: (transport, observing = {}) => {
+      const run: Run = { spent: 0 };
+
+      return {
+        gql: (query, variables, signal, also) =>
+          sending(run, signal, (sent) => transport.gql(query, variables, sent, alsoHeard(also)), observing),
+        envelope: (operations, signal, also) =>
+          sending(run, signal, (sent) => transport.envelope(operations, sent, alsoHeard(also)), observing),
+        rest: (url, signal, auth, also) =>
+          sending(run, signal, (sent) => transport.rest(url, sent, auth, alsoHeard(also)), observing),
+      };
+    },
     until: () => (until > Date.now() ? until : undefined),
   };
 };
