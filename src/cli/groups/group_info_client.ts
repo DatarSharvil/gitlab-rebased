@@ -23,16 +23,6 @@ export class GroupInfoClient {
     private readonly config: ETLConfig,
   ) {}
 
-  async getGroupInfoByGroupId(groupId: string | number): Promise<GroupInfo | undefined> {
-    const [gid] = handleGroupGid(groupId);
-
-    return this.#groups.lookUp(gid, () => this.#fetchGroupInfo(gid, 'gid'));
-  }
-
-  async getGroupInfoByFullPath(fullPath: string): Promise<GroupInfo | undefined> {
-    return this.#groups.lookUp(fullPath, () => this.#fetchGroupInfo(fullPath, 'fullPath'));
-  }
-
   async #fetchGroupInfo(input: string, type: 'fullPath' | 'gid'): Promise<LookedUp<GroupInfo>> {
     this.logger.safe(`Fetching group info for ${input}`);
     const groupDetails = await this.fetchGroupDetails(input, type);
@@ -40,11 +30,6 @@ export class GroupInfoClient {
     if (!groupDetails) {
       this.logger.error(`Group not found: ${this.logger.ref(input)}`);
       return { found: undefined, knownAs: [] };
-    }
-
-    if (groupDetails.parent_id) {
-      if (type === 'fullPath') this.logger.safe(`Fetching parent group info for ${groupDetails.parent_id}`);
-      await this.getGroupInfoByGroupId(groupDetails.parent_id);
     }
 
     return {
@@ -77,14 +62,8 @@ export class GroupInfoClient {
     return parsed.data;
   }
 
-  async isGroupVisible(
-    input: string | number,
-    type: 'fullPath' | 'gid',
-  ): Promise<{ isVisible: boolean; reason: string }> {
-    const groupInfo =
-      type === 'fullPath' && typeof input === 'string'
-        ? await this.getGroupInfoByFullPath(input)
-        : await this.getGroupInfoByGroupId(input);
+  async isGroupVisible(input: string, type: 'fullPath' | 'gid'): Promise<{ isVisible: boolean; reason: string }> {
+    const groupInfo = await this.#groups.lookUp(input, () => this.#fetchGroupInfo(input, type));
 
     if (!groupInfo) {
       this.logger.error(`Group not found: ${this.logger.ref(input)}`);

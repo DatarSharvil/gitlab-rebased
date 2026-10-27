@@ -1,5 +1,5 @@
 {
-  "total": 134,
+  "total": 133,
   "byProcessor": {
     "assigned_merge_requests": {
       "GQL (AssignedMergeRequests)": 12,
@@ -14,18 +14,18 @@
     "epics": {
       "GQL (EpicDetails)": 3,
       "GQL (EpicsAsAuthor)": 1,
-      "GQL (EpicsAsWorkItemAssignee)": 2
+      "GQL (EpicsAsWorkItemAssignee)": 2,
+      "REST /groups/:group": 3
     },
     "groups": {
-      "GQL (getUserGroups)": 1,
-      "REST /groups/:group": 12
+      "GQL (getUserGroups)": 1
     },
     "issues": {
       "GQL (IssueNotes)": 12,
       "GQL (IssuesAsAssignee)": 12,
       "GQL (IssuesAsAuthor)": 12,
       "GQL (projectDetailsGid)": 1,
-      "REST /groups/:group": 1,
+      "REST /groups/:group": 9,
       "REST /projects/:project": 12
     },
     "probed_capabilities": {

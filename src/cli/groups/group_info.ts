@@ -48,14 +48,6 @@ export const handleGroupGid = (id: string | number): [string, number] => {
   throw new Error('Invalid ID type');
 };
 
-export const isGroupGid = (id: string): boolean => {
-  const isNumber = !Number.isNaN(Number(id));
-  if (isNumber) {
-    return true;
-  }
-  return id.startsWith('gid://gitlab/Group/');
-};
-
 export const groupDetailsSchema = z.object({
   id: z.number(),
   full_path: z.string(),

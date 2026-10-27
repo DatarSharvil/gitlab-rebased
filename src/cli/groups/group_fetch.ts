@@ -11,7 +11,9 @@ export const userGroupsQuery = gql`
         }
         nodes {
           group {
+            id
             fullPath
+            visibility
           }
         }
       }
@@ -19,16 +21,27 @@ export const userGroupsQuery = gql`
   }
 `;
 
+/** Fifty score 203 of gitlab.com's complexity limit of 250, and sixty 243. Measured 2026-10-27. */
+export const GROUP_BATCH = 50;
+
+export const groupsByPathQuery = (count: number): string => {
+  const asked = Array.from({ length: count }, (_, at) => at);
+
+  return gql`
+    query GroupsByPath(${asked.map((at) => `$fullPath${at}: ID!`).join(', ')}) {
+      ${asked.map((at) => `group${at}: group(fullPath: $fullPath${at}) { id fullPath visibility }`).join('\n')}
+    }
+  `;
+};
+
 export interface GroupNode {
   id: string;
   fullPath: string;
-  visibility: 'public' | 'private';
+  visibility: 'public' | 'internal' | 'private';
 }
 
 export interface GroupMembership {
-  group: {
-    fullPath: string;
-  };
+  group: GroupNode;
 }
 
 export interface UserGroupsResponse {
@@ -36,3 +49,5 @@ export interface UserGroupsResponse {
     groupMemberships: Connection<GroupMembership>;
   };
 }
+
+export type GroupsByPath = Record<`group${number}`, GroupNode | null>;

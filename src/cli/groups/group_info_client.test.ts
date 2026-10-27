@@ -170,6 +170,13 @@ describe('parent group visibility', () => {
     });
   });
 
+  it('asks for no parent of a subgroup that is not public', async () => {
+    const { groupInfoClient, fetchRest } = clientFor({ ...RESPONSES.free, visibility: 'private', parent_id: 9970 });
+
+    await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).resolves.toMatchObject({ isVisible: false });
+    expect(fetchRest).toHaveBeenCalledOnce();
+  });
+
   it('publishes a public subgroup on a Free parent, where neither reports a restriction', async () => {
     const config = testConfig();
     const logger = silentLogger();

@@ -106,8 +106,7 @@ describe('a run that cannot read the projects it is not a member of', () => {
   it('says in the log what each step could not read, and how much, and not again in a step that did not ask', async () => {
     const { warnings } = await run();
 
-    expect(warnings).toHaveLength(3);
-    expect(warnings.find((line) => line.includes('[Groups]'))).toContain('1 refused');
+    expect(warnings).toHaveLength(2);
     expect(warnings.find((line) => line.includes('[Issues]'))).toContain(
       'Could not read 1 of the projects and groups this step asked for: 1 answered with no project or group',
     );

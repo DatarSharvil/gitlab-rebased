@@ -4,7 +4,7 @@ const groupSchema = z
   .object({
     id: z.string(),
     fullPath: z.string(),
-    visibility: z.enum(['public', 'private']),
+    visibility: z.enum(['public', 'internal', 'private']),
   })
   .strict();
 

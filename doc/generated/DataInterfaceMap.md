@@ -60,7 +60,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `joinedAt` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples`, `storyCardSources`, `storyReader` | `DataTables`, `HomepageStory`, `PageShell` |
 | `bio` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `PageShell` |
 
-### `epics` — 6 API requests
+### `epics` — 9 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `authorUsername` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | read back by `user_details` | — |
 | `labels` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
 
-### `issues` — 50 API requests
+### `issues` — 58 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
@@ -243,24 +243,24 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `Layout` | data | server | handed whole | `user_info` | 1 | 1 |
 | `Layout` | index | server | handed whole | `user_info` | 1 | 1 |
 | `PageShell` | dashboard | server | handed whole | `user_info` | 7 | 1 |
-| `ContributionHeatmap` | dashboard | browser | `activitySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 16 | 104 |
-| `ProductivityStreak` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 102 |
-| `TimePatterns` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 102 |
-| `WeekdayHeatmap` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 102 |
-| `MonthlyMomentum` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 102 |
+| `ContributionHeatmap` | dashboard | browser | `activitySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 16 | 115 |
+| `ProductivityStreak` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 113 |
+| `TimePatterns` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 113 |
+| `WeekdayHeatmap` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 113 |
+| `MonthlyMomentum` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 113 |
 | `MergeRequestStats` | dashboard | browser | `mergeRequestStatSources`, handed whole | `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 26 | 36 |
 | `ReviewSpeedGauge` | dashboard | browser | `mergeSpeedSources` | `authored_merge_requests` | 2 | 12 |
-| `IssueEpicStats` | dashboard | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 28 | 58 |
+| `IssueEpicStats` | dashboard | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 28 | 69 |
 | `GitLabCIStats` | dashboard | browser | `ciSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 18 | 49 |
 | `GitLabDiffAnalytics` | dashboard | browser | `diffSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 13 | 51 |
-| `GitLabSocialNetwork` | dashboard | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 33 | 94 |
+| `GitLabSocialNetwork` | dashboard | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 33 | 105 |
 | `GitLabMRCollaborators` | dashboard | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 36 | 53 |
 | `PageShell` | data | server | handed whole | `user_info` | 7 | 1 |
-| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 133 | 120 |
+| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 133 | 131 |
 | `PageShell` | index | server | handed whole | `user_info` | 7 | 1 |
-| `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 27 | 105 |
+| `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 27 | 116 |
 
-The reference run made 134 API requests in all.
+The reference run made 133 API requests in all.
 
 ## Fields nothing reads
 

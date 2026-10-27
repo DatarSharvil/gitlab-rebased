@@ -1,83 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import type { Lookup } from '../publishability/verdicts';
+import { askedFor } from '../testing/asked_for';
 import { permissiveDependencies } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
-import { WORLD } from '../testing/world';
+import { WORLD, type WorldGroup } from '../testing/world';
 import { GroupETLProcessor } from './group_etl';
-import type { GroupInfoArgs } from './group_info';
-import { GroupInfo } from './group_info';
 
-const aGroup = (over: Partial<GroupInfoArgs>): GroupInfo =>
-  new GroupInfo({
-    id: 'gid://gitlab/Group/1',
-    fullPath: 'a-group',
-    visibility: 'public',
-    parentId: null,
-    ipRestricted: false,
-    shareWithGroupLock: false,
-    ...over,
-  });
-
-const belongingTo = (...fullPaths: string[]) =>
-  gitlabDouble({}, { ...WORLD, memberships: fullPaths.map((fullPath) => ({ ...WORLD.openGroup, fullPath })) });
-
-const answering = (groups: Record<string, GroupInfo>): Pick<Lookup, 'group'> => {
-  const byRef = new Map(
-    Object.values(groups).flatMap((group) => [[group.fullPath, group] as const, [group.groupId, group] as const]),
+const gathering = async (readable: string[], ...belongs: string[]) => {
+  const groups = readable.map(
+    (fullPath, at): WorldGroup => ({ ...WORLD.openGroup, id: at, gid: `gid://gitlab/Group/${at}`, fullPath }),
   );
+  const memberships = groups.filter(({ fullPath }) => belongs.includes(fullPath));
+  const { transport, urls } = askedFor(gitlabDouble({}, { ...WORLD, groups, memberships }));
+  const gathered = await new GroupETLProcessor(permissiveDependencies({}, transport)).process();
 
-  return { group: async (ref) => byRef.get(ref) };
-};
-
-const gathering = async (groups: Record<string, GroupInfo>, ...belongs: string[]) => {
-  const dependencies = permissiveDependencies({}, belongingTo(...belongs));
-  const gathered = await new GroupETLProcessor({ ...dependencies, lookup: answering(groups) }).process();
-
-  return { gathered };
+  return { fullPaths: gathered.groups.map(({ fullPath }) => fullPath), urls };
 };
 
 describe('the groups a run gathers', () => {
   it('walks up to every ancestor, an epic being readable only where its whole line is', async () => {
-    const { gathered } = await gathering(
-      {
-        child: aGroup({
-          id: 'gid://gitlab/Group/3',
-          fullPath: 'top/middle/child',
-          parentId: 'gid://gitlab/Group/2',
-        }),
-        middle: aGroup({
-          id: 'gid://gitlab/Group/2',
-          fullPath: 'top/middle',
-          visibility: 'internal',
-          parentId: 'gid://gitlab/Group/1',
-        }),
-        top: aGroup({ id: 'gid://gitlab/Group/1', fullPath: 'top', visibility: 'private' }),
-      },
-      'top/middle/child',
-    );
+    const { fullPaths } = await gathering(['top', 'top/middle', 'top/middle/child'], 'top/middle/child');
 
-    expect(gathered.groups.map(({ fullPath }) => fullPath)).toEqual(['top/middle/child', 'top/middle', 'top']);
-    expect(gathered.groups.map(({ visibility }) => visibility)).toEqual(['public', 'private', 'private']);
+    expect(fullPaths).toEqual(['top/middle/child', 'top/middle', 'top']);
   });
 
-  it('names a group once, however many memberships and lines reach it', async () => {
-    const { gathered } = await gathering(
-      {
-        one: aGroup({ id: 'gid://gitlab/Group/2', fullPath: 'top/one', parentId: 'gid://gitlab/Group/1' }),
-        another: aGroup({ id: 'gid://gitlab/Group/3', fullPath: 'top/another', parentId: 'gid://gitlab/Group/1' }),
-        top: aGroup({ id: 'gid://gitlab/Group/1', fullPath: 'top' }),
-      },
-      'top/one',
-      'top/another',
-      'top/one',
-    );
+  it('names an ancestor two lines share once, and asks no REST for any group', async () => {
+    const { fullPaths, urls } = await gathering(['top', 'top/one', 'top/another'], 'top/one', 'top/another');
 
-    expect(gathered.groups.map(({ fullPath }) => fullPath).sort()).toEqual(['top', 'top/another', 'top/one']);
+    expect(fullPaths.sort()).toEqual(['top', 'top/another', 'top/one']);
+    expect(urls).toEqual([]);
   });
 
-  it('leaves out a membership the instance answers nothing for, rather than a group with no visibility', async () => {
-    const { gathered } = await gathering({ one: aGroup({ fullPath: 'a-group' }) }, 'a-group', 'a-group-it-cannot-read');
+  it('leaves out an ancestor the instance answers nothing for, rather than a group with no visibility', async () => {
+    const { fullPaths } = await gathering(['hidden/a-group'], 'hidden/a-group');
 
-    expect(gathered.groups.map(({ fullPath }) => fullPath)).toEqual(['a-group']);
+    expect(fullPaths).toEqual(['hidden/a-group']);
   });
 });

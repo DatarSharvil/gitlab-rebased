@@ -21,7 +21,6 @@ describe('the CLI source', () => {
     expect(tally(sourcesOf('cli'), RAW_VISIBILITY)).toEqual({
       'src/cli/epics/epics_bucketing.ts': 1,
       'src/cli/epics/epics_etl.ts': 1,
-      'src/cli/groups/group_etl.ts': 2,
       'src/cli/groups/group_info.ts': 2,
       'src/cli/groups/group_info_client.ts': 1,
       'src/cli/issues/issue_etl.ts': 1,
