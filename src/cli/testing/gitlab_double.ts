@@ -195,7 +195,7 @@ export const gitlabDouble = (
       groupCount: () => 1,
       groupMemberships: (_, args) =>
         connection(
-          world.memberships.map((group) => ({ group })),
+          world.memberships.flatMap((group) => (readable(group) ? [{ group }] : [])),
           args,
         ),
       authoredMergeRequests: (_, args) => connection(mergeRequestsOf('Authored', args), args),
