@@ -48,13 +48,15 @@ const noticing = (
   };
 };
 
-const countingRetries = (transport: GitLabTransport, scope: CallScope, meters: Meters): GitLabTransport => {
+const counting = (transport: GitLabTransport, scope: CallScope, meters: Meters): GitLabTransport => {
   const retrying = new Set<string>();
 
   return around(transport, async (send, signal, request) => {
     const asked = 'rest' in request ? request.rest : JSON.stringify(request);
+    const processor = scope.current() ?? UNATTRIBUTED;
 
-    if (retrying.delete(asked)) meters.resent(scope.current() ?? UNATTRIBUTED);
+    meters.requested(processor);
+    if (retrying.delete(asked)) meters.resent(processor);
     try {
       return await send(signal);
     } catch (cause) {
@@ -124,7 +126,6 @@ export const gatherOnServer = async (
     const outcome = dropped() ? 'dropped' : kept.failure === undefined ? 'stored' : 'stopped';
 
     meters.gathered(outcome);
-    for (const { processor, requests } of census.byProcessor()) meters.requested(processor, requests);
 
     log.write('Gather ended', {
       run_id: kept.id,
@@ -152,7 +153,7 @@ export const gatherOnServer = async (
     await keep({ ...run, sets: PUBLISHED_FILES.filter((set) => held.has(set)).length }, 'started');
 
     const cost = await gather({
-      transport: countingRetries(through, scope, meters),
+      transport: counting(through, scope, meters),
       pause: handle.pause,
       paced: (ms) => meters.paced(scope.current() ?? UNATTRIBUTED, ms / MS),
       census,

@@ -282,12 +282,21 @@ describe('what a server run counts', () => {
     expect(await read('rebased_gather_requests_total{processor="issues"}')).toBe(issues);
   });
 
-  it('counts a run that stopped as stopped, the processor it failed in, and what it spent before it did', async () => {
+  it('counts each request as it is sent, a run still waiting on its first answer having its requests scraped', async () => {
+    const counted = meters();
+    const { promise: answering, resolve: answer } = Promise.withResolvers<void>();
+    const running = ran(around(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), (send, signal) => answering.then(() => send(signal))), aHandle(), counted); // biome-ignore format: one double a line
+
+    await vi.waitFor(async () => expect(await scraped(counted, 'rebased_gather_requests_total{processor="probed_capabilities"}')).toBeGreaterThan(0)); // biome-ignore format: one wait a line
+    answer();
+    await running;
+  });
+
+  it('counts a run that stopped as stopped, and the processor it failed in', async () => {
     const { read } = await counting(refusing());
 
     expect(await read('rebased_gathers_total{outcome="stopped"}')).toBe(1);
     expect(await read('rebased_gather_processor_failures_total{processor="probed_capabilities"}')).toBe(1);
-    expect(await read('rebased_gather_requests_total{processor="probed_capabilities"}')).toBeGreaterThan(0);
   });
 
   it('counts a request sent again after the instance failed it as a retry of the processor that sent it', async () => {

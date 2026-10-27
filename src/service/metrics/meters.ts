@@ -9,7 +9,7 @@ export interface Meters {
   answered(route: string, method: string, status: number, seconds: number): void;
   sent(outcome: 'accepted' | Refusal): void;
   gathered(outcome: Events['Gather ended']['outcome']): void;
-  requested(processor: string, requests: number): void;
+  requested(processor: string): void;
   resent(processor: string): void;
   paced(processor: string, seconds: number): void;
   failedIn(processor: string): void;
@@ -71,7 +71,7 @@ export const meters = (registry: Registry = new Registry()): Meters => {
   });
   const gatherRequests = new Counter({
     name: 'rebased_gather_requests_total',
-    help: 'Requests a server gather sent the instance, by processor, each attempt counted',
+    help: 'Requests a server gather sent the instance, by processor, each counted as it is sent',
     labelNames: ['processor'],
     registers,
   });
@@ -126,7 +126,7 @@ export const meters = (registry: Registry = new Registry()): Meters => {
     },
     sent: (outcome) => reports.inc({ outcome }),
     gathered: (outcome) => gathers.inc({ outcome }),
-    requested: (processor, count) => gatherRequests.inc({ processor }, count),
+    requested: (processor) => gatherRequests.inc({ processor }),
     resent: (processor) => retries.inc({ processor }),
     paced: (processor, seconds) => pacing.inc({ processor }, seconds),
     failedIn: (processor) => failures.inc({ processor }),
