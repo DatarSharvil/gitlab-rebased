@@ -102,10 +102,10 @@ describe('the Reach stage', () => {
     expect(lead?.colour).toEqual(ORANGE);
   });
 
-  it('keys the islands, the squares and the numbers in plain words', () => {
+  it('keys the islands, the land and the numbers in plain words', () => {
     expect(reach([30, 12, 3]).key?.lines.map(({ text }) => text)).toEqual([
       'each island is one of your 3 projects',
-      'each square is one merge request',
+      'each tile of land is one merge request',
       'the number is its merge requests',
     ]);
     expect(reach([1]).key?.lines.map(({ text }) => text)[0]).toBe('the island is your one project');
@@ -113,11 +113,24 @@ describe('the Reach stage', () => {
 
   it('describes the islands for readers who cannot see them', () => {
     expect(reach([30, 12, 3]).label).toBe(
-      '3 islands, one for each project you merged into, sized by its merge requests, each square is one merge request',
+      '3 islands in a lake, one for each project you merged into, sized by its merge requests, each tile of land is one merge request',
     );
     expect(reach([1_400]).label).toBe(
-      '1 island, the project you merged into, sized by its merge requests, each square is 4 merge requests',
+      '1 island in a lake, the project you merged into, sized by its merge requests, each tile of land is 4 merge requests',
     );
+  });
+
+  it('ripples the open water with waves, never on an island or under its number', () => {
+    const stage = reach([30, 12, 3]);
+    const cells = placed(stage);
+    const waves = (stage.scenery?.({ arrive: 1, action: 1, time: 0 }) ?? []).filter((mark) => mark.kind === 'sprite');
+    expect(waves.length).toBeGreaterThan(10);
+    for (const wave of waves) {
+      for (const cell of cells) {
+        expect(Math.abs(wave.x - cell.x) > 1 || wave.y < cell.y - 1 || wave.y > cell.y + 2).toBe(true);
+      }
+    }
+    expect(stage.scenery?.({ arrive: 0, action: 0, time: 0 }).every(({ alpha }) => alpha === 0)).toBe(true);
   });
 
   it('fades the labels in with the cells', () => {

@@ -1,4 +1,4 @@
-import { mix, ORANGE, PINK, PURPLE, SOFT_INK } from '../palette';
+import { COOL, mix, ORANGE, PINK, PURPLE, type Rgb, SOFT_INK } from '../palette';
 import {
   type CellTarget,
   cellKey,
@@ -6,9 +6,10 @@ import {
   HALF_CELL,
   type StageCells,
   type StageMark,
+  type StageMoment,
   smoother,
 } from '../stage';
-import { placeAll, radialSort } from '../stageLayouts';
+import { hash2, placeAll, radialSort } from '../stageLayouts';
 import type { ProjectMerges } from '../storyFigures';
 import { counted } from './frameCopy';
 import { formatFigure } from './frameFigure';
@@ -22,6 +23,36 @@ const MOST_COLUMNS = 2 * (REACH_BOUNDS.right - REACH_BOUNDS.left);
 const LABEL_ROOM = 1.2;
 const LABEL_DROP = 1.05;
 const KEY_DROP = 2.6;
+const KEY_DEPTH = 3;
+const WAVE = { every: 2.6, jitter: 1.2, shore: 1.1, below: 2.2, bob: 0.18, size: 1.1, alpha: 0.55 } as const;
+const WATER: Rgb = mix(PURPLE, COOL, 0.45);
+
+interface Shore {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+export const wavesOf = (shores: readonly Shore[]): { x: number; y: number }[] => {
+  const waves: { x: number; y: number }[] = [];
+  const { left, right, top, bottom } = REACH_BOUNDS;
+  for (let row = 0; top + row * WAVE.every <= bottom; row++) {
+    for (let column = 0; left + column * WAVE.every <= right; column++) {
+      const x = left + column * WAVE.every + (hash2(column, row) - 0.5) * WAVE.jitter;
+      const y = top + row * WAVE.every + (hash2(row + 31, column) - 0.5) * WAVE.jitter;
+      const onLand = shores.some(
+        (shore) =>
+          x > shore.left - WAVE.shore &&
+          x < shore.right + WAVE.shore &&
+          y > shore.top - WAVE.shore &&
+          y < shore.bottom + WAVE.below,
+      );
+      if (!onLand) waves.push({ x, y });
+    }
+  }
+  return waves;
+};
 
 const grad3 = (t: number): [number, number, number] =>
   t < 0.5 ? mix(ORANGE, PINK, t / 0.5) : mix(PINK, PURPLE, (t - 0.5) / 0.5);
@@ -143,7 +174,7 @@ const packIslands = (sizes: readonly number[]): Fitted => {
 };
 
 const describe = (projects: number, cells: StageCells): string =>
-  `${counted(projects, 'island')}, ${projects === 1 ? 'the project' : 'one for each project'} you merged into, sized by its merge requests, ${cellKey(cells)}`;
+  `${counted(projects, 'island')} in a lake, ${projects === 1 ? 'the project' : 'one for each project'} you merged into, sized by its merge requests, ${cellKey(cells, 'tile of land')}`;
 
 export const reachStage = (cells: StageCells, projects: readonly ProjectMerges[]): FrameStage => {
   if (projects.length === 0) {
@@ -193,16 +224,32 @@ export const reachStage = (cells: StageCells, projects: readonly ProjectMerges[]
     text: formatFigure(projects[index]?.merged ?? 0),
   }));
   const lowest = Math.max(...placed.map(({ bottom }) => bottom));
+  const keyX = Math.min(...placed.map(({ x }) => x)) - scale * HALF_CELL;
+  const waves = wavesOf([
+    {
+      left: REACH_BOUNDS.left - WAVE.every,
+      right: REACH_BOUNDS.right + WAVE.every,
+      top: lowest + KEY_DROP - 1,
+      bottom: lowest + KEY_DROP + KEY_DEPTH,
+    },
+    ...placed.map(({ cells: land }) => ({
+      left: Math.min(...land.map(({ x }) => x)) - scale * HALF_CELL,
+      right: Math.max(...land.map(({ x }) => x)) + scale * HALF_CELL,
+      top: Math.min(...land.map(({ y }) => y)) - scale * HALF_CELL,
+      bottom: Math.max(...land.map(({ y }) => y)) + scale * HALF_CELL,
+    })),
+  ]);
 
   return {
     label: describe(projects.length, cells),
     side: 'left',
     backdrop: 'stars',
+    sprite: 'land',
     cells,
     place: placeAll(targets),
     lead: heart ? targets.indexOf(heart) : 0,
     key: {
-      x: Math.min(...placed.map(({ x }) => x)) - scale * HALF_CELL,
+      x: keyX,
       y: lowest + KEY_DROP,
       lines: [
         {
@@ -211,9 +258,21 @@ export const reachStage = (cells: StageCells, projects: readonly ProjectMerges[]
               ? 'the island is your one project'
               : `each island is one of your ${formatFigure(projects.length)} projects`,
         },
-        { text: cellKey(cells) },
+        { text: cellKey(cells, 'tile of land') },
         { text: 'the number is its merge requests' },
       ],
+    },
+    scenery: ({ arrive, time }: StageMoment): StageMark[] => {
+      const alpha = WAVE.alpha * smoother((arrive - 0.4) / 0.6);
+      return waves.map(({ x, y }, index) => ({
+        kind: 'sprite',
+        sprite: 'wave',
+        x: x + WAVE.bob * Math.sin(0.8 * time + index),
+        y,
+        size: WAVE.size,
+        colour: WATER,
+        alpha,
+      }));
     },
     marks: ({ arrive }): StageMark[] => {
       const alpha = 0.9 * smoother((arrive - 0.5) / 0.5);

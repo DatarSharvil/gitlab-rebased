@@ -1,11 +1,11 @@
 import { BG, HOT, mix, ORANGE, PINK, type Rgb, WHITE } from './palette';
-import { smooth } from './stage';
+import { CELL, smooth } from './stage';
 
 const BARK: Rgb = [138, 106, 85];
 
 const GLYPHS = {
   tree: ['...lx...', '..lxxd..', '..lxxd..', '.lxxxxd.', '.lxxxxd.', 'lxxxxxxd', '...bb...', '...bb...'],
-  land: ['llllllll', 'lxlxxlxx', 'xxxxxxxx', 'xxdxxxxx', 'xxxxxdxx', 'xxxxxxxx', 'dxxxxxxd', 'dddddddd'],
+  land: ['xxxxxlxx', 'xlxxxxxx', 'xxxxxxdx', 'xxxdxxxx', 'xxxxxxxx', 'xxxxxlxx', 'xdxxxxxx', 'xxxxxxxx'],
   rock: ['lllllllx', 'lxxxxxxd', 'lxxxxxxd', 'lxxdxxxd', 'lxxxxxxd', 'lxdxxxxd', 'lxxxxxxd', 'xddddddd'],
   crystal: ['...lx...', '..lxxd..', '.lxxxxd.', '.lxxxxd.', '.lxxxxd.', '.lxxxxd.', '..lxxd..', '...xd...'],
   stone: ['........', '..llll..', '.lxxxxd.', 'lxxxxxxd', 'lxxxxxxd', '.dxxxxd.', '..dddd..', '........'],
@@ -75,8 +75,12 @@ export const spritePixels = (sprite: Sprite, colour: Rgb): SpritePixel[] =>
     }),
   );
 
+const TILING: ReadonlySet<Sprite> = new Set(['land', 'rock']);
+
+export const spriteSpan = (sprite: Sprite, size: number): number => (TILING.has(sprite) ? size / CELL : size);
+
 export const spritePixel = (sprite: Sprite, size: number): number =>
-  Math.max(1, Math.round(size / spriteSize(sprite).width));
+  Math.max(1, (TILING.has(sprite) ? Math.ceil : Math.round)(spriteSpan(sprite, size) / spriteSize(sprite).width));
 
 export const spriteForm = (
   previous: Sprite | undefined,
