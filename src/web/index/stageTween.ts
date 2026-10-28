@@ -163,10 +163,17 @@ const leadAt = (
 
 const DOT_SPACING = 12 / 1.3;
 
-const dotsOf = (from: GridPoint, to: GridPoint, frame: number, upTo: number, unit: number): GridPoint[] => {
+const dotsOf = (
+  from: GridPoint,
+  to: GridPoint,
+  frame: number,
+  upTo: number,
+  unit: number,
+  spacing: number,
+): GridPoint[] => {
   const length = Math.hypot(to.x - from.x, to.y - from.y) * unit;
   if (length < 6 || upTo <= 0) return [];
-  const count = Math.max(2, Math.floor(length / DOT_SPACING));
+  const count = Math.max(2, Math.floor(length / spacing));
   const via = control(from, to, frame);
   return Array.from({ length: count + 1 }, (_, index) => index / count)
     .filter((f) => f <= upTo)
@@ -178,15 +185,16 @@ export const threadOf = (
   frame: number,
   hop: number,
   unit: number,
-): { dots: GridPoint[]; alpha: number }[] => {
-  const thread: { dots: GridPoint[]; alpha: number }[] = [];
+  spacing = DOT_SPACING,
+): { dots: GridPoint[]; alpha: number; current: boolean }[] => {
+  const thread: { dots: GridPoint[]; alpha: number; current: boolean }[] = [];
   for (let k = frame; k > 0; k--) {
     const from = landings[k - 1];
     const to = landings[k];
     if (!from || !to) continue;
     const current = k === frame;
-    const dots = dotsOf(from, to, k, current ? clamp(easeOf(k)(clamp(hop))) : 1, unit);
-    if (dots.length) thread.push({ dots, alpha: current ? 0.3 : 0.26 * 0.62 ** (frame - k) });
+    const dots = dotsOf(from, to, k, current ? clamp(easeOf(k)(clamp(hop))) : 1, unit, spacing);
+    if (dots.length) thread.push({ dots, alpha: current ? 0.3 : 0.26 * 0.62 ** (frame - k), current });
   }
   return thread;
 };

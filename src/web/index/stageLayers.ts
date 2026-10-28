@@ -2,6 +2,7 @@ import { campfireAlpha, campfirePixels, FIRE_ROWS } from './campfire';
 import { besideEyebrow } from './frames/coverStage';
 import { threshold } from './ground';
 import { BG, css, HOT, MONO, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb, WHITE } from './palette';
+import { roadPixels } from './road';
 import { type Sprite, spriteForm, spritePixel, spritePixels, spriteSize } from './sprites';
 import {
   breath,
@@ -376,18 +377,22 @@ const campfireLayer = (geometry: StageGeometry, alpha: number, time: number, sti
   },
 });
 
-const threadLayer = (
+const ROAD = { pixel: [3, 2], width: 2, brighten: 1.8 } as const;
+
+const roadLayer = (
   { geometry, x: cx }: View,
   landings: StageMotion['landings'],
   frame: number,
   hop: number,
 ): Layer => ({
   draw: (context) => {
-    context.fillStyle = WHITE_INK;
-    for (const { dots, alpha } of threadOf(landings, frame, hop, geometry.unit)) {
-      context.globalAlpha = alpha;
-      for (const dot of dots) {
-        block(context, cx + dot.x * geometry.unit, geometry.middle + dot.y * geometry.unit, 2);
+    const pixel = sized(ROAD.pixel, geometry);
+    for (const { dots, alpha, current } of threadOf(landings, frame, hop, geometry.unit, pixel)) {
+      const path = dots.map((dot) => ({ x: cx + dot.x * geometry.unit, y: geometry.middle + dot.y * geometry.unit }));
+      context.globalAlpha = Math.min(1, current ? alpha * ROAD.brighten : alpha);
+      for (const { x, y, colour } of roadPixels(path, pixel, !current)) {
+        context.fillStyle = rgb(colour);
+        context.fillRect(x, y, pixel * ROAD.width, pixel * ROAD.width);
       }
     }
   },
@@ -483,6 +488,7 @@ export const stageLayers = (canvasOf: CanvasOf) => {
 
     const room = stageView(geometry, geometry.width, x, current?.side ?? 'right', pointer);
     const moment: StageMoment = { arrive, action, time: still ? 0 : time };
+    layers.push(roadLayer(view, landings, frame, hop));
     if (current?.scenery) layers.push(marksLayer(view, room, current.scenery(moment), drawSprite));
     current?.place(action, placing, still ? undefined : time);
     const target = current ? placing : faded[frame - 1];
@@ -503,7 +509,6 @@ export const stageLayers = (canvasOf: CanvasOf) => {
     if (previous?.key && previous.key !== current?.key && leaving >= 0.02) {
       layers.push(keyLayer(view, previous.key, leaving, drawSprite));
     }
-    if (!still) layers.push(threadLayer(view, landings, frame, hop));
     const burning = campfireAlpha(stages, frame, { hop, arrive, action });
     if (burning > 0.01) layers.push(campfireLayer(geometry, burning, time, still));
     const depth = still ? 0 : stagePulses(current) ? 1 : stagePulses(previous) ? 1 - smooth(hop) : 0;
