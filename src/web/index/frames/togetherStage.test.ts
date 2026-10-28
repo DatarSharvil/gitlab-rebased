@@ -16,6 +16,9 @@ type Text = Extract<StageMark, { text: string }>;
 
 const discs = (marks: readonly StageMark[]) =>
   marks.filter((mark): mark is Disc => mark.kind === 'circle' && mark.alpha > 0.01);
+type Heart = Extract<StageMark, { kind: 'heart' }>;
+const hearts = (marks: readonly StageMark[]) =>
+  marks.filter((mark): mark is Heart => mark.kind === 'heart' && mark.alpha > 0.01);
 const texts = (marks: readonly StageMark[]) => marks.filter((mark): mark is Text => mark.kind === 'text');
 
 describe('the together stage', () => {
@@ -69,11 +72,27 @@ describe('the together stage', () => {
     expect(discs(marksOf(stage, { arrive: 0.6 })).some((disc) => disc.hover !== undefined)).toBe(false);
   });
 
+  it('floats a heart above each person once they have arrived, the biggest on the innermost orbit', () => {
+    const stage = togetherStage(stageCells(39), people(9));
+    const settled = marksOf(stage);
+    const above = hearts(settled);
+    expect(above).toHaveLength(9);
+    discs(settled).forEach((disc, index) => {
+      expect(above[index]?.x).toBe(disc.x);
+      expect(above[index]?.y).toBeLessThan(disc.y);
+    });
+    expect(above.map(({ size }) => Number(size.toFixed(2)))).toEqual([
+      0.95, 0.95, 0.95, 0.75, 0.75, 0.75, 0.6, 0.6, 0.6,
+    ]);
+    expect(hearts(marksOf(stage, { arrive: 0.5 }))).toEqual([]);
+    expect(hearts(marksOf(togetherStage(stageCells(21), [])))).toEqual([]);
+  });
+
   it('keys the square as the reader’s gathered work and a circle as a person', () => {
     expect(togetherStage(stageCells(39), people(9)).key?.lines).toEqual([
       { text: 'your squares gather into one: you', swatch: { colour: WHITE, shape: 'square' } },
       { text: 'each circle is someone you built with most', swatch: { colour: [169, 155, 240], shape: 'circle' } },
-      { text: 'the closer the orbit, the more you traded' },
+      { text: 'the closer the orbit, the more you traded, the bigger the heart' },
     ]);
     expect(togetherStage(stageCells(21), []).key?.lines).toEqual([
       { text: 'your squares gather into one: you', swatch: { colour: WHITE, shape: 'square' } },

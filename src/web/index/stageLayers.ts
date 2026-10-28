@@ -52,6 +52,7 @@ const RING_DOT = { size: 2, every: 12 };
 const TICK = { size: 5, above: 2.5, baseline: 0.35, apart: 6 };
 
 const DISC_STEP = 2;
+const HEART = ['.x.x.', 'xxxxx', '.xxx.', '..x..'];
 
 const block = (context: CanvasRenderingContext2D, x: number, y: number, size: number) => {
   const side = Math.max(1, Math.round(size));
@@ -200,6 +201,15 @@ const marksLayer = ({ geometry, x: cx }: View, room: StageView, marks: readonly 
         const { x, y } = at(mark.x, mark.y);
         context.strokeStyle = rgb(mark.colour);
         framed(context, x, y, mark.size * cell);
+      } else if (mark.kind === 'heart') {
+        const { x, y } = at(mark.x, mark.y);
+        const pixel = Math.max(2, Math.round((mark.size * cell) / HEART[0].length));
+        const [left, top] = [Math.round(x - 2.5 * pixel), Math.round(y - 2 * pixel)];
+        HEART.forEach((line, row) => {
+          [...line].forEach((on, column) => {
+            if (on === 'x') context.fillRect(left + column * pixel, top + row * pixel, pixel, pixel);
+          });
+        });
       } else if (mark.kind === 'circle') {
         const { x, y } = at(mark.x, mark.y);
         disc(context, x, y, mark.size * cell);

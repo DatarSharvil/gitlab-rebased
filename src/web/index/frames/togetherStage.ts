@@ -1,4 +1,4 @@
-import { type Rgb, SOFT_INK, WHITE } from '../palette';
+import { PINK, type Rgb, SOFT_INK, WHITE } from '../palette';
 import {
   CELL,
   type CellTarget,
@@ -23,6 +23,7 @@ const ORBITS = [
   { radius: 11.2, speed: 0.065, scale: 0.66 },
 ] as const;
 const PER_ORBIT = 3;
+const HEARTS = [0.95, 0.75, 0.6] as const;
 const MOST_PEOPLE = ORBITS.length * PER_ORBIT;
 const KEY_Y = 12.4;
 
@@ -77,6 +78,18 @@ const peopleMarks =
       ...(arrive > 0.7 ? { hover: index } : {}),
     }));
     const rings = placed.length ? ringMarks(arrive, time) : [];
+    const hearts: StageMark[] = placed.map(({ x, y, size }, index) => {
+      const ring = Math.floor(index / PER_ORBIT);
+      const pop = smoother((arrive - 0.55 - (index % PER_ORBIT) * 0.04 - ring * 0.06) / 0.25);
+      return {
+        kind: 'heart',
+        x,
+        y: y - (size * CELL) / 2 - 0.6 + 0.1 * Math.sin(1.6 * time + index),
+        size: (HEARTS[ring] ?? HEARTS[HEARTS.length - 1]) * pop,
+        colour: PINK,
+        alpha: pop,
+      };
+    });
     if (arrive <= 0.5) return [...rings, ...discs];
     const shown = smoother((arrive - 0.5) / 0.3);
     const names: StageMark[] = placed.map(({ person, x, y, size }, index) => {
@@ -103,7 +116,7 @@ const peopleMarks =
       colour: BRIGHT_INK,
       alpha: 0.85 * shown,
     };
-    return [...rings, ...discs, ...names, you];
+    return [...rings, ...discs, ...hearts, ...names, you];
   };
 
 const GATHERED: KeyLine = { text: 'your squares gather into one: you', swatch: { colour: WHITE, shape: 'square' } };
@@ -113,7 +126,7 @@ const keyOf = (people: People): KeyLine[] =>
     ? [
         GATHERED,
         { text: 'each circle is someone you built with most', swatch: { colour: LAV, shape: 'circle' } },
-        { text: 'the closer the orbit, the more you traded' },
+        { text: 'the closer the orbit, the more you traded, the bigger the heart' },
       ]
     : [GATHERED];
 
