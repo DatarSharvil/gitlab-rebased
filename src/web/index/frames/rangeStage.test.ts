@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, textsOf } from '../../testing/stage';
-import { TANUKI_ORANGE } from '../palette';
+import { marksOf, SETTLED_MOMENT, textsOf } from '../../testing/stage';
+import { BG, TANUKI_ORANGE } from '../palette';
 import { ART, type StageMark } from '../stage';
 import type { ProjectMerges } from '../storyFigures';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
@@ -9,7 +9,9 @@ import { MOST_STARS, rangeStage } from './rangeStage';
 const rangeOf = (projectMerges: ProjectMerges[]) => rangeStage({ projectMerges });
 
 const starsOf = (projectMerges: ProjectMerges[], time = 0) =>
-  marksOf(rangeOf(projectMerges), { time }).flatMap((mark) => (mark.kind === 'pixels' ? [mark] : []));
+  (rangeOf(projectMerges).marks?.({ ...SETTLED_MOMENT, time }) ?? []).flatMap((mark) =>
+    mark.kind === 'pixels' ? [mark] : [],
+  );
 
 const armOf = (star: ReturnType<typeof starsOf>[number]) => Math.max(...star.pixels.map(({ x }) => x));
 
@@ -64,6 +66,23 @@ describe('the range’s stage', () => {
     expect(starsOf(FIXTURES.minimum.figures.projectMerges)).toHaveLength(1);
     expect(marksOf(stage).filter((mark) => mark.kind === 'square' && mark.colour !== TANUKI_ORANGE)).toEqual([]);
     expect(stage.key?.lines).toEqual(['One star = one project']);
+  });
+
+  it('gives the biggest star a pale core with a warm glint round it', () => {
+    const [biggest] = starsOf(FIXTURES.guardian.figures.projectMerges);
+    const at = (x: number, y: number) => biggest?.pixels.find((pixel) => pixel.x === x && pixel.y === y)?.colour;
+    expect(at(0, 0)).toEqual([255, 240, 230]);
+    expect(at(1, 0)).toEqual([255, 201, 166]);
+    expect(at(3, 0)).toEqual(TANUKI_ORANGE);
+  });
+
+  it('sets the stars in a dark clearing with a dithered rim, behind them', () => {
+    const [clearing, ...rest] = rangeOf(FIXTURES.guardian.figures.projectMerges).scenery?.(SETTLED_MOMENT) ?? [];
+    expect(rest).toEqual([]);
+    expect(clearing?.kind === 'pixels' && clearing.colour).toEqual(BG);
+    const rows = clearing?.kind === 'pixels' ? clearing.pixels.filter(({ y }) => y === 0).map(({ x }) => x) : [];
+    const edge = Math.max(...rows);
+    expect(rows).not.toContain(edge - 1);
   });
 
   it('caps a very wide year at its biggest projects and says so in the key', () => {

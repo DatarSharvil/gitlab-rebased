@@ -1,4 +1,4 @@
-import { INK, type Rgb, TANUKI_ORANGE } from '../palette';
+import { BG, INK, type Rgb, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type ArtPixel, clamp, type FrameStage, type GridPoint, type StageMark, type StageMoment } from '../stage';
 import type { ProjectMerges, StoryFigures } from '../storyFigures';
@@ -60,10 +60,13 @@ const INKS = {
   bright: [201, 188, 242],
   faint: [143, 115, 224],
   core: [255, 240, 230],
+  glint: [255, 201, 166],
 } as const satisfies Record<string, Rgb>;
 
 const ARMS = { biggest: 5, many: 4, some: 3, few: 2 } as const;
 const DOT = { size: 0.13, every: 0.32 } as const;
+const FAINT = { line: 0.55, drop: 0.6 } as const;
+const CLEARING = { wide: 42, tall: 31, above: 36, rim: 1.12, alpha: 0.9 } as const;
 const LONGEST = { biggest: 18, other: 14 } as const;
 const DIM_LABEL = 0.7;
 const LABELLED = 3;
@@ -78,14 +81,42 @@ const shortened = (name: string, longest: number) => (name.length > longest ? `$
 const armOf = (merged: number, index: number) =>
   index === 0 ? ARMS.biggest : merged >= 10 ? ARMS.many : merged >= 3 ? ARMS.some : ARMS.few;
 
-const cross = (arm: number, colour: Rgb, core: Rgb): ArtPixel[] => [
-  ...Array.from({ length: arm }, (_, step) => step + 1).flatMap((step) => [
-    { x: -step, y: 0, colour },
-    { x: step, y: 0, colour },
-    { x: 0, y: -step, colour },
-    { x: 0, y: step, colour },
-  ]),
+const cross = (arm: number, colour: Rgb, core: Rgb, glint: Rgb = colour): ArtPixel[] => [
+  ...Array.from({ length: arm }, (_, step) => step + 1).flatMap((step) => {
+    const shade = step === 1 ? glint : colour;
+    return [
+      { x: -step, y: 0, colour: shade },
+      { x: step, y: 0, colour: shade },
+      { x: 0, y: -step, colour: shade },
+      { x: 0, y: step, colour: shade },
+    ];
+  }),
   { x: 0, y: 0, colour: core },
+];
+
+const clearingPixels = (): ArtPixel[] => {
+  const pixels: ArtPixel[] = [];
+  const [rx, ry] = [CLEARING.wide, CLEARING.tall];
+  for (let y = -Math.ceil(ry * CLEARING.rim); y <= Math.ceil(ry * CLEARING.rim); y++) {
+    for (let x = -Math.ceil(rx * CLEARING.rim); x <= Math.ceil(rx * CLEARING.rim); x++) {
+      const e = (x / rx) ** 2 + (y / ry) ** 2;
+      if (e <= 1 || (e <= CLEARING.rim && ((x + y) & 1) === 0)) pixels.push({ x, y, colour: BG });
+    }
+  }
+  return pixels;
+};
+
+const CLEARING_PIXELS = clearingPixels();
+
+const nightClearing = ({ arrive }: StageMoment): StageMark[] => [
+  {
+    kind: 'pixels',
+    x: 0,
+    y: ROAD_LEVEL - CLEARING.above * ART,
+    colour: BG,
+    alpha: arrive * CLEARING.alpha,
+    pixels: CLEARING_PIXELS,
+  },
 ];
 
 const dotted = (from: GridPoint, to: GridPoint, colour: Rgb, alpha: number): StageMark[] => {
@@ -151,14 +182,14 @@ const constellation =
   ({ arrive, action, time }: StageMoment): StageMark[] => {
     const lines = LINES.filter(([from, to]) => from < stars.length && to < stars.length).flatMap(([from, to]) => {
       const shown = Math.min(shownAt(action, from), shownAt(action, to));
-      return shown > 0 ? dotted(starAt(from), starAt(to), INKS.line, shown * 0.7) : [];
+      return shown > 0 ? dotted(starAt(from), starAt(to), INKS.line, shown * FAINT.line) : [];
     });
     const lead = starAt(0);
     const drop = dotted(
       { x: lead.x, y: lead.y + (ARMS.biggest + 2) * ART },
       { x: lead.x, y: ROAD_LEVEL - 3 * ART },
       TANUKI_ORANGE,
-      shownAt(action, 0) * 0.8,
+      shownAt(action, 0) * FAINT.drop,
     );
     const crosses = stars.flatMap(({ merged }, index): StageMark[] => {
       const shown = shownAt(action, index);
@@ -172,7 +203,7 @@ const constellation =
           ...starAt(index),
           colour,
           alpha: shown * twinkle,
-          pixels: cross(arm, colour, index === 0 ? INKS.core : INK),
+          pixels: index === 0 ? cross(arm, colour, INKS.core, INKS.glint) : cross(arm, colour, INK),
         },
       ];
     });
@@ -191,6 +222,7 @@ export const rangeStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges'
     ...base,
     label: `A star map of ${counted(projectMerges.length, 'project')}`,
     key: { y: 8, lines: starKey(projectMerges.length) },
+    scenery: nightClearing,
     marks: constellation(projectMerges.slice(0, MOST_STARS)),
   };
 };
