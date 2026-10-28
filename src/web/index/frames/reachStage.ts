@@ -150,6 +150,7 @@ export const reachStage = (cells: StageCells, projects: readonly ProjectMerges[]
     return {
       label: 'No merge requests merged this year, so the stage holds only the lead block',
       side: 'left',
+      backdrop: 'stars',
       cells,
       place: placeAll([]),
       lead: 0,
@@ -196,6 +197,7 @@ export const reachStage = (cells: StageCells, projects: readonly ProjectMerges[]
   return {
     label: describe(projects.length, cells),
     side: 'left',
+    backdrop: 'stars',
     cells,
     place: placeAll(targets),
     lead: heart ? targets.indexOf(heart) : 0,

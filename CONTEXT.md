@@ -149,9 +149,20 @@ and a caption of plain `key value` pairs. A clause whose figure the run withheld
 _Avoid_: slide text, blurb
 
 **Lead block** — the one square that travels the whole story, landing in each frame on the cell that frame is about:
-the first merge, the top project, the peak month, your fastest merge. It is the reader, and the only thing on the stage
-that never changes shape.
+the first merge, the top project, the peak month, your fastest merge. It is the reader, it carries the light between
+rooms, and it is the only thing on the stage that never changes shape.
 _Avoid_: protagonist, cursor, block grid
+
+**Room** — the lit patch of a content frame where its visualisation sits. A room is how a frame looks, not a unit of
+the story: it carries no copy or figure of its own.
+_Avoid_: level, scene, slide
+
+**Fog** — the dark over the stage outside the room and the lead block's light. It lifts whole only at the finale.
+_Avoid_: vignette, mask, overlay
+
+**Backdrop** — the repeating pattern the light reveals behind a room: stars, cells, void or forest, chosen to rhyme
+with the frame's fact.
+_Avoid_: background, wallpaper, texture
 
 **Cell** — one square on the stage standing for work merged within the year: one merge request each, or a stated
 number of them once a year has more than the stage holds. Cells take a new arrangement in each frame; a year with no

@@ -8,6 +8,7 @@ export const finaleStage = (previous: FrameStage | undefined): FrameStage => {
   return {
     label: `${faded.length ? 'The squares fade, and the lead block flies' : 'The lead block flies'} home to the eyebrow where the story began`,
     side: 'right',
+    backdrop: 'stars',
     cells: previous?.cells ?? { count: 0, perCell: 1 },
     place: (_action, out) => {
       out.length = faded.length;

@@ -127,6 +127,7 @@ const describe = (people: People): string => {
 export const togetherStage = (cells: StageCells, people: People): FrameStage => ({
   label: describe(people),
   side: 'left',
+  backdrop: 'stars',
   cells,
   place: placeAll(gathered(cells.count)),
   lead: 0,

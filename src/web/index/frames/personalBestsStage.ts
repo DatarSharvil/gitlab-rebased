@@ -108,6 +108,7 @@ export const personalBestsStage = (cells: StageCells, bests: PersonalBests): Fra
   return {
     label: describe(tracks),
     side: 'left',
+    backdrop: 'void',
     cells,
     place: placeAll(parked(cells.count)),
     lead,

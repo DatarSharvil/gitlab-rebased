@@ -99,6 +99,7 @@ export const multiplyStage = (cells: StageCells, figures: Multiplied): FrameStag
   return {
     label: describeDisc(cells),
     side: 'left',
+    backdrop: 'cells',
     cells,
     place: (action, out) => {
       out.length = homes.length;

@@ -113,6 +113,7 @@ export const rhythmStage = (cells: StageCells, monthly: readonly number[]): Fram
   return {
     label: describe(cells, peak),
     side: 'right',
+    backdrop: 'cells',
     cells,
     place: (action, out, time) => {
       const heat = smooth((action - 0.4) / 0.4);

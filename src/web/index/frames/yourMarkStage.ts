@@ -57,6 +57,7 @@ export const yourMarkStage = (cells: StageCells, sources: YourMarkSources): Fram
   return {
     label: labelOf(cells, sources, ringShown),
     side: 'right',
+    backdrop: 'forest',
     cells,
     place: (action, out) => {
       settle(action, out);

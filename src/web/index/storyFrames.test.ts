@@ -15,6 +15,22 @@ const copyOf = (id: string, progress: number) => {
 };
 
 describe('the Rebased story frames', () => {
+  it('rhymes each content frame’s backdrop with its fact, and gives the cover and the card none', () => {
+    expect(Object.fromEntries(frames.map(({ id, stage }) => [id, stage.backdrop]))).toEqual({
+      cover: undefined,
+      'blank-page': 'stars',
+      multiply: 'cells',
+      reach: 'stars',
+      rhythm: 'cells',
+      lifted: 'void',
+      together: 'stars',
+      'personal-bests': 'void',
+      'your-mark': 'forest',
+      finale: 'stars',
+      'your-card': undefined,
+    });
+  });
+
   it('rolls the multiply copy’s count up to every merged merge request with the frame’s progress', () => {
     const rolled = (progress: number) => copyOf('multiply', progress).body[0];
     expect(rolled(0)).not.toEqual(rolled(1));

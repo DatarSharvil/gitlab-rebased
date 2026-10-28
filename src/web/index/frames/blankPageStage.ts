@@ -13,6 +13,7 @@ export const blankPageStage = (cells: StageCells): FrameStage => {
       ? 'A single square of light at the centre: your first merge request of the year'
       : 'A single square of light at the centre, waiting for your first merge request',
     side: 'right',
+    backdrop: 'stars',
     cells,
     place: placeAll(Array.from({ length: cells.count }, unseen)),
     lead: 0,

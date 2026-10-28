@@ -35,6 +35,7 @@ export const liftedStage = (cells: StageCells, reviews: number, moved: number | 
   return {
     label: `${describeGrid(grid.length, perMark)}${lit ? `, ${lit} of them lit for moving someone forward` : ''}`,
     side: 'right',
+    backdrop: 'void',
     cells,
     place: (_action, out) => {
       out.length = cells.count;

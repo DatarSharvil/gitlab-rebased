@@ -1,3 +1,4 @@
+import type { Backdrop } from './backdrop';
 import { formatFigure } from './frames/frameFigure';
 import type { Rgb } from './palette';
 
@@ -77,6 +78,7 @@ export interface FrameStage {
   place: (action: number, out: CellTarget[], time?: number) => void;
   lead?: number | GridPoint | ((geometry: StageGeometry) => GridPoint);
   scene?: StageScene;
+  backdrop?: Backdrop;
   key?: StageKey;
   marks?: (moment: StageMoment) => readonly StageMark[];
 }
