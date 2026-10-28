@@ -2,6 +2,7 @@ import { INK, type Rgb } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type ArtPixel, clamp, type FrameStage, type StageMark, type StageMoment } from '../stage';
 import type { Rhythm } from './meadowFrame';
+import { fencePixels, MEADOW_INKS, meadowGround } from './meadowGround';
 
 const AWAKE: Record<Rhythm, string> = {
   morning: 'the morning birds are awake',
@@ -16,9 +17,9 @@ type Part = 'morning' | 'afternoon' | 'evening';
 type Cells = readonly (readonly [x: number, y: number])[];
 
 const PARTS = [
-  { part: 'morning', label: 'Morning', column: -28 },
+  { part: 'morning', label: 'Morning', column: -24 },
   { part: 'afternoon', label: 'Afternoon', column: 0 },
-  { part: 'evening', label: 'Evening', column: 28 },
+  { part: 'evening', label: 'Evening', column: 24 },
 ] as const satisfies readonly { part: Part; label: string; column: number }[];
 
 const SLOTS: Cells = [
@@ -89,19 +90,12 @@ const INKS = {
   spark: [255, 226, 194],
   resting: [111, 105, 144],
   ember: [94, 88, 120],
-  wood: [90, 75, 92],
 } as const satisfies Record<string, Rgb>;
 
 const LABEL_Y = ROAD_LEVEL - 2.3;
 const DIM_LABEL = 0.45;
 const RESTING_ALPHA = 0.55;
 const FLIGHT = { span: 16, seconds: 9, beat: 0.36, phases: [0, 0.35, 0.55, 0.1, 0.65] };
-
-const FENCES = [
-  { from: -11, to: -9 },
-  { from: 8.6, to: 10.8 },
-] as const;
-const FENCE = { posts: 9, rails: [-7, -4], top: -9, bottom: -2 } as const;
 
 const cell = (value: number) => Math.round(value) * ART;
 
@@ -124,6 +118,11 @@ const creature = (x: number, y: number, pixels: ArtPixel[], alpha: number): Stag
   pixels,
 });
 
+const firefly = (slot: number, column: number, [x, y]: readonly [number, number], time: number) => ({
+  at: [column + x + Math.sin(time / 2.3 + slot * 2.1) * 1.6, y + Math.cos(time / 2.7 + slot * 1.4) * 1.3] as const,
+  pulse: 0.5 + 0.5 * Math.sin(time / 0.85 + slot * 1.9),
+});
+
 const awake = (part: Part, slot: number, column: number, [x, y]: readonly [number, number], time: number) => {
   if (part === 'morning') {
     const flight = (time / FLIGHT.seconds + (FLIGHT.phases[slot] ?? 0)) % 1;
@@ -142,11 +141,10 @@ const awake = (part: Part, slot: number, column: number, [x, y]: readonly [numbe
     const wing = slot % 2 ? INKS.lavenderWing : INKS.wing;
     return creature(column + x + drift[0], y + drift[1], dots(open ? WINGS_OPEN : WINGS_SHUT, wing), 1);
   }
-  const drift = [Math.sin(time / 2.3 + slot * 2.1) * 1.6, Math.cos(time / 2.7 + slot * 1.4) * 1.3];
-  const pulse = 0.5 + 0.5 * Math.sin(time / 0.85 + slot * 1.9);
+  const { at, pulse } = firefly(slot, column, [x, y], time);
   return creature(
-    column + x + drift[0],
-    y + drift[1],
+    at[0],
+    at[1],
     [
       ...dots(HALO, INKS.firefly, 0.05 + 0.1 * pulse),
       ...dots(GLOW, INKS.firefly, 0.5 * pulse),
@@ -164,48 +162,56 @@ const RESTING: Record<Part, ArtPixel[]> = {
 
 const wakes = (rhythm: Rhythm, part: Part) => rhythm === part || rhythm === 'steady';
 
+const shownAt = (action: number, group: number, index: number) =>
+  clamp((action * 1.35 - (group * 0.1 + index * 0.06)) / 0.14);
+
+const EVENING = 2;
+const FIREFLY_GLOW = { reach: 7, alpha: 0.3 } as const;
+
+const fireflyGlows = (rhythm: Rhythm, action: number, time: number): StageMark[] =>
+  wakes(rhythm, 'evening')
+    ? SLOTS.flatMap((slot, index): StageMark[] => {
+        const shown = shownAt(action, EVENING, index);
+        if (shown <= 0) return [];
+        const { at, pulse } = firefly(index, PARTS[EVENING].column, slot, time);
+        return [
+          {
+            kind: 'glow',
+            x: cell(at[0]) + ART,
+            y: ROAD_LEVEL + cell(at[1]) + ART,
+            reach: FIREFLY_GLOW.reach,
+            colour: INKS.firefly,
+            alpha: shown * FIREFLY_GLOW.alpha * pulse,
+          },
+        ];
+      })
+    : [];
+
 const creatures =
   (rhythm: Rhythm) =>
-  ({ action, time }: StageMoment): StageMark[] =>
-    PARTS.flatMap(({ part, column }, group) =>
+  ({ action, time }: StageMoment): StageMark[] => [
+    ...PARTS.flatMap(({ part, column }, group) =>
       SLOTS.flatMap((slot, index) => {
-        const shown = clamp((action * 1.35 - (group * 0.1 + index * 0.06)) / 0.14);
+        const shown = shownAt(action, group, index);
         if (shown <= 0) return [];
         const mark = wakes(rhythm, part)
           ? awake(part, index, column, slot, time)
           : creature(column + slot[0], slot[1], RESTING[part], 1);
         return [{ ...mark, alpha: mark.alpha * shown }];
       }),
-    );
-
-const fence = ({ from, to }: (typeof FENCES)[number]): ArtPixel[] => {
-  const width = Math.round((to - from) / ART);
-  const rails = FENCE.rails.flatMap((y) => Array.from({ length: width }, (_, x) => ({ x, y, colour: INKS.wood })));
-  const posts = Array.from(
-    { length: Math.floor((width - 2) / FENCE.posts) + 1 },
-    (_, post) => post * FENCE.posts,
-  ).flatMap((x) =>
-    Array.from({ length: FENCE.bottom - FENCE.top + 1 }, (_, row) => [
-      { x, y: FENCE.top + row, colour: INKS.wood },
-      { x: x + 1, y: FENCE.top + row, colour: INKS.wood },
-    ]).flat(),
-  );
-  return [...rails, ...posts];
-};
-
-const glade =
-  (rhythm: Rhythm) =>
-  ({ arrive }: StageMoment): StageMark[] => [
-    ...FENCES.map(
-      (span): StageMark => ({
-        kind: 'pixels',
-        x: span.from,
-        y: ROAD_LEVEL,
-        colour: INKS.wood,
-        alpha: arrive * 0.85,
-        pixels: fence(span),
-      }),
     ),
+    ...fireflyGlows(rhythm, action, time),
+  ];
+
+const keyLine = (rhythm: Rhythm) =>
+  rhythm === 'steady' || rhythm === 'new' ? 'All day, you stay active' : 'Awake = your most active time of day';
+
+const glade = (rhythm: Rhythm) => {
+  const ground = meadowGround(rhythm);
+  const fences = fencePixels(rhythm);
+  return ({ arrive }: StageMoment): StageMark[] => [
+    { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: INK, alpha: arrive, pixels: ground },
+    { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: MEADOW_INKS[rhythm].wood, alpha: arrive, pixels: fences },
     ...PARTS.map(
       ({ part, label, column }): StageMark => ({
         kind: 'text',
@@ -219,6 +225,7 @@ const glade =
       }),
     ),
   ];
+};
 
 export const meadowStage = (rhythm: Rhythm): FrameStage => ({
   label: `A meadow of morning, afternoon and evening; ${AWAKE[rhythm]}`,
@@ -227,9 +234,7 @@ export const meadowStage = (rhythm: Rhythm): FrameStage => ({
   backdrop: 'forest',
   key: {
     y: 8,
-    lines: [
-      rhythm === 'steady' || rhythm === 'new' ? 'All day, you stay active' : 'Awake = your most active time of day',
-    ],
+    lines: [keyLine(rhythm)],
   },
   scenery: glade(rhythm),
   marks: creatures(rhythm),

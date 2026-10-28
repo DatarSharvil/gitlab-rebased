@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { marksOf, textsOf } from '../../testing/stage';
-import { INK } from '../palette';
+import { BG, INK } from '../palette';
 import { ART, type StageMark } from '../stage';
 import type { Rhythm } from './meadowFrame';
+import { MEADOW_INKS } from './meadowGround';
 import { meadowStage } from './meadowStage';
 
 const RHYTHMS: Rhythm[] = ['morning', 'afternoon', 'evening', 'steady', 'new'];
@@ -12,6 +13,11 @@ const labelAlpha = (rhythm: Rhythm, text: string) =>
 
 const creaturesOf = (rhythm: Rhythm, time = 0) =>
   (meadowStage(rhythm).marks?.({ arrive: 1, action: 1, time, walker: 0 }) ?? []).flatMap((mark) =>
+    mark.kind === 'pixels' ? [mark] : [],
+  );
+
+const groundOf = (rhythm: Rhythm) =>
+  (meadowStage(rhythm).scenery?.({ arrive: 1, action: 1, time: 0, walker: 0 }) ?? []).flatMap((mark) =>
     mark.kind === 'pixels' ? [mark] : [],
   );
 
@@ -54,9 +60,36 @@ describe('the meadow’s stage', () => {
     expect(meadowStage('new').key?.lines).toEqual(['All day, you stay active']);
   });
 
-  it('puts a wooden fence by the road', () => {
-    const scenery = meadowStage('new').scenery?.({ arrive: 1, action: 1, time: 0, walker: 0 }) ?? [];
-    expect(scenery.filter((mark) => mark.kind === 'pixels')).toHaveLength(2);
+  it('sets a dark glade in a field of grass and flowers, with wooden fences by the road', () => {
+    const [ground, fences] = groundOf('new');
+    expect(ground?.pixels.some(({ colour }) => colour === BG)).toBe(true);
+    expect(ground?.pixels.some(({ colour }) => colour === MEADOW_INKS.new.blade)).toBe(true);
+    expect(ground?.pixels.some(({ colour }) => colour === MEADOW_INKS.new.petal)).toBe(true);
+    expect(fences?.pixels.every(({ colour }) => colour === MEADOW_INKS.new.wood)).toBe(true);
+    expect(fences?.pixels.every(({ y }) => y < 0)).toBe(true);
+  });
+
+  it('keeps the glade clear of grass where the creatures live', () => {
+    const [ground] = groundOf('morning');
+    const grassy = ground?.pixels.filter(({ colour }) => colour !== BG) ?? [];
+    expect(grassy.some(({ x, y }) => Math.abs(x) < 30 && y > -48 && y < -16)).toBe(false);
+  });
+
+  it('tints the field by the busiest part of the day', () => {
+    const grassOf = (rhythm: Rhythm) => groundOf(rhythm)[0]?.pixels.find(({ colour }) => colour !== BG)?.colour;
+    expect(grassOf('morning')).not.toEqual(grassOf('afternoon'));
+    expect(grassOf('evening')).not.toEqual(grassOf('afternoon'));
+    expect(groundOf('steady')).toEqual(groundOf('afternoon'));
+  });
+
+  it('lights a soft glow round each awake firefly and none round resting ones', () => {
+    const glowsOf = (rhythm: Rhythm) =>
+      (meadowStage(rhythm).marks?.({ arrive: 1, action: 1, time: 0, walker: 0 }) ?? []).filter(
+        (mark) => mark.kind === 'glow',
+      );
+    expect(glowsOf('evening')).toHaveLength(5);
+    expect(glowsOf('steady')).toHaveLength(5);
+    expect(glowsOf('morning')).toEqual([]);
   });
 
   it('keeps the awake creatures moving with time and the resting ones still', () => {
