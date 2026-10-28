@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, textsOf } from '../../testing/stage';
-import { INK } from '../palette';
-import { ART, CELL, type StageMark } from '../stage';
+import { marksOf, SETTLED_MOMENT, textsOf } from '../../testing/stage';
+import { BG, INK } from '../palette';
+import { ROAD_LEVEL } from '../road';
+import { ART, CELL, type FrameStage, type StageMark } from '../stage';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
 import { heartsStage } from './heartsStage';
 
@@ -12,7 +13,9 @@ const people = (count: number) =>
   Array.from({ length: count }, (_, index) => ({ username: `person${index}`, exchanges: 40 - index * 3 }));
 
 const hearts = (marks: readonly StageMark[]) => marks.filter((mark): mark is Heart => mark.kind === 'heart');
-const figures = (marks: readonly StageMark[]) => marks.filter((mark): mark is Pixels => mark.kind === 'pixels');
+const pixelsOf = (marks: readonly StageMark[]) => marks.filter((mark): mark is Pixels => mark.kind === 'pixels');
+const crowdOf = (stage: FrameStage) => [...(stage.marks?.(SETTLED_MOMENT) ?? [])];
+const figures = (marks: readonly StageMark[]) => pixelsOf(marks).filter(({ colour }) => colour !== BG);
 
 describe('the hearts’ stage', () => {
   it('draws one person with one heart per teammate', () => {
@@ -54,7 +57,25 @@ describe('the hearts’ stage', () => {
     const inks = figures(marksOf(stage)).map(({ pixels }) => pixels[0]?.colour);
     expect(inks.slice(0, 3)).toEqual([INK, INK, INK]);
     expect(inks[3]).not.toEqual(INK);
-    expect(textsOf(stage)).toEqual([]);
+    expect(textsOf(stage)).toEqual(['40 exchanges']);
+  });
+
+  it('counts the closest teammate’s exchanges beneath them, once they have any', () => {
+    const counts = crowdOf(heartsStage({ uniqueCollaborators: 4, topCollaborators: people(4) })).filter(
+      (mark) => mark.kind === 'text',
+    );
+    expect(counts.map(({ x }) => x)).toEqual([
+      hearts(marksOf(heartsStage({ uniqueCollaborators: 4, topCollaborators: people(4) })))[0]?.x,
+    ]);
+    expect(textsOf(heartsStage({ uniqueCollaborators: 2, topCollaborators: [] }))).toEqual([]);
+  });
+
+  it('clears a dark patch behind the crowd that stops short of the road', () => {
+    const [behind] = pixelsOf(heartsStage(FIXTURES.maximum.figures).scenery?.(SETTLED_MOMENT) ?? []);
+    expect(behind?.colour).toEqual(BG);
+    expect(Math.max(...(behind?.pixels ?? []).map(({ y }) => (behind?.y ?? 0) + y * ART))).toBeLessThan(
+      ROAD_LEVEL - ART,
+    );
   });
 
   it('bobs the hearts with time and holds them still at time 0', () => {
