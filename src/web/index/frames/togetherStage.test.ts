@@ -11,11 +11,11 @@ const people = (count: number) =>
 const marksOf = (stage: FrameStage, at: Partial<StageMoment> = {}) =>
   stage.marks?.({ arrive: 1, action: 1, time: 0, ...at }) ?? [];
 
-type Disc = Extract<StageMark, { kind: 'circle' }>;
+type Disc = Extract<StageMark, { kind: 'sprite' }>;
 type Text = Extract<StageMark, { text: string }>;
 
 const discs = (marks: readonly StageMark[]) =>
-  marks.filter((mark): mark is Disc => mark.kind === 'circle' && mark.alpha > 0.01);
+  marks.filter((mark): mark is Disc => mark.kind === 'sprite' && mark.sprite === 'person' && mark.alpha > 0.01);
 type Heart = Extract<StageMark, { kind: 'heart' }>;
 const hearts = (marks: readonly StageMark[]) =>
   marks.filter((mark): mark is Heart => mark.kind === 'heart' && mark.alpha > 0.01);
@@ -43,7 +43,7 @@ describe('the together stage', () => {
     expect(marks.flatMap((mark) => (mark.kind === 'ring' ? [mark.radius] : []))).toEqual([4.6, 8, 11.2]);
   });
 
-  it('draws one circle per person, and none when public work names no one', () => {
+  it('draws one figure per person, and none when public work names no one', () => {
     expect(discs(marksOf(togetherStage(stageCells(1), FIXTURES.minimum.figures.topCollaborators)))).toHaveLength(1);
     expect(discs(marksOf(togetherStage(stageCells(21), [])))).toEqual([]);
   });
@@ -88,10 +88,19 @@ describe('the together stage', () => {
     expect(hearts(marksOf(togetherStage(stageCells(21), [])))).toEqual([]);
   });
 
-  it('keys the square as the reader’s gathered work and a circle as a person', () => {
+  it('burns a campfire beside you, behind the lead block, that flickers and holds still under reduced motion', () => {
+    const fireAt = (time: number, arrive = 1) =>
+      togetherStage(stageCells(39), people(9)).scenery?.({ arrive, action: 1, time });
+    expect(fireAt(0)).toMatchObject([{ kind: 'sprite', sprite: 'fire', alpha: 1 }]);
+    expect(fireAt(0.2)?.[0]).toMatchObject({ sprite: 'flicker' });
+    expect(fireAt(0, 0)?.[0]?.alpha).toBe(0);
+    expect(togetherStage(stageCells(21), []).scenery).toBeDefined();
+  });
+
+  it('keys the square as the reader’s gathered work and a figure as a person', () => {
     expect(togetherStage(stageCells(39), people(9)).key?.lines).toEqual([
       { text: 'your squares gather into one: you', swatch: { colour: WHITE, shape: 'square' } },
-      { text: 'each circle is someone you built with most', swatch: { colour: [169, 155, 240], shape: 'circle' } },
+      { text: 'each figure is someone you built with most', swatch: { colour: [169, 155, 240], shape: 'person' } },
       { text: 'the closer the orbit, the more you traded, the bigger the heart' },
     ]);
     expect(togetherStage(stageCells(21), []).key?.lines).toEqual([

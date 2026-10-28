@@ -1,4 +1,4 @@
-import { PINK, type Rgb, SOFT_INK, WHITE } from '../palette';
+import { ORANGE, PINK, type Rgb, SOFT_INK, WHITE } from '../palette';
 import {
   CELL,
   type CellTarget,
@@ -26,6 +26,8 @@ const PER_ORBIT = 3;
 const HEARTS = [0.95, 0.75, 0.6] as const;
 const MOST_PEOPLE = ORBITS.length * PER_ORBIT;
 const KEY_Y = 12.4;
+const FIRE = { x: 2.2, y: 0.1, size: 1.7, rate: 6 } as const;
+const FIGURE_RISE = 0.7;
 
 type People = StoryFigures['topCollaborators'];
 
@@ -69,7 +71,8 @@ const peopleMarks =
       return { person, x: x * e, y: y * e, size, alpha: (0.95 - ring * 0.12) * e };
     });
     const discs: StageMark[] = placed.map(({ x, y, size, alpha }, index) => ({
-      kind: 'circle',
+      kind: 'sprite',
+      sprite: 'person',
       x,
       y,
       size,
@@ -84,7 +87,7 @@ const peopleMarks =
       return {
         kind: 'heart',
         x,
-        y: y - (size * CELL) / 2 - 0.6 + 0.1 * Math.sin(1.6 * time + index),
+        y: y - size * CELL * FIGURE_RISE - 0.6 + 0.1 * Math.sin(1.6 * time + index),
         size: (HEARTS[ring] ?? HEARTS[HEARTS.length - 1]) * pop,
         colour: PINK,
         alpha: pop,
@@ -125,10 +128,22 @@ const keyOf = (people: People): KeyLine[] =>
   people.length
     ? [
         GATHERED,
-        { text: 'each circle is someone you built with most', swatch: { colour: LAV, shape: 'circle' } },
+        { text: 'each figure is someone you built with most', swatch: { colour: LAV, shape: 'person' } },
         { text: 'the closer the orbit, the more you traded, the bigger the heart' },
       ]
     : [GATHERED];
+
+const campfire = ({ arrive, time }: StageMoment): StageMark[] => [
+  {
+    kind: 'sprite',
+    sprite: Math.floor(time * FIRE.rate) % 2 ? 'flicker' : 'fire',
+    x: FIRE.x,
+    y: FIRE.y,
+    size: FIRE.size,
+    colour: ORANGE,
+    alpha: smoother(arrive / 0.5),
+  },
+];
 
 const describe = (people: People): string => {
   const shown = Math.min(people.length, MOST_PEOPLE);
@@ -145,5 +160,6 @@ export const togetherStage = (cells: StageCells, people: People): FrameStage => 
   place: placeAll(gathered(cells.count)),
   lead: 0,
   key: { y: KEY_Y, lines: keyOf(people) },
+  scenery: campfire,
   marks: peopleMarks(people),
 });
