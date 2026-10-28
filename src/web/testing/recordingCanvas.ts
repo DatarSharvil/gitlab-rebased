@@ -10,6 +10,8 @@ export interface Drawn {
 
 const READ_BACK = 128;
 
+const GRADIENT = { addColorStop: () => undefined };
+
 const imageOf = (width: number, height: number, value = 0) => ({
   width,
   height,
@@ -29,7 +31,7 @@ export const recordingCanvas = (width = 0, height = 0): { canvas: HTMLCanvasElem
         if (name === 'restore') Object.assign(state, saved.pop());
         if (name === 'createImageData') return imageOf(Number(args[0]), Number(args[1]));
         if (name === 'getImageData') return imageOf(Number(args[2]), Number(args[3]), READ_BACK);
-        if (name === 'createLinearGradient') return { addColorStop: () => undefined };
+        if (name === 'createLinearGradient' || name === 'createRadialGradient') return GRADIENT;
         if (name === 'createPattern') return { pattern: args[0] };
         drawn.push({
           call: name,

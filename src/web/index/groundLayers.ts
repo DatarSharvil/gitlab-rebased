@@ -251,7 +251,7 @@ export const groundLayers = (canvasOf: CanvasOf) => {
 
   const wakeLayer = (
     { width, height, unit, middle }: StageGeometry,
-    { x, lead }: StageMotion,
+    { x, head }: StageMotion,
     { wake: strength, rest }: ReturnType<typeof groundLevel>,
     time: number,
     frames: number,
@@ -259,9 +259,9 @@ export const groundLayers = (canvasOf: CanvasOf) => {
     const columns = Math.ceil(width / WAKE_PIXEL);
     const rows = Math.ceil(height / WAKE_PIXEL);
     if (wake?.glow.width !== columns || wake.glow.height !== rows) wake = { glow: createGlow(columns, rows) };
-    if (lead && lead.alpha > 0.1 && strength > 0) {
-      const at = { x: (x + lead.x * unit) / WAKE_PIXEL, y: (middle + lead.y * unit) / WAKE_PIXEL };
-      stampWake(wake, at, strength * lead.alpha, time, rest);
+    if (head && head.alpha > 0.1 && strength > 0) {
+      const at = { x: (x + head.x * unit) / WAKE_PIXEL, y: (middle + head.y * unit) / WAKE_PIXEL };
+      stampWake(wake, at, strength * head.alpha, time, rest);
       wakeLit = true;
     } else wake.last = undefined;
     if (!wakeLit) return undefined;

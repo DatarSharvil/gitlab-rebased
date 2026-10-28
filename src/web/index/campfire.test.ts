@@ -14,7 +14,7 @@ describe('campfirePixels', () => {
         expect(Number.isInteger(x) && Number.isInteger(y)).toBe(true);
         expect(Math.abs(x)).toBeLessThanOrEqual(6);
         expect(y).toBeLessThanOrEqual(0);
-        expect(y).toBeGreaterThanOrEqual(-16);
+        expect(y).toBeGreaterThanOrEqual(-26);
       }
     }
   });

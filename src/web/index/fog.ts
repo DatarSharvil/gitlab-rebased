@@ -53,15 +53,15 @@ const room = (geometry: StageGeometry, side: StageSide, strength: number): Light
   };
 };
 
-const lantern = (geometry: StageGeometry, { x, lead }: StageMotion): Light | undefined => {
-  if (!lead || lead.alpha < 0.01) return undefined;
+const lantern = (geometry: StageGeometry, { x, head }: StageMotion): Light | undefined => {
+  if (!head || head.alpha < 0.01) return undefined;
   const radius = geometry.unit * LANTERN;
   return {
-    x: x + lead.x * geometry.unit,
-    y: geometry.middle + lead.y * geometry.unit,
+    x: x + head.x * geometry.unit,
+    y: geometry.middle + head.y * geometry.unit,
     rx: radius,
     ry: radius,
-    strength: 0.9 * lead.alpha,
+    strength: 0.9 * head.alpha,
     warm: true,
   };
 };

@@ -1,17 +1,19 @@
-import { mix, ORANGE, PINK, PURPLE, type Rgb } from './palette';
+import { mix, type Rgb, TANUKI_ORANGE, TANUKI_PINK, TANUKI_PURPLE } from './palette';
 import { clamp, smooth } from './stage';
 
 export const SPAN = 24;
 
 export const ROAD_LEVEL = 5;
 
-const COOLS_BY = 260;
+const COOLS_BY = 900;
 const PINK_AT = 0.38;
 const STEP = 0.6;
 
 export const roadColour = (behind: number): Rgb => {
   const u = clamp(behind / COOLS_BY);
-  return u < PINK_AT ? mix(ORANGE, PINK, u / PINK_AT) : mix(PINK, PURPLE, (u - PINK_AT) / (1 - PINK_AT));
+  return u < PINK_AT
+    ? mix(TANUKI_ORANGE, TANUKI_PINK, u / PINK_AT)
+    : mix(TANUKI_PINK, TANUKI_PURPLE, (u - PINK_AT) / (1 - PINK_AT));
 };
 
 export type Roads = readonly (number | undefined)[];

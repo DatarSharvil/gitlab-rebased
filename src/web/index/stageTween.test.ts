@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { coverStage } from './frames/coverStage';
 import { yourCardStage } from './frames/yourCardStage';
-import { ORANGE } from './palette';
 import { SPAN } from './road';
 import { type FrameStage, stageGeometry } from './stage';
 import { roomOffset, stageMotion } from './stageTween';
@@ -14,16 +13,16 @@ const motionAt = (frame: number, progress: number, still = false) =>
   stageMotion(STAGES, frame, progress, DESKTOP, still);
 
 describe('the walk', () => {
-  it('has no road or walker on the cover', () => {
-    expect(motionAt(0, 1)).toMatchObject({ walk: undefined, lead: undefined });
+  it('has no road on the cover', () => {
+    expect(motionAt(0, 1)).toMatchObject({ walk: undefined, head: undefined });
   });
 
-  it('fades the walker in on the first room’s road, already standing where the room is', () => {
+  it('fades the road in on the first room, its head already where the room is', () => {
     const arriving = motionAt(1, 0.2);
     expect(arriving.walk?.walker).toBe(SPAN);
-    expect(arriving.lead?.alpha).toBeGreaterThan(0);
-    expect(arriving.lead?.alpha).toBeLessThan(1);
-    expect(motionAt(1, 1).lead).toMatchObject({ x: 0, y: 5, alpha: 1, colour: ORANGE });
+    expect(arriving.head?.alpha).toBeGreaterThan(0);
+    expect(arriving.head?.alpha).toBeLessThan(1);
+    expect(motionAt(1, 1).head).toEqual({ x: 0, y: 5, alpha: 1 });
   });
 
   it('walks forward one room’s span between rooms, never back', () => {
@@ -34,16 +33,16 @@ describe('the walk', () => {
       expect(steps[index]).toBeGreaterThanOrEqual(steps[index - 1] ?? 0);
   });
 
-  it('keeps the walker on the screen where it stood as the frame changes', () => {
+  it('keeps the road’s head on the screen where it stood as the frame changes', () => {
     const left = motionAt(1, 1);
     const entered = motionAt(2, 0);
-    const screen = (motion: typeof left) => motion.x + (motion.lead?.x ?? 0) * DESKTOP.unit;
+    const screen = (motion: typeof left) => motion.x + (motion.head?.x ?? 0) * DESKTOP.unit;
     expect(screen(entered)).toBeCloseTo(screen(left));
   });
 
-  it('climbs to the next room’s road as it crosses into it', () => {
-    expect(motionAt(2, 0).lead?.y).toBe(5);
-    expect(motionAt(2, 1).lead?.y).toBe(7);
+  it('climbs to the next room’s road as its head crosses into it', () => {
+    expect(motionAt(2, 0).head?.y).toBe(5);
+    expect(motionAt(2, 1).head?.y).toBe(7);
   });
 
   it('settles each room’s art where its walker stands', () => {
@@ -51,15 +50,14 @@ describe('the walk', () => {
     expect(roomOffset(motionAt(2, 0).walk, 2)).toBe(SPAN);
   });
 
-  it('bobs as it walks, and stands still under reduced motion', () => {
-    expect(motionAt(2, 0.3, true).lead?.y).toBe(7);
-    expect(motionAt(2, 1, true).lead?.pulse).toBeUndefined();
+  it('lays the whole road at once under reduced motion', () => {
+    expect(motionAt(2, 0.3, true).head).toEqual({ x: 0, y: 7, alpha: 1 });
   });
 
   it('fades out leaving the last room, the card having no road', () => {
     const leaving = motionAt(4, 0.3);
     expect(leaving.walk?.walker).toBe(3 * SPAN);
-    expect(leaving.lead?.alpha).toBeLessThan(1);
-    expect(motionAt(4, 1).lead).toBeUndefined();
+    expect(leaving.head?.alpha).toBeLessThan(1);
+    expect(motionAt(4, 1).head).toBeUndefined();
   });
 });

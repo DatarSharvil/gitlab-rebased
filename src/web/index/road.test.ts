@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ORANGE, PINK, PURPLE } from './palette';
+import { TANUKI_ORANGE, TANUKI_PINK, TANUKI_PURPLE } from './palette';
 import { roadColour, roadLevel, roadY, roomAt, SPAN } from './road';
 
 describe('the road', () => {
   it('runs orange at the walker, through pink, to purple behind it', () => {
-    expect(roadColour(0)).toEqual(ORANGE);
-    expect(roadColour(260 * 0.38)).toEqual(PINK);
-    expect(roadColour(10_000)).toEqual(PURPLE);
+    expect(roadColour(0)).toEqual(TANUKI_ORANGE);
+    expect(roadColour(900 * 0.38)).toEqual(TANUKI_PINK);
+    expect(roadColour(10_000)).toEqual(TANUKI_PURPLE);
   });
 
   it('gives each room its stretch of road, a span wide about where the walker stands', () => {

@@ -52,6 +52,7 @@ export type StageMark =
   | (MarkAt & { kind: 'ring'; radius: number; turn: number })
   | (MarkAt & { kind: 'tick'; text: string; weight: number })
   | (MarkAt & { kind: 'pixels'; pixels: readonly ArtPixel[] })
+  | (MarkAt & { kind: 'glow'; reach: number })
   | TextMark;
 
 export interface ArtPixel {
@@ -73,6 +74,7 @@ export interface FrameStage {
   scene?: StageScene;
   backdrop?: Backdrop;
   key?: StageKey;
+  hearth?: GridPoint;
   scenery?: (moment: StageMoment) => readonly StageMark[];
   marks?: (moment: StageMoment) => readonly StageMark[];
 }

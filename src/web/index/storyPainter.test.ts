@@ -102,7 +102,7 @@ describe('storyPainter', () => {
     expect(fogged(true)).toEqual([]);
   });
 
-  it('draws the road, the room and the walker on whole pixels, on any screen', () => {
+  it('draws the road and the room on whole pixels, on any screen', () => {
     const stages = [COVER, ROOM, { ...ROOM, side: 'left' as const, road: 7 }];
     for (const at of [{}, PHONE]) {
       for (const [frame, progress] of [
@@ -128,14 +128,30 @@ describe('storyPainter', () => {
     }
   });
 
-  it('lays an orange road behind the walker and a grey one ahead of it', () => {
+  it('lays an orange road up to its head and a faint pale one ahead, with no walker on it', () => {
     const drawn = painted().tick({ ...scene([COVER, ROOM, ROOM], 2, 1), still: true }).stage;
     const { right } = stageGeometry(1440, 900);
-    const road = drawn.filter(({ call, args }) => call === 'fillRect' && Number(args[3]) === 8);
+    const road = drawn.filter(({ call, args }) => call === 'fillRect' && Number(args[3]) === 10);
     const behind = road.find(({ args }) => Number(args[0]) < right - 2 && Number(args[0]) > right - 12);
     const ahead = road.find(({ args }) => Number(args[0]) > right + 20 && Number(args[0]) < right + 40);
-    expect(behind?.fill).toMatch(/^rgb\(25\d,1[0-4]\d,\d+\)$/);
-    expect(ahead?.fill).not.toBe(behind?.fill);
+    expect(behind?.fill).toMatch(/^rgb\(25\d,1[01]\d,[34]\d\)$/);
+    expect(ahead?.fill).toBe('rgb(244,240,248)');
+    expect(ahead?.alpha).toBeLessThan(0.3);
+    expect(drawn.filter(({ call }) => call === 'strokeRect')).toEqual([]);
+  });
+
+  it('lights a campfire beneath the cover’s title, and carries it into the first room’s place for it', () => {
+    const START: FrameStage = { ...ROOM, marks: undefined, hearth: { x: 2, y: 5 } };
+    const flames = (frame: number, progress: number) =>
+      painted()
+        .tick({ ...scene([COVER, START], frame, progress), still: true })
+        .stage.filter(({ call, fill }) => call === 'fillRect' && fill === 'rgb(255,136,56)');
+    const { width, height } = stageGeometry(1440, 900);
+    const cover = flames(0, 0);
+    expect(cover.length).toBeGreaterThan(10);
+    expect(cover.every(({ args }) => Math.abs(Number(args[0]) - width / 2) < 120)).toBe(true);
+    expect(cover.every(({ args }) => Number(args[1]) > height * 0.6)).toBe(true);
+    expect(flames(1, 1)).toEqual([]);
   });
 
   it('raises a sun on a wide stage only, leaving it out where a phone’s copy sits above', () => {
@@ -159,7 +175,7 @@ describe('storyPainter', () => {
     expect(cover(0.5)).toEqual([]);
   });
 
-  it('draws the walker over the room, and erases the stage as a cleared frame hops in', () => {
+  it('erases the stage as a cleared frame hops in', () => {
     const { stage } = painted().tick(scene([COVER, ROOM, { ...ROOM, scene: 'cleared', road: undefined }], 2, 0.3));
     const erase = stage.at(-1);
     expect(erase).toMatchObject({ call: 'fillRect', args: [0, 0, 1440, 900], blend: 'destination-out' });

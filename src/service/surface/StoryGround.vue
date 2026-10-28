@@ -15,7 +15,7 @@ const ground = useTemplateRef<HTMLCanvasElement>('ground');
 const lights = useTemplateRef<HTMLCanvasElement>('lights');
 
 const STAGES = [coverStage()];
-const NO_WAKE: StageMotion = { phases: SETTLED, x: 0, lead: undefined };
+const NO_WAKE: StageMotion = { phases: SETTLED, x: 0, head: undefined };
 const DIMMED = 0.45;
 
 const canvasOf = (width: number, height: number) => Object.assign(document.createElement('canvas'), { width, height });

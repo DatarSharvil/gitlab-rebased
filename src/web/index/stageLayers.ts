@@ -1,5 +1,21 @@
+import { campfirePixels } from './campfire';
 import { threshold } from './ground';
-import { BG, css, HOT, MONO, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb, WHITE } from './palette';
+import { HEARTH_GLOW, HEARTH_RISE, type Hearth, hearthFlicker, hearthOf } from './hearth';
+import {
+  BG,
+  css,
+  HOT,
+  INK,
+  MONO,
+  MUTED_INK,
+  mix,
+  ORANGE,
+  PEACH,
+  PINK,
+  type Rgb,
+  TANUKI_ORANGE,
+  WHITE,
+} from './palette';
 import { roadColour, roadLevel, roomAt, SPAN } from './road';
 import { type Sprite, spritePixel, spritePixels, spriteSize } from './sprites';
 import {
@@ -104,6 +120,17 @@ const sun = (
     }
   }
   context.restore();
+};
+
+const GLOW_CORE = 0.26;
+
+const glow = (context: CanvasRenderingContext2D, { x, y }: GridPoint, radius: number, colour: Rgb, alpha: number) => {
+  const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
+  gradient.addColorStop(0, css(colour, GLOW_CORE));
+  gradient.addColorStop(1, css(colour, 0));
+  context.globalAlpha = alpha;
+  context.fillStyle = gradient;
+  context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 };
 
 const MOST_SPRITES = 2000;
@@ -255,6 +282,10 @@ const marksLayer = (
         }
         continue;
       }
+      if (mark.kind === 'glow') {
+        glow(context, at(mark.x, mark.y), mark.reach * pixel, mark.colour, base * mark.alpha);
+        continue;
+      }
       if (mark.kind === 'tick') {
         square(at(mark.x, mark.y - (tickPx + TICK.above) / unit), TICK.size);
         if (shown.has(mark)) {
@@ -334,33 +365,35 @@ export const leadLayer = ({ geometry, x: cx }: View, lead: LeadState, still: boo
 });
 
 const ROAD = {
-  band: [8, 6],
+  band: [10, 8],
   column: [4, 3],
-  fades: 620,
-  ahead: mix(BG, MUTED_INK, 0.42),
-  stop: mix(BG, MUTED_INK, 0.7),
+  fades: 900,
+  ahead: 0.26,
+  stop: 0.5,
+  shimmer: { strength: 0.06, along: 0.0075, speed: 1.43 },
 } as const;
 
-const roadLayer = ({ geometry, x: cx }: View, walk: Walk): Layer => ({
+const roadLayer = ({ geometry, x: cx }: View, walk: Walk, time: number): Layer => ({
   draw: (context) => {
     const { unit, middle, width } = geometry;
     const band = sized(ROAD.band, geometry);
     const column = sized(ROAD.column, geometry);
     const screenOf = (world: number) => cx + (world - walk.camera) * unit;
-    const walkerX = screenOf(walk.walker);
+    const headX = screenOf(walk.walker);
     const levelAt = (left: number) => {
       const world = walk.camera + (left + column / 2 - cx) / unit;
       return Math.round(middle + roadLevel(walk.roads, world) * unit - band / 2);
     };
+    const { strength, along, speed } = ROAD.shimmer;
     let previous: number | undefined;
     for (let left = Math.floor((cx % column) - column); left < width; left += column) {
       const top = levelAt(left);
-      const middleX = left + column / 2;
-      const behind = walkerX - middleX;
-      const colour = behind >= 0 ? roadColour(behind) : ROAD.ahead;
-      const fade = 1 - smooth(Math.abs(behind) / ROAD.fades) * (behind >= 0 ? 0.9 : 0.8);
-      context.globalAlpha = walk.alpha * fade * (behind >= 0 ? 1 : 0.7);
-      context.fillStyle = rgb(colour);
+      const behind = headX - (left + column / 2);
+      const walked = behind >= 0;
+      const away = smooth(Math.abs(behind) / ROAD.fades);
+      const wave = time ? strength * Math.sin(behind * along + time * speed) * 900 : 0;
+      context.globalAlpha = walk.alpha * (walked ? 1 - away * 0.92 : ROAD.ahead * (1 - away * 0.7));
+      context.fillStyle = rgb(walked ? roadColour(Math.max(0, behind + wave)) : INK);
       context.fillRect(left, top, column, band);
       if (previous !== undefined && previous !== top) {
         context.fillRect(left, Math.min(previous, top), band, Math.abs(previous - top) + band);
@@ -372,9 +405,25 @@ const roadLayer = ({ geometry, x: cx }: View, walk: Walk): Layer => ({
     for (let room = first; room <= last; room++) {
       if (walk.roads[room] === undefined || room * SPAN <= walk.walker + 0.5) continue;
       const stop = screenOf(room * SPAN);
-      context.globalAlpha = walk.alpha * 0.8 * (1 - smooth((stop - walkerX) / ROAD.fades));
-      context.fillStyle = rgb(ROAD.stop);
+      context.globalAlpha = walk.alpha * ROAD.stop * (1 - smooth((stop - headX) / ROAD.fades));
+      context.fillStyle = rgb(INK);
       context.fillRect(Math.round(stop - band / 2), levelAt(stop - column / 2), band, band);
+    }
+  },
+});
+
+const hearthLayer = (hearth: Hearth, time: number, still: boolean): Layer => ({
+  alpha: hearth.alpha,
+  draw: (context) => {
+    const base = context.globalAlpha;
+    const [left, top] = [Math.round(hearth.x), Math.round(hearth.y)];
+    const lift = { x: left, y: top - HEARTH_RISE * hearth.pixel };
+    glow(context, lift, HEARTH_GLOW * hearth.pixel, TANUKI_ORANGE, base * hearthFlicker(time));
+    for (const dot of campfirePixels(time, still)) {
+      const size = dot.ember ? hearth.spark : hearth.pixel;
+      context.globalAlpha = base * dot.alpha;
+      context.fillStyle = rgb(dot.colour);
+      context.fillRect(left + dot.x * hearth.pixel, top + dot.y * hearth.pixel, size, size);
     }
   },
 });
@@ -404,7 +453,7 @@ export const stageLayers = (canvasOf: CanvasOf) => {
   return (
     { stages, frame, time, still, pointer }: StoryScene,
     geometry: StageGeometry,
-    { phases: { hop, arrive, action }, x, walk, lead }: StageMotion,
+    { phases: { hop, arrive, action }, x, walk }: StageMotion,
   ): Layer[] => {
     const current = stages[frame];
     const previous = stages[frame - 1];
@@ -414,7 +463,7 @@ export const stageLayers = (canvasOf: CanvasOf) => {
     const walker = walk ? walk.walker - frame * SPAN : 0;
     const moment: StageMoment = { arrive, action, time: still ? 0 : time, walker };
 
-    if (walk) layers.push(roadLayer({ geometry, x }, walk));
+    if (walk) layers.push(roadLayer({ geometry, x }, walk, still ? 0 : time));
     const leaving = 1 - smooth(hop / 0.6);
     if (previous && leaving > 0.01 && !still) {
       const before: View = { geometry, x: roomX(frame - 1) };
@@ -429,7 +478,8 @@ export const stageLayers = (canvasOf: CanvasOf) => {
       const shown = smoother((arrive - 0.5) / 0.5);
       if (current.key && shown >= 0.02) layers.push(keyLayer(view, current.key, shown));
     }
-    if (lead && lead.alpha > 0.01) layers.push(leadLayer({ geometry, x }, lead, still));
+    const hearth = hearthOf(stages, frame, { hop, arrive }, geometry, view.x);
+    if (hearth) layers.push(hearthLayer(hearth, still ? 0 : time, still));
     if (stageClears(current)) {
       const { width, height } = geometry;
       layers.push({

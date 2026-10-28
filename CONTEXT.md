@@ -149,17 +149,21 @@ the second person that carries the reader's other figures. A clause whose figure
 filled.
 _Avoid_: slide text, blurb, fact, caption
 
-**Road** — the one path through every room, left to right in the order of the frames: walked behind the lead block,
-orange cooling through pink to purple, and grey ahead of it, stepping up or down at the edge between rooms. The cover
-and the reader's card have none.
-_Avoid_: thread, trail line, path
+**Road** — the one path through every room, left to right in the order of the frames: lit up to its head, orange
+cooling through pink to purple behind it, and faint ahead of it, stepping up or down at the edge between rooms. Its
+head stands in each room where that room's visualisation is drawn about it, and carries the light between rooms. The
+cover and the reader's card have none.
+_Avoid_: thread, trail line, path, walker
 
-**Lead block** — the one orange square that walks the road, standing in each room where that room's visualisation is
-drawn about it. It is the reader, it carries the light between rooms, and it is the only thing on the stage that never
-changes shape.
+**Lead block** — the one orange square on the sign-in page's ground, beside its eyebrow. The story has none: its road
+carries the reader.
 _Avoid_: protagonist, cursor, block grid
 
-**Room** — the lit patch of a content frame where its visualisation sits, drawn about the lead block on the road. A
+**Hearth** — the campfire beneath the cover's title, which the reader carries into The start as they scroll, where it
+burns beside the stone gate.
+_Avoid_: bonfire, logo fire
+
+**Room** — the lit patch of a content frame where its visualisation sits, drawn about the road's head. A
 room is how a frame looks, not a unit of the story: it carries no copy or figure of its own.
 _Avoid_: level, scene, slide
 
@@ -168,7 +172,7 @@ a camp, a range of stars, a climb, a gathering of hearts, a banner, a builder's 
 says, each tree or footprint or star standing for a stated number.
 _Avoid_: biome, location, theme
 
-**Fog** — the dark over the stage outside the room and the lead block's light.
+**Fog** — the dark over the stage outside the room and the light at the road's head.
 _Avoid_: vignette, mask, overlay
 
 **Backdrop** — the repeating pattern the light reveals behind a room: stars, cells, void or forest, chosen to suit

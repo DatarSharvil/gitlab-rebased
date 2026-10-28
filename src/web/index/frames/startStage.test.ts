@@ -16,6 +16,16 @@ describe('the start’s stage', () => {
     expect(textsOf(stage)).toEqual(['First merge request', 'Fix typo in contributor onboarding docs']);
   });
 
+  it('keeps a place by the gate for the cover’s campfire, lighting its own once that fire lands', () => {
+    const stage = startStage(merged);
+    const glowing = (arrive: number) => marksOf(stage, { arrive }).filter((mark) => mark.kind === 'glow');
+    expect(stage.hearth).toEqual({ x: expect.any(Number), y: ROAD_LEVEL });
+    expect(pixelsOf(marksOf(stage, { arrive: 0.2 }))).toHaveLength(1);
+    expect(glowing(0.2)).toEqual([]);
+    expect(glowing(1)).toHaveLength(1);
+    expect(startStage(EDGE_CASES.nothingMerged).hearth).toBeUndefined();
+  });
+
   it('names no title it was not given, as for private work', () => {
     expect(textsOf(startStage({ ...merged, firstMergedTitle: null }))).toEqual(['First merge request']);
   });

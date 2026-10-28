@@ -1,7 +1,8 @@
 import { campfirePixels } from '../campfire';
+import { HEARTH_GLOW, HEARTH_RISE, hearthFlicker, hearthLanded } from '../hearth';
 import { INK, type Rgb, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { type ArtPixel, type FrameStage, type StageMark, type StageMoment, smooth } from '../stage';
+import { ART, type ArtPixel, type FrameStage, type StageMark, type StageMoment, smooth } from '../stage';
 import type { StoryFigures } from '../storyFigures';
 import { longDate } from './startFrame';
 
@@ -43,6 +44,25 @@ const caption = (text: string, y: number, colour: Rgb, alpha: number): StageMark
   alpha,
 });
 
+const fire = (time: number): StageMark[] => [
+  {
+    kind: 'glow',
+    x: FIRE_X,
+    y: ROAD_LEVEL - HEARTH_RISE * ART,
+    reach: HEARTH_GLOW,
+    colour: TANUKI_ORANGE,
+    alpha: hearthFlicker(time),
+  },
+  {
+    kind: 'pixels',
+    x: FIRE_X,
+    y: ROAD_LEVEL,
+    colour: TANUKI_ORANGE,
+    alpha: 1,
+    pixels: campfirePixels(time, time === 0),
+  },
+];
+
 const labels = (title: string | null, alpha: number): StageMark[] => [
   caption('First merge request', LABEL_Y, TANUKI_ORANGE, alpha),
   ...(title ? [caption(shortTitle(title), TITLE_Y, INK, alpha)] : []),
@@ -58,21 +78,10 @@ export const startStage = ({
   side: 'right',
   road: ROAD_LEVEL,
   backdrop: 'forest',
+  ...(firstMergedOn ? { hearth: { x: FIRE_X, y: ROAD_LEVEL } } : {}),
   scenery: ({ arrive }: StageMoment) => [
     { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: STONE, alpha: smooth(arrive), pixels: gatePixels() },
   ],
   marks: ({ arrive, action, time }: StageMoment) =>
-    firstMergedOn
-      ? [
-          {
-            kind: 'pixels',
-            x: FIRE_X,
-            y: ROAD_LEVEL,
-            colour: TANUKI_ORANGE,
-            alpha: smooth(arrive),
-            pixels: campfirePixels(time, time === 0),
-          },
-          ...labels(firstMergedTitle, smooth(action)),
-        ]
-      : [],
+    firstMergedOn ? [...(hearthLanded(arrive) ? fire(time) : []), ...labels(firstMergedTitle, smooth(action))] : [],
 });

@@ -1,6 +1,6 @@
-import { ORANGE, PEACH, type Rgb } from './palette';
+import type { Rgb } from './palette';
 import { type Roads, roadY, SPAN } from './road';
-import { clamp, type FrameStage, type GridPoint, type StageGeometry, smooth, stageCentreX } from './stage';
+import { type FrameStage, type GridPoint, type StageGeometry, smooth, stageCentreX } from './stage';
 import { SETTLED, stagePhases } from './timeline';
 
 export const LEAD_SIZE = 1.2;
@@ -24,15 +24,16 @@ export interface Walk {
   alpha: number;
 }
 
+export interface RoadHead extends GridPoint {
+  alpha: number;
+}
+
 export interface StageMotion {
   phases: ReturnType<typeof stagePhases>;
   x: number;
   walk?: Walk;
-  lead: LeadState | undefined;
+  head: RoadHead | undefined;
 }
-
-const STRIDE = 1.5;
-const BOB = 0.22;
 
 export const roomOffset = (walk: Walk | undefined, frame: number): number => (walk ? frame * SPAN - walk.camera : 0);
 
@@ -48,22 +49,11 @@ const walkOf = (stages: readonly (FrameStage | undefined)[], frame: number, hop:
   return { roads, camera, walker: (frame - 1 + smooth(hop)) * SPAN, alpha: 1 };
 };
 
-const leadOf = (walk: Walk, moving: boolean, hop: number): LeadState => {
-  const bob = moving ? BOB * Math.abs(Math.sin((walk.walker / STRIDE) * Math.PI)) : 0;
-  const land = clamp((hop - 0.86) / 0.14);
-  return {
-    x: walk.walker - walk.camera,
-    y: roadY(walk.roads, walk.walker) - bob,
-    colour: ORANGE,
-    core: PEACH,
-    ring: 0.9,
-    ringColour: ORANGE,
-    alpha: walk.alpha,
-    size: LEAD_SIZE,
-    pulse:
-      moving && land > 0 && land < 1 ? { size: LEAD_SIZE * (1.7 + 2.4 * land), alpha: (1 - land) * 0.6 } : undefined,
-  };
-};
+const headOf = (walk: Walk): RoadHead => ({
+  x: walk.walker - walk.camera,
+  y: roadY(walk.roads, walk.walker),
+  alpha: walk.alpha,
+});
 
 export const stageMotion = (
   stages: readonly (FrameStage | undefined)[],
@@ -77,6 +67,5 @@ export const stageMotion = (
   const fromSide = stages[frame - 1]?.side ?? stages[frame]?.side ?? 'right';
   const x = stageCentreX(geometry, fromSide, stages[frame]?.side ?? fromSide, still ? 1 : progress);
   const walk = walkOf(stages, frame, phases.hop, glide);
-  const moving = !still && phases.hop > 0 && phases.hop < 1;
-  return { phases, x, walk, lead: walk && walk.alpha > 0 ? leadOf(walk, moving, phases.hop) : undefined };
+  return { phases, x, walk, head: walk && walk.alpha > 0 ? headOf(walk) : undefined };
 };
