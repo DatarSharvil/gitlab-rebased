@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { marksOf, textsOf } from '../../testing/stage';
+import { INK } from '../palette';
+import { ART, CELL, type StageMark } from '../stage';
+import { EDGE_CASES, FIXTURES } from './figureFixtures';
+import { heartsStage } from './heartsStage';
+
+type Heart = Extract<StageMark, { kind: 'heart' }>;
+type Pixels = Extract<StageMark, { kind: 'pixels' }>;
+
+const people = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({ username: `person${index}`, exchanges: 40 - index * 3 }));
+
+const hearts = (marks: readonly StageMark[]) => marks.filter((mark): mark is Heart => mark.kind === 'heart');
+const figures = (marks: readonly StageMark[]) => marks.filter((mark): mark is Pixels => mark.kind === 'pixels');
+
+describe('the hearts’ stage', () => {
+  it('draws one person with one heart per teammate', () => {
+    const marks = marksOf(heartsStage({ uniqueCollaborators: 9, topCollaborators: people(9) }));
+    expect(figures(marks)).toHaveLength(9);
+    expect(hearts(marks)).toHaveLength(9);
+  });
+
+  it('draws at most 24 people, and says so in the key', () => {
+    const stage = heartsStage({ uniqueCollaborators: 40, topCollaborators: people(24) });
+    expect(figures(marksOf(stage))).toHaveLength(24);
+    expect(stage.key?.lines).toEqual(['Your 24 closest teammates', 'Bigger heart = more of your reviews']);
+  });
+
+  it('keys one person to one teammate up to 24', () => {
+    expect(heartsStage({ uniqueCollaborators: 3, topCollaborators: people(3) }).key).toEqual({
+      y: 8,
+      lines: ['One person = one teammate', 'Bigger heart = more of your reviews'],
+    });
+  });
+
+  it('gives the biggest heart to the closest teammate, nearest the middle', () => {
+    const above = hearts(marksOf(heartsStage({ uniqueCollaborators: 24, topCollaborators: people(24) })));
+    const sizes = above.map(({ size }) => size);
+    expect(sizes[0]).toBe(Math.max(...sizes));
+    expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
+    expect(Math.abs(above[0]?.x ?? 99)).toBeLessThan(Math.max(...above.map(({ x }) => Math.abs(x))));
+  });
+
+  it('gives teammates beyond the closest list the smallest heart', () => {
+    const above = hearts(marksOf(heartsStage({ uniqueCollaborators: 5, topCollaborators: people(2) })));
+    const smallest = Math.min(...above.map(({ size }) => size));
+    expect(above.slice(2).every(({ size }) => size === smallest)).toBe(true);
+    expect(above[0]?.size).toBeGreaterThan(smallest);
+  });
+
+  it('draws the closest few in ink and never writes a name', () => {
+    const stage = heartsStage({ uniqueCollaborators: 9, topCollaborators: people(9) });
+    const inks = figures(marksOf(stage)).map(({ pixels }) => pixels[0]?.colour);
+    expect(inks.slice(0, 3)).toEqual([INK, INK, INK]);
+    expect(inks[3]).not.toEqual(INK);
+    expect(textsOf(stage)).toEqual([]);
+  });
+
+  it('bobs the hearts with time and holds them still at time 0', () => {
+    const stage = heartsStage(FIXTURES.maximum.figures);
+    expect(marksOf(stage, { time: 0 })).toEqual(marksOf(stage, { time: 0 }));
+    expect(hearts(marksOf(stage, { time: 1 }))[0]?.y).not.toBe(hearts(marksOf(stage, { time: 0 }))[0]?.y);
+  });
+
+  it('pops the hearts in as the room acts', () => {
+    const stage = heartsStage(FIXTURES.maximum.figures);
+    expect(hearts(marksOf(stage, { action: 0 })).every(({ alpha }) => alpha === 0)).toBe(true);
+  });
+
+  it('leaves an empty road and no key without teammates', () => {
+    const stage = heartsStage({ uniqueCollaborators: 0, topCollaborators: [] });
+    expect(marksOf(stage)).toEqual([]);
+    expect(stage.key).toBeUndefined();
+    expect(stage.side).toBe('right');
+  });
+
+  it.each(Object.entries({ ...FIXTURES, nothingMerged: { figures: EDGE_CASES.nothingMerged } }))(
+    'stays within its room for %s',
+    (_, { figures: year }) => {
+      for (const mark of marksOf(heartsStage(year))) {
+        const reach = mark.kind === 'heart' ? (mark.size * CELL) / 2 : 0;
+        const pixels = mark.kind === 'pixels' ? mark.pixels : [{ x: 0, y: 0 }];
+        for (const { x, y } of pixels) {
+          expect(Math.abs(mark.x + x * ART) + reach).toBeLessThanOrEqual(11);
+          expect(mark.y + y * ART - reach).toBeGreaterThanOrEqual(-13);
+          expect(mark.y + y * ART).toBeLessThanOrEqual(9);
+        }
+      }
+    },
+  );
+});
