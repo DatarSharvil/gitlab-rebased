@@ -1,6 +1,7 @@
 import type { Backdrop } from './backdrop';
 import { formatFigure } from './frames/frameFigure';
 import type { Rgb } from './palette';
+import type { Sprite } from './sprites';
 
 export interface GridPoint {
   x: number;
@@ -58,13 +59,14 @@ export type StageMark =
   | (MarkAt & { kind: 'circle'; size: number; hover?: number })
   | (MarkAt & { kind: 'heart'; size: number })
   | (MarkAt & { kind: 'sun'; radius: number; horizon: number })
+  | (MarkAt & { kind: 'sprite'; sprite: Sprite; size: number })
   | (MarkAt & { kind: 'ring'; radius: number; turn: number })
   | (MarkAt & { kind: 'tick'; text: string; weight: number })
   | TextMark;
 
 export interface KeyLine {
   text: string;
-  swatch?: { colour: Rgb; shape: 'square' | 'circle' };
+  swatch?: { colour: Rgb; shape: 'square' | 'circle' | Sprite };
 }
 
 export interface StageKey {
@@ -81,7 +83,9 @@ export interface FrameStage {
   lead?: number | GridPoint | ((geometry: StageGeometry) => GridPoint);
   scene?: StageScene;
   backdrop?: Backdrop;
+  sprite?: Sprite;
   key?: StageKey;
+  scenery?: (moment: StageMoment) => readonly StageMark[];
   marks?: (moment: StageMoment) => readonly StageMark[];
 }
 
@@ -103,8 +107,8 @@ export const stageCells = (merged: number): StageCells => {
   return { count: Math.ceil(Math.max(0, merged) / perCell), perCell };
 };
 
-export const cellKey = ({ perCell }: StageCells): string =>
-  perCell === 1 ? 'each square is one merge request' : `each square is ${formatFigure(perCell)} merge requests`;
+export const cellKey = ({ perCell }: StageCells, noun = 'square'): string =>
+  perCell === 1 ? `each ${noun} is one merge request` : `each ${noun} is ${formatFigure(perCell)} merge requests`;
 
 export const clamp = (value: number): number => Math.min(Math.max(value, 0), 1);
 

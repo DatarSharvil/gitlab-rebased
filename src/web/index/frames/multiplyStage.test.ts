@@ -67,20 +67,20 @@ describe('the Multiply stage', () => {
     expect(year[11]?.colour).toEqual([255, 190, 140]);
   });
 
-  it('keys a square in plain words, saying when one stands for several, and reads the colour', () => {
+  it('keys a tree in plain words, saying when one stands for several, and reads the colour', () => {
     expect(stageFor(212).key?.lines.map(({ text }) => text)).toEqual([
-      'each square is one merge request',
+      'each tree is one merge request',
       'color runs from january at the center to december at the rim',
     ]);
-    expect(stageFor(1_362).key?.lines[0]?.text).toBe('each square is 4 merge requests');
+    expect(stageFor(1_362).key?.lines[0]?.text).toBe('each tree is 4 merge requests');
   });
 
-  it('describes the disc for readers who cannot see it', () => {
+  it('describes the forest for readers who cannot see it', () => {
     expect(stageFor(1).label).toBe(
-      'A disc of 1 square, each square is one merge request, from January at the centre to December at the rim',
+      'A round forest of 1 tree, each tree is one merge request, from January at the centre to December at the rim',
     );
     expect(stageFor(1_362).label).toBe(
-      'A disc of 341 squares, each square is 4 merge requests, doubling from one, from January at the centre to December at the rim',
+      'A round forest of 341 trees, each tree is 4 merge requests, doubling from one, from January at the centre to December at the rim',
     );
   });
 

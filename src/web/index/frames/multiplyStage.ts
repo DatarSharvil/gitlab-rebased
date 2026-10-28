@@ -80,8 +80,8 @@ const describeDisc = (cells: StageCells): string =>
   cells.count === 0
     ? 'No merge requests merged this year, so the stage holds only the lead block'
     : [
-        `A disc of ${counted(cells.count, 'square')}`,
-        cellKey(cells),
+        `A round forest of ${counted(cells.count, 'tree')}`,
+        cellKey(cells, 'tree'),
         ...(cells.count > 1 ? ['doubling from one'] : []),
         'from January at the centre to December at the rim',
       ].join(', ');
@@ -99,7 +99,8 @@ export const multiplyStage = (cells: StageCells, figures: Multiplied): FrameStag
   return {
     label: describeDisc(cells),
     side: 'left',
-    backdrop: 'cells',
+    backdrop: 'forest',
+    sprite: 'tree',
     cells,
     place: (action, out) => {
       out.length = homes.length;
@@ -120,7 +121,7 @@ export const multiplyStage = (cells: StageCells, figures: Multiplied): FrameStag
       ? {
           y: scaleY + KEY_GAP,
           lines: [
-            { text: cellKey(cells), swatch: { colour: PEACH, shape: 'square' } },
+            { text: cellKey(cells, 'tree'), swatch: { colour: PEACH, shape: 'tree' } },
             { text: 'color runs from january at the center to december at the rim' },
           ],
         }

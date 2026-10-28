@@ -19,13 +19,13 @@ describe('the Rebased story frames', () => {
     expect(Object.fromEntries(frames.map(({ id, stage }) => [id, stage.backdrop]))).toEqual({
       cover: undefined,
       'blank-page': 'stars',
-      multiply: 'cells',
+      multiply: 'forest',
       reach: 'stars',
-      rhythm: 'cells',
+      rhythm: 'stars',
       lifted: 'void',
       together: 'stars',
       'personal-bests': 'void',
-      'your-mark': 'forest',
+      'your-mark': 'cells',
       finale: 'stars',
       'your-card': undefined,
     });

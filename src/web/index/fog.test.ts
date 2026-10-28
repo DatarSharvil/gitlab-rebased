@@ -71,7 +71,7 @@ describe('fogOf', () => {
 
   it('crossfades between backdrops over the hop, and steps the backdrop on with every frame', () => {
     expect(fogAt(3, 0).blend).toBe(0);
-    expect(fogAt(3, 1)).toMatchObject({ from: 'cells', to: 'void', blend: 1, step: 3 * STEP });
+    expect(fogAt(3, 1)).toMatchObject({ from: 'forest', to: 'void', blend: 1, step: 3 * STEP });
     expect(fogAt(2, 0.3).step).toBeGreaterThan(STEP);
   });
 

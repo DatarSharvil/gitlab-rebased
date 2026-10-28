@@ -2,6 +2,7 @@ import { campfireAlpha, campfirePixels, FIRE_ROWS } from './campfire';
 import { besideEyebrow } from './frames/coverStage';
 import { threshold } from './ground';
 import { BG, css, HOT, MONO, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb, WHITE } from './palette';
+import { type Sprite, spriteForm, spritePixel, spritePixels, spriteSize } from './sprites';
 import {
   breath,
   CELL,
@@ -112,6 +113,42 @@ const sun = (
   context.restore();
 };
 
+const SMALLEST_SPRITE = 6;
+const MOST_SPRITES = 2000;
+
+type DrawSprite = (
+  context: CanvasRenderingContext2D,
+  sprite: Sprite,
+  x: number,
+  y: number,
+  size: number,
+  colour: Rgb,
+) => void;
+
+const spriteDrawer = (canvasOf: CanvasOf): DrawSprite => {
+  const drawn = new Map<string, HTMLCanvasElement | null>();
+  return (context, sprite, x, y, size, colour) => {
+    const pixel = spritePixel(sprite, size);
+    const { width, height } = spriteSize(sprite);
+    const key = `${sprite}|${pixel}|${rgb(colour)}`;
+    let image = drawn.get(key);
+    if (image === undefined) {
+      const canvas = canvasOf(width * pixel, height * pixel);
+      const tile = canvas.getContext('2d');
+      if (tile) {
+        for (const { x: column, y: row, ink } of spritePixels(sprite, colour)) {
+          tile.fillStyle = rgb(ink);
+          tile.fillRect(column * pixel, row * pixel, pixel, pixel);
+        }
+      }
+      image = tile ? canvas : null;
+      if (drawn.size >= MOST_SPRITES) drawn.clear();
+      drawn.set(key, image);
+    }
+    if (image) context.drawImage(image, Math.round(x - (width * pixel) / 2), Math.round(y - (height * pixel) / 2));
+  };
+};
+
 const sized = (pair: readonly [wide: number, narrow: number], { mobile }: StageGeometry) => pair[mobile ? 1 : 0];
 
 const pxOf = (size: TextSize, geometry: StageGeometry) => sized(TYPE[size], geometry);
@@ -194,7 +231,13 @@ const hoveredOf = (marks: readonly StageMark[], { pointer }: StageView, { unit, 
   return hovered;
 };
 
-const marksLayer = ({ geometry, x: cx }: View, room: StageView, marks: readonly StageMark[]): Layer => ({
+const marksLayer = (
+  { geometry, x: cx }: View,
+  room: StageView,
+  marks: readonly StageMark[],
+  drawSprite: DrawSprite,
+  squares?: Sprite,
+): Layer => ({
   draw: (context) => {
     const { unit, middle, cell } = geometry;
     const at = (x: number, y: number) => ({ x: cx + x * unit, y: middle + y * unit });
@@ -253,12 +296,18 @@ const marksLayer = ({ geometry, x: cx }: View, room: StageView, marks: readonly 
       } else if (mark.kind === 'circle') {
         const { x, y } = at(mark.x, mark.y);
         disc(context, x, y, mark.size * cell);
+      } else if (mark.kind === 'sprite') {
+        const { x, y } = at(mark.x, mark.y);
+        drawSprite(context, mark.sprite, x, y, mark.size * cell, mark.colour);
+      } else if (squares && mark.kind === 'square' && mark.size * cell >= SMALLEST_SPRITE) {
+        const { x, y } = at(mark.x, mark.y);
+        drawSprite(context, squares, x, y, mark.size * cell, mark.colour);
       } else square(at(mark.x, mark.y), mark.size * cell);
     }
   },
 });
 
-const keyLayer = ({ geometry, x: cx }: View, key: StageKey, alpha: number): Layer => ({
+const keyLayer = ({ geometry, x: cx }: View, key: StageKey, alpha: number, drawSprite: DrawSprite): Layer => ({
   alpha,
   draw: (context) => {
     const px = pxOf('label', geometry);
@@ -272,7 +321,8 @@ const keyLayer = ({ geometry, x: cx }: View, key: StageKey, alpha: number): Laye
       if (swatch) {
         context.fillStyle = rgb(swatch.colour);
         if (swatch.shape === 'circle') disc(context, x + px / 2, y, px);
-        else block(context, x + px / 2, y, px);
+        else if (swatch.shape === 'square') block(context, x + px / 2, y, px);
+        else drawSprite(context, swatch.shape, x + px / 2, y, px * 1.4, swatch.colour);
         x += px + 8;
       }
       context.fillStyle = rgb(MUTED_INK);
@@ -352,8 +402,14 @@ export const stageLayers = (canvasOf: CanvasOf) => {
   let speedY = new Float32Array(0);
   let primed = false;
   let grain: CanvasPattern | null | undefined;
+  const drawSprite = spriteDrawer(canvasOf);
 
-  const cellsLayer = ({ geometry, x: cx }: View, cells: readonly CellTarget[], still: boolean): Layer => ({
+  const cellsLayer = (
+    { geometry, x: cx }: View,
+    cells: readonly CellTarget[],
+    forms: ReturnType<typeof spriteForm>,
+    still: boolean,
+  ): Layer => ({
     draw: (context) => {
       if (trailX.length !== cells.length) {
         trailX = new Float32Array(cells.length);
@@ -383,11 +439,19 @@ export const stageLayers = (canvasOf: CanvasOf) => {
             block(context, x - vx * ghost * 2.2, y - vy * ghost * 2.2, size);
           }
         }
-        context.globalAlpha = cell.alpha;
-        block(context, x, y, size);
-        if (size > 6) {
-          context.fillStyle = CORE;
-          block(context, x, y, size * 0.2);
+        const shown = size >= SMALLEST_SPRITE ? forms : [];
+        const plain = 1 - shown.reduce((sum, { weight }) => sum + weight, 0);
+        if (plain > 0.01) {
+          context.globalAlpha = cell.alpha * plain;
+          block(context, x, y, size);
+          if (size > 6) {
+            context.fillStyle = CORE;
+            block(context, x, y, size * 0.2);
+          }
+        }
+        for (const { sprite, weight } of shown) {
+          context.globalAlpha = cell.alpha * weight;
+          drawSprite(context, sprite, x, y, size, cell.colour);
         }
       });
       primed = true;
@@ -417,25 +481,27 @@ export const stageLayers = (canvasOf: CanvasOf) => {
     const view: View = { geometry, x };
     const layers: Layer[] = [];
 
+    const room = stageView(geometry, geometry.width, x, current?.side ?? 'right', pointer);
+    const moment: StageMoment = { arrive, action, time: still ? 0 : time };
+    if (current?.scenery) layers.push(marksLayer(view, room, current.scenery(moment), drawSprite));
     current?.place(action, placing, still ? undefined : time);
     const target = current ? placing : faded[frame - 1];
     if (target) {
       const cells = blendCells(settled[frame - 1], target, arrive, blended, stageHaste(current));
-      layers.push(cellsLayer(view, cells, still));
+      layers.push(cellsLayer(view, cells, spriteForm(previous?.sprite, current?.sprite, arrive), still));
     }
-    if (target?.length) layers.push(grainLayer(view));
+    if (target?.length && !current?.sprite) layers.push(grainLayer(view));
     if (current?.marks) {
-      const room = stageView(geometry, geometry.width, x, current.side, pointer);
-      const moment: StageMoment = { arrive, action, time: still ? 0 : time };
       const marks = current.marks(moment);
       const hovered = hoveredOf(marks, room, geometry);
-      layers.push(marksLayer(view, room, hovered === undefined ? marks : current.marks({ ...moment, hovered })));
+      const shownMarks = hovered === undefined ? marks : current.marks({ ...moment, hovered });
+      layers.push(marksLayer(view, room, shownMarks, drawSprite, current.sprite));
     }
     const shown = smoother((arrive - 0.5) / 0.5);
-    if (current?.key && shown >= 0.02) layers.push(keyLayer(view, current.key, shown));
+    if (current?.key && shown >= 0.02) layers.push(keyLayer(view, current.key, shown, drawSprite));
     const leaving = 1 - smooth(arrive / 0.35);
     if (previous?.key && previous.key !== current?.key && leaving >= 0.02) {
-      layers.push(keyLayer(view, previous.key, leaving));
+      layers.push(keyLayer(view, previous.key, leaving, drawSprite));
     }
     if (!still) layers.push(threadLayer(view, landings, frame, hop));
     const burning = campfireAlpha(stages, frame, { hop, arrive, action });

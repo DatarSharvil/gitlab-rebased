@@ -157,6 +157,10 @@ _Avoid_: protagonist, cursor, block grid
 the story: it carries no copy or figure of its own.
 _Avoid_: level, scene, slide
 
+**Place** — what a room is dressed as: a forest, a lake, mountains, a cave, a trail, a camp, a gate or a standing
+stone. The squares become the place's things, a tree or a crystal or a stone each, and keep what they count.
+_Avoid_: biome, location, theme
+
 **Fog** — the dark over the stage outside the room and the lead block's light. It lifts whole only at the finale.
 _Avoid_: vignette, mask, overlay
 
