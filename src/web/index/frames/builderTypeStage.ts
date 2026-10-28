@@ -1,10 +1,12 @@
 import { type ArchetypeFigures, archetype } from '../archetype';
-import { LAVENDER } from '../palette';
+import type { Rgb } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { type ArtPixel, type FrameStage, type StageMark, smooth } from '../stage';
 import { type BuilderScene, builderScene, SCENE, SCENE_INKS, type ScenePoint } from './builderScene';
 
-export const WINDOW = { left: 8, right: 102, top: 10, bottom: 81 } as const;
+export const WINDOW = { left: 8, right: 102, top: 12, bottom: 83 } as const;
+
+const BORDER: Rgb = [124, 112, 176];
 
 const TWINKLE = { depth: 0.45, rate: 0.7, spread: 0.37 } as const;
 
@@ -22,10 +24,10 @@ const framePixels = (): ArtPixel[] => {
   const top = offsetY(WINDOW.top) - 1;
   const pixels: ArtPixel[] = [];
   for (let x = -edge; x <= edge; x++) {
-    pixels.push({ x, y: top, colour: LAVENDER }, { x, y: FLOOR, colour: LAVENDER });
+    pixels.push({ x, y: top, colour: BORDER }, { x, y: FLOOR, colour: BORDER });
   }
   for (let y = top + 1; y < FLOOR; y++) {
-    pixels.push({ x: -edge, y, colour: LAVENDER }, { x: edge, y, colour: LAVENDER });
+    pixels.push({ x: -edge, y, colour: BORDER }, { x: edge, y, colour: BORDER });
   }
   return pixels;
 };
@@ -53,7 +55,7 @@ export const builderTypeStage = (figures: ArchetypeFigures): FrameStage => {
   const type = archetype(figures);
   const scene = builderScene(type?.key ?? null);
   const still = [...framePixels(), ...scenePixels(scene)];
-  const at = { x: 0, y: ROAD_LEVEL, colour: LAVENDER };
+  const at = { x: 0, y: ROAD_LEVEL, colour: BORDER };
   return {
     label: type ? `${type.title}'s scene, framed, with you beside it` : 'A framed scene with you beside it',
     side: 'right',

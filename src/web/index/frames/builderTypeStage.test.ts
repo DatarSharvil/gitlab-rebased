@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { marksOf } from '../../testing/stage';
 import { ART, type ArtPixel } from '../stage';
-import { builderTypeStage } from './builderTypeStage';
+import { SCENE } from './builderScene';
+import { builderTypeStage, WINDOW } from './builderTypeStage';
 import { EDGE_CASES, FIXTURES, linesWithheld } from './figureFixtures';
 
 const pixelsOf = (figures: Parameters<typeof builderTypeStage>[0], time = 0): ArtPixel[] =>
@@ -35,6 +36,11 @@ describe('your builder type’s room', () => {
       expect(Math.min(...ys)).toBeGreaterThanOrEqual(-14);
       expect(Math.max(...ys)).toBeLessThan(4);
     }
+  });
+
+  it('shows the stony ground deep under the scene and the castle’s battlements whole', () => {
+    expect(WINDOW.bottom - SCENE.ground).toBeGreaterThanOrEqual(7);
+    expect(WINDOW.top).toBeLessThan(SCENE.ground - 53);
   });
 
   it('is still at time 0 and twinkles its stars after', () => {
