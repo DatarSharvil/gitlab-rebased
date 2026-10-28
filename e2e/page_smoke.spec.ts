@@ -308,7 +308,7 @@ test.describe('every published page', () => {
         await expect(heard).toHaveText(new RegExp(`^Part ${part} of ${count}: `));
         await expect(ticks.nth(part - 1)).toHaveAttribute('aria-current', 'step');
       }
-      await expect(heard).toHaveText(`Part ${count} of ${count}: Your card. This is the shape of your year.`);
+      await expect(heard).toHaveText(`Part ${count} of ${count}: The main road. You kept the main road open.`);
 
       await page.keyboard.press('ArrowLeft');
       await expect(heard).toHaveText(new RegExp(`^Part ${count - 1} of ${count}: `));
@@ -364,24 +364,11 @@ test.describe('every published page', () => {
   test.describe('the story in forced colors', () => {
     test.use({ forcedColors: 'active' });
 
-    test('drops the foil and the fact mark’s gradient for system colors', async ({ page }) => {
+    test('hides the fog and its backdrops, leaving the copy in system colors', async ({ page }) => {
       await page.goto('/index.html', { waitUntil: 'load' });
-      const figure = page.locator('.foil').first();
-      const fact = page.locator('.fact-mark').first();
-      await expect(figure).toBeAttached();
-      await expect(fact).toBeAttached();
-
-      const foil = await figure.evaluate((element) => {
-        const { backgroundImage, filter } = getComputedStyle(element);
-        return { backgroundImage, filter };
-      });
-      expect(foil).toEqual({ backgroundImage: 'none', filter: 'none' });
-
-      const mark = await fact.evaluate((element) => {
-        const { backgroundImage, backgroundColor } = getComputedStyle(element, '::before');
-        return { backgroundImage, painted: backgroundColor !== 'rgba(0, 0, 0, 0)' };
-      });
-      expect(mark).toEqual({ backgroundImage: 'none', painted: true });
+      const ground = page.locator('canvas.forced-colors\\:gl-hidden').first();
+      await expect(ground).toBeAttached();
+      expect(await ground.evaluate((element) => getComputedStyle(element).display)).toBe('none');
     });
   });
 

@@ -3,9 +3,9 @@ import { coverFrameCopy, coverPresence } from './coverFrame';
 import { shownCopy } from './frameCopy';
 
 describe('the cover’s copy', () => {
-  it('names the build log and its year, and greets the reader by handle', () => {
+  it('names Rebased and its year, and greets the reader by handle', () => {
     expect(shownCopy(coverFrameCopy('ada-l', '2026'))).toEqual({
-      headline: ['Build Log ', { text: '2026', key: true, dim: false }],
+      headline: ['Rebased ', { text: '2026', key: true, dim: false }],
       body: [[{ text: '@ada-l', key: false, dim: false }, ', let’s see where you went this year.']],
     });
   });

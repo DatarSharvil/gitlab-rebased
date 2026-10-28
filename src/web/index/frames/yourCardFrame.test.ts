@@ -37,8 +37,8 @@ describe('the reader’s card on the main road', () => {
       handle: '@priya.raman',
       archetype: 'guardian',
       title: 'The Guardian',
-      edition: '01/06 · Build Log 2026',
-      serial: 'BL26-0034',
+      edition: '01/06 · Rebased 2026',
+      serial: 'RB26-0034',
       digits: '26000034 010326',
     });
   });
@@ -81,7 +81,7 @@ describe('the reader’s card on the main road', () => {
     expect(card.archetype).toBeNull();
     expect(card.title).toBeUndefined();
     expect(card.kpi).toBeUndefined();
-    expect(card.edition).toBe('Build Log 2026');
+    expect(card.edition).toBe('Rebased 2026');
     expect(card.scene.length).toBeGreaterThan(0);
     expect(card.scene).not.toEqual(guardian.scene);
   });

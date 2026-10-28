@@ -1,5 +1,4 @@
 import { fogLayers } from './fogLayers';
-import { groundLayers } from './groundLayers';
 import { type FrameStage, type GridPoint, stageGeometry } from './stage';
 import { stageLayers } from './stageLayers';
 import { stageMotion } from './stageTween';
@@ -44,7 +43,7 @@ export const canvasSurface = (canvas: HTMLCanvasElement) => {
 };
 
 export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLCanvasElement }, canvasOf: CanvasOf) => {
-  const ground = { layers: groundLayers(canvasOf), paint: canvasSurface(canvases.ground) };
+  const ground = canvasSurface(canvases.ground);
   const fog = fogLayers(canvasOf);
   const stage = { layers: stageLayers(canvasOf), paint: canvasSurface(canvases.stage) };
 
@@ -52,7 +51,7 @@ export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLC
     const { stages, frame, progress, width, height, ratio, still } = scene;
     const geometry = stageGeometry(width, height);
     const motion = stageMotion(stages, frame, progress, geometry, still);
-    ground.paint(width, height, 1, [...fog(scene, geometry, motion), ...ground.layers(scene, geometry, motion)]);
+    ground(width, height, 1, fog(scene, geometry, motion));
     stage.paint(width, height, ratio, stage.layers(scene, geometry, motion));
   };
 };

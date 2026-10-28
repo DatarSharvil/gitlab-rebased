@@ -90,7 +90,7 @@ describe('storyPainter', () => {
     const held = tick({ ...still, time: 2 });
 
     expect(fills(held.stage).length).toBeGreaterThan(0);
-    expect(fills(held.ground).length).toBeGreaterThan(0);
+    expect(held.ground.some(({ call }) => call === 'drawImage')).toBe(true);
     expect(tick({ ...still, time: 7.3 })).toEqual(held);
   });
 
@@ -150,23 +150,13 @@ describe('storyPainter', () => {
     expect(clipped(PHONE)).toEqual([]);
   });
 
-  it('lights the Cover’s ground under the pointer, and not under reduced motion', () => {
-    const { tick } = painted();
-    const pointed = { ...scene([COVER], 0, 0), pointer: { x: 700, y: 450 } };
-    const lit = (at: StoryScene) => blits(tick(at).ground, 'source-over');
-
-    expect(blits(painted().tick(scene([COVER], 0, 0)).ground, 'source-over')).toEqual([]);
-    expect(lit(pointed)).toHaveLength(1);
-    expect(lit({ ...pointed, time: 2, still: true })).toEqual([]);
-  });
-
-  it('leaves a wake in the cover’s ground behind the walker as it steps onto the road, and none under reduced motion', () => {
-    const wake = (progress: number, still: boolean) =>
-      blits(painted().tick({ ...scene([COVER, ROOM], 1, progress), still }).ground, 'lighter');
-
-    expect(wake(0.3, false)).toHaveLength(1);
-    expect(wake(0, false)).toEqual([]);
-    expect(wake(0.3, true)).toEqual([]);
+  it('paints nothing behind the cover, whatever the pointer or the scroll', () => {
+    const cover = (progress: number) =>
+      painted()
+        .tick({ ...scene([COVER, ROOM], 0, progress), pointer: { x: 700, y: 450 } })
+        .ground.filter(({ call }) => call === 'fillRect' || call === 'drawImage');
+    expect(cover(0)).toEqual([]);
+    expect(cover(0.5)).toEqual([]);
   });
 
   it('draws the walker over the room, and erases the stage as a cleared frame hops in', () => {

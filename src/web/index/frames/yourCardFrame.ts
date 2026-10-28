@@ -248,8 +248,8 @@ export const roadCard = (sources: YourCardSources, username: string, year: strin
   const yy = year.slice(-2);
   const { totalMergedMRs: merged, totalReviewedMRs: reviewed } = sources;
   const edition = found
-    ? `${String(ARCHETYPE_ORDER.indexOf(found.key) + 1).padStart(2, '0')}/06 · Build Log ${year}`
-    : `Build Log ${year}`;
+    ? `${String(ARCHETYPE_ORDER.indexOf(found.key) + 1).padStart(2, '0')}/06 · Rebased ${year}`
+    : `Rebased ${year}`;
   return {
     handle,
     archetype: found?.key ?? null,
@@ -258,7 +258,7 @@ export const roadCard = (sources: YourCardSources, username: string, year: strin
     stats,
     scene: scenePaths(builderScene(found?.key ?? null), CARD_SCENE),
     edition,
-    serial: `BL${yy}-${padded(merged)}`,
+    serial: `RB${yy}-${padded(merged)}`,
     bars: barcodeBars(merged * 1000 + reviewed),
     digits: `${yy}00${padded(merged)} ${padded(reviewed)}${yy}`,
     label: spokenLabel(handle, found?.title, kpi, stats),
