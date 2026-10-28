@@ -34,8 +34,6 @@ const SHARE_MESSAGES: Record<ShareRoute, string> = {
   message: 'Copy the page link to share it',
 };
 
-export const SAVE_MESSAGES = { saved: 'Image saved', failed: 'Could not save the image' } as const;
-
 export const cardFileName = (year: string, archetype: ArchetypeKey | null): string =>
   `rebased-${year}-${archetype ?? 'imprint'}.png`;
 

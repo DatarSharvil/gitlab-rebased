@@ -7,6 +7,7 @@ const ARTWORK = new Set([
   'src/web/dashboard/RebasedTitle.astro',
   'src/web/index/frames/FinaleHalftone.vue',
   'src/web/index/frames/ImprintCard.vue',
+  'src/web/index/frames/RoadCard.vue',
 ]);
 
 describe('the Rebased icon and button', () => {

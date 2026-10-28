@@ -425,3 +425,30 @@ export const builderScene = (key: ArchetypeKey | null): BuilderScene => {
   (key ? SCENES[key] : open)(p);
   return p.scene();
 };
+
+export interface SceneCrop {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface ScenePath {
+  ink: Rgb;
+  d: string;
+}
+
+export const scenePaths = ({ cells }: BuilderScene, { left, top, width, height }: SceneCrop): ScenePath[] => {
+  const runs = SCENE_INKS.map((): string[] => []);
+  for (let y = 0; y < height; y++) {
+    let x = 0;
+    while (x < width) {
+      const ink = cells[(top + y) * W + left + x];
+      let run = 1;
+      while (x + run < width && cells[(top + y) * W + left + x + run] === ink) run++;
+      runs[ink]?.push(`M${x} ${y}h${run}v1h-${run}z`);
+      x += run;
+    }
+  }
+  return runs.flatMap((parts, ink) => (parts.length ? [{ ink: SCENE_INKS[ink], d: parts.join('') }] : []));
+};

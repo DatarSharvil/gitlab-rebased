@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardFileName, SAVE_MESSAGES, type ShareDevice, shareableUrl, shareCard } from './cardShare';
+import { cardFileName, type ShareDevice, shareableUrl, shareCard } from './cardShare';
 
 const IMAGE = new Blob(['png'], { type: 'image/png' });
 const URL_HERE = 'https://rebased.example/2026/';
@@ -115,13 +115,9 @@ describe('the shared link', () => {
   });
 });
 
-describe('the saved image', () => {
+describe('the shared image', () => {
   it('is named for the year and the archetype', () => {
     expect(cardFileName('2026', 'pioneer')).toBe('rebased-2026-pioneer.png');
     expect(cardFileName('2026', null)).toBe('rebased-2026-imprint.png');
-  });
-
-  it('says whether it saved', () => {
-    expect(SAVE_MESSAGES).toEqual({ saved: 'Image saved', failed: 'Could not save the image' });
   });
 });
