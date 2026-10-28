@@ -49,6 +49,30 @@ const REACH = { least: 16, beyond: 8 };
 const RING_DOT = { size: 2, every: 12 };
 const TICK = { size: 5, above: 2.5, baseline: 0.35, apart: 6 };
 
+const DISC_STEP = 2;
+
+const block = (context: CanvasRenderingContext2D, x: number, y: number, size: number) => {
+  const side = Math.max(1, Math.round(size));
+  context.fillRect(Math.round(x - side / 2), Math.round(y - side / 2), side, side);
+};
+
+const framed = (context: CanvasRenderingContext2D, x: number, y: number, size: number) => {
+  const side = Math.max(2, Math.round(size));
+  context.lineWidth = 1;
+  context.strokeRect(Math.round(x - side / 2) + 0.5, Math.round(y - side / 2) + 0.5, side - 1, side - 1);
+};
+
+const disc = (context: CanvasRenderingContext2D, x: number, y: number, diameter: number) => {
+  const radius = diameter / 2;
+  const rows = Math.max(1, Math.ceil(radius / DISC_STEP));
+  const [cx, cy] = [Math.round(x), Math.round(y)];
+  for (let row = -rows; row < rows; row++) {
+    const middle = (row + 0.5) * DISC_STEP;
+    const half = Math.round(Math.sqrt(Math.max(0, radius * radius - middle * middle)) / DISC_STEP) * DISC_STEP;
+    if (half > 0) context.fillRect(cx - half, cy + row * DISC_STEP, half * 2, DISC_STEP);
+  }
+};
+
 const sized = (pair: readonly [wide: number, narrow: number], { mobile }: StageGeometry) => pair[mobile ? 1 : 0];
 
 const pxOf = (size: TextSize, geometry: StageGeometry) => sized(TYPE[size], geometry);
@@ -139,7 +163,7 @@ const marksLayer = ({ geometry, x: cx }: View, room: StageView, marks: readonly 
       context.globalAlpha = alpha;
       context.fillStyle = rgb(colour);
     };
-    const square = ({ x, y }: GridPoint, size: number) => context.fillRect(x - size / 2, y - size / 2, size, size);
+    const square = ({ x, y }: GridPoint, size: number) => block(context, x, y, size);
     const write = (text: string, { x, y }: GridPoint, font: string, align: CanvasTextAlign) => {
       context.font = font;
       context.textAlign = align;
@@ -172,15 +196,11 @@ const marksLayer = ({ geometry, x: cx }: View, room: StageView, marks: readonly 
         }
       } else if (mark.kind === 'outline') {
         const { x, y } = at(mark.x, mark.y);
-        const size = mark.size * cell;
         context.strokeStyle = rgb(mark.colour);
-        context.lineWidth = 1.2;
-        context.strokeRect(x - size / 2, y - size / 2, size, size);
+        framed(context, x, y, mark.size * cell);
       } else if (mark.kind === 'circle') {
         const { x, y } = at(mark.x, mark.y);
-        context.beginPath();
-        context.arc(x, y, (mark.size * cell) / 2, 0, 2 * Math.PI);
-        context.fill();
+        disc(context, x, y, mark.size * cell);
       } else square(at(mark.x, mark.y), mark.size * cell);
     }
   },
@@ -199,11 +219,8 @@ const keyLayer = ({ geometry, x: cx }: View, key: StageKey, alpha: number): Laye
       let x = left;
       if (swatch) {
         context.fillStyle = rgb(swatch.colour);
-        if (swatch.shape === 'circle') {
-          context.beginPath();
-          context.arc(x + px / 2, y, px / 2, 0, 2 * Math.PI);
-          context.fill();
-        } else context.fillRect(x, y - px / 2, px, px);
+        if (swatch.shape === 'circle') disc(context, x + px / 2, y, px);
+        else block(context, x + px / 2, y, px);
         x += px + 8;
       }
       context.fillStyle = rgb(MUTED_INK);
@@ -223,25 +240,21 @@ export const leadLayer = ({ geometry, x: cx }: View, lead: LeadState, still: boo
     if (!still) {
       for (const ghost of lead.tail) {
         const tail = at(ghost);
-        const size = Math.max(3, ghost.size * geometry.cell);
         context.globalAlpha = ghost.alpha * lead.alpha;
-        context.fillRect(tail.x - size / 2, tail.y - size / 2, size, size);
+        block(context, tail.x, tail.y, Math.max(3, ghost.size * geometry.cell));
       }
     }
     const size = lead.size * geometry.cell;
     context.globalAlpha = lead.alpha;
-    context.fillRect(x - size / 2, y - size / 2, size, size);
+    block(context, x, y, size);
     context.fillStyle = CORE;
-    context.fillRect(x - size * 0.1, y - size * 0.1, size * 0.2, size * 0.2);
+    block(context, x, y, size * 0.2);
     context.strokeStyle = WHITE_INK;
-    context.lineWidth = 1.2;
-    const ring = RING_SIZE * geometry.cell;
     context.globalAlpha = lead.ring * lead.alpha;
-    context.strokeRect(x - ring / 2, y - ring / 2, ring, ring);
+    framed(context, x, y, RING_SIZE * geometry.cell);
     if (lead.pulse && !still) {
-      const pulse = lead.pulse.size * geometry.cell;
       context.globalAlpha = lead.pulse.alpha * lead.alpha;
-      context.strokeRect(x - pulse / 2, y - pulse / 2, pulse, pulse);
+      framed(context, x, y, lead.pulse.size * geometry.cell);
     }
   },
 });
@@ -257,7 +270,7 @@ const threadLayer = (
     for (const { dots, alpha } of threadOf(landings, frame, hop, geometry.unit)) {
       context.globalAlpha = alpha;
       for (const dot of dots) {
-        context.fillRect(cx + dot.x * geometry.unit - 1.2, geometry.middle + dot.y * geometry.unit - 1.2, 2.4, 2.4);
+        block(context, cx + dot.x * geometry.unit, geometry.middle + dot.y * geometry.unit, 2);
       }
     }
   },
@@ -300,15 +313,14 @@ export const stageLayers = (canvasOf: CanvasOf) => {
           const ghosts = Math.min(4, 1 + Math.floor(speed / (geometry.cell * 0.16)));
           for (let ghost = 1; ghost <= ghosts; ghost++) {
             context.globalAlpha = cell.alpha * 0.24 * (1 - ghost / (ghosts + 1));
-            context.fillRect(x - vx * ghost * 2.2 - size / 2, y - vy * ghost * 2.2 - size / 2, size, size);
+            block(context, x - vx * ghost * 2.2, y - vy * ghost * 2.2, size);
           }
         }
         context.globalAlpha = cell.alpha;
-        context.fillRect(x - size / 2, y - size / 2, size, size);
+        block(context, x, y, size);
         if (size > 6) {
           context.fillStyle = CORE;
-          const core = size * 0.2;
-          context.fillRect(x - core / 2, y - core / 2, core, core);
+          block(context, x, y, size * 0.2);
         }
       });
       primed = true;

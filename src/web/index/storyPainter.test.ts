@@ -93,6 +93,23 @@ describe('storyPainter', () => {
     expect(fogged(true)).toEqual([]);
   });
 
+  it('draws every square, disc and outline on the stage on whole pixels', () => {
+    const multiply = multiplyStage(stageCells(1_362), FIXTURES.maximum.figures);
+    for (const stage of [multiply, TOGETHER]) {
+      for (const at of [{}, PHONE]) {
+        const drawn = painted().tick({ ...scene([COVER, stage], 1, 0.7), ...at }).stage;
+        const solid = drawn.filter(
+          ({ call, fill }) => (call === 'fillRect' && typeof fill === 'string') || call === 'strokeRect',
+        );
+        expect(solid.length).toBeGreaterThan(10);
+        for (const { call, args } of solid) {
+          const offset = call === 'strokeRect' ? 0.5 : 0;
+          expect(args.slice(0, 2).map((value) => Number(value) - offset).every(Number.isInteger)).toBe(true);
+        }
+      }
+    }
+  });
+
   it('lights the Cover’s ground under the pointer, and not under reduced motion', () => {
     const { tick } = painted();
     const pointed = { ...scene([COVER], 0, 0), pointer: { x: 700, y: 450 } };
