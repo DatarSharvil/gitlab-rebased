@@ -1,3 +1,5 @@
+import { campfireAlpha, campfirePixels, FIRE_ROWS } from './campfire';
+import { besideEyebrow } from './frames/coverStage';
 import { BG, css, MONO, MUTED_INK, type Rgb, WHITE } from './palette';
 import {
   breath,
@@ -259,6 +261,20 @@ export const leadLayer = ({ geometry, x: cx }: View, lead: LeadState, still: boo
   },
 });
 
+const campfireLayer = (geometry: StageGeometry, alpha: number, time: number, still: boolean): Layer => ({
+  draw: (context) => {
+    const lead = besideEyebrow(geometry);
+    const u = Math.max(2, Math.round(geometry.cell / 7));
+    const x = Math.round(geometry.right + lead.x * geometry.unit) - Math.floor(u / 2);
+    const y = Math.round(geometry.middle + lead.y * geometry.unit + (RING_SIZE * geometry.cell) / 2) + (FIRE_ROWS + 1) * u;
+    for (const pixel of campfirePixels(time, still)) {
+      context.globalAlpha = alpha * pixel.alpha;
+      context.fillStyle = rgb(pixel.colour);
+      context.fillRect(x + pixel.x * u, y + pixel.y * u, u, u);
+    }
+  },
+});
+
 const threadLayer = (
   { geometry, x: cx }: View,
   landings: StageMotion['landings'],
@@ -371,6 +387,8 @@ export const stageLayers = (canvasOf: CanvasOf) => {
       layers.push(keyLayer(view, previous.key, leaving));
     }
     if (!still) layers.push(threadLayer(view, landings, frame, hop));
+    const burning = campfireAlpha(stages, frame, { hop, arrive, action });
+    if (burning > 0.01) layers.push(campfireLayer(geometry, burning, time, still));
     const depth = still ? 0 : stagePulses(current) ? 1 : stagePulses(previous) ? 1 - smooth(hop) : 0;
     const swell = 1 + (breath(time) - 1) * depth;
     if (lead && lead.alpha > 0.01) layers.push(leadLayer(view, { ...lead, size: lead.size * swell }, still));
