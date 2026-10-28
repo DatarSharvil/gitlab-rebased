@@ -8,10 +8,10 @@ import type { StageMotion } from './stageTween';
 import type { CanvasOf, Layer, StoryScene } from './storyPainter';
 
 const DRIFT = 0.5;
-const FLOOR: Rgb = mix(BG, PURPLE, 0.16);
+const FLOOR: Rgb = mix(BG, PURPLE, 0.12);
 const WARM_FLOOR: Rgb = mix(BG, PEACH, 0.26);
 const STONE = { across: 8, down: 6 };
-const FLOOR_SHARE = 0.42;
+const FLOOR_SHARE = 0.34;
 
 const onStone = (x: number, y: number) => {
   const row = Math.floor(y / STONE.down);
