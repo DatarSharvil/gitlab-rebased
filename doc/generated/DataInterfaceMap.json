@@ -2306,6 +2306,10 @@
               "page": "dashboard"
             },
             {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
               "island": "MergeRequestStats",
               "page": "dashboard"
             }
@@ -2874,7 +2878,7 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 27,
+      "fields": 28,
       "requests": 116
     }
   ]

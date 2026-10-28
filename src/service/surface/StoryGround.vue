@@ -2,7 +2,7 @@
 import { onMounted, ref, useTemplateRef } from 'vue';
 import { coverStage } from '~/web/index/frames/coverStage';
 import { groundLayers } from '~/web/index/groundLayers';
-import { type GridPoint, stageCells, stageGeometry } from '~/web/index/stage';
+import { type GridPoint, stageGeometry } from '~/web/index/stage';
 import type { StageMotion } from '~/web/index/stageTween';
 import { canvasSurface } from '~/web/index/storyPainter';
 import { SETTLED } from '~/web/index/timeline';
@@ -14,8 +14,8 @@ const { gathering } = defineProps<{ gathering: Gathering }>();
 const ground = useTemplateRef<HTMLCanvasElement>('ground');
 const lights = useTemplateRef<HTMLCanvasElement>('lights');
 
-const STAGES = [coverStage(stageCells(0))];
-const NO_WAKE: StageMotion = { phases: SETTLED, x: 0, landings: [], lead: undefined };
+const STAGES = [coverStage()];
+const NO_WAKE: StageMotion = { phases: SETTLED, x: 0, lead: undefined };
 const DIMMED = 0.45;
 
 const canvasOf = (width: number, height: number) => Object.assign(document.createElement('canvas'), { width, height });

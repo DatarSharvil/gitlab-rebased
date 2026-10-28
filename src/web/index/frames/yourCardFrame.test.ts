@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURES, linesWithheld, type StoryFixture } from './figureFixtures';
-import { shownCopy } from './frameCopy';
-import { CARD_STATS, cardFace, cardStats, YOUR_CARD_EYEBROW, yourCardCopy } from './yourCardFrame';
+import { shownCopy, spoken } from './frameCopy';
+import { CARD_STATS, cardFace, cardStats, yourCardCopy } from './yourCardFrame';
 
 const sourcesOf = (fixture: StoryFixture) => fixture.figures;
 
 describe('the your card copy', () => {
-  it('names the card as the shape of the reader’s year and asks them to share it', () => {
-    expect(YOUR_CARD_EYEBROW).toBe('YOUR IMPRINT');
-    expect(shownCopy(yourCardCopy())).toEqual({
-      headline: 'This is the shape of your year.',
-      body: [['Share some of your light with the people who helped make it.']],
-      caption: [],
-    });
+  it('thanks the reader for keeping the main road open, as the quest map closes', () => {
+    const { headline, body } = shownCopy(yourCardCopy());
+    expect(spoken(headline)).toBe('You kept the main road open.');
+    expect(headline).toContainEqual({ text: 'main road', key: true, dim: false });
+    expect(body[0]?.[0]).toMatch(/^Thank you for building with GitLab this year\./);
   });
 });
 

@@ -1,11 +1,11 @@
-import type { CellTarget, FrameStage, StageGeometry } from '../index/stage';
-import { settledCells, stageMotion } from '../index/stageTween';
+import type { FrameStage, StageMark, StageMoment } from '../index/stage';
 
-export const placed = ({ place }: Pick<FrameStage, 'place'>, action = 1, time?: number): CellTarget[] => {
-  const out: CellTarget[] = [];
-  place(action, out, time);
-  return out;
+export const SETTLED_MOMENT: StageMoment = { arrive: 1, action: 1, time: 0, walker: 0 };
+
+export const marksOf = (stage: FrameStage, moment: Partial<StageMoment> = {}): StageMark[] => {
+  const at = { ...SETTLED_MOMENT, ...moment };
+  return [...(stage.scenery?.(at) ?? []), ...(stage.marks?.(at) ?? [])];
 };
 
-export const landed = (stage: FrameStage | undefined, geometry: StageGeometry) =>
-  stageMotion([stage], [settledCells(stage)], 0, 1, geometry, true).landings[0];
+export const textsOf = (stage: FrameStage, moment: Partial<StageMoment> = {}): string[] =>
+  marksOf(stage, moment).flatMap((mark) => (mark.kind === 'text' ? [mark.text] : []));

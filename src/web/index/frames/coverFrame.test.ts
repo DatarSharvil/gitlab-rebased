@@ -3,20 +3,19 @@ import { coverFrameCopy, coverPresence } from './coverFrame';
 import { shownCopy } from './frameCopy';
 
 describe('the cover’s copy', () => {
-  it('names the story and its year, says what it is, and who it is for', () => {
+  it('names the build log and its year, and greets the reader by handle', () => {
     expect(shownCopy(coverFrameCopy('ada-l', '2026'))).toEqual({
-      headline: 'Rebased 2026',
-      body: [['Your year, one bright point at a time.']],
-      caption: [['for', '@ada-l']],
+      headline: ['Build Log ', { text: '2026', key: true, dim: false }],
+      body: [[{ text: '@ada-l', key: false, dim: false }, ', let’s see where you went this year.']],
     });
   });
 
   it('takes the year the run was for', () => {
-    expect(coverFrameCopy('ada-l', '2025').headline).toBe('Rebased 2025');
+    expect(shownCopy(coverFrameCopy('ada-l', '2025')).headline).toContainEqual({ text: '2025', key: true, dim: false });
   });
 
-  it('leaves out who it is for when the run has no username, rather than a bare @', () => {
-    expect(shownCopy(coverFrameCopy('', '2026')).caption).toEqual([]);
+  it('greets no one by name when the run has no username, rather than a bare @', () => {
+    expect(shownCopy(coverFrameCopy('', '2026')).body).toEqual([['Let’s see where you went this year.']]);
   });
 });
 

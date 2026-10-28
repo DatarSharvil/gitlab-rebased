@@ -69,6 +69,7 @@ describe('storySources', () => {
         'totalLinesDeleted',
         'commentCounts',
         'projectName',
+        'title',
         'reviewerUsernames',
         'commitCounts',
       ]),

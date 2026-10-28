@@ -1,38 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { counted, inWords, plural, shownCopy } from './frameCopy';
+import { counted, inWords, plural, shownCopy, spoken } from './frameCopy';
 
 describe('what a frame copy shows', () => {
   it('drops a clause whose figure was withheld, keeping the rest of the body', () => {
     const copy = shownCopy({
-      headline: 'Then it multiplied.',
+      headline: ['You made camp.'],
       body: [
         [{ figure: 212, key: true }, ' merges.'],
         ['The first was ', { figure: undefined }, '.'],
         ['You kept going.'],
       ],
     });
-    expect(copy.body).toEqual([[{ text: '212', key: true }, ' merges.'], ['You kept going.']]);
+    expect(copy.body).toEqual([[{ text: '212', key: true, dim: false }, ' merges.'], ['You kept going.']]);
   });
 
-  it('drops a caption pair whose value was withheld, never showing it as zero', () => {
+  it('marks the headline figure that carries the frame, and a dimmed lead-in', () => {
     const copy = shownCopy({
-      headline: 'Your year had a pulse.',
+      headline: [{ figure: 'GitLab began.', dim: true }, ' You made ', { figure: 495, key: true }, ' contributions.'],
       body: [],
-      caption: [
-        ['peak', 'march, 31'],
-        ['longest_streak', undefined],
-        ['merged', 1_204],
-      ],
     });
-    expect(copy.caption).toEqual([
-      ['peak', 'march, 31'],
-      ['merged', '1,204'],
+    expect(copy.headline).toEqual([
+      { text: 'GitLab began.', key: false, dim: true },
+      ' You made ',
+      { text: '495', key: true, dim: false },
+      ' contributions.',
     ]);
+    expect(spoken(copy.headline)).toBe('GitLab began. You made 495 contributions.');
   });
 
   it('groups a figure in the body as the rest of the site does, and keeps a zero that was counted', () => {
-    const copy = shownCopy({ headline: 'You went wide.', body: [[{ figure: 0 }, ' reviews, ', { figure: 2289 }]] });
-    expect(copy.body).toEqual([[{ text: '0', key: false }, ' reviews, ', { text: '2,289', key: false }]]);
+    const copy = shownCopy({ headline: ['You went wide.'], body: [[{ figure: 0 }, ' reviews, ', { figure: 2289 }]] });
+    expect(copy.body).toEqual([
+      [{ text: '0', key: false, dim: false }, ' reviews, ', { text: '2,289', key: false, dim: false }],
+    ]);
   });
 });
 

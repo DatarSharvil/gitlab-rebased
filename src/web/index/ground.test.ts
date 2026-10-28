@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { coverStage } from './frames/coverStage';
-import { finaleStage } from './frames/finaleStage';
 import {
   createGlow,
   decayGlow,
@@ -17,7 +16,7 @@ import {
   threshold,
   type WakeTrack,
 } from './ground';
-import { type FrameStage, stageCells } from './stage';
+import type { FrameStage } from './stage';
 
 const COVER = { portrait: false } as const;
 
@@ -228,9 +227,8 @@ describe('hairlines', () => {
 });
 
 describe('groundLevel', () => {
-  const cover = coverStage(stageCells(10));
-  const middle: FrameStage = { ...cover, scene: undefined, lead: 0 };
-  const finale = finaleStage(middle);
+  const cover = coverStage();
+  const middle: FrameStage = { label: 'a room', side: 'right', road: 5 };
 
   it('is full on the cover with the pointer light on and the wake held back', () => {
     expect(groundLevel([cover], 0, 0)).toEqual({ level: 1, light: 1, wake: 0, rest: true });
@@ -255,11 +253,6 @@ describe('groundLevel', () => {
       wake: 1,
       rest: false,
     });
-  });
-
-  it('stays off for the finale, leaving the ground to the cover alone', () => {
-    expect(groundLevel([cover, middle, finale], 2, 0.5)).toEqual({ level: 0, light: 0, wake: 1, rest: false });
-    expect(groundLevel([cover, middle, finale], 2, 1).level).toBe(0);
   });
 
   it('clears with the stage when the next frame clears it', () => {

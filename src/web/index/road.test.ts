@@ -1,32 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { ORANGE, PINK, PURPLE } from './palette';
-import { roadColour, roadPixels } from './road';
+import { roadColour, roadLevel, roadY, roomAt, SPAN } from './road';
 
-describe('the road into a room', () => {
-  it('runs orange at the lead block, through pink, to purple behind it', () => {
+describe('the road', () => {
+  it('runs orange at the walker, through pink, to purple behind it', () => {
     expect(roadColour(0)).toEqual(ORANGE);
     expect(roadColour(260 * 0.38)).toEqual(PINK);
     expect(roadColour(10_000)).toEqual(PURPLE);
   });
 
-  it('lays the path on whole pixels, one pixel per cell of the grid, nearest the lead block first', () => {
-    const path = Array.from({ length: 41 }, (_, index) => ({ x: index, y: index / 2 }));
-    const pixels = roadPixels(path, 4, false);
-    expect(pixels[0]).toMatchObject({ x: 40, y: 20, colour: ORANGE });
-    expect(pixels.every(({ x, y }) => x % 4 === 0 && y % 4 === 0)).toBe(true);
-    expect(new Set(pixels.map(({ x, y }) => `${x},${y}`)).size).toBe(pixels.length);
+  it('gives each room its stretch of road, a span wide about where the walker stands', () => {
+    expect([0, SPAN * 0.49, SPAN * 0.51, SPAN * 2].map(roomAt)).toEqual([0, 0, 1, 2]);
   });
 
-  it('cools an older road to purple all along', () => {
-    expect(
-      roadPixels(
-        [
-          { x: 0, y: 0 },
-          { x: 9, y: 0 },
-        ],
-        2,
-        true,
-      ).map(({ colour }) => colour),
-    ).toEqual([PURPLE, PURPLE]);
+  it('runs at each room’s level, and steps at the edge between rooms', () => {
+    const roads = [undefined, 5, 8];
+    expect(roadLevel(roads, SPAN)).toBe(5);
+    expect(roadLevel(roads, SPAN * 2)).toBe(8);
+    expect(roadY(roads, SPAN)).toBe(5);
+    expect(roadY(roads, SPAN * 1.5)).toBeCloseTo(6.5);
+    expect(roadY(roads, SPAN * 2)).toBe(8);
+  });
+
+  it('carries the nearest room’s level past the rooms with no road, the cover and the card', () => {
+    const roads = [undefined, 5, 8, undefined];
+    expect(roadLevel(roads, 0)).toBe(5);
+    expect(roadLevel(roads, -SPAN * 3)).toBe(5);
+    expect(roadLevel(roads, SPAN * 3)).toBe(8);
+    expect(roadLevel(roads, SPAN * 9)).toBe(8);
   });
 });

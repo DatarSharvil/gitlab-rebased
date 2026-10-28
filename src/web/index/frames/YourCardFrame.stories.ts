@@ -17,7 +17,7 @@ const reader = (fixture: StoryFixture): Story => ({ args: cardOf(fixture), ...fi
 
 const meta = {
   title: 'Frames/Your card',
-  ...onStageMeta(yourCardStage(undefined)),
+  ...onStageMeta(yourCardStage()),
   component: YourCardFrame,
   args: { ...cardOf(FIXTURES.pioneer), progress: 1 },
   beforeEach: () => localStorage.removeItem(PICK_KEY),

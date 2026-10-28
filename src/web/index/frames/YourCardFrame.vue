@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { archetype as archetypeOf } from '../archetype';
-import { stageCells } from '../stage';
+import { imprintCells } from '../imprint';
 import CardShare from './CardShare.vue';
 import CardStatPicker from './CardStatPicker.vue';
 import { cardArt } from './cardScene';
@@ -16,7 +16,6 @@ import {
   type YourCardSources,
   yourCardCopy,
 } from './yourCardFrame';
-import { cardKey } from './yourCardStage';
 
 const props = defineProps<{
   username: string;
@@ -34,7 +33,7 @@ onMounted(() => {
 
 const copy = yourCardCopy();
 const body = copy.body.map((clause) => clause.join('')).join(' ');
-const cells = computed(() => stageCells(props.figures.totalMergedMRs));
+const cells = computed(() => imprintCells(props.figures.totalMergedMRs));
 const art = computed(() => cardArt(props.figures, cells.value.count));
 const offered = computed(() => cardStats(props.figures));
 const picked = computed(() => pickedOf(offered.value, stored.value));
@@ -43,7 +42,6 @@ const toggle = (id: CardStatId) => {
   stored.value = togglePick(picked.value, id);
   savePick(browserStorage, stored.value);
 };
-const key = computed(() => cardKey(cells.value, art.value.ringShown));
 const archetype = computed(() => archetypeOf(props.figures)?.key ?? null);
 </script>
 
@@ -58,9 +56,6 @@ const archetype = computed(() => archetypeOf(props.figures)?.key ?? null);
         <div class="gl-w-full max-w-[440px]">
           <figure>
             <ImprintCard :art="art" :face="face" :year="gitlabYear" :avatar-url="avatarUrl" />
-            <figcaption v-if="key.length" class="gl-mt-5 gl-font-monospace text-[11px] leading-[1.6] text-(--mute)">
-              <span v-for="line in key" :key="line" class="gl-block">{{ line }}</span>
-            </figcaption>
           </figure>
           <CardStatPicker :offered="offered" :picked="picked" @toggle="toggle" />
         </div>

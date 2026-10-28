@@ -2,7 +2,6 @@ import type { Backdrop } from './backdrop';
 import {
   clamp,
   type FrameStage,
-  lerp,
   type StageGeometry,
   type StageSide,
   smooth,
@@ -41,22 +40,17 @@ export const STEP = 24;
 
 const sideX = (geometry: StageGeometry, side: StageSide) => (side === 'left' ? geometry.left : geometry.right);
 
-const room = (geometry: StageGeometry, side: StageSide, strength: number, reach = 1): Light => {
+const room = (geometry: StageGeometry, side: StageSide, strength: number): Light => {
   const half = geometry.unit * STAGE_HALF;
   const shape = geometry.mobile ? ROOM.narrow : ROOM.wide;
   return {
     x: sideX(geometry, side),
     y: geometry.middle,
-    rx: half * shape.x * reach,
-    ry: half * shape.y * reach,
+    rx: half * shape.x,
+    ry: half * shape.y,
     strength,
     warm: false,
   };
-};
-
-const pastTheEdges = ({ width, height, mobile, unit }: StageGeometry) => {
-  const shape = mobile ? ROOM.narrow : ROOM.wide;
-  return (Math.hypot(width, height) * 1.6) / (unit * STAGE_HALF * Math.min(shape.x, shape.y));
 };
 
 const lantern = (geometry: StageGeometry, { x, lead }: StageMotion): Light | undefined => {
@@ -92,26 +86,22 @@ export const fogOf = (
   const level = levelOf(current, previous, progress, hop);
   const from = previous?.backdrop;
   const to = current?.backdrop ?? from;
-  const lifting = current?.scene === 'finale' ? smooth(arrive) : 0;
-  const lifted = previous?.scene === 'finale';
   const lights: Light[] = [];
   if (previous?.backdrop) {
-    const closing = lifted ? 1 : 1 - smooth(hop / CLOSING);
-    const reach = lifted ? pastTheEdges(geometry) : 1;
-    if (closing > 0.01) lights.push(room(geometry, previous.side, closing, reach));
+    const closing = 1 - smooth(hop / CLOSING);
+    if (closing > 0.01) lights.push(room(geometry, previous.side, closing));
   }
   if (current?.backdrop) {
     const opening = smooth(arrive);
-    const reach = lerp(1, pastTheEdges(geometry), lifting);
-    if (opening > 0.01) lights.push(room(geometry, current.side, opening, reach));
+    if (opening > 0.01) lights.push(room(geometry, current.side, opening));
   }
   const carried = lantern(geometry, motion);
   if (carried) lights.push(carried);
   return {
     level,
     lights,
-    through: lifted ? 1 : lerp(THROUGH, 1, lifting),
-    floor: lifted ? 0 : 1 - lifting,
+    through: THROUGH,
+    floor: 1,
     from,
     to,
     blend: from === to ? 1 : smooth(hop),

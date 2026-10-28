@@ -139,38 +139,44 @@ _Avoid_: hero, custom section, off-system
 
 **Frame** — one pinned, full-height screen of the Rebased story on the homepage. A content frame pairs a figure and
 its context with a visualisation that illustrates what the copy already states, so it is a branded moment whole and its
-visualisation is not a chart; the cover opens them, and the finale and the reader's card close them. A reader steps
-between frames as parts: "Part 3 of 11". A Storybook story is always called that in full, never a story.
+visualisation is not a chart; the cover opens them, and the reader's card closes them. The first eight content frames
+are the journey's parts, numbered "03 / 08" in their eyebrow; Build with GitLab and Your builder type follow them. A
+reader steps between frames as parts: "Part 3 of 12". A Storybook story is always called that in full, never a story.
 _Avoid_: slide, chapter, Storybook "story" unqualified
 
-**Frame copy** — what a content frame says, in four parts: a headline; a body in the second person that carries the
-reader's own figures; a fact, one line from nature or science that the year rhymes with, the same for every reader;
-and a caption of plain `key value` pairs. A clause whose figure the run withheld is left out, never filled.
-_Avoid_: slide text, blurb
+**Frame copy** — what a content frame says, in two parts: a headline whose key figure is set in orange, and a body in
+the second person that carries the reader's other figures. A clause whose figure the run withheld is left out, never
+filled.
+_Avoid_: slide text, blurb, fact, caption
 
-**Lead block** — the one square that travels the whole story, landing in each frame on the cell that frame is about:
-the first merge, the top project, the peak month, your fastest merge. It is the reader, it carries the light between
-rooms, and it is the only thing on the stage that never changes shape.
+**Road** — the one path through every room, left to right in the order of the frames: walked behind the lead block,
+orange cooling through pink to purple, and grey ahead of it, stepping up or down at the edge between rooms. The cover
+and the reader's card have none.
+_Avoid_: thread, trail line, path
+
+**Lead block** — the one orange square that walks the road, standing in each room where that room's visualisation is
+drawn about it. It is the reader, it carries the light between rooms, and it is the only thing on the stage that never
+changes shape.
 _Avoid_: protagonist, cursor, block grid
 
-**Room** — the lit patch of a content frame where its visualisation sits. A room is how a frame looks, not a unit of
-the story: it carries no copy or figure of its own.
+**Room** — the lit patch of a content frame where its visualisation sits, drawn about the lead block on the road. A
+room is how a frame looks, not a unit of the story: it carries no copy or figure of its own.
 _Avoid_: level, scene, slide
 
-**Place** — what a room is dressed as: a forest, a lake, mountains, a cave, a trail, a camp, a gate or a standing
-stone. The squares become the place's things, a tree or a crystal or a stone each, and keep what they count.
+**Place** — what a room is dressed as, after the quest map: a gate, a road of footprints, a fenced calendar, a meadow,
+a camp, a range of stars, a climb, a gathering of hearts, a banner, a builder's scene. Its things count what the copy
+says, each tree or footprint or star standing for a stated number.
 _Avoid_: biome, location, theme
 
-**Fog** — the dark over the stage outside the room and the lead block's light. It lifts whole only at the finale.
+**Fog** — the dark over the stage outside the room and the lead block's light.
 _Avoid_: vignette, mask, overlay
 
-**Backdrop** — the repeating pattern the light reveals behind a room: stars, cells, void or forest, chosen to rhyme
-with the frame's fact.
+**Backdrop** — the repeating pattern the light reveals behind a room: stars, cells, void or forest, chosen to suit
+its place.
 _Avoid_: background, wallpaper, texture
 
-**Cell** — one square on the stage standing for work merged within the year: one merge request each, or a stated
-number of them once a year has more than the stage holds. Cells take a new arrangement in each frame; a year with no
-merged work has none.
+**Cell** — one square of a reader's imprint standing for work merged within the year: one merge request each, or a
+stated number of them once a year has more than the imprint holds.
 _Avoid_: block, pixel, dot
 
 **Archetype** — the one of six kinds a reader's year is read as: Guardian, Mentor, Engine, Pioneer, Refactorer,

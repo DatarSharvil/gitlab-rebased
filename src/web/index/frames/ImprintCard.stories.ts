@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { stageCells } from '../stage';
+import { imprintCells } from '../imprint';
 import { cardArt } from './cardScene';
 import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from './figureFixtures';
 import ImprintCard from './ImprintCard.vue';
 import { cardFace } from './yourCardFrame';
 
 const cardOf = ({ subject, figures }: StoryFixture) => ({
-  art: cardArt(figures, stageCells(figures.totalMergedMRs).count),
+  art: cardArt(figures, imprintCells(figures.totalMergedMRs).count),
   face: cardFace(figures, subject.username),
   year: FIXTURE_YEAR,
   avatarUrl: subject.avatarUrl,

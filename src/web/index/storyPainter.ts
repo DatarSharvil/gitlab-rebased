@@ -1,8 +1,8 @@
 import { fogLayers } from './fogLayers';
 import { groundLayers } from './groundLayers';
-import { type CellTarget, type FrameStage, type GridPoint, stageGeometry } from './stage';
+import { type FrameStage, type GridPoint, stageGeometry } from './stage';
 import { stageLayers } from './stageLayers';
-import { settledCells, stageMotion } from './stageTween';
+import { stageMotion } from './stageTween';
 
 export interface StoryScene {
   stages: readonly (FrameStage | undefined)[];
@@ -24,17 +24,6 @@ export interface Layer {
   blend?: GlobalCompositeOperation;
   draw: (context: CanvasRenderingContext2D) => void;
 }
-
-export interface Settled {
-  stages: StoryScene['stages'];
-  cells: (CellTarget[] | undefined)[];
-  faded: (CellTarget[] | undefined)[];
-}
-
-const settledOf = (stages: StoryScene['stages']): Settled => {
-  const cells = stages.map(settledCells);
-  return { stages, cells, faded: cells.map((settled) => settled?.map((cell) => ({ ...cell, alpha: 0 }))) };
-};
 
 export const canvasSurface = (canvas: HTMLCanvasElement) => {
   let painted = true;
@@ -58,14 +47,12 @@ export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLC
   const ground = { layers: groundLayers(canvasOf), paint: canvasSurface(canvases.ground) };
   const fog = fogLayers(canvasOf);
   const stage = { layers: stageLayers(canvasOf), paint: canvasSurface(canvases.stage) };
-  let settled: Settled | undefined;
 
   return (scene: StoryScene): void => {
     const { stages, frame, progress, width, height, ratio, still } = scene;
-    if (settled?.stages !== stages) settled = settledOf(stages);
     const geometry = stageGeometry(width, height);
-    const motion = stageMotion(stages, settled.cells, frame, progress, geometry, still);
+    const motion = stageMotion(stages, frame, progress, geometry, still);
     ground.paint(width, height, 1, [...fog(scene, geometry, motion), ...ground.layers(scene, geometry, motion)]);
-    stage.paint(width, height, ratio, stage.layers(scene, geometry, motion, settled));
+    stage.paint(width, height, ratio, stage.layers(scene, geometry, motion));
   };
 };

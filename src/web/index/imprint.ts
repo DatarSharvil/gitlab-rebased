@@ -3,6 +3,18 @@ import { type GridPoint, smoother } from './stage';
 
 type MonthMark = 'square' | 'x' | 'dot';
 
+export interface ImprintCells {
+  count: number;
+  perCell: number;
+}
+
+const MOST_CELLS = 400;
+
+export const imprintCells = (merged: number): ImprintCells => {
+  const perCell = Math.max(1, Math.ceil(merged / MOST_CELLS));
+  return { count: Math.ceil(Math.max(0, merged) / perCell), perCell };
+};
+
 interface ImprintCell extends GridPoint {
   ring: boolean;
   along: number;

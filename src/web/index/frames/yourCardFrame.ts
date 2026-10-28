@@ -1,16 +1,39 @@
 import { type ArchetypeKey, archetype } from '../archetype';
 import type { StoryFigures } from '../storyFigures';
+import type { YourMarkSources } from './cardScene';
 import { type FrameCopyText, plural } from './frameCopy';
 import { formatFigure } from './frameFigure';
-import { shortLength } from './personalBestsFrame';
-import type { YourMarkSources } from './yourMarkStage';
 
 export const YOUR_CARD_EYEBROW = 'YOUR IMPRINT';
 
 export const yourCardCopy = (): FrameCopyText => ({
-  headline: 'This is the shape of your year.',
-  body: [['Share some of your light with the people who helped make it.']],
+  headline: ['You kept the ', { figure: 'main road', key: true }, ' open.'],
+  body: [
+    [
+      'Thank you for building with GitLab this year. Every change, review and comment keeps the road open for whoever comes next. Keep building.',
+    ],
+  ],
 });
+
+const HOURS_PER_DAY = 24;
+const MINUTE = 1 / 60;
+
+const tenths = (value: number): number => (value >= 10 ? Math.round(value) : Math.round(value * 10) / 10);
+
+type Unit = 'minute' | 'hour' | 'day';
+
+const SHORT: Record<Unit, [string, string]> = { minute: ['min', 'min'], hour: ['h', 'h'], day: ['day', 'days'] };
+
+const shortLength = (hours: number): { figure: number; unit: string; under: boolean } => {
+  const length = (): { figure: number; unit: Unit; under: boolean } => {
+    if (hours < MINUTE) return { figure: 1, unit: 'minute', under: true };
+    if (hours < 1) return { figure: Math.round(hours * 60), unit: 'minute', under: false };
+    if (hours < HOURS_PER_DAY) return { figure: tenths(hours), unit: 'hour', under: false };
+    return { figure: tenths(hours / HOURS_PER_DAY), unit: 'day', under: false };
+  };
+  const { figure, unit, under } = length();
+  return { figure, unit: plural(figure, ...SHORT[unit]), under };
+};
 
 export type YourCardSources = YourMarkSources &
   Pick<
@@ -37,8 +60,6 @@ const TAGLINES: Record<ArchetypeKey, string> = {
   refactorer: 'Diff trimmer',
   artisan: 'Detail hunter',
 };
-
-const HOURS_PER_DAY = 24;
 
 const length = (id: CardStatId, label: string, hours: number): CardStat => {
   const { figure, unit, under } = shortLength(hours);

@@ -1,7 +1,5 @@
 import { HOT, MUTED_INK, ORANGE, PINK, type Rgb } from './palette';
-import { type FrameStage, smooth, stageGrounded } from './stage';
 import { hash2 } from './stageLayouts';
-import type { stagePhases } from './timeline';
 
 export interface FirePixel {
   x: number;
@@ -17,19 +15,6 @@ const CHAR: Rgb = [78, 56, 45];
 const FLAME = [2, 3, 5, 6, 5, 3, 2];
 const EMBERS = 4;
 export const FIRE_ROWS = Math.max(...FLAME) + 2;
-
-export const campfireAlpha = (
-  stages: readonly (FrameStage | undefined)[],
-  frame: number,
-  { hop, arrive }: ReturnType<typeof stagePhases>,
-): number => {
-  const current = stages[frame];
-  const previous = stages[frame - 1];
-  if (stageGrounded(current) || previous?.scene === 'finale') return 1;
-  if (stageGrounded(previous)) return 1 - smooth(hop / 0.5);
-  if (current?.scene === 'finale') return smooth((arrive - 0.6) / 0.4);
-  return 0;
-};
 
 export const campfirePixels = (time: number, still: boolean): FirePixel[] => {
   const tick = still ? 0 : Math.floor(time * 9);

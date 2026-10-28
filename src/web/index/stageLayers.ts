@@ -1,16 +1,12 @@
-import { campfireAlpha, campfirePixels, FIRE_ROWS } from './campfire';
-import { besideEyebrow } from './frames/coverStage';
 import { threshold } from './ground';
 import { BG, css, HOT, MONO, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb, WHITE } from './palette';
-import { roadPixels } from './road';
-import { type Sprite, spriteForm, spritePixel, spritePixels, spriteSize } from './sprites';
+import { roadColour, roadLevel, roomAt, SPAN } from './road';
+import { type Sprite, spritePixel, spritePixels, spriteSize } from './sprites';
 import {
-  breath,
+  artPixel,
   CELL,
-  type CellTarget,
+  type FrameStage,
   type GridPoint,
-  GUTTER,
-  lerp,
   type StageGeometry,
   type StageKey,
   type StageMark,
@@ -19,20 +15,15 @@ import {
   smooth,
   smoother,
   stageClears,
-  stageHaste,
-  stagePulses,
   stageView,
   type TextMark,
   type TextSize,
 } from './stage';
-import { rng } from './stageLayouts';
-import { blendCells, type LeadState, RING_SIZE, type StageMotion, threadOf } from './stageTween';
-import type { CanvasOf, Layer, Settled, StoryScene } from './storyPainter';
+import { type LeadState, RING_SIZE, roomOffset, type StageMotion, type Walk } from './stageTween';
+import type { CanvasOf, Layer, StoryScene } from './storyPainter';
 
 const CORE = css(BG);
 const WHITE_INK = css(WHITE);
-const GRAIN_TILE = 32;
-const GRAIN_ALPHA = 0.42;
 
 const colours = new Map<number, string>();
 const quarter = (value: number) => (value > 251 ? 255 : Math.max(0, value | 0) & ~3);
@@ -48,7 +39,8 @@ const rgb = ([r, g, b]: Rgb) => {
 
 const TYPE: Record<TextSize, readonly [wide: number, narrow: number]> = { label: [11, 9], caption: [10, 8] };
 const LINE: readonly [wide: number, narrow: number] = [0.4, 0.65];
-const MONO_ADVANCE = 0.6;
+const TRACKING = 0.14;
+const MONO_ADVANCE = 0.6 + TRACKING;
 const BESIDE = { gap: 7, drop: 4, shortest: 4 };
 const REACH = { least: 16, beyond: 8 };
 const RING_DOT = { size: 2, every: 12 };
@@ -114,7 +106,6 @@ const sun = (
   context.restore();
 };
 
-const SMALLEST_SPRITE = 6;
 const MOST_SPRITES = 2000;
 
 type DrawSprite = (
@@ -155,22 +146,6 @@ const sized = (pair: readonly [wide: number, narrow: number], { mobile }: StageG
 const pxOf = (size: TextSize, geometry: StageGeometry) => sized(TYPE[size], geometry);
 
 const fontOf = (px: number, weight = 400) => `${weight} ${px}px ${MONO}`;
-
-const grainOf = (canvasOf: CanvasOf, context: CanvasRenderingContext2D) => {
-  const tile = canvasOf(GRAIN_TILE, GRAIN_TILE);
-  const tileContext = tile.getContext('2d');
-  if (!tileContext) return null;
-  const image = tileContext.createImageData(GRAIN_TILE, GRAIN_TILE);
-  const draw = rng(31);
-  for (let index = 0; index < image.data.length; index += 4) {
-    const value = draw();
-    const light = value < 0.5;
-    image.data.fill(light ? 255 : 0, index, index + 3);
-    image.data[index + 3] = light ? Math.floor(value * 2 * 150) : Math.floor((value - 0.5) * 2 * 120);
-  }
-  tileContext.putImageData(image, 0, 0);
-  return context.createPattern(tile, 'repeat');
-};
 
 type View = { geometry: StageGeometry; x: number };
 
@@ -232,27 +207,35 @@ const hoveredOf = (marks: readonly StageMark[], { pointer }: StageView, { unit, 
   return hovered;
 };
 
+const tracked = (context: CanvasRenderingContext2D, px: number) => {
+  if ('letterSpacing' in context) context.letterSpacing = `${Math.round(px * TRACKING * 10) / 10}px`;
+};
+
 const marksLayer = (
   { geometry, x: cx }: View,
   room: StageView,
   marks: readonly StageMark[],
   drawSprite: DrawSprite,
-  squares?: Sprite,
+  alpha = 1,
 ): Layer => ({
+  alpha,
   draw: (context) => {
     const { unit, middle, cell } = geometry;
     const at = (x: number, y: number) => ({ x: cx + x * unit, y: middle + y * unit });
+    const base = context.globalAlpha;
     const paint = (alpha: number, colour: Rgb) => {
-      context.globalAlpha = alpha;
+      context.globalAlpha = base * alpha;
       context.fillStyle = rgb(colour);
     };
     const square = ({ x, y }: GridPoint, size: number) => block(context, x, y, size);
     const write = (text: string, { x, y }: GridPoint, font: string, align: CanvasTextAlign) => {
       context.font = font;
+      tracked(context, pxOf('label', geometry));
       context.textAlign = align;
       context.textBaseline = 'alphabetic';
-      context.fillText(text, x, y);
+      context.fillText(text.toUpperCase(), x, y);
     };
+    const pixel = artPixel(geometry);
     const tickPx = pxOf('label', geometry);
     const shown = labelsShown(
       marks.filter((mark) => mark.kind === 'tick'),
@@ -262,6 +245,16 @@ const marksLayer = (
     for (const mark of marks) {
       if (mark.alpha < 0.01) continue;
       paint(mark.alpha, mark.colour);
+      if (mark.kind === 'pixels') {
+        const anchor = at(mark.x, mark.y);
+        const [left, top] = [Math.round(anchor.x), Math.round(anchor.y)];
+        for (const dot of mark.pixels) {
+          context.globalAlpha = base * mark.alpha * (dot.alpha ?? 1);
+          context.fillStyle = rgb(dot.colour);
+          context.fillRect(left + dot.x * pixel, top + dot.y * pixel, pixel, pixel);
+        }
+        continue;
+      }
       if (mark.kind === 'tick') {
         square(at(mark.x, mark.y - (tickPx + TICK.above) / unit), TICK.size);
         if (shown.has(mark)) {
@@ -284,7 +277,7 @@ const marksLayer = (
       } else if (mark.kind === 'sun') {
         if (geometry.mobile) continue;
         const horizon = at(0, mark.horizon).y;
-        sun(context, at(mark.x, mark.y), mark.radius * unit, { width: geometry.width, horizon }, mark.alpha);
+        sun(context, at(mark.x, mark.y), mark.radius * unit, { width: geometry.width, horizon }, base * mark.alpha);
       } else if (mark.kind === 'heart') {
         const { x, y } = at(mark.x, mark.y);
         const pixel = Math.max(2, Math.round((mark.size * cell) / HEART[0].length));
@@ -300,59 +293,37 @@ const marksLayer = (
       } else if (mark.kind === 'sprite') {
         const { x, y } = at(mark.x, mark.y);
         drawSprite(context, mark.sprite, x, y, mark.size * cell, mark.colour);
-      } else if (squares && mark.kind === 'square' && mark.size * cell >= SMALLEST_SPRITE) {
-        const { x, y } = at(mark.x, mark.y);
-        drawSprite(context, squares, x, y, mark.size * cell, mark.colour);
       } else square(at(mark.x, mark.y), mark.size * cell);
     }
   },
 });
 
-const keyLayer = ({ geometry, x: cx }: View, key: StageKey, alpha: number, drawSprite: DrawSprite): Layer => ({
+const keyLayer = ({ geometry, x: cx }: View, key: StageKey, alpha: number): Layer => ({
   alpha,
   draw: (context) => {
     const px = pxOf('label', geometry);
-    const left = geometry.mobile ? GUTTER : cx + (key.x ?? -8.4) * geometry.unit;
     context.font = fontOf(px);
-    context.textAlign = 'left';
+    tracked(context, px);
+    context.textAlign = 'center';
     context.textBaseline = 'middle';
-    key.lines.forEach(({ text, swatch }, line) => {
-      const y = geometry.middle + key.y * geometry.unit + line * px * 2;
-      let x = left;
-      if (swatch) {
-        context.fillStyle = rgb(swatch.colour);
-        if (swatch.shape === 'circle') disc(context, x + px / 2, y, px);
-        else if (swatch.shape === 'square') block(context, x + px / 2, y, px);
-        else drawSprite(context, swatch.shape, x + px / 2, y, px * CELL * 1.4, swatch.colour);
-        x += px + 8;
-      }
-      context.fillStyle = rgb(MUTED_INK);
-      context.fillText(text, x, y);
+    context.fillStyle = rgb(MUTED_INK);
+    key.lines.forEach((text, line) => {
+      context.fillText(text.toUpperCase(), Math.round(cx), geometry.middle + key.y * geometry.unit + line * px * 2.2);
     });
   },
 });
 
 export const leadLayer = ({ geometry, x: cx }: View, lead: LeadState, still: boolean): Layer => ({
   draw: (context) => {
-    const at = (point: { x: number; y: number }) => ({
-      x: cx + point.x * geometry.unit,
-      y: geometry.middle + point.y * geometry.unit,
-    });
-    const { x, y } = at(lead);
-    context.fillStyle = rgb(lead.colour);
-    if (!still) {
-      for (const ghost of lead.tail) {
-        const tail = at(ghost);
-        context.globalAlpha = ghost.alpha * lead.alpha;
-        block(context, tail.x, tail.y, Math.max(3, ghost.size * geometry.cell));
-      }
-    }
+    const x = cx + lead.x * geometry.unit;
+    const y = geometry.middle + lead.y * geometry.unit;
     const size = lead.size * geometry.cell;
     context.globalAlpha = lead.alpha;
+    context.fillStyle = rgb(lead.colour);
     block(context, x, y, size);
-    context.fillStyle = CORE;
-    block(context, x, y, size * 0.2);
-    context.strokeStyle = WHITE_INK;
+    context.fillStyle = lead.core ? rgb(lead.core) : CORE;
+    block(context, x, y, size * 0.3);
+    context.strokeStyle = lead.ringColour ? rgb(lead.ringColour) : WHITE_INK;
     context.globalAlpha = lead.ring * lead.alpha;
     framed(context, x, y, RING_SIZE * geometry.cell);
     if (lead.pulse && !still) {
@@ -362,158 +333,103 @@ export const leadLayer = ({ geometry, x: cx }: View, lead: LeadState, still: boo
   },
 });
 
-const campfireLayer = (geometry: StageGeometry, alpha: number, time: number, still: boolean): Layer => ({
-  draw: (context) => {
-    const lead = besideEyebrow(geometry);
-    const u = Math.max(2, Math.round(geometry.cell / 7));
-    const x = Math.round(geometry.right + lead.x * geometry.unit) - Math.floor(u / 2);
-    const y =
-      Math.round(geometry.middle + lead.y * geometry.unit + (RING_SIZE * geometry.cell) / 2) + (FIRE_ROWS + 1) * u;
-    for (const pixel of campfirePixels(time, still)) {
-      context.globalAlpha = alpha * pixel.alpha;
-      context.fillStyle = rgb(pixel.colour);
-      context.fillRect(x + pixel.x * u, y + pixel.y * u, u, u);
-    }
-  },
-});
+const ROAD = {
+  band: [8, 6],
+  column: [4, 3],
+  fades: 620,
+  ahead: mix(BG, MUTED_INK, 0.42),
+  stop: mix(BG, MUTED_INK, 0.7),
+} as const;
 
-const ROAD = { pixel: [3, 2], width: 2, brighten: 1.8 } as const;
-
-const roadLayer = (
-  { geometry, x: cx }: View,
-  landings: StageMotion['landings'],
-  frame: number,
-  hop: number,
-): Layer => ({
+const roadLayer = ({ geometry, x: cx }: View, walk: Walk): Layer => ({
   draw: (context) => {
-    const pixel = sized(ROAD.pixel, geometry);
-    for (const { dots, alpha, current } of threadOf(landings, frame, hop, geometry.unit, pixel)) {
-      const path = dots.map((dot) => ({ x: cx + dot.x * geometry.unit, y: geometry.middle + dot.y * geometry.unit }));
-      context.globalAlpha = Math.min(1, current ? alpha * ROAD.brighten : alpha);
-      for (const { x, y, colour } of roadPixels(path, pixel, !current)) {
-        context.fillStyle = rgb(colour);
-        context.fillRect(x, y, pixel * ROAD.width, pixel * ROAD.width);
+    const { unit, middle, width } = geometry;
+    const band = sized(ROAD.band, geometry);
+    const column = sized(ROAD.column, geometry);
+    const screenOf = (world: number) => cx + (world - walk.camera) * unit;
+    const walkerX = screenOf(walk.walker);
+    const levelAt = (left: number) => {
+      const world = walk.camera + (left + column / 2 - cx) / unit;
+      return Math.round(middle + roadLevel(walk.roads, world) * unit - band / 2);
+    };
+    let previous: number | undefined;
+    for (let left = Math.floor((cx % column) - column); left < width; left += column) {
+      const top = levelAt(left);
+      const middleX = left + column / 2;
+      const behind = walkerX - middleX;
+      const colour = behind >= 0 ? roadColour(behind) : ROAD.ahead;
+      const fade = 1 - smooth(Math.abs(behind) / ROAD.fades) * (behind >= 0 ? 0.9 : 0.8);
+      context.globalAlpha = walk.alpha * fade * (behind >= 0 ? 1 : 0.7);
+      context.fillStyle = rgb(colour);
+      context.fillRect(left, top, column, band);
+      if (previous !== undefined && previous !== top) {
+        context.fillRect(left, Math.min(previous, top), band, Math.abs(previous - top) + band);
       }
+      previous = top;
+    }
+    const first = roomAt(walk.camera - cx / unit);
+    const last = roomAt(walk.camera + (width - cx) / unit);
+    for (let room = first; room <= last; room++) {
+      if (walk.roads[room] === undefined || room * SPAN <= walk.walker + 0.5) continue;
+      const stop = screenOf(room * SPAN);
+      context.globalAlpha = walk.alpha * 0.8 * (1 - smooth((stop - walkerX) / ROAD.fades));
+      context.fillStyle = rgb(ROAD.stop);
+      context.fillRect(Math.round(stop - band / 2), levelAt(stop - column / 2), band, band);
     }
   },
 });
+
+const roomLayers = (
+  view: View,
+  room: StageView,
+  stage: FrameStage,
+  moment: StageMoment,
+  drawSprite: DrawSprite,
+  alpha = 1,
+): Layer[] => {
+  const layers: Layer[] = [];
+  if (stage.scenery) layers.push(marksLayer(view, room, stage.scenery(moment), drawSprite, alpha));
+  if (stage.marks) {
+    const marks = stage.marks(moment);
+    const hovered = alpha === 1 ? hoveredOf(marks, room, view.geometry) : undefined;
+    const shown = hovered === undefined ? marks : stage.marks({ ...moment, hovered });
+    layers.push(marksLayer(view, room, shown, drawSprite, alpha));
+  }
+  return layers;
+};
 
 export const stageLayers = (canvasOf: CanvasOf) => {
-  const placing: CellTarget[] = [];
-  const blended: CellTarget[] = [];
-  let trailX = new Float32Array(0);
-  let trailY = new Float32Array(0);
-  let speedX = new Float32Array(0);
-  let speedY = new Float32Array(0);
-  let primed = false;
-  let grain: CanvasPattern | null | undefined;
   const drawSprite = spriteDrawer(canvasOf);
-
-  const cellsLayer = (
-    { geometry, x: cx }: View,
-    cells: readonly CellTarget[],
-    forms: ReturnType<typeof spriteForm>,
-    still: boolean,
-  ): Layer => ({
-    draw: (context) => {
-      if (trailX.length !== cells.length) {
-        trailX = new Float32Array(cells.length);
-        trailY = new Float32Array(cells.length);
-        speedX = new Float32Array(cells.length);
-        speedY = new Float32Array(cells.length);
-        primed = false;
-      }
-      cells.forEach((cell, index) => {
-        const x = cx + cell.x * geometry.unit;
-        const y = geometry.middle + cell.y * geometry.unit;
-        const size = geometry.cell * cell.scale;
-        const jumped = !primed || Math.abs(x - (trailX[index] ?? x)) > 300 || Math.abs(y - (trailY[index] ?? y)) > 300;
-        const vx = jumped ? 0 : lerp(speedX[index] ?? 0, x - (trailX[index] ?? x), 0.4);
-        const vy = jumped ? 0 : lerp(speedY[index] ?? 0, y - (trailY[index] ?? y), 0.4);
-        speedX[index] = vx;
-        speedY[index] = vy;
-        trailX[index] = x;
-        trailY[index] = y;
-        if (cell.alpha < 0.01 || size < 0.5) return;
-        context.fillStyle = rgb(cell.colour);
-        const speed = Math.hypot(vx, vy);
-        if (!still && cell.alpha > 0.05 && speed > 0.7) {
-          const ghosts = Math.min(4, 1 + Math.floor(speed / (geometry.cell * 0.16)));
-          for (let ghost = 1; ghost <= ghosts; ghost++) {
-            context.globalAlpha = cell.alpha * 0.24 * (1 - ghost / (ghosts + 1));
-            block(context, x - vx * ghost * 2.2, y - vy * ghost * 2.2, size);
-          }
-        }
-        const shown = size >= SMALLEST_SPRITE ? forms : [];
-        const plain = 1 - shown.reduce((sum, { weight }) => sum + weight, 0);
-        if (plain > 0.01) {
-          context.globalAlpha = cell.alpha * plain;
-          block(context, x, y, size);
-          if (size > 6) {
-            context.fillStyle = CORE;
-            block(context, x, y, size * 0.2);
-          }
-        }
-        for (const { sprite, weight } of shown) {
-          context.globalAlpha = cell.alpha * weight;
-          drawSprite(context, sprite, x, y, size, cell.colour);
-        }
-      });
-      primed = true;
-    },
-  });
-
-  const grainLayer = ({ geometry, x }: View): Layer => ({
-    alpha: GRAIN_ALPHA,
-    blend: 'source-atop',
-    draw: (context) => {
-      grain ??= grainOf(canvasOf, context);
-      if (!grain) return;
-      const reach = geometry.unit * 14.2 * 1.15;
-      context.fillStyle = grain;
-      context.fillRect(x - reach, geometry.middle - reach, reach * 2, reach * 2);
-    },
-  });
 
   return (
     { stages, frame, time, still, pointer }: StoryScene,
     geometry: StageGeometry,
-    { phases: { hop, arrive, action }, x, landings, lead }: StageMotion,
-    { cells: settled, faded }: Settled,
+    { phases: { hop, arrive, action }, x, walk, lead }: StageMotion,
   ): Layer[] => {
     const current = stages[frame];
     const previous = stages[frame - 1];
-    const view: View = { geometry, x };
     const layers: Layer[] = [];
+    const roomX = (index: number) => x + roomOffset(walk, index) * geometry.unit;
+    const view: View = { geometry, x: roomX(frame) };
+    const walker = walk ? walk.walker - frame * SPAN : 0;
+    const moment: StageMoment = { arrive, action, time: still ? 0 : time, walker };
 
-    const room = stageView(geometry, geometry.width, x, current?.side ?? 'right', pointer);
-    const moment: StageMoment = { arrive, action, time: still ? 0 : time };
-    layers.push(roadLayer(view, landings, frame, hop));
-    if (current?.scenery) layers.push(marksLayer(view, room, current.scenery(moment), drawSprite));
-    current?.place(action, placing, still ? undefined : time);
-    const target = current ? placing : faded[frame - 1];
-    if (target) {
-      const cells = blendCells(settled[frame - 1], target, arrive, blended, stageHaste(current));
-      layers.push(cellsLayer(view, cells, spriteForm(previous?.sprite, current?.sprite, arrive), still));
+    if (walk) layers.push(roadLayer({ geometry, x }, walk));
+    const leaving = 1 - smooth(hop / 0.6);
+    if (previous && leaving > 0.01 && !still) {
+      const before: View = { geometry, x: roomX(frame - 1) };
+      const room = stageView(geometry, geometry.width, before.x, previous.side);
+      const settled = { arrive: 1, action: 1, time, walker: walker + SPAN };
+      layers.push(...roomLayers(before, room, previous, settled, drawSprite, leaving));
+      if (previous.key && previous.key !== current?.key) layers.push(keyLayer(before, previous.key, leaving));
     }
-    if (target?.length && !current?.sprite) layers.push(grainLayer(view));
-    if (current?.marks) {
-      const marks = current.marks(moment);
-      const hovered = hoveredOf(marks, room, geometry);
-      const shownMarks = hovered === undefined ? marks : current.marks({ ...moment, hovered });
-      layers.push(marksLayer(view, room, shownMarks, drawSprite, current.sprite));
+    if (current) {
+      const room = stageView(geometry, geometry.width, view.x, current.side, pointer);
+      layers.push(...roomLayers(view, room, current, moment, drawSprite));
+      const shown = smoother((arrive - 0.5) / 0.5);
+      if (current.key && shown >= 0.02) layers.push(keyLayer(view, current.key, shown));
     }
-    const shown = smoother((arrive - 0.5) / 0.5);
-    if (current?.key && shown >= 0.02) layers.push(keyLayer(view, current.key, shown, drawSprite));
-    const leaving = 1 - smooth(arrive / 0.35);
-    if (previous?.key && previous.key !== current?.key && leaving >= 0.02) {
-      layers.push(keyLayer(view, previous.key, leaving, drawSprite));
-    }
-    const burning = campfireAlpha(stages, frame, { hop, arrive, action });
-    if (burning > 0.01) layers.push(campfireLayer(geometry, burning, time, still));
-    const depth = still ? 0 : stagePulses(current) ? 1 : stagePulses(previous) ? 1 - smooth(hop) : 0;
-    const swell = 1 + (breath(time) - 1) * depth;
-    if (lead && lead.alpha > 0.01) layers.push(leadLayer(view, { ...lead, size: lead.size * swell }, still));
+    if (lead && lead.alpha > 0.01) layers.push(leadLayer({ geometry, x }, lead, still));
     if (stageClears(current)) {
       const { width, height } = geometry;
       layers.push({

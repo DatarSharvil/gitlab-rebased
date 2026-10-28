@@ -1,33 +1,39 @@
 import { mix, ORANGE, PINK, PURPLE, type Rgb } from './palette';
-import { clamp, type GridPoint } from './stage';
+import { clamp, smooth } from './stage';
+
+export const SPAN = 24;
+
+export const ROAD_LEVEL = 5;
 
 const COOLS_BY = 260;
 const PINK_AT = 0.38;
-
-export interface RoadPixel extends GridPoint {
-  colour: Rgb;
-}
+const STEP = 0.6;
 
 export const roadColour = (behind: number): Rgb => {
   const u = clamp(behind / COOLS_BY);
   return u < PINK_AT ? mix(ORANGE, PINK, u / PINK_AT) : mix(PINK, PURPLE, (u - PINK_AT) / (1 - PINK_AT));
 };
 
-export const roadPixels = (path: readonly GridPoint[], pixel: number, walked: boolean): RoadPixel[] => {
-  const seen = new Set<string>();
-  const pixels: RoadPixel[] = [];
-  let behind = 0;
-  for (let index = path.length - 1; index >= 0; index--) {
-    const point = path[index];
-    if (!point) continue;
-    const next = path[index + 1];
-    if (next) behind += Math.hypot(next.x - point.x, next.y - point.y);
-    const x = Math.floor(point.x / pixel) * pixel;
-    const y = Math.floor(point.y / pixel) * pixel;
-    const key = `${x},${y}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    pixels.push({ x, y, colour: roadColour(walked ? Number.POSITIVE_INFINITY : behind) });
+export type Roads = readonly (number | undefined)[];
+
+const nearest = (roads: Roads, room: number): number => {
+  for (let reach = 0; reach <= roads.length + Math.abs(room); reach++) {
+    const before = roads[room - reach];
+    if (before !== undefined) return before;
+    const after = roads[room + reach];
+    if (after !== undefined) return after;
   }
-  return pixels;
+  return 0;
+};
+
+export const roomAt = (world: number): number => Math.round(world / SPAN);
+
+export const roadLevel = (roads: Roads, world: number): number => nearest(roads, roomAt(world));
+
+export const roadY = (roads: Roads, world: number): number => {
+  const room = Math.floor(world / SPAN);
+  const edge = (room + 0.5) * SPAN;
+  const here = nearest(roads, room);
+  const next = nearest(roads, room + 1);
+  return here + (next - here) * smooth((world - edge + STEP) / (2 * STEP));
 };

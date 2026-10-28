@@ -1,7 +1,7 @@
 import type { RunCapabilities } from '~/shared/capabilities';
 import { type CardArt, cardArt } from '../index/frames/cardScene';
 import { type CardFace, type CardStatId, cardFace, type YourCardSources } from '../index/frames/yourCardFrame';
-import { stageCells } from '../index/stage';
+import { imprintCells } from '../index/imprint';
 import { type StorySources, storyFigures } from '../index/storyFigures';
 import { storyYear } from '../index/storyYear';
 
@@ -22,7 +22,7 @@ export interface ShareCardFigures {
 export const shareCardOf = (sources: YourCardSources, username: string, year: string): ShareCardFigures => ({
   year,
   face: cardFace(sources, username, SHARE_CARD_STATS),
-  art: cardArt(sources, stageCells(sources.totalMergedMRs).count),
+  art: cardArt(sources, imprintCells(sources.totalMergedMRs).count),
 });
 
 export const shareCardFigures = (

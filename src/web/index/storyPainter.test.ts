@@ -1,19 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { type Drawn, recordingCanvas } from '../testing/recordingCanvas';
-import { blankPageStage } from './frames/blankPageStage';
 import { coverStage } from './frames/coverStage';
-import { FIXTURES } from './frames/figureFixtures';
-import { multiplyStage } from './frames/multiplyStage';
-import { rhythmStage } from './frames/rhythmStage';
-import { togetherStage } from './frames/togetherStage';
-import { WHITE } from './palette';
-import { type FrameStage, stageCells, stageGeometry, type TextSize } from './stage';
+import { ORANGE, WHITE } from './palette';
+import { type FrameStage, type StageMark, stageGeometry, type TextSize } from './stage';
 import { type StoryScene, storyPainter } from './storyPainter';
 
-const CELLS = stageCells(12);
-const COVER = coverStage(CELLS);
-const BLANK_PAGE = blankPageStage(CELLS);
-const TOGETHER = togetherStage(stageCells(1_362), FIXTURES.maximum.figures.topCollaborators);
+const COVER = coverStage();
+const ROOM: FrameStage = {
+  label: 'a room',
+  side: 'right',
+  road: 5,
+  backdrop: 'stars',
+  key: { y: 8, lines: ['one star = one project'] },
+  marks: () => [
+    { kind: 'square', x: -3, y: 0, size: 1, colour: WHITE, alpha: 1 },
+    { kind: 'circle', x: 3, y: 0, size: 1.3, colour: WHITE, alpha: 1 },
+    {
+      kind: 'pixels',
+      x: 0,
+      y: -3,
+      colour: WHITE,
+      alpha: 1,
+      pixels: [
+        { x: 0, y: 0, colour: ORANGE },
+        { x: 1, y: 2, colour: ORANGE },
+      ],
+    },
+  ],
+};
 
 const scene = (stages: readonly FrameStage[], frame: number, progress: number): StoryScene => ({
   stages,
@@ -45,13 +59,7 @@ const painted = () => {
 
 const fills = (drawn: readonly Drawn[]) => drawn.filter(({ call }) => call === 'fillRect');
 
-const marking = (marks: FrameStage['marks']): FrameStage => ({
-  label: '',
-  side: 'left',
-  cells: stageCells(0),
-  place: () => {},
-  marks,
-});
+const marking = (marks: FrameStage['marks']): FrameStage => ({ label: '', side: 'left', marks });
 
 const PHONE = { width: 390, height: 844 };
 
@@ -76,7 +84,7 @@ const blits = (drawn: readonly Drawn[], blend: GlobalCompositeOperation) =>
 describe('storyPainter', () => {
   it('holds the stage and the ground still under reduced motion, whatever the time', () => {
     const { tick } = painted();
-    const still = { ...scene([COVER, BLANK_PAGE], 1, 0.4), still: true };
+    const still = { ...scene([COVER, ROOM], 1, 0.4), still: true };
 
     tick({ ...still, time: 1 });
     const held = tick({ ...still, time: 2 });
@@ -88,17 +96,21 @@ describe('storyPainter', () => {
 
   it('fogs the ground of a content frame, and leaves the fog and its backdrop out in forced colours', () => {
     const fogged = (forced: boolean) =>
-      blits(painted().tick({ ...scene([COVER, BLANK_PAGE], 1, 1), forced }).ground, 'source-over');
+      blits(painted().tick({ ...scene([COVER, ROOM], 1, 1), forced }).ground, 'source-over');
 
     expect(fogged(false)).toHaveLength(1);
     expect(fogged(true)).toEqual([]);
   });
 
-  it('draws every square, disc and outline on the stage on whole pixels', () => {
-    const multiply = multiplyStage(stageCells(1_362), FIXTURES.maximum.figures);
-    for (const stage of [multiply, TOGETHER]) {
-      for (const at of [{}, PHONE]) {
-        const drawn = painted().tick({ ...scene([COVER, stage], 1, 0.7), ...at }).stage;
+  it('draws the road, the room and the walker on whole pixels, on any screen', () => {
+    const stages = [COVER, ROOM, { ...ROOM, side: 'left' as const, road: 7 }];
+    for (const at of [{}, PHONE]) {
+      for (const [frame, progress] of [
+        [1, 1],
+        [2, 0.3],
+        [2, 1],
+      ] as const) {
+        const drawn = painted().tick({ ...scene(stages, frame, progress), ...at }).stage;
         const solid = drawn.filter(
           ({ call, fill }) => (call === 'fillRect' && typeof fill === 'string') || call === 'strokeRect',
         );
@@ -116,11 +128,22 @@ describe('storyPainter', () => {
     }
   });
 
-  it('raises the dawn behind the peak month on a wide stage, and leaves it out where a phone’s copy sits above', () => {
-    const rhythm = rhythmStage(stageCells(60), [2, 3, 12, 4, 3, 2, 1, 3, 4, 2, 1, 1]);
+  it('lays an orange road behind the walker and a grey one ahead of it', () => {
+    const drawn = painted().tick({ ...scene([COVER, ROOM, ROOM], 2, 1), still: true }).stage;
+    const { right } = stageGeometry(1440, 900);
+    const road = drawn.filter(({ call, args }) => call === 'fillRect' && Number(args[3]) === 8);
+    const behind = road.find(({ args }) => Number(args[0]) < right - 2 && Number(args[0]) > right - 12);
+    const ahead = road.find(({ args }) => Number(args[0]) > right + 20 && Number(args[0]) < right + 40);
+    expect(behind?.fill).toMatch(/^rgb\(25\d,1[0-4]\d,\d+\)$/);
+    expect(ahead?.fill).not.toBe(behind?.fill);
+  });
+
+  it('raises a sun on a wide stage only, leaving it out where a phone’s copy sits above', () => {
+    const sun: StageMark = { kind: 'sun', x: 0, y: -4, radius: 2, horizon: 0, colour: WHITE, alpha: 1 };
+    const rising = marking(() => [sun]);
     const clipped = (at: Partial<StoryScene>) =>
       painted()
-        .tick({ ...scene([COVER, rhythm], 1, 1), still: true, ...at })
+        .tick({ ...scene([COVER, rising], 1, 1), still: true, ...at })
         .stage.filter(({ call }) => call === 'clip');
 
     expect(clipped({})).toHaveLength(1);
@@ -137,22 +160,18 @@ describe('storyPainter', () => {
     expect(lit({ ...pointed, time: 2, still: true })).toEqual([]);
   });
 
-  it('leaves a wake behind the lead block once the Cover scrolls, and none under reduced motion', () => {
+  it('leaves a wake in the cover’s ground behind the walker as it steps onto the road, and none under reduced motion', () => {
     const wake = (progress: number, still: boolean) =>
-      blits(painted().tick({ ...scene([COVER], 0, progress), still }).ground, 'lighter');
+      blits(painted().tick({ ...scene([COVER, ROOM], 1, progress), still }).ground, 'lighter');
 
-    expect(wake(0.5, false)).toHaveLength(1);
+    expect(wake(0.3, false)).toHaveLength(1);
     expect(wake(0, false)).toEqual([]);
-    expect(wake(0.5, true)).toEqual([]);
+    expect(wake(0.3, true)).toEqual([]);
   });
 
-  it('lays the grain onto the cells alone, draws over them, and erases the stage as a cleared frame hops in', () => {
-    const { stage } = painted().tick(scene([COVER, { ...BLANK_PAGE, scene: 'cleared' }], 1, 0.3));
-    const grain = stage.findIndex(({ blend }) => blend === 'source-atop');
+  it('draws the walker over the room, and erases the stage as a cleared frame hops in', () => {
+    const { stage } = painted().tick(scene([COVER, ROOM, { ...ROOM, scene: 'cleared', road: undefined }], 2, 0.3));
     const erase = stage.at(-1);
-
-    expect(stage[grain]).toMatchObject({ call: 'fillRect', fill: { pattern: expect.anything() } });
-    expect(new Set(stage.slice(grain + 1, -1).map(({ blend }) => blend))).toEqual(new Set(['source-over']));
     expect(erase).toMatchObject({ call: 'fillRect', args: [0, 0, 1440, 900], blend: 'destination-out' });
     expect(erase?.alpha).toSatisfy((alpha: number) => alpha > 0 && alpha < 1);
   });
@@ -165,35 +184,9 @@ describe('storyPainter', () => {
       expect(textsOf(stage, PHONE).map(({ px }) => px)).toEqual([9, 8]);
     });
 
-    it('beside its mark, inside the room beside the copy, even the longest name, on any screen', () => {
-      for (const [width, height] of [
-        [1440, 900],
-        [1024, 700],
-        [390, 844],
-      ] as const) {
-        const room = width < 768 ? { from: 16, to: width - 16 } : { from: 16, to: width / 2 };
-        for (const time of [0, 7, 19]) {
-          for (const { text, x, px, align } of textsOf(TOGETHER, { width, height, time, still: false })) {
-            const span = text.length * px * 0.6;
-            const start = align === 'right' ? x - span : align === 'center' ? x - span / 2 : x;
-            expect(start).toBeGreaterThanOrEqual(room.from - 1e-9);
-            expect(start + span).toBeLessThanOrEqual(room.to + 1e-9);
-            expect(text.length).toBeGreaterThan(2);
-          }
-        }
-      }
-    });
-
-    it('on the side away from the centre, shortening it rather than crossing over', () => {
-      const drawn = settledOn(TOGETHER, PHONE);
-      const centre = stageGeometry(PHONE.width, PHONE.height).left;
-      const discs = drawn.filter(({ call }) => call === 'arc').map(({ args: [x] }) => Number(x));
-      const names = textsIn(drawn);
-
-      expect(names.slice(0, discs.length).map(({ align }) => align)).toEqual(
-        discs.map((x) => (x >= centre ? 'left' : 'right')),
-      );
-      expect(names.some(({ text }) => text.endsWith('…'))).toBe(true);
+    it('in capitals, as the source’s labels are', () => {
+      const stage = marking(() => [textMark('first merge request', 'label')]);
+      expect(textsOf(stage).map(({ text }) => text)).toEqual(['FIRST MERGE REQUEST']);
     });
   });
 
@@ -206,20 +199,8 @@ describe('storyPainter', () => {
     const { left, middle, unit } = stageGeometry(1440, 900);
     const hovering = (x: number) => textsOf(stage, { pointer: { x: left + x * unit, y: middle } })[0]?.text;
 
-    expect(hovering(-2)).toBe('hovered 1');
-    expect(hovering(2.3)).toBe('hovered 0');
-    expect(hovering(12)).toBe('hovered undefined');
-  });
-
-  it('thins a scale’s labels where they would collide on a phone, keeping every tick, the first and the total', () => {
-    const stage = multiplyStage(stageCells(1_362), { totalMergedMRs: 1_362, monthlyMerges: Array(12).fill(1) });
-    const drawn = settledOn(stage, PHONE);
-    const labels = textsIn(drawn).map(({ text }) => text);
-
-    expect(labels[0]).toBe('1');
-    expect(labels.at(-1)).toBe('1,362');
-    expect(labels.length).toBeLessThan(12);
-    expect(drawn.filter(({ call, args }) => call === 'fillRect' && args[2] === 5)).toHaveLength(12);
-    expect(textsOf(stage).map(({ text }) => text)).toHaveLength(12);
+    expect(hovering(-2)).toBe('HOVERED 1');
+    expect(hovering(2.3)).toBe('HOVERED 0');
+    expect(hovering(12)).toBe('HOVERED UNDEFINED');
   });
 });

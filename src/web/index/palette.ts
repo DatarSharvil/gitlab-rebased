@@ -18,10 +18,7 @@ export const MUTED_INK: Rgb = [165, 161, 182];
 export const BG: Rgb = [19, 18, 25];
 export const HAIRLINE_INK: Rgb = [255, 255, 255];
 export const GRID_INK: Rgb = [176, 178, 204];
-const AQUA: Rgb = [53, 224, 208];
-const BLUE: Rgb = [79, 139, 255];
 const AMBER: Rgb = [255, 179, 71];
-const STEEL: Rgb = [174, 178, 208];
 export const CARD_INK: Rgb = [12, 11, 18];
 export const CARD_SHADE: Rgb = [21, 20, 27];
 
@@ -33,9 +30,6 @@ export const css = (colour: Rgb, alpha = 1): string => {
 };
 
 type Stops = readonly (readonly [offset: number, colour: Rgb])[];
-
-const gradient = (angle: string, stops: Stops): string =>
-  `linear-gradient(${angle}, ${stops.map(([offset, colour]) => `${css(colour)} ${Math.round(offset * 100)}%`).join(', ')})`;
 
 export const CARD_GROUND = '#0b0a10';
 export const CARD_EDGE = '#22202c';
@@ -52,38 +46,20 @@ export const CARD_ACCENTS: Record<ArchetypeKey, string> = {
 
 export const NO_ARCHETYPE_ACCENT = '#a99bf0';
 
-const FOIL = gradient('105deg', [
-  [0, STEEL],
-  [0.12, [198, 201, 224]],
-  [0.24, HAIRLINE_INK],
-  [0.29, [196, 242, 255]],
-  [0.34, [255, 205, 242]],
-  [0.4, HAIRLINE_INK],
-  [0.5, [191, 194, 220]],
-  [0.6, STEEL],
-  [0.72, HAIRLINE_INK],
-  [0.76, [255, 233, 208]],
-  [0.8, HAIRLINE_INK],
-  [1, STEEL],
-]);
-
 export const MARK_STOPS: Stops = [
   [0, [241, 81, 104]],
   [0.55, [223, 65, 152]],
   [1, [165, 79, 176]],
 ];
 
-const FACT_MARK = gradient('180deg', MARK_STOPS);
+export const TANUKI_ORANGE: Rgb = [252, 109, 38];
 
 export const STORY_INKS = {
   '--ink': css(INK),
+  '--orange': css(TANUKI_ORANGE),
   '--mute': css(MUTED_INK),
   '--bg': css(BG),
-  '--foil': FOIL,
-  '--fact-mark': FACT_MARK,
 };
-
-export const HALFTONE_INKS = { forward: [ORANGE, PINK, PURPLE, AQUA], mirrored: [AQUA, BLUE, MAGENTA, AMBER] };
 
 export const mix = (from: Rgb, to: Rgb, t: number): [number, number, number] => [
   lerp(from[0], to[0], t),
