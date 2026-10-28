@@ -3,7 +3,7 @@ import { marksOf } from '../../testing/stage';
 import { TANUKI_ORANGE } from '../palette';
 import { ART, type ArtPixel } from '../stage';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
-import { footprintKey, footprints, roadStage, stepUnit } from './roadStage';
+import { footColour, footprintKey, footprints, roadStage, stepUnit } from './roadStage';
 
 const pixelsOf = (totalMergedMRs: number, walker = 0): ArtPixel[] =>
   marksOf(roadStage({ totalMergedMRs }), { walker }).flatMap((mark) => (mark.kind === 'pixels' ? mark.pixels : []));
@@ -41,11 +41,29 @@ describe('the road’s stage', () => {
     expect(Math.sign(second?.y ?? 0)).toBe(1);
   });
 
-  it('keeps footprints grey until the lead block has walked past them, then lights them orange', () => {
+  it('keeps footprints grey until the road’s head has passed them, then lights them orange', () => {
     expect(lit(pixelsOf(21, -24))).toBe(0);
     expect(lit(pixelsOf(21, -5))).toBeGreaterThan(0);
     expect(lit(pixelsOf(21, -5))).toBeLessThan(21);
     expect(lit(pixelsOf(21, 0))).toBe(21);
+  });
+
+  it('lights a footprint pale as the road’s head passes it, settling to orange once the road has landed', () => {
+    const [nearest] = footprints(21).slice(-1);
+    if (!nearest) throw new Error('no footprint');
+    const passing = (nearest.x + 2) * ART + 0.2;
+    expect(footColour(nearest, passing)).not.toEqual(TANUKI_ORANGE);
+    expect(footColour(nearest, passing - 0.4)).not.toEqual(footColour(nearest, passing));
+    expect(footColour(nearest, 0)).toEqual(TANUKI_ORANGE);
+  });
+
+  it('fades the footprints farther from the road and farther behind', () => {
+    const pixels = pixelsOf(1362);
+    const alphaAt = (row: number) => pixels.find(({ y }) => y === row)?.alpha ?? 0;
+    const rows = [...new Set(pixels.map(({ y }) => y))].sort((a, b) => a - b);
+    expect(alphaAt(rows[0] ?? 0)).toBeLessThan(alphaAt(-4));
+    const nearRow = pixels.filter(({ y }) => y === -4).sort((a, b) => a.x - b.x);
+    expect(nearRow[0]?.alpha).toBeLessThan(nearRow.at(-1)?.alpha ?? 0);
   });
 
   it('shows an open road with no footprints and no key for a year with nothing merged', () => {
@@ -59,7 +77,7 @@ describe('the road’s stage', () => {
     expect(marksOf(stage, { time: 0 })).toEqual(marksOf(stage, { time: 4 }));
   });
 
-  it('keeps every footprint behind the lead block and within the room, never overlapping another', () => {
+  it('keeps every footprint behind the road’s head and within the room, never overlapping another', () => {
     for (const merged of [1, 2, 21, 59, 60, 61, 1362, 99_999]) {
       const pixels = pixelsOf(merged);
       expect(new Set(pixels.map(({ x, y }) => `${x},${y}`)).size).toBe(pixels.length);
