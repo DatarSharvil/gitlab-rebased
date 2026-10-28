@@ -119,7 +119,7 @@ const cell = 'gl-px-3 gl-py-2-5 gl-align-top';
               <time v-else :datetime="run.endedAt">{{ run.endedAt }}</time>
             </td>
             <td :class="cell">{{ run.sets }} of {{ recent.of }}</td>
-            <td :class="[cell, 'gl-whitespace-pre-wrap gl-wrap-break-word']">{{ run.failure }}</td>
+            <td :class="cell">{{ run.failure }}</td>
           </tr>
         </tbody>
       </table>

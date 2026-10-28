@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicReport } from '../serving/publicReport';
-import type { GatherRun, Pages, SavedSet, Store, StoredReport } from '../serving/store';
+import type { Claim, GatherRun, Pages, SavedSet, Store, StoredReport } from '../serving/store';
 import { EVERY_RUN, NO_PAGES } from './memoryStore';
 import { GATHERED } from './storeDouble';
 
@@ -349,7 +349,7 @@ export const theStoreContract = (holding: Holding): void => {
     });
 
     it('keeps how a run ended, and says nothing of either for one still going', async () => {
-      const ended = { endedAt: '2027-01-02T03:09:05.000Z', failure: 'The instance stopped answering' };
+      const ended = { endedAt: '2027-01-02T03:09:05.000Z', failure: 'stopped answering' as const };
       const held = await kept(run(ended));
       const going = await kept(run());
 
@@ -385,11 +385,15 @@ export const theStoreContract = (holding: Holding): void => {
   describe('the runs it hands back to be queued again', () => {
     const NOW = Date.parse('2027-01-02T03:09:05.000Z');
     const A_MINUTE = 60_000;
-    const claimed = async (store: Store, holding: string[] = []) => {
-      const claim = { at: NOW, staleBefore: NOW, since: NOW - 1440 * A_MINUTE, why: 'gone quiet', holding };
-
-      return (await store.claimInterrupted(claim)).map(({ id }) => id).sort();
-    };
+    const aClaim = (holding: string[] = []): Claim => ({
+      at: NOW,
+      staleBefore: NOW,
+      since: NOW - 1440 * A_MINUTE,
+      why: 'stopped answering',
+      holding,
+    });
+    const claimed = async (store: Store, holding?: string[]) =>
+      (await store.claimInterrupted(aClaim(holding))).map(({ id }) => id).sort();
 
     it('hands back once each run recorded as interrupted and each that stopped beating, ending the latter with why', async () => {
       const held = await kept(run({ id: 'shut' }), run({ id: 'quiet', username: 'bob' }), run({ id: 'alive', username: 'carol' })); // biome-ignore format: one store a line
@@ -403,7 +407,7 @@ export const theStoreContract = (holding: Holding): void => {
       expect(await held.runs(EVERY_RUN)).toEqual(
         expect.arrayContaining([
           run({ id: 'shut', endedAt: new Date(NOW - A_MINUTE).toISOString(), failure: 'shut down' }),
-          run({ id: 'quiet', username: 'bob', endedAt: new Date(NOW).toISOString(), failure: 'gone quiet' }),
+          run({ id: 'quiet', username: 'bob', endedAt: new Date(NOW).toISOString(), failure: 'stopped answering' }),
         ]),
       );
     });
@@ -413,12 +417,11 @@ export const theStoreContract = (holding: Holding): void => {
 
       await held.beat(['quiet'], NOW - A_MINUTE);
       await held.interrupt(['shut'], NOW - A_MINUTE, 'shut down');
-      const claim = { at: NOW, staleBefore: NOW, since: NOW - 1440 * A_MINUTE, why: 'gone quiet', holding: [] };
 
-      expect(await held.claimInterrupted(claim)).toEqual(
+      expect(await held.claimInterrupted(aClaim())).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ id: 'shut', failure: 'shut down' }),
-          expect.objectContaining({ id: 'quiet', failure: 'gone quiet' }),
+          expect.objectContaining({ id: 'quiet', failure: 'stopped answering' }),
         ]),
       );
     });

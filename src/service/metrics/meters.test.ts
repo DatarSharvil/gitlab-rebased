@@ -5,6 +5,7 @@ import { toMemory } from '~/cli/run/sink';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { silentLogger } from '~/cli/testing/silent_logger';
 import { WORLD } from '~/cli/testing/world';
+import { FAILURE_REASONS, STOP_REASONS } from '~/shared/gatherEndings';
 import { meters } from './meters';
 
 const PER_PROCESSOR = ['rebased_gather_requests_total', 'rebased_gather_retries_total', 'rebased_gather_paced_seconds_total', 'rebased_gather_processor_failures_total', 'rebased_gather_processor_seconds_total']; // biome-ignore format: one list a line
@@ -24,9 +25,19 @@ describe('what the service counts, as a scrape reads it', () => {
   it('names every gather outcome and every run state at 0 before any happened, increase() counting a series from its first scrape', async () => {
     const scraped = await meters().exposition();
 
-    for (const outcome of ['stored', 'stopped', 'dropped']) {
-      expect(scraped).toContain(`rebased_gathers_total{outcome="${outcome}"} 0`);
+    for (const [where, reasons] of [
+      ['server', STOP_REASONS],
+      ['browser', FAILURE_REASONS],
+    ] as const) {
+      expect(scraped).toContain(`rebased_gathers_started_total{where="${where}"} 0`);
+      expect(scraped).toContain(`rebased_gather_duration_seconds_count{where="${where}"} 0`);
+      for (const reason of reasons) {
+        expect(scraped).toContain(`rebased_gathers_total{where="${where}",outcome="stopped",reason="${reason}"} 0`);
+      }
     }
+    expect(scraped).not.toContain('rebased_gathers_total{where="browser",outcome="stopped",reason="shut down"}');
+    for (const outcome of ['stored', 'dropped']) expect(scraped).toContain(`rebased_gathers_total{where="server",outcome="${outcome}"} 0`); // biome-ignore format: one check a line
+    expect(scraped).toContain('rebased_gathers_total{where="browser",outcome="gathered"} 0');
     for (const state of ['queued', 'running']) {
       expect(scraped).toContain(`rebased_server_runs{state="${state}"} 0`);
     }

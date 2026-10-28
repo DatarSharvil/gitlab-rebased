@@ -1,14 +1,16 @@
 import { UNSCOPED } from '~/cli/census';
-import { around, type GitLabTransport, httpTransport } from '~/cli/client';
+import { around, type GitLabTransport, httpTransport, timedOut } from '~/cli/client';
 import { gather } from '~/cli/gather';
 import { loggableRef } from '~/cli/publishability/loggable_ref';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { aPauseSaying, REQUESTS_PER_MINUTE } from '~/cli/rate_limit';
 import type { Logger } from '~/cli/run/logger';
-import { ApiRequestError } from '~/cli/run/request_failure';
+import { ApiRequestError, LimitTooLong } from '~/cli/run/request_failure';
 import type { Sink } from '~/cli/run/sink';
-import { type Application, type Authorisation, failureIn } from '../authorising/authorisation';
+import type { FailureReason, Told } from '~/shared/gatherEndings';
+import type { Application, Authorisation } from '../authorising/authorisation';
 import { type Gathering, REST } from '../surface/storyLights';
+import { tellTheService } from './sending';
 import type { Arrival, Run, Shelf, Whose } from './shelf';
 
 export const RAN_OUT = 'The authorisation ran out before the gather finished';
@@ -85,14 +87,28 @@ const narrating = (prefix = ''): Logger => {
 
 const MOST_CAUSES = 10;
 
-export const whyItStopped = (cause: unknown): string => {
-  let deepest = cause;
+const causesOf = (cause: unknown, depth = 0): unknown[] =>
+  depth < MOST_CAUSES && cause instanceof Error && cause.cause !== undefined
+    ? [cause, ...causesOf(cause.cause, depth + 1)]
+    : [cause];
 
-  for (let depth = 0; depth < MOST_CAUSES && deepest instanceof Error && deepest.cause !== undefined; depth++) {
-    deepest = deepest.cause;
-  }
+const statusOf = (cause: unknown): number => (cause instanceof ApiRequestError ? (cause.status ?? 0) : 0);
 
-  return failureIn(deepest);
+/** How Node, Chromium, Firefox and Safari each word a `fetch` that reached no server. */
+const UNREACHED = /^(fetch failed|failed to fetch|networkerror|load failed)/i;
+
+const REASONS: readonly (readonly [FailureReason, (cause: unknown) => boolean])[] = [
+  ['rate limit', (cause) => cause instanceof LimitTooLong || statusOf(cause) === 429],
+  ['timed out', (cause) => timedOut(cause) || (cause instanceof Error && cause.name === 'TimeoutError')],
+  ['instance failed', (cause) => statusOf(cause) >= 500],
+  ['refused', (cause) => statusOf(cause) >= 400],
+  ['unreachable', (cause) => cause instanceof TypeError && UNREACHED.test(cause.message)],
+];
+
+export const reasonFor = (cause: unknown): FailureReason => {
+  const causes = causesOf(cause);
+
+  return REASONS.find(([, matches]) => causes.some(matches))?.[0] ?? 'other';
 };
 
 export const gatherInBrowser = async (
@@ -100,11 +116,14 @@ export const gatherInBrowser = async (
   through: GitLabTransport,
   onto: Shelf,
   filling: (run: Run) => void,
+  tell: (told: Told) => void = tellTheService,
   now: () => number = Date.now,
 ): Promise<Run> => {
   const startedAt = now();
   const arrivals: Arrival[] = [];
   let run: Run = { ...of, startedAt, arrivals: [] };
+
+  tell({ state: 'started' });
 
   const put = async (next: Run): Promise<void> => {
     run = next;
@@ -121,8 +140,11 @@ export const gatherInBrowser = async (
     },
   };
 
-  const ended = async (why: Pick<Run, 'failure'>): Promise<void> => {
-    run = { ...run, endedMs: now() - startedAt, ...why };
+  const ended = async (failure?: FailureReason): Promise<void> => {
+    const endedMs = now() - startedAt;
+
+    run = { ...run, endedMs, failure };
+    tell(failure === undefined ? { state: 'gathered', seconds: endedMs / MS } : { state: 'stopped', reason: failure });
     filling(run);
     await onto.put(run);
   };
@@ -139,9 +161,9 @@ export const gatherInBrowser = async (
       // A browser has no async context, so every request is charged to nobody rather than to a guess.
       scope: UNSCOPED,
     });
-    await ended({ failure: undefined });
+    await ended();
   } catch (cause) {
-    await ended({ failure: whyItStopped(cause) });
+    await ended(reasonFor(cause));
   }
 
   return run;

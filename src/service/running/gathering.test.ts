@@ -16,7 +16,7 @@ import { accountIn } from '../serving/viewing';
 import { scraped } from '../testing/scraped';
 import { aShelf } from '../testing/shelfDouble';
 import { writtenLines } from '../testing/stdout';
-import { gatherOnServer, type RunHandle, type RunOf, savedSet } from './gathering';
+import { gatherOnServer, RUNS_AT_MOST_MS, type RunHandle, type RunOf, savedSet } from './gathering';
 
 const OF: RunOf = { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year };
 
@@ -78,7 +78,13 @@ const ran = async (
 };
 
 const inABrowser = async (through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE)) =>
-  gatherInBrowser(IN_A_BROWSER, through, aShelf(), () => undefined);
+  gatherInBrowser(
+    IN_A_BROWSER,
+    through,
+    aShelf(),
+    () => undefined,
+    () => undefined,
+  );
 
 let written: Record<string, unknown>[] = [];
 
@@ -118,14 +124,40 @@ describe('a gather run on the server', () => {
     expect(cost?.totalRequests).toBeGreaterThan(0);
   });
 
-  it('records a run that stopped as stopped, with the reason it stopped, and stores no report', async () => {
+  it('records a run that stopped as stopped, with the class of reason it stopped for, and stores no report', async () => {
     const { run, cost, kept, stored } = await ran(refusing());
 
-    expect(run.failure).toBe(REFUSED.message);
+    expect(run.failure).toBe('refused');
     expect(run.endedAt).toBeDefined();
     expect(cost).toBeUndefined();
     expect(kept.at(-1)).toEqual(run);
     expect(stored).toEqual([]);
+  });
+
+  it('records a run whose last record set arrives at its deadline as one that ran too long, once, storing nothing', async () => {
+    const { promise: answered, resolve: answer } = Promise.withResolvers<void>();
+    const handling = aHandle();
+    const lastSetHeld = async (run: GatherRun) => {
+      if (run.sets === PUBLISHED_FILES.length) await answered;
+      await handling.handle.setArrived(run);
+    };
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const running = ran(undefined, { ...handling, handle: { ...handling.handle, setArrived: lastSetHeld } });
+
+      await vi.advanceTimersByTimeAsync(RUNS_AT_MOST_MS);
+      const { run, stored } = await running;
+
+      answer();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(run).toMatchObject({ failure: 'ran too long', sets: PUBLISHED_FILES.length });
+      expect(stored).toEqual([]);
+      expect(written.filter(({ message }) => message === 'Gather ended')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('resumes from the record sets it holds, asking the instance nothing for them, and stores the whole report', async () => {
@@ -175,7 +207,7 @@ describe('what a server run writes when it ends', () => {
         run_id: run.id,
         outcome: 'stopped',
         failed_in: 'probed_capabilities',
-        stopped_while: 'gathering',
+        reason: 'refused',
         sets: 0,
         requests: expect.any(Number),
         error_type: 'Error',
@@ -209,7 +241,7 @@ describe('what a server run writes when it ends', () => {
       expect.objectContaining({
         outcome: 'stopped',
         sets: PUBLISHED_FILES.length,
-        stopped_while: 'saving the report',
+        reason: 'store',
         error_type: 'Error',
         error_message: refused.message,
       }),
@@ -222,10 +254,10 @@ describe('what a server run writes when it ends', () => {
     const unparsed = new SyntaxError('Unexpected end of JSON input');
     const { run, kept } = await ran(undefined, aHandle(undefined, { heldSets: () => Promise.reject(unparsed) }), counted); // biome-ignore format: one run a line
 
-    expect(run.failure).toBe(unparsed.message);
+    expect(run.failure).toBe('other');
     expect(kept).toEqual([run]);
     expect(ended()).toEqual([expect.objectContaining({ outcome: 'stopped', error_type: 'SyntaxError' })]);
-    expect(await scraped(counted, 'rebased_gathers_total{outcome="stopped"}')).toBe(1);
+    expect(await scraped(counted, 'rebased_gathers_total{where="server",outcome="stopped",reason="other"}')).toBe(1);
   });
 
   it('names nobody whose work it read for a run that stopped at a project it had read, the run’s row saying why', async () => {
@@ -239,7 +271,7 @@ describe('what a server run writes when it ends', () => {
     );
 
     expect(ended()[0]).toMatchObject({ outcome: 'stopped', error_message: expect.stringContaining(failing.message) });
-    expect(run.failure).toBe(failing.message);
+    expect(run.failure).toBe('refused');
     expect(JSON.stringify(written)).not.toContain(WORLD.username);
     for (const { fullPath } of WORLD.projects) expect(JSON.stringify(written)).not.toContain(fullPath);
   });
@@ -277,7 +309,9 @@ describe('what a server run counts', () => {
     const { cost, read } = await counting();
     const issues = cost?.requests.find(({ processor }) => processor === 'issues')?.requests;
 
-    expect(await read('rebased_gathers_total{outcome="stored"}')).toBe(1);
+    expect(await read('rebased_gathers_started_total{where="server"}')).toBe(1);
+    expect(await read('rebased_gathers_total{where="server",outcome="stored"}')).toBe(1);
+    expect(await read('rebased_gather_duration_seconds_count{where="server"}')).toBe(1);
     expect(issues).toBeGreaterThan(0);
     expect(await read('rebased_gather_requests_total{processor="issues"}')).toBe(issues);
   });
@@ -292,10 +326,11 @@ describe('what a server run counts', () => {
     await running;
   });
 
-  it('counts a run that stopped as stopped, and the processor it failed in', async () => {
+  it('counts a run that stopped as stopped, why, and the processor it failed in, and no duration', async () => {
     const { read } = await counting(refusing());
 
-    expect(await read('rebased_gathers_total{outcome="stopped"}')).toBe(1);
+    expect(await read('rebased_gathers_total{where="server",outcome="stopped",reason="refused"}')).toBe(1);
+    expect(await read('rebased_gather_duration_seconds_count{where="server"}')).toBe(0);
     expect(await read('rebased_gather_processor_failures_total{processor="probed_capabilities"}')).toBe(1);
   });
 
@@ -303,7 +338,7 @@ describe('what a server run counts', () => {
     const { read } = await counting(failingOnce());
 
     expect(await read('rebased_gather_retries_total{processor="probed_capabilities"}')).toBe(1);
-    expect(await read('rebased_gathers_total{outcome="stored"}')).toBe(1);
+    expect(await read('rebased_gathers_total{where="server",outcome="stored"}')).toBe(1);
   });
 
   it('counts the seconds each processor it ran took, each request it sent taking as long as the instance did', async () => {

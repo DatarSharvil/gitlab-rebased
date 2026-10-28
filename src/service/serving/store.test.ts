@@ -245,7 +245,7 @@ describe('the store the service answers out of', () => {
     await onOneSchema(async (url) => {
       const instances = [openStore(url), openStore(url)];
       const runs = Array.from({ length: 20 }, (_, at) => ({ id: `run-${at}`, username: `subject-${at}`, year: '2026', instanceUrl: 'https://gitlab.example.com', startedAt: '2027-01-02T03:04:05.000Z', sets: 0 })); // biome-ignore format: one run a line
-      const claim = { at: 2, staleBefore: 2, since: 0, why: 'gone quiet', holding: [] };
+      const claim = { at: 2, staleBefore: 2, since: 0, why: 'stopped answering' as const, holding: [] };
 
       try {
         for (const run of runs) await instances[0].keep(run);

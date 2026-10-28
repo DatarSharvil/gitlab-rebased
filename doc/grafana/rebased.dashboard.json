@@ -347,7 +347,7 @@
     {
       "id": 5,
       "type": "bargauge",
-      "title": "Server gathers, by outcome",
+      "title": "Server gathers, by outcome and why one stopped",
       "description": "Server runs only: pnpm store:gather is not scraped.",
       "datasource": {
         "type": "prometheus",
@@ -384,8 +384,8 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum by (outcome) (increase(rebased_gathers_total{type=\"rebased\", env=\"$env\"}[$__range])))",
-          "legendFormat": "{{outcome}}",
+          "expr": "round(sum by (outcome, reason) (increase(rebased_gathers_total{type=\"rebased\", env=\"$env\", where=\"server\"}[$__range]))) > 0",
+          "legendFormat": "{{outcome}} {{reason}}",
           "instant": true,
           "range": false
         }
@@ -833,6 +833,64 @@
               },
               "expr": "round(sum by (outcome) (increase(rebased_reports_sent_total{type=\"rebased\", env=\"$env\"}[$__range])))",
               "legendFormat": "{{outcome}}",
+              "instant": true,
+              "range": false
+            }
+          ]
+        },
+        {
+          "id": 24,
+          "type": "bargauge",
+          "title": "Browser gathers, by outcome and why one stopped",
+          "description": "Started is every tab that began one: started less ended is tabs closed before the end.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 44,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "min": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "showUnfilled": true,
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "",
+              "values": false
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "round(sum by (outcome, reason) (increase(rebased_gathers_total{type=\"rebased\", env=\"$env\", where=\"browser\"}[$__range]))) > 0",
+              "legendFormat": "{{outcome}} {{reason}}",
+              "instant": true,
+              "range": false
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "round(sum(increase(rebased_gathers_started_total{type=\"rebased\", env=\"$env\", where=\"browser\"}[$__range])))",
+              "legendFormat": "started",
               "instant": true,
               "range": false
             }

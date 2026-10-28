@@ -2,7 +2,7 @@ import { GitLabApiClient, type GitLabTransport, type Heard } from './client';
 import type { Logger } from './run/logger';
 import { ApiRequestError, LimitTooLong, resetsAt } from './run/request_failure';
 
-const WAITS_AT_MOST_MS = 3_600_000;
+export const WAITS_AT_MOST_MS = 3_600_000;
 
 const A_MINUTE_MS = 60_000;
 

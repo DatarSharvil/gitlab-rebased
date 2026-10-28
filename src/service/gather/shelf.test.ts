@@ -34,9 +34,9 @@ describe('a gather a browser put down', () => {
   it('carries why it stopped, where it stopped short of finishing', async () => {
     const held = shelf(inMemory());
 
-    await held.put({ ...A_RUN, endedMs: 1200, failure: 'The authorisation ran out' });
+    await held.put({ ...A_RUN, endedMs: 1200, failure: 'refused' });
 
-    expect((await held.taken(A_RUN.account, A_RUN.year))?.failure).toBe('The authorisation ran out');
+    expect((await held.taken(A_RUN.account, A_RUN.year))?.failure).toBe('refused');
   });
 
   // A page that shipped before this one wrote a different shape, and the store outlives the page.

@@ -28,7 +28,7 @@ const RUNS: GatherRun[] = [
     startedAt: '2026-10-16T04:51:02.771Z',
     endedAt: '2026-10-16T04:51:09.310Z',
     sets: 2,
-    failure: 'GitLab answered 429: too many requests.\nThe run stopped after two sets.',
+    failure: 'rate limit',
   },
 ];
 

@@ -178,7 +178,7 @@ actions asks for that password again:
   queued and running run, none of which writes anything after. A run asked for during a wipe is queued once it is
   done. Everybody is signed out, the operator included.
 - **Recent runs** lists the last 100 runs in the store, newest first: the username, the year, when each was asked
-  for and ended, the record sets it reached, and why it stopped.
+  for and ended, the record sets it reached, and the `reason` it stopped for.
 
 The log writes `Store wiped` and `Runs queued`, with counts and no username.
 
@@ -187,23 +187,26 @@ The log writes `Store wiped` and `Runs queued`, with counts and no username.
 `GET /metrics` on `REBASED_METRICS_PORT`, in Prometheus text format. Both manifests have Runway's
 collector scrape it into Mimir, under the service's `type` label.
 
-| Metric                                    | Labels                                                             |
-| ----------------------------------------- | ------------------------------------------------------------------ |
-| `rebased_http_requests_total`             | `route` template, `method`, `status` class (`2xx`), report `page`  |
-| `rebased_http_request_duration_seconds`   | `route`, `method`, `page`; up to the response's headers            |
-| `rebased_reports_sent_total`              | `outcome`: `accepted`, or the reason it was refused                |
-| `rebased_gathers_total`                   | `outcome`: `stored`, `stopped`, or `dropped` for a year taken down |
-| `rebased_gather_requests_total`           | `processor`; each request as it is sent, a `429`'s resend included |
-| `rebased_gather_retries_total`            | `processor`; a request sent again after the instance failed it     |
-| `rebased_gather_processor_failures_total` | `processor`                                                        |
-| `rebased_gather_rate_limited_total`       | None: every `429`, each pausing every run, charged to no processor |
-| `rebased_gather_paced_seconds_total`      | `processor`; seconds the account's ceiling held its runs back      |
-| `rebased_gather_processor_seconds_total`  | `processor`; wall seconds, pacing and retries included             |
-| `rebased_server_runs`                     | `state`: `queued` or `running`, now                                |
+| Metric                                    | Labels                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `rebased_http_requests_total`             | `route` template, `method`, `status` class (`2xx`), report `page`                                |
+| `rebased_http_request_duration_seconds`   | `route`, `method`, `page`; up to the response's headers                                          |
+| `rebased_reports_sent_total`              | `outcome`: `accepted`, or the reason it was refused                                              |
+| `rebased_gathers_started_total`           | `where`: `server` or `browser`                                                                   |
+| `rebased_gathers_total`                   | `where`; `outcome`: `stored`, `gathered` in a browser, `stopped`, `dropped`; `reason` if stopped |
+| `rebased_gather_duration_seconds`         | `where`; a gather that stored or gathered its report                                             |
+| `rebased_gather_requests_total`           | `processor`; each request as it is sent, a `429`'s resend included                               |
+| `rebased_gather_retries_total`            | `processor`; a request sent again after the instance failed it                                   |
+| `rebased_gather_processor_failures_total` | `processor`                                                                                      |
+| `rebased_gather_rate_limited_total`       | None: every `429`, each pausing every run, charged to no processor                               |
+| `rebased_gather_paced_seconds_total`      | `processor`; seconds the account's ceiling held its runs back                                    |
+| `rebased_gather_processor_seconds_total`  | `processor`; wall seconds, pacing and retries included                                           |
+| `rebased_server_runs`                     | `state`: `queued` or `running`, now                                                              |
 
-Every gather outcome, processor and run state is scraped at 0 from an instance's start, so
-`increase()` counts its first run. The `rebased_gather*` counts are a server run's. Those of
-`pnpm store:gather`, a process of its own that nothing scrapes, never reach Mimir.
+Every gather outcome and reason, processor and run state is scraped at 0 from an instance's start, so
+`increase()` counts its first run. `STOP_REASONS` is in `src/shared/gatherEndings.ts`. The counts by
+`processor` are a server run's. Those of `pnpm store:gather`, a process of its own that nothing scrapes,
+never reach Mimir.
 
 [`doc/grafana/rebased.dashboard.json`](grafana/rebased.dashboard.json) is a dashboard of them for
 dashboards.gitlab.net, which only team members can open. To import it: Dashboards → New → Import, paste
@@ -229,6 +232,9 @@ available` a moment later is the answer.
 A whole run offers to publish itself, and the card then links to the page it is served at. A run
 that stopped short offers nothing — the service takes every record set or none.
 
+The tab tells `POST /gathered` that a run started and how it ended, and the service counts it under
+`where="browser"`. Started less ended is the tabs closed before the end.
+
 ## Gathering on the server
 
 The same core again, public-only and as the service account, started one of two ways:
@@ -245,7 +251,8 @@ A run writes the report straight into the store the routes answer out of, and it
 it from the moment it is queued. Every run and publish check spends the service account's one rate
 limit, paced together under `REBASED_REQUESTS_PER_MINUTE`, and a `429` to any run pauses them all for its `Retry-After`,
 else until its `RateLimit-ResetTime`, else until the next minute, and `/` shows until when. A run
-that would wait longer than an hour stops instead.
+that would wait longer than an hour stops instead, and one still going after two hours is recorded
+as having run too long.
 
 Asking for a year already queued or running hands back that run, and asking within 10 minutes of a
 stored run is answered `429`. A run unfinished at shutdown is recorded as stopped, and one whose
