@@ -1,5 +1,5 @@
 import { BG, INK, MUTED_INK, mix, PEACH, PINK, PURPLE, type Rgb, SOFT_INK } from './palette';
-import { hash2 } from './stageLayouts';
+import { hash2, rng } from './stageLayouts';
 
 export type Backdrop = 'stars' | 'cells' | 'void' | 'forest';
 
@@ -23,27 +23,24 @@ const put = (tile: BackdropTile, x: number, y: number, ink: number) => {
 
 const dim = (colour: Rgb, strength: number): Rgb => mix(BG, colour, strength);
 
+const PLUS = [
+  [0, 0],
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
+const scatter = (seed: number, count: number) => {
+  const draw = rng(seed);
+  return Array.from({ length: count }, () => [Math.floor(draw() * TILE), Math.floor(draw() * TILE), draw()] as const);
+};
+
 const stars = (): BackdropTile => {
-  const tile = blankTile([dim(MUTED_INK, 0.7), INK, PEACH]);
-  for (let y = 0; y < TILE; y++) {
-    for (let x = 0; x < TILE; x++) if (hash2(x + 101, y) < 0.011) put(tile, x, y, 1);
-  }
-  for (let y = 0; y < TILE; y += 16) {
-    for (let x = 0; x < TILE; x += 16) {
-      if (hash2(x, y + 7) > 0.45) continue;
-      const cx = x + Math.floor(hash2(x, y + 3) * 14);
-      const cy = y + Math.floor(hash2(x + 5, y) * 14);
-      const ink = hash2(cx, cy) < 0.25 ? 3 : 2;
-      for (const [dx, dy] of [
-        [0, 0],
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ] as const) {
-        put(tile, cx + dx, cy + dy, dx || dy ? 1 : ink);
-      }
-    }
+  const tile = blankTile([dim(MUTED_INK, 0.5), dim(INK, 0.75), dim(PEACH, 0.8)]);
+  for (const [x, y] of scatter(11, 44)) put(tile, x, y, 1);
+  for (const [x, y, draw] of scatter(17, 7)) {
+    for (const [dx, dy] of PLUS) put(tile, x + dx, y + dy, dx || dy ? 1 : draw < 0.3 ? 3 : 2);
   }
   return tile;
 };
@@ -51,7 +48,7 @@ const stars = (): BackdropTile => {
 const CELL_EVERY = 16;
 
 const cells = (): BackdropTile => {
-  const tile = blankTile([dim(PURPLE, 0.42), dim(PINK, 0.5)]);
+  const tile = blankTile([dim(PURPLE, 0.26), dim(PINK, 0.36)]);
   const centres: [number, number][] = [];
   for (let y = 0; y < TILE; y += CELL_EVERY) {
     for (let x = 0; x < TILE; x += CELL_EVERY) {
@@ -72,27 +69,22 @@ const cells = (): BackdropTile => {
         else if (d < second) second = d;
       }
       if (first < 1.2) put(tile, x, y, 2);
-      else if (second - first < 1.1) put(tile, x, y, 1);
+      else if (second - first < 1.1 && (x + y) % 2 === 0) put(tile, x, y, 1);
     }
   }
   return tile;
 };
 
 const voids = (): BackdropTile => {
-  const tile = blankTile([dim(PURPLE, 0.35), dim(SOFT_INK, 0.45)]);
-  for (let y = 0; y < TILE; y++) {
-    for (let x = 0; x < TILE; x++) {
-      const draw = hash2(x + 37, y + 59);
-      if (draw < 0.0035) put(tile, x, y, draw < 0.0008 ? 2 : 1);
-    }
-  }
+  const tile = blankTile([dim(PURPLE, 0.3), dim(SOFT_INK, 0.4)]);
+  for (const [x, y, draw] of scatter(23, 18)) put(tile, x, y, draw < 0.25 ? 2 : 1);
   return tile;
 };
 
 const PINE = ['..x..', '.xxx.', 'xxxxx', '.xxx.', 'xxxxx', '..t..'];
 
 const forest = (): BackdropTile => {
-  const tile = blankTile([dim(PURPLE, 0.4), dim(SOFT_INK, 0.38), dim(PEACH, 0.3)]);
+  const tile = blankTile([dim(PURPLE, 0.26), dim(SOFT_INK, 0.24), dim(PEACH, 0.22)]);
   for (let row = 0; row < TILE / 16; row++) {
     for (let column = 0; column < TILE / 8; column++) {
       if (hash2(column, row + 23) < 0.3) continue;

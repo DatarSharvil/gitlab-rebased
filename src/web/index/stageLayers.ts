@@ -1,4 +1,3 @@
-import { DOT_INK, DOT_SIZE, dotGrid, dotGridLevel, dotOffset } from './dotGrid';
 import { BG, css, MONO, MUTED_INK, type Rgb, WHITE } from './palette';
 import {
   breath,
@@ -273,21 +272,6 @@ export const stageLayers = (canvasOf: CanvasOf) => {
   let speedY = new Float32Array(0);
   let primed = false;
   let grain: CanvasPattern | null | undefined;
-  let dots: { width: number; height: number; at: { x: number; y: number }[] } | undefined;
-
-  const dotsLayer = ({ geometry }: View, offset: number, level: number): Layer => {
-    if (dots?.width !== geometry.width || dots.height !== geometry.height) {
-      dots = { width: geometry.width, height: geometry.height, at: dotGrid(geometry, 0) };
-    }
-    const { at } = dots;
-    return {
-      alpha: level,
-      draw: (context) => {
-        context.fillStyle = DOT_INK;
-        for (const dot of at) context.fillRect(dot.x + offset, dot.y, DOT_SIZE, DOT_SIZE);
-      },
-    };
-  };
 
   const cellsLayer = ({ geometry, x: cx }: View, cells: readonly CellTarget[], still: boolean): Layer => ({
     draw: (context) => {
@@ -344,7 +328,7 @@ export const stageLayers = (canvasOf: CanvasOf) => {
   });
 
   return (
-    { stages, frame, progress, time, still, forced, pointer }: StoryScene,
+    { stages, frame, time, still, pointer }: StoryScene,
     geometry: StageGeometry,
     { phases: { hop, arrive, action }, x, landings, lead }: StageMotion,
     { cells: settled, faded }: Settled,
@@ -354,8 +338,6 @@ export const stageLayers = (canvasOf: CanvasOf) => {
     const view: View = { geometry, x };
     const layers: Layer[] = [];
 
-    const dotted = forced ? 0 : dotGridLevel(stages, frame, progress);
-    if (dotted > 0.01) layers.push(dotsLayer(view, dotOffset(geometry, x, still ? 0 : time), dotted));
     current?.place(action, placing, still ? undefined : time);
     const target = current ? placing : faded[frame - 1];
     if (target) {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { type Drawn, recordingCanvas } from '../testing/recordingCanvas';
-import { DOT_INK } from './dotGrid';
 import { blankPageStage } from './frames/blankPageStage';
 import { coverStage } from './frames/coverStage';
 import { FIXTURES } from './frames/figureFixtures';
@@ -86,14 +85,12 @@ describe('storyPainter', () => {
     expect(tick({ ...still, time: 7.3 })).toEqual(held);
   });
 
-  it('leaves the dot grid out in forced colours', () => {
-    const dotted = (forced: boolean) =>
-      fills(painted().tick({ ...scene([COVER, BLANK_PAGE], 1, 1), forced }).stage).filter(
-        ({ fill }) => fill === DOT_INK,
-      );
+  it('fogs the ground of a content frame, and leaves the fog and its backdrop out in forced colours', () => {
+    const fogged = (forced: boolean) =>
+      blits(painted().tick({ ...scene([COVER, BLANK_PAGE], 1, 1), forced }).ground, 'source-over');
 
-    expect(dotted(false).length).toBeGreaterThan(100);
-    expect(dotted(true)).toEqual([]);
+    expect(fogged(false)).toHaveLength(1);
+    expect(fogged(true)).toEqual([]);
   });
 
   it('lights the Cover’s ground under the pointer, and not under reduced motion', () => {

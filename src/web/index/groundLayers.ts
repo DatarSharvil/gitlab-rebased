@@ -89,7 +89,7 @@ const paintField = (field: Field, portrait: boolean, mobile: boolean, time: numb
   field.pixels = image.data;
 };
 
-interface PixelLayer {
+export interface PixelLayer {
   width: number;
   height: number;
   pixel: number;
@@ -102,7 +102,7 @@ interface PixelLayer {
   box: { left: number; top: number; right: number; bottom: number };
 }
 
-const pixelLayerOf = (
+export const pixelLayerOf = (
   canvasOf: CanvasOf,
   layer: PixelLayer | undefined,
   width: number,
@@ -153,7 +153,7 @@ const ditherGlow = (
   }
 };
 
-const flushPixels = (layer: PixelLayer, alpha: number, blend: GlobalCompositeOperation): Layer | undefined => {
+export const flushPixels = (layer: PixelLayer, alpha: number, blend: GlobalCompositeOperation): Layer | undefined => {
   const { small, smallContext, image, big, bigContext, gutter, pixel, box } = layer;
   if (box.right < box.left) return undefined;
   const width = box.right - box.left + 1;

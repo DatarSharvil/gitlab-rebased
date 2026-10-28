@@ -1,3 +1,4 @@
+import { fogLayers } from './fogLayers';
 import { groundLayers } from './groundLayers';
 import { type CellTarget, type FrameStage, type GridPoint, stageGeometry } from './stage';
 import { stageLayers } from './stageLayers';
@@ -55,6 +56,7 @@ export const canvasSurface = (canvas: HTMLCanvasElement) => {
 
 export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLCanvasElement }, canvasOf: CanvasOf) => {
   const ground = { layers: groundLayers(canvasOf), paint: canvasSurface(canvases.ground) };
+  const fog = fogLayers(canvasOf);
   const stage = { layers: stageLayers(canvasOf), paint: canvasSurface(canvases.stage) };
   let settled: Settled | undefined;
 
@@ -63,7 +65,7 @@ export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLC
     if (settled?.stages !== stages) settled = settledOf(stages);
     const geometry = stageGeometry(width, height);
     const motion = stageMotion(stages, settled.cells, frame, progress, geometry, still);
-    ground.paint(width, height, 1, ground.layers(scene, geometry, motion));
+    ground.paint(width, height, 1, [...fog(scene, geometry, motion), ...ground.layers(scene, geometry, motion)]);
     stage.paint(width, height, ratio, stage.layers(scene, geometry, motion, settled));
   };
 };
