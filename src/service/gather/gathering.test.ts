@@ -1,12 +1,13 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { GitLabApiClient, type GitLabTransport } from '~/cli/client';
+import { GitLabApiClient, type GitLabTransport, TimedOut } from '~/cli/client';
 import { PUBLISHED_FILES } from '~/cli/published_data';
 import { errorChain } from '~/cli/run/logger';
-import { ApiRequestError } from '~/cli/run/request_failure';
+import { ApiRequestError, LimitTooLong } from '~/cli/run/request_failure';
 import { everyRequest } from '~/cli/testing/failing';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { silentLogger } from '~/cli/testing/silent_logger';
 import { WORLD } from '~/cli/testing/world';
+import type { Told } from '~/shared/gatherEndings';
 import { THE_INSTANCE } from '../testing/authorisationDouble';
 import { aShelf } from '../testing/shelfDouble';
 import {
@@ -16,6 +17,7 @@ import {
   gatheringIn,
   RAN_OUT,
   readingAs,
+  reasonFor,
   seconds,
   setsIn,
   titleOf,
@@ -46,9 +48,10 @@ const refusing = (): GitLabTransport => everyRequest(() => Promise.reject(REFUSE
 const ran = async (through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE)) => {
   const shelf = aShelf();
   const filling: Run[] = [];
-  const run = await gatherInBrowser(WHOSE, through, shelf, (next) => filling.push(next), stepping());
+  const told: Told[] = [];
+  const run = await gatherInBrowser(WHOSE, through, shelf, (next) => filling.push(next), (said) => told.push(said), stepping()); // biome-ignore format: one run a line
 
-  return { run, filling, shelf };
+  return { run, filling, shelf, told };
 };
 
 describe('a gather run in a browser', () => {
@@ -107,11 +110,20 @@ describe('a gather run in a browser', () => {
     expect(await shelf.taken(WHOSE.account, WHOSE.year)).toEqual(run);
   });
 
-  it('stops saying what it started as, not the wrappings it arrived in', async () => {
+  it('stops saying why as a class of failure, read through the wrappings it arrived in', async () => {
     const { run } = await ran(refusing());
 
-    expect(run.failure).toBe(REFUSED.message);
+    expect(run.failure).toBe('refused');
     expect(run.endedMs).toBe(STEP_MS);
+  });
+
+  it.each([
+    ['whole', undefined, { state: 'gathered', seconds: expect.any(Number) }],
+    ['stopped', refusing(), { state: 'stopped', reason: 'refused' }],
+  ])('tells the service it started and how it ended, %s', async (_case, through, ending) => {
+    const { told } = await ran(through);
+
+    expect(told).toEqual([{ state: 'started' }, ending]);
   });
 
   it('has said why it stopped before the shelf gets the chance to refuse the record of it', async () => {
@@ -123,9 +135,27 @@ describe('a gather run in a browser', () => {
       taken: () => Promise.resolve(undefined),
     };
 
-    await expect(gatherInBrowser(WHOSE, refusing(), shelf, (next) => filling.push(next))).rejects.toThrow(refusedWrite);
+    await expect(gatherInBrowser(WHOSE, refusing(), shelf, (next) => filling.push(next), () => undefined)).rejects.toThrow(refusedWrite); // biome-ignore format: one gather a line
 
-    expect(filling.at(-1)?.failure).toBe(REFUSED.message);
+    expect(filling.at(-1)?.failure).toBe('refused');
+  });
+});
+
+describe('why a gather stopped', () => {
+  const wrapped = (cause: unknown): Error =>
+    new Error('Failed to process issues', { cause: new Error('Failed to fetch GQL after 5 attempts', { cause }) });
+
+  it.each([
+    ['a rate limit asking for too long a wait', new LimitTooLong(7_200_000, 3_600_000), 'rate limit'],
+    ['a 429', wrapped(new ApiRequestError('429', { status: 429 })), 'rate limit'],
+    ['GitLab timing out, whatever status it timed out with', new TimedOut('GitLab timed out', { cause: new ApiRequestError('503', { status: 503 }) }), 'timed out'], // biome-ignore format: one case a line
+    ['a request nothing answered in time', wrapped(new DOMException('The operation timed out', 'TimeoutError')), 'timed out'], // biome-ignore format: one case a line
+    ['a 5xx', wrapped(new ApiRequestError('502 Bad Gateway', { status: 502 })), 'instance failed'],
+    ['a 4xx', wrapped(new ApiRequestError('404 Not Found', { status: 404 })), 'refused'],
+    ['an instance nothing reached', wrapped(new TypeError('fetch failed')), 'unreachable'],
+    ['anything else', new SyntaxError('Unexpected end of JSON input'), 'other'],
+  ])('is %s, read through its wrappings', (_case, cause, expected) => {
+    expect(reasonFor(cause)).toBe(expected);
   });
 });
 
@@ -214,7 +244,7 @@ describe('what a gather in the browser is drawn as', () => {
     ['nothing before a run', undefined, false, { kind: 'rest' }],
     ['the sets arrived, of every published one, while it goes', run(3), true, { kind: 'sets', done: 3, of: 9, held: false }], // biome-ignore format: one case a line
     ['whole once it ended with every set', run(9, { endedMs: 900 }), false, { kind: 'whole', of: 9 }],
-    ['stopped once it ended on a failure', run(3, { endedMs: 300, failure: 'Refused' }), false, { kind: 'stopped' }],
+    ['stopped once it ended on a failure', run(3, { endedMs: 300, failure: 'refused' }), false, { kind: 'stopped' }],
     ['nothing for one the shelf kept from a tab since closed', run(3), false, { kind: 'rest' }],
   ])('is %s', (_case, gathered, going, drawn) => {
     expect(gatheringIn(gathered, going)).toEqual(drawn);

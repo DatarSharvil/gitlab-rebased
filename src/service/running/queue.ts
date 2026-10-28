@@ -2,6 +2,7 @@ import { around, type GitLabTransport } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { aPause, type Pause } from '~/cli/rate_limit';
 import { ApiRequestError } from '~/cli/run/request_failure';
+import type { StopReason } from '~/shared/gatherEndings';
 import { usernameKey } from '~/shared/usernames';
 import { EVERY_SET } from '../gather/gathering';
 import { theStoreHealth } from '../logging/health';
@@ -42,17 +43,11 @@ interface Held {
 
 const DROPPED = 'The year was taken down';
 
-const WIPED = 'The store was wiped';
-
 const NEITHER_RETRIED_NOR_REDACTED = 410;
 
 const SESSIONS_LAST_AT_MOST_MS = 86_400_000;
 
 const COOLDOWN_MS = 600_000;
-
-const SHUT_DOWN = 'The service shut down before the run ended';
-
-const STOPPED_ANSWERING = 'The service stopped answering before the run ended';
 
 const RESUMES_EVERY_MS = 60_000;
 
@@ -166,7 +161,7 @@ export const aRunQueue = (
     each.started = true;
     gatherOnServer(each.of, unlessDropped, handle, now, meters)
       .catch((cause: unknown) => {
-        each.run = { ...each.run, endedAt: new Date(now()).toISOString(), failure: 'The store did not answer' };
+        each.run = { ...each.run, endedAt: new Date(now()).toISOString(), failure: 'store' };
         theStoreHealth.failed(cause);
       })
       .finally(() => {
@@ -207,8 +202,8 @@ export const aRunQueue = (
     return each;
   };
 
-  const dropFrom = (each: Held, why: string): void => {
-    if (!each.started && each.run.endedAt === undefined) meters.gathered('dropped');
+  const dropFrom = (each: Held, why: StopReason): void => {
+    if (!each.started && each.run.endedAt === undefined) meters.gathered({ where: 'server', outcome: 'dropped' });
     each.dropped = true;
     each.abandoned.abort();
     each.run = { ...each.run, endedAt: each.run.endedAt ?? new Date(now()).toISOString(), failure: why };
@@ -265,7 +260,7 @@ export const aRunQueue = (
       const key = keyOf(of);
       const each = held.get(key);
       const going = (async () => {
-        if (each !== undefined && !each.dropped) dropFrom(each, DROPPED);
+        if (each !== undefined && !each.dropped) dropFrom(each, 'taken down');
         await Promise.allSettled([...(each?.writing ?? [])]);
         await whileHeld();
       })();
@@ -283,7 +278,7 @@ export const aRunQueue = (
       const dropped = unfinished().length;
 
       wipes += 1;
-      for (const each of every) if (!each.dropped) dropFrom(each, WIPED);
+      for (const each of every) if (!each.dropped) dropFrom(each, 'wiped');
       held.clear();
       askedFor.clear();
 
@@ -304,13 +299,13 @@ export const aRunQueue = (
       const stopped = unfinished();
 
       for (const each of stopped) {
-        each.run = { ...each.run, endedAt: new Date(at).toISOString(), failure: SHUT_DOWN };
-        meters.gathered('stopped');
+        each.run = { ...each.run, endedAt: new Date(at).toISOString(), failure: 'shut down' };
+        meters.gathered({ where: 'server', outcome: 'stopped', reason: 'shut down' });
       }
       await into.interrupt(
         stopped.map(({ run }) => run.id),
         at,
-        SHUT_DOWN,
+        'shut down',
       );
     },
     resume: async () => {
@@ -327,12 +322,12 @@ export const aRunQueue = (
         at,
         staleBefore: at - QUIET_FOR_MS,
         since: at - RESUMES_WITHIN_MS,
-        why: STOPPED_ANSWERING,
+        why: 'stopped answering',
         holding: [...held.values()].map(({ run }) => run.id),
       });
 
       for (const { username, instanceUrl, year, failure } of claimed) {
-        if (failure === STOPPED_ANSWERING) meters.gathered('stopped');
+        if (failure === 'stopped answering') meters.gathered({ where: 'server', outcome: 'stopped', reason: failure });
         if (held.has(keyOf({ username, year })) || stopping || since !== wipes) continue;
         await queued({ username, instanceUrl, year: Number(year) }).catch((cause: unknown) =>
           theStoreHealth.failed(cause),

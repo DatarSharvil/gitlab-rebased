@@ -5,10 +5,10 @@ import type { ETLConfig } from '~/cli/config';
 import { gather, type RunCost } from '~/cli/gather';
 import { fromReport, readPublishedData } from '~/cli/published_data';
 import { PUBLISHED_FILES } from '~/cli/published_files';
-import type { Pause } from '~/cli/rate_limit';
+import { type Pause, WAITS_AT_MOST_MS } from '~/cli/rate_limit';
 import { type Sink, toMemory } from '~/cli/run/sink';
-import { whyItStopped } from '../gather/gathering';
-import type { StoppedWhile } from '../logging/events';
+import type { StopReason } from '~/shared/gatherEndings';
+import { reasonFor } from '../gather/gathering';
 import { failureOf, log, SAYS_NOTHING } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
 import { type PublicReport, publicReport, refusingPrivateWork } from '../serving/publicReport';
@@ -70,6 +70,8 @@ const MS = 1000;
 
 const SETS_LAST_MS = 86_400_000;
 
+export const RUNS_AT_MOST_MS = 2 * WAITS_AT_MOST_MS;
+
 export type RunOf = Pick<ETLConfig, 'username' | 'instanceUrl' | 'year'>;
 
 export const savedSet = (
@@ -112,8 +114,11 @@ export const gatherOnServer = async (
   const dropped = (): boolean => handle.dropped?.() ?? false;
   const { scope, failedIn } = noticing(asyncLocalScope(), meters, dropped);
   const census = new RequestCensus(scope);
+  const overdue = Promise.withResolvers<never>();
+  const tooLong = new Error(`The run went on past ${RUNS_AT_MOST_MS / MS}s`);
   let run = handle.queued ?? aRun(of, started);
-  let stage: StoppedWhile = 'gathering';
+  let stage: StopReason | undefined;
+  let overran = false;
 
   const keep = async (next: GatherRun, as: 'started' | 'setArrived' | 'ended'): Promise<GatherRun> => {
     run = next;
@@ -121,20 +126,22 @@ export const gatherOnServer = async (
     return next;
   };
 
-  const ended = async (at: number, over: Partial<GatherRun>, cause?: unknown): Promise<GatherRun> => {
-    const kept = await keep({ ...run, ...over, endedAt: new Date(at).toISOString() }, 'ended');
-    const outcome = dropped() ? 'dropped' : kept.failure === undefined ? 'stored' : 'stopped';
+  const ended = async (at: number, failure?: StopReason, cause?: unknown): Promise<GatherRun> => {
+    const kept = await keep({ ...run, failure, endedAt: new Date(at).toISOString() }, 'ended');
+    const outcome = dropped() ? 'dropped' : failure === undefined ? 'stored' : 'stopped';
+    const reason = outcome === 'stopped' ? failure : undefined;
+    const elapsed_s = (at - started) / MS;
 
-    meters.gathered(outcome);
+    meters.gathered({ where: 'server', outcome, reason, seconds: outcome === 'stored' ? elapsed_s : undefined });
 
     log.write('Gather ended', {
       run_id: kept.id,
       outcome,
       failed_in: failedIn(),
-      ...(outcome === 'stopped' && { stopped_while: stage, ...failureOf(cause) }),
+      ...(reason && { reason, ...failureOf(cause) }),
       sets: kept.sets,
       requests: census.total,
-      elapsed_s: (at - started) / MS,
+      elapsed_s,
     });
     return kept;
   };
@@ -146,14 +153,16 @@ export const gatherOnServer = async (
     },
   };
 
-  try {
+  const gathered = async (): Promise<Ran> => {
     const held = await handle.heldSets(run, started);
 
     for (const [set, records] of held) await collected.write(set, records);
     await keep({ ...run, sets: PUBLISHED_FILES.filter((set) => held.has(set)).length }, 'started');
 
     const cost = await gather({
-      transport: counting(through, scope, meters),
+      transport: around(counting(through, scope, meters), (send, signal) =>
+        overran ? Promise.reject(tooLong) : send(signal),
+      ),
       pause: handle.pause,
       paced: (ms) => meters.paced(scope.current() ?? UNATTRIBUTED, ms / MS),
       census,
@@ -167,18 +176,32 @@ export const gatherOnServer = async (
           handle.setFinished(savedSet({ username: of.username, year: run.year }, set, records, started + SETS_LAST_MS)),
       },
     });
-    stage = 'building the report';
+    stage = 'unreadable report';
     const report = publicReport(
       await readPublishedData(fromReport(collected.report(), 'a server run')),
       'a server run',
     );
     const at = now();
 
-    stage = 'saving the report';
+    if (overran) throw tooLong;
+    clearTimeout(deadline);
+    stage = 'store';
     await handle.stored(run, report, new Date(at).toISOString());
 
-    return { run: await ended(at, {}), cost };
+    return { run: await ended(at), cost };
+  };
+
+  const deadline = setTimeout(() => {
+    overran = true;
+    overdue.reject(tooLong);
+  }, RUNS_AT_MOST_MS);
+
+  meters.started('server');
+  try {
+    return await Promise.race([gathered(), overdue.promise]);
   } catch (cause) {
-    return { run: await ended(now(), { failure: whyItStopped(cause) }, cause) };
+    return { run: await ended(now(), overran ? 'ran too long' : (stage ?? reasonFor(cause)), cause) };
+  } finally {
+    clearTimeout(deadline);
   }
 };

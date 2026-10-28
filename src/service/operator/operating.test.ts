@@ -242,7 +242,7 @@ describe('the operator page', () => {
       const stopped = aRunOf('bob', 2, {
         sets: 4,
         endedAt: startedHoursAgo(1),
-        failure: 'Timeout on Project.mergeRequests',
+        failure: 'timed out',
       });
 
       expect(await listed(aRunOf('carol', 0), stopped)).toMatchObject({ runs: [aRunOf('carol', 0), stopped] });

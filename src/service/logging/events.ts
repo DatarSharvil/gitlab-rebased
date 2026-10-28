@@ -1,3 +1,4 @@
+import type { StopReason } from '~/shared/gatherEndings';
 import type { Impossibility } from '../publish/impossible';
 import type { Withheld } from '../serving/serviceAccount';
 
@@ -22,8 +23,6 @@ export type Refusal =
   | 'instance unanswered'
   | 'no service account'
   | 'cooling down';
-
-export type StoppedWhile = 'gathering' | 'building the report' | 'saving the report';
 
 export interface Events {
   'Service started': {
@@ -57,7 +56,7 @@ export interface Events {
     readonly run_id: string;
     readonly outcome: 'stored' | 'stopped' | 'dropped';
     readonly failed_in?: string;
-    readonly stopped_while?: StoppedWhile;
+    readonly reason?: StopReason;
     readonly sets: number;
     readonly requests: number;
     readonly elapsed_s: number;

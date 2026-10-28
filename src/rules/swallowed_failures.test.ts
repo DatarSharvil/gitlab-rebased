@@ -29,8 +29,12 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
   },
   'src/service/gather/GatherCard.vue': { handlers: 2, why: IN_THE_TAB },
   'src/service/gather/gathering.ts': { handlers: 1, why: `${IN_THE_TAB}; the run keeps why it stopped` },
-  'src/service/gather/sending.ts': { handlers: 1, why: `${IN_THE_TAB}; an unreadable answer is thrown just after` },
+  'src/service/gather/sending.ts': {
+    handlers: 2,
+    why: `${IN_THE_TAB}; an unreadable answer is thrown just after, and a gather told of is a count nobody waits on`,
+  },
   'src/service/gather/shelf.ts': { handlers: 1, why: `${IN_THE_TAB}; rejects the opening, under the name \`refuse\`` },
+  'src/service/gathered/telling.ts': { handlers: 1, why: 'An unreadable body is answered 400' },
   'src/service/index/GatherAYear.vue': { handlers: 1, why: `${IN_THE_TAB}, and offers to ask again` },
   'src/service/index/YearsYouHold.vue': { handlers: 1, why: `${IN_THE_TAB}, and offers to take it down again` },
   'src/service/publish/accepting.ts': {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FAILURE_REASONS, type FailureReason } from '~/shared/gatherEndings';
 
 export interface Arrival {
   readonly name: string;
@@ -18,7 +19,7 @@ export interface Run extends Whose {
   readonly startedAt: number;
   readonly arrivals: readonly Arrival[];
   readonly endedMs?: number;
-  readonly failure?: string;
+  readonly failure?: FailureReason;
 }
 
 export interface Kept {
@@ -39,7 +40,7 @@ const runSchema = z.object({
   startedAt: z.number(),
   arrivals: z.array(z.object({ name: z.string().min(1), afterMs: z.number() })),
   endedMs: z.number().optional(),
-  failure: z.string().optional(),
+  failure: z.enum(FAILURE_REASONS).optional(),
 });
 
 export const shelvedAt = (account: number, year: number): string => `${account}/${year}`;

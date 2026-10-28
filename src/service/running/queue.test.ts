@@ -293,11 +293,7 @@ describe('the run queue', () => {
       await queue.ask(OF, SESSIONS[0]);
 
       await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toEqual({ state: 'stopped' }));
-      expect(await store.runs(EVERY_RUN)).toEqual([
-        expect.objectContaining({
-          failure: "GitLab's rate limit asked for a wait of 61 minutes, over the 60 a run waits",
-        }),
-      ]);
+      expect(await store.runs(EVERY_RUN)).toEqual([expect.objectContaining({ failure: 'rate limit' })]);
     });
   });
 
@@ -325,8 +321,8 @@ describe('the run queue', () => {
     await before.stop();
 
     expect(await store.runs(EVERY_RUN)).toEqual([
-      expect.objectContaining({ endedAt: expect.any(String), failure: expect.stringContaining('shut down') }),
-      expect.objectContaining({ endedAt: expect.any(String), failure: expect.stringContaining('shut down') }),
+      expect.objectContaining({ endedAt: expect.any(String), failure: 'shut down' }),
+      expect.objectContaining({ endedAt: expect.any(String), failure: 'shut down' }),
     ]);
     await aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 2).resume();
     for (const { of } of YEARS.slice(0, 2)) {
@@ -348,9 +344,7 @@ describe('the run queue', () => {
     at += A_MINUTE_MS + 1;
     await after.resume();
     await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
-    expect((await store.runs(EVERY_RUN)).at(-1)).toMatchObject({
-      failure: expect.stringContaining('stopped answering'),
-    });
+    expect((await store.runs(EVERY_RUN)).at(-1)).toMatchObject({ failure: 'stopped answering' });
   });
 
   it('counts a run claimed from an instance that went quiet as stopped, once, on the instance that claims it', async () => {
@@ -366,7 +360,7 @@ describe('the run queue', () => {
     at += A_MINUTE_MS;
     await after.resume();
 
-    expect(await scraped(counted, 'rebased_gathers_total{outcome="stopped"}')).toBe(2);
+    expect(await scraped(counted, 'rebased_gathers_total{where="server",outcome="stopped",reason="stopped answering"}')).toBe(2); // biome-ignore format: one scrape a line
   });
 
   it('counts a run stopped at shutdown as stopped once, the instance that queues it again counting nothing more', async () => {
@@ -379,8 +373,8 @@ describe('the run queue', () => {
     await aRunQueue(held().transport, store, 2, Date.now, resuming).resume();
 
     expect(await store.runs(EVERY_RUN)).toHaveLength(4);
-    expect(await scraped(stopping, 'rebased_gathers_total{outcome="stopped"}')).toBe(2);
-    expect(await scraped(resuming, 'rebased_gathers_total{outcome="stopped"}')).toBe(0);
+    expect(await scraped(stopping, 'rebased_gathers_total{where="server",outcome="stopped",reason="shut down"}')).toBe(2); // biome-ignore format: one scrape a line
+    expect(await scraped(resuming, 'rebased_gathers_total{where="server",outcome="stopped",reason="shut down"}')).toBe(0); // biome-ignore format: one scrape a line
   });
 
   it('stores no report once shutdown began, the run queued again storing it from the sets it finished and letting them go', async () => {
@@ -432,7 +426,7 @@ describe('the run queue', () => {
     await queue.drop(YEARS[1].of);
     await queue.drop(YEARS[1].of);
 
-    expect(await scraped(counted, 'rebased_gathers_total{outcome="dropped"}')).toBe(1);
+    expect(await scraped(counted, 'rebased_gathers_total{where="server",outcome="dropped"}')).toBe(1);
   });
 
   it('ends a dropped run at its next request, retrying nothing and counting no processor as failed', async () => {

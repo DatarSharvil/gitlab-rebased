@@ -16,6 +16,8 @@ export const A_REPORT: AdmittedBody = { type: 'application/json', limit: PUBLISH
 
 export const A_YEAR: AdmittedBody = { type: 'application/json', limit: KB };
 
+export const AN_ENDING: AdmittedBody = { type: 'application/json', limit: KB };
+
 export const A_PASSWORD: AdmittedBody = { type: 'application/x-www-form-urlencoded', limit: 16 * KB };
 
 export const A_BATCH: AdmittedBody = { type: 'application/x-www-form-urlencoded', limit: 64 * KB };

@@ -1,4 +1,5 @@
 import { Pool, type PoolClient } from 'pg';
+import { STOP_REASONS, type StopReason } from '~/shared/gatherEndings';
 import { usernameKey } from '~/shared/usernames';
 import type { Authorisation } from '../authorising/authorisation';
 import { theStoreHealth } from '../logging/health';
@@ -51,7 +52,7 @@ export interface GatherRun {
   readonly startedAt: string;
   readonly sets: number;
   readonly endedAt?: string;
-  readonly failure?: string;
+  readonly failure?: StopReason;
 }
 
 export interface SavedSet {
@@ -66,7 +67,7 @@ export interface Claim {
   readonly at: number;
   readonly staleBefore: number;
   readonly since: number;
-  readonly why: string;
+  readonly why: StopReason;
   readonly holding: readonly string[];
 }
 
@@ -98,7 +99,7 @@ export interface Store extends Sessions {
   keep(run: GatherRun): Promise<void>;
   runs(most: number): Promise<GatherRun[]>;
   beat(runs: readonly string[], at: number): Promise<void>;
-  interrupt(runs: readonly string[], at: number, why: string): Promise<void>;
+  interrupt(runs: readonly string[], at: number, why: StopReason): Promise<void>;
   claimInterrupted(claim: Claim): Promise<GatherRun[]>;
   saveSet(saved: SavedSet, now?: number): Promise<void>;
   setsOf(subject: string, year: string, now: number): Promise<Map<string, unknown>>;
@@ -363,7 +364,7 @@ const runIn = (row: Row): GatherRun => ({
   startedAt: String(row.started_at),
   sets: Number(row.sets),
   endedAt: row.ended_at === null ? undefined : String(row.ended_at),
-  failure: row.failure === null ? undefined : String(row.failure),
+  failure: row.failure === null ? undefined : (STOP_REASONS.find((reason) => reason === row.failure) ?? 'other'),
 });
 
 const authorisationIn = (

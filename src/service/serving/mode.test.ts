@@ -45,8 +45,8 @@ describe.each(SWITCHED)('the service, with the browser gather %s', (_switched, i
 });
 
 describe('the service, with the browser gather off', () => {
-  it('accepts no sent report', async () => {
-    expect((await wiredFor(false).accepting.accept(new Request(ADDRESS, { method: 'POST' }))).status).toBe(404);
+  it.each(['accept', 'tell'] as const)('answers nothing sent to %s', async (sent) => {
+    expect((await wiredFor(false).accepting[sent](new Request(ADDRESS, { method: 'POST' }))).status).toBe(404);
   });
 });
 
