@@ -17,7 +17,7 @@ describe('what the service counts, as a scrape reads it', () => {
     counted.answered('/404', 'BREW', 404, 0.001);
 
     expect(await counted.exposition()).toContain(
-      'rebased_http_requests_total{route="/404",method="other",status="4xx"} 2',
+      'rebased_http_requests_total{route="/404",method="other",page="",status="4xx"} 2',
     );
   });
 

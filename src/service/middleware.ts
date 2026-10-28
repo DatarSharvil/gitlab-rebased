@@ -1,4 +1,5 @@
 import type { APIContext, MiddlewareHandler, MiddlewareNext } from 'astro';
+import type { PagePath } from '~/web/projections/pageData';
 import { aPathHere } from './authorising/authorisation';
 import { passageFor } from './gating/gate';
 import { correlationIdFrom, inCorrelation } from './logging/correlation';
@@ -29,6 +30,8 @@ const gated = async ({ request, url }: APIContext, next: MiddlewareNext): Promis
 
 /** Astro renders a failed request's error page through the middleware again, handing it the same `Request`. */
 const correlated = new WeakMap<Request, string>();
+
+export const renderedPages = new WeakMap<Request, PagePath>();
 
 const failure = ({ request, routePattern }: APIContext, cause: unknown): Events['Request failed'] => ({
   route: routePattern,
@@ -63,7 +66,9 @@ export const onRequest: MiddlewareHandler = (context, next) => {
     const started = performance.now();
     const answer = await answered(context, next);
 
-    theMeters.answered(context.routePattern, request.method, answer.status, (performance.now() - started) / MS);
+    const seconds = (performance.now() - started) / MS;
+
+    theMeters.answered(context.routePattern, request.method, answer.status, seconds, renderedPages.get(request));
     return answer;
   });
 };
