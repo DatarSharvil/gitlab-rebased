@@ -11,6 +11,7 @@ const GLYPHS = {
   stone: ['........', '..llll..', '.lxxxxd.', 'lxxxxxxd', 'lxxxxxxd', '.dxxxxd.', '..dddd..', '........'],
   person: ['.lxd.', '.lxd.', '..x..', 'lxxxd', '.lxd.', '.x.d.', '.x.d.'],
   flag: ['bll....', 'bxxxxx.', 'bxxxxxd', 'bxxxxd.', 'bxd....', 'b......', 'b......', 'b......', 'b......'],
+  pennant: ['....llb', '.xxxxxb', 'dxxxxxb', '.dxxxxb', '....dxb', '......b', '......b', '......b', '......b'],
   wave: ['.lx....', 'x..d..x', '....xd.'],
   stalactite: ['xxxxx', 'lxxxd', 'lxxxd', '.lxd.', '.lxd.', '..x..', '..x..', '..d..'],
   cap: ['....ll....', '...lxxd...', '..lxxxxd..', '.lxxxxxxd.'],

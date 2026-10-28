@@ -83,9 +83,21 @@ describe('the Personal bests stage', () => {
     expect(squares(settledMarks(stage))).toHaveLength(36);
   });
 
+  it('plants a flag on each best as it lights, its pennant clear of the best’s label', () => {
+    const flags = (action: number) =>
+      settledMarks(personalBestsStage(stageCells(34), PROTOTYPE), action).filter(
+        (mark): mark is Extract<StageMark, { kind: 'sprite' }> => mark.kind === 'sprite',
+      );
+    expect(flags(0)).toEqual([]);
+    const planted = flags(1);
+    expect(planted.map(({ sprite }) => sprite)).toEqual(['pennant', 'flag', 'pennant']);
+    expect(planted.every(({ colour, alpha }) => colour.join() === ORANGE.join() && alpha === 1)).toBe(true);
+    expect(planted.map(({ y }) => y)).toEqual([-5.6 - 0.95, -0.95, 5.6 - 0.95]);
+  });
+
   it('keys the tracks in plain words', () => {
     expect(personalBestsStage(stageCells(34), PROTOTYPE).key?.lines.map(({ text }) => text)).toEqual([
-      'each row is one best, set against your usual',
+      'each trail runs from your usual to your best',
       'your usual',
       'your best',
     ]);

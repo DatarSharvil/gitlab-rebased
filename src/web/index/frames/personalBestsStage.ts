@@ -26,6 +26,7 @@ const STARTS = [0.12, 0.4, 0.66];
 const LIGHTING = 0.25;
 const RING = 14.5;
 const KEY_Y = 10.4;
+const FLAG = { size: 0.9, pole: 0.32, rise: 0.95, clear: 0.75 } as const;
 
 const slotX = (slot: number) => Math.round((FIRST_X + slot * SPACING) * 100) / 100;
 
@@ -48,6 +49,16 @@ const trackMarks = (track: BestTrack, row: number, lit: number, appear: number):
     else if (slot === track.bestAt) {
       const glow = smooth((lit - 0.85) / 0.15);
       marks.push(square(x, row, 1.4, appear * (0.2 + 0.8 * glow), mix(DIM, ORANGE, glow)));
+      if (glow > 0)
+        marks.push({
+          kind: 'sprite',
+          sprite: track.bestAt < 4 ? 'flag' : 'pennant',
+          x: x + (track.bestAt < 4 ? FLAG.pole : -FLAG.pole),
+          y: row - FLAG.rise * glow,
+          size: FLAG.size,
+          colour: ORANGE,
+          alpha: appear * glow,
+        });
     } else if (slot > from && slot < to) {
       const along = Math.abs(slot - track.usualAt) / Math.abs(track.bestAt - track.usualAt);
       const on = smooth((lit * 1.25 - along) / 0.25);
@@ -74,8 +85,8 @@ const trackMarks = (track: BestTrack, row: number, lit: number, appear: number):
     text(track.name.toUpperCase(), left, top, -2.6, appear, MUTED_INK, 'left'),
     text(track.delta, right, top, -2.6, told, INK, 'right', 500),
     track.bestAt < 4
-      ? text(track.best, best - HALF_CELL, top, -1, told, INK, 'left', 600, 'label')
-      : text(track.best, best + HALF_CELL, top, -1, told, INK, 'right', 600, 'label'),
+      ? text(track.best, best + FLAG.clear, top, -1, told, INK, 'left', 600, 'label')
+      : text(track.best, best - FLAG.clear, top, -1, told, INK, 'right', 600, 'label'),
     text(track.usual, slotX(track.usualAt), row + 0.53, 1.5, appear * smooth(lit * 3), MUTED_INK, 'center'),
   );
   return marks;
@@ -109,6 +120,7 @@ export const personalBestsStage = (cells: StageCells, bests: PersonalBests): Fra
     label: describe(tracks),
     side: 'left',
     backdrop: 'void',
+    sprite: 'stone',
     cells,
     place: placeAll(parked(cells.count)),
     lead,
@@ -117,9 +129,9 @@ export const personalBestsStage = (cells: StageCells, bests: PersonalBests): Fra
           x: FIRST_X - HALF_CELL,
           y: KEY_Y,
           lines: [
-            { text: 'each row is one best, set against your usual' },
-            { text: 'your usual', swatch: { colour: INK, shape: 'square' } },
-            { text: 'your best', swatch: { colour: ORANGE, shape: 'square' } },
+            { text: 'each trail runs from your usual to your best' },
+            { text: 'your usual', swatch: { colour: INK, shape: 'stone' } },
+            { text: 'your best', swatch: { colour: ORANGE, shape: 'flag' } },
           ],
         }
       : undefined,
