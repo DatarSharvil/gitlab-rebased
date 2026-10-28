@@ -10,6 +10,7 @@ import { applicationOffered } from '../../authorising/registration';
 import CookiePreferences from '../../measuring/CookiePreferences.astro';
 import MeasurementTags from '../../measuring/MeasurementTags.astro';
 import { measured } from '../../measuring/measurement';
+import { renderedPages } from '../../middleware';
 import { answerFor } from '../../report/answering';
 import NoReport from '../../report/NoReport.astro';
 import ViewerMenu from '../../report/ViewerMenu.vue';
@@ -48,6 +49,7 @@ if (answer.kind === 'nothing') {
 
 if (answer.kind === 'page') {
   allowTheInstance(Astro.csp, application?.instanceUrl, answer.served.provenance.instanceUrl);
+  renderedPages.set(Astro.request, answer.page);
 }
 
 // TypeScript checks `data` against every view at once; `answer.page` names the one this data is for.

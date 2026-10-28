@@ -189,8 +189,8 @@ collector scrape it into Mimir, under the service's `type` label.
 
 | Metric                                    | Labels                                                             |
 | ----------------------------------------- | ------------------------------------------------------------------ |
-| `rebased_http_requests_total`             | `route` template, `method`, `status` class (`2xx`)                 |
-| `rebased_http_request_duration_seconds`   | `route`, `method`; up to the response's headers                    |
+| `rebased_http_requests_total`             | `route` template, `method`, `status` class (`2xx`), report `page`  |
+| `rebased_http_request_duration_seconds`   | `route`, `method`, `page`; up to the response's headers            |
 | `rebased_reports_sent_total`              | `outcome`: `accepted`, or the reason it was refused                |
 | `rebased_gathers_total`                   | `outcome`: `stored`, `stopped`, or `dropped` for a year taken down |
 | `rebased_gather_requests_total`           | `processor`; each request as it is sent, a `429`'s resend included |

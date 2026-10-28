@@ -1,12 +1,13 @@
 import { Counter, Gauge, Histogram, Registry } from '@prometheus-io/client';
 import { UNATTRIBUTED } from '~/cli/census';
 import type { GatheredRecords } from '~/cli/run/gathered';
+import type { PagePath } from '~/web/projections/pageData';
 import type { Events, Refusal } from '../logging/events';
 
 /** The series budget is shared by every Runway service, so no label names a subject or a path. */
 export interface Meters {
   readonly contentType: string;
-  answered(route: string, method: string, status: number, seconds: number): void;
+  answered(route: string, method: string, status: number, seconds: number, page?: PagePath): void;
   sent(outcome: 'accepted' | Refusal): void;
   gathered(outcome: Events['Gather ended']['outcome']): void;
   requested(processor: string): void;
@@ -24,6 +25,8 @@ const METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIO
 const methodOf = (method: string): string => (METHODS.has(method) ? method : 'other');
 
 const classOf = (status: number): string => `${Math.floor(status / 100)}xx`;
+
+const pageOf = (page?: PagePath): string => (page === undefined ? '' : page || 'story');
 
 const OUTCOMES: Record<Events['Gather ended']['outcome'], true> = { stored: true, stopped: true, dropped: true };
 
@@ -47,14 +50,14 @@ export const meters = (registry: Registry = new Registry()): Meters => {
   const registers = [registry];
   const requests = new Counter({
     name: 'rebased_http_requests_total',
-    help: 'Requests answered, by route template, method and status class',
-    labelNames: ['route', 'method', 'status'],
+    help: 'Requests answered, by route template, method, status class and report page',
+    labelNames: ['route', 'method', 'status', 'page'],
     registers,
   });
   const durations = new Histogram({
     name: 'rebased_http_request_duration_seconds',
-    help: 'Seconds from a request arriving to its response, by route template and method',
-    labelNames: ['route', 'method'],
+    help: 'Seconds from a request arriving to its response, by route template, method and report page',
+    labelNames: ['route', 'method', 'page'],
     registers,
   });
   const reports = new Counter({
@@ -120,9 +123,11 @@ export const meters = (registry: Registry = new Registry()): Meters => {
 
   return {
     contentType: registry.contentType,
-    answered: (route, method, status, seconds) => {
-      requests.inc({ route, method: methodOf(method), status: classOf(status) });
-      durations.observe({ route, method: methodOf(method) }, seconds);
+    answered: (route, method, status, seconds, page) => {
+      const labels = { route, method: methodOf(method), page: pageOf(page) };
+
+      requests.inc({ ...labels, status: classOf(status) });
+      durations.observe(labels, seconds);
     },
     sent: (outcome) => reports.inc({ outcome }),
     gathered: (outcome) => gathers.inc({ outcome }),

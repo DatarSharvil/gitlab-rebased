@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COOKIE_NAME, unlockedCookie } from './gating/gate';
 import { log } from './logging/serviceLog';
 import { theMeters } from './metrics/meters';
-import { onRequest } from './middleware';
+import { onRequest, renderedPages } from './middleware';
 import { scraped } from './testing/scraped';
 import { writtenLines } from './testing/stdout';
 
@@ -227,16 +227,20 @@ describe('what the middleware writes down about a request', () => {
 describe('what the middleware counts about a request', () => {
   const ROUTE = '/[subject]/[...year]';
 
-  const counted = (status: string, route = ROUTE, method = 'GET') =>
-    scraped(theMeters, `rebased_http_requests_total{route="${route}",method="${method}",status="${status}"}`);
+  const counted = (status: string, route = ROUTE, page = '') =>
+    scraped(theMeters, `rebased_http_requests_total{route="${route}",method="GET",page="${page}",status="${status}"}`);
 
-  const timed = (route = ROUTE) =>
-    scraped(theMeters, `rebased_http_request_duration_seconds_count{route="${route}",method="GET"}`);
+  const timed = (page = '') =>
+    scraped(theMeters, `rebased_http_request_duration_seconds_count{route="${ROUTE}",method="GET",page="${page}"}`);
 
-  const answering = (path: string, answer: () => Response | Promise<Response>, routePattern = ROUTE) => {
+  const answering = (path: string, answer: (request: Request) => Response | Promise<Response>) => {
     const url = new URL(`https://rebased.example.com${path}`);
+    const request = new Request(url);
 
-    return onRequest({ request: new Request(url), url, routePattern } as never, answer as never) as Promise<Response>;
+    return onRequest(
+      { request, url, routePattern: ROUTE } as never,
+      (() => answer(request)) as never,
+    ) as Promise<Response>;
   };
 
   beforeEach(() => vi.stubEnv('DEV', false));
@@ -249,6 +253,21 @@ describe('what the middleware counts about a request', () => {
     expect(await counted('4xx')).toBe(before + 1);
     expect(await timed()).toBe(timedBefore + 1);
     expect(await theMeters.exposition()).not.toContain('somebody-else');
+  });
+
+  it.each([
+    ['', 'story'],
+    ['dashboard', 'dashboard'],
+  ] as const)('counts a report page the route rendered, %j, under its name', async (page, name) => {
+    const [before, timedBefore] = [await counted('2xx', ROUTE, name), await timed(name)];
+
+    await answering(`/dmeister93/2025/${page}`, (request) => {
+      renderedPages.set(request, page);
+      return new Response(null, { status: 200 });
+    });
+
+    expect(await counted('2xx', ROUTE, name)).toBe(before + 1);
+    expect(await timed(name)).toBe(timedBefore + 1);
   });
 
   it('counts a route that threw as the 500 it was answered with', async () => {
