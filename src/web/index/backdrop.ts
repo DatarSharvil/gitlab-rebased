@@ -11,7 +11,7 @@ export interface BackdropTile {
   pixels: Uint8Array;
 }
 
-const TILE = 64;
+const TILE = 128;
 
 const wrap = (value: number) => ((value % TILE) + TILE) % TILE;
 
@@ -38,8 +38,8 @@ const scatter = (seed: number, count: number) => {
 
 const stars = (): BackdropTile => {
   const tile = blankTile([dim(MUTED_INK, 0.5), dim(INK, 0.75), dim(PEACH, 0.8)]);
-  for (const [x, y] of scatter(11, 44)) put(tile, x, y, 1);
-  for (const [x, y, draw] of scatter(17, 7)) {
+  for (const [x, y] of scatter(11, 176)) put(tile, x, y, 1);
+  for (const [x, y, draw] of scatter(17, 28)) {
     for (const [dx, dy] of PLUS) put(tile, x + dx, y + dy, dx || dy ? 1 : draw < 0.3 ? 3 : 2);
   }
   return tile;
@@ -77,7 +77,7 @@ const cells = (): BackdropTile => {
 
 const voids = (): BackdropTile => {
   const tile = blankTile([dim(PURPLE, 0.3), dim(SOFT_INK, 0.4)]);
-  for (const [x, y, draw] of scatter(23, 18)) put(tile, x, y, draw < 0.25 ? 2 : 1);
+  for (const [x, y, draw] of scatter(23, 72)) put(tile, x, y, draw < 0.25 ? 2 : 1);
   return tile;
 };
 
