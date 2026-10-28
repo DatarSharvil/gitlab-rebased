@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { marksOf, textsOf } from '../../testing/stage';
-import { INK, TANUKI_ORANGE } from '../palette';
+import { BG, INK, TANUKI_ORANGE } from '../palette';
 import { ART, type StageMark } from '../stage';
 import { buildWithGitLabStage } from './buildWithGitLabStage';
 
@@ -11,8 +11,10 @@ const pixelsOf = (marks: readonly StageMark[]) =>
 
 const tree = (moment = {}) => {
   const stage = buildWithGitLabStage();
-  return (stage.marks?.({ arrive: 1, action: 1, time: 0, walker: 0, ...moment }) ?? []) as Pixels[];
+  return stage.marks?.({ arrive: 1, action: 1, time: 0, walker: 0, ...moment }) ?? [];
 };
+
+const leafMarks = (moment = {}) => tree(moment).filter((mark): mark is Pixels => mark.kind === 'pixels');
 
 const leavesOf = (marks: readonly Pixels[]) => {
   const solid = marks.flatMap(({ pixels }) => pixels.filter(({ alpha }) => (alpha ?? 1) >= 0.99));
@@ -36,27 +38,52 @@ describe('the build-with-GitLab stage', () => {
     const bottoms = [-18, -12].map((left) =>
       Math.max(
         ...pixelsOf(board)
-          .filter(({ x }) => x === left + 2)
+          .filter(({ x, colour }) => x === left + 2 && colour !== BG)
           .map(({ y }) => y),
       ),
     );
     expect(bottoms[0]).toBeGreaterThan(bottoms[1] ?? 0);
   });
 
+  it('sways the banner’s hem with time and holds it still at time 0', () => {
+    const hemAt = (time: number) =>
+      pixelsOf(buildWithGitLabStage().scenery?.({ arrive: 1, action: 1, time, walker: 0 }) ?? [])
+        .filter(({ x, colour }) => x === -16 && colour !== BG)
+        .reduce((lowest, { y }) => Math.max(lowest, y), Number.NEGATIVE_INFINITY);
+    expect(hemAt(0)).toBe(hemAt(0));
+    expect(hemAt(1)).toBeLessThan(hemAt(0));
+  });
+
+  it('clears a dark patch behind the board that stops short of the road', () => {
+    const board = buildWithGitLabStage().scenery?.({ arrive: 1, action: 1, time: 0, walker: 0 }) ?? [];
+    const behind = pixelsOf(board).filter(({ colour }) => colour === BG);
+    expect(behind.length).toBeGreaterThan(0);
+    expect(Math.max(...behind.map(({ y }) => y))).toBeLessThan(-1);
+  });
+
+  it('glows behind your leaf once it grows', () => {
+    expect(
+      tree()
+        .filter(({ kind }) => kind === 'glow')
+        .map(({ colour }) => colour),
+    ).toEqual([TANUKI_ORANGE]);
+    expect(tree({ action: 0 }).filter(({ kind }) => kind === 'glow')).toEqual([]);
+  });
+
   it('grows a commit tree from one white root to a row of leaves, one orange leaf that is you', () => {
-    const { root, you } = leavesOf(tree());
+    const { root, you } = leavesOf(leafMarks());
     expect(root).toHaveLength(4);
     expect(you).toHaveLength(4);
     expect(Math.min(...root.map(({ y }) => y))).toBeLessThan(Math.min(...you.map(({ y }) => y)));
   });
 
   it('grows nothing before the room acts', () => {
-    expect(tree({ action: 0 }).flatMap(({ pixels }) => pixels)).toEqual([]);
+    expect(leafMarks({ action: 0 }).flatMap(({ pixels }) => pixels)).toEqual([]);
   });
 
   it('pulses your leaf gently with time and holds still at time 0', () => {
     const halo = (time: number) =>
-      tree({ time })
+      leafMarks({ time })
         .flatMap(({ pixels }) => pixels)
         .find(({ colour, alpha }) => colour === TANUKI_ORANGE && (alpha ?? 1) < 1)?.alpha;
     expect(halo(0)).toBe(halo(0));

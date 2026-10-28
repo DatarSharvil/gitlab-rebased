@@ -1,19 +1,17 @@
-import { BG, INK, MUTED_INK, mix, PEACH, PURPLE, type Rgb, SOFT_INK, TANUKI_ORANGE } from '../palette';
+import { BG, INK, LAVENDER, type Rgb, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { type ArtPixel, clamp, type FrameStage, type StageMark, type StageMoment, smoother } from '../stage';
-
-const WOOD_TONE = mix(PEACH, MUTED_INK, 0.5);
+import { ART, type ArtPixel, clamp, type FrameStage, type StageMark, type StageMoment, smoother } from '../stage';
 
 const INKS = {
-  wood: mix(BG, WOOD_TONE, 0.45),
-  grain: mix(BG, WOOD_TONE, 0.6),
-  banner: mix(BG, PURPLE, 0.38),
-  hem: mix(BG, PURPLE, 0.82),
-  side: mix(BG, PURPLE, 0.6),
-  clip: mix(SOFT_INK, PEACH, 0.3),
-  branch: mix(PURPLE, SOFT_INK, 0.5),
-  leaf: mix(PURPLE, SOFT_INK, 0.4),
-  bud: mix(PURPLE, INK, 0.65),
+  wood: [107, 81, 89],
+  grain: [138, 106, 98],
+  banner: [63, 47, 122],
+  hem: [119, 89, 194],
+  side: [91, 69, 168],
+  clip: [215, 207, 192],
+  branch: [139, 122, 201],
+  leaf: LAVENDER,
+  bud: [201, 188, 242],
   root: INK,
   you: TANUKI_ORANGE,
 } as const satisfies Record<string, Rgb>;
@@ -28,7 +26,9 @@ const ROWS = [[0], [-7, 7], [-12, -4, 4, 12], [-14, -9, -4, 0, 4, 9, 14], [-14, 
 const ROW_Y = [-44, -39, -34, -29, -24] as const;
 const YOU = { row: 4, column: 6 } as const;
 const BRANCH_ALPHA = 0.6;
-const HALO = { least: 0.16, pulse: 0.14, rate: 1.25 } as const;
+const HALO = { least: 0.16, pulse: 0.14, rate: 1.25, reach: 6, glow: 0.35 } as const;
+const SWAY = 0.9;
+const CLEARING = { left: -31, right: 30, top: -62, bottom: -3, rim: 2, alpha: 0.85 } as const;
 const GROW = { rate: 1.4, row: 0.17, column: 0.012, span: 0.1 } as const;
 const KEY_Y = 8;
 
@@ -51,17 +51,32 @@ const BOARD: ArtPixel[] = [
   ...rect(BANNER.left, BANNER.top, BANNER.width, 1, INKS.hem),
   ...rect(BANNER.left, BANNER.top, 1, BANNER.height, INKS.side),
   ...rect(BANNER.left + BANNER.width - 1, BANNER.top, 1, BANNER.height, INKS.side),
-  ...Array.from({ length: BANNER.width / TAB.width }, (_, tab) =>
+  ...CLIPS.flatMap((x) => rect(x, BAR.top + 2, 1, 2, INKS.clip)),
+];
+
+const hem = (time: number): ArtPixel[] => {
+  const swing = time > 0 ? Math.floor(time / SWAY) % 2 : 0;
+  return Array.from({ length: BANNER.width / TAB.width }, (_, tab) =>
     rect(
       BANNER.left + tab * TAB.width,
       BANNER.top + BANNER.height,
       TAB.width,
-      tab % 2 === 0 ? TAB.long : TAB.short,
+      (tab + swing) % 2 === 0 ? TAB.long : TAB.short,
       INKS.banner,
     ),
-  ).flat(),
-  ...CLIPS.flatMap((x) => rect(x, BAR.top + 2, 1, 2, INKS.clip)),
-];
+  ).flat();
+};
+
+const CLEARING_PIXELS: ArtPixel[] = rect(
+  CLEARING.left,
+  CLEARING.top,
+  CLEARING.right - CLEARING.left + 1,
+  CLEARING.bottom - CLEARING.top + 1,
+  BG,
+).filter(({ x, y }) => {
+  const inset = Math.min(x - CLEARING.left, CLEARING.right - x, y - CLEARING.top);
+  return inset >= CLEARING.rim || (x + y) % 2 === 0;
+});
 
 const grown = (action: number, row: number, column: number) =>
   clamp((action * GROW.rate - (row * GROW.row + column * GROW.column)) / GROW.span);
@@ -113,11 +128,45 @@ const leaves = (action: number, time: number): ArtPixel[] =>
     }),
   );
 
-const board = ({ arrive }: StageMoment): StageMark[] => [
-  { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: INKS.banner, alpha: smoother(arrive), pixels: BOARD },
+const board = ({ arrive, time }: StageMoment): StageMark[] => [
+  {
+    kind: 'pixels',
+    x: 0,
+    y: ROAD_LEVEL,
+    colour: BG,
+    alpha: CLEARING.alpha * smoother(arrive),
+    pixels: CLEARING_PIXELS,
+  },
+  {
+    kind: 'pixels',
+    x: 0,
+    y: ROAD_LEVEL,
+    colour: INKS.banner,
+    alpha: smoother(arrive),
+    pixels: [...BOARD, ...hem(time)],
+  },
 ];
 
+const youGlow = (action: number, time: number): StageMark[] => {
+  const alpha = grown(action, YOU.row, YOU.column);
+  const x = ROWS[YOU.row]?.[YOU.column] ?? 0;
+  const pulse = 0.5 + 0.5 * Math.cos(HALO.rate * time);
+  return alpha > 0
+    ? [
+        {
+          kind: 'glow',
+          x: x * ART,
+          y: ROAD_LEVEL + (ROW_Y[YOU.row] ?? 0) * ART,
+          reach: HALO.reach,
+          colour: INKS.you,
+          alpha: alpha * HALO.glow * (0.6 + 0.4 * pulse),
+        },
+      ]
+    : [];
+};
+
 const tree = ({ action, time }: StageMoment): StageMark[] => [
+  ...youGlow(action, time),
   {
     kind: 'pixels',
     x: 0,
