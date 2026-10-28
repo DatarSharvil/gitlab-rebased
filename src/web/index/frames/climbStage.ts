@@ -1,13 +1,24 @@
-import { BG, HOT, INK, MUTED_INK, mix, ORANGE, PEACH, type Rgb } from '../palette';
+import { HOT, INK, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type ArtPixel, type FrameStage, lerp, type StageMark, type StageMoment, smoother } from '../stage';
 import type { StoryFigures } from '../storyFigures';
 import { MONTHS, type Peak, peakOf } from './climbFrame';
 import { counted } from './frameCopy';
 
-const shade = (t: number): Rgb => mix(BG, MUTED_INK, t);
+const ROCK = {
+  snow: [154, 149, 181],
+  light: [124, 117, 155],
+  face: [94, 88, 120],
+  shadow: [71, 66, 94],
+  deep: [52, 48, 74],
+} as const satisfies Record<string, Rgb>;
 
-const ROCK = { snow: shade(0.9), light: shade(0.7), face: shade(0.5), shadow: shade(0.35), deep: shade(0.22) } as const;
+const DAWN = {
+  core: [255, 240, 230],
+  inner: [255, 201, 166],
+  outer: [252, 109, 38],
+  ember: [255, 154, 94],
+} as const satisfies Record<string, Rgb>;
 
 const LETTERS = 'JFMAMJJASOND';
 const MONTH_WIDTH = 6;
@@ -28,7 +39,8 @@ const STAIRS = [
   [0, 0.92],
 ] as const;
 const RIM = { rows: 30, hot: 7, peach: 18 } as const;
-const SUN = { radius: 1.1, beside: 4.2, above: 3, below: 1.5 } as const;
+const SUN = { radius: 5, core: 2.2, inner: 3.8, beside: 26, above: 12, below: 1.5 } as const;
+const GLOW = { warm: 26, wide: 44, wideAlpha: 0.6 } as const;
 const LABEL = { beside: 1.6, below: 0.6, line: 0.85 } as const;
 const LETTER_Y = ROAD_LEVEL + 1.5;
 const COUNT = { above: 0.5, apart: 4, raised: 0.5 } as const;
@@ -96,26 +108,36 @@ const rimLight = (side: number): ArtPixel[] =>
   Array.from({ length: RIM.rows }, (_, row) => ({
     x: side * Math.round(row * PEAK.slope),
     y: row - PEAK.height,
-    colour: row < RIM.hot ? HOT : row < RIM.peach ? PEACH : mix(ORANGE, PEACH, 0.5),
+    colour: row < RIM.hot ? DAWN.core : row < RIM.peach ? DAWN.inner : DAWN.ember,
     alpha: 0.85,
   }));
 
 const towardsSun = (peak: Peak) => (monthX(peak.month) <= 0 ? 1 : -1);
 
+const sunColour = (d: number): Rgb => (d < SUN.core ? DAWN.core : d < SUN.inner ? DAWN.inner : DAWN.outer);
+
+const sunDisc = (y: number): ArtPixel[] => {
+  const pixels: ArtPixel[] = [];
+  for (let dy = -SUN.radius; dy <= SUN.radius; dy++) {
+    if (y + (dy + 1) * ART > ROAD_LEVEL) continue;
+    for (let dx = -SUN.radius; dx <= SUN.radius; dx++) {
+      const d = Math.hypot(dx, dy);
+      if (d <= SUN.radius + 0.3) pixels.push({ x: dx, y: dy, colour: sunColour(d) });
+    }
+  }
+  return pixels;
+};
+
 const sunrise =
   (peak: Peak) =>
   ({ action }: StageMoment): StageMark[] => {
     const rise = smoother(action);
+    const x = monthX(peak.month) + towardsSun(peak) * SUN.beside * ART;
+    const y = lerp(ROAD_LEVEL + SUN.below, summitY(PEAK.height) - SUN.above * ART, rise);
     return [
-      {
-        kind: 'sun',
-        x: monthX(peak.month) + towardsSun(peak) * SUN.beside,
-        y: lerp(ROAD_LEVEL + SUN.below, summitY(PEAK.height) - SUN.above, rise),
-        radius: SUN.radius,
-        horizon: ROAD_LEVEL,
-        colour: ORANGE,
-        alpha: rise,
-      },
+      { kind: 'glow', x, y, reach: GLOW.wide, colour: PINK, alpha: rise * GLOW.wideAlpha },
+      { kind: 'glow', x, y, reach: GLOW.warm, colour: ORANGE, alpha: rise },
+      { kind: 'pixels', x: x - ART / 2, y, colour: DAWN.outer, alpha: Math.min(1, action * 1.5), pixels: sunDisc(y) },
     ];
   };
 
