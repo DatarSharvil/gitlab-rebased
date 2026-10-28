@@ -4,6 +4,7 @@ import { blankPageStage } from './frames/blankPageStage';
 import { coverStage } from './frames/coverStage';
 import { FIXTURES } from './frames/figureFixtures';
 import { multiplyStage } from './frames/multiplyStage';
+import { rhythmStage } from './frames/rhythmStage';
 import { togetherStage } from './frames/togetherStage';
 import { WHITE } from './palette';
 import { type FrameStage, stageCells, stageGeometry, type TextSize } from './stage';
@@ -104,10 +105,26 @@ describe('storyPainter', () => {
         expect(solid.length).toBeGreaterThan(10);
         for (const { call, args } of solid) {
           const offset = call === 'strokeRect' ? 0.5 : 0;
-          expect(args.slice(0, 2).map((value) => Number(value) - offset).every(Number.isInteger)).toBe(true);
+          expect(
+            args
+              .slice(0, 2)
+              .map((value) => Number(value) - offset)
+              .every(Number.isInteger),
+          ).toBe(true);
         }
       }
     }
+  });
+
+  it('raises the dawn behind the peak month on a wide stage, and leaves it out where a phone’s copy sits above', () => {
+    const rhythm = rhythmStage(stageCells(60), [2, 3, 12, 4, 3, 2, 1, 3, 4, 2, 1, 1]);
+    const clipped = (at: Partial<StoryScene>) =>
+      painted()
+        .tick({ ...scene([COVER, rhythm], 1, 1), still: true, ...at })
+        .stage.filter(({ call }) => call === 'clip');
+
+    expect(clipped({})).toHaveLength(1);
+    expect(clipped(PHONE)).toEqual([]);
   });
 
   it('lights the Cover’s ground under the pointer, and not under reduced motion', () => {

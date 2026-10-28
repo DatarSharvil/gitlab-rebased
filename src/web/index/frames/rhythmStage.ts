@@ -26,6 +26,7 @@ const BASE_EDGE = 7.5;
 const TOP_EDGE = -13;
 const LETTER_Y = 9.5;
 const KEY_Y = 11.6;
+const SUN = { radius: 1.5, gap: 0.6 };
 
 interface RhythmPeak {
   month: number;
@@ -87,6 +88,26 @@ const describe = (cells: StageCells, peak: RhythmPeak | undefined): string => {
   return `Twelve columns of squares, one for each month, ${cellKey(cells)}; ${MONTH_NAMES[peak.month]} is the tallest, with ${counted(peak.merged, 'merge request')}`;
 };
 
+const dawn =
+  (peak: Slot | undefined) =>
+  ({ action }: { action: number }): StageMark[] => {
+    if (!peak) return [];
+    const rise = smooth((action - 0.4) / 0.5);
+    if (rise <= 0) return [];
+    const horizon = peak.y - peak.scale / 2;
+    return [
+      {
+        kind: 'sun',
+        x: LEFT_EDGE + COLUMN * peak.month + COLUMN / 2,
+        y: horizon - (SUN.radius + SUN.gap) * rise,
+        radius: SUN.radius,
+        horizon,
+        colour: HOT,
+        alpha: smooth(rise / 0.3),
+      },
+    ];
+  };
+
 const letters = ({ arrive }: { arrive: number }): StageMark[] =>
   [...'JFMAMJJASOND'].map((text, month) => ({
     kind: 'text',
@@ -139,6 +160,6 @@ export const rhythmStage = (cells: StageCells, monthly: readonly number[]): Fram
           ],
         }
       : undefined,
-    marks: shown ? letters : undefined,
+    marks: shown ? (moment) => [...dawn(top?.slot)(moment), ...letters(moment)] : undefined,
   };
 };

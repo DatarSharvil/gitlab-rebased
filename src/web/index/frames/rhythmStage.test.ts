@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { placed } from '../../testing/stage';
-import { stageCells } from '../stage';
+import { type StageMark, stageCells } from '../stage';
 import { FIXTURES } from './figureFixtures';
 import { rhythmStage } from './rhythmStage';
 
@@ -24,6 +24,24 @@ describe('the rhythm stage', () => {
     expect(december.every(({ y }) => y === base)).toBe(true);
     expect(Math.min(...december.map(({ x }) => x))).toBeGreaterThan(Math.max(...january.map(({ x }) => x)));
     expect(new Set(cells.map(({ scale }) => scale)).size).toBe(1);
+  });
+
+  it('raises a sun from behind the peak month’s column as it heats up, never over a square', () => {
+    const stage = stageFor(MARCH_PEAK);
+    const sunAt = (action: number) =>
+      stage
+        .marks?.({ arrive: 1, action, time: 0 })
+        .find((mark): mark is Extract<StageMark, { kind: 'sun' }> => mark.kind === 'sun');
+    const march = placed(stage, 1).filter(({ x }) => x >= -8.5 && x <= -6.5);
+    const columnTop = Math.min(...march.map(({ y, scale }) => y - scale / 2));
+
+    expect(sunAt(0.3)).toBeUndefined();
+    const risen = sunAt(1);
+    expect(risen?.x).toBe(-7.5);
+    expect(risen?.horizon).toBeCloseTo(columnTop);
+    expect((risen?.y ?? 0) + (risen?.radius ?? 0)).toBeLessThan(columnTop);
+    expect(sunAt(0.6)?.y ?? 0).toBeGreaterThan(risen?.y ?? 0);
+    expect(stageFor(Array(12).fill(0)).marks).toBeUndefined();
   });
 
   it('keeps the stage on the right of the copy', () => {
@@ -109,8 +127,10 @@ describe('the rhythm stage', () => {
   });
 
   it('letters the months under their columns as the cells arrive', () => {
-    const marks = stageFor(MARCH_PEAK).marks?.({ arrive: 1, action: 1, time: 0 }) ?? [];
-    expect(marks.map((mark) => (mark.kind === 'text' ? mark.text : '')).join('')).toBe('JFMAMJJASOND');
+    const marks = (stageFor(MARCH_PEAK).marks?.({ arrive: 1, action: 1, time: 0 }) ?? []).filter(
+      (mark) => mark.kind === 'text',
+    );
+    expect(marks.map(({ text }) => text).join('')).toBe('JFMAMJJASOND');
     const steps = marks.slice(1).map(({ x }, index) => x - (marks[index]?.x ?? 0));
     expect(new Set(steps)).toEqual(new Set([2]));
     expect(marks[0]?.alpha).toBeCloseTo(0.85);

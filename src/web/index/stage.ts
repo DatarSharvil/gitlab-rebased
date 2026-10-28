@@ -57,6 +57,7 @@ export type StageMark =
   | (MarkAt & { kind: 'square' | 'outline'; size: number })
   | (MarkAt & { kind: 'circle'; size: number; hover?: number })
   | (MarkAt & { kind: 'heart'; size: number })
+  | (MarkAt & { kind: 'sun'; radius: number; horizon: number })
   | (MarkAt & { kind: 'ring'; radius: number; turn: number })
   | (MarkAt & { kind: 'tick'; text: string; weight: number })
   | TextMark;

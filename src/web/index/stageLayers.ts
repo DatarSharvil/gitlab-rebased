@@ -1,6 +1,7 @@
 import { campfireAlpha, campfirePixels, FIRE_ROWS } from './campfire';
 import { besideEyebrow } from './frames/coverStage';
-import { BG, css, MONO, MUTED_INK, type Rgb, WHITE } from './palette';
+import { threshold } from './ground';
+import { BG, css, HOT, MONO, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb, WHITE } from './palette';
 import {
   breath,
   CELL,
@@ -74,6 +75,41 @@ const disc = (context: CanvasRenderingContext2D, x: number, y: number, diameter:
     const half = Math.round(Math.sqrt(Math.max(0, radius * radius - middle * middle)) / DISC_STEP) * DISC_STEP;
     if (half > 0) context.fillRect(cx - half, cy + row * DISC_STEP, half * 2, DISC_STEP);
   }
+};
+
+const sun = (
+  context: CanvasRenderingContext2D,
+  { x, y }: GridPoint,
+  radius: number,
+  { width, horizon }: { width: number; horizon: number },
+  alpha: number,
+) => {
+  const pixel = Math.max(2, Math.round(radius / 5));
+  const reach = Math.ceil((radius * 2.4) / pixel);
+  const [cx, cy] = [Math.round(x), Math.round(y)];
+  context.save();
+  context.beginPath();
+  context.rect(0, 0, width, Math.round(horizon));
+  context.clip();
+  for (let row = -reach; row <= reach; row++) {
+    for (let column = -reach; column <= reach; column++) {
+      const d = Math.hypot(column, row) * pixel;
+      let colour: Rgb;
+      if (d <= radius) colour = d < radius * 0.45 ? HOT : d < radius * 0.75 ? PEACH : ORANGE;
+      else {
+        const glow = 1 - (d - radius) / (radius * 1.4);
+        if (glow <= 0 || glow * 0.55 < threshold(column + reach, row + reach)) continue;
+        context.globalAlpha = alpha * 0.45 * glow;
+        context.fillStyle = rgb(mix(PINK, PEACH, glow));
+        context.fillRect(cx + column * pixel, cy + row * pixel, pixel, pixel);
+        continue;
+      }
+      context.globalAlpha = alpha;
+      context.fillStyle = rgb(colour);
+      context.fillRect(cx + column * pixel, cy + row * pixel, pixel, pixel);
+    }
+  }
+  context.restore();
 };
 
 const sized = (pair: readonly [wide: number, narrow: number], { mobile }: StageGeometry) => pair[mobile ? 1 : 0];
@@ -201,6 +237,10 @@ const marksLayer = ({ geometry, x: cx }: View, room: StageView, marks: readonly 
         const { x, y } = at(mark.x, mark.y);
         context.strokeStyle = rgb(mark.colour);
         framed(context, x, y, mark.size * cell);
+      } else if (mark.kind === 'sun') {
+        if (geometry.mobile) continue;
+        const horizon = at(0, mark.horizon).y;
+        sun(context, at(mark.x, mark.y), mark.radius * unit, { width: geometry.width, horizon }, mark.alpha);
       } else if (mark.kind === 'heart') {
         const { x, y } = at(mark.x, mark.y);
         const pixel = Math.max(2, Math.round((mark.size * cell) / HEART[0].length));
@@ -276,7 +316,8 @@ const campfireLayer = (geometry: StageGeometry, alpha: number, time: number, sti
     const lead = besideEyebrow(geometry);
     const u = Math.max(2, Math.round(geometry.cell / 7));
     const x = Math.round(geometry.right + lead.x * geometry.unit) - Math.floor(u / 2);
-    const y = Math.round(geometry.middle + lead.y * geometry.unit + (RING_SIZE * geometry.cell) / 2) + (FIRE_ROWS + 1) * u;
+    const y =
+      Math.round(geometry.middle + lead.y * geometry.unit + (RING_SIZE * geometry.cell) / 2) + (FIRE_ROWS + 1) * u;
     for (const pixel of campfirePixels(time, still)) {
       context.globalAlpha = alpha * pixel.alpha;
       context.fillStyle = rgb(pixel.colour);
