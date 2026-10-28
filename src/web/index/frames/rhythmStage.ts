@@ -1,5 +1,14 @@
-import { HOT, MUTED_INK, mix, ORANGE } from '../palette';
-import { type CellTarget, cellKey, type FrameStage, type StageCells, type StageMark, smooth, smoother } from '../stage';
+import { HOT, MUTED_INK, mix, ORANGE, WHITE } from '../palette';
+import {
+  CELL,
+  type CellTarget,
+  cellKey,
+  type FrameStage,
+  type StageCells,
+  type StageMark,
+  smooth,
+  smoother,
+} from '../stage';
 import { radialSort } from '../stageLayouts';
 import { counted } from './frameCopy';
 
@@ -27,6 +36,7 @@ const TOP_EDGE = -13;
 const LETTER_Y = 9.5;
 const KEY_Y = 11.6;
 const SUN = { radius: 1.5, gap: 0.6 };
+const CAP = { size: WIDTH / CELL, depth: (WIDTH * 4) / 10, sink: 0.15 };
 
 interface RhythmPeak {
   month: number;
@@ -85,7 +95,7 @@ const columns = (perMonth: readonly number[]): Slot[] => {
 
 const describe = (cells: StageCells, peak: RhythmPeak | undefined): string => {
   if (cells.count === 0 || !peak) return 'No merge requests merged this year, so the stage holds only the lead block';
-  return `Twelve columns of squares, one for each month, ${cellKey(cells)}; ${MONTH_NAMES[peak.month]} is the tallest, with ${counted(peak.merged, 'merge request')}`;
+  return `Twelve mountains of rock, one for each month, ${cellKey(cells, 'rock')}; ${MONTH_NAMES[peak.month]} is the tallest, with ${counted(peak.merged, 'merge request')}`;
 };
 
 const dawn =
@@ -106,6 +116,25 @@ const dawn =
         alpha: smooth(rise / 0.3),
       },
     ];
+  };
+
+const snowcaps =
+  (slots: readonly Slot[]) =>
+  ({ arrive }: { arrive: number }): StageMark[] => {
+    const tops = new Map<number, number>();
+    for (const { month, y, scale } of slots) tops.set(month, Math.min(tops.get(month) ?? Infinity, y - scale / 2));
+    const alpha = smoother((arrive - 0.6) / 0.4);
+    return [...tops]
+      .sort(([a], [b]) => a - b)
+      .map(([month, top]) => ({
+        kind: 'sprite',
+        sprite: 'cap',
+        x: LEFT_EDGE + COLUMN * month + COLUMN / 2,
+        y: top - CAP.depth / 2 + CAP.sink,
+        size: CAP.size,
+        colour: WHITE,
+        alpha,
+      }));
   };
 
 const letters = ({ arrive }: { arrive: number }): StageMark[] =>
@@ -135,6 +164,7 @@ export const rhythmStage = (cells: StageCells, monthly: readonly number[]): Fram
     label: describe(cells, peak),
     side: 'right',
     backdrop: 'stars',
+    sprite: 'rock',
     cells,
     place: (action, out, time) => {
       const heat = smooth((action - 0.4) / 0.4);
@@ -155,11 +185,11 @@ export const rhythmStage = (cells: StageCells, monthly: readonly number[]): Fram
       ? {
           y: KEY_Y,
           lines: [
-            { text: 'each column is a month' },
-            { text: cellKey(cells), swatch: { colour: ORANGE, shape: 'square' } },
+            { text: 'each mountain is a month' },
+            { text: cellKey(cells, 'rock'), swatch: { colour: ORANGE, shape: 'rock' } },
           ],
         }
       : undefined,
-    marks: shown ? (moment) => [...dawn(top?.slot)(moment), ...letters(moment)] : undefined,
+    marks: shown ? (moment) => [...dawn(top?.slot)(moment), ...snowcaps(slots)(moment), ...letters(moment)] : undefined,
   };
 };

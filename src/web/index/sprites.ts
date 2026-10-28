@@ -6,7 +6,7 @@ const BARK: Rgb = [138, 106, 85];
 const GLYPHS = {
   tree: ['...lx...', '..lxxd..', '..lxxd..', '.lxxxxd.', '.lxxxxd.', 'lxxxxxxd', '...bb...', '...bb...'],
   land: ['xxxxxlxx', 'xlxxxxxx', 'xxxxxxdx', 'xxxdxxxx', 'xxxxxxxx', 'xxxxxlxx', 'xdxxxxxx', 'xxxxxxxx'],
-  rock: ['lllllllx', 'lxxxxxxd', 'lxxxxxxd', 'lxxdxxxd', 'lxxxxxxd', 'lxdxxxxd', 'lxxxxxxd', 'xddddddd'],
+  rock: ['xxxxxxxx', 'xxxlxxxx', 'xxxxxxxx', 'dddxxxdd', 'xxxxxxxx', 'xlxxxxxx', 'xxxxxxxx', 'xxxxdddx'],
   crystal: ['...lx...', '..lxxd..', '.lxxxxd.', '.lxxxxd.', '.lxxxxd.', '.lxxxxd.', '..lxxd..', '...xd...'],
   stone: ['........', '..llll..', '.lxxxxd.', 'lxxxxxxd', 'lxxxxxxd', '.dxxxxd.', '..dddd..', '........'],
   person: ['.lxd.', '.lxd.', '..x..', 'lxxxd', '.lxd.', '.x.d.', '.x.d.'],

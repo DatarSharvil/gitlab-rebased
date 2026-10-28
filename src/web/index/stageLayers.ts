@@ -322,7 +322,7 @@ const keyLayer = ({ geometry, x: cx }: View, key: StageKey, alpha: number, drawS
         context.fillStyle = rgb(swatch.colour);
         if (swatch.shape === 'circle') disc(context, x + px / 2, y, px);
         else if (swatch.shape === 'square') block(context, x + px / 2, y, px);
-        else drawSprite(context, swatch.shape, x + px / 2, y, px * 1.4, swatch.colour);
+        else drawSprite(context, swatch.shape, x + px / 2, y, px * CELL * 1.4, swatch.colour);
         x += px + 8;
       }
       context.fillStyle = rgb(MUTED_INK);

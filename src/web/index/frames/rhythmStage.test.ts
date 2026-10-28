@@ -44,6 +44,21 @@ describe('the rhythm stage', () => {
     expect(stageFor(Array(12).fill(0)).marks).toBeUndefined();
   });
 
+  it('caps every month that has merges with snow, as wide as its column, as the rock arrives', () => {
+    const stage = stageFor([2, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    const capsAt = (arrive: number) =>
+      (stage.marks?.({ arrive, action: 1, time: 0 }) ?? []).filter(
+        (mark): mark is Extract<StageMark, { kind: 'sprite' }> => mark.kind === 'sprite',
+      );
+    const caps = capsAt(1);
+    expect(caps.map(({ x }) => x)).toEqual([-11.5, -7.5, 10.5]);
+    const march = placed(stage, 1).filter(({ x }) => x >= -8.5 && x <= -6.5);
+    const top = Math.min(...march.map(({ y, scale }) => y - scale / 2));
+    expect(caps[1]?.y).toBeLessThan(top);
+    expect(caps.every(({ alpha }) => alpha === 1)).toBe(true);
+    expect(capsAt(0.4).every(({ alpha }) => alpha === 0)).toBe(true);
+  });
+
   it('keeps the stage on the right of the copy', () => {
     expect(stageFor(MARCH_PEAK).side).toBe('right');
   });
@@ -119,10 +134,10 @@ describe('the rhythm stage', () => {
     },
   );
 
-  it('says in its key what a column and a square mean', () => {
+  it('says in its key what a mountain and a rock mean', () => {
     expect(stageFor(MARCH_PEAK).key?.lines.map(({ text }) => text)).toEqual([
-      'each column is a month',
-      'each square is one merge request',
+      'each mountain is a month',
+      'each rock is one merge request',
     ]);
   });
 
@@ -139,11 +154,11 @@ describe('the rhythm stage', () => {
 
   it('describes the columns for readers who cannot see them', () => {
     expect(stageFor(MARCH_PEAK).label).toBe(
-      'Twelve columns of squares, one for each month, each square is one merge request; March is the tallest, with 8 merge requests',
+      'Twelve mountains of rock, one for each month, each rock is one merge request; March is the tallest, with 8 merge requests',
     );
     const { monthlyMerges, totalMergedMRs } = FIXTURES.maximum.figures;
     expect(rhythmStage(stageCells(totalMergedMRs), monthlyMerges).label).toBe(
-      'Twelve columns of squares, one for each month, each square is 4 merge requests; March is the tallest, with 186 merge requests',
+      'Twelve mountains of rock, one for each month, each rock is 4 merge requests; March is the tallest, with 186 merge requests',
     );
   });
 });
