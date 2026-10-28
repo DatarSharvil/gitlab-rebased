@@ -3,16 +3,16 @@ import { marksOf, textsOf } from '../../testing/stage';
 import { ROAD_LEVEL } from '../road';
 import { ART, type StageMark } from '../stage';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
-import { shortTitle, startStage, TITLE_CHARS } from './startStage';
+import { gatePixels, shortTitle, smokePixels, startStage, TITLE_CHARS } from './startStage';
 
 const merged = { firstMergedOn: '2026-01-16', firstMergedTitle: 'Fix typo in contributor onboarding docs' };
 
 const pixelsOf = (marks: StageMark[]) => marks.filter((mark) => mark.kind === 'pixels');
 
 describe('the start’s stage', () => {
-  it('stands a gate and a campfire on the road, under the first merge request and its title', () => {
+  it('stands a gate and a smoking campfire on the road, under the first merge request and its title', () => {
     const stage = startStage(merged);
-    expect(pixelsOf(marksOf(stage))).toHaveLength(2);
+    expect(pixelsOf(marksOf(stage))).toHaveLength(3);
     expect(textsOf(stage)).toEqual(['First merge request', 'Fix typo in contributor onboarding docs']);
   });
 
@@ -24,6 +24,22 @@ describe('the start’s stage', () => {
     expect(glowing(0.2)).toEqual([]);
     expect(glowing(1)).toHaveLength(1);
     expect(startStage(EDGE_CASES.nothingMerged).hearth).toBeUndefined();
+  });
+
+  it('builds the gate from shaded stone blocks under a keystone', () => {
+    const shades = new Set(gatePixels().map((pixel) => pixel.colour.join()));
+    expect(shades.size).toBeGreaterThanOrEqual(3);
+    const underLintel = gatePixels().filter((pixel) => pixel.y === -6);
+    expect(underLintel).toHaveLength(6);
+  });
+
+  it('lets smoke rise above the fire and fade as it climbs', () => {
+    const smoke = smokePixels(0);
+    expect(smoke.every((puff) => puff.y < -12)).toBe(true);
+    const climbing = [...smoke].sort((a, b) => b.y - a.y);
+    expect(climbing.at(-1)?.alpha).toBeLessThan(climbing[0]?.alpha ?? 0);
+    expect(smokePixels(0)).toEqual(smokePixels(0));
+    expect(smokePixels(1)).not.toEqual(smokePixels(0));
   });
 
   it('names no title it was not given, as for private work', () => {

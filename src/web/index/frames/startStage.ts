@@ -6,12 +6,30 @@ import { ART, type ArtPixel, type FrameStage, type StageMark, type StageMoment, 
 import type { StoryFigures } from '../storyFigures';
 import { longDate } from './startFrame';
 
-const STONE: Rgb = [124, 117, 155];
-const GATE = { x: -14, width: 10, height: 9, lintel: 2, post: 2 } as const;
+const STONE = {
+  cap: [154, 149, 181],
+  face: [124, 117, 155],
+  shade: [94, 88, 120],
+} as const satisfies Record<string, Rgb>;
+const GATE = { x: -14, width: 10, height: 9, lintel: 2, post: 2, course: 3 } as const;
+const SMOKE = { puffs: 4, from: -13, rise: 10, sway: 1.5, pace: 0.35, alpha: 0.5 } as const;
 const FIRE_X = 2.4;
 const LABEL_Y = ROAD_LEVEL - 4.4;
 const TITLE_Y = ROAD_LEVEL - 3.4;
 export const TITLE_CHARS = 40;
+
+const lintelStone = (column: number, row: number, top: number): Rgb => {
+  const keystone = column === GATE.width / 2 - 1 || column === GATE.width / 2;
+  if (row === top || keystone) return STONE.cap;
+  return column === 2 || column === GATE.width - 3 ? STONE.shade : STONE.face;
+};
+
+const postStone = (column: number, row: number): Rgb => {
+  const lit = column % GATE.post === 0;
+  if (row < 0 && -row % GATE.course === 0) return STONE.shade;
+  if (!lit) return STONE.face;
+  return Math.floor(-row / GATE.course) % 2 ? STONE.face : STONE.cap;
+};
 
 export const gatePixels = (): ArtPixel[] => {
   const pixels: ArtPixel[] = [];
@@ -20,11 +38,27 @@ export const gatePixels = (): ArtPixel[] => {
     for (let column = 0; column < GATE.width; column++) {
       const lintel = row < top + GATE.lintel;
       const post = column < GATE.post || column >= GATE.width - GATE.post;
-      if (lintel || post) pixels.push({ x: GATE.x + column, y: row, colour: STONE });
+      const colour = lintel ? lintelStone(column, row, top) : post ? postStone(column, row) : null;
+      if (colour) pixels.push({ x: GATE.x + column, y: row, colour });
     }
   }
+  for (const column of [GATE.width / 2 - 1, GATE.width / 2]) {
+    pixels.push({ x: GATE.x + column, y: top + GATE.lintel, colour: STONE.face });
+  }
+  for (const column of [-1, GATE.width]) pixels.push({ x: GATE.x + column, y: top, colour: STONE.shade });
   return pixels;
 };
+
+export const smokePixels = (time: number): ArtPixel[] =>
+  Array.from({ length: SMOKE.puffs }, (_, puff) => {
+    const rise = (time * SMOKE.pace + puff / SMOKE.puffs) % 1;
+    return {
+      x: Math.round(Math.sin(rise * 5 + puff) * SMOKE.sway + rise * 2),
+      y: Math.round(SMOKE.from - rise * SMOKE.rise),
+      colour: puff % 2 ? STONE.face : STONE.cap,
+      alpha: SMOKE.alpha * (1 - rise),
+    };
+  });
 
 export const shortTitle = (title: string): string => {
   if (title.length <= TITLE_CHARS) return title;
@@ -61,6 +95,7 @@ const fire = (time: number): StageMark[] => [
     alpha: 1,
     pixels: campfirePixels(time, time === 0),
   },
+  { kind: 'pixels', x: FIRE_X, y: ROAD_LEVEL, colour: STONE.face, alpha: 1, pixels: smokePixels(time) },
 ];
 
 const labels = (title: string | null, alpha: number): StageMark[] => [
@@ -80,7 +115,7 @@ export const startStage = ({
   backdrop: 'forest',
   ...(firstMergedOn ? { hearth: { x: FIRE_X, y: ROAD_LEVEL } } : {}),
   scenery: ({ arrive }: StageMoment) => [
-    { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: STONE, alpha: smooth(arrive), pixels: gatePixels() },
+    { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: STONE.face, alpha: smooth(arrive), pixels: gatePixels() },
   ],
   marks: ({ arrive, action, time }: StageMoment) =>
     firstMergedOn ? [...(hearthLanded(arrive) ? fire(time) : []), ...labels(firstMergedTitle, smooth(action))] : [],
