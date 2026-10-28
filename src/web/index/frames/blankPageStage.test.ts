@@ -47,4 +47,10 @@ describe('the blank-page stage', () => {
     expect(stage.key?.lines.map(({ text }) => text)).toEqual(['this square is you, before your first merge']);
     expect(stage.label).toBe('A single square of light at the centre, waiting for your first merge request');
   });
+
+  it('stands the lead block in a stone gateway as the room opens', () => {
+    const gate = blankPageStage(stageCells(1)).scenery?.({ arrive: 1, action: 1, time: 0 }) ?? [];
+    expect(gate).toMatchObject([{ kind: 'sprite', sprite: 'gate', x: 0, alpha: 1 }]);
+    expect(blankPageStage(stageCells(1)).scenery?.({ arrive: 0, action: 0, time: 0 })[0]?.alpha).toBe(0);
+  });
 });

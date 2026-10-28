@@ -26,11 +26,11 @@ const GLYPHS = {
     'dddd........dddd',
   ],
   slab: [
-    '...llllll...',
-    '..lxxxxxxd..',
-    '.lxxxxxxxxd.',
-    ...Array.from({ length: 12 }, () => 'lxxxxxxxxxxd'),
-    '.dddddddddd.',
+    '....xxxxxx....',
+    '..xxxxxxxxxx..',
+    '.xxxxxxxxxxxx.',
+    ...Array.from({ length: 11 }, () => 'xxxxxxxxxxxxxx'),
+    'dddddddddddddd',
   ],
 } as const satisfies Record<string, readonly string[]>;
 

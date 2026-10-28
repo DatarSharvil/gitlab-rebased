@@ -1,12 +1,31 @@
 import { type ArchetypeFigures, archetype } from '../archetype';
 import { imprint, monthMarks, RING_SCALE, SYMBOL_NAMES, shimmerStrength, shimmerWave } from '../imprint';
-import { mix, ORANGE, PINK, PURPLE, shimmer } from '../palette';
-import { type CellTarget, cellKey, clamp, type FrameStage, type StageCells } from '../stage';
+import { BG, mix, ORANGE, PINK, PURPLE, shimmer } from '../palette';
+import {
+  CELL,
+  type CellTarget,
+  cellKey,
+  clamp,
+  type FrameStage,
+  type StageCells,
+  type StageMark,
+  smoother,
+} from '../stage';
 import { placeAll, radialSort } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
 
 const KEY_Y = 14;
+const STONE = { colour: mix(BG, PURPLE, 0.14), margin: 1.5, rise: 0.6, aspect: 15 / 14 } as const;
+
+export const standingStone = (cells: readonly CellTarget[]): { x: number; y: number; size: number } | undefined => {
+  if (!cells.length) return undefined;
+  const xs = cells.map(({ x }) => x);
+  const ys = cells.map(({ y }) => y);
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const width = Math.max(right - left, (bottom - top) / STONE.aspect) + STONE.margin;
+  return { x: (left + right) / 2, y: (top + bottom) / 2 - STONE.rise, size: width / CELL };
+};
 
 export type YourMarkSources = ArchetypeFigures & Pick<StoryFigures, 'monthlyMerges' | 'monthlyReviews'>;
 
@@ -53,12 +72,15 @@ export const yourMarkStage = (cells: StageCells, sources: YourMarkSources): Fram
   const settle = placeAll(settled);
   const top = settled.reduce((best, { y }, index) => (y < (settled[best]?.y ?? Infinity) ? index : best), 0);
   const ringShown = drawn.some(({ ring }) => ring);
+  const stone = standingStone(settled);
 
   return {
     label: labelOf(cells, sources, ringShown),
     side: 'right',
     backdrop: 'cells',
     cells,
+    scenery: ({ arrive }): StageMark[] =>
+      stone ? [{ kind: 'sprite', sprite: 'slab', ...stone, colour: STONE.colour, alpha: smoother(arrive / 0.6) }] : [],
     place: (action, out) => {
       settle(action, out);
       const wave = shimmerWave((action - SHIMMER_FROM) / (1 - SHIMMER_FROM));

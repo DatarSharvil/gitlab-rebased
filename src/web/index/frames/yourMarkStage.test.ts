@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { placed } from '../../testing/stage';
 import { ORANGE, PURPLE } from '../palette';
-import { stageCells } from '../stage';
+import { CELL, stageCells } from '../stage';
 import { FIXTURES, type StoryFixture } from './figureFixtures';
-import { yourMarkStage } from './yourMarkStage';
+import { standingStone, yourMarkStage } from './yourMarkStage';
 
 const stageOf = ({ figures }: StoryFixture) => yourMarkStage(stageCells(figures.totalMergedMRs), figures);
 
@@ -59,5 +59,17 @@ describe('the your-mark stage', () => {
     const stage = stageOf(FIXTURES.sparse);
     expect(stage.label).toMatch(/^A ring of your twelve months, in 21 squares/);
     expect(placed(stage).every(({ scale }) => scale === 0.62)).toBe(true);
+  });
+
+  it('raises a standing stone behind the imprint, wide enough to hold it', () => {
+    const cells = [
+      { x: -4, y: -3, scale: 1, alpha: 1, colour: [0, 0, 0] as [number, number, number] },
+      { x: 4, y: 5, scale: 1, alpha: 1, colour: [0, 0, 0] as [number, number, number] },
+    ];
+    const stone = standingStone(cells);
+    expect(stone?.x).toBe(0);
+    expect((stone?.size ?? 0) * CELL).toBeGreaterThan(8);
+    expect((stone?.size ?? 0) * CELL * (15 / 14)).toBeGreaterThan(8);
+    expect(standingStone([])).toBeUndefined();
   });
 });

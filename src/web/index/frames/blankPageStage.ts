@@ -1,8 +1,9 @@
-import { WHITE } from '../palette';
-import type { CellTarget, FrameStage, StageCells } from '../stage';
+import { MUTED_INK, WHITE } from '../palette';
+import { type CellTarget, type FrameStage, type StageCells, type StageMark, smoother } from '../stage';
 import { placeAll } from '../stageLayouts';
 
 const KEY_Y = 4;
+const GATE = { size: 5, y: -1 } as const;
 
 const unseen = (): CellTarget => ({ x: 0, y: 0, scale: 0, alpha: 0, colour: [...WHITE] });
 
@@ -18,6 +19,9 @@ export const blankPageStage = (cells: StageCells): FrameStage => {
     place: placeAll(Array.from({ length: cells.count }, unseen)),
     lead: 0,
     scene: 'alone',
+    scenery: ({ arrive }): StageMark[] => [
+      { kind: 'sprite', sprite: 'gate', x: 0, y: GATE.y, size: GATE.size, colour: MUTED_INK, alpha: smoother(arrive) },
+    ],
     key: {
       y: KEY_Y,
       lines: [
