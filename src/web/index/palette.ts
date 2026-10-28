@@ -9,6 +9,7 @@ export const PEACH: Rgb = [255, 190, 140];
 export const ORANGE: Rgb = [255, 138, 58];
 export const PINK: Rgb = [255, 79, 160];
 export const PURPLE: Rgb = [138, 107, 255];
+export const LAVENDER: Rgb = [165, 138, 230];
 export const HOT: Rgb = [255, 230, 212];
 const TEAL: Rgb = [31, 209, 200];
 const MAGENTA: Rgb = [255, 79, 216];
