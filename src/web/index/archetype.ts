@@ -5,54 +5,22 @@ export type ArchetypeFigures = Pick<
   'totalAuthoredMRs' | 'totalReviewedMRs' | 'totalLinesAdded' | 'totalLinesDeleted'
 >;
 
-const ARCHETYPE_KEYS = ['guardian', 'mentor', 'engine', 'pioneer', 'refactorer', 'artisan'] as const;
+export const ARCHETYPE_KEYS = ['guardian', 'mentor', 'engine', 'pioneer', 'refactorer', 'artisan'] as const;
 
 export type ArchetypeKey = (typeof ARCHETYPE_KEYS)[number];
 
 export interface Archetype {
   key: ArchetypeKey;
   title: string;
-  emoji: string;
-  desc: string;
 }
 
-const ARCHETYPES: Record<ArchetypeKey, Archetype> = {
-  guardian: {
-    key: 'guardian',
-    title: 'The Guardian',
-    emoji: '🛡️',
-    desc: 'You review more than you write. Quality is your middle name.',
-  },
-  mentor: {
-    key: 'mentor',
-    title: 'The Mentor',
-    emoji: '🎓',
-    desc: 'Balanced between creating and guiding. A true team player.',
-  },
-  engine: {
-    key: 'engine',
-    title: 'The Engine',
-    emoji: '⚙️',
-    desc: 'Unstoppable productivity. Code flows through your veins.',
-  },
-  pioneer: {
-    key: 'pioneer',
-    title: 'The Pioneer',
-    emoji: '🧭',
-    desc: 'You add more than you remove. Creating new worlds.',
-  },
-  refactorer: {
-    key: 'refactorer',
-    title: 'The Refactorer',
-    emoji: '✨',
-    desc: 'Less is more. You make code better by making it smaller.',
-  },
-  artisan: {
-    key: 'artisan',
-    title: 'The Artisan',
-    emoji: '🎨',
-    desc: 'Balanced and thoughtful. Every line has purpose.',
-  },
+const TITLES: Record<ArchetypeKey, string> = {
+  guardian: 'The Guardian',
+  mentor: 'The Mentor',
+  engine: 'The Engine',
+  pioneer: 'The Pioneer',
+  refactorer: 'The Refactorer',
+  artisan: 'The Artisan',
 };
 
 const archetypeKey = ({
@@ -75,5 +43,5 @@ const archetypeKey = ({
 
 export const archetype = (figures: ArchetypeFigures): Archetype | null => {
   const key = archetypeKey(figures);
-  return key && ARCHETYPES[key];
+  return key && { key, title: TITLES[key] };
 };

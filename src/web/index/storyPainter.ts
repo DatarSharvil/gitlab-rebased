@@ -46,10 +46,10 @@ export const canvasSurface = (canvas: HTMLCanvasElement) => {
 const opensOnFirstRoom = ({ stages, frame }: StoryScene) =>
   frame <= 1 && stageGrounded(stages[0]) && stages[1] !== undefined;
 
-export const openingScene = (scene: StoryScene): StoryScene =>
+const openingScene = (scene: StoryScene): StoryScene =>
   opensOnFirstRoom(scene) ? { ...scene, frame: 1, progress: 1 } : scene;
 
-export const openingMotion = (scene: StoryScene, motion: StageMotion): StageMotion => {
+const openingMotion = (scene: StoryScene, motion: StageMotion): StageMotion => {
   if (!opensOnFirstRoom(scene)) return motion;
   const action = scene.frame === 0 ? 0 : scene.still ? 1 : stagePhases(scene.progress).action;
   return { ...motion, phases: { ...motion.phases, action } };

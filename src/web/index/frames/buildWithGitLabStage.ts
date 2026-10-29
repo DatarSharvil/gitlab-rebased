@@ -1,12 +1,22 @@
-import { BG, INK, LAVENDER, type Rgb, TANUKI_ORANGE } from '../palette';
+import { BG, INK, LAVENDER, type Rgb, TANUKI_ORANGE, TANUKI_PURPLE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type ArtPixel, clamp, type FrameStage, type StageMark, type StageMoment, smoother } from '../stage';
+import {
+  ART,
+  type ArtPixel,
+  checked,
+  clamp,
+  type FrameStage,
+  pixelRect,
+  type StageMark,
+  type StageMoment,
+  smoother,
+} from '../stage';
 
 const INKS = {
   wood: [107, 81, 89],
   grain: [138, 106, 98],
   banner: [63, 47, 122],
-  hem: [119, 89, 194],
+  hem: TANUKI_PURPLE,
   side: [91, 69, 168],
   clip: [215, 207, 192],
   branch: [139, 122, 201],
@@ -30,34 +40,25 @@ const HALO = { least: 0.16, pulse: 0.14, rate: 1.25, reach: 6, glow: 0.35 } as c
 const SWAY = 0.9;
 const CLEARING = { left: -31, right: 30, top: -62, bottom: -3, rim: 2, alpha: 0.85 } as const;
 const GROW = { rate: 1.4, row: 0.17, column: 0.012, span: 0.1 } as const;
-const KEY_Y = 8;
-
-const rect = (left: number, top: number, width: number, height: number, colour: Rgb, alpha = 1): ArtPixel[] =>
-  Array.from({ length: width * height }, (_, index) => ({
-    x: left + (index % width),
-    y: top + Math.floor(index / width),
-    colour,
-    alpha,
-  }));
 
 const BOARD: ArtPixel[] = [
   ...POSTS.flatMap((left) => [
-    ...rect(left, POST.top, POST.width, -POST.top, INKS.wood),
-    ...rect(left, POST.top, 1, -POST.top, INKS.grain),
+    ...pixelRect(left, POST.top, POST.width, -POST.top, INKS.wood),
+    ...pixelRect(left, POST.top, 1, -POST.top, INKS.grain),
   ]),
-  ...rect(BAR.left, BAR.top, BAR.width, BAR.height, INKS.wood),
-  ...rect(BAR.left, BAR.top, BAR.width, 1, INKS.grain),
-  ...rect(BANNER.left, BANNER.top, BANNER.width, BANNER.height, INKS.banner),
-  ...rect(BANNER.left, BANNER.top, BANNER.width, 1, INKS.hem),
-  ...rect(BANNER.left, BANNER.top, 1, BANNER.height, INKS.side),
-  ...rect(BANNER.left + BANNER.width - 1, BANNER.top, 1, BANNER.height, INKS.side),
-  ...CLIPS.flatMap((x) => rect(x, BAR.top + 2, 1, 2, INKS.clip)),
+  ...pixelRect(BAR.left, BAR.top, BAR.width, BAR.height, INKS.wood),
+  ...pixelRect(BAR.left, BAR.top, BAR.width, 1, INKS.grain),
+  ...pixelRect(BANNER.left, BANNER.top, BANNER.width, BANNER.height, INKS.banner),
+  ...pixelRect(BANNER.left, BANNER.top, BANNER.width, 1, INKS.hem),
+  ...pixelRect(BANNER.left, BANNER.top, 1, BANNER.height, INKS.side),
+  ...pixelRect(BANNER.left + BANNER.width - 1, BANNER.top, 1, BANNER.height, INKS.side),
+  ...CLIPS.flatMap((x) => pixelRect(x, BAR.top + 2, 1, 2, INKS.clip)),
 ];
 
 const hem = (time: number): ArtPixel[] => {
   const swing = time > 0 ? Math.floor(time / SWAY) % 2 : 0;
   return Array.from({ length: BANNER.width / TAB.width }, (_, tab) =>
-    rect(
+    pixelRect(
       BANNER.left + tab * TAB.width,
       BANNER.top + BANNER.height,
       TAB.width,
@@ -67,7 +68,7 @@ const hem = (time: number): ArtPixel[] => {
   ).flat();
 };
 
-const CLEARING_PIXELS: ArtPixel[] = rect(
+const CLEARING_PIXELS: ArtPixel[] = pixelRect(
   CLEARING.left,
   CLEARING.top,
   CLEARING.right - CLEARING.left + 1,
@@ -75,7 +76,7 @@ const CLEARING_PIXELS: ArtPixel[] = rect(
   BG,
 ).filter(({ x, y }) => {
   const inset = Math.min(x - CLEARING.left, CLEARING.right - x, y - CLEARING.top);
-  return inset >= CLEARING.rim || (x + y) % 2 === 0;
+  return inset >= CLEARING.rim || checked(x, y);
 });
 
 const grown = (action: number, row: number, column: number) =>
@@ -97,9 +98,9 @@ const branches = (action: number): ArtPixel[] =>
       if (alpha <= 0) return [];
       const from = parentOf(row, x);
       return [
-        ...rect(from, top + 1, 1, middle - top, INKS.branch, alpha),
-        ...rect(Math.min(from, x), middle, Math.abs(x - from) + 1, 1, INKS.branch, alpha),
-        ...rect(x, middle, 1, y - middle, INKS.branch, alpha),
+        ...pixelRect(from, top + 1, 1, middle - top, INKS.branch, alpha),
+        ...pixelRect(Math.min(from, x), middle, Math.abs(x - from) + 1, 1, INKS.branch, alpha),
+        ...pixelRect(x, middle, 1, y - middle, INKS.branch, alpha),
       ];
     });
   });
@@ -122,8 +123,8 @@ const leaves = (action: number, time: number): ArtPixel[] =>
       const you = row === YOU.row && column === YOU.column;
       const pulse = 0.5 + 0.5 * Math.cos(HALO.rate * time);
       return [
-        ...(you ? rect(x - 2, y - 2, 4, 4, INKS.you, alpha * (HALO.least + HALO.pulse * pulse)) : []),
-        ...rect(x - 1, y - 1, 2, 2, leafInk(row, column), alpha),
+        ...(you ? pixelRect(x - 2, y - 2, 4, 4, INKS.you, alpha * (HALO.least + HALO.pulse * pulse)) : []),
+        ...pixelRect(x - 1, y - 1, 2, 2, leafInk(row, column), alpha),
       ];
     }),
   );
@@ -182,7 +183,7 @@ export const buildWithGitLabStage = (): FrameStage => ({
   side: 'right',
   road: ROAD_LEVEL,
   backdrop: 'void',
-  key: { y: KEY_Y, lines: ['One dot = one builder. The orange one is you.'] },
+  key: { lines: ['One dot = one builder. The orange one is you.'] },
   scenery: board,
   marks: tree,
 });

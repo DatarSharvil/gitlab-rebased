@@ -1,18 +1,21 @@
-import { BG, INK, type Rgb, TANUKI_ORANGE } from '../palette';
+import { BG, CANDLE, INK, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import {
   ART,
   type ArtPixel,
+  checked,
   clamp,
   type FrameStage,
   type GridPoint,
   lerp,
+  pixelRect,
   type StageMark,
   type StageMoment,
 } from '../stage';
+import { rng } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { campName } from './campFrame';
-import { counted } from './frameCopy';
+import { counted, shortened } from './frameCopy';
 import { formatFigure } from './frameFigure';
 
 export const MOST_TREES = 40;
@@ -31,14 +34,6 @@ export const treeUnit = (merged: number): number =>
   UNITS.find((unit) => Math.ceil(merged / unit) <= MOST_TREES) ?? (UNITS.at(-1) as number);
 
 export const treesFor = (merged: number): number => Math.max(1, Math.ceil(merged / treeUnit(merged)));
-
-const INKS = {
-  light: [124, 117, 155],
-  mid: [94, 88, 120],
-  shade: [71, 66, 94],
-  trunk: [71, 66, 94],
-  glow: [255, 201, 166],
-} as const satisfies Record<string, Rgb>;
 
 const PINE = ['..x..', '.xxx.', 'xxxxx', '.xxx.', 'xxxxx'] as const;
 
@@ -68,19 +63,6 @@ const LANTERN = { x: 8.5, y: -2.5, reach: 5, alpha: 0.4, flicker: 0.25 } as cons
 const CLIMB = { width: 2, ledge: 27, ahead: 0.26, margin: 0.15 } as const;
 const RISE = Math.round((ROAD_LEVEL - GROUND) / ART);
 const CLEARING = { y: -27, ry: 33, rim: 1.15, margin: 1.5, left: -45, right: 44, top: -75, bottom: -3 } as const;
-
-const shortened = (name: string) => (name.length > LONGEST_NAME ? `${name.slice(0, LONGEST_NAME - 1)}…` : name);
-
-const random = (seed: number) => {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
 
 const fromTent = ({ x, y }: GridPoint) => Math.hypot(x, (y - GROUND) * 1.2);
 
@@ -116,7 +98,7 @@ const reachFor = (count: number) => (count > 30 ? 9.5 : 7.5);
 
 export const pinesAround = (count: number, name: string): GridPoint[] => {
   const box = clearing(name);
-  const next = random(SEED);
+  const next = rng(SEED);
   const placed: GridPoint[] = [];
   for (const spacing of SPACING) {
     for (let tries = 0; tries < TRIES && placed.length < count; tries++) {
@@ -137,23 +119,21 @@ const pine = (): ArtPixel[] => [
   ...PINE.flatMap((row, y) =>
     [...row].flatMap((char, x) => {
       if (char !== 'x') return [];
-      const checked = y >= 2 && (x + y) % 2 === 0;
-      const colour = x <= 2 ? (checked ? INKS.mid : INKS.light) : checked ? INKS.shade : INKS.mid;
+      const dark = y >= 2 && checked(x, y);
+      const colour = x <= 2 ? (dark ? STONE.shade : STONE.face) : dark ? STONE.shadow : STONE.shade;
       return [{ x: x - 2, y: y - 6, colour }];
     }),
   ),
-  { x: 0, y: -1, colour: INKS.trunk },
+  { x: 0, y: -1, colour: STONE.shadow },
 ];
 
 const tent = (): ArtPixel[] =>
   TENT.flatMap((row, y) =>
     [...row].flatMap((char, x) => {
       if (char === '.') return [];
-      return [{ x: x - TENT_DOOR, y: y - TENT.length, colour: char === 'L' ? INKS.glow : TANUKI_ORANGE }];
+      return [{ x: x - TENT_DOOR, y: y - TENT.length, colour: char === 'L' ? CANDLE : TANUKI_ORANGE }];
     }),
   );
-
-const checked = (x: number, y: number) => (((x + y) % 2) + 2) % 2 === 0;
 
 const clearingPixels = (count: number): ArtPixel[] => {
   const rx = (reachFor(count) + CLEARING.margin) / ART;
@@ -168,21 +148,14 @@ const clearingPixels = (count: number): ArtPixel[] => {
   return pixels;
 };
 
-const strip = (left: number, right: number, top: number, bottom: number, colour: Rgb): ArtPixel[] =>
-  Array.from({ length: (right - left + 1) * (bottom - top + 1) }, (_, index) => ({
-    x: left + (index % (right - left + 1)),
-    y: top + Math.floor(index / (right - left + 1)),
-    colour,
-  }));
-
 const litClimb = (shown: number): ArtPixel[] => {
   const from = Math.round(RISE * (1 - shown));
-  return from >= RISE ? [] : strip(-1, 0, from, RISE - 1, TANUKI_ORANGE);
+  return from >= RISE ? [] : pixelRect(-1, from, 2, RISE - from, TANUKI_ORANGE);
 };
 
 const AHEAD_CLIMB: ArtPixel[] = [
-  ...strip(1, CLIMB.ledge - 1, 0, CLIMB.width - 1, INK),
-  ...strip(CLIMB.ledge - CLIMB.width, CLIMB.ledge - 1, CLIMB.width, RISE - 1, INK),
+  ...pixelRect(1, 0, CLIMB.ledge - 1, CLIMB.width, INK),
+  ...pixelRect(CLIMB.ledge - CLIMB.width, CLIMB.width, CLIMB.width, RISE - CLIMB.width, INK),
 ];
 
 const flicker = (time: number) => 1 - LANTERN.flicker * (0.5 + 0.5 * Math.sin(time * 5.3) * Math.sin(time * 2.1 + 1));
@@ -193,7 +166,7 @@ const camp =
     ...trees.flatMap((base, index): StageMark[] => {
       const shown = clamp((action * 1.4 - index / trees.length) / 0.4);
       if (shown <= 0) return [];
-      return [{ kind: 'pixels', ...base, colour: INKS.light, alpha: shown, pixels: pine() }];
+      return [{ kind: 'pixels', ...base, colour: STONE.face, alpha: shown, pixels: pine() }];
     }),
     { kind: 'pixels', x: 0, y: GROUND, colour: INK, alpha: arrive * CLIMB.ahead, pixels: AHEAD_CLIMB },
     { kind: 'pixels', x: 0, y: GROUND, colour: TANUKI_ORANGE, alpha: arrive, pixels: litClimb(action) },
@@ -203,7 +176,7 @@ const camp =
       x: LANTERN.x * ART,
       y: GROUND + LANTERN.y * ART,
       reach: LANTERN.reach,
-      colour: INKS.glow,
+      colour: CANDLE,
       alpha: arrive * LANTERN.alpha * flicker(time),
     },
     {
@@ -236,11 +209,11 @@ export const campStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges' 
     backdrop: 'forest' as const,
   };
   if (!top || top.merged <= 0) return { ...base, label: 'An empty clearing, no camp pitched yet' };
-  const name = shortened(campName(top.name));
+  const name = shortened(campName(top.name), LONGEST_NAME);
   return {
     ...base,
     label: `A tent in ${campName(top.name)}, ringed by trees for ${counted(top.merged, 'change')}`,
-    key: { y: 8, lines: [treeKey(treeUnit(top.merged))] },
+    key: { lines: [treeKey(treeUnit(top.merged))] },
     scenery: ground(treesFor(top.merged)),
     marks: camp(name, counted(top.merged, 'change'), pinesAround(treesFor(top.merged), name)),
   };

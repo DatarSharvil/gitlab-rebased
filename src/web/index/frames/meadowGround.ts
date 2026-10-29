@@ -1,5 +1,5 @@
-import { BG, type Rgb } from '../palette';
-import type { ArtPixel } from '../stage';
+import { BG, LAVENDER, type Rgb } from '../palette';
+import { type ArtPixel, checked, pixelRect, smooth } from '../stage';
 import type { Rhythm } from './meadowFrame';
 
 interface MeadowInks {
@@ -41,8 +41,6 @@ export const MEADOW_INKS: Record<Rhythm, MeadowInks> = {
   steady: BASE,
   new: BASE,
 };
-
-const LAVENDER_PETAL: Rgb = [165, 138, 230];
 
 const FIELD = {
   left: -45,
@@ -99,16 +97,12 @@ const hash = (a: number, b: number, seed: number) => {
   return ((n ^ (n >>> 16)) & 0xffff) / 65536;
 };
 
-const eased = (t: number) => t * t * (3 - 2 * t);
-
 const noise = (x: number, y: number, seed: number) => {
   const [x0, y0] = [Math.floor(x), Math.floor(y)];
-  const [fx, fy] = [eased(x - x0), eased(y - y0)];
+  const [fx, fy] = [smooth(x - x0), smooth(y - y0)];
   const [a, b, c, d] = [hash(x0, y0, seed), hash(x0 + 1, y0, seed), hash(x0, y0 + 1, seed), hash(x0 + 1, y0 + 1, seed)];
   return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 };
-
-const checked = (x: number, y: number) => (((x + y) % 2) + 2) % 2 === 0;
 
 const gladeReach = (x: number, y: number) => ((x - GLADE.x) / GLADE.rx) ** 2 + ((y - GLADE.y) / GLADE.ry) ** 2;
 
@@ -141,11 +135,8 @@ const fenceAt = (x: number, y: number) =>
 
 export const fencePixels = (rhythm: Rhythm): ArtPixel[] =>
   FENCES.flatMap(({ from }) =>
-    Array.from({ length: FENCE.width * (FENCE.bottom - FENCE.top + 1) }, (_, index) => ({
-      x: from + (index % FENCE.width),
-      y: FENCE.top + Math.floor(index / FENCE.width),
-    })).filter(({ x, y }) => fenceAt(x, y)),
-  ).map(({ x, y }) => ({ x, y, colour: MEADOW_INKS[rhythm].wood }));
+    pixelRect(from, FENCE.top, FENCE.width, FENCE.bottom - FENCE.top + 1, MEADOW_INKS[rhythm].wood),
+  ).filter(({ x, y }) => fenceAt(x, y));
 
 export const meadowGround = (rhythm: Rhythm): ArtPixel[] => {
   const inks = MEADOW_INKS[rhythm];
@@ -167,7 +158,7 @@ export const meadowGround = (rhythm: Rhythm): ArtPixel[] => {
       const y = gy + Math.floor(hash(gx, gy, 8) * 2);
       const roll = hash(gx, gy, 4);
       if (roll < STAMPS.flower) {
-        const petal = [inks.petal, inks.cream, LAVENDER_PETAL][Math.floor(hash(gx, gy, 41) * 3)] ?? inks.petal;
+        const petal = [inks.petal, inks.cream, LAVENDER][Math.floor(hash(gx, gy, 41) * 3)] ?? inks.petal;
         if (field.has(`${x},${y}`) && field.has(`${x},${y + 1}`)) {
           field.set(`${x},${y}`, petal);
           field.set(`${x},${y + 1}`, inks.blade);

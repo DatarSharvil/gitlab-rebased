@@ -1,14 +1,7 @@
-import { type Rgb, TANUKI_ORANGE } from '../palette';
+import { CANDLE, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type ArtPixel, type StageMark } from '../stage';
+import { ART, type ArtPixel, checked, type StageMark } from '../stage';
 
-const STONE = {
-  cap: [154, 149, 181],
-  face: [124, 117, 155],
-  shade: [94, 88, 120],
-} as const satisfies Record<string, Rgb>;
-const RIM: Rgb = [52, 48, 74];
-const LANTERN = { light: [255, 201, 166], body: [252, 109, 38] } as const satisfies Record<string, Rgb>;
 const LANTERN_GLOW = { reach: 5, alpha: 0.4, flicker: 0.12, pace: 4.1 } as const;
 
 const FENCE = { posts: [-42, -28, -14, 14, 28], top: -7, bottom: 6 } as const;
@@ -29,8 +22,8 @@ const postPixels = (x: number): ArtPixel[] => {
 const lanternPosts = () => FENCE.posts.filter((_, index) => index % 2 === 0);
 
 const lanternPixels = (x: number): ArtPixel[] => [
-  { x: x + 2, y: FENCE.top + 1, colour: LANTERN.light },
-  { x: x + 2, y: FENCE.top + 2, colour: LANTERN.body },
+  { x: x + 2, y: FENCE.top + 1, colour: CANDLE },
+  { x: x + 2, y: FENCE.top + 2, colour: TANUKI_ORANGE },
 ];
 
 export const ladderPixels = (): ArtPixel[] => {
@@ -61,7 +54,7 @@ export const rimPixels = (): ArtPixel[] => {
   const pixels: ArtPixel[] = [];
   for (let y = CLEARING.top; y <= CLEARING.bottom; y++) {
     for (let x = CLEARING.left; x <= CLEARING.right; x++) {
-      if ((x + y) % 2 === 0 && inRim(x, y)) pixels.push({ x, y, colour: RIM });
+      if (checked(x, y) && inRim(x, y)) pixels.push({ x, y, colour: STONE.deep });
     }
   }
   return pixels;

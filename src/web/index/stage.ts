@@ -63,7 +63,6 @@ export interface ArtPixel {
 }
 
 export interface StageKey {
-  y: number;
   lines: readonly string[];
 }
 
@@ -77,6 +76,23 @@ export interface FrameStage {
   scenery?: (moment: StageMoment) => readonly StageMark[];
   marks?: (moment: StageMoment) => readonly StageMark[];
 }
+
+export const checked = (x: number, y: number): boolean => (((x + y) % 2) + 2) % 2 === 0;
+
+export const pixelRect = (
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  colour: Rgb,
+  alpha = 1,
+): ArtPixel[] =>
+  Array.from({ length: width * height }, (_, index) => ({
+    x: left + (index % width),
+    y: top + Math.floor(index / width),
+    colour,
+    alpha,
+  }));
 
 export const stageClears = (stage: FrameStage | undefined): boolean => stage?.scene === 'cleared';
 
@@ -100,9 +116,9 @@ export const breath = (time: number): number => 1 + 0.12 * Math.sin(1.3 * time);
 
 const MD_BREAKPOINT = 768;
 
-export const CELL = 0.82;
+export const STAGE_HALF = 14.2;
 
-export const HALF_CELL = CELL / 2;
+export const CELL = 0.82;
 
 export interface StageGeometry {
   width: number;
@@ -118,7 +134,7 @@ export interface StageGeometry {
 export const stageGeometry = (width: number, height: number): StageGeometry => {
   const mobile = width < MD_BREAKPOINT;
   const half = mobile ? Math.min(width * 0.46, height * 0.26) : Math.min(width * 0.26, height * 0.41);
-  const unit = half / 14.2;
+  const unit = half / STAGE_HALF;
   const right = mobile ? width * 0.5 : width * 0.72;
   return {
     width,

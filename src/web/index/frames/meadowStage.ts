@@ -1,4 +1,4 @@
-import { INK, type Rgb } from '../palette';
+import { CANDLE, INK, type Rgb, STONE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type ArtPixel, clamp, type FrameStage, type StageMark, type StageMoment } from '../stage';
 import type { Rhythm } from './meadowFrame';
@@ -86,10 +86,10 @@ const INKS = {
   bird: [232, 227, 247],
   wing: [231, 169, 211],
   lavenderWing: [185, 163, 240],
-  firefly: [255, 201, 166],
+  firefly: CANDLE,
   spark: [255, 226, 194],
   resting: [111, 105, 144],
-  ember: [94, 88, 120],
+  ember: STONE.shade,
 } as const satisfies Record<string, Rgb>;
 
 const LABEL_Y = ROAD_LEVEL - 2.3;
@@ -232,10 +232,7 @@ export const meadowStage = (rhythm: Rhythm): FrameStage => ({
   side: 'left',
   road: ROAD_LEVEL,
   backdrop: 'forest',
-  key: {
-    y: 8,
-    lines: [keyLine(rhythm)],
-  },
+  key: { lines: [keyLine(rhythm)] },
   scenery: glade(rhythm),
   marks: creatures(rhythm),
 });

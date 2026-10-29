@@ -1,22 +1,23 @@
-import { HOT, INK, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb } from '../palette';
+import { CANDLE, HOT, INK, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type ArtPixel, type FrameStage, lerp, type StageMark, type StageMoment, smoother } from '../stage';
+import {
+  ART,
+  type ArtPixel,
+  checked,
+  type FrameStage,
+  lerp,
+  type StageMark,
+  type StageMoment,
+  smoother,
+} from '../stage';
 import type { StoryFigures } from '../storyFigures';
 import { MONTHS, type Peak, peakOf } from './climbFrame';
 import { counted } from './frameCopy';
 
-const ROCK = {
-  snow: [154, 149, 181],
-  light: [124, 117, 155],
-  face: [94, 88, 120],
-  shadow: [71, 66, 94],
-  deep: [52, 48, 74],
-} as const satisfies Record<string, Rgb>;
-
 const DAWN = {
   core: [255, 240, 230],
-  inner: [255, 201, 166],
-  outer: [252, 109, 38],
+  inner: CANDLE,
+  outer: TANUKI_ORANGE,
   ember: [255, 154, 94],
 } as const satisfies Record<string, Rgb>;
 
@@ -44,7 +45,6 @@ const GLOW = { warm: 26, wide: 44, wideAlpha: 0.6 } as const;
 const LABEL = { beside: 1.6, below: 0.6, line: 0.85 } as const;
 const LETTER_Y = ROAD_LEVEL + 1.5;
 const COUNT = { above: 0.5, apart: 4, raised: 0.5 } as const;
-const KEY_Y = 8;
 
 const columnOf = (month: number) => (month - 5.5) * MONTH_WIDTH;
 
@@ -60,14 +60,14 @@ const heightsOf = (monthlyMerges: readonly number[], peak: Peak | null): number[
   });
 
 const rock = (x: number, y: number, height: number, half: number, capped: boolean): Rgb => {
-  const dithered = ((x + y) & 1) === 0;
-  if (capped && y + height < PEAK.cap) return x <= 0 ? ROCK.snow : ROCK.light;
+  const dithered = checked(x, y);
+  if (capped && y + height < PEAK.cap) return x <= 0 ? STONE.cap : STONE.face;
   if (x <= 0) {
-    if (x <= -half + EDGE) return ROCK.light;
-    return y >= -FOOT && dithered ? ROCK.shadow : ROCK.face;
+    if (x <= -half + EDGE) return STONE.face;
+    return y >= -FOOT && dithered ? STONE.shadow : STONE.shade;
   }
-  if (x >= half - EDGE) return ROCK.face;
-  return y >= -height * SHADED && dithered ? ROCK.deep : ROCK.shadow;
+  if (x >= half - EDGE) return STONE.shade;
+  return y >= -height * SHADED && dithered ? STONE.deep : STONE.shadow;
 };
 
 const mountain = (month: number, height: number, capped: boolean): ArtPixel[] => {
@@ -197,7 +197,7 @@ const rangeMarks =
         kind: 'pixels',
         x: monthX(month) - ART / 2,
         y: ROAD_LEVEL,
-        colour: ROCK.face,
+        colour: STONE.shade,
         alpha: shown,
         pixels: mountain(month, heights[month] ?? HILL.least, false),
       }));
@@ -216,7 +216,7 @@ const rangeMarks =
     const at = { x: monthX(peak.month) - ART / 2, y: ROAD_LEVEL };
     return [
       ...ranges,
-      { kind: 'pixels', ...at, colour: ROCK.face, alpha: shown, pixels: mountain(peak.month, PEAK.height, true) },
+      { kind: 'pixels', ...at, colour: STONE.shade, alpha: shown, pixels: mountain(peak.month, PEAK.height, true) },
       { kind: 'pixels', ...at, colour: HOT, alpha: lit, pixels: rimLight(towardsSun(peak)) },
       { kind: 'pixels', ...at, colour: ORANGE, alpha: shown, pixels: walkedPath(peak.month, action) },
       ...letters,
@@ -234,7 +234,7 @@ export const climbStage = ({ monthlyMerges }: Pick<StoryFigures, 'monthlyMerges'
     side: 'left',
     road: ROAD_LEVEL,
     backdrop: 'stars',
-    ...(peak ? { key: { y: KEY_Y, lines: ['Height = changes per month'] }, scenery: sunrise(peak) } : {}),
+    ...(peak ? { key: { lines: ['Height = changes per month'] }, scenery: sunrise(peak) } : {}),
     marks: rangeMarks(monthlyMerges, peak),
   };
 };

@@ -45,6 +45,7 @@ const BESIDE = { gap: 7, drop: 4, shortest: 4 };
 const REACH = { least: 16, beyond: 8 };
 const RING_DOT = { size: 2, every: 12 };
 const TICK = { size: 5, above: 2.5, baseline: 0.35, apart: 6 };
+const KEY_Y = 8;
 
 const DISC_STEP = 2;
 const HEART = ['.x.x.', 'xxxxx', '.xxx.', '..x..'];
@@ -323,7 +324,7 @@ const keyLayer = ({ geometry, x: cx }: View, key: StageKey, alpha: number): Laye
     context.textBaseline = 'middle';
     context.fillStyle = rgb(MUTED_INK);
     key.lines.forEach((text, line) => {
-      context.fillText(text.toUpperCase(), Math.round(cx), geometry.middle + key.y * geometry.unit + line * px * 2.2);
+      context.fillText(text.toUpperCase(), Math.round(cx), geometry.middle + KEY_Y * geometry.unit + line * px * 2.2);
     });
   },
 });

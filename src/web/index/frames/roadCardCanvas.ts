@@ -1,29 +1,18 @@
-import { BG, css, LAVENDER, MONO, mix, TANUKI_ORANGE } from '../palette';
-import { builderScene, SCENE_INKS, type SceneCrop, type ScenePath, scenePaths } from './builderScene';
+import { BG, css, MONO } from '../palette';
+import { builderScene, type SceneCrop, type ScenePath, scenePaths } from './builderScene';
 import {
   BARCODE_WIDTH,
   CARD_GLYPHS,
   CARD_SCENE,
   CARD_SQUARE,
   handleSize,
+  CARD_INKS as INKS,
+  LEDGER_DASHES,
   type RoadCard,
+  SPARKLE_PATH,
   TANUKI_PATH,
   TANUKI_VIEW,
 } from './yourCardFrame';
-
-const NIGHT = SCENE_INKS[0] ?? LAVENDER;
-const INKS = {
-  ground: css(BG),
-  card: css(LAVENDER),
-  print: css(mix(LAVENDER, NIGHT, 0.55)),
-  edge: css(mix(LAVENDER, NIGHT, 0.3)),
-  panel: css(NIGHT),
-  outline: css(mix(LAVENDER, [255, 255, 255], 0.35)),
-  rule: css(mix(LAVENDER, NIGHT, 0.6)),
-  orange: css(TANUKI_ORANGE),
-  rim: '#1b1a22',
-  white: '#fff',
-} as const;
 
 const SANS = "'GitLab Sans', system-ui, sans-serif";
 const WIDTH = 840;
@@ -46,8 +35,6 @@ const FOOT = { above: 3, below: 3.6, slot: { width: 40, height: 3.4, gap: 7, bor
 const TAB = { at: 0.34, left: -2.2, width: 4.4, height: 13, border: 0.6, radius: 1.2 } as const;
 const NOTCH = { at: 0.37, width: 2.4, height: 11 } as const;
 const CORNER = { across: 0.76, down: 11, radius: 2.4 } as const;
-const SPARKLE_PATH = 'M5 0L5.8 4.2L10 5L5.8 5.8L5 10L4.2 5.8L0 5L4.2 4.2Z';
-const LEDGER_DASHES = [0, 1, 2].flatMap((column) => [0, 1, 2, 3, 4].map((row) => [column * 9, row * 4] as const));
 
 export interface CardFont {
   family: 'sans' | 'mono';
@@ -105,7 +92,7 @@ const px = (cq: number) => cq * CQ;
 const mono = (size: number, weight: CardFont['weight'] = 400): CardFont => ({ family: 'mono', weight, size: px(size) });
 const sans = (size: number): CardFont => ({ family: 'sans', weight: 700, size: px(size) });
 
-export const cssFont = ({ family, weight, size }: CardFont): string =>
+const cssFont = ({ family, weight, size }: CardFont): string =>
   `${weight} ${size}px ${family === 'mono' ? MONO : SANS}`;
 
 interface Piece {
@@ -429,7 +416,6 @@ export const roadCardDrawing = (card: RoadCard, year: string, measure: Measure):
 
 const LANDSCAPE = { margin: 28, top: 3.2, gap: 1.8, pad: 3.2, side: 5.5, column: 4, foot: 2.2 } as const;
 
-/** The same card turned on its side: the archetype's scene square on the left, the rest in a column beside it. */
 export const roadCardLandscape = (
   card: RoadCard,
   year: string,
@@ -602,7 +588,7 @@ export const roadCardImage = async (card: RoadCard, year: string): Promise<Blob 
     const drawing = roadCardDrawing(card, year, measure);
     canvas.width = drawing.width;
     canvas.height = drawing.height;
-    context.fillStyle = INKS.ground;
+    context.fillStyle = css(BG);
     context.fillRect(0, 0, drawing.width, drawing.height);
     for (const draw of drawing.draws) paintDraw(context, draw);
     return await new Promise((done) => canvas.toBlob(done, 'image/png'));

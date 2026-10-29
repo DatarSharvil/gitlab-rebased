@@ -1,9 +1,18 @@
-import { BG, INK, type Rgb, TANUKI_ORANGE } from '../palette';
+import { BG, CANDLE, INK, LAVENDER, type Rgb, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type ArtPixel, clamp, type FrameStage, type GridPoint, type StageMark, type StageMoment } from '../stage';
+import {
+  ART,
+  type ArtPixel,
+  checked,
+  clamp,
+  type FrameStage,
+  type GridPoint,
+  type StageMark,
+  type StageMoment,
+} from '../stage';
 import type { ProjectMerges, StoryFigures } from '../storyFigures';
 import { campName } from './campFrame';
-import { counted } from './frameCopy';
+import { counted, shortened } from './frameCopy';
 
 const SKY = [
   [0, -46],
@@ -56,11 +65,11 @@ const LINES = [
 export const MOST_STARS = SKY.length;
 
 const INKS = {
-  line: [165, 138, 230],
+  line: LAVENDER,
   bright: [201, 188, 242],
   faint: [143, 115, 224],
   core: [255, 240, 230],
-  glint: [255, 201, 166],
+  glint: CANDLE,
 } as const satisfies Record<string, Rgb>;
 
 const ARMS = { biggest: 5, many: 4, some: 3, few: 2 } as const;
@@ -75,8 +84,6 @@ const starAt = (index: number): GridPoint => {
   const [x, y] = SKY[index] ?? [0, 0];
   return { x: x * ART, y: ROAD_LEVEL + y * 0.8 * ART };
 };
-
-const shortened = (name: string, longest: number) => (name.length > longest ? `${name.slice(0, longest - 1)}…` : name);
 
 const armOf = (merged: number, index: number) =>
   index === 0 ? ARMS.biggest : merged >= 10 ? ARMS.many : merged >= 3 ? ARMS.some : ARMS.few;
@@ -100,7 +107,7 @@ const clearingPixels = (): ArtPixel[] => {
   for (let y = -Math.ceil(ry * CLEARING.rim); y <= Math.ceil(ry * CLEARING.rim); y++) {
     for (let x = -Math.ceil(rx * CLEARING.rim); x <= Math.ceil(rx * CLEARING.rim); x++) {
       const e = (x / rx) ** 2 + (y / ry) ** 2;
-      if (e <= 1 || (e <= CLEARING.rim && ((x + y) & 1) === 0)) pixels.push({ x, y, colour: BG });
+      if (e <= 1 || (e <= CLEARING.rim && checked(x, y))) pixels.push({ x, y, colour: BG });
     }
   }
   return pixels;
@@ -221,7 +228,7 @@ export const rangeStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges'
   return {
     ...base,
     label: `A star map of ${counted(projectMerges.length, 'project')}`,
-    key: { y: 8, lines: starKey(projectMerges.length) },
+    key: { lines: starKey(projectMerges.length) },
     scenery: nightClearing,
     marks: constellation(projectMerges.slice(0, MOST_STARS)),
   };

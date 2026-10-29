@@ -2,6 +2,7 @@ import type { Backdrop } from './backdrop';
 import {
   clamp,
   type FrameStage,
+  STAGE_HALF,
   type StageGeometry,
   type StageSide,
   smooth,
@@ -23,14 +24,12 @@ export interface Fog {
   level: number;
   lights: Light[];
   through: number;
-  floor: number;
   from?: Backdrop;
   to?: Backdrop;
   blend: number;
   step: number;
 }
 
-const STAGE_HALF = 14.2;
 const ROOM = { wide: { x: 1.5, y: 1.3 }, narrow: { x: 1.25, y: 1.5 } };
 const LANTERN = 4.6;
 const THROUGH = 0.14;
@@ -101,7 +100,6 @@ export const fogOf = (
     level,
     lights,
     through: THROUGH,
-    floor: 1,
     from,
     to,
     blend: from === to ? 1 : smooth(hop),

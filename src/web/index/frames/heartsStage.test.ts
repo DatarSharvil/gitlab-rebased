@@ -32,7 +32,6 @@ describe('the hearts’ stage', () => {
 
   it('keys one person to one teammate up to 24', () => {
     expect(heartsStage({ uniqueCollaborators: 3, topCollaborators: people(3) }).key).toEqual({
-      y: 8,
       lines: ['One person = one teammate', 'Bigger heart = more of your reviews'],
     });
   });

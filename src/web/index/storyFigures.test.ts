@@ -176,9 +176,7 @@ describe('the merged count', () => {
     expect(sum(counted.monthlyMerges)).toBe(counted.totalMergedMRs);
     expect(sum(counted.projectMerges.map(({ merged }) => merged))).toBe(counted.totalMergedMRs);
     expect(counted.firstMergedOn).toBe('2026-01-05');
-    expect(counted.fastestMergeHours).toBe(72);
     expect(counted.medianMergeHours).toBe(232);
-    expect(counted.longestOpen).toEqual({ days: 16.3 });
   });
 });
 
@@ -301,18 +299,14 @@ describe('the merges per project', () => {
   });
 });
 
-describe('the personal bests and their usual', () => {
+describe('the usual time to merge', () => {
   const opened = (createdAt: string, mergedAt: string | null = null) => publicMR({ createdAt, mergedAt });
 
-  it('reads the one merge as both the best and the usual', () => {
-    const counted = figures(authored([opened('2026-02-01T00:00:00Z', '2026-02-01T06:00:00Z')]));
-
-    expect(counted.fastestMergeHours).toBe(6);
-    expect(counted.medianMergeHours).toBe(6);
-    expect(counted.medianOpenDays).toBe(0.25);
+  it('reads the one merge as the usual', () => {
+    expect(figures(authored([opened('2026-02-01T00:00:00Z', '2026-02-01T06:00:00Z')])).medianMergeHours).toBe(6);
   });
 
-  it('takes the usual time open from the same merges as the usual time to merge', () => {
+  it('takes the merges of the year, private work included', () => {
     const counted = figures(
       authored(
         [
@@ -325,10 +319,9 @@ describe('the personal bests and their usual', () => {
     );
 
     expect(counted.medianMergeHours).toBe(9);
-    expect(counted.medianOpenDays).toBe((counted.medianMergeHours ?? 0) / 24);
   });
 
-  it('keeps a zero-second merge as the fastest, because no time at all is still a merge', () => {
+  it('keeps a zero-second merge, because no time at all is still a merge', () => {
     const counted = figures(
       authored(
         [
@@ -339,20 +332,7 @@ describe('the personal bests and their usual', () => {
       ),
     );
 
-    expect(counted.fastestMergeHours).toBe(0);
     expect(counted.medianMergeHours).toBe(4);
-    expect(counted.medianOpenDays).toBeCloseTo(4 / 24);
-  });
-
-  it('takes the usual streak as the middle run of active days', () => {
-    const days = ['03-01', '03-02', '03-03', '03-10', '03-20', '03-21'];
-    const counted = figures(authored(days.map((day) => opened(`2026-${day}T09:00:00Z`))));
-
-    expect(counted.medianStreakDays).toBe(2);
-  });
-
-  it('withholds the usual streak when no day of the year was active', () => {
-    expect(figures(authored([opened('2025-03-01T09:00:00Z')])).medianStreakDays).toBeNull();
   });
 });
 
@@ -369,38 +349,6 @@ describe('the merges per month', () => {
   });
 });
 
-describe('the reviews per month', () => {
-  it('counts the merge requests reviewed in each month of the year, private work included', () => {
-    const counted = figures(
-      reviewed(
-        [reviewedMR({ createdAt: '2026-01-04T10:00:00Z' }), reviewedMR({ createdAt: '2025-05-04T10:00:00Z' })],
-        [privateMR({ createdAt: '2026-05-09T10:00:00Z' }), privateMR({ createdAt: '2026-05-19T10:00:00Z' })],
-      ),
-    );
-
-    expect(counted.monthlyReviews).toEqual([1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0]);
-  });
-
-  it('is a month of no reviews each, when nothing was reviewed', () => {
-    expect(figures().monthlyReviews).toEqual(Array.from({ length: 12 }, () => 0));
-  });
-});
-
-describe('the merges per week', () => {
-  const mergedOn = (count: number, mergedAt: string) => Array.from({ length: count }, () => privateMR({ mergedAt }));
-
-  it('spreads the merges of the year in progress over the weeks so far', () => {
-    const counted = figures(
-      authored([], mergedOn(6, '2026-01-05T00:00:00Z')),
-      2026,
-      EVERY_CAPABILITY,
-      new Date('2026-01-14T12:00:00Z'),
-    );
-
-    expect(counted.mergesPerWeek).toBe(3);
-  });
-});
-
 describe('the longest streak', () => {
   it('is the longest run of active days, with its first and last day', () => {
     const days = ['03-01', '03-02', '03-03', '03-10'];
@@ -411,31 +359,6 @@ describe('the longest streak', () => {
 
   it('is withheld when no day of the year was active', () => {
     expect(figures().longestStreak).toBeNull();
-  });
-});
-
-describe('the longest-open merge request', () => {
-  it('counts the days of the merge request that stayed open longest before merging', () => {
-    const counted = figures(
-      authored([
-        publicMR({ createdAt: '2026-02-01T00:00:00Z', mergedAt: '2026-02-02T00:00:00Z' }),
-        publicMR({ createdAt: '2026-01-01T00:00:00Z', mergedAt: '2026-01-31T12:00:00Z' }),
-        publicMR({ createdAt: '2025-01-01T00:00:00Z', mergedAt: null }),
-      ]),
-    );
-
-    expect(counted.longestOpen).toEqual({ days: 30.5 });
-  });
-
-  it('counts the days of a private one, because a length is an aggregate', () => {
-    const counted = figures(
-      authored(
-        [publicMR({ createdAt: '2026-02-01T00:00:00Z', mergedAt: '2026-02-02T00:00:00Z' })],
-        [privateMR({ createdAt: '2026-01-01T00:00:00Z', mergedAt: '2026-01-11T00:00:00Z' })],
-      ),
-    );
-
-    expect(counted.longestOpen).toEqual({ days: 10 });
   });
 });
 
@@ -492,28 +415,14 @@ describe('the top collaborators', () => {
   });
 });
 
-describe('the joined date', () => {
-  it('is the day the reader joined', () => {
-    expect(figures({ joinedAt: '2019-05-02T08:00:00Z' }).joinedAt).toBe('2019-05-02T08:00:00Z');
-  });
-
-  it('is withheld when the run did not read it', () => {
-    expect(figures().joinedAt).toBeNull();
-  });
-});
-
 describe('a year with nothing merged', () => {
   it('withholds every merge figure, rather than a zero, a day or a month that never happened', () => {
     expect(figures(authored([publicMR()]))).toMatchObject({
       totalMergedMRs: 0,
       firstMergedOn: null,
       projectMerges: [],
-      fastestMergeHours: null,
       medianMergeHours: null,
-      medianOpenDays: null,
       monthlyMerges: Array.from({ length: 12 }, () => 0),
-      mergesPerWeek: null,
-      longestOpen: null,
     });
   });
 });

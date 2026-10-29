@@ -18,6 +18,15 @@ export const MUTED_INK: Rgb = [165, 161, 182];
 export const BG: Rgb = [19, 18, 25];
 export const HAIRLINE_INK: Rgb = [255, 255, 255];
 export const GRID_INK: Rgb = [176, 178, 204];
+export const CANDLE: Rgb = [255, 201, 166];
+export const BARK: Rgb = [138, 106, 85];
+export const STONE = {
+  cap: [154, 149, 181],
+  face: [124, 117, 155],
+  shade: [94, 88, 120],
+  shadow: [71, 66, 94],
+  deep: [52, 48, 74],
+} as const satisfies Record<string, Rgb>;
 
 export const MONO = '"GitLab Mono", ui-monospace, monospace';
 
@@ -25,14 +34,6 @@ export const css = (colour: Rgb, alpha = 1): string => {
   const [r, g, b] = colour.map(Math.round);
   return alpha < 1 ? `rgba(${r},${g},${b},${alpha})` : `rgb(${r},${g},${b})`;
 };
-
-type Stops = readonly (readonly [offset: number, colour: Rgb])[];
-
-export const MARK_STOPS: Stops = [
-  [0, [241, 81, 104]],
-  [0.55, [223, 65, 152]],
-  [1, [165, 79, 176]],
-];
 
 export const TANUKI_ORANGE: Rgb = [252, 109, 38];
 

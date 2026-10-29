@@ -11,7 +11,7 @@ const ROOM: FrameStage = {
   side: 'right',
   road: 5,
   backdrop: 'stars',
-  key: { y: 8, lines: ['one star = one project'] },
+  key: { lines: ['one star = one project'] },
   marks: () => [
     { kind: 'square', x: -3, y: 0, size: 1, colour: WHITE, alpha: 1 },
     { kind: 'circle', x: 3, y: 0, size: 1.3, colour: WHITE, alpha: 1 },

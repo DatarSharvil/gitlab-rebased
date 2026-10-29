@@ -1,6 +1,5 @@
 import type { Capability, RunCapabilities } from '~/shared/capabilities';
 import { withinTheYear } from '~/shared/years';
-import { daysSoFar } from '../figures/activity';
 import type { StoryFigures, StorySources } from './storyFigures';
 
 const WITHHELD_WITHOUT = {
@@ -19,11 +18,8 @@ export interface StoryYear {
   year: number;
   asOf: Date;
   merged: StorySources['authoredMergeRequests'];
-  weeksSoFar: number;
   withheld: ReadonlySet<WithheldFigure>;
 }
-
-const DAYS_PER_WEEK = 7;
 
 export const storyYear = (
   sources: StorySources,
@@ -46,7 +42,7 @@ export const storyYear = (
       publicMergeRequests: publicMergeRequests.filter(mergedWithin),
       privateMergeRequests: privateMergeRequests.filter(mergedWithin),
     },
-    weeksSoFar: daysSoFar(reported, asOf) / DAYS_PER_WEEK,
+
     withheld: new Set(withheld),
   };
 };

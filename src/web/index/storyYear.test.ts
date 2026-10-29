@@ -50,9 +50,4 @@ describe('the year of the story', () => {
       privateMergeRequests: [merging('2026-12-31T23:59:59.999Z')],
     });
   });
-
-  it('counts the weeks of a past year whole, and of the year in progress up to the day it is read', () => {
-    expect(storyYear(authored([]), 2025, EVERY_CAPABILITY, new Date('2026-03-01T00:00:00Z')).weeksSoFar).toBe(365 / 7);
-    expect(storyYear(authored([]), 2026, EVERY_CAPABILITY, new Date('2026-01-14T12:00:00Z')).weeksSoFar).toBe(2);
-  });
 });

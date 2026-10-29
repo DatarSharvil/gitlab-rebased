@@ -3,7 +3,7 @@ import { type FrameCopyText, plural } from './frameCopy';
 
 type Camp = Pick<StoryFigures, 'projectMerges' | 'totalMergedMRs'>;
 
-export const PRIVATE_PROJECT = 'a private project';
+const PRIVATE_PROJECT = 'a private project';
 
 export const campName = (name: string | null | undefined): string => name ?? PRIVATE_PROJECT;
 

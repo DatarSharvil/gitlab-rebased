@@ -42,9 +42,6 @@ export const BestsUnknown: Story = reader({
   figures: {
     ...FIXTURES.mentor.figures,
     longestStreak: null,
-    longestOpen: null,
-    fastestMergeHours: null,
-    joinedAt: null,
   },
 });
 
