@@ -1,21 +1,5 @@
-import { campfirePixels } from './campfire';
 import { threshold } from './ground';
-import { HEARTH_GLOW, HEARTH_RISE, type Hearth, hearthFlicker, hearthOf } from './hearth';
-import {
-  BG,
-  css,
-  HOT,
-  INK,
-  MONO,
-  MUTED_INK,
-  mix,
-  ORANGE,
-  PEACH,
-  PINK,
-  type Rgb,
-  TANUKI_ORANGE,
-  WHITE,
-} from './palette';
+import { BG, css, HOT, INK, MONO, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb, WHITE } from './palette';
 import { roadColour, roadLevel, roomAt, SPAN } from './road';
 import { type Sprite, spritePixel, spritePixels, spriteSize } from './sprites';
 import {
@@ -412,22 +396,6 @@ const roadLayer = ({ geometry, x: cx }: View, walk: Walk, time: number): Layer =
   },
 });
 
-const hearthLayer = (hearth: Hearth, time: number, still: boolean): Layer => ({
-  alpha: hearth.alpha,
-  draw: (context) => {
-    const base = context.globalAlpha;
-    const [left, top] = [Math.round(hearth.x), Math.round(hearth.y)];
-    const lift = { x: left, y: top - HEARTH_RISE * hearth.pixel };
-    glow(context, lift, HEARTH_GLOW * hearth.pixel, TANUKI_ORANGE, base * hearthFlicker(time));
-    for (const dot of campfirePixels(time, still)) {
-      const size = dot.ember ? hearth.spark : hearth.pixel;
-      context.globalAlpha = base * dot.alpha;
-      context.fillStyle = rgb(dot.colour);
-      context.fillRect(left + dot.x * hearth.pixel, top + dot.y * hearth.pixel, size, size);
-    }
-  },
-});
-
 const roomLayers = (
   view: View,
   room: StageView,
@@ -478,8 +446,6 @@ export const stageLayers = (canvasOf: CanvasOf) => {
       const shown = smoother((arrive - 0.5) / 0.5);
       if (current.key && shown >= 0.02) layers.push(keyLayer(view, current.key, shown));
     }
-    const hearth = hearthOf(stages, frame, { hop, arrive }, geometry, view.x);
-    if (hearth) layers.push(hearthLayer(hearth, still ? 0 : time, still));
     if (stageClears(current)) {
       const { width, height } = geometry;
       layers.push({

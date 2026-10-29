@@ -74,7 +74,6 @@ export interface FrameStage {
   scene?: StageScene;
   backdrop?: Backdrop;
   key?: StageKey;
-  hearth?: GridPoint;
   scenery?: (moment: StageMoment) => readonly StageMark[];
   marks?: (moment: StageMoment) => readonly StageMark[];
 }

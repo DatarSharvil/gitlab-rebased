@@ -140,18 +140,24 @@ describe('storyPainter', () => {
     expect(drawn.filter(({ call }) => call === 'strokeRect')).toEqual([]);
   });
 
-  it('lights a campfire beneath the cover’s title, and carries it into the first room’s place for it', () => {
-    const START: FrameStage = { ...ROOM, marks: undefined, hearth: { x: 2, y: 5 } };
-    const flames = (frame: number, progress: number) =>
-      painted()
-        .tick({ ...scene([COVER, START], frame, progress), still: true })
-        .stage.filter(({ call, fill }) => call === 'fillRect' && fill === 'rgb(255,136,56)');
-    const { width, height } = stageGeometry(1440, 900);
-    const cover = flames(0, 0);
-    expect(cover.length).toBeGreaterThan(10);
-    expect(cover.every(({ args }) => Math.abs(Number(args[0]) - width / 2) < 120)).toBe(true);
-    expect(cover.every(({ args }) => Number(args[1]) > height * 0.6)).toBe(true);
-    expect(flames(1, 1)).toEqual([]);
+  it('opens on the first room behind the cover’s title, settled, its labels shown only as the reader scrolls on', () => {
+    const START: FrameStage = {
+      ...ROOM,
+      key: undefined,
+      marks: ({ action }) => [{ ...textMark('first merge request', 'label'), alpha: action }],
+    };
+    const at = (frame: number, progress: number) =>
+      painted().tick({ ...scene([COVER, START, ROOM], frame, progress), still: true });
+    const solid = (drawn: readonly Drawn[]) => drawn.filter(({ call }) => call === 'fillRect');
+    const cover = at(0, 0);
+    const start = at(1, 1);
+
+    expect(solid(cover.stage)).toEqual(solid(start.stage));
+    const calls = (drawn: readonly Drawn[]) => drawn.map(({ call, alpha, blend }) => ({ call, alpha, blend }));
+    expect(cover.ground.length).toBeGreaterThan(0);
+    expect(calls(cover.ground)).toEqual(calls(start.ground));
+    expect(textsIn(cover.stage)).toEqual([]);
+    expect(textsIn(start.stage).map(({ text }) => text)).toEqual(['FIRST MERGE REQUEST']);
   });
 
   it('raises a sun on a wide stage only, leaving it out where a phone’s copy sits above', () => {
@@ -166,13 +172,11 @@ describe('storyPainter', () => {
     expect(clipped(PHONE)).toEqual([]);
   });
 
-  it('paints nothing behind the cover, whatever the pointer or the scroll', () => {
-    const cover = (progress: number) =>
-      painted()
-        .tick({ ...scene([COVER, ROOM], 0, progress), pointer: { x: 700, y: 450 } })
-        .ground.filter(({ call }) => call === 'fillRect' || call === 'drawImage');
-    expect(cover(0)).toEqual([]);
-    expect(cover(0.5)).toEqual([]);
+  it('paints nothing behind a cover with no room after it', () => {
+    const cover = painted()
+      .tick({ ...scene([COVER], 0, 0.5), pointer: { x: 700, y: 450 } })
+      .ground.filter(({ call }) => call === 'fillRect' || call === 'drawImage');
+    expect(cover).toEqual([]);
   });
 
   it('erases the stage as a cleared frame hops in', () => {

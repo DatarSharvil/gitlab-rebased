@@ -16,16 +16,6 @@ describe('the start’s stage', () => {
     expect(textsOf(stage)).toEqual(['First merge request', 'Fix typo in contributor onboarding docs']);
   });
 
-  it('keeps a place by the gate for the cover’s campfire, lighting its own once that fire lands', () => {
-    const stage = startStage(merged);
-    const glowing = (arrive: number) => marksOf(stage, { arrive }).filter((mark) => mark.kind === 'glow');
-    expect(stage.hearth).toEqual({ x: expect.any(Number), y: ROAD_LEVEL });
-    expect(pixelsOf(marksOf(stage, { arrive: 0.2 }))).toHaveLength(1);
-    expect(glowing(0.2)).toEqual([]);
-    expect(glowing(1)).toHaveLength(1);
-    expect(startStage(EDGE_CASES.nothingMerged).hearth).toBeUndefined();
-  });
-
   it('builds the gate from shaded stone blocks under a keystone', () => {
     const shades = new Set(gatePixels().map((pixel) => pixel.colour.join()));
     expect(shades.size).toBeGreaterThanOrEqual(3);
@@ -42,6 +32,12 @@ describe('the start’s stage', () => {
     expect(smokePixels(1)).not.toEqual(smokePixels(0));
   });
 
+  it('lights its fire and glow as the room arrives', () => {
+    const glow = (arrive: number) => marksOf(startStage(merged), { arrive }).find((mark) => mark.kind === 'glow');
+    expect(glow(0)?.alpha).toBe(0);
+    expect(glow(1)?.alpha).toBeGreaterThan(0.5);
+  });
+
   it('names no title it was not given, as for private work', () => {
     expect(textsOf(startStage({ ...merged, firstMergedTitle: null }))).toEqual(['First merge request']);
   });
@@ -53,9 +49,9 @@ describe('the start’s stage', () => {
     expect(shortTitle('Short')).toBe('Short');
   });
 
-  it('leaves the gate alone, with no fire or label, for a year with nothing merged', () => {
+  it('keeps the gate and its fire, with no label, for a year with nothing merged', () => {
     const stage = startStage(EDGE_CASES.nothingMerged);
-    expect(pixelsOf(marksOf(stage))).toHaveLength(1);
+    expect(pixelsOf(marksOf(stage))).toHaveLength(3);
     expect(textsOf(stage)).toEqual([]);
   });
 

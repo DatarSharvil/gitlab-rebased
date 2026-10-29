@@ -6,7 +6,6 @@ export interface FirePixel {
   y: number;
   colour: Rgb;
   alpha: number;
-  ember?: boolean;
 }
 
 const STONE: Rgb = [124, 117, 155];
@@ -23,8 +22,7 @@ export const FIRE_ROWS = Math.max(...FLAME) + 4;
 export const campfirePixels = (time: number, still: boolean): FirePixel[] => {
   const tick = still ? 0 : Math.floor(time * 9);
   const pixels: FirePixel[] = [];
-  const put = (x: number, y: number, colour: Rgb, alpha = 1, ember = false) =>
-    pixels.push({ x, y, colour, alpha, ...(ember ? { ember } : {}) });
+  const put = (x: number, y: number, colour: Rgb, alpha = 1) => pixels.push({ x, y, colour, alpha });
   const run = (from: number, to: number, y: number, colour: Rgb) => {
     for (let x = from; x <= to; x++) put(x, y, colour);
   };
@@ -54,7 +52,7 @@ export const campfirePixels = (time: number, still: boolean): FirePixel[] => {
       const rise = drift % 1;
       const seed = Math.floor(drift);
       const x = Math.floor(hash2(ember, seed) * 9) - 4 + Math.round(Math.sin(rise * 7 + ember) * 1.4);
-      put(x, Math.round(-9 - rise * EMBER_RISE), ember % 2 ? HOT : ORANGE, 1 - rise, true);
+      put(x, Math.round(-9 - rise * EMBER_RISE), ember % 2 ? HOT : ORANGE, 1 - rise);
     }
   }
   return pixels;

@@ -1,5 +1,4 @@
 import { campfirePixels } from '../campfire';
-import { HEARTH_GLOW, HEARTH_RISE, hearthFlicker, hearthLanded } from '../hearth';
 import { INK, type Rgb, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type ArtPixel, type FrameStage, type StageMark, type StageMoment, smooth } from '../stage';
@@ -78,24 +77,29 @@ const caption = (text: string, y: number, colour: Rgb, alpha: number): StageMark
   alpha,
 });
 
-const fire = (time: number): StageMark[] => [
+const GLOW = { reach: 19, rise: 5 } as const;
+
+const flicker = (time: number): number =>
+  time ? 0.82 + 0.13 * Math.sin(time * 5.3) + 0.05 * Math.sin(time * 13.7) : 0.85;
+
+const fire = (time: number, alpha: number): StageMark[] => [
   {
     kind: 'glow',
     x: FIRE_X,
-    y: ROAD_LEVEL - HEARTH_RISE * ART,
-    reach: HEARTH_GLOW,
+    y: ROAD_LEVEL - GLOW.rise * ART,
+    reach: GLOW.reach,
     colour: TANUKI_ORANGE,
-    alpha: hearthFlicker(time),
+    alpha: alpha * flicker(time),
   },
   {
     kind: 'pixels',
     x: FIRE_X,
     y: ROAD_LEVEL,
     colour: TANUKI_ORANGE,
-    alpha: 1,
+    alpha,
     pixels: campfirePixels(time, time === 0),
   },
-  { kind: 'pixels', x: FIRE_X, y: ROAD_LEVEL, colour: STONE.face, alpha: 1, pixels: smokePixels(time) },
+  { kind: 'pixels', x: FIRE_X, y: ROAD_LEVEL, colour: STONE.face, alpha, pixels: smokePixels(time) },
 ];
 
 const labels = (title: string | null, alpha: number): StageMark[] => [
@@ -109,14 +113,15 @@ export const startStage = ({
 }: Pick<StoryFigures, 'firstMergedOn' | 'firstMergedTitle'>): FrameStage => ({
   label: firstMergedOn
     ? `A stone gate on the road with a campfire beside it: your first merge request, on ${longDate(firstMergedOn)}`
-    : 'A stone gate on an empty road',
+    : 'A stone gate on the road with a campfire beside it',
   side: 'right',
   road: ROAD_LEVEL,
   backdrop: 'forest',
-  ...(firstMergedOn ? { hearth: { x: FIRE_X, y: ROAD_LEVEL } } : {}),
   scenery: ({ arrive }: StageMoment) => [
     { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: STONE.face, alpha: smooth(arrive), pixels: gatePixels() },
   ],
-  marks: ({ arrive, action, time }: StageMoment) =>
-    firstMergedOn ? [...(hearthLanded(arrive) ? fire(time) : []), ...labels(firstMergedTitle, smooth(action))] : [],
+  marks: ({ arrive, action, time }: StageMoment) => [
+    ...fire(time, smooth(arrive)),
+    ...(firstMergedOn ? labels(firstMergedTitle, smooth(action)) : []),
+  ],
 });
