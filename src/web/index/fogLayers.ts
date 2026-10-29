@@ -85,11 +85,11 @@ export const fogLayers = (canvasOf: CanvasOf) => {
   let layer: PixelLayer | undefined;
 
   return (
-    { stages, frame, progress, time, still, forced }: StoryScene,
+    { stages, frame, progress, time, still }: StoryScene,
     geometry: StageGeometry,
     motion: StageMotion,
   ): Layer[] => {
-    if (forced || !geometry.width || !geometry.height) return [];
+    if (!geometry.width || !geometry.height) return [];
     const fog = fogOf(stages, frame, progress, geometry, motion);
     if (fog.level < 0.01 || !fog.to) return [];
     const pixel = backdropPixel(geometry);

@@ -54,13 +54,12 @@ export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLC
 
   return (asked: StoryScene): void => {
     const scene = openingScene(asked);
-    const { width, height, ratio, forced, gathering } = scene;
+    const { width, height, ratio, forced } = scene;
     const geometry = stageGeometry(width, height);
     const shown = lights(asked, geometry, storyMotion(asked, geometry));
     const { veils, layers } = lightLayers(scene, geometry, shown);
-    const blank = forced && gathering !== undefined;
-    const fogged = blank ? [] : fog({ ...scene, time: shown.drift }, geometry, shown.motion);
+    const fogged = forced ? [] : fog({ ...scene, time: shown.drift }, geometry, shown.motion);
     ground(width, height, 1, fogged.length ? [...fogged, ...veils] : []);
-    stage.paint(width, height, ratio, blank ? [] : [...stage.layers(scene, geometry, shown.motion), ...layers]);
+    stage.paint(width, height, ratio, forced ? [] : [...stage.layers(scene, geometry, shown.motion), ...layers]);
   };
 };
