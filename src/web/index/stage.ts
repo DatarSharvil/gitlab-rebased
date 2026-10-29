@@ -70,6 +70,7 @@ export interface FrameStage {
   label: string;
   side: StageSide;
   road?: number;
+  part?: number;
   scene?: StageScene;
   backdrop?: Backdrop;
   key?: StageKey;

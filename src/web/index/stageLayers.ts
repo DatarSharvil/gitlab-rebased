@@ -1,5 +1,20 @@
 import { threshold } from './dither';
-import { BG, css, HOT, INK, MONO, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb, WHITE } from './palette';
+import type { Head } from './lights';
+import {
+  BG,
+  css,
+  HOT,
+  INK,
+  MONO,
+  MUTED_INK,
+  mix,
+  ORANGE,
+  PEACH,
+  PINK,
+  type Rgb,
+  TANUKI_ORANGE,
+  WHITE,
+} from './palette';
 import { roadColour, roadLevel, roomAt, SPAN } from './road';
 import { type Sprite, spritePixel, spritePixels, spriteSize } from './sprites';
 import {
@@ -19,7 +34,7 @@ import {
   type TextMark,
   type TextSize,
 } from './stage';
-import { type LeadState, RING_SIZE, roomOffset, type StageMotion, type Walk } from './stageTween';
+import { RING_SIZE, roomOffset, type StageMotion, type Walk } from './stageTween';
 import type { CanvasOf, Layer, StoryScene } from './storyPainter';
 
 const CORE = css(BG);
@@ -329,23 +344,15 @@ const keyLayer = ({ geometry, x: cx }: View, key: StageKey, alpha: number): Laye
   },
 });
 
-export const leadLayer = ({ geometry, x: cx }: View, lead: LeadState, still: boolean): Layer => ({
+export const leadLayer = ({ cell }: StageGeometry, { x, y, ring }: Head, size: number): Layer => ({
   draw: (context) => {
-    const x = cx + lead.x * geometry.unit;
-    const y = geometry.middle + lead.y * geometry.unit;
-    const size = lead.size * geometry.cell;
-    context.globalAlpha = lead.alpha;
-    context.fillStyle = rgb(lead.colour);
-    block(context, x, y, size);
-    context.fillStyle = lead.core ? rgb(lead.core) : CORE;
-    block(context, x, y, size * 0.3);
-    context.strokeStyle = lead.ringColour ? rgb(lead.ringColour) : WHITE_INK;
-    context.globalAlpha = lead.ring * lead.alpha;
-    framed(context, x, y, RING_SIZE * geometry.cell);
-    if (lead.pulse && !still) {
-      context.globalAlpha = lead.pulse.alpha * lead.alpha;
-      framed(context, x, y, lead.pulse.size * geometry.cell);
-    }
+    context.fillStyle = rgb(TANUKI_ORANGE);
+    block(context, x, y, size * cell);
+    context.fillStyle = CORE;
+    block(context, x, y, size * cell * 0.3);
+    if (!ring) return;
+    context.strokeStyle = WHITE_INK;
+    framed(context, x, y, RING_SIZE * cell);
   },
 });
 

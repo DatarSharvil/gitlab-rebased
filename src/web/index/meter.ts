@@ -1,5 +1,5 @@
 import { COOL, mix, ORANGE, PEACH, PINK, PURPLE, type Rgb } from './palette';
-import { GUTTER, lerp, type StageGeometry } from './stage';
+import { type FrameStage, GUTTER, lerp, type StageGeometry, stageClears, stageGrounded } from './stage';
 
 export type Gathering =
   | { readonly kind: 'rest' }
@@ -19,6 +19,16 @@ export const inkOf = (set: number, of: number): Rgb => {
   const along = (of > 1 ? set / (of - 1) : 0) * (SET_INKS.length - 1);
   const from = Math.min(SET_INKS.length - 2, Math.floor(along));
   return mix(SET_INKS[from] ?? PEACH, SET_INKS[from + 1] ?? COOL, along - from);
+};
+
+const partsUpTo = (stages: readonly (FrameStage | undefined)[]): number =>
+  Math.max(0, ...stages.map((stage) => stage?.part ?? 0));
+
+export const storyRun = (stages: readonly (FrameStage | undefined)[], frame: number): Gathering => {
+  const of = partsUpTo(stages);
+  if (stageGrounded(stages[frame])) return { kind: 'queued', position: 0, of };
+  if (stageClears(stages[frame])) return { kind: 'whole', of };
+  return { kind: 'sets', done: partsUpTo(stages.slice(0, frame + 1)), of, held: false };
 };
 
 export const doneOf = (gathering: Gathering): number => {
