@@ -21,6 +21,8 @@ export type YourCardSources = ArchetypeFigures &
 
 export const CARD_SCENE: SceneCrop = { left: 6, top: 8, width: 98, height: 84 };
 
+export const CARD_SQUARE: SceneCrop = { left: 7, top: 0, width: 92, height: 92 };
+
 const ARCHETYPE_ORDER: readonly ArchetypeKey[] = ['guardian', 'mentor', 'engine', 'pioneer', 'refactorer', 'artisan'];
 
 export interface CardGlyph {
