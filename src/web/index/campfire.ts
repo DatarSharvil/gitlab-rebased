@@ -1,11 +1,7 @@
-import { HOT, ORANGE, PINK, type Rgb } from './palette';
+import { BARK, HOT, ORANGE, PINK, type Rgb, STONE } from './palette';
 import type { ArtPixel } from './stage';
 import { hash2 } from './stageLayouts';
 
-const STONE: Rgb = [124, 117, 155];
-const DARK_STONE: Rgb = [94, 88, 120];
-const SHADOW_STONE: Rgb = [71, 66, 94];
-const BARK: Rgb = [138, 106, 85];
 const LIT_BARK: Rgb = [169, 132, 103];
 const CHAR: Rgb = [78, 56, 45];
 const FLAME = [2, 4, 6, 8, 6, 4, 2];
@@ -19,9 +15,9 @@ export const campfirePixels = (time: number, still: boolean): ArtPixel[] => {
   const run = (from: number, to: number, y: number, colour: Rgb) => {
     for (let x = from; x <= to; x++) put(x, y, colour);
   };
-  for (const x of [-6, -5, 5, 6]) put(x, -1, x % 2 ? STONE : DARK_STONE);
-  put(-5, -2, SHADOW_STONE);
-  put(5, -2, SHADOW_STONE);
+  for (const x of [-6, -5, 5, 6]) put(x, -1, x % 2 ? STONE.face : STONE.shade);
+  put(-5, -2, STONE.shadow);
+  put(5, -2, STONE.shadow);
   run(-4, 4, 0, CHAR);
   run(-4, -1, -1, BARK);
   run(1, 4, -1, BARK);

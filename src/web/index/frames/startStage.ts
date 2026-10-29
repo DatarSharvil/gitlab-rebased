@@ -1,15 +1,10 @@
 import { campfirePixels } from '../campfire';
-import { INK, type Rgb, TANUKI_ORANGE } from '../palette';
+import { INK, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type ArtPixel, type FrameStage, type StageMark, type StageMoment, smooth } from '../stage';
 import type { StoryFigures } from '../storyFigures';
 import { longDate } from './startFrame';
 
-const STONE = {
-  cap: [154, 149, 181],
-  face: [124, 117, 155],
-  shade: [94, 88, 120],
-} as const satisfies Record<string, Rgb>;
 const GATE = { x: -14, width: 10, height: 9, lintel: 2, post: 2, course: 3 } as const;
 const SMOKE = { puffs: 4, from: -13, rise: 10, sway: 1.5, pace: 0.35, alpha: 0.5 } as const;
 const FIRE_X = 2.4;

@@ -1,4 +1,4 @@
-import { BG, INK, type Rgb, TANUKI_ORANGE } from '../palette';
+import { BG, CANDLE, INK, LAVENDER, type Rgb, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type ArtPixel, clamp, type FrameStage, type GridPoint, type StageMark, type StageMoment } from '../stage';
 import type { ProjectMerges, StoryFigures } from '../storyFigures';
@@ -56,11 +56,11 @@ const LINES = [
 export const MOST_STARS = SKY.length;
 
 const INKS = {
-  line: [165, 138, 230],
+  line: LAVENDER,
   bright: [201, 188, 242],
   faint: [143, 115, 224],
   core: [255, 240, 230],
-  glint: [255, 201, 166],
+  glint: CANDLE,
 } as const satisfies Record<string, Rgb>;
 
 const ARMS = { biggest: 5, many: 4, some: 3, few: 2 } as const;

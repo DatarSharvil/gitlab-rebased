@@ -1,4 +1,4 @@
-import { BG, INK, LAVENDER, type Rgb, TANUKI_ORANGE } from '../palette';
+import { BG, INK, LAVENDER, type Rgb, TANUKI_ORANGE, TANUKI_PURPLE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type ArtPixel, clamp, type FrameStage, type StageMark, type StageMoment, smoother } from '../stage';
 
@@ -6,7 +6,7 @@ const INKS = {
   wood: [107, 81, 89],
   grain: [138, 106, 98],
   banner: [63, 47, 122],
-  hem: [119, 89, 194],
+  hem: TANUKI_PURPLE,
   side: [91, 69, 168],
   clip: [215, 207, 192],
   branch: [139, 122, 201],

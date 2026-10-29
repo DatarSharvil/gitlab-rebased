@@ -1,4 +1,4 @@
-import { BG, INK, type Rgb, TANUKI_ORANGE } from '../palette';
+import { BG, CANDLE, INK, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import {
   ART,
@@ -31,14 +31,6 @@ export const treeUnit = (merged: number): number =>
   UNITS.find((unit) => Math.ceil(merged / unit) <= MOST_TREES) ?? (UNITS.at(-1) as number);
 
 export const treesFor = (merged: number): number => Math.max(1, Math.ceil(merged / treeUnit(merged)));
-
-const INKS = {
-  light: [124, 117, 155],
-  mid: [94, 88, 120],
-  shade: [71, 66, 94],
-  trunk: [71, 66, 94],
-  glow: [255, 201, 166],
-} as const satisfies Record<string, Rgb>;
 
 const PINE = ['..x..', '.xxx.', 'xxxxx', '.xxx.', 'xxxxx'] as const;
 
@@ -138,18 +130,18 @@ const pine = (): ArtPixel[] => [
     [...row].flatMap((char, x) => {
       if (char !== 'x') return [];
       const checked = y >= 2 && (x + y) % 2 === 0;
-      const colour = x <= 2 ? (checked ? INKS.mid : INKS.light) : checked ? INKS.shade : INKS.mid;
+      const colour = x <= 2 ? (checked ? STONE.shade : STONE.face) : checked ? STONE.shadow : STONE.shade;
       return [{ x: x - 2, y: y - 6, colour }];
     }),
   ),
-  { x: 0, y: -1, colour: INKS.trunk },
+  { x: 0, y: -1, colour: STONE.shadow },
 ];
 
 const tent = (): ArtPixel[] =>
   TENT.flatMap((row, y) =>
     [...row].flatMap((char, x) => {
       if (char === '.') return [];
-      return [{ x: x - TENT_DOOR, y: y - TENT.length, colour: char === 'L' ? INKS.glow : TANUKI_ORANGE }];
+      return [{ x: x - TENT_DOOR, y: y - TENT.length, colour: char === 'L' ? CANDLE : TANUKI_ORANGE }];
     }),
   );
 
@@ -193,7 +185,7 @@ const camp =
     ...trees.flatMap((base, index): StageMark[] => {
       const shown = clamp((action * 1.4 - index / trees.length) / 0.4);
       if (shown <= 0) return [];
-      return [{ kind: 'pixels', ...base, colour: INKS.light, alpha: shown, pixels: pine() }];
+      return [{ kind: 'pixels', ...base, colour: STONE.face, alpha: shown, pixels: pine() }];
     }),
     { kind: 'pixels', x: 0, y: GROUND, colour: INK, alpha: arrive * CLIMB.ahead, pixels: AHEAD_CLIMB },
     { kind: 'pixels', x: 0, y: GROUND, colour: TANUKI_ORANGE, alpha: arrive, pixels: litClimb(action) },
@@ -203,7 +195,7 @@ const camp =
       x: LANTERN.x * ART,
       y: GROUND + LANTERN.y * ART,
       reach: LANTERN.reach,
-      colour: INKS.glow,
+      colour: CANDLE,
       alpha: arrive * LANTERN.alpha * flicker(time),
     },
     {

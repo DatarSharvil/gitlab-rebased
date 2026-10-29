@@ -1,4 +1,4 @@
-import { type Rgb, TANUKI_ORANGE } from '../palette';
+import { CANDLE, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type ArtPixel, type FrameStage, type StageMoment, smooth } from '../stage';
 import type { StoryFigures } from '../storyFigures';
@@ -8,8 +8,7 @@ import { formatFigure } from './frameFigure';
 const MOST_FOOTPRINTS = 60;
 const SMALL_UNITS = [1, 2, 5, 10, 20, 25, 50] as const;
 const LARGE_STEPS = [1, 2, 5] as const;
-const UNTROD: Rgb = [94, 88, 120];
-const FRESH: Rgb = [255, 201, 166];
+const UNTROD = STONE.shade;
 const TRAIL = { nearest: -6, farthest: -45, widest: 8, lanePitch: 3, foot: 2, laneDepth: 3 } as const;
 const FADE = { perDepth: 0.22, faintest: 0.5, oldest: 0.25 } as const;
 const FRESH_FOR = 1.6;
@@ -61,7 +60,7 @@ const footPixels = (print: Footprint, colour: Rgb): ArtPixel[] =>
 export const footColour = (print: Footprint, walker: number): Rgb => {
   const behind = walker - (print.x + TRAIL.foot) * ART;
   if (behind < 0) return UNTROD;
-  return behind < FRESH_FOR && walker < 0 ? FRESH : TANUKI_ORANGE;
+  return behind < FRESH_FOR && walker < 0 ? CANDLE : TANUKI_ORANGE;
 };
 
 export const footprintKey = (merged: number): string => {

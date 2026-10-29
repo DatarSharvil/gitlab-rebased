@@ -1,4 +1,4 @@
-import { BG, type Rgb } from '../palette';
+import { BG, LAVENDER, type Rgb } from '../palette';
 import type { ArtPixel } from '../stage';
 import type { Rhythm } from './meadowFrame';
 
@@ -41,8 +41,6 @@ export const MEADOW_INKS: Record<Rhythm, MeadowInks> = {
   steady: BASE,
   new: BASE,
 };
-
-const LAVENDER_PETAL: Rgb = [165, 138, 230];
 
 const FIELD = {
   left: -45,
@@ -167,7 +165,7 @@ export const meadowGround = (rhythm: Rhythm): ArtPixel[] => {
       const y = gy + Math.floor(hash(gx, gy, 8) * 2);
       const roll = hash(gx, gy, 4);
       if (roll < STAMPS.flower) {
-        const petal = [inks.petal, inks.cream, LAVENDER_PETAL][Math.floor(hash(gx, gy, 41) * 3)] ?? inks.petal;
+        const petal = [inks.petal, inks.cream, LAVENDER][Math.floor(hash(gx, gy, 41) * 3)] ?? inks.petal;
         if (field.has(`${x},${y}`) && field.has(`${x},${y + 1}`)) {
           field.set(`${x},${y}`, petal);
           field.set(`${x},${y + 1}`, inks.blade);

@@ -1,7 +1,5 @@
-import { BG, HOT, mix, ORANGE, PINK, type Rgb, WHITE } from './palette';
+import { BARK, BG, HOT, mix, ORANGE, PINK, type Rgb, WHITE } from './palette';
 import { CELL, smooth } from './stage';
-
-const BARK: Rgb = [138, 106, 85];
 
 const GLYPHS = {
   tree: ['...lx...', '..lxxd..', '..lxxd..', '.lxxxxd.', '.lxxxxd.', 'lxxxxxxd', '...bb...', '...bb...'],
