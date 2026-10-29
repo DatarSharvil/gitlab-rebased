@@ -5,9 +5,11 @@ import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
 import { failureIn } from '../authorising/authorisation';
 import { takeDownYourYear, type YearHeld } from '../serving/yourYears';
+import type { Treatment } from '../surface/treatment';
 
 interface Props {
   years: readonly YearHeld[];
+  treatment?: Treatment;
 }
 
 defineProps<Props>();
@@ -44,7 +46,7 @@ const takeDown = async (year: string): Promise<void> => {
 </script>
 
 <template>
-  <details class="group gl-mt-5">
+  <details :class="['group gl-mt-5', treatment === 'new' && 'rb-years']">
     <summary :class="[SUMMARY, 'gl-list-none']">
       My years ({{ years.length }})
       <RebasedIcon name="chevron-down" class="gl-transition-transform group-open:gl-rotate-180" />

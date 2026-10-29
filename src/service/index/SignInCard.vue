@@ -7,12 +7,14 @@ import { useViewer } from '../authorising/useViewer';
 import { type YearHeld, yourYears } from '../serving/yourYears';
 import StorySurface from '../surface/StorySurface.vue';
 import { dims, type Gathering, REST } from '../surface/storyLights';
+import type { Treatment } from '../surface/treatment';
 import GatherAYear from './GatherAYear.vue';
 import YearsYouHold from './YearsYouHold.vue';
 
 interface Props {
   application?: Application;
   offersAGather?: boolean;
+  treatment?: Treatment;
 }
 
 const props = defineProps<Props>();
@@ -42,19 +44,25 @@ const follow = (year: number, now: Gathering): void => {
   gathering.value = now;
 };
 
-const LEDE = 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]';
+const TODAY_LEDE = 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]';
+
+const isNew = computed(() => props.treatment === 'new');
+
+const LEDE = computed(() => (isNew.value ? 'rb-sb' : TODAY_LEDE));
+
+const WAITING = computed(() => (isNew.value ? 'rb-sb rb-waiting' : TODAY_LEDE));
 </script>
 
 <template>
-  <StorySurface :gathering="viewer ? gathering : REST" :year="asked">
+  <StorySurface :gathering="viewer ? gathering : REST" :year="asked" :treatment="treatment">
     <p v-if="!application" :class="LEDE">
       No sign-in here. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
     </p>
 
-    <p v-else-if="asking" :class="LEDE">One moment…</p>
+    <p v-else-if="asking" :class="WAITING">One moment…</p>
 
     <template v-else-if="viewer">
-      <p v-if="years === undefined" :class="LEDE">Looking for your Rebased…</p>
+      <p v-if="years === undefined" :class="WAITING">Looking for your Rebased…</p>
       <template v-else>
         <p v-if="years.length === 0 && !dims(gathering)" :class="LEDE">
           There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.
@@ -63,24 +71,31 @@ const LEDE = 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]';
           :joined-at="viewer.joinedAt"
           :years="years"
           :offers-a-gather="offersAGather"
+          :treatment="treatment"
           @stored="stored"
           @gathering="follow"
         />
-        <div v-if="years.length > 0 && !inFlight" class="gl-max-w-62">
-          <YearsYouHold :years="years" @taken-down="takenDown" />
+        <div v-if="years.length > 0 && !inFlight" :class="isNew ? 'rb-pass' : 'gl-max-w-62'">
+          <YearsYouHold :years="years" :treatment="treatment" @taken-down="takenDown" />
         </div>
       </template>
 
-      <SignedInAs v-if="!inFlight" :viewer="viewer" class="gl-mt-6">
+      <SignedInAs v-if="!inFlight" :viewer="viewer" :class="isNew ? 'rb-viewer' : 'gl-mt-6'">
         <RebasedButton category="tertiary" @click="signOut">Sign out</RebasedButton>
       </SignedInAs>
     </template>
 
+    <div v-else-if="isNew" class="rb-actions">
+      <RebasedButton variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
+      <span class="rb-note">read-only, nothing is posted</span>
+    </div>
     <div v-else class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-5">
       <RebasedButton variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
       <span class="gl-font-monospace gl-text-sm text-(--mute)">read-only, nothing is posted</span>
     </div>
 
-    <p v-if="failure" class="gl-mt-5 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
+    <p v-if="failure" :class="[isNew ? 'rb-failure' : 'gl-mt-5 gl-text-sm gl-leading-16', 'gl-text-danger']">
+      {{ failure }}
+    </p>
   </StorySurface>
 </template>

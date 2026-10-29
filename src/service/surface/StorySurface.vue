@@ -5,10 +5,16 @@ import FrameShell from '~/web/index/frames/FrameShell.vue';
 import StoryEyebrow from '~/web/index/frames/StoryEyebrow.vue';
 import StoryGround from './StoryGround.vue';
 import { dims, type Gathering, REST } from './storyLights';
+import { hudOf, type Treatment } from './treatment';
 
-const { gathering = REST, year = new Date().getUTCFullYear() } = defineProps<{
+const {
+  gathering = REST,
+  year = new Date().getUTCFullYear(),
+  treatment = 'today',
+} = defineProps<{
   gathering?: Gathering;
   year?: number;
+  treatment?: Treatment;
 }>();
 
 const thisYear = new Date().getUTCFullYear();
@@ -19,10 +25,42 @@ const headline = computed(() => {
   if (gathering.kind === 'whole') return `Your ${year} is gathered.`;
   return undefined;
 });
+
+const hud = computed(() => hudOf(gathering));
+
+const lines = computed(() => {
+  if (gathering.kind === 'queued') return ['Your ', ' is in the queue.'];
+  if (gathering.kind === 'sets') return ['Gathering your ', '.'];
+  if (gathering.kind === 'whole') return ['Your ', ' is gathered.'];
+  return undefined;
+});
 </script>
 
 <template>
+  <div v-if="treatment === 'new'" class="gl-dark-scope rb-surface scheme-dark">
+    <StoryGround treatment="new" :gathering="gathering" />
+    <div class="rb-hud">
+      <p class="tl"><RebasedIcon name="tanuki" :size="24" />GitLab</p>
+      <p v-if="hud" class="tr">
+        {{ hud.label }}<b v-if="hud.figures">{{ hud.figures }}</b>
+      </p>
+    </div>
+    <section :class="['rb-content', dims(gathering) ? 'gather' : 'signin']">
+      <div class="copy">
+        <div aria-live="polite">
+          <h1 v-if="lines" class="rb-hl">
+            {{ lines[0] }}<b>{{ year }}</b>{{ lines[1] }}
+          </h1>
+          <h1 v-else class="rb-cover">
+            Rebased{{ ' ' }}<span>{{ thisYear }}</span>
+          </h1>
+        </div>
+        <slot />
+      </div>
+    </section>
+  </div>
   <FrameShell
+    v-else
     :class="[
       'gl-flex gl-min-h-svh gl-items-start overflow-x-clip gl-pb-12 md:gl-items-end md:pt-[112px] md:gl-pb-13',
       dims(gathering) ? 'pt-[330px]' : 'gl-pt-18',

@@ -10,11 +10,13 @@ import {
   theQueue,
   YEARS,
 } from '../testing/stories';
+import { TREATMENT_ARG } from '../surface/treatment';
 import SignInCard from './SignInCard.vue';
 
 const meta = {
   component: SignInCard,
-  args: { application: AN_APPLICATION, offersAGather: false },
+  args: { application: AN_APPLICATION, offersAGather: false, treatment: 'today' },
+  argTypes: TREATMENT_ARG,
   parameters: { layout: 'fullscreen', replies: SIGNED_OUT },
 } satisfies Meta<typeof SignInCard>;
 

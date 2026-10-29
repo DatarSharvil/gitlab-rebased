@@ -3,17 +3,22 @@ import { useArgs } from 'storybook/preview-api';
 import { h } from 'vue';
 import type { YearHeld } from '../serving/yourYears';
 import StorySurface from '../surface/StorySurface.vue';
+import { TREATMENT_ARG } from '../surface/treatment';
 import { YEARS } from '../testing/stories';
 import YearsYouHold from './YearsYouHold.vue';
 
 const meta = {
   component: YearsYouHold,
-  args: { years: YEARS },
+  args: { years: YEARS, treatment: 'today' },
+  argTypes: TREATMENT_ARG,
   parameters: { layout: 'fullscreen', replies: { 'DELETE /years': { status: 204 } } },
   decorators: [
-    () => ({
+    (_, { args }) => ({
       components: { StorySurface },
-      template: '<StorySurface><div class="gl-max-w-62"><story /></div></StorySurface>',
+      template:
+        args.treatment === 'new'
+          ? '<StorySurface treatment="new"><story /></StorySurface>'
+          : '<StorySurface><div class="gl-max-w-62"><story /></div></StorySurface>',
     }),
   ],
   render: (args) => {
@@ -23,6 +28,7 @@ const meta = {
       setup: () => () =>
         h(YearsYouHold, {
           years: args.years,
+          treatment: args.treatment,
           onTakenDown: (taken: string) => updateArgs({ years: args.years.filter(({ year }) => year !== taken) }),
         }),
     };

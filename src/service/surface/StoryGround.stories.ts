@@ -1,13 +1,21 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import FrameShell from '~/web/index/frames/FrameShell.vue';
 import StoryGround from './StoryGround.vue';
+import { TREATMENT_ARG } from './treatment';
 
 const meta = {
   component: StoryGround,
-  args: { gathering: { kind: 'rest' } },
+  args: { gathering: { kind: 'rest' }, treatment: 'today' },
+  argTypes: TREATMENT_ARG,
   parameters: { layout: 'fullscreen' },
   decorators: [
-    () => ({ components: { FrameShell }, template: '<FrameShell class="gl-min-h-svh"><story /></FrameShell>' }),
+    (_, { args }) => ({
+      components: { FrameShell },
+      template:
+        args.treatment === 'new'
+          ? '<div class="gl-dark-scope rb-surface"><story /></div>'
+          : '<FrameShell class="gl-min-h-svh"><story /></FrameShell>',
+    }),
   ],
 } satisfies Meta<typeof StoryGround>;
 

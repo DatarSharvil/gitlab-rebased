@@ -2,12 +2,14 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h, ref } from 'vue';
 import StorySurface from '../surface/StorySurface.vue';
 import { type Gathering, REST } from '../surface/storyLights';
+import { TREATMENT_ARG } from '../surface/treatment';
 import { A_VIEWER, A_WHOLE_RUN, askedForAGather, IN_AN_HOUR, refusing, theQueue, YEARS } from '../testing/stories';
 import GatherAYear from './GatherAYear.vue';
 
 const meta = {
   component: GatherAYear,
-  args: { joinedAt: A_VIEWER.joinedAt, years: [], offersAGather: false },
+  args: { joinedAt: A_VIEWER.joinedAt, years: [], offersAGather: false, treatment: 'today' },
+  argTypes: TREATMENT_ARG,
   parameters: { layout: 'fullscreen' },
   render: (args) => ({
     setup: () => {
@@ -19,7 +21,7 @@ const meta = {
       };
 
       return () =>
-        h(StorySurface, { year: year.value, gathering: gathering.value }, () =>
+        h(StorySurface, { year: year.value, gathering: gathering.value, treatment: args.treatment }, () =>
           h(GatherAYear, { ...args, onGathering: follow }),
         );
     },

@@ -47,8 +47,10 @@ const preview: Preview = {
   },
   initialGlobals: { theme: 'light' },
   decorators: [
-    (story, { globals }) => {
-      document.documentElement.classList.toggle('gl-dark', globals.theme === 'dark');
+    (story, { globals, args }) => {
+      const treatment = args.treatment === 'new' ? 'new' : 'today';
+      document.documentElement.classList.toggle('gl-dark', globals.theme === 'dark' || treatment === 'new');
+      document.documentElement.dataset.treatment = treatment;
       for (const [name, value] of Object.entries(STORY_INKS)) document.documentElement.style.setProperty(name, value);
       return story();
     },

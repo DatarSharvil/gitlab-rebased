@@ -7,6 +7,7 @@ import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
 import GatherSets from '../surface/GatherSets.vue';
 import StorySurface from '../surface/StorySurface.vue';
+import type { Treatment } from '../surface/treatment';
 import {
   EVERY_SET,
   firstFigureMs,
@@ -22,6 +23,7 @@ import { type Run, shelf } from './shelf';
 
 interface Props {
   application?: Application;
+  treatment?: Treatment;
 }
 
 const props = defineProps<Props>();
@@ -110,34 +112,38 @@ const publish = async (): Promise<void> => {
   }
 };
 
-const LEDE = 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]';
+const isNew = computed(() => props.treatment === 'new');
+
+const LEDE = computed(() => (isNew.value ? 'rb-sb' : 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]'));
+
+const ROW = computed(() => (isNew.value ? 'rb-actions' : 'gl-mt-7'));
 </script>
 
 <template>
-  <StorySurface :gathering="drawn" :year="year">
+  <StorySurface :gathering="drawn" :year="year" :treatment="treatment">
     <h2 v-if="drawn.kind === 'rest' || drawn.kind === 'stopped'" :class="LEDE">Gather your {{ year }}</h2>
 
     <p v-if="!application" :class="LEDE">
       No sign-in here, so no gather either. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
     </p>
 
-    <p v-else-if="asking" :class="LEDE">One moment…</p>
+    <p v-else-if="asking" :class="[LEDE, isNew && 'rb-waiting']">One moment…</p>
 
     <template v-else>
-      <div v-if="!viewer" class="gl-mt-7">
+      <div v-if="!viewer" :class="ROW">
         <RebasedButton variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
       </div>
-      <div v-else-if="heldHere" class="gl-mt-7">
+      <div v-else-if="heldHere" :class="ROW">
         <RebasedButton variant="confirm" :disabled="gathering" @click="start">
           {{ gathering ? 'Gathering…' : `Gather my ${year}` }}
         </RebasedButton>
       </div>
-      <div v-else class="gl-mt-7">
+      <div v-else :class="ROW">
         <RebasedButton variant="confirm" @click="askToGather">Let this tab gather</RebasedButton>
       </div>
     </template>
 
-    <GatherSets v-if="run" :share="run.arrivals.length / EVERY_SET" :sets="sets">
+    <GatherSets v-if="run" :share="run.arrivals.length / EVERY_SET" :sets="sets" :treatment="treatment">
       <span>{{ run.arrivals.length }} of {{ EVERY_SET }} record sets</span>
       <span v-if="firstFigure !== undefined">first figure after {{ seconds(firstFigure) }}</span>
       <span v-if="!gathering && run.endedMs !== undefined">
@@ -153,8 +159,10 @@ const LEDE = 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]';
         </template>
       </template>
     </GatherSets>
-    <p v-if="refusal" class="gl-mt-4 gl-text-base gl-leading-20 gl-text-subtle">{{ refusal }}</p>
+    <p v-if="refusal" :class="[isNew ? 'rb-failure' : 'gl-mt-4 gl-text-base gl-leading-20', 'gl-text-subtle']">
+      {{ refusal }}
+    </p>
 
-    <SignedInAs v-if="viewer" :viewer="viewer" class="gl-mt-6" />
+    <SignedInAs v-if="viewer" :viewer="viewer" :class="isNew ? 'rb-viewer' : 'gl-mt-6'" />
   </StorySurface>
 </template>

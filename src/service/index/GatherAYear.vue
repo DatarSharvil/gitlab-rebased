@@ -8,11 +8,13 @@ import type { RunState } from '../running/queue';
 import { waitingOnGitLab, type YearHeld, yearsToGather } from '../serving/yourYears';
 import GatherSets from '../surface/GatherSets.vue';
 import { type Gathering, gatheringOf, REST, shareOf } from '../surface/storyLights';
+import type { Treatment } from '../surface/treatment';
 
 interface Props {
   joinedAt: string;
   years: readonly YearHeld[];
   offersAGather?: boolean;
+  treatment?: Treatment;
 }
 
 const props = defineProps<Props>();
@@ -108,12 +110,13 @@ const invitation = computed(() => {
 </script>
 
 <template>
-  <div>
-    <GatherSets v-if="run && run.state !== 'stopped'" :share="shareOf(drawn)">
+  <div :class="treatment === 'new' && 'rb-pass'">
+    <GatherSets v-if="run && run.state !== 'stopped'" :share="shareOf(drawn)" :treatment="treatment">
       <span v-if="run.state === 'queued'">number {{ run.position }} in the queue</span>
       <template v-else-if="run.state === 'running' || run.state === 'waiting'">
         <span>{{ run.sets }} of {{ run.of }} record sets</span>
-        <span v-if="run.state === 'waiting'" :style="{ color: ORANGE_INK }">{{ waitingOnGitLab(run.until) }}</span>
+        <span v-if="run.state === 'waiting' && treatment === 'new'" class="held">{{ waitingOnGitLab(run.until) }}</span>
+        <span v-else-if="run.state === 'waiting'" :style="{ color: ORANGE_INK }">{{ waitingOnGitLab(run.until) }}</span>
       </template>
       <template #beside>
         <a
@@ -130,11 +133,16 @@ const invitation = computed(() => {
     </GatherSets>
     <div
       v-if="!run || run.state === 'stopped' || run.state === 'stored'"
-      class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-3"
+      :class="treatment === 'new' ? 'rb-ask' : 'gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-3'"
     >
       <RebasedFormSelect v-model="chosenYear" label="Year to gather" :options="yearChoices" />
       <RebasedButton variant="confirm" @click="askForARun(chosen)">{{ invitation }}</RebasedButton>
     </div>
-    <p v-if="failure" class="gl-mt-4 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
+    <p
+      v-if="failure"
+      :class="[treatment === 'new' ? 'rb-failure' : 'gl-mt-4 gl-text-sm gl-leading-16', 'gl-text-danger']"
+    >
+      {{ failure }}
+    </p>
   </div>
 </template>

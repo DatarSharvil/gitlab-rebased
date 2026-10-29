@@ -43,7 +43,7 @@ const STAGGER = 0.7;
 const ENTRANCE = 0.16;
 const MOST_FRAMES = 6;
 
-const inkOf = (set: number, of: number): Rgb => {
+export const inkOf = (set: number, of: number): Rgb => {
   const along = (of > 1 ? set / (of - 1) : 0) * (SET_INKS.length - 1);
   const from = Math.min(SET_INKS.length - 2, Math.floor(along));
   return mix(SET_INKS[from] ?? WHITE, SET_INKS[from + 1] ?? WHITE, along - from);
