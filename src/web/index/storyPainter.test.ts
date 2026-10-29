@@ -82,6 +82,13 @@ const blits = (drawn: readonly Drawn[], blend: GlobalCompositeOperation) =>
   drawn.filter((draw) => draw.call === 'drawImage' && draw.args.length === 9 && draw.blend === blend);
 
 describe('storyPainter', () => {
+  it('paints nothing on a stage not laid out yet, as the client router mounts it', () => {
+    const { ground, stage } = painted().tick({ ...scene([ROOM, ROOM], 1, 0.5), width: 0, height: 0 });
+    const drawn = [...ground, ...stage].filter(({ call }) => call !== 'setTransform' && call !== 'clearRect');
+
+    expect(drawn).toEqual([]);
+  }, 1000);
+
   it('holds the stage and the ground still under reduced motion, whatever the time', () => {
     const { tick } = painted();
     const still = { ...scene([COVER, ROOM], 1, 0.4), still: true };

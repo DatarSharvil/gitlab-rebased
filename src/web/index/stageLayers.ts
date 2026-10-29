@@ -424,6 +424,7 @@ export const stageLayers = (canvasOf: CanvasOf) => {
     geometry: StageGeometry,
     { phases: { hop, arrive, action }, x, walk }: StageMotion,
   ): Layer[] => {
+    if (!geometry.width || !geometry.height) return [];
     const current = stages[frame];
     const previous = stages[frame - 1];
     const layers: Layer[] = [];
