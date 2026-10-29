@@ -6,7 +6,6 @@ import { yourCardStage } from './yourCardStage';
 
 const cardOf = ({ subject, figures }: StoryFixture) => ({
   username: subject.username,
-  avatarUrl: subject.avatarUrl,
   gitlabYear: FIXTURE_YEAR,
   figures,
 });

@@ -248,7 +248,7 @@ export const roadCard = (sources: YourCardSources, username: string, year: strin
   const yy = year.slice(-2);
   const { totalMergedMRs: merged, totalReviewedMRs: reviewed } = sources;
   const edition = found
-    ? `${String(ARCHETYPE_ORDER.indexOf(found.key) + 1).padStart(2, '0')}/06 · Rebased ${year}`
+    ? `${String(ARCHETYPE_ORDER.indexOf(found.key) + 1).padStart(2, '0')}/${String(ARCHETYPE_ORDER.length).padStart(2, '0')} · Rebased ${year}`
     : `Rebased ${year}`;
   return {
     handle,

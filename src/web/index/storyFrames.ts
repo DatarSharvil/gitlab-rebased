@@ -41,12 +41,12 @@ export type StoryFrame = FrameBase &
     | { kind: 'cover'; props: { username: string; gitlabYear: string } }
     | {
         kind: 'your-card';
-        props: { username: string; avatarUrl: string | null; gitlabYear: string; figures: YourCardSources };
+        props: { username: string; gitlabYear: string; figures: YourCardSources };
       }
   );
 
 export interface StoryContext {
-  reader: Pick<PublishedData['user_info'], 'username' | 'avatarUrl' | 'joinedAt'>;
+  reader: Pick<PublishedData['user_info'], 'username' | 'joinedAt'>;
   gitlabYear: string;
 }
 
@@ -154,7 +154,7 @@ export const storyFrames = (figures: StoryFigures, context: StoryContext): Story
       id: 'main-road',
       label: 'The main road',
       kind: 'your-card',
-      props: { username: reader.username, avatarUrl: reader.avatarUrl, gitlabYear, figures },
+      props: { username: reader.username, gitlabYear, figures },
       flows: true,
       stage: yourCardStage(),
     },

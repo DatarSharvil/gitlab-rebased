@@ -13,7 +13,6 @@ import { cardFace, roadCard, YOUR_CARD_EYEBROW, type YourCardSources, yourCardCo
 
 const props = defineProps<{
   username: string;
-  avatarUrl: string | null;
   gitlabYear: string;
   figures: YourCardSources;
   progress: number;
