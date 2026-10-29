@@ -59,12 +59,15 @@ const painted = () => {
 
 const fills = (drawn: readonly Drawn[]) => drawn.filter(({ call }) => call === 'fillRect');
 
+const painting = (drawn: readonly Drawn[]) =>
+  drawn.filter(({ call }) => call !== 'setTransform' && call !== 'clearRect');
+
 const marking = (marks: FrameStage['marks']): FrameStage => ({ label: '', side: 'left', marks });
 
 const PHONE = { width: 390, height: 844 };
 
 const settledOn = (stage: FrameStage, at: Partial<StoryScene> = {}) =>
-  painted().tick({ ...scene([{ ...stage, key: undefined }], 0, 1), still: true, forced: true, ...at }).stage;
+  painted().tick({ ...scene([{ ...stage, key: undefined }], 0, 1), still: true, ...at }).stage;
 
 const textsIn = (drawn: readonly Drawn[]) =>
   drawn
@@ -84,9 +87,8 @@ const blits = (drawn: readonly Drawn[], blend: GlobalCompositeOperation) =>
 describe('storyPainter', () => {
   it('paints nothing on a stage not laid out yet, as the client router mounts it', () => {
     const { ground, stage } = painted().tick({ ...scene([ROOM, ROOM], 1, 0.5), width: 0, height: 0 });
-    const drawn = [...ground, ...stage].filter(({ call }) => call !== 'setTransform' && call !== 'clearRect');
 
-    expect(drawn).toEqual([]);
+    expect(painting([...ground, ...stage])).toEqual([]);
   }, 1000);
 
   it('holds the stage and the ground still under reduced motion, whatever the time', () => {
@@ -101,12 +103,12 @@ describe('storyPainter', () => {
     expect(tick({ ...still, time: 7.3 })).toEqual(held);
   });
 
-  it('fogs the ground of a content frame, and leaves the fog and its backdrop out in forced colours', () => {
-    const fogged = (forced: boolean) =>
-      blits(painted().tick({ ...scene([COVER, ROOM], 1, 1), forced }).ground, 'source-over');
+  it('fogs the ground of a content frame, and paints neither canvas in forced colours', () => {
+    const tick = (forced: boolean) => painted().tick({ ...scene([COVER, ROOM], 1, 1), forced });
+    const { ground, stage } = tick(true);
 
-    expect(fogged(false)).toHaveLength(1);
-    expect(fogged(true)).toEqual([]);
+    expect(blits(tick(false).ground, 'source-over')).toHaveLength(1);
+    expect(painting([...ground, ...stage])).toEqual([]);
   });
 
   it('draws the road and the room on whole pixels, on any screen', () => {
