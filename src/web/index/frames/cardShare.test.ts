@@ -36,7 +36,7 @@ describe('sharing the card', () => {
     expect(said).toBe('Card shared');
     expect(reader.shared).toHaveLength(1);
     expect(reader.shared[0]?.files?.[0]?.name).toBe('rebased-2026-pioneer.png');
-    expect(reader.shared[0]?.title).toBe('My Rebased 2026 imprint');
+    expect(reader.shared[0]?.title).toBe('My Rebased 2026 card');
     expect(reader.shared[0]?.url).toBeUndefined();
   });
 
@@ -46,9 +46,7 @@ describe('sharing the card', () => {
     reader.share = (data) => sharing(data, reader.shared);
     const said = await share(reader);
     expect(said).toBe('Link shared');
-    expect(reader.shared).toEqual([
-      { title: 'My Rebased 2026 imprint', text: 'My Rebased 2026 imprint', url: URL_HERE },
-    ]);
+    expect(reader.shared).toEqual([{ title: 'My Rebased 2026 card', text: 'My Rebased 2026 card', url: URL_HERE }]);
   });
 
   it('shares the link when the image could not be made', async () => {
@@ -118,6 +116,6 @@ describe('the shared link', () => {
 describe('the shared image', () => {
   it('is named for the year and the archetype', () => {
     expect(cardFileName('2026', 'pioneer')).toBe('rebased-2026-pioneer.png');
-    expect(cardFileName('2026', null)).toBe('rebased-2026-imprint.png');
+    expect(cardFileName('2026', null)).toBe('rebased-2026-card.png');
   });
 });
