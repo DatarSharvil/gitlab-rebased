@@ -6,7 +6,10 @@ import { newGround } from './newGround';
 import { dims, type Gathering } from './storyLights';
 import './newTheme.css';
 
-const { gathering, mode = 'service' } = defineProps<{ gathering: Gathering; mode?: 'service' | 'dashboard' }>();
+const { gathering, mode = 'service' } = defineProps<{
+  gathering: Gathering;
+  mode?: 'service' | 'dashboard' | 'story';
+}>();
 
 const ground = useTemplateRef<HTMLCanvasElement>('ground');
 const pointer = useTemplateRef<HTMLCanvasElement>('pointer');
@@ -36,7 +39,7 @@ const reduced = useStoryLoop(
     if (!ground.value || !pointer.value || !lights.value) return;
     painter.paint(
       { ground: ground.value, pointer: pointer.value, lights: lights.value },
-      { gathering, now, still: reduced.value, pointer: mouse, roadless: mode === 'dashboard' },
+      { gathering, now, still: reduced.value, pointer: mouse, roadless: mode === 'dashboard', lightless: mode === 'story' },
     );
   },
   () => gathering,
@@ -59,7 +62,7 @@ onUnmounted(() => {
     aria-hidden="true"
     class="rb-ground"
     :data-mode="mode"
-    :data-dim="dims(gathering) || undefined"
+    :data-dim="(mode === 'service' && dims(gathering)) || undefined"
     :data-side="dims(gathering) ? 'left' : undefined"
   >
     <div class="rb-stage">

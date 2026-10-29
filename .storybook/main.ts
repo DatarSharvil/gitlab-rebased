@@ -12,6 +12,7 @@ const config: StorybookConfig = {
     { directory: '../src/web/components/rebased', files: '*.stories.ts', titlePrefix: 'Components' },
     { directory: '../src/service', files: '**/*.stories.ts', titlePrefix: 'Service' },
     { directory: '../src/web/dashboard', files: '*.stories.ts' },
+    { directory: '../src/web/buildLog', files: '*.stories.ts', titlePrefix: 'Build Log' },
   ],
   core: { disableTelemetry: true },
   viteFinal: async (vite) => {

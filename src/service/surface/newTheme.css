@@ -237,3 +237,19 @@ html:root.gl-dark[data-treatment='new'] .gl-bg-default.gl-border-1.gl-rounded-xl
 }
 .rb-ground[data-mode='dashboard'] .rb-stage { position: absolute; inset: 0 0 auto; }
 .rb-pass { display: contents; }
+.rb-ground[data-side='left'] .rb-veil.centre { opacity: 0; }
+
+.rb-hud.rb-hud-fixed { position: fixed; height: calc(max(24px, 4.4vh) + 48px); }
+.rb-steps { position: fixed; right: var(--pad); bottom: 28px; z-index: 4; display: flex; gap: 8px; }
+.rb-press { margin-top: 28px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink); }
+.rb-dim { display: block; color: var(--mute); }
+.rb-hl + .rb-sb { margin-top: 0; }
+.rb-sb + .rb-sb { margin-top: .6em; }
+.rb-content.card { justify-content: space-between; gap: 48px; }
+.rb-content.card > .aside { flex: none; width: min(36vw, 400px); }
+@media (max-width: 760px) {
+  .rb-content.card { flex-direction: column; justify-content: flex-start; }
+  .rb-content.card > .aside { width: min(100%, 360px); align-self: center; }
+  .rb-steps { bottom: 72px; }
+  .rb-hud.rb-hud-fixed { background: linear-gradient(#18171d 55%, rgb(24 23 29 / 0)); }
+}

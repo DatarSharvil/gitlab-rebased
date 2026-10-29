@@ -174,6 +174,7 @@ export interface GroundFrame {
   still: boolean;
   pointer?: GridPoint;
   roadless?: boolean;
+  lightless?: boolean;
 }
 
 export const newGround = (canvasOf: CanvasOf) => {
@@ -332,7 +333,7 @@ export const newGround = (canvasOf: CanvasOf) => {
     }
   };
 
-  const paint = (canvases: GroundCanvases, { gathering, now, still, pointer, roadless = false }: GroundFrame) => {
+  const paint = (canvases: GroundCanvases, { gathering, now, still, pointer, roadless = false, lightless = false }: GroundFrame) => {
     const { clientWidth: width, clientHeight: height } = canvases.lights;
     if (!width || !height) return;
     surfaces ??= { ground: canvasSurface(canvases.ground), lights: canvasSurface(canvases.lights) };
@@ -346,6 +347,7 @@ export const newGround = (canvasOf: CanvasOf) => {
     last = now;
     const held = isHeld(gathering);
     follow(gathering);
+    if (lightless) lights = [];
 
     const want = shareOf(gathering);
     if (still || held || gathering.kind === 'rest' || gathering.kind === 'stopped') shown = want;
@@ -353,7 +355,7 @@ export const newGround = (canvasOf: CanvasOf) => {
 
     if (!held && !still) {
       clock += passed;
-      if (gathering.kind === 'sets') {
+      if (gathering.kind === 'sets' && !lightless) {
         let all = true;
         for (const light of lights) {
           if (light.done) continue;

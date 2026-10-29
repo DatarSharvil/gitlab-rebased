@@ -10,6 +10,7 @@ const preview: Preview = {
       // The frames in the order the homepage tells them, under their labels (storyFrames.ts).
       storySort: {
         order: [
+          'Build Log',
           'Frames',
           [
             'Cover',
