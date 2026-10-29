@@ -26,6 +26,7 @@ const preview: Preview = {
             'Your card',
           ],
           'Homepage story',
+          'Dashboard',
           'Components',
           'Service',
         ],

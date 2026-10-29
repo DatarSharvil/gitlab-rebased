@@ -9,6 +9,7 @@ const config: StorybookConfig = {
   framework: { name: '@storybook/vue3-vite', options: { docgen: 'vue-component-meta' } },
   stories: [
     { directory: '../src/web/index', files: '**/*.stories.ts' },
+    { directory: '../src/web/dashboard', files: '*.stories.ts' },
     { directory: '../src/web/components/rebased', files: '*.stories.ts', titlePrefix: 'Components' },
     { directory: '../src/service/index', files: 'FullJourney.stories.ts', titlePrefix: 'Build Log' },
     { directory: '../src/service', files: '**/!(FullJourney).stories.ts', titlePrefix: 'Service' },

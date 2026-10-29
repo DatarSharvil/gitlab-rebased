@@ -128,7 +128,7 @@ per report and page with the `PAGES_VERSION` that computed it, and computes it a
 time a page of another version is asked for.
 
 **Dashboard** — every figure of a year on one page, `/dashboard`, its cards in five sections: activity, merge
-requests, issues and epics, code, people.
+requests, issues and epics, code, people. In dark mode its title is the cover's headline, on the title backdrop.
 
 **Chrome** — what is drawn around a view: the layout, the action bar, the footer. None of it reads a report or an
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
@@ -194,6 +194,10 @@ _Avoid_: vignette, mask, overlay
 **Backdrop** — the repeating pattern the light reveals behind a room: stars, cells, void or forest, chosen to suit
 its place.
 _Avoid_: background, wallpaper, texture
+
+**Title backdrop** — the forest backdrop in fog behind the dashboard's title and first cards, in dark mode only:
+fainter than the opening frame's, gone by the foot of the first screen, with no road and no lead block.
+_Avoid_: ground, hero, dashboard theme
 
 **Archetype** — the one of six kinds a reader's year is read as: Guardian, Mentor, Engine, Pioneer, Refactorer,
 Artisan, decided by how much they reviewed against wrote, how much they merged, and what they added against removed.

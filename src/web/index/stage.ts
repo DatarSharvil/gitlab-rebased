@@ -68,7 +68,7 @@ export interface StageKey {
 
 export interface FrameStage {
   label: string;
-  side: StageSide;
+  side?: StageSide;
   road?: number;
   part?: number;
   scene?: StageScene;
@@ -160,14 +160,15 @@ export const stageView = (
   geometry: StageGeometry,
   width: number,
   x: number,
-  side: StageSide,
+  side: StageSide | undefined,
   pointer?: GridPoint,
 ): StageView => {
-  const [from, to] = geometry.mobile
-    ? [GUTTER, width - GUTTER]
-    : side === 'left'
-      ? [GUTTER, width / 2]
-      : [width / 2, width - GUTTER];
+  const [from, to] =
+    geometry.mobile || !side
+      ? [GUTTER, width - GUTTER]
+      : side === 'left'
+        ? [GUTTER, width / 2]
+        : [width / 2, width - GUTTER];
   const { unit } = geometry;
   return {
     unit,

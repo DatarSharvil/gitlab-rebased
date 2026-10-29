@@ -15,7 +15,7 @@ type Props = Pick<PageView<() => unknown>, 'base' | 'lastUpdated'> & {
 const { currentPage, base, userInfo, lastUpdated, bleed = false, footer = true } = Astro.props;
 ---
 
-<div id="container" class="gl-min-h-screen gl-flex gl-flex-col">
+<div id="container" class="gl-relative gl-min-h-screen gl-flex gl-flex-col">
   <ActionBar currentPage={currentPage} base={base} userInfo={userInfo} />
 
   <main class:list={['gl-flex-1', bleed ? 'gl-relative' : ['gl-pt-11', PAGE_CONTAINER]]}>

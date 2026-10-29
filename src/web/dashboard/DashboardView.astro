@@ -1,4 +1,5 @@
 ---
+import CoverTitle from '../components/CoverTitle.vue';
 import PageHeader from '../components/PageHeader.astro';
 import PageShell from '../components/PageShell.astro';
 import type { PageView } from '../components/pageView';
@@ -16,6 +17,7 @@ import ReviewSpeedGauge from './mergeRequests/ReviewSpeedGauge.vue';
 import GitLabMRCollaborators from './people/GitLabMRCollaborators.vue';
 import GitLabSocialNetwork from './people/GitLabSocialNetwork.vue';
 import RebasedTitle from './RebasedTitle.astro';
+import TitleBackdrop from './TitleBackdrop.vue';
 
 type Props = PageView<typeof dashboardData>;
 
@@ -28,8 +30,12 @@ const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
     description="Your year at GitLab, rebased. Discover your contributions, collaborations, and impact."
     centred
   >
-    <RebasedTitle slot="title" year={year} />
+    <Fragment slot="title">
+      <div class="dark:gl-hidden"><RebasedTitle year={year} /></div>
+      <CoverTitle class="gl-hidden dark:gl-block" year={year} />
+    </Fragment>
   </PageHeader>
+  <TitleBackdrop client:only="vue" />
 
   <div class="gl-flex gl-flex-col gl-gap-5">
     <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />
