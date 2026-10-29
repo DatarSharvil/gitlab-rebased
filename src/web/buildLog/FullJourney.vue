@@ -6,9 +6,9 @@ import type { YearHeld } from '~/service/serving/yourYears';
 import { A_VIEWER, AN_APPLICATION, IN_AN_HOUR } from '~/service/testing/stories';
 import DashboardSample from '../dashboard/DashboardSample.vue';
 import { FIXTURES } from '../index/frames/figureFixtures';
+import ScrollStory from '../index/ScrollStory.vue';
 import { storyFrames } from '../index/storyFrames';
 import type { Step } from './journey';
-import NewScrollStory from './NewScrollStory.vue';
 
 const { start = 'sign-in' } = defineProps<{ start?: Step }>();
 
@@ -133,7 +133,7 @@ onUnmounted(() => {
       :application="AN_APPLICATION"
       treatment="new"
     />
-    <NewScrollStory v-else-if="shown === 'story'" :key="`story-${mounted}`" :frames="frames" @dashboard="jump('dashboard')" />
+    <ScrollStory v-else-if="shown === 'story'" :key="`story-${mounted}`" :frames="frames" />
     <DashboardSample v-else :key="`dashboard-${mounted}`" treatment="new" />
 
     <nav class="rb-journey" aria-label="Prototype journey">
