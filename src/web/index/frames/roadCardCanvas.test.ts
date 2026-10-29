@@ -3,7 +3,7 @@ import { EDGE_CASES, FIXTURES } from './figureFixtures';
 import { type Measure, type RoadCardDraw, roadCardDrawing } from './roadCardCanvas';
 import { roadCard } from './yourCardFrame';
 
-const measure: Measure = (text, font) => text.length * Number(/([\d.]+)px/.exec(font)?.[1] ?? 10) * 0.6;
+const measure: Measure = (text, font) => text.length * font.size * 0.6;
 const textsOf = (draws: readonly RoadCardDraw[]) => draws.flatMap((draw) => (draw.kind === 'text' ? [draw.text] : []));
 
 describe('the road card’s image', () => {

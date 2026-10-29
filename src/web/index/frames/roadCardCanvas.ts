@@ -1,7 +1,14 @@
 import { BG, css, LAVENDER, MONO, mix, TANUKI_ORANGE } from '../palette';
 import { SCENE_INKS } from './builderScene';
-import { TANUKI_PATH, TANUKI_VIEW } from './cardScene';
-import { BARCODE_WIDTH, CARD_GLYPHS, CARD_SCENE, handleSize, type RoadCard } from './yourCardFrame';
+import {
+  BARCODE_WIDTH,
+  CARD_GLYPHS,
+  CARD_SCENE,
+  handleSize,
+  type RoadCard,
+  TANUKI_PATH,
+  TANUKI_VIEW,
+} from './yourCardFrame';
 
 const NIGHT = SCENE_INKS[0] ?? LAVENDER;
 const INKS = {
@@ -41,10 +48,27 @@ const CORNER = { across: 0.76, down: 11, radius: 2.4 } as const;
 const SPARKLE_PATH = 'M5 0L5.8 4.2L10 5L5.8 5.8L5 10L4.2 5.8L0 5L4.2 4.2Z';
 const LEDGER_DASHES = [0, 1, 2].flatMap((column) => [0, 1, 2, 3, 4].map((row) => [column * 9, row * 4] as const));
 
-export type Measure = (text: string, font: string, spacing: number) => number;
+export interface CardFont {
+  family: 'sans' | 'mono';
+  weight: 400 | 600 | 700;
+  size: number;
+}
+
+export type Measure = (text: string, font: CardFont, spacing: number) => number;
 
 export type RoadCardDraw =
-  | { kind: 'card'; width: number; height: number; corner: { across: number; down: number }; radius: number }
+  | {
+      kind: 'card';
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      corner: { across: number; down: number };
+      radius: number;
+      fill: string;
+      edge: string;
+      line: number;
+    }
   | {
       kind: 'rect';
       x: number;
@@ -61,7 +85,7 @@ export type RoadCardDraw =
       text: string;
       x: number;
       y: number;
-      font: string;
+      font: CardFont;
       colour: string;
       spacing: number;
       align?: CanvasTextAlign;
@@ -77,8 +101,11 @@ export interface RoadCardDrawing {
 }
 
 const px = (cq: number) => cq * CQ;
-const mono = (size: number, weight = 400) => `${weight} ${px(size)}px ${MONO}`;
-const sans = (size: number, weight = 700) => `${weight} ${px(size)}px ${SANS}`;
+const mono = (size: number, weight: CardFont['weight'] = 400): CardFont => ({ family: 'mono', weight, size: px(size) });
+const sans = (size: number): CardFont => ({ family: 'sans', weight: 700, size: px(size) });
+
+export const cssFont = ({ family, weight, size }: CardFont): string =>
+  `${weight} ${size}px ${family === 'mono' ? MONO : SANS}`;
 
 export const roadCardDrawing = (card: RoadCard, year: string, measure: Measure): RoadCardDrawing => {
   const draws: RoadCardDraw[] = [];
@@ -88,7 +115,7 @@ export const roadCardDrawing = (card: RoadCard, year: string, measure: Measure):
   const content = inner - 2 * (PANEL.border + PANEL.pad);
   const x0 = left + px(PAD.left + PANEL.border + PANEL.pad);
   const right = x0 + px(content);
-  const text = (value: string, x: number, y: number, font: string, colour: string, spacing = 0, rest = {}) =>
+  const text = (value: string, x: number, y: number, font: CardFont, colour: string, spacing = 0, rest = {}) =>
     draws.push({ kind: 'text', text: value, x, y, font, colour, spacing, ...rest });
 
   let y = top + px(PAD.top);
@@ -386,10 +413,15 @@ export const roadCardDrawing = (card: RoadCard, year: string, measure: Measure):
   const cardHeight = y - top;
   draws.unshift({
     kind: 'card',
+    x: left,
+    y: top,
     width: WIDTH,
     height: cardHeight,
     corner: { across: WIDTH * CORNER.across, down: px(CORNER.down) },
     radius: px(CORNER.radius),
+    fill: INKS.card,
+    edge: INKS.edge,
+    line: px(0.5),
   });
   draws.push(
     {
@@ -422,7 +454,7 @@ const spaced = (context: CanvasRenderingContext2D, spacing: number) => {
   if ('letterSpacing' in context) context.letterSpacing = `${spacing}px`;
 };
 
-const CHECKER = { size: 3, alpha: 0.06 } as const;
+export const CHECKER = { size: 3, alpha: 0.06 } as const;
 
 const checker = (context: CanvasRenderingContext2D) => {
   const tile = document.createElement('canvas');
@@ -438,8 +470,8 @@ const checker = (context: CanvasRenderingContext2D) => {
 const paintDraw = (context: CanvasRenderingContext2D, draw: RoadCardDraw) => {
   switch (draw.kind) {
     case 'card': {
-      const { width, height, corner, radius } = draw;
-      context.translate(MARGIN, MARGIN);
+      const { x, y, width, height, corner, radius, fill, edge, line } = draw;
+      context.translate(x, y);
       context.beginPath();
       context.moveTo(radius, 0);
       context.lineTo(corner.across, 0);
@@ -451,20 +483,20 @@ const paintDraw = (context: CanvasRenderingContext2D, draw: RoadCardDraw) => {
       context.lineTo(0, radius);
       context.arcTo(0, 0, radius, 0, radius);
       context.closePath();
-      context.fillStyle = INKS.card;
+      context.fillStyle = fill;
       context.fill();
       const pattern = checker(context);
       if (pattern) {
         context.fillStyle = pattern;
         context.fill();
       }
-      context.strokeStyle = INKS.edge;
-      context.lineWidth = px(0.5) * 2;
+      context.strokeStyle = edge;
+      context.lineWidth = line * 2;
       context.save();
       context.clip();
       context.stroke();
       context.restore();
-      context.translate(-MARGIN, -MARGIN);
+      context.translate(-x, -y);
       return;
     }
     case 'rect': {
@@ -482,7 +514,7 @@ const paintDraw = (context: CanvasRenderingContext2D, draw: RoadCardDraw) => {
       return;
     }
     case 'text': {
-      context.font = draw.font;
+      context.font = cssFont(draw.font);
       spaced(context, draw.spacing);
       context.textAlign = draw.align ?? 'left';
       context.textBaseline = 'middle';
@@ -525,7 +557,7 @@ export const roadCardImage = async (card: RoadCard, year: string): Promise<Blob 
     const context = canvas.getContext('2d');
     if (!context) return null;
     const measure: Measure = (text, font, spacing) => {
-      context.font = font;
+      context.font = cssFont(font);
       spaced(context, spacing);
       const { width } = context.measureText(text);
       spaced(context, 0);

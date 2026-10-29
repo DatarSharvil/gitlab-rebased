@@ -23,7 +23,7 @@ const assets: Promise<ShareCardAssets> = Promise.all([
 const src = shallowRef<string>();
 
 watchEffect(async () => {
-  const svg = await shareCardSvg(figures, await assets);
+  const svg = shareCardSvg(figures, await assets);
   src.value = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 });
 </script>
@@ -34,6 +34,6 @@ watchEffect(async () => {
     :src="src"
     :width="width"
     :height="Math.round((width * SHARE_CARD_HEIGHT) / SHARE_CARD_WIDTH)"
-    :alt="`GitLab Rebased ${figures.year} for ${figures.face.handle}. ${figures.art.label}`"
+    :alt="`GitLab Rebased ${figures.year}: ${figures.card.label}`"
   />
 </template>

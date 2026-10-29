@@ -1,7 +1,5 @@
 import type { RunCapabilities } from '~/shared/capabilities';
-import { type CardArt, cardArt } from '../index/frames/cardScene';
-import { type CardFace, type CardStatId, cardFace, type YourCardSources } from '../index/frames/yourCardFrame';
-import { imprintCells } from '../index/imprint';
+import { type RoadCard, roadCard, type YourCardSources } from '../index/frames/yourCardFrame';
 import { type StorySources, storyFigures } from '../index/storyFigures';
 import { storyYear } from '../index/storyYear';
 
@@ -11,18 +9,14 @@ export interface ShareCardSources {
   story: Omit<StorySources, 'username' | 'joinedAt'>;
 }
 
-const SHARE_CARD_STATS: readonly CardStatId[] = ['merged', 'reviews', 'streak'];
-
 export interface ShareCardFigures {
   year: string;
-  face: CardFace;
-  art: CardArt;
+  card: RoadCard;
 }
 
 export const shareCardOf = (sources: YourCardSources, username: string, year: string): ShareCardFigures => ({
   year,
-  face: cardFace(sources, username, SHARE_CARD_STATS),
-  art: cardArt(sources, imprintCells(sources.totalMergedMRs).count),
+  card: roadCard(sources, username, year),
 });
 
 export const shareCardFigures = (

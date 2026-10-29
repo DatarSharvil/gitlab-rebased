@@ -42,7 +42,7 @@ export const ArchetypeWithheld: Story = {
 export const NoStats: Story = {
   args: (() => {
     const figures = cardOf(FIXTURES.sparse);
-    return { figures: { ...figures, face: { ...figures.face, stats: [] } } };
+    return { figures: { ...figures, card: { ...figures.card, stats: [] } } };
   })(),
 };
 

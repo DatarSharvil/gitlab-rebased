@@ -1,9 +1,8 @@
-import { type ArchetypeKey, archetype } from '../archetype';
+import { type ArchetypeFigures, type ArchetypeKey, archetype } from '../archetype';
 import type { StoryFigures } from '../storyFigures';
 import { builderScene, type SceneCrop, type ScenePath, scenePaths } from './builderScene';
-import type { YourMarkSources } from './cardScene';
 import { MONTHS, peakOf } from './climbFrame';
-import { type FrameCopyText, plural } from './frameCopy';
+import type { FrameCopyText } from './frameCopy';
 import { formatFigure } from './frameFigure';
 
 export const YOUR_CARD_EYEBROW = 'THE MAIN ROAD';
@@ -17,101 +16,8 @@ export const yourCardCopy = (): FrameCopyText => ({
   ],
 });
 
-const HOURS_PER_DAY = 24;
-const MINUTE = 1 / 60;
-
-const tenths = (value: number): number => (value >= 10 ? Math.round(value) : Math.round(value * 10) / 10);
-
-type Unit = 'minute' | 'hour' | 'day';
-
-const SHORT: Record<Unit, [string, string]> = { minute: ['min', 'min'], hour: ['h', 'h'], day: ['day', 'days'] };
-
-const shortLength = (hours: number): { figure: number; unit: string; under: boolean } => {
-  const length = (): { figure: number; unit: Unit; under: boolean } => {
-    if (hours < MINUTE) return { figure: 1, unit: 'minute', under: true };
-    if (hours < 1) return { figure: Math.round(hours * 60), unit: 'minute', under: false };
-    if (hours < HOURS_PER_DAY) return { figure: tenths(hours), unit: 'hour', under: false };
-    return { figure: tenths(hours / HOURS_PER_DAY), unit: 'day', under: false };
-  };
-  const { figure, unit, under } = length();
-  return { figure, unit: plural(figure, ...SHORT[unit]), under };
-};
-
-export type YourCardSources = YourMarkSources &
-  Pick<
-    StoryFigures,
-    'totalMergedMRs' | 'uniqueCollaborators' | 'longestStreak' | 'longestOpen' | 'fastestMergeHours' | 'joinedAt'
-  >;
-
-export type CardStatId = 'merged' | 'reviews' | 'people' | 'streak' | 'haul' | 'fastest';
-
-export interface CardStat {
-  id: CardStatId;
-  value: string;
-  unit?: string;
-  label: string;
-}
-
-export const CARD_STATS = 3;
-
-const TAGLINES: Record<ArchetypeKey, string> = {
-  guardian: 'Pipeline whisperer',
-  mentor: 'Review lighthouse',
-  engine: 'Merge machine',
-  pioneer: 'Long-haul finisher',
-  refactorer: 'Diff trimmer',
-  artisan: 'Detail hunter',
-};
-
-const length = (id: CardStatId, label: string, hours: number): CardStat => {
-  const { figure, unit, under } = shortLength(hours);
-  return { id, value: under ? '<1' : formatFigure(figure), unit, label };
-};
-
-export const cardStats = (sources: YourCardSources): CardStat[] => {
-  const { totalMergedMRs, totalReviewedMRs, uniqueCollaborators, longestStreak, longestOpen, fastestMergeHours } =
-    sources;
-  const stats: CardStat[] = [
-    { id: 'merged', value: formatFigure(totalMergedMRs), label: plural(totalMergedMRs, 'merge request') },
-    { id: 'reviews', value: formatFigure(totalReviewedMRs), label: plural(totalReviewedMRs, 'review') },
-    {
-      id: 'people',
-      value: formatFigure(uniqueCollaborators),
-      label: `${plural(uniqueCollaborators, 'person', 'people')} you built with`,
-    },
-  ];
-  if (longestStreak) stats.push(length('streak', 'longest streak', longestStreak.days * HOURS_PER_DAY));
-  if (longestOpen) stats.push(length('haul', 'longest haul', longestOpen.days * HOURS_PER_DAY));
-  if (fastestMergeHours !== null) stats.push(length('fastest', 'fastest merge', fastestMergeHours));
-  return stats;
-};
-
-export interface CardFace {
-  handle: string;
-  role?: string;
-  tagline?: string;
-  stats: CardStat[];
-  since?: string;
-}
-
-const sinceOf = (joinedAt: string | null): string | undefined => {
-  if (!joinedAt) return undefined;
-  const joined = new Date(joinedAt);
-  if (Number.isNaN(joined.getTime())) return undefined;
-  return `since ${joined.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}`;
-};
-
-export const cardFace = (sources: YourCardSources, username: string, picked?: readonly CardStatId[]): CardFace => {
-  const found = archetype(sources);
-  const since = sinceOf(sources.joinedAt);
-  const offered = cardStats(sources);
-  return {
-    handle: `@${username}`,
-    ...(found ? { role: found.title, tagline: TAGLINES[found.key] } : {}),
-    stats: picked ? offered.filter(({ id }) => picked.includes(id)) : offered.slice(0, CARD_STATS),
-    ...(since ? { since } : {}),
-  };
-};
+export type YourCardSources = ArchetypeFigures &
+  Pick<StoryFigures, 'monthlyMerges' | 'totalMergedMRs' | 'longestStreak'>;
 
 export const CARD_SCENE: SceneCrop = { left: 6, top: 8, width: 98, height: 84 };
 
@@ -173,6 +79,10 @@ export interface RoadCard {
 }
 
 export const BARCODE_WIDTH = 96;
+
+export const TANUKI_VIEW = { x: 96, y: 97, width: 188, height: 186 } as const;
+export const TANUKI_PATH =
+  'M282.83,170.73l-.27-.69-26.14-68.22a6.81,6.81,0,0,0-2.69-3.24,7,7,0,0,0-8,.43,7,7,0,0,0-2.32,3.52l-17.65,54H154.29l-17.65-54A6.86,6.86,0,0,0,134.32,99a7,7,0,0,0-8-.43,6.87,6.87,0,0,0-2.69,3.24L97.44,170l-.26.69a48.54,48.54,0,0,0,16.1,56.1l.09.07.24.17,39.82,29.82,19.7,14.91,12,9.06a8.07,8.07,0,0,0,9.76,0l12-9.06,19.7-14.91,40.06-30,.1-.08A48.56,48.56,0,0,0,282.83,170.73Z';
 
 const times = (over: number, under: number): string | undefined =>
   under > 0 && over > 0 ? `${(over / under).toFixed(1)}×` : undefined;
