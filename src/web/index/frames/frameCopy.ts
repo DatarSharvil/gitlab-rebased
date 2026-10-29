@@ -38,8 +38,6 @@ export const inWords = (count: number): string => {
   return `${TENS[Math.floor(count / 10)]}${ones ? `-${ONES[ones]}` : ''}`;
 };
 
-export const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-
 export type Figure = number | string | undefined;
 
 export type Phrase = string | { figure: Figure; key?: boolean; dim?: boolean };

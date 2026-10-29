@@ -102,8 +102,6 @@ const MD_BREAKPOINT = 768;
 
 export const CELL = 0.82;
 
-export const HALF_CELL = CELL / 2;
-
 export interface StageGeometry {
   width: number;
   height: number;

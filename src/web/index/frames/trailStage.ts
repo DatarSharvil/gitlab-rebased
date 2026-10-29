@@ -117,7 +117,7 @@ export const streakLabel = (longestStreak: Trail['longestStreak']): string | und
 
 const px = (units: number) => Math.round(units / ART);
 
-export const bracketPixels = (left: number, top: number, right: number, bottom: number): ArtPixel[] => {
+const bracketPixels = (left: number, top: number, right: number, bottom: number): ArtPixel[] => {
   const [l, t, r, b] = [px(left), px(top), px(right), px(bottom)];
   const pixels: ArtPixel[] = [];
   for (const [x, y, dx, dy] of [
@@ -134,7 +134,7 @@ export const bracketPixels = (left: number, top: number, right: number, bottom: 
   return pixels;
 };
 
-export const streakRulePixels = (from: number, to: number, y: number): ArtPixel[] => {
+const streakRulePixels = (from: number, to: number, y: number): ArtPixel[] => {
   const [start, end, row] = [px(from), px(to), px(y)];
   const pixels: ArtPixel[] = [];
   for (let x = start; x <= end; x++) pixels.push({ x, y: row, colour: TANUKI_ORANGE });

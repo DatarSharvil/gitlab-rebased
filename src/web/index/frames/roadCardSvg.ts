@@ -1,7 +1,6 @@
 import opentype, { type Font, type Glyph } from 'opentype.js';
 import { type CardFont, CHECKER, type Measure, type RoadCardDraw, type RoadCardDrawing } from './roadCardCanvas';
 
-/** The fonts the card is set in, read by whichever runtime renders it. */
 export interface CardFontFiles {
   sansRegular: ArrayBuffer;
   sansSemiBold: ArrayBuffer;
@@ -42,20 +41,12 @@ export const facesMeasure =
   (text, font, spacing) =>
     glyphRun(faceOf(faces, font), text, font.size, spacing).width;
 
-/** Text as outlines, its middle at `middle` as a canvas's middle baseline sets it. */
-export const textOutline = (
-  faces: CardFaces,
-  text: string,
-  font: CardFont,
-  spacing: number,
-  x: number,
-  middle: number,
-): { d: string; width: number } => {
+const textOutline = (faces: CardFaces, text: string, font: CardFont, spacing: number, middle: number) => {
   const face = faceOf(faces, font);
   const baseline = middle + (((face.ascender + face.descender) / 2) * font.size) / face.unitsPerEm;
   const { placed, width } = glyphRun(face, text, font.size, spacing);
   return {
-    d: placed.map(({ glyph, x: along }) => glyph.getPath(x + along, baseline, font.size).toPathData(2)).join(''),
+    d: placed.map(({ glyph, x }) => glyph.getPath(x, baseline, font.size).toPathData(2)).join(''),
     width,
   };
 };
@@ -129,7 +120,7 @@ const drawSvg = (faces: CardFaces, draw: RoadCardDraw): string => {
         'stroke-width': draw.stroke ? (draw.line ?? 1) : undefined,
       });
     case 'text': {
-      const { d, width } = textOutline(faces, draw.text, draw.font, draw.spacing, 0, draw.y);
+      const { d, width } = textOutline(faces, draw.text, draw.font, draw.spacing, draw.y);
       const squeeze = draw.fit !== undefined && width > draw.fit ? draw.fit / width : 1;
       const shown = width * squeeze;
       const shift = draw.align === 'center' ? shown / 2 : draw.align === 'right' || draw.align === 'end' ? shown : 0;

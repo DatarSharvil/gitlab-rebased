@@ -8,7 +8,7 @@ import {
   streakFigures,
   timeOfDayFigures,
 } from '../figures/activity';
-import { durationsInHours, longestOpen, median } from '../figures/mergeRequestDurations';
+import { durationsInHours, median } from '../figures/mergeRequestDurations';
 import { isCollaborator } from '../figures/people';
 import { sumBy } from '../figures/sums';
 import {
@@ -78,17 +78,10 @@ export interface StoryFigures {
   dailyContributions: number[];
   dayParts: { part: DayPart; contributions: number }[];
   projectMerges: ProjectMerges[];
-  fastestMergeHours: number | null;
   medianMergeHours: number | null;
-  medianOpenDays: number | null;
-  medianStreakDays: number | null;
   monthlyMerges: number[];
-  monthlyReviews: number[];
-  mergesPerWeek: number | null;
   longestStreak: { days: number; from: string; to: string } | null;
-  longestOpen: { days: number } | null;
   topCollaborators: { username: string; exchanges: number }[];
-  joinedAt: string | null;
 }
 
 export interface ProjectMerges {
@@ -100,8 +93,6 @@ const byMergesThenName = (a: ProjectMerges, b: ProjectMerges): number =>
   b.merged - a.merged ||
   (a.name === null ? 1 : 0) - (b.name === null ? 1 : 0) ||
   (a.name ?? '').localeCompare(b.name ?? '');
-
-const HOURS_PER_DAY = 24;
 
 const DAY_MS = 86_400_000;
 
@@ -126,7 +117,7 @@ const dailyOf = (days: Map<string, number>, year: number): number[] => {
   return daily;
 };
 
-export const storyFigures = ({ sources, year, asOf, merged, weeksSoFar, withheld }: StoryYear): StoryFigures => {
+export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYear): StoryFigures => {
   const { authoredMergeRequests, reviewedMergeRequests, issues, epics, username } = sources;
 
   const authored = population(authoredMergeRequests);
@@ -150,9 +141,7 @@ export const storyFigures = ({ sources, year, asOf, merged, weeksSoFar, withheld
   }
   const mergeHoursThisYear = durationsInHours(mergedThisYear);
   const projectNames = new Map(publicAuthored.map((mr) => [mr.projectId, mr.projectName || null]));
-  const medianMergeHours = mergeHoursThisYear.length > 0 ? median(mergeHoursThisYear) : null;
   const streak = streakFigures(sources, year, asOf);
-  const longest = longestOpen(mergedThisYear);
   const monthly = monthlyFigures({ ...sources, authoredMergeRequests: merged }, year);
   const days = activityDays(sources, year);
   const first = [...mergedThisYear].sort((a, b) => (a.mergedAt ?? '').localeCompare(b.mergedAt ?? ''))[0];
@@ -180,15 +169,9 @@ export const storyFigures = ({ sources, year, asOf, merged, weeksSoFar, withheld
     projectMerges: [...sumBy(mergedThisYear, (mr) => mr.projectId)]
       .map(([projectId, count]) => ({ name: projectNames.get(projectId) ?? null, merged: count }))
       .sort(byMergesThenName),
-    fastestMergeHours: mergeHoursThisYear[0] ?? null,
-    medianMergeHours,
-    medianOpenDays: medianMergeHours === null ? null : medianMergeHours / HOURS_PER_DAY,
-    medianStreakDays: streak.medianDays,
+    medianMergeHours: mergeHoursThisYear.length > 0 ? median(mergeHoursThisYear) : null,
     monthlyMerges: monthly.mergeRequestsMerged,
-    monthlyReviews: monthly.mergeRequestsReviewed,
-    mergesPerWeek: mergedThisYear.length > 0 ? mergedThisYear.length / weeksSoFar : null,
     longestStreak: streak.longest.days > 0 ? streak.longest : null,
-    longestOpen: longest && { days: Math.round(longest.days * 10) / 10 },
     topCollaborators: exchanges(
       {
         publicAuthoredMergeRequests: publicAuthored,
@@ -198,7 +181,6 @@ export const storyFigures = ({ sources, year, asOf, merged, weeksSoFar, withheld
       },
       username,
     ).slice(0, TOP_COLLABORATORS),
-    joinedAt: sources.joinedAt ?? null,
   };
   for (const figure of withheld) figures[figure] = null;
   return figures;

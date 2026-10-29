@@ -26,14 +26,6 @@ export const css = (colour: Rgb, alpha = 1): string => {
   return alpha < 1 ? `rgba(${r},${g},${b},${alpha})` : `rgb(${r},${g},${b})`;
 };
 
-type Stops = readonly (readonly [offset: number, colour: Rgb])[];
-
-export const MARK_STOPS: Stops = [
-  [0, [241, 81, 104]],
-  [0.55, [223, 65, 152]],
-  [1, [165, 79, 176]],
-];
-
 export const TANUKI_ORANGE: Rgb = [252, 109, 38];
 
 export const TANUKI_PINK: Rgb = [229, 60, 151];

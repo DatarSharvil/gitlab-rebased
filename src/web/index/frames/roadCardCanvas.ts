@@ -105,7 +105,7 @@ const px = (cq: number) => cq * CQ;
 const mono = (size: number, weight: CardFont['weight'] = 400): CardFont => ({ family: 'mono', weight, size: px(size) });
 const sans = (size: number): CardFont => ({ family: 'sans', weight: 700, size: px(size) });
 
-export const cssFont = ({ family, weight, size }: CardFont): string =>
+const cssFont = ({ family, weight, size }: CardFont): string =>
   `${weight} ${size}px ${family === 'mono' ? MONO : SANS}`;
 
 interface Piece {
@@ -429,7 +429,6 @@ export const roadCardDrawing = (card: RoadCard, year: string, measure: Measure):
 
 const LANDSCAPE = { margin: 28, top: 3.2, gap: 1.8, pad: 3.2, side: 5.5, column: 4, foot: 2.2 } as const;
 
-/** The same card turned on its side: the archetype's scene square on the left, the rest in a column beside it. */
 export const roadCardLandscape = (
   card: RoadCard,
   year: string,

@@ -231,7 +231,6 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* Stepping focuses a frame's heading for a screen reader, not the eye, so it draws no ring, as the prototype. */
 .scroll-story :deep(:is(h1, h2, h3)[tabindex="-1"]:focus) {
   outline: none;
   box-shadow: none;

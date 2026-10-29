@@ -1,12 +1,6 @@
 import { HOT, ORANGE, PINK, type Rgb } from './palette';
+import type { ArtPixel } from './stage';
 import { hash2 } from './stageLayouts';
-
-export interface FirePixel {
-  x: number;
-  y: number;
-  colour: Rgb;
-  alpha: number;
-}
 
 const STONE: Rgb = [124, 117, 155];
 const DARK_STONE: Rgb = [94, 88, 120];
@@ -17,11 +11,10 @@ const CHAR: Rgb = [78, 56, 45];
 const FLAME = [2, 4, 6, 8, 6, 4, 2];
 const EMBERS = 6;
 const EMBER_RISE = 17;
-export const FIRE_ROWS = Math.max(...FLAME) + 4;
 
-export const campfirePixels = (time: number, still: boolean): FirePixel[] => {
+export const campfirePixels = (time: number, still: boolean): ArtPixel[] => {
   const tick = still ? 0 : Math.floor(time * 9);
-  const pixels: FirePixel[] = [];
+  const pixels: ArtPixel[] = [];
   const put = (x: number, y: number, colour: Rgb, alpha = 1) => pixels.push({ x, y, colour, alpha });
   const run = (from: number, to: number, y: number, colour: Rgb) => {
     for (let x = from; x <= to; x++) put(x, y, colour);

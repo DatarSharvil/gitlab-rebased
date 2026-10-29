@@ -78,7 +78,7 @@ export const spritePixels = (sprite: Sprite, colour: Rgb): SpritePixel[] =>
 
 const TILING: ReadonlySet<Sprite> = new Set(['land', 'rock']);
 
-export const spriteSpan = (sprite: Sprite, size: number): number => (TILING.has(sprite) ? size / CELL : size);
+const spriteSpan = (sprite: Sprite, size: number): number => (TILING.has(sprite) ? size / CELL : size);
 
 export const spritePixel = (sprite: Sprite, size: number): number =>
   Math.max(1, (TILING.has(sprite) ? Math.ceil : Math.round)(spriteSpan(sprite, size) / spriteSize(sprite).width));
