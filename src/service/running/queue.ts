@@ -17,10 +17,10 @@ const AT_ONCE = 'REBASED_SERVER_RUNS_AT_ONCE';
 const DEFAULT_AT_ONCE = 3;
 
 export type RunState =
-  | { readonly state: 'queued'; readonly position: number }
+  | { readonly state: 'queued'; readonly position: number; readonly of: number }
   | { readonly state: 'running'; readonly sets: number; readonly of: number }
   | { readonly state: 'waiting'; readonly until: string; readonly sets: number; readonly of: number }
-  | { readonly state: 'stored'; readonly at: string }
+  | { readonly state: 'stored'; readonly at: string; readonly of: number }
   | { readonly state: 'stopped' };
 
 export interface RunQueue {
@@ -219,7 +219,7 @@ export const aRunQueue = (
     const { run } = each;
 
     if (each.dropped) return { state: 'stopped' };
-    if (waiting.includes(each)) return { state: 'queued', position: waiting.indexOf(each) + 1 };
+    if (waiting.includes(each)) return { state: 'queued', position: waiting.indexOf(each) + 1, of: EVERY_SET };
     if (run.endedAt === undefined) {
       const until = pause.until();
 
@@ -228,7 +228,7 @@ export const aRunQueue = (
         : { state: 'waiting', until: new Date(until).toISOString(), sets: run.sets, of: EVERY_SET };
     }
     if (run.failure !== undefined) return { state: 'stopped' };
-    return { state: 'stored', at: `/${run.username}/${run.year}` };
+    return { state: 'stored', at: `/${run.username}/${run.year}`, of: EVERY_SET };
   };
 
   return {

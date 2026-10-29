@@ -10,6 +10,8 @@ export const coverFrameCopy = (username: string, gitlabYear: string): FrameCopyT
   ],
 });
 
+export const COVER_COLUMN = 'pb-[calc(7rem_+_min(100%_-_3rem,_28vh))]';
+
 const FADES_FROM = 0.6;
 
 export const coverPresence = (progress: number, reducedMotion: boolean): number =>

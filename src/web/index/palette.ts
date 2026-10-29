@@ -10,14 +10,11 @@ export const PINK: Rgb = [255, 79, 160];
 export const PURPLE: Rgb = [138, 107, 255];
 export const LAVENDER: Rgb = [165, 138, 230];
 export const HOT: Rgb = [255, 230, 212];
-const TEAL: Rgb = [31, 209, 200];
-const MAGENTA: Rgb = [255, 79, 216];
 export const INK: Rgb = [244, 241, 248];
 export const SOFT_INK: Rgb = [200, 196, 214];
 export const MUTED_INK: Rgb = [165, 161, 182];
 export const BG: Rgb = [19, 18, 25];
 export const HAIRLINE_INK: Rgb = [255, 255, 255];
-export const GRID_INK: Rgb = [176, 178, 204];
 export const CANDLE: Rgb = [255, 201, 166];
 export const BARK: Rgb = [138, 106, 85];
 export const STONE = {
@@ -53,8 +50,3 @@ export const mix = (from: Rgb, to: Rgb, t: number): [number, number, number] => 
   lerp(from[1], to[1], t),
   lerp(from[2], to[2], t),
 ];
-
-export const shimmer = (along: number, strength: number): [number, number, number] => {
-  const t = (((along % 1) + 1) % 1) * 2;
-  return mix(t < 1 ? mix(TEAL, MAGENTA, t) : mix(MAGENTA, ORANGE, t - 1), WHITE, 0.22 * strength);
-};

@@ -1,7 +1,6 @@
 import { backdropInk, backdropTile } from './backdrop';
+import { threshold } from './dither';
 import { fogOf, lightAt } from './fog';
-import { threshold } from './ground';
-import { flushPixels, type PixelLayer, pixelLayerOf } from './groundLayers';
 import { BG, mix, PEACH, PURPLE, type Rgb } from './palette';
 import type { StageGeometry } from './stage';
 import type { StageMotion } from './stageTween';
@@ -12,6 +11,11 @@ const FLOOR: Rgb = mix(BG, PURPLE, 0.12);
 const WARM_FLOOR: Rgb = mix(BG, PEACH, 0.26);
 const STONE = { across: 8, down: 6 };
 const FLOOR_SHARE = 0.34;
+
+export const backdropPixel = ({ mobile }: StageGeometry): number => (mobile ? 4 : 5);
+
+export const backdropShift = (step: number, time: number, still: boolean): number =>
+  Math.round(step + (still ? 0 : time * DRIFT));
 
 const onStone = (x: number, y: number) => {
   const row = Math.floor(y / STONE.down);
@@ -30,6 +34,53 @@ const floorOf = (level: number, warm: number): Rgb => {
   return [ink[0] * gain, ink[1] * gain, ink[2] * gain];
 };
 
+interface PixelLayer {
+  width: number;
+  height: number;
+  pixel: number;
+  image: ImageData;
+  small: HTMLCanvasElement;
+  smallContext: CanvasRenderingContext2D;
+  big: HTMLCanvasElement;
+  bigContext: CanvasRenderingContext2D;
+  gutter: CanvasPattern;
+}
+
+const pixelLayerOf = (
+  canvasOf: CanvasOf,
+  layer: PixelLayer | undefined,
+  width: number,
+  height: number,
+  pixel: number,
+): PixelLayer | undefined => {
+  if (layer?.width === width && layer.height === height && layer.pixel === pixel) return layer;
+  const small = canvasOf(width, height);
+  const big = canvasOf(width * pixel, height * pixel);
+  const square = canvasOf(pixel, pixel);
+  const smallContext = small.getContext('2d');
+  const bigContext = big.getContext('2d');
+  const squareContext = square.getContext('2d');
+  if (!smallContext || !bigContext || !squareContext) return undefined;
+  squareContext.fillRect(0, 0, pixel - 1, pixel - 1);
+  const gutter = bigContext.createPattern(square, 'repeat');
+  if (!gutter) return undefined;
+  const image = smallContext.createImageData(width, height);
+  return { width, height, pixel, image, small, smallContext, big, bigContext, gutter };
+};
+
+const flushPixels = (layer: PixelLayer, alpha: number): Layer => {
+  const { small, smallContext, image, big, bigContext, gutter, pixel, width, height } = layer;
+  const [w, h] = [width * pixel, height * pixel];
+  smallContext.putImageData(image, 0, 0);
+  bigContext.globalCompositeOperation = 'copy';
+  bigContext.imageSmoothingEnabled = false;
+  bigContext.drawImage(small, 0, 0, width, height, 0, 0, w, h);
+  bigContext.globalCompositeOperation = 'destination-in';
+  bigContext.fillStyle = gutter;
+  bigContext.fillRect(0, 0, w, h);
+  return { alpha, draw: (context) => context.drawImage(big, 0, 0, w, h, 0, 0, w, h) };
+};
+
 export const fogLayers = (canvasOf: CanvasOf) => {
   let layer: PixelLayer | undefined;
 
@@ -41,14 +92,14 @@ export const fogLayers = (canvasOf: CanvasOf) => {
     if (forced || !geometry.width || !geometry.height) return [];
     const fog = fogOf(stages, frame, progress, geometry, motion);
     if (fog.level < 0.01 || !fog.to) return [];
-    const pixel = geometry.mobile ? 4 : 5;
+    const pixel = backdropPixel(geometry);
     const width = Math.ceil(geometry.width / pixel);
     const height = Math.ceil(geometry.height / pixel);
     layer = pixelLayerOf(canvasOf, layer, width, height, pixel);
     if (!layer) return [];
     const to = backdropTile(fog.to);
     const from = fog.from ? backdropTile(fog.from) : undefined;
-    const shift = Math.round(fog.step + (still ? 0 : time * DRIFT));
+    const shift = backdropShift(fog.step, time, still);
     const { data } = layer.image;
     data.fill(0);
     for (let y = 0; y < height; y++) {
@@ -69,8 +120,6 @@ export const fogLayers = (canvasOf: CanvasOf) => {
         data[at + 3] = 255;
       }
     }
-    Object.assign(layer.box, { left: 0, top: 0, right: width - 1, bottom: height - 1 });
-    const flushed = flushPixels(layer, fog.level, 'source-over');
-    return flushed ? [flushed] : [];
+    return [flushPixels(layer, fog.level)];
   };
 };
