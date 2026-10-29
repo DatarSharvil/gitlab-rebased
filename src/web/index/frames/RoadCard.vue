@@ -1,31 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { css, LAVENDER, mix, TANUKI_ORANGE } from '../palette';
-import { SCENE_INKS } from './builderScene';
+import { css } from '../palette';
 import {
   BARCODE_WIDTH,
   CARD_GLYPHS,
   CARD_SCENE,
   handleSize,
+  CARD_INKS as INKS,
+  LEDGER_DASHES,
   type RoadCard,
+  SPARKLE_PATH,
   TANUKI_PATH,
   TANUKI_VIEW,
 } from './yourCardFrame';
 
 const { card, year } = defineProps<{ card: RoadCard; year: string }>();
-
-const NIGHT = SCENE_INKS[0] ?? LAVENDER;
-const INKS = {
-  card: css(LAVENDER),
-  print: css(mix(LAVENDER, NIGHT, 0.55)),
-  edge: css(mix(LAVENDER, NIGHT, 0.3)),
-  panel: css(NIGHT),
-  outline: css(mix(LAVENDER, [255, 255, 255], 0.35)),
-  rule: css(mix(LAVENDER, NIGHT, 0.6)),
-  orange: css(TANUKI_ORANGE),
-};
-
-const LEDGER = [0, 1, 2].flatMap((column) => [0, 1, 2, 3, 4].map((row) => ({ x: column * 9, y: row * 4 })));
 
 const glyph = computed(() => (card.archetype ? CARD_GLYPHS[card.archetype] : undefined));
 const tag = computed(() => year.slice(-2));
@@ -50,7 +39,7 @@ const tag = computed(() => year.slice(-2));
             <p class="gl-font-monospace">{{ card.digits }}</p>
           </div>
           <svg aria-hidden="true" class="road-card-ledger" viewBox="0 0 25 19" shape-rendering="crispEdges">
-            <rect v-for="dash in LEDGER" :key="`${dash.x},${dash.y}`" :x="dash.x" :y="dash.y" width="7" height="2.4" />
+            <rect v-for="[ x, y ] in LEDGER_DASHES" :key="`${x},${y}`" :x="x" :y="y" width="7" height="2.4" />
           </svg>
         </div>
         <div class="road-card-name">
@@ -65,7 +54,7 @@ const tag = computed(() => year.slice(-2));
             <path fill="#fff" :d="TANUKI_PATH" />
           </svg>
           <svg aria-hidden="true" class="road-card-sparkle" viewBox="0 0 10 10">
-            <path fill="#fff" d="M5 0L5.8 4.2L10 5L5.8 5.8L5 10L4.2 5.8L0 5L4.2 4.2Z" />
+            <path fill="#fff" :d="SPARKLE_PATH" />
           </svg>
         </div>
         <div class="road-card-scene">

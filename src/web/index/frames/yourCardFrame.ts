@@ -1,7 +1,8 @@
-import { type ArchetypeFigures, type ArchetypeKey, archetype } from '../archetype';
+import { ARCHETYPE_KEYS, type ArchetypeFigures, type ArchetypeKey, archetype } from '../archetype';
+import { css, LAVENDER, mix, TANUKI_ORANGE } from '../palette';
 import { lcg } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
-import { builderScene, type SceneCrop, type ScenePath, scenePaths } from './builderScene';
+import { builderScene, SCENE_INKS, type SceneCrop, type ScenePath, scenePaths } from './builderScene';
 import { MONTHS, peakOf } from './climbFrame';
 import type { FrameCopyText } from './frameCopy';
 import { formatFigure } from './frameFigure';
@@ -23,8 +24,6 @@ export type YourCardSources = ArchetypeFigures &
 export const CARD_SCENE: SceneCrop = { left: 6, top: 8, width: 98, height: 84 };
 
 export const CARD_SQUARE: SceneCrop = { left: 7, top: 0, width: 92, height: 92 };
-
-const ARCHETYPE_ORDER: readonly ArchetypeKey[] = ['guardian', 'mentor', 'engine', 'pioneer', 'refactorer', 'artisan'];
 
 export interface CardGlyph {
   paths: readonly string[];
@@ -81,7 +80,27 @@ export interface RoadCard {
   label: string;
 }
 
+const NIGHT = SCENE_INKS[0] ?? LAVENDER;
+
+export const CARD_INKS = {
+  card: css(LAVENDER),
+  print: css(mix(LAVENDER, NIGHT, 0.55)),
+  edge: css(mix(LAVENDER, NIGHT, 0.3)),
+  panel: css(NIGHT),
+  outline: css(mix(LAVENDER, [255, 255, 255], 0.35)),
+  rule: css(mix(LAVENDER, NIGHT, 0.6)),
+  orange: css(TANUKI_ORANGE),
+  rim: '#1b1a22',
+  white: '#fff',
+} as const;
+
 export const BARCODE_WIDTH = 96;
+
+export const LEDGER_DASHES = [0, 1, 2].flatMap((column) =>
+  [0, 1, 2, 3, 4].map((row) => [column * 9, row * 4] as const),
+);
+
+export const SPARKLE_PATH = 'M5 0L5.8 4.2L10 5L5.8 5.8L5 10L4.2 5.8L0 5L4.2 4.2Z';
 
 export const TANUKI_VIEW = { x: 96, y: 97, width: 188, height: 186 } as const;
 export const TANUKI_PATH =
@@ -157,7 +176,7 @@ export const roadCard = (sources: YourCardSources, username: string, year: strin
   const yy = year.slice(-2);
   const { totalMergedMRs: merged, totalReviewedMRs: reviewed } = sources;
   const edition = found
-    ? `${String(ARCHETYPE_ORDER.indexOf(found.key) + 1).padStart(2, '0')}/${String(ARCHETYPE_ORDER.length).padStart(2, '0')} · Rebased ${year}`
+    ? `${String(ARCHETYPE_KEYS.indexOf(found.key) + 1).padStart(2, '0')}/${String(ARCHETYPE_KEYS.length).padStart(2, '0')} · Rebased ${year}`
     : `Rebased ${year}`;
   return {
     handle,
