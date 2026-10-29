@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
+import { type Gathering, REST, showsARun } from '~/web/index/meter';
 import type { Application } from '../authorising/authorisation';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
 import { type YearHeld, yourYears } from '../serving/yourYears';
 import StorySurface from '../surface/StorySurface.vue';
-import { dims, type Gathering, REST } from '../surface/storyLights';
 import GatherAYear from './GatherAYear.vue';
 import YearsYouHold from './YearsYouHold.vue';
 
@@ -42,7 +42,7 @@ const follow = (year: number, now: Gathering): void => {
   gathering.value = now;
 };
 
-const LEDE = 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]';
+const LEDE = 'frame-body max-w-[30ch] text-(--mute)';
 </script>
 
 <template>
@@ -56,7 +56,7 @@ const LEDE = 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]';
     <template v-else-if="viewer">
       <p v-if="years === undefined" :class="LEDE">Looking for your Rebased…</p>
       <template v-else>
-        <p v-if="years.length === 0 && !dims(gathering)" :class="LEDE">
+        <p v-if="years.length === 0 && !showsARun(gathering)" :class="LEDE">
           There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.
         </p>
         <GatherAYear

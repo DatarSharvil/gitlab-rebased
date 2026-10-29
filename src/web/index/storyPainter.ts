@@ -1,4 +1,6 @@
 import { fogLayers } from './fogLayers';
+import type { Gathering } from './meter';
+import { meterLayers } from './meterLayers';
 import { type FrameStage, type GridPoint, stageGeometry, stageGrounded } from './stage';
 import { stageLayers } from './stageLayers';
 import { type StageMotion, stageMotion } from './stageTween';
@@ -15,6 +17,7 @@ export interface StoryScene {
   still: boolean;
   forced: boolean;
   pointer?: GridPoint;
+  gathering?: Gathering;
 }
 
 export type CanvasOf = (width: number, height: number) => HTMLCanvasElement;
@@ -59,13 +62,20 @@ export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLC
   const ground = canvasSurface(canvases.ground);
   const fog = fogLayers(canvasOf);
   const stage = { layers: stageLayers(canvasOf), paint: canvasSurface(canvases.stage) };
+  const meter = meterLayers();
 
   return (asked: StoryScene): void => {
     const scene = openingScene(asked);
-    const { stages, frame, progress, width, height, ratio, still } = scene;
+    const { stages, frame, progress, width, height, ratio, still, forced, gathering } = scene;
     const geometry = stageGeometry(width, height);
-    const motion = openingMotion(asked, stageMotion(stages, frame, progress, geometry, still));
-    ground(width, height, 1, fog(scene, geometry, motion));
-    stage.paint(width, height, ratio, stage.layers(scene, geometry, motion));
+    const opened = openingMotion(asked, stageMotion(stages, frame, progress, geometry, still));
+    if (!gathering) {
+      ground(width, height, 1, fog(scene, geometry, opened));
+      stage.paint(width, height, ratio, stage.layers(scene, geometry, opened));
+      return;
+    }
+    const { drift, motion, veils, layers } = meter(scene, gathering, geometry, opened);
+    ground(width, height, 1, forced ? [] : [...fog({ ...scene, time: drift }, geometry, motion), ...veils]);
+    stage.paint(width, height, ratio, forced ? [] : [...stage.layers(scene, geometry, motion), ...layers]);
   };
 };

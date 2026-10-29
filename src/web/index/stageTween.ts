@@ -17,11 +17,18 @@ export interface LeadState extends GridPoint {
   pulse?: { size: number; alpha: number };
 }
 
+export interface WalkStop {
+  at: number;
+  ink: Rgb;
+  lit: boolean;
+}
+
 export interface Walk {
   roads: Roads;
   camera: number;
   walker: number;
   alpha: number;
+  stops?: readonly WalkStop[];
 }
 
 export interface RoadHead extends GridPoint {
@@ -55,6 +62,16 @@ const headOf = (walk: Walk): RoadHead => ({
   alpha: walk.alpha,
 });
 
+const motionOf = (phases: StageMotion['phases'], x: number, walk: Walk | undefined): StageMotion => ({
+  phases,
+  x,
+  walk,
+  head: walk && walk.alpha > 0 ? headOf(walk) : undefined,
+});
+
+export const walkedTo = (motion: StageMotion, walker: number, stops: readonly WalkStop[]): StageMotion =>
+  motion.walk ? motionOf(motion.phases, motion.x, { ...motion.walk, walker, stops }) : motion;
+
 export const stageMotion = (
   stages: readonly (FrameStage | undefined)[],
   frame: number,
@@ -66,6 +83,5 @@ export const stageMotion = (
   const glide = still ? 1 : smooth(progress / 0.5);
   const fromSide = stages[frame - 1]?.side ?? stages[frame]?.side ?? 'right';
   const x = stageCentreX(geometry, fromSide, stages[frame]?.side ?? fromSide, still ? 1 : progress);
-  const walk = walkOf(stages, frame, phases.hop, glide);
-  return { phases, x, walk, head: walk && walk.alpha > 0 ? headOf(walk) : undefined };
+  return motionOf(phases, x, walkOf(stages, frame, phases.hop, glide));
 };

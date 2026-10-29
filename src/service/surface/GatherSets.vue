@@ -1,12 +1,7 @@
 <script setup lang="ts">
-import { css, ORANGE, PINK, PURPLE } from '~/web/index/palette';
-
-const { share, sets = undefined } = defineProps<{
-  share: number;
+const { sets = undefined } = defineProps<{
   sets?: readonly { name: string; tallies?: readonly { label: string; count: number }[] }[];
 }>();
-
-const METER = `linear-gradient(90deg, ${css(ORANGE)}, ${css(PINK)}, ${css(PURPLE)})`;
 </script>
 
 <template>
@@ -19,7 +14,7 @@ const METER = `linear-gradient(90deg, ${css(ORANGE)}, ${css(PINK)}, ${css(PURPLE
         v-for="{ name, tallies } of sets"
         :key="name"
         :class="[
-          'gl-border-t gl-py-3 border-[rgba(255,255,255,.1)] text-(--mute) gl-transition-opacity gl-duration-slow',
+          'gl-border-t gl-border-subtle gl-py-3 text-(--mute) gl-transition-opacity gl-duration-slow',
           !tallies && 'gl-opacity-5',
         ]"
       >
@@ -30,13 +25,7 @@ const METER = `linear-gradient(90deg, ${css(ORANGE)}, ${css(PINK)}, ${css(PURPLE
         </span>
       </li>
     </ol>
-    <div aria-hidden="true" class="h-[2px] gl-overflow-hidden bg-[rgba(255,255,255,.1)]">
-      <div
-        class="gl-h-full gl-transition-all gl-duration-slow motion-reduce:gl-transition-none"
-        :style="{ width: `${Math.round(share * 100)}%`, background: METER }"
-      />
-    </div>
-    <div class="gl-mt-6 gl-flex gl-min-h-8 gl-flex-wrap gl-items-center gl-gap-x-5 gl-gap-y-3">
+    <div class="gl-flex gl-min-h-8 gl-flex-wrap gl-items-center gl-gap-x-5 gl-gap-y-3">
       <p
         role="status"
         class="gl-flex gl-flex-wrap gl-gap-x-5 gl-font-monospace gl-text-sm text-(--mute) empty:gl-hidden"

@@ -98,7 +98,7 @@ const VARIATIONS: Variation[] = [
   {
     name: 'Run queued',
     page: 'Sign-in',
-    show: (page) => gatheringAsked(page, { state: 'queued', position: 3 }),
+    show: (page) => gatheringAsked(page, { state: 'queued', position: 3, of: 9 }),
   },
   {
     name: 'Run running',
@@ -113,7 +113,7 @@ const VARIATIONS: Variation[] = [
   {
     name: 'Run stored',
     page: 'Sign-in',
-    show: (page) => gatheringAsked(page, { state: 'stored', at: '/a-viewer/2026' }),
+    show: (page) => gatheringAsked(page, { state: 'stored', at: '/a-viewer/2026', of: 9 }),
   },
   {
     name: 'Run stopped',

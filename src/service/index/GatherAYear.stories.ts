@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h, ref } from 'vue';
+import { type Gathering, REST } from '~/web/index/meter';
 import StorySurface from '../surface/StorySurface.vue';
-import { type Gathering, REST } from '../surface/storyLights';
 import { A_VIEWER, A_WHOLE_RUN, askedForAGather, IN_AN_HOUR, refusing, theQueue, YEARS } from '../testing/stories';
 import GatherAYear from './GatherAYear.vue';
 
@@ -35,7 +35,7 @@ export const Default: Story = {};
 export const YearsHeld: Story = { args: { years: YEARS } };
 
 export const Queued: Story = {
-  parameters: { replies: theQueue({ state: 'queued', position: 3 }) },
+  parameters: { replies: theQueue({ state: 'queued', position: 3, of: 9 }) },
   play: askedForAGather,
 };
 
@@ -52,7 +52,7 @@ export const WaitingOnGitLab: Story = {
 };
 
 export const Stored: Story = {
-  parameters: { replies: theQueue({ state: 'stored', at: `/${A_VIEWER.username}/2026` }) },
+  parameters: { replies: theQueue({ state: 'stored', at: `/${A_VIEWER.username}/2026`, of: 9 }) },
   play: askedForAGather,
 };
 

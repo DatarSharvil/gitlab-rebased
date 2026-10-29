@@ -43,11 +43,13 @@ export const LookingForYears: Story = { parameters: { replies: { ...SIGNED_IN, '
 
 export const RunQueued: Story = {
   args: { offersAGather: true },
-  parameters: { replies: { ...NOTHING_HELD, ...theQueue({ state: 'queued', position: 3 }) } },
+  parameters: { replies: { ...NOTHING_HELD, ...theQueue({ state: 'queued', position: 3, of: 9 }) } },
   play: askedForAGather,
 };
 
 export const RunStored: Story = {
-  parameters: { replies: { ...NOTHING_HELD, ...theQueue({ state: 'stored', at: `/${A_VIEWER.username}/2026` }) } },
+  parameters: {
+    replies: { ...NOTHING_HELD, ...theQueue({ state: 'stored', at: `/${A_VIEWER.username}/2026`, of: 9 }) },
+  },
   play: askedForAGather,
 };

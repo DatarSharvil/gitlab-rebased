@@ -1,4 +1,4 @@
-import { threshold } from './ground';
+import { threshold } from './dither';
 import { BG, css, HOT, INK, MONO, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb, WHITE } from './palette';
 import { roadColour, roadLevel, roomAt, SPAN } from './road';
 import { type Sprite, spritePixel, spritePixels, spriteSize } from './sprites';
@@ -384,6 +384,15 @@ const roadLayer = ({ geometry, x: cx }: View, walk: Walk, time: number): Layer =
         context.fillRect(left, Math.min(previous, top), band, Math.abs(previous - top) + band);
       }
       previous = top;
+    }
+    if (walk.stops) {
+      for (const { at, ink, lit } of walk.stops) {
+        const stop = screenOf(at);
+        context.globalAlpha = walk.alpha * (lit ? 1 : ROAD.stop);
+        context.fillStyle = rgb(ink);
+        context.fillRect(Math.round(stop - band / 2), levelAt(stop - column / 2), band, band);
+      }
+      return;
     }
     const first = roomAt(walk.camera - cx / unit);
     const last = roomAt(walk.camera + (width - cx) / unit);

@@ -2,12 +2,13 @@
 import { computed, onUnmounted, ref, watch } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedFormSelect from '~/web/components/rebased/RebasedFormSelect.vue';
+import type { Gathering } from '~/web/index/meter';
 import { css, ORANGE } from '~/web/index/palette';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import { waitingOnGitLab, type YearHeld, yearsToGather } from '../serving/yourYears';
 import GatherSets from '../surface/GatherSets.vue';
-import { type Gathering, gatheringOf, REST, shareOf } from '../surface/storyLights';
+import { gatheringOf } from '../surface/runShown';
 
 interface Props {
   joinedAt: string;
@@ -42,12 +43,7 @@ const run = ref<RunState>();
 
 const failure = ref<string>();
 
-const drawn = ref<Gathering>(REST);
-
-watch(run, (now) => {
-  drawn.value = gatheringOf(now, drawn.value);
-  emit('gathering', asked.value, drawn.value);
-});
+watch(run, (now) => emit('gathering', asked.value, gatheringOf(now)));
 
 const ASK_EVERY_MS = 1000;
 
@@ -109,7 +105,7 @@ const invitation = computed(() => {
 
 <template>
   <div>
-    <GatherSets v-if="run && run.state !== 'stopped'" :share="shareOf(drawn)">
+    <GatherSets v-if="run && run.state !== 'stopped'">
       <span v-if="run.state === 'queued'">number {{ run.position }} in the queue</span>
       <template v-else-if="run.state === 'running' || run.state === 'waiting'">
         <span>{{ run.sets }} of {{ run.of }} record sets</span>

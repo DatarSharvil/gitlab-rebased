@@ -35,15 +35,15 @@ export const holding = (years: readonly YearHeld[]): Replies => ({ '/years': { j
 
 export const theQueue = (run: RunState): Replies => ({ '/runs': { json: run } });
 
-export const A_WHOLE_RUN: Replies = {
-  '/runs': [
-    ...[3, 3, 2, 2, 1, 1].map((position): RunState => ({ state: 'queued', position })),
-    ...[0, 1, 1, 2, 3, 3, 4].map((sets): RunState => ({ state: 'running', sets, of: 9 })),
-    ...Array.from({ length: 5 }, (): RunState => ({ state: 'waiting', until: IN_AN_HOUR, sets: 4, of: 9 })),
-    ...[5, 6, 6, 7, 8, 8, 9].map((sets): RunState => ({ state: 'running', sets, of: 9 })),
-    { state: 'stored', at: `/${A_VIEWER.username}/2026` } satisfies RunState,
-  ].map((run): Reply => ({ json: run })),
-};
+export const A_WHOLE_RUN_IN_TURNS: readonly RunState[] = [
+  ...[3, 3, 2, 2, 1, 1].map((position): RunState => ({ state: 'queued', position, of: 9 })),
+  ...[0, 1, 1, 2, 3, 3, 4].map((sets): RunState => ({ state: 'running', sets, of: 9 })),
+  ...Array.from({ length: 5 }, (): RunState => ({ state: 'waiting', until: IN_AN_HOUR, sets: 4, of: 9 })),
+  ...[5, 6, 6, 7, 8, 8, 9].map((sets): RunState => ({ state: 'running', sets, of: 9 })),
+  { state: 'stored', at: `/${A_VIEWER.username}/2026`, of: 9 },
+];
+
+export const A_WHOLE_RUN: Replies = { '/runs': A_WHOLE_RUN_IN_TURNS.map((run): Reply => ({ json: run })) };
 
 export const refusing = (status: number, refused: string): Replies => ({ '/runs': { status, json: { refused } } });
 

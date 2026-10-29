@@ -156,9 +156,27 @@ head stands in each room where that room's visualisation is drawn about it, and 
 cover and the reader's card have none.
 _Avoid_: thread, trail line, path, walker
 
-**Lead block** — the one orange square on the sign-in page's ground, beside its eyebrow. The story has none: its road
-carries the reader.
+**Lead block** — the orange square on the road's head while the opening frame shows a run, ringed once the run is
+stored. The story has none: its road carries the reader.
 _Avoid_: protagonist, cursor, block grid
+
+**Opening frame** — the cover's stage, without the cover's copy, that every service page stands on.
+_Avoid_: ground, service ground, theme
+
+**Record-set meter** — the opening frame's road while it shows a run: its head walks from the road's left end to the
+campfire as record sets arrive, and stands still while GitLab holds the run.
+_Avoid_: progress bar, meter bar
+
+**Ink stop** — a mark on the record-set meter where its head will stand once a set still to come arrives, in that set's
+ink. The next one is lit.
+
+**HUD** — a run's figures where a frame carries its eyebrow: `QUEUE 03`, `RECORD SETS 04 / 09`, `HELD 04 / 09`,
+`GATHERED 09 / 09`.
+_Avoid_: status bar
+
+**Veil** — a darkening of the opening frame's fog: one behind a page's copy, and one over the whole scene while a run
+is queued, gathering or stored.
+_Avoid_: overlay, scrim, vignette
 
 **Room** — the lit patch of a content frame where its visualisation sits, drawn about the road's head. A
 room is how a frame looks, not a unit of the story: it carries no copy or figure of its own.

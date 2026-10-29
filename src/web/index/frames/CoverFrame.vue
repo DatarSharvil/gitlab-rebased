@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
 import RebasedButton from '../../components/rebased/RebasedButton.vue';
-import { coverFrameCopy, coverPresence } from './coverFrame';
+import { COVER_COLUMN, coverFrameCopy, coverPresence } from './coverFrame';
 import FrameShell from './FrameShell.vue';
 import { shownCopy, spoken } from './frameCopy';
 
@@ -23,7 +23,7 @@ const present = computed(() => presence.value > 0.5);
 <template>
   <FrameShell
     side="right"
-    class="pb-[calc(7rem_+_min(100%_-_3rem,_28vh))]"
+    :class="COVER_COLUMN"
     :style="{ opacity: presence, pointerEvents: present ? undefined : 'none' }"
   >
     <h1 class="frame-headline" :aria-label="spoken(shown.headline)">

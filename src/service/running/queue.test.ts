@@ -97,12 +97,12 @@ describe('the run queue', () => {
     expect(SESSIONS.map((by) => queue.stateOf(by))).toEqual([
       { state: 'running', sets: 0, of: PUBLISHED_FILES.length },
       { state: 'running', sets: 0, of: PUBLISHED_FILES.length },
-      { state: 'queued', position: 1 },
+      { state: 'queued', position: 1, of: PUBLISHED_FILES.length },
     ]);
     expect(await store.runs(EVERY_RUN)).toHaveLength(SESSIONS.length);
     open();
     for (const { by, of } of YEARS) {
-      await vi.waitFor(() => expect(queue.stateOf(by)).toEqual({ state: 'stored', at: `/${of.username}/${of.year}` }));
+      await vi.waitFor(() => expect(queue.stateOf(by)).toEqual({ state: 'stored', at: `/${of.username}/${of.year}`, of: PUBLISHED_FILES.length })); // biome-ignore format: one wait a line
     }
     expect((await store.find(OF.username, String(OF.year)))?.report).toMatchObject({
       run_capabilities: { privateWork: false },

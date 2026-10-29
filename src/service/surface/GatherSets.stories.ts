@@ -4,7 +4,6 @@ import StorySurface from './StorySurface.vue';
 
 const meta = {
   component: GatherSets,
-  args: { share: 4 / 9 },
   parameters: { layout: 'fullscreen' },
   render: (args) => ({
     components: { GatherSets, StorySurface },

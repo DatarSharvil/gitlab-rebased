@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
+import { showsARun } from '~/web/index/meter';
 import { type Application, failureIn } from '../authorising/authorisation';
 import { authorisationIn, browser } from '../authorising/browser';
 import SignedInAs from '../authorising/SignedInAs.vue';
@@ -110,12 +111,12 @@ const publish = async (): Promise<void> => {
   }
 };
 
-const LEDE = 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]';
+const LEDE = 'frame-body max-w-[30ch] text-(--mute)';
 </script>
 
 <template>
   <StorySurface :gathering="drawn" :year="year">
-    <h2 v-if="drawn.kind === 'rest' || drawn.kind === 'stopped'" :class="LEDE">Gather your {{ year }}</h2>
+    <h2 v-if="!showsARun(drawn)" :class="LEDE">Gather your {{ year }}</h2>
 
     <p v-if="!application" :class="LEDE">
       No sign-in here, so no gather either. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
@@ -137,7 +138,7 @@ const LEDE = 'gl-mt-6 max-w-[36ch] leading-[1.4] text-[clamp(18px,1.8vw,24px)]';
       </div>
     </template>
 
-    <GatherSets v-if="run" :share="run.arrivals.length / EVERY_SET" :sets="sets">
+    <GatherSets v-if="run" :sets="sets">
       <span>{{ run.arrivals.length }} of {{ EVERY_SET }} record sets</span>
       <span v-if="firstFigure !== undefined">first figure after {{ seconds(firstFigure) }}</span>
       <span v-if="!gathering && run.endedMs !== undefined">
