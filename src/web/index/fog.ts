@@ -39,7 +39,11 @@ export const STEP = 24;
 
 const sideX = (geometry: StageGeometry, side: StageSide) => (side === 'left' ? geometry.left : geometry.right);
 
-const room = (geometry: StageGeometry, side: StageSide, strength: number): Light => {
+const room = (geometry: StageGeometry, side: StageSide | undefined, strength: number): Light => {
+  if (!side) {
+    const { width, height } = geometry;
+    return { x: width / 2, y: height / 2, rx: width, ry: height, strength, warm: false };
+  }
   const half = geometry.unit * STAGE_HALF;
   const shape = geometry.mobile ? ROOM.narrow : ROOM.wide;
   return {

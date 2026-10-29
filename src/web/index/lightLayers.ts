@@ -54,16 +54,15 @@ const dimVeil = ({ width, height }: StageGeometry, alpha: number): Layer => ({
   },
 });
 
-const veilsOf = (geometry: StageGeometry, { copyOnLeft, dim }: Lit): Layer[] =>
+const veilsOf = (geometry: StageGeometry, { copyOnLeft, dim }: Lit, withCopy: boolean): Layer[] =>
   [
-    copyVeil(geometry, true, copyOnLeft),
-    copyVeil(geometry, false, 1 - copyOnLeft),
+    ...(withCopy ? [copyVeil(geometry, true, copyOnLeft), copyVeil(geometry, false, 1 - copyOnLeft)] : []),
     dimVeil(geometry, dim * VEIL.dim),
   ].filter(({ alpha = 1 }) => alpha > 0.01);
 
-export const lightLayers = ({ still }: StoryScene, geometry: StageGeometry, lit: Lit) => {
+export const lightLayers = ({ still, stages, frame }: StoryScene, geometry: StageGeometry, lit: Lit) => {
   const { head, twinkles, bursts, drift } = lit;
-  const veils = veilsOf(geometry, lit);
+  const veils = veilsOf(geometry, lit, stages[frame]?.side !== undefined);
   if (!head || !geometry.width || !geometry.height) return { veils, layers: [] };
   const risen = bursts.flatMap(({ ink, points }) =>
     points.flatMap(({ from, since }): Point[] => {

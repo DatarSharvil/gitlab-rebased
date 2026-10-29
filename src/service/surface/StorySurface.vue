@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import CoverTitle from '~/web/components/CoverTitle.vue';
 import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
 import { COVER_COLUMN } from '~/web/index/frames/coverFrame';
 import { coverStage } from '~/web/index/frames/coverStage';
@@ -36,9 +37,7 @@ const hud = computed(() => hudOf(gathering));
         <h1 v-if="sentence" class="frame-headline">
           {{ sentence[0] }}<span class="text-(--orange)">{{ year }}</span>{{ sentence[1] }}
         </h1>
-        <h1 v-else class="frame-headline">
-          <span class="gl-block">Rebased</span>{{ ' ' }}<span class="gl-block text-(--orange)">{{ thisYear }}</span>
-        </h1>
+        <CoverTitle v-else :year="thisYear" />
       </div>
       <slot />
     </div>
