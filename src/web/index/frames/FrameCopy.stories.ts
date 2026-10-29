@@ -8,18 +8,10 @@ const meta = {
   component: FrameCopy,
   args: {
     progress: 0.5,
+    eyebrow: 'THE TRAIL  03 / 08',
     copy: {
-      headline: 'Your year had a pulse.',
-      body: [
-        [{ figure: 'Four' }, ' merges a week, steady as a heartbeat.'],
-        ['Then March: ', { figure: 31, key: true }, ', and it took off.'],
-      ],
-      fact: 'Your heart beats about 100,000 times a day and you never have to think about it. Good rhythm feels effortless.',
-      caption: [
-        ['peak', 'march, 31'],
-        ['avg', '17.7 / month'],
-        ['longest_streak', '9 days'],
-      ],
+      headline: ['You made ', { figure: 495, key: true }, ' contributions. That’s a lot of road.'],
+      body: [['Across ', { figure: 137 }, ' days, including a ', { figure: '17-day streak' }, ' (Nov 4 to Nov 20).']],
     },
   },
 } satisfies Meta<typeof FrameCopy>;
@@ -28,51 +20,28 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Longest: Story = {
+export const Dimmed: Story = {
   args: {
+    eyebrow: 'BUILD WITH GITLAB',
     copy: {
-      headline: 'Most of what holds things together can’t be seen.',
-      body: [
-        ['A merge in ', { figure: 14, key: true }, ' minutes.'],
-        ['A streak of ', { figure: 9 }, ' days.'],
-        ['And one that took ', { figure: 214 }, ' days, about the length of a trip to Mars.'],
-        ['You stuck with it, and you got there.'],
-      ],
-      fact: 'In a galaxy, most of the mass is matter we can’t see. We know it’s there by what it holds together.',
-      caption: [
-        ['fastest_merge', '14 min'],
-        ['longest_streak', '9 days'],
-        ['longest_haul', '214 days'],
-        ['reviews', 1_204],
-      ],
+      headline: [{ figure: 'GitLab began with a commit.', dim: true }, ' Now millions of people build together.'],
+      body: [['You’re part of how it keeps growing.']],
     },
   },
 };
 
 export const Shortest: Story = {
-  args: {
-    copy: {
-      headline: 'Then it multiplied.',
-      body: [['Into ', { figure: 1, key: true }, '.']],
-      caption: [['shipped', '1 MR']],
-    },
-  },
+  args: { copy: { headline: ['Your trail starts ', { figure: 'here', key: true }, '.'], body: [] } },
 };
 
 export const WithheldClause: Story = {
   name: 'Withheld clause',
   args: {
     copy: {
-      headline: 'Most of what holds things together can’t be seen.',
+      headline: ['You’re ', { figure: 'The Pioneer', key: true }, '.'],
       body: [
-        [{ figure: 187, key: true }, ' reviews.'],
-        [{ figure: undefined }, ' times, someone moved forward because you looked.'],
-        ['Quiet work, big effect.'],
-      ],
-      fact: 'In a galaxy, most of the mass is matter we can’t see. We know it’s there by what it holds together.',
-      caption: [
-        ['reviews', 187],
-        ['moved_someone_forward', undefined],
+        ['You added ', { figure: undefined }, ' more than you removed.'],
+        ['A Pioneer lays new ground for everyone to walk on.'],
       ],
     },
   },

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ARCHETYPE_KEYS } from '../../testing/archetypes';
 import type { ArchetypeKey } from '../archetype';
-import { shimmerWave } from '../imprint';
+import { imprintCells, shimmerWave } from '../imprint';
 import { CARD_INK, css, INK } from '../palette';
-import { stageCells } from '../stage';
 import {
   type CardText,
   cardArt,
@@ -176,8 +175,8 @@ describe('the composed card', () => {
 
 describe('the card art', () => {
   it('draws one square per cell of the reader’s imprint, 31px apart about the card’s centre', () => {
-    const { cells } = cardArt(FIXTURES.pioneer.figures, stageCells(FIXTURES.pioneer.figures.totalMergedMRs).count);
-    expect(cells).toHaveLength(stageCells(FIXTURES.pioneer.figures.totalMergedMRs).count);
+    const { cells } = cardArt(FIXTURES.pioneer.figures, imprintCells(FIXTURES.pioneer.figures.totalMergedMRs).count);
+    expect(cells).toHaveLength(imprintCells(FIXTURES.pioneer.figures.totalMergedMRs).count);
     expect(cells.every(({ x, y }) => (x - 450) % 31 === 0 && (y - 450) % 31 === 0)).toBe(true);
     expect(cells.every(({ x, y }) => Math.abs(x - 450) <= 13 * 31 && Math.abs(y - 450) <= 13 * 31)).toBe(true);
   });

@@ -1,84 +1,89 @@
 import { describe, expect, it } from 'vitest';
-import { placed } from '../testing/stage';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
-import { storyFrames } from './storyFrames';
+import { FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
+import { eyebrowOf, storyFrames } from './storyFrames';
 
 const frames = storyFrames(FIXTURES.guardian.figures, {
   reader: FIXTURES.guardian.subject,
   gitlabYear: FIXTURE_YEAR,
 });
 
-const copyOf = (id: string, progress: number) => {
-  const frame = frames.find((each) => each.id === id);
-  if (frame?.kind !== 'copy') throw new Error(`no ${id} copy`);
-  return frame.copy(progress);
-};
-
 describe('the Rebased story frames', () => {
-  it('rolls the multiply copy’s count up to every merged merge request with the frame’s progress', () => {
-    const rolled = (progress: number) => copyOf('multiply', progress).body[0];
-    expect(rolled(0)).not.toEqual(rolled(1));
-    expect(rolled(1)).toEqual(['Into ', { figure: 34, key: true }, '.']);
-  });
-
-  it('names your archetype and your cells in the your mark copy', () => {
-    expect(copyOf('your-mark', 1).caption).toEqual([
-      ['archetype', 'guardian'],
-      ['cells', 34],
+  it('opens on the cover, walks the quest map’s frames in its order, and closes on the main road', () => {
+    expect(frames.map(({ id, label }) => [id, label])).toEqual([
+      ['cover', 'Cover'],
+      ['start', 'The start'],
+      ['road', 'The road'],
+      ['trail', 'The trail'],
+      ['meadow', 'The meadow'],
+      ['camp', 'The camp'],
+      ['range', 'The range'],
+      ['climb', 'The climb'],
+      ['hearts', 'The hearts'],
+      ['build-with-gitlab', 'Build with GitLab'],
+      ['builder-type', 'Your builder type'],
+      ['main-road', 'The main road'],
     ]);
   });
 
-  it('opens on the cover, sets the stage for each content frame in the story’s order, and closes', () => {
-    expect(frames.map(({ id }) => id)).toEqual([
-      'cover',
-      'blank-page',
-      'multiply',
-      'reach',
-      'rhythm',
-      'lifted',
-      'together',
-      'personal-bests',
-      'your-mark',
-      'finale',
-      'your-card',
+  it('numbers the eight parts of the journey, and not the frames that close it', () => {
+    expect(frames.map(({ part }) => part)).toEqual([
+      undefined,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      undefined,
+      undefined,
+      undefined,
     ]);
   });
 
-  const NOTHING_MERGED = 'No merge requests merged this year, so the stage holds only the lead block';
-  const nothingMerged = storyFrames(EDGE_CASES.nothingMerged, {
-    reader: FIXTURES.guardian.subject,
-    gitlabYear: FIXTURE_YEAR,
+  it('names each part in its eyebrow as the source does', () => {
+    expect(frames.map(eyebrowOf).slice(1, 4)).toEqual([
+      'THE START  01 / 08',
+      'THE ROAD  02 / 08',
+      'THE TRAIL  03 / 08',
+    ]);
+    expect(eyebrowOf({ label: 'Build with GitLab' })).toBe('BUILD WITH GITLAB');
   });
 
-  it.each([
-    ['multiply', NOTHING_MERGED],
-    ['reach', NOTHING_MERGED],
-    ['rhythm', NOTHING_MERGED],
-    ['your-mark', NOTHING_MERGED],
-  ])('holds only the lead block in the %s frame, and says so, for a year with no merged work', (id, label) => {
-    const stage = nothingMerged.find((frame) => frame.id === id)?.stage;
-    if (!stage) throw new Error(`no ${id} stage`);
-    expect(placed(stage)).toEqual([]);
-    expect(stage.key).toBeUndefined();
-    expect(stage.label).toBe(label);
+  it('sets the copy where the source sets it: on the right for the road, the meadow and the climb', () => {
+    const copyOnRight = frames.filter(({ stage }) => stage.side === 'left').map(({ id }) => id);
+    expect(copyOnRight).toEqual(['road', 'meadow', 'climb']);
   });
 
-  it('follows your mark with the finale, fading the cells the frame before it left and flying the lead block home', () => {
-    const [previous, finale] = frames.slice(-3, -1);
-    expect(finale?.label).toBe('Finale');
-    if (!previous || !finale) throw new Error('the story has no finale');
-    expect(placed(finale.stage).map(({ x, y }) => [x, y])).toEqual(placed(previous.stage).map(({ x, y }) => [x, y]));
-    expect(placed(finale.stage).every(({ alpha }) => alpha === 0)).toBe(true);
+  it('runs one road through every room, and none across the cover or the card', () => {
+    expect(frames.map(({ stage }) => stage.road !== undefined)).toEqual([false, ...Array(10).fill(true), false]);
+  });
+
+  it('gives each room a backdrop for the fog to reveal, and the cover and the card none', () => {
+    expect(Object.fromEntries(frames.map(({ id, stage }) => [id, stage.backdrop]))).toEqual({
+      cover: undefined,
+      start: 'forest',
+      road: 'cells',
+      trail: 'void',
+      meadow: 'forest',
+      camp: 'forest',
+      range: 'stars',
+      climb: 'stars',
+      hearts: 'cells',
+      'build-with-gitlab': 'void',
+      'builder-type': 'stars',
+      'main-road': undefined,
+    });
   });
 
   it('ends on your card, which scrolls in whole and clears the stage for itself', () => {
     const card = frames.at(-1);
-    expect(card).toMatchObject({ id: 'your-card', label: 'Your card', flows: true });
+    expect(card).toMatchObject({ id: 'main-road', kind: 'your-card', flows: true });
     expect(card?.stage.scene).toBe('cleared');
   });
 
-  it('gives every frame the same cells, one per merged merge request', () => {
-    const cells = new Set(frames.flatMap((frame) => (frame.stage ? [frame.stage.cells] : [])));
-    expect([...cells]).toEqual([{ count: FIXTURES.guardian.figures.totalMergedMRs, perCell: 1 }]);
+  it('describes every room for a screen reader', () => {
+    for (const { stage } of frames.slice(1, -1)) expect(stage.label).not.toBe('');
   });
 });

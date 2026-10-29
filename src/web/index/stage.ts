@@ -1,25 +1,15 @@
-import { formatFigure } from './frames/frameFigure';
+import type { Backdrop } from './backdrop';
 import type { Rgb } from './palette';
+import type { Sprite } from './sprites';
 
 export interface GridPoint {
   x: number;
   y: number;
 }
 
-export interface CellTarget extends GridPoint {
-  scale: number;
-  alpha: number;
-  colour: [number, number, number];
-}
-
 export type StageSide = 'left' | 'right';
 
-export type StageScene = 'cover' | 'alone' | 'finale' | 'cleared';
-
-export interface StageCells {
-  count: number;
-  perCell: number;
-}
+export type StageScene = 'cover' | 'cleared';
 
 export interface StageView {
   unit: number;
@@ -32,6 +22,7 @@ export interface StageMoment {
   arrive: number;
   action: number;
   time: number;
+  walker: number;
   hovered?: number;
 }
 
@@ -55,52 +46,41 @@ export interface TextMark extends MarkAt {
 export type StageMark =
   | (MarkAt & { kind: 'square' | 'outline'; size: number })
   | (MarkAt & { kind: 'circle'; size: number; hover?: number })
+  | (MarkAt & { kind: 'heart'; size: number })
+  | (MarkAt & { kind: 'sun'; radius: number; horizon: number })
+  | (MarkAt & { kind: 'sprite'; sprite: Sprite; size: number; hover?: number })
   | (MarkAt & { kind: 'ring'; radius: number; turn: number })
   | (MarkAt & { kind: 'tick'; text: string; weight: number })
+  | (MarkAt & { kind: 'pixels'; pixels: readonly ArtPixel[] })
+  | (MarkAt & { kind: 'glow'; reach: number })
   | TextMark;
 
-export interface KeyLine {
-  text: string;
-  swatch?: { colour: Rgb; shape: 'square' | 'circle' };
+export interface ArtPixel {
+  x: number;
+  y: number;
+  colour: Rgb;
+  alpha?: number;
 }
 
 export interface StageKey {
-  x?: number;
   y: number;
-  lines: readonly KeyLine[];
+  lines: readonly string[];
 }
 
 export interface FrameStage {
   label: string;
   side: StageSide;
-  cells: StageCells;
-  place: (action: number, out: CellTarget[], time?: number) => void;
-  lead?: number | GridPoint | ((geometry: StageGeometry) => GridPoint);
+  road?: number;
   scene?: StageScene;
+  backdrop?: Backdrop;
   key?: StageKey;
+  scenery?: (moment: StageMoment) => readonly StageMark[];
   marks?: (moment: StageMoment) => readonly StageMark[];
 }
-
-const FINALE_HASTE = 2.6;
-
-export const stageHaste = (stage: FrameStage | undefined): number => (stage?.scene === 'finale' ? FINALE_HASTE : 1);
-
-export const stagePulses = (stage: FrameStage | undefined): boolean =>
-  stage?.scene === 'cover' || stage?.scene === 'alone';
 
 export const stageClears = (stage: FrameStage | undefined): boolean => stage?.scene === 'cleared';
 
 export const stageGrounded = (stage: FrameStage | undefined): boolean => stage?.scene === 'cover';
-
-const MOST_CELLS = 400;
-
-export const stageCells = (merged: number): StageCells => {
-  const perCell = Math.max(1, Math.ceil(merged / MOST_CELLS));
-  return { count: Math.ceil(Math.max(0, merged) / perCell), perCell };
-};
-
-export const cellKey = ({ perCell }: StageCells): string =>
-  perCell === 1 ? 'each square is one merge request' : `each square is ${formatFigure(perCell)} merge requests`;
 
 export const clamp = (value: number): number => Math.min(Math.max(value, 0), 1);
 
@@ -179,3 +159,7 @@ export const stageView = (
     ...(pointer ? { pointer: { x: (pointer.x - x) / unit, y: (pointer.y - geometry.middle) / unit } } : {}),
   };
 };
+
+export const ART = 0.24;
+
+export const artPixel = ({ unit }: StageGeometry): number => Math.max(2, Math.round(ART * unit));

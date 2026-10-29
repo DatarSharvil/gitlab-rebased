@@ -6,6 +6,7 @@ import { storyYear } from './storyYear';
 const merging = (mergedAt: string | null) => ({
   projectId: 'p1',
   projectName: 'public/project',
+  title: 'Fix typo in contributor onboarding docs',
   totalLinesAdded: 0,
   totalLinesDeleted: 0,
   reviewerUsernames: [],

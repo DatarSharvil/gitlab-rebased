@@ -2,20 +2,17 @@
 import { onUnmounted, ref } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import type { ArchetypeKey } from '../archetype';
-import { cardImage } from './cardCanvas';
-import type { CardArt } from './cardScene';
-import { browserDevice, cardFileName, SAVE_MESSAGES, shareableUrl, shareCard } from './cardShare';
-import type { CardFace } from './yourCardFrame';
+import { browserDevice, cardFileName, shareableUrl, shareCard } from './cardShare';
+import { roadCardImage } from './roadCardCanvas';
+import type { RoadCard } from './yourCardFrame';
 
-const { face, art, year, archetype } = defineProps<{
-  face: CardFace;
-  art: CardArt;
+const { card, year, archetype } = defineProps<{
+  card: RoadCard;
   year: string;
   archetype: ArchetypeKey | null;
 }>();
 
 const SAID_FOR_MS = 2800;
-const REVOKE_AFTER_MS = 1500;
 
 const status = ref('');
 const busy = ref(false);
@@ -37,24 +34,11 @@ const working = async (action: () => Promise<string>) => {
   }
 };
 
-const save = () =>
-  working(async () => {
-    const image = await cardImage(face, art, year);
-    if (!image) return SAVE_MESSAGES.failed;
-    const href = URL.createObjectURL(image);
-    const link = Object.assign(document.createElement('a'), { href, download: cardFileName(year, archetype) });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(href), REVOKE_AFTER_MS);
-    return SAVE_MESSAGES.saved;
-  });
-
 const share = () =>
   working(async () =>
     shareCard({
       device: browserDevice(),
-      image: await cardImage(face, art, year),
+      image: await roadCardImage(card, year),
       fileName: cardFileName(year, archetype),
       url: shareableUrl(window.location.href),
       year,
@@ -67,8 +51,8 @@ onUnmounted(() => clearTimeout(quieting));
 <template>
   <div>
     <div class="gl-flex gl-flex-wrap gl-gap-3">
-      <RebasedButton category="tertiary" :disabled="busy" @click="share">Share</RebasedButton>
-      <RebasedButton category="tertiary" :disabled="busy" @click="save">Save image</RebasedButton>
+      <RebasedButton variant="confirm" :disabled="busy" @click="share">Share your card</RebasedButton>
+      <slot />
     </div>
     <p
       class="gl-mt-4 min-h-[1.5em] gl-font-monospace gl-text-sm leading-[1.5] text-(--mute)"

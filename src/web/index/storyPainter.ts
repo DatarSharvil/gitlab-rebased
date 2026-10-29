@@ -1,7 +1,8 @@
-import { groundLayers } from './groundLayers';
-import { type CellTarget, type FrameStage, type GridPoint, stageGeometry } from './stage';
+import { fogLayers } from './fogLayers';
+import { type FrameStage, type GridPoint, stageGeometry, stageGrounded } from './stage';
 import { stageLayers } from './stageLayers';
-import { settledCells, stageMotion } from './stageTween';
+import { type StageMotion, stageMotion } from './stageTween';
+import { stagePhases } from './timeline';
 
 export interface StoryScene {
   stages: readonly (FrameStage | undefined)[];
@@ -24,17 +25,6 @@ export interface Layer {
   draw: (context: CanvasRenderingContext2D) => void;
 }
 
-export interface Settled {
-  stages: StoryScene['stages'];
-  cells: (CellTarget[] | undefined)[];
-  faded: (CellTarget[] | undefined)[];
-}
-
-const settledOf = (stages: StoryScene['stages']): Settled => {
-  const cells = stages.map(settledCells);
-  return { stages, cells, faded: cells.map((settled) => settled?.map((cell) => ({ ...cell, alpha: 0 }))) };
-};
-
 export const canvasSurface = (canvas: HTMLCanvasElement) => {
   let painted = true;
   return (width: number, height: number, ratio: number, layers: readonly Layer[]) => {
@@ -53,17 +43,29 @@ export const canvasSurface = (canvas: HTMLCanvasElement) => {
   };
 };
 
-export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLCanvasElement }, canvasOf: CanvasOf) => {
-  const ground = { layers: groundLayers(canvasOf), paint: canvasSurface(canvases.ground) };
-  const stage = { layers: stageLayers(canvasOf), paint: canvasSurface(canvases.stage) };
-  let settled: Settled | undefined;
+const opensOnFirstRoom = ({ stages, frame }: StoryScene) =>
+  frame <= 1 && stageGrounded(stages[0]) && stages[1] !== undefined;
 
-  return (scene: StoryScene): void => {
+export const openingScene = (scene: StoryScene): StoryScene =>
+  opensOnFirstRoom(scene) ? { ...scene, frame: 1, progress: 1 } : scene;
+
+export const openingMotion = (scene: StoryScene, motion: StageMotion): StageMotion => {
+  if (!opensOnFirstRoom(scene)) return motion;
+  const action = scene.frame === 0 ? 0 : scene.still ? 1 : stagePhases(scene.progress).action;
+  return { ...motion, phases: { ...motion.phases, action } };
+};
+
+export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLCanvasElement }, canvasOf: CanvasOf) => {
+  const ground = canvasSurface(canvases.ground);
+  const fog = fogLayers(canvasOf);
+  const stage = { layers: stageLayers(canvasOf), paint: canvasSurface(canvases.stage) };
+
+  return (asked: StoryScene): void => {
+    const scene = openingScene(asked);
     const { stages, frame, progress, width, height, ratio, still } = scene;
-    if (settled?.stages !== stages) settled = settledOf(stages);
     const geometry = stageGeometry(width, height);
-    const motion = stageMotion(stages, settled.cells, frame, progress, geometry, still);
-    ground.paint(width, height, 1, ground.layers(scene, geometry, motion));
-    stage.paint(width, height, ratio, stage.layers(scene, geometry, motion, settled));
+    const motion = openingMotion(asked, stageMotion(stages, frame, progress, geometry, still));
+    ground(width, height, 1, fog(scene, geometry, motion));
+    stage.paint(width, height, ratio, stage.layers(scene, geometry, motion));
   };
 };

@@ -1,4 +1,4 @@
-import { type ArchetypeKey, archetype } from '../archetype';
+import { type ArchetypeFigures, type ArchetypeKey, archetype } from '../archetype';
 import { imprint, RING_SCALE, SHIMMER_AXIS, SHIMMER_REACH, SYMBOL_NAMES, shimmerStrength } from '../imprint';
 import {
   CARD_ACCENTS,
@@ -13,10 +13,10 @@ import {
   shimmer,
 } from '../palette';
 import { clamp, smooth } from '../stage';
+import type { StoryFigures } from '../storyFigures';
 import type { MaterialLayer } from './cardMaterial';
 import { counted } from './frameCopy';
 import type { CardFace } from './yourCardFrame';
-import type { YourMarkSources } from './yourMarkStage';
 
 export const CARD_SIZE = 900;
 const CARD_PITCH = 31;
@@ -61,6 +61,8 @@ export interface CardArt {
   ringShown: boolean;
   label: string;
 }
+
+export type YourMarkSources = ArchetypeFigures & Pick<StoryFigures, 'monthlyMerges' | 'monthlyReviews'>;
 
 export const cardArt = (sources: YourMarkSources, count: number): CardArt => {
   const found = archetype(sources);

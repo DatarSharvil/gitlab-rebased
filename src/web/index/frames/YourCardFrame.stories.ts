@@ -1,14 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { PICK_KEY, savePick } from './cardStatPick';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, type StoryFixture } from './figureFixtures';
+import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from './figureFixtures';
 import { figuresStory, onStageMeta } from './frameStorybook';
 import YourCardFrame from './YourCardFrame.vue';
-import type { CardStatId } from './yourCardFrame';
 import { yourCardStage } from './yourCardStage';
 
 const cardOf = ({ subject, figures }: StoryFixture) => ({
   username: subject.username,
-  avatarUrl: subject.avatarUrl,
   gitlabYear: FIXTURE_YEAR,
   figures,
 });
@@ -17,10 +14,9 @@ const reader = (fixture: StoryFixture): Story => ({ args: cardOf(fixture), ...fi
 
 const meta = {
   title: 'Frames/Your card',
-  ...onStageMeta(yourCardStage(undefined)),
+  ...onStageMeta(yourCardStage()),
   component: YourCardFrame,
   args: { ...cardOf(FIXTURES.pioneer), progress: 1 },
-  beforeEach: () => localStorage.removeItem(PICK_KEY),
 } satisfies Meta<typeof YourCardFrame>;
 
 export default meta;
@@ -39,6 +35,8 @@ export const Artisan: Story = reader(FIXTURES.artisan);
 
 export const NothingMerged: Story = reader({ ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged });
 
+export const LinesWithheld: Story = reader(linesWithheld(FIXTURES.guardian));
+
 export const BestsUnknown: Story = reader({
   ...FIXTURES.mentor,
   figures: {
@@ -49,24 +47,6 @@ export const BestsUnknown: Story = reader({
     joinedAt: null,
   },
 });
-
-const remembering = (fixture: StoryFixture, pick: CardStatId[]): Story => ({
-  ...reader(fixture),
-  beforeEach: () => savePick(() => localStorage, pick),
-});
-
-export const AllStatsChosen: Story = remembering(FIXTURES.maximum, [
-  'merged',
-  'reviews',
-  'people',
-  'streak',
-  'haul',
-  'fastest',
-]);
-
-export const NoStatsChosen: Story = remembering(FIXTURES.maximum, []);
-
-export const SomeStatsChosen: Story = remembering(FIXTURES.engine, ['fastest', 'streak']);
 
 export const LongUsername: Story = reader({
   ...FIXTURES.artisan,

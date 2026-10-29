@@ -18,6 +18,7 @@ const sources = (overrides: Partial<StorySources> = {}): StorySources => ({
 const publicMR = (overrides: Partial<Authored['publicMergeRequests'][number]> = {}) => ({
   projectId: 'p1',
   projectName: 'public/project',
+  title: 'Fix typo in contributor onboarding docs',
   totalLinesAdded: 0,
   totalLinesDeleted: 0,
   reviewerUsernames: [],
@@ -198,6 +199,48 @@ describe('the first merge', () => {
     );
 
     expect(counted.firstMergedOn).toBe('2026-01-05');
+  });
+
+  it('carries the first merge request’s title only when that merge request is public', () => {
+    const first = publicMR({ title: 'Fix typo in contributor onboarding docs', mergedAt: '2026-01-16T09:00:00Z' });
+    const later = publicMR({ title: 'Later', mergedAt: '2026-03-01T00:00:00Z' });
+    expect(figures(authored([later, first])).firstMergedTitle).toBe('Fix typo in contributor onboarding docs');
+    expect(figures(authored([later], [privateMR({ mergedAt: '2026-01-05T00:00:00Z' })])).firstMergedTitle).toBeNull();
+    expect(figures().firstMergedTitle).toBeNull();
+  });
+});
+
+describe('the contribution calendar', () => {
+  const contributions = (createdAts: string[]) => ({
+    contributions: {
+      publicContributions: [],
+      privateContributions: createdAts.map((createdAt) => ({ createdAt, action: 'pushed' as const })),
+    },
+  });
+
+  it('counts the year’s contributions, the days they fell on, and each day of the year', () => {
+    const counted = figures(
+      contributions(['2026-01-01T09:00:00Z', '2026-01-01T10:00:00Z', '2026-03-02T09:00:00Z', '2025-12-31T09:00:00Z']),
+      2026,
+      EVERY_CAPABILITY,
+      new Date('2027-01-01T00:00:00Z'),
+    );
+    expect(counted.contributions).toBe(3);
+    expect(counted.activeDays).toBe(2);
+    expect(counted.daysSoFar).toBe(365);
+    expect(counted.dailyContributions).toHaveLength(365);
+    expect(counted.dailyContributions[0]).toBe(2);
+    expect(counted.dailyContributions[60]).toBe(1);
+  });
+
+  it('weighs the parts of the day the year’s work fell in', () => {
+    const counted = figures(contributions(['2026-02-01T08:00:00Z', '2026-02-02T09:00:00Z', '2026-02-03T20:00:00Z']));
+    expect(Object.fromEntries(counted.dayParts.map(({ part, contributions: weight }) => [part, weight]))).toEqual({
+      night: 0,
+      morning: 2,
+      afternoon: 0,
+      evening: 1,
+    });
   });
 });
 
@@ -420,7 +463,7 @@ describe('the top collaborators', () => {
     ]);
   });
 
-  it('keeps the leading nine and leaves out the reader and bots', () => {
+  it('keeps the leading twenty-four and leaves out the reader and bots', () => {
     const people = Array.from({ length: 10 }, (_, index) => `person${index}`);
     const counted = figures(
       authored(
@@ -439,9 +482,9 @@ describe('the top collaborators', () => {
       ),
     );
 
-    expect(counted.topCollaborators.map(({ username }) => username)).toEqual(people.slice(1).reverse());
+    expect(counted.topCollaborators.map(({ username }) => username)).toEqual([...people].reverse());
     expect(counted.topCollaborators[0]).toEqual({ username: 'person9', exchanges: 10 });
-    expect(counted.topCollaborators[8]).toEqual({ username: 'person1', exchanges: 2 });
+    expect(counted.topCollaborators[9]).toEqual({ username: 'person0', exchanges: 1 });
   });
 
   it('names nobody from private work', () => {

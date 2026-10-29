@@ -31,44 +31,9 @@
   }
 }
 
-@utility foil {
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  background: var(--foil) 0 0 / 320% 100%;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 12px rgb(255 255 255 / 0.22));
-  @variant forced-colors {
-    background: none;
-    -webkit-text-fill-color: currentColor;
-    filter: none;
-  }
-}
-
-@utility fact-mark {
-  &::before {
-    content: "";
-    flex: none;
-    width: 14px;
-    height: 14px;
-    margin-top: 0.28em;
-    border-radius: var(--gl-border-radius-sm);
-    background: var(--fact-mark);
-  }
-  @variant forced-colors {
-    &::before {
-      forced-color-adjust: none;
-      background: CanvasText;
-    }
-  }
-}
-
 @theme {
   --animate-float: float 2.5s ease-in-out infinite;
   --animate-bounce-slow: bounce-slow 2s ease-in-out infinite;
-  --animate-foil: foil 8s ease-in-out infinite alternate;
-  --animate-halftone: halftone 8s linear infinite;
-  --animate-halftone-reverse: halftone 8s linear infinite reverse;
   --default-mono-font-family:
     "GitLab Mono", "JetBrains Mono", Menlo, "DejaVu Sans Mono", "Liberation Mono", Consolas, "Ubuntu Mono",
     "Courier New", monospace;
@@ -83,17 +48,6 @@
     }
     75% {
       transform: translateY(-6px) rotate(-2deg);
-    }
-  }
-  @keyframes foil {
-    to {
-      background-position: 100% 0;
-    }
-  }
-  /* The halftone's ink slides one gradient run, 3 × 144 user units, so the loop meets itself. */
-  @keyframes halftone {
-    to {
-      transform: translateX(432px);
     }
   }
   @keyframes bounce-slow {

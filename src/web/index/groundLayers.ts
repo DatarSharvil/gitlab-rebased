@@ -89,7 +89,7 @@ const paintField = (field: Field, portrait: boolean, mobile: boolean, time: numb
   field.pixels = image.data;
 };
 
-interface PixelLayer {
+export interface PixelLayer {
   width: number;
   height: number;
   pixel: number;
@@ -102,7 +102,7 @@ interface PixelLayer {
   box: { left: number; top: number; right: number; bottom: number };
 }
 
-const pixelLayerOf = (
+export const pixelLayerOf = (
   canvasOf: CanvasOf,
   layer: PixelLayer | undefined,
   width: number,
@@ -153,7 +153,7 @@ const ditherGlow = (
   }
 };
 
-const flushPixels = (layer: PixelLayer, alpha: number, blend: GlobalCompositeOperation): Layer | undefined => {
+export const flushPixels = (layer: PixelLayer, alpha: number, blend: GlobalCompositeOperation): Layer | undefined => {
   const { small, smallContext, image, big, bigContext, gutter, pixel, box } = layer;
   if (box.right < box.left) return undefined;
   const width = box.right - box.left + 1;
@@ -251,7 +251,7 @@ export const groundLayers = (canvasOf: CanvasOf) => {
 
   const wakeLayer = (
     { width, height, unit, middle }: StageGeometry,
-    { x, lead }: StageMotion,
+    { x, head }: StageMotion,
     { wake: strength, rest }: ReturnType<typeof groundLevel>,
     time: number,
     frames: number,
@@ -259,9 +259,9 @@ export const groundLayers = (canvasOf: CanvasOf) => {
     const columns = Math.ceil(width / WAKE_PIXEL);
     const rows = Math.ceil(height / WAKE_PIXEL);
     if (wake?.glow.width !== columns || wake.glow.height !== rows) wake = { glow: createGlow(columns, rows) };
-    if (lead && lead.alpha > 0.1 && strength > 0) {
-      const at = { x: (x + lead.x * unit) / WAKE_PIXEL, y: (middle + lead.y * unit) / WAKE_PIXEL };
-      stampWake(wake, at, strength * lead.alpha, time, rest);
+    if (head && head.alpha > 0.1 && strength > 0) {
+      const at = { x: (x + head.x * unit) / WAKE_PIXEL, y: (middle + head.y * unit) / WAKE_PIXEL };
+      stampWake(wake, at, strength * head.alpha, time, rest);
       wakeLit = true;
     } else wake.last = undefined;
     if (!wakeLit) return undefined;

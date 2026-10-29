@@ -219,6 +219,7 @@ onUnmounted(() => {
           :frame="frame"
           :progress="timeline.sections[index] ?? 0"
           @begin="(keyboard: boolean) => goTo(1, keyboard)"
+          @replay="(keyboard: boolean) => goTo(0, keyboard)"
         />
       </div>
     </div>

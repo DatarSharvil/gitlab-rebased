@@ -1,0 +1,256 @@
+import { describe, expect, it } from 'vitest';
+import { builderTypeCopy } from './builderTypeFrame';
+import { buildWithGitLabCopy } from './buildWithGitLabFrame';
+import { campCopy } from './campFrame';
+import { climbCopy, peakOf } from './climbFrame';
+import { type FrameCopyText, shownCopy, spoken } from './frameCopy';
+import { heartsCopy } from './heartsFrame';
+import { meadowCopy, rhythmOf } from './meadowFrame';
+import { rangeCopy } from './rangeFrame';
+import { roadCopy } from './roadFrame';
+import { startCopy } from './startFrame';
+import { trailCopy } from './trailFrame';
+
+const said = (copy: FrameCopyText) => {
+  const { headline, body } = shownCopy(copy);
+  return [spoken(headline), ...body.map(spoken)];
+};
+
+const keyOf = (copy: FrameCopyText) =>
+  shownCopy(copy).headline.flatMap((phrase) => (typeof phrase !== 'string' && phrase.key ? [phrase.text] : []));
+
+describe('the start', () => {
+  it('dates the first step, the date in orange', () => {
+    expect(said(startCopy('2026-01-16'))).toEqual(['Your journey began on January 16, 2026.', 'Your first step.']);
+    expect(keyOf(startCopy('2026-01-16'))).toEqual(['January 16, 2026']);
+  });
+
+  it('starts the journey here for a year with nothing merged', () => {
+    expect(said(startCopy(null))[0]).toBe('Your journey starts here.');
+  });
+});
+
+describe('the road', () => {
+  it('counts the changes shipped', () => {
+    expect(said(roadCopy({ totalMergedMRs: 39 }))).toEqual([
+      'This year, you shipped 39 changes.',
+      'Each one went through review and landed.',
+    ]);
+    expect(said(roadCopy({ totalMergedMRs: 1 }))[0]).toBe('This year, you shipped 1 change.');
+  });
+
+  it('leaves the road open with nothing shipped', () => {
+    expect(said(roadCopy({ totalMergedMRs: 0 }))[0]).toBe('Your road is open.');
+  });
+});
+
+describe('the trail', () => {
+  const trail = (contributions: number, more: Partial<Parameters<typeof trailCopy>[0]> = {}) =>
+    trailCopy({ contributions, activeDays: 137, longestStreak: null, dailyContributions: [1, 2], ...more });
+
+  it.each([
+    [495, 'You made 495 contributions. That’s a lot of road.'],
+    [150, 'You made 150 contributions along the way.'],
+    [12, '12 contributions, each one moving you forward.'],
+    [1, '1 contribution, and your trail has begun.'],
+    [3, '3 contributions. That’s how every trail begins.'],
+    [0, 'Your trail starts here.'],
+  ])('%i: %s', (contributions, headline) => {
+    expect(said(trail(contributions))[0]).toBe(headline);
+  });
+
+  it('brags about a streak of five days or more, or else a big day', () => {
+    const streak = { days: 17, from: '2026-11-04', to: '2026-11-20' };
+    expect(said(trail(495, { longestStreak: streak }))[1]).toBe(
+      'Across 137 days, including a 17-day streak (Nov 4 to Nov 20).',
+    );
+    expect(said(trail(495, { longestStreak: { ...streak, days: 3 }, dailyContributions: [22] }))[1]).toBe(
+      'Across 137 days, with 22 on your biggest day.',
+    );
+    expect(said(trail(3, { activeDays: 1 }))[1]).toBe('On 1 day. There’s plenty of road ahead.');
+  });
+});
+
+describe('the meadow', () => {
+  const parts = (morning: number, afternoon: number, evening: number, night = 0) => [
+    { part: 'night' as const, contributions: night },
+    { part: 'morning' as const, contributions: morning },
+    { part: 'afternoon' as const, contributions: afternoon },
+    { part: 'evening' as const, contributions: evening },
+  ];
+
+  it('reads the busiest part of the day once the year has ten contributions', () => {
+    expect(rhythmOf({ contributions: 40, dayParts: parts(30, 5, 5) })).toBe('morning');
+    expect(rhythmOf({ contributions: 40, dayParts: parts(5, 30, 5) })).toBe('afternoon');
+    expect(rhythmOf({ contributions: 40, dayParts: parts(5, 5, 30) })).toBe('evening');
+    expect(rhythmOf({ contributions: 9, dayParts: parts(30, 5, 5) })).toBe('new');
+  });
+
+  it('counts a night owl as an evening one, the meadow having three parts', () => {
+    expect(rhythmOf({ contributions: 40, dayParts: parts(2, 2, 2, 30) })).toBe('evening');
+  });
+
+  it('calls a day with no part holding two fifths of it steady', () => {
+    expect(rhythmOf({ contributions: 40, dayParts: parts(10, 11, 10, 9) })).toBe('steady');
+  });
+
+  it('says the source’s line for each rhythm', () => {
+    expect(said(meadowCopy('morning'))).toEqual([
+      'Your energy peaks in the morning.',
+      'A fresh start is when you make the most progress.',
+    ]);
+    expect(said(meadowCopy('steady'))[0]).toBe('You’re a steady contributor.');
+    expect(said(meadowCopy('new'))[0]).toBe('Your rhythm is just taking shape.');
+  });
+});
+
+describe('the camp', () => {
+  const camp = (here: number, all: number, name: string | null = 'contributors-gitlab-com') =>
+    said(campCopy({ projectMerges: [{ name, merged: here }], totalMergedMRs: all }));
+
+  it.each([
+    [23, 39, ['You made camp in contributors-gitlab-com.', '23 of your 39 changes happened here.']],
+    [39, 39, ['You made camp in contributors-gitlab-com.', 'All 39 of your changes happened here.']],
+    [5, 40, ['Your busiest camp was contributors-gitlab-com.', '5 changes happened here.']],
+    [12, 39, ['You made camp in contributors-gitlab-com.', 'Your busiest spot: 12 changes happened here.']],
+    [
+      3,
+      4,
+      ['You pitched your first camp in contributors-gitlab-com.', '4 changes so far, and the road is just starting.'],
+    ],
+  ])('%i of %i', (here, all, copy) => {
+    expect(camp(here, all)).toEqual(copy);
+  });
+
+  it('never names a private project', () => {
+    expect(camp(23, 39, null)[0]).toBe('You made camp in a private project.');
+  });
+
+  it('has no camp yet with nothing merged', () => {
+    expect(said(campCopy({ projectMerges: [], totalMergedMRs: 0 }))[0]).toBe('Your first camp is ahead.');
+  });
+});
+
+describe('the range', () => {
+  const projects = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      name: ['contributors-gitlab-com', 'handbook', 'www-gitlab-com'][index] ?? `p${index}`,
+      merged: count - index,
+    }));
+
+  it.each([
+    [
+      12,
+      'Your trail branched into 12 projects.',
+      'Your biggest was contributors-gitlab-com, with trails in handbook, www-gitlab-com and 9 more.',
+    ],
+    [
+      5,
+      'You left your mark on 5 projects.',
+      'Your biggest was contributors-gitlab-com, with trails in handbook, www-gitlab-com and 2 more.',
+    ],
+    [2, 'You contributed to 2 projects.', 'Your biggest was contributors-gitlab-com, plus handbook.'],
+    [1, 'You gave contributors-gitlab-com your focus.', 'Every contribution landed in one place.'],
+  ])('%i projects', (count, headline, body) => {
+    expect(said(rangeCopy({ projectMerges: projects(count) }))).toEqual([headline, body]);
+  });
+
+  it('leaves private projects out of the names, counting them still', () => {
+    const merges = [
+      { name: null, merged: 9 },
+      { name: null, merged: 4 },
+      { name: 'handbook', merged: 2 },
+      { name: null, merged: 1 },
+    ];
+    expect(said(rangeCopy({ projectMerges: merges }))[1]).toBe(
+      'Your biggest was a private project, with trails in handbook and 2 more.',
+    );
+  });
+});
+
+describe('the climb', () => {
+  const monthly = [2, 1, 3, 2, 1, 2, 3, 16, 2, 3, 2, 2];
+
+  it('names the peak month and its pace against the rest of the year', () => {
+    expect(peakOf(monthly)).toEqual({ month: 7, merged: 16, pace: 7.7 });
+    expect(said(climbCopy({ monthlyMerges: monthly }))).toEqual([
+      'Then came August, your big climb.',
+      '16 changes, 7.7× your usual pace.',
+    ]);
+  });
+
+  it('calls a peak with nothing else that year the busiest month, without a pace', () => {
+    const lone = [0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0];
+    expect(said(climbCopy({ monthlyMerges: lone }))[1]).toBe('4 changes, your busiest month.');
+  });
+
+  it('leaves the climb ahead with nothing merged', () => {
+    expect(peakOf(Array(12).fill(0))).toBeNull();
+    expect(said(climbCopy({ monthlyMerges: Array(12).fill(0) }))[0]).toBe('Your climb is still ahead.');
+  });
+});
+
+describe('the hearts', () => {
+  it.each([
+    [22, 103, ['You helped 22 teammates keep going.', '103 reviews, each one a heart.']],
+    [1, 1, ['You helped a teammate keep going.', '1 review, each one a heart.']],
+    [0, 5, ['Your reviews kept work moving.', '5 reviews, each one a heart.']],
+    [3, 0, ['You helped 3 teammates keep going.', 'Every comment you leave is a heart.']],
+    [0, 0, ['Your road is open for company.', 'The first review you give lights up a heart.']],
+  ])('%i teammates, %i reviews', (people, reviews, copy) => {
+    expect(said(heartsCopy({ uniqueCollaborators: people, totalReviewedMRs: reviews }))).toEqual(copy);
+  });
+});
+
+describe('build with GitLab', () => {
+  it('dims how GitLab began, and says the rest the same for everyone', () => {
+    const { headline } = shownCopy(buildWithGitLabCopy());
+    expect(headline[0]).toEqual({ text: 'GitLab began with a commit.', key: false, dim: true });
+    expect(said(buildWithGitLabCopy())).toEqual([
+      'GitLab began with a commit. Now millions of people build together.',
+      'You’re part of how it keeps growing.',
+    ]);
+  });
+});
+
+describe('your builder type', () => {
+  const figures = { totalAuthoredMRs: 39, totalReviewedMRs: 103, totalLinesAdded: 2289, totalLinesDeleted: 1418 };
+
+  it('names the archetype and says its line, computed as the source does', () => {
+    expect(said(builderTypeCopy(figures))).toEqual([
+      'You’re The Guardian.',
+      'Nearly 3 in 4 of the changes you touched were someone else’s, and you looked after them.',
+      'A Guardian keeps the trunk strong so everyone else can keep growing.',
+    ]);
+    expect(said(builderTypeCopy({ ...figures, totalReviewedMRs: 60 }))[1]).toBe(
+      'For every change you shipped, you reviewed 1.5.',
+    );
+    expect(said(builderTypeCopy({ ...figures, totalAuthoredMRs: 240, totalReviewedMRs: 10 }))[1]).toBe(
+      'You shipped 240 changes, about 20 a month.',
+    );
+    expect(
+      said(builderTypeCopy({ ...figures, totalReviewedMRs: 0, totalLinesAdded: 5000, totalLinesDeleted: 1000 }))[1],
+    ).toBe('You added 5.0× more than you removed.');
+    expect(
+      said(builderTypeCopy({ ...figures, totalReviewedMRs: 0, totalLinesAdded: 1000, totalLinesDeleted: 2500 }))[1],
+    ).toBe('You removed 2.5× more than you added.');
+    expect(said(builderTypeCopy({ ...figures, totalReviewedMRs: 0 }))[1]).toBe(
+      'You cleared 38% of the code you touched.',
+    );
+  });
+
+  it('uses this app’s names for the archetypes the source called Machine and Builder', () => {
+    expect(said(builderTypeCopy({ ...figures, totalAuthoredMRs: 240, totalReviewedMRs: 10 }))[0]).toBe(
+      'You’re The Engine.',
+    );
+    expect(
+      said(builderTypeCopy({ ...figures, totalReviewedMRs: 0, totalLinesAdded: 5000, totalLinesDeleted: 1000 }))[0],
+    ).toBe('You’re The Pioneer.');
+  });
+
+  it('calls the reader a builder when the run withheld the lines the archetype needs', () => {
+    expect(said(builderTypeCopy({ ...figures, totalLinesAdded: null, totalLinesDeleted: null }))[0]).toBe(
+      'You’re a builder.',
+    );
+  });
+});

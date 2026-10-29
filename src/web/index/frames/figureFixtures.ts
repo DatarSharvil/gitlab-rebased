@@ -63,6 +63,7 @@ const NO_LINES = { totalLinesAdded: 0, totalLinesDeleted: 0 };
 const publicProject = (name: string) => ({
   projectId: name,
   projectName: name,
+  title: `Ship the next piece of ${name}`,
   reviewerUsernames: [],
   commitCounts: [],
   commentCounts: [],

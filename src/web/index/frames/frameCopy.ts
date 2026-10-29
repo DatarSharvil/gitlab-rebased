@@ -42,22 +42,18 @@ export const capitalised = (text: string): string => text.charAt(0).toUpperCase(
 
 export type Figure = number | string | undefined;
 
-export type Phrase = string | { figure: Figure; key?: boolean };
+export type Phrase = string | { figure: Figure; key?: boolean; dim?: boolean };
 
 export interface FrameCopyText {
-  headline: string;
+  headline: readonly Phrase[];
   body: readonly (readonly Phrase[])[];
-  fact?: string;
-  caption?: readonly (readonly [key: string, value: Figure])[];
 }
 
-type ShownPhrase = string | { text: string; key: boolean };
+export type ShownPhrase = string | { text: string; key: boolean; dim: boolean };
 
 interface ShownCopy {
-  headline: string;
+  headline: ShownPhrase[];
   body: ShownPhrase[][];
-  fact?: string;
-  caption: [key: string, value: string][];
 }
 
 const shownFigure = (figure: Figure): string | undefined =>
@@ -72,17 +68,15 @@ const shownClause = (clause: readonly Phrase[]): ShownPhrase[] | undefined => {
     }
     const text = shownFigure(phrase.figure);
     if (text === undefined) return undefined;
-    shown.push({ text, key: phrase.key ?? false });
+    shown.push({ text, key: phrase.key ?? false, dim: phrase.dim ?? false });
   }
   return shown;
 };
 
-export const shownCopy = ({ headline, body, fact, caption = [] }: FrameCopyText): ShownCopy => ({
-  headline,
+export const shownCopy = ({ headline, body }: FrameCopyText): ShownCopy => ({
+  headline: shownClause(headline) ?? [],
   body: body.map(shownClause).filter((clause) => clause !== undefined),
-  ...(fact === undefined ? {} : { fact }),
-  caption: caption.flatMap(([key, value]) => {
-    const text = shownFigure(value);
-    return text === undefined ? [] : [[key, text] as [string, string]];
-  }),
 });
+
+export const spoken = (phrases: readonly ShownPhrase[]): string =>
+  phrases.map((phrase) => (typeof phrase === 'string' ? phrase : phrase.text)).join('');

@@ -6,7 +6,7 @@ import { contributionsOf, epicFields, issueFields, mergeRequestFields } from './
 export const storySources = (data: PublishedData): Omit<StorySources, 'username' | 'joinedAt'> => {
   const authoredMergeRequests = mergeRequestFields(data.authored_merge_requests, {
     shared: ['createdAt', 'mergedAt', 'projectId', 'totalLinesAdded', 'totalLinesDeleted'],
-    publicOnly: ['commentCounts', 'projectName', 'reviewerUsernames', 'commitCounts'],
+    publicOnly: ['commentCounts', 'projectName', 'title', 'reviewerUsernames', 'commitCounts'],
   });
   const reviewedMergeRequests = mergeRequestFields(data.reviewed_merge_requests, {
     shared: ['createdAt', 'mergedAt', 'approvedAt'],

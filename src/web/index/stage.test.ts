@@ -1,69 +1,39 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import {
+  artPixel,
   breath,
-  cellKey,
   type FrameStage,
   type StageScene,
-  stageCells,
   stageCentreX,
   stageClears,
   stageGeometry,
   stageGrounded,
-  stageHaste,
-  stagePulses,
   stageView,
 } from './stage';
 
 describe('the stage', () => {
-  describe('holds, for the reader’s merged merge requests', () => {
-    it.each([
-      [0, { count: 0, perCell: 1 }],
-      [1, { count: 1, perCell: 1 }],
-      [400, { count: 400, perCell: 1 }],
-      [1_400, { count: 350, perCell: 4 }],
-      [1_000_000, { count: 400, perCell: 2_500 }],
-    ])('%i: one cell each up to 400, above that one cell for every N', (merged, cells) => {
-      expect(stageCells(merged)).toEqual(cells);
-    });
-  });
-
-  it('keys a cell as one merge request, or as the N it stands for once the year outgrows the stage', () => {
-    expect(cellKey(stageCells(1))).toBe('each square is one merge request');
-    expect(cellKey(stageCells(400))).toBe('each square is one merge request');
-    expect(cellKey(stageCells(1_400))).toBe('each square is 4 merge requests');
-  });
-
   describe('presents a frame by its scene', () => {
-    const staged = (scene?: StageScene): FrameStage => ({
-      label: '',
-      side: 'right',
-      cells: stageCells(0),
-      place: () => {},
-      ...(scene ? { scene } : {}),
-    });
+    const staged = (scene?: StageScene): FrameStage => ({ label: '', side: 'right', ...(scene ? { scene } : {}) });
 
     it.each([
-      [undefined, { haste: 1, pulses: false, clears: false, ground: false }],
-      ['cover', { haste: 1, pulses: true, clears: false, ground: true }],
-      ['alone', { haste: 1, pulses: true, clears: false, ground: false }],
-      ['finale', { haste: 2.6, pulses: false, clears: false, ground: false }],
-      ['cleared', { haste: 1, pulses: false, clears: true, ground: false }],
+      [undefined, { clears: false, ground: false }],
+      ['cover', { clears: false, ground: true }],
+      ['cleared', { clears: true, ground: false }],
     ] as const)('%s', (scene, presents) => {
       const stage = staged(scene);
-      expect({
-        haste: stageHaste(stage),
-        pulses: stagePulses(stage),
-        clears: stageClears(stage),
-        ground: stageGrounded(stage),
-      }).toEqual(presents);
+      expect({ clears: stageClears(stage), ground: stageGrounded(stage) }).toEqual(presents);
     });
 
     it('treats a missing stage as a plain one', () => {
-      expect([stageHaste(undefined), stagePulses(undefined), stageClears(undefined), stageGrounded(undefined)]).toEqual(
-        [1, false, false, false],
-      );
+      expect([stageClears(undefined), stageGrounded(undefined)]).toEqual([false, false]);
     });
+  });
+
+  it('draws a room’s art in whole pixels of about a quarter unit, never under two', () => {
+    expect(artPixel(stageGeometry(1440, 900))).toBe(6);
+    expect(artPixel(stageGeometry(390, 844))).toBe(3);
+    expect(artPixel(stageGeometry(200, 200))).toBe(2);
   });
 
   it('breathes a pulsing lead block 12% either side of its size, once every 2π/1.3 seconds', () => {

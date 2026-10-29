@@ -34,10 +34,8 @@ const SHARE_MESSAGES: Record<ShareRoute, string> = {
   message: 'Copy the page link to share it',
 };
 
-export const SAVE_MESSAGES = { saved: 'Image saved', failed: 'Could not save the image' } as const;
-
 export const cardFileName = (year: string, archetype: ArchetypeKey | null): string =>
-  `rebased-${year}-${archetype ?? 'imprint'}.png`;
+  `rebased-${year}-${archetype ?? 'card'}.png`;
 
 // A query or fragment can carry what only the reader should see, such as a sign-in code.
 export const shareableUrl = (href: string): string => {
@@ -64,7 +62,7 @@ const filesFit = (device: ShareDevice, files: File[]) => {
 };
 
 export const shareCard = async ({ device, image, fileName, url, year }: ShareRequest): Promise<string> => {
-  const title = `My Rebased ${year} imprint`;
+  const title = `My Rebased ${year} card`;
   const files = image ? [new File([image], fileName, { type: 'image/png' })] : [];
   const routes = shareRoutes({
     shareFiles: Boolean(device.share) && files.length > 0 && filesFit(device, files),

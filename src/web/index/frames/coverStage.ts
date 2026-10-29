@@ -1,5 +1,4 @@
-import type { FrameStage, GridPoint, StageCells, StageGeometry } from '../stage';
-import { placeAll } from '../stageLayouts';
+import type { FrameStage, GridPoint, StageGeometry } from '../stage';
 import { LEAD_SIZE } from '../stageTween';
 
 const GUTTER = { least: 20, share: 0.05, most: 72 };
@@ -26,11 +25,8 @@ export const besideEyebrow = (geometry: StageGeometry): GridPoint => {
   };
 };
 
-export const coverStage = (cells: StageCells): FrameStage => ({
-  label: 'A single square, you, resting after the words Build with GitLab',
+export const coverStage = (): FrameStage => ({
+  label: '',
   side: 'right',
-  cells,
-  place: placeAll([]),
-  lead: besideEyebrow,
   scene: 'cover',
 });

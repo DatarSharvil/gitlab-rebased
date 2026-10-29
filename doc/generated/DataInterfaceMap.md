@@ -196,7 +196,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `commitCounts` | public | Selected on those same requests, and only for a merge request the verdict published | batched | `mrCollaboratorSources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `GitLabMRCollaborators`, `HomepageStory` |
 | `milestone` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `mergeRequestStatSources`, `publishedFileExamples` | `DataTables`, `MergeRequestStats` |
 | `iid` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
-| `title` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources`, `storyCardSources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `MergeRequestStats` |
+| `title` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `HomepageStory`, `MergeRequestStats` |
 | `webUrl` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `MergeRequestStats` |
 | `projectName` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `HomepageStory` |
 | `projectFullPath` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `ciSources`, `diffSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabCIStats`, `GitLabDiffAnalytics`, `GitLabSocialNetwork` |
@@ -258,7 +258,7 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `PageShell` | data | server | handed whole | `user_info` | 7 | 1 |
 | `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 133 | 131 |
 | `PageShell` | index | server | handed whole | `user_info` | 7 | 1 |
-| `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 27 | 116 |
+| `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 28 | 116 |
 
 The reference run made 133 API requests in all.
 
