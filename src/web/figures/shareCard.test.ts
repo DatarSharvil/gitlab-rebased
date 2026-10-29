@@ -40,14 +40,14 @@ const authored = (...publicMergeRequests: Authored[]) => ({
 });
 
 describe('shareCardFigures', () => {
-  it('names whose year it is, which year, and since when', () => {
+  it('names whose year it is and which year', () => {
     const figures = shareCardFigures(sources(), '2026');
 
     expect(figures.year).toBe('2026');
-    expect(figures.face).toMatchObject({ handle: '@reader', since: 'since Mar 2019' });
+    expect(figures.card).toMatchObject({ handle: '@reader', edition: expect.stringContaining('Rebased 2026') });
   });
 
-  it('shows merge requests merged, reviews and the longest streak, and nothing the old card did not', () => {
+  it('shows what shipped and what was reviewed, as the card on screen does', () => {
     const figures = shareCardFigures(
       sources({
         ...authored(
@@ -60,37 +60,27 @@ describe('shareCardFigures', () => {
       '2026',
     );
 
-    expect(figures.face.stats).toEqual([
-      { id: 'merged', value: '2', label: 'merge requests' },
-      { id: 'reviews', value: '1', label: 'review' },
-      { id: 'streak', value: '3', unit: 'days', label: 'longest streak' },
+    expect(figures.card.stats.slice(0, 2)).toMatchObject([
+      { value: '2', label: 'shipped' },
+      { value: '1', label: 'reviewed' },
     ]);
   });
 
-  it('draws one square of the imprint per merged merge request', () => {
-    const merged = authoredMR({ createdAt: '2026-04-01T00:00:00Z', mergedAt: '2026-04-02T06:00:00Z' });
-
-    expect(shareCardFigures(sources(authored(merged, merged, merged)), '2026').art.cells).toHaveLength(3);
-    expect(shareCardFigures(sources(), '2026').art.cells).toHaveLength(0);
-  });
-
-  it('counts only what merged within the year, in its stats and its imprint', () => {
+  it('counts only what merged within the year', () => {
     const lastYear = authoredMR({ createdAt: '2025-04-01T00:00:00Z', mergedAt: '2025-04-01T08:00:00Z' });
     const thisYear = authoredMR({ createdAt: '2026-04-01T00:00:00Z', mergedAt: '2026-04-01T08:00:00Z' });
-    const figures = shareCardFigures(sources(authored(lastYear, thisYear)), '2026');
+    const { card } = shareCardFigures(sources(authored(lastYear, thisYear)), '2026');
 
-    expect(figures.face.stats[0]).toEqual({ id: 'merged', value: '1', label: 'merge request' });
-    expect(figures.art.cells).toHaveLength(1);
+    expect(card.stats[0]).toMatchObject({ value: '1', label: 'shipped' });
+    expect(card.serial).toBe('RB26-0001');
   });
 
-  it('names the archetype on its material, and withholds both when the run read no diff statistics', () => {
+  it('names the archetype, and withholds it when the run read no diff statistics', () => {
     const read = shareCardFigures(sources(), '2026');
     const withheld = shareCardFigures(sources({}, { diffStats: false }), '2026');
 
-    expect(read.face).toMatchObject({ role: 'The Artisan', tagline: 'Detail hunter' });
-    expect(read.art.look.material).toBe('artisan');
-    expect(withheld.face.role).toBeUndefined();
-    expect(withheld.face.tagline).toBeUndefined();
-    expect(withheld.art.look.material).toBeNull();
+    expect(read.card).toMatchObject({ archetype: 'artisan', title: 'The Artisan' });
+    expect(withheld.card.archetype).toBeNull();
+    expect(withheld.card.title).toBeUndefined();
   });
 });

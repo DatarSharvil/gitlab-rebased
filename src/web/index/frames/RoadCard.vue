@@ -2,8 +2,15 @@
 import { computed } from 'vue';
 import { css, LAVENDER, mix, TANUKI_ORANGE } from '../palette';
 import { SCENE_INKS } from './builderScene';
-import { TANUKI_PATH, TANUKI_VIEW } from './cardScene';
-import { BARCODE_WIDTH, CARD_GLYPHS, CARD_SCENE, handleSize, type RoadCard } from './yourCardFrame';
+import {
+  BARCODE_WIDTH,
+  CARD_GLYPHS,
+  CARD_SCENE,
+  handleSize,
+  type RoadCard,
+  TANUKI_PATH,
+  TANUKI_VIEW,
+} from './yourCardFrame';
 
 const { card, year } = defineProps<{ card: RoadCard; year: string }>();
 

@@ -1,72 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { type ShareCardFigures, shareCardOf } from '../../figures/shareCard';
-import { TANUKI_PATH } from '../../index/frames/cardScene';
+import { builderScene, scenePaths } from '../../index/frames/builderScene';
 import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../../index/frames/figureFixtures';
-import { renderShareCard } from './renderShareCard';
-import { type CardNode, shareCard } from './shareCard';
+import { CARD_SQUARE, TANUKI_PATH } from '../../index/frames/yourCardFrame';
+import { renderShareCard, shareCardAssets } from './renderShareCard';
+import { SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH, shareCardSvg } from './shareCard';
 
 const cardOf = ({ subject, figures }: StoryFixture): ShareCardFigures =>
   shareCardOf(figures, subject.username, FIXTURE_YEAR);
 
-const childrenOf = (node: CardNode): (CardNode | string)[] => {
-  if (node.type === 'img') return [];
-  const { children } = node.props;
-  if (children === undefined) return [];
-  return Array.isArray(children) ? children : [children];
-};
-
-const textOf = (node: CardNode | string): string[] =>
-  typeof node === 'string' ? [node] : childrenOf(node).flatMap(textOf);
-
-const imagesOf = (node: CardNode | string): string[] => {
-  if (typeof node === 'string') return [];
-  if (node.type === 'img') return [node.props.src];
-  return childrenOf(node).flatMap(imagesOf);
-};
-
+const assets = await shareCardAssets();
 const GUARDIAN = cardOf(FIXTURES.guardian);
 
 describe('shareCard', () => {
-  it('carries the label, the subject, the archetype and tagline, the stats and since when', () => {
-    const { face } = GUARDIAN;
-    const [merged, reviews, streak] = face.stats;
+  it('lays the card on screen out on its side, its scene square, at the size a link preview asks for', () => {
+    const svg = shareCardSvg(GUARDIAN, assets);
 
-    expect(textOf(shareCard(GUARDIAN))).toEqual([
-      'rebased 2026',
-      face.handle,
-      'THE GUARDIAN',
-      'PIPELINE WHISPERER',
-      merged?.value,
-      merged?.label,
-      reviews?.value,
-      reviews?.label,
-      streak?.value,
-      streak?.unit,
-      streak?.label,
-      face.since?.toUpperCase(),
-    ]);
+    expect(svg).toContain(`width="${SHARE_CARD_WIDTH}" height="${SHARE_CARD_HEIGHT}"`);
+    expect(svg).toContain(TANUKI_PATH);
+    for (const { d } of scenePaths(builderScene('guardian'), CARD_SQUARE)) expect(svg).toContain(d);
   });
 
-  it('leaves the archetype and tagline out when they were withheld, rather than naming one', () => {
-    const text = textOf(shareCard(cardOf(linesWithheld(FIXTURES.guardian))));
-
-    expect(text).not.toContain('THE GUARDIAN');
-    expect(text).not.toContain('PIPELINE WHISPERER');
+  it('sets its text as outlines, so it reads the same wherever it is drawn', () => {
+    expect(shareCardSvg(GUARDIAN, assets)).not.toMatch(/<text\b/);
   });
 
-  it('lays out without stats, and without a since date', () => {
-    const text = textOf(shareCard({ ...GUARDIAN, face: { handle: '@reader', stats: [] } }));
+  it('draws a shorter card for a year without an archetype, and still fits it', () => {
+    const withheld = cardOf(linesWithheld(FIXTURES.guardian));
 
-    expect(text).toEqual(['rebased 2026', '@reader']);
-  });
-
-  it('draws the tanuki and one square per cell of the imprint on the material', () => {
-    const minimum = cardOf(FIXTURES.minimum);
-    const drawn = (figures: ShareCardFigures) => decodeURIComponent(imagesOf(shareCard(figures)).join(''));
-
-    expect(drawn(minimum)).toContain(TANUKI_PATH);
-    expect(drawn(minimum).match(/class="cell"/g)).toHaveLength(1);
-    expect(drawn({ ...minimum, art: { ...minimum.art, cells: [] } })).not.toContain('class="cell"');
+    expect(withheld.card.title).toBeUndefined();
+    expect(shareCardSvg(withheld, assets)).not.toEqual(shareCardSvg(GUARDIAN, assets));
   });
 
   it('renders as an image the size a link preview asks for', async () => {

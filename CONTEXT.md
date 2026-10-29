@@ -176,17 +176,14 @@ _Avoid_: vignette, mask, overlay
 its place.
 _Avoid_: background, wallpaper, texture
 
-**Cell** — one square of a reader's imprint standing for work merged within the year: one merge request each, or a
-stated number of them once a year has more than the imprint holds.
-_Avoid_: block, pixel, dot
-
 **Archetype** — the one of six kinds a reader's year is read as: Guardian, Mentor, Engine, Pioneer, Refactorer,
 Artisan, decided by how much they reviewed against wrote, how much they merged, and what they added against removed.
 _Avoid_: personality, code personality, Machine, Builder
 
-**Imprint** — a reader's year drawn as their cells: their archetype's symbol inside a ring of twelve month marks, a
-square for a month they mostly shipped, an x for one they mostly reviewed. It is what their card carries.
-_Avoid_: avatar, badge, logo
+**Card** — the reader's year as a trading card, closing the story: their handle, their archetype in its builder's
+scene with the figure that earned it, and what they shipped and reviewed. Their link's preview and the image they
+share show the same card.
+_Avoid_: imprint, badge, avatar
 
 **Rebased component** — this app's recreation of a Pajamas component, named `Rebased<Name>`: `RebasedButton`. It
 carries only the props and states the app uses today, copied from `@gitlab/ui` where one fits. A `Gl` name means

@@ -1,4 +1,3 @@
-import type { ArchetypeKey } from './archetype';
 import { lerp } from './stage';
 
 export type Rgb = readonly [number, number, number];
@@ -19,9 +18,6 @@ export const MUTED_INK: Rgb = [165, 161, 182];
 export const BG: Rgb = [19, 18, 25];
 export const HAIRLINE_INK: Rgb = [255, 255, 255];
 export const GRID_INK: Rgb = [176, 178, 204];
-const AMBER: Rgb = [255, 179, 71];
-export const CARD_INK: Rgb = [12, 11, 18];
-export const CARD_SHADE: Rgb = [21, 20, 27];
 
 export const MONO = '"GitLab Mono", ui-monospace, monospace';
 
@@ -31,21 +27,6 @@ export const css = (colour: Rgb, alpha = 1): string => {
 };
 
 type Stops = readonly (readonly [offset: number, colour: Rgb])[];
-
-export const CARD_GROUND = '#0b0a10';
-export const CARD_EDGE = '#22202c';
-export const TANUKI_INK = css(HAIRLINE_INK);
-
-export const CARD_ACCENTS: Record<ArchetypeKey, string> = {
-  guardian: '#9fb6d6',
-  mentor: css(AMBER),
-  engine: '#ff6a3a',
-  pioneer: '#ff5fa2',
-  refactorer: '#d8f55a',
-  artisan: '#c79bff',
-};
-
-export const NO_ARCHETYPE_ACCENT = '#a99bf0';
 
 export const MARK_STOPS: Stops = [
   [0, [241, 81, 104]],
