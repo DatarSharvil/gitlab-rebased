@@ -135,7 +135,7 @@ describe('storyPainter', () => {
     }
   });
 
-  it('lays an orange road up to its head and a faint pale one ahead, with no walker on it', () => {
+  it('lays an orange road up to its head and a faint pale one ahead', () => {
     const drawn = painted().tick({ ...scene([COVER, ROOM, ROOM], 2, 1), still: true }).stage;
     const { right } = stageGeometry(1440, 900);
     const road = drawn.filter(({ call, args }) => call === 'fillRect' && Number(args[3]) === 10);
@@ -144,7 +144,6 @@ describe('storyPainter', () => {
     expect(behind?.fill).toMatch(/^rgb\(25\d,1[01]\d,[34]\d\)$/);
     expect(ahead?.fill).toBe('rgb(244,240,248)');
     expect(ahead?.alpha).toBeLessThan(0.3);
-    expect(drawn.filter(({ call }) => call === 'strokeRect')).toEqual([]);
   });
 
   it('opens on the first room behind the cover’s title, settled, its labels shown only as the reader scrolls on', () => {
@@ -188,7 +187,7 @@ describe('storyPainter', () => {
 
   it('erases the stage as a cleared frame hops in', () => {
     const { stage } = painted().tick(scene([COVER, ROOM, { ...ROOM, scene: 'cleared', road: undefined }], 2, 0.3));
-    const erase = stage.at(-1);
+    const erase = stage.find(({ blend }) => blend === 'destination-out');
     expect(erase).toMatchObject({ call: 'fillRect', args: [0, 0, 1440, 900], blend: 'destination-out' });
     expect(erase?.alpha).toSatisfy((alpha: number) => alpha > 0 && alpha < 1);
   });

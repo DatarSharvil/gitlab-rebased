@@ -30,7 +30,6 @@ interface FrameBase {
   id: string;
   label: string;
   stage: FrameStage;
-  part?: number;
   length?: number;
   flows?: boolean;
 }
@@ -62,7 +61,7 @@ interface ContentFrame<K extends keyof StoryFigures> {
   stage: (figures: Pick<StoryFigures, K>) => FrameStage;
 }
 
-type FrameBuilder = (figures: StoryFigures) => Omit<StoryFrame & { kind: 'copy' }, 'part'>;
+type FrameBuilder = (figures: StoryFigures) => StoryFrame & { kind: 'copy' };
 
 const content =
   <K extends keyof StoryFigures>({ id, label, reads, copy, stage }: ContentFrame<K>): FrameBuilder =>
@@ -128,17 +127,17 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   }),
 ];
 
-export const eyebrowOf = ({ label, part }: Pick<StoryFrame, 'label' | 'part'>): string =>
+export const eyebrowOf = ({ label, stage: { part } }: Pick<StoryFrame, 'label' | 'stage'>): string =>
   part === undefined
     ? label.toUpperCase()
     : `${label.toUpperCase()}  ${String(part).padStart(2, '0')} / ${String(PARTS).padStart(2, '0')}`;
 
 export const storyFrames = (figures: StoryFigures, context: StoryContext): StoryFrame[] => {
   const { reader, gitlabYear } = context;
-  const content = CONTENT_FRAMES.map((frame, index) => ({
-    ...frame(figures),
-    ...(index < PARTS ? { part: index + 1 } : {}),
-  }));
+  const content = CONTENT_FRAMES.map((build, index) => {
+    const frame = build(figures);
+    return index < PARTS ? { ...frame, stage: { ...frame.stage, part: index + 1 } } : frame;
+  });
 
   return [
     {

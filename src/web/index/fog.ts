@@ -9,7 +9,7 @@ import {
   stageClears,
   stageGrounded,
 } from './stage';
-import type { StageMotion } from './stageTween';
+import { headOnScreen, type StageMotion } from './stageTween';
 
 export interface Light {
   x: number;
@@ -52,12 +52,13 @@ const room = (geometry: StageGeometry, side: StageSide, strength: number): Light
   };
 };
 
-const lantern = (geometry: StageGeometry, { x, head }: StageMotion): Light | undefined => {
-  if (!head || head.alpha < 0.01) return undefined;
+const lantern = (geometry: StageGeometry, motion: StageMotion): Light | undefined => {
+  const { head } = motion;
+  const at = headOnScreen(motion, geometry);
+  if (!head || !at || head.alpha < 0.01) return undefined;
   const radius = geometry.unit * LANTERN;
   return {
-    x: x + head.x * geometry.unit,
-    y: geometry.middle + head.y * geometry.unit,
+    ...at,
     rx: radius,
     ry: radius,
     strength: 0.9 * head.alpha,

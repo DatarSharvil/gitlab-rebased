@@ -26,7 +26,7 @@ describe('the Rebased story frames', () => {
   });
 
   it('numbers the eight parts of the journey, and not the frames that close it', () => {
-    expect(frames.map(({ part }) => part)).toEqual([
+    expect(frames.map(({ stage }) => stage.part)).toEqual([
       undefined,
       1,
       2,
@@ -48,7 +48,7 @@ describe('the Rebased story frames', () => {
       'THE ROAD  02 / 08',
       'THE TRAIL  03 / 08',
     ]);
-    expect(eyebrowOf({ label: 'Build with GitLab' })).toBe('BUILD WITH GITLAB');
+    expect(frames.filter(({ id }) => id === 'build-with-gitlab').map(eyebrowOf)).toEqual(['BUILD WITH GITLAB']);
   });
 
   it('sets the copy where the source sets it: on the right for the road, the meadow and the climb', () => {

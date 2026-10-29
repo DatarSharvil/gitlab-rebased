@@ -1,21 +1,12 @@
 import type { Rgb } from './palette';
 import { type Roads, roadY, SPAN } from './road';
-import { type FrameStage, type GridPoint, type StageGeometry, smooth, stageCentreX } from './stage';
+import { type FrameStage, type GridPoint, type StageGeometry, smooth, stageCentreX, stageGrounded } from './stage';
+import type { StoryScene } from './storyPainter';
 import { SETTLED, stagePhases } from './timeline';
 
 export const LEAD_SIZE = 1.2;
 
 export const RING_SIZE = LEAD_SIZE * 1.7;
-
-export interface LeadState extends GridPoint {
-  colour: Rgb;
-  core?: Rgb;
-  ring: number;
-  ringColour?: Rgb;
-  alpha: number;
-  size: number;
-  pulse?: { size: number; alpha: number };
-}
 
 export interface WalkStop {
   at: number;
@@ -69,8 +60,25 @@ const motionOf = (phases: StageMotion['phases'], x: number, walk: Walk | undefin
   head: walk && walk.alpha > 0 ? headOf(walk) : undefined,
 });
 
+export const headOnScreen = ({ x, head }: StageMotion, { unit, middle }: StageGeometry): GridPoint | undefined =>
+  head && { x: x + head.x * unit, y: middle + head.y * unit };
+
 export const walkedTo = (motion: StageMotion, walker: number, stops: readonly WalkStop[]): StageMotion =>
   motion.walk ? motionOf(motion.phases, motion.x, { ...motion.walk, walker, stops }) : motion;
+
+const opensOnFirstRoom = ({ stages, frame }: StoryScene) =>
+  frame <= 1 && stageGrounded(stages[0]) && stages[1] !== undefined;
+
+export const openingScene = (scene: StoryScene): StoryScene =>
+  opensOnFirstRoom(scene) ? { ...scene, frame: 1, progress: 1 } : scene;
+
+export const storyMotion = (asked: StoryScene, geometry: StageGeometry): StageMotion => {
+  const { stages, frame, progress, still } = openingScene(asked);
+  const motion = stageMotion(stages, frame, progress, geometry, still);
+  if (!opensOnFirstRoom(asked)) return motion;
+  const action = asked.frame === 0 ? 0 : asked.still ? 1 : stagePhases(asked.progress).action;
+  return { ...motion, phases: { ...motion.phases, action } };
+};
 
 export const stageMotion = (
   stages: readonly (FrameStage | undefined)[],

@@ -157,7 +157,8 @@ cover and the reader's card have none.
 _Avoid_: thread, trail line, path, walker
 
 **Lead block** — the orange square on the road's head while the opening frame shows a run, ringed once the run is
-stored. The story has none: its road carries the reader.
+stored. The story carries one on every frame, read as a run: its cover queued, each part a record set arriving, The
+main road stored.
 _Avoid_: protagonist, cursor, block grid
 
 **Opening frame** — the cover's stage, without the cover's copy, that every service page stands on.
@@ -174,8 +175,8 @@ ink. The next one is lit.
 `GATHERED 09 / 09`.
 _Avoid_: status bar
 
-**Veil** — a darkening of the opening frame's fog: one behind a page's copy, and one over the whole scene while a run
-is queued, gathering or stored.
+**Veil** — a darkening of the fog: one behind the copy column of every page and frame, and one over the opening
+frame's whole scene while a run is queued, gathering or stored.
 _Avoid_: overlay, scrim, vignette
 
 **Room** — the lit patch of a content frame where its visualisation sits, drawn about the road's head. A
