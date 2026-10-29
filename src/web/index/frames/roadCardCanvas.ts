@@ -398,8 +398,14 @@ export const roadCardDrawing = (card: RoadCard, year: string, measure: Measure):
   const sceneTop = y;
   add(scene(card.scene, CARD_SCENE, x0, y, content));
   inside.push(...kpi(card, year, measure, x0, sceneTop));
-  if (card.title) add(title(card, x0, right, (y += px(TITLE.above))));
-  if (card.stats.length) add(stats(card, x0, content, (y += px(STATS.above))));
+  if (card.title) {
+    y += px(TITLE.above);
+    add(title(card, x0, right, y));
+  }
+  if (card.stats.length) {
+    y += px(STATS.above);
+    add(stats(card, x0, content, y));
+  }
   y += px(PANEL.foot + PANEL.border);
   const panelHeight = y - panelTop;
 
