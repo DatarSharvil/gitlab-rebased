@@ -1,4 +1,5 @@
 import { type ArchetypeFigures, type ArchetypeKey, archetype } from '../archetype';
+import { lcg } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { builderScene, type SceneCrop, type ScenePath, scenePaths } from './builderScene';
 import { MONTHS, peakOf } from './climbFrame';
@@ -128,11 +129,7 @@ const roadCardStats = ({
 };
 
 export const barcodeBars = (seed: number): BarcodeBar[] => {
-  let state = seed >>> 0;
-  const next = () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
+  const next = lcg(seed);
   const bars: BarcodeBar[] = [];
   for (let x = 0; x < BARCODE_WIDTH; ) {
     const width = 1 + Math.floor(next() * 3.2);

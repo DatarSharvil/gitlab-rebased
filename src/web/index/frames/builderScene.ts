@@ -1,5 +1,6 @@
 import type { ArchetypeKey } from '../archetype';
 import type { Rgb } from '../palette';
+import { lcg } from '../stageLayouts';
 
 export const SCENE = { width: 112, height: 100, ground: 76 } as const;
 
@@ -37,14 +38,6 @@ const { width: W, height: H, ground: GY } = SCENE;
 
 const STAR_SEED = 31;
 const STAR_COUNT = 11;
-
-const lcg = (seed: number) => {
-  let a = seed >>> 0;
-  return () => {
-    a = (Math.imul(a, 1664525) + 1013904223) >>> 0;
-    return a / 4294967296;
-  };
-};
 
 const painter = () => {
   const cells = new Uint8Array(W * H);

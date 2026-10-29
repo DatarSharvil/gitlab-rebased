@@ -1,6 +1,6 @@
 import { CANDLE, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type ArtPixel, type StageMark } from '../stage';
+import { ART, type ArtPixel, checked, type StageMark } from '../stage';
 
 const LANTERN_GLOW = { reach: 5, alpha: 0.4, flicker: 0.12, pace: 4.1 } as const;
 
@@ -54,7 +54,7 @@ export const rimPixels = (): ArtPixel[] => {
   const pixels: ArtPixel[] = [];
   for (let y = CLEARING.top; y <= CLEARING.bottom; y++) {
     for (let x = CLEARING.left; x <= CLEARING.right; x++) {
-      if ((x + y) % 2 === 0 && inRim(x, y)) pixels.push({ x, y, colour: STONE.deep });
+      if (checked(x, y) && inRim(x, y)) pixels.push({ x, y, colour: STONE.deep });
     }
   }
   return pixels;

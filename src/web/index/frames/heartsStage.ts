@@ -1,6 +1,6 @@
 import { BG, INK, type Rgb, TANUKI_PINK } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type ArtPixel, CELL, clamp, type FrameStage, type StageMark, type StageMoment } from '../stage';
+import { ART, type ArtPixel, CELL, checked, clamp, type FrameStage, type StageMark, type StageMoment } from '../stage';
 import type { StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
 
@@ -69,7 +69,7 @@ const clearingPixels = (people: number): ArtPixel[] => {
   return span(centre - down, Math.min(centre + down, CLEARING.floor)).flatMap((y) =>
     span(Math.max(middle - across, -CLEARING.widest), Math.min(middle + across, CLEARING.widest)).flatMap((x) => {
       const reach = ((x - middle) / across) ** 2 + ((y - centre) / down) ** 2;
-      if (reach > 1 || (reach > edge && (x + y) % 2 !== 0)) return [];
+      if (reach > 1 || (reach > edge && !checked(x, y))) return [];
       return [{ x, y, colour: BG, alpha: reach > edge ? CLEARING.rimAlpha : 1 }];
     }),
   );

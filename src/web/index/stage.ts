@@ -78,6 +78,23 @@ export interface FrameStage {
   marks?: (moment: StageMoment) => readonly StageMark[];
 }
 
+export const checked = (x: number, y: number): boolean => (((x + y) % 2) + 2) % 2 === 0;
+
+export const pixelRect = (
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  colour: Rgb,
+  alpha = 1,
+): ArtPixel[] =>
+  Array.from({ length: width * height }, (_, index) => ({
+    x: left + (index % width),
+    y: top + Math.floor(index / width),
+    colour,
+    alpha,
+  }));
+
 export const stageClears = (stage: FrameStage | undefined): boolean => stage?.scene === 'cleared';
 
 export const stageGrounded = (stage: FrameStage | undefined): boolean => stage?.scene === 'cover';

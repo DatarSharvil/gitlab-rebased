@@ -1,6 +1,15 @@
 import { CANDLE, HOT, INK, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type ArtPixel, type FrameStage, lerp, type StageMark, type StageMoment, smoother } from '../stage';
+import {
+  ART,
+  type ArtPixel,
+  checked,
+  type FrameStage,
+  lerp,
+  type StageMark,
+  type StageMoment,
+  smoother,
+} from '../stage';
 import type { StoryFigures } from '../storyFigures';
 import { MONTHS, type Peak, peakOf } from './climbFrame';
 import { counted } from './frameCopy';
@@ -52,7 +61,7 @@ const heightsOf = (monthlyMerges: readonly number[], peak: Peak | null): number[
   });
 
 const rock = (x: number, y: number, height: number, half: number, capped: boolean): Rgb => {
-  const dithered = ((x + y) & 1) === 0;
+  const dithered = checked(x, y);
   if (capped && y + height < PEAK.cap) return x <= 0 ? STONE.cap : STONE.face;
   if (x <= 0) {
     if (x <= -half + EDGE) return STONE.face;
