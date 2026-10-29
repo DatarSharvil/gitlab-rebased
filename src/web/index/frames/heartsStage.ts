@@ -36,7 +36,6 @@ const BOB = { size: 0.11, rate: 1.5, phase: 0.9 } as const;
 const POP = { lead: 0.3, settle: 0.25 } as const;
 const COUNT_BELOW = 0.95;
 const CLEARING = { above: 14, pad: 8, least: 15, floor: -3, widest: 44, rim: 4, rimAlpha: 0.6, alpha: 0.82 } as const;
-const KEY_Y = 8;
 
 const SLOTS = Array.from({ length: SLOT.rows * SLOT.columns }, (_, index) => {
   const [row, column] = [Math.floor(index / SLOT.columns), index % SLOT.columns];
@@ -143,16 +142,12 @@ const teammates =
 
 export const heartsStage = (figures: Hearts): FrameStage => {
   const { uniqueCollaborators } = figures;
-  if (uniqueCollaborators <= 0) {
-    return { label: 'An empty road, waiting for company', side: 'right', road: ROAD_LEVEL, backdrop: 'cells' };
-  }
+  const base = { side: 'right' as const, road: ROAD_LEVEL, backdrop: 'cells' as const };
+  if (uniqueCollaborators <= 0) return { ...base, label: 'An empty road, waiting for company' };
   return {
+    ...base,
     label: `${counted(uniqueCollaborators, 'teammate')}, each with a heart above their head`,
-    side: 'right',
-    road: ROAD_LEVEL,
-    backdrop: 'cells',
     key: {
-      y: KEY_Y,
       lines: [
         uniqueCollaborators > MOST_PEOPLE ? `Your ${MOST_PEOPLE} closest teammates` : 'One person = one teammate',
         'Bigger heart = more of your reviews',

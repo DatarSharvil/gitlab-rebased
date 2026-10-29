@@ -213,7 +213,7 @@ export const campStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges' 
   return {
     ...base,
     label: `A tent in ${campName(top.name)}, ringed by trees for ${counted(top.merged, 'change')}`,
-    key: { y: 8, lines: [treeKey(treeUnit(top.merged))] },
+    key: { lines: [treeKey(treeUnit(top.merged))] },
     scenery: ground(treesFor(top.merged)),
     marks: camp(name, counted(top.merged, 'change'), pinesAround(treesFor(top.merged), name)),
   };

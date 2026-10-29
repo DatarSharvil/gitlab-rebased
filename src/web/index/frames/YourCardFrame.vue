@@ -19,7 +19,6 @@ const props = defineProps<{
 const emit = defineEmits<{ replay: [keyboard: boolean] }>();
 
 const copy = shownCopy(yourCardCopy());
-const body = copy.body.map((clause) => clause.map((phrase) => (typeof phrase === 'string' ? phrase : phrase.text)));
 const card = computed(() => roadCard(props.figures, props.username, props.gitlabYear));
 const archetype = computed(() => archetypeOf(props.figures)?.key ?? null);
 </script>
@@ -33,8 +32,8 @@ const archetype = computed(() => archetypeOf(props.figures)?.key ?? null);
         <span v-else :class="phrase.key ? 'text-(--orange)' : 'text-(--ink)'">{{ phrase.text }}</span>
       </template>
     </h2>
-    <p v-for="(clause, index) in body" :key="index" class="frame-body max-w-[30ch] text-(--mute)">
-      {{ clause.join('') }}
+    <p v-for="(clause, index) in copy.body" :key="index" class="frame-body max-w-[30ch] text-(--mute)">
+      {{ spoken(clause) }}
     </p>
     <CardShare class="gl-mt-7" :card="card" :year="gitlabYear" :archetype="archetype">
       <RebasedButton category="tertiary" @click="emit('replay', $event.detail === 0)">

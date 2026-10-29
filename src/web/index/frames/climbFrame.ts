@@ -39,7 +39,7 @@ export const climbCopy = ({ monthlyMerges }: Pick<StoryFigures, 'monthlyMerges'>
       body: [['Your busiest month will rise here.']],
     };
   }
-  const changes = `${plural(peak.merged, 'change')}`;
+  const changes = plural(peak.merged, 'change');
   return {
     headline: ['Then came ', { figure: MONTHS[peak.month], key: true }, ', your big climb.'],
     body: [

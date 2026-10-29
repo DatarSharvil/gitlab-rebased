@@ -40,7 +40,6 @@ const HALO = { least: 0.16, pulse: 0.14, rate: 1.25, reach: 6, glow: 0.35 } as c
 const SWAY = 0.9;
 const CLEARING = { left: -31, right: 30, top: -62, bottom: -3, rim: 2, alpha: 0.85 } as const;
 const GROW = { rate: 1.4, row: 0.17, column: 0.012, span: 0.1 } as const;
-const KEY_Y = 8;
 
 const BOARD: ArtPixel[] = [
   ...POSTS.flatMap((left) => [
@@ -184,7 +183,7 @@ export const buildWithGitLabStage = (): FrameStage => ({
   side: 'right',
   road: ROAD_LEVEL,
   backdrop: 'void',
-  key: { y: KEY_Y, lines: ['One dot = one builder. The orange one is you.'] },
+  key: { lines: ['One dot = one builder. The orange one is you.'] },
   scenery: board,
   marks: tree,
 });

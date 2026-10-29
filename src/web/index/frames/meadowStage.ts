@@ -232,10 +232,7 @@ export const meadowStage = (rhythm: Rhythm): FrameStage => ({
   side: 'left',
   road: ROAD_LEVEL,
   backdrop: 'forest',
-  key: {
-    y: 8,
-    lines: [keyLine(rhythm)],
-  },
+  key: { lines: [keyLine(rhythm)] },
   scenery: glade(rhythm),
   marks: creatures(rhythm),
 });

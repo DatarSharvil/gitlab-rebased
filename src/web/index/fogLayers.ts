@@ -60,7 +60,7 @@ export const fogLayers = (canvasOf: CanvasOf) => {
         const seen = Math.max(fog.through, level);
         let colour: Rgb | undefined;
         if (ink && seen > cut * 0.9) colour = lit(ink, seen, warm);
-        else if (level * FLOOR_SHARE * fog.floor > cut && onStone(x + shift, y)) colour = floorOf(level, warm);
+        else if (level * FLOOR_SHARE > cut && onStone(x + shift, y)) colour = floorOf(level, warm);
         if (!colour) continue;
         const at = (y * width + x) * 4;
         data[at] = colour[0];

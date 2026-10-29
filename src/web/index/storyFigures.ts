@@ -106,12 +106,12 @@ const movedSomeoneForward = (reviewed: ReviewedAggregates[]): number | null => {
 
 const TOP_COLLABORATORS = 24;
 
-const daysInYear = (year: number) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86_400_000;
+const daysInYear = (year: number) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY_MS;
 
 const dailyOf = (days: Map<string, number>, year: number): number[] => {
   const daily = Array.from({ length: daysInYear(year) }, () => 0);
   for (const [day, count] of days) {
-    const index = (Date.parse(`${day}T00:00:00Z`) - Date.UTC(year, 0, 1)) / 86_400_000;
+    const index = (Date.parse(`${day}T00:00:00Z`) - Date.UTC(year, 0, 1)) / DAY_MS;
     if (index >= 0 && index < daily.length) daily[index] = count;
   }
   return daily;

@@ -193,10 +193,10 @@ export const trailStage = (trail: Trail): FrameStage => {
   const months = monthColumns(trail.longestStreak);
   const streak = streakLabel(trail.longestStreak);
   const streakTiles = tiles.filter((tile) => tile.streak);
+  const firstStreak = streakTiles[0];
+  const lastStreak = streakTiles.at(-1);
   const streakCentre =
-    streakTiles.length > 0
-      ? (left * 2 + ((streakTiles[0]?.column ?? 0) + (streakTiles.at(-1)?.column ?? 0) + 1) * pitch) / 2
-      : 0;
+    firstStreak && lastStreak ? (left * 2 + (firstStreak.column + lastStreak.column + 1) * pitch) / 2 : 0;
   const streakReach = CALENDAR.width / 2 - ((streak?.length ?? 0) * STREAK_CHAR) / 2;
   const half = (pitch * CALENDAR.tile) / 2;
   const lastColumn = columns - 1;
@@ -207,8 +207,6 @@ export const trailStage = (trail: Trail): FrameStage => {
     left + (lastColumn + 0.5) * pitch + half + BRACKET.margin,
     calendarBottom + BRACKET.margin,
   );
-  const firstStreak = streakTiles[0];
-  const lastStreak = streakTiles.at(-1);
   const streakMarkings =
     streak && firstStreak && lastStreak
       ? streakRulePixels(

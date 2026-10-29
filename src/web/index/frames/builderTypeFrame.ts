@@ -1,5 +1,4 @@
-import type { ArchetypeFigures } from '../archetype';
-import { archetype } from '../archetype';
+import { type ArchetypeFigures, archetype } from '../archetype';
 import type { FrameCopyText, Phrase } from './frameCopy';
 
 const share = (ratio: number): string =>

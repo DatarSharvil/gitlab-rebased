@@ -63,7 +63,6 @@ export interface ArtPixel {
 }
 
 export interface StageKey {
-  y: number;
   lines: readonly string[];
 }
 
@@ -117,6 +116,8 @@ export const breath = (time: number): number => 1 + 0.12 * Math.sin(1.3 * time);
 
 const MD_BREAKPOINT = 768;
 
+export const STAGE_HALF = 14.2;
+
 export const CELL = 0.82;
 
 export interface StageGeometry {
@@ -133,7 +134,7 @@ export interface StageGeometry {
 export const stageGeometry = (width: number, height: number): StageGeometry => {
   const mobile = width < MD_BREAKPOINT;
   const half = mobile ? Math.min(width * 0.46, height * 0.26) : Math.min(width * 0.26, height * 0.41);
-  const unit = half / 14.2;
+  const unit = half / STAGE_HALF;
   const right = mobile ? width * 0.5 : width * 0.72;
   return {
     width,

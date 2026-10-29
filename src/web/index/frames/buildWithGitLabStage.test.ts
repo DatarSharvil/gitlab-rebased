@@ -92,7 +92,7 @@ describe('the build-with-GitLab stage', () => {
 
   it('keys the dots the same for every reader, with no other words', () => {
     const stage = buildWithGitLabStage();
-    expect(stage.key).toEqual({ y: 8, lines: ['One dot = one builder. The orange one is you.'] });
+    expect(stage.key).toEqual({ lines: ['One dot = one builder. The orange one is you.'] });
     expect(textsOf(stage)).toEqual([]);
     expect(stage.side).toBe('right');
   });

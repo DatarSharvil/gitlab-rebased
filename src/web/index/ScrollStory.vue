@@ -123,31 +123,22 @@ const INTERRUPTIONS = ['wheel', 'touchstart', 'mousedown'] as const;
 onMounted(() => {
   if (scrollTriggerDisabled) ScrollTrigger.enable();
   // gsap's viewport reads the <body> it first saw, and the client router swaps <body> on every navigation.
-  const scroller = document.body;
+  const span = { scroller: document.body, start: 'top top', end: 'bottom bottom' };
   context = gsap.context(() => {
-    triggers = sections().map((section) =>
-      ScrollTrigger.create({ trigger: section, scroller, start: 'top top', end: 'bottom bottom' }),
-    );
-    pageTrigger = ScrollTrigger.create({
-      trigger: root.value,
-      scroller,
-      start: 'top top',
-      end: 'bottom bottom',
-      onUpdate: follow,
-      onRefresh: measure,
-    });
+    triggers = sections().map((section) => ScrollTrigger.create({ trigger: section, ...span }));
+    pageTrigger = ScrollTrigger.create({ trigger: root.value, ...span, onUpdate: follow, onRefresh: measure });
     gsap.to(scrubbed, {
       scroll: 1,
       ease: 'none',
       onUpdate: follow,
-      scrollTrigger: { trigger: root.value, scroller, start: 'top top', end: 'bottom bottom', scrub: SCRUB },
+      scrollTrigger: { trigger: root.value, ...span, scrub: SCRUB },
     });
   }, root.value ?? undefined);
   // The site's layout makes <body> the scroll container, whose scroll events never reach window.
   document.body.addEventListener('scroll', update, { passive: true });
   document.addEventListener('keydown', step);
   for (const type of INTERRUPTIONS) window.addEventListener(type, stopGlide, { passive: true });
-  nextTick(() => ScrollTrigger.refresh());
+  nextTick().then(() => ScrollTrigger.refresh());
 });
 
 onUnmounted(() => {

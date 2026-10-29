@@ -45,7 +45,6 @@ const GLOW = { warm: 26, wide: 44, wideAlpha: 0.6 } as const;
 const LABEL = { beside: 1.6, below: 0.6, line: 0.85 } as const;
 const LETTER_Y = ROAD_LEVEL + 1.5;
 const COUNT = { above: 0.5, apart: 4, raised: 0.5 } as const;
-const KEY_Y = 8;
 
 const columnOf = (month: number) => (month - 5.5) * MONTH_WIDTH;
 
@@ -235,7 +234,7 @@ export const climbStage = ({ monthlyMerges }: Pick<StoryFigures, 'monthlyMerges'
     side: 'left',
     road: ROAD_LEVEL,
     backdrop: 'stars',
-    ...(peak ? { key: { y: KEY_Y, lines: ['Height = changes per month'] }, scenery: sunrise(peak) } : {}),
+    ...(peak ? { key: { lines: ['Height = changes per month'] }, scenery: sunrise(peak) } : {}),
     marks: rangeMarks(monthlyMerges, peak),
   };
 };

@@ -228,7 +228,7 @@ export const rangeStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges'
   return {
     ...base,
     label: `A star map of ${counted(projectMerges.length, 'project')}`,
-    key: { y: 8, lines: starKey(projectMerges.length) },
+    key: { lines: starKey(projectMerges.length) },
     scenery: nightClearing,
     marks: constellation(projectMerges.slice(0, MOST_STARS)),
   };
