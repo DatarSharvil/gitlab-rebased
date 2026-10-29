@@ -20,7 +20,7 @@ export const cardFaces = ({ sansRegular, sansSemiBold, monoRegular }: CardFontFi
   mono: opentype.parse(monoRegular),
 });
 
-// The subset fonts stop at semibold, so the card's bold is set in it.
+// The subset fonts stop at sans semibold and mono regular, so the card's heavier weights are set in those.
 const faceOf = (faces: CardFaces, { family, weight }: CardFont): Font =>
   family === 'mono' ? faces.mono : weight >= 600 ? faces.sansBold : faces.sans;
 
@@ -130,9 +130,10 @@ const drawSvg = (faces: CardFaces, draw: RoadCardDraw): string => {
       });
     case 'text': {
       const { d, width } = textOutline(faces, draw.text, draw.font, draw.spacing, 0, draw.y);
-      const shift = draw.align === 'center' ? width / 2 : draw.align === 'right' || draw.align === 'end' ? width : 0;
-      const left = draw.x - shift;
       const squeeze = draw.fit !== undefined && width > draw.fit ? draw.fit / width : 1;
+      const shown = width * squeeze;
+      const shift = draw.align === 'center' ? shown / 2 : draw.align === 'right' || draw.align === 'end' ? shown : 0;
+      const left = draw.x - shift;
       const paint = draw.outline
         ? { fill: 'none', stroke: draw.colour, 'stroke-width': draw.outline }
         : { fill: draw.colour };
