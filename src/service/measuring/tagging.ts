@@ -21,7 +21,7 @@ const ROUTES = new Set(['gather', 'authorised']);
 const PAGES = new Set(Object.keys(SITE_PAGES).filter(Boolean));
 
 export interface Measurement {
-  readonly container: string;
+  readonly container?: string;
   readonly consentDomain: string;
 }
 
@@ -105,7 +105,7 @@ export const tagOnConsent = (
   page.OptanonWrapper = () => {
     consentAsked = true;
     offerPreferences();
-    if (containerLoaded || !consented() || holdsAGrant(tab)) return;
+    if (container === undefined || containerLoaded || !consented() || holdsAGrant(tab)) return;
     containerLoaded = true;
     push({ 'gtm.start': Date.now(), event: 'gtm.js' });
     appendScript(page.document, { src: `${TAG_MANAGER}/gtm.js?id=${encodeURIComponent(container)}` });

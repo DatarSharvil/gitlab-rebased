@@ -16,5 +16,5 @@ const { measured } = Astro.props;
   const { container, consentDomain } =
     document.querySelector<HTMLMetaElement>(`meta[name="${MEASUREMENT_MARK}"]`)?.dataset ?? {};
 
-  if (container && consentDomain) tagOnConsent(window, { container, consentDomain }, browser().tab);
+  if (consentDomain) tagOnConsent(window, { container: container || undefined, consentDomain }, browser().tab);
 </script>
