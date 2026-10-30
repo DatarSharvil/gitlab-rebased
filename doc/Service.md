@@ -46,7 +46,7 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_SERVICE_ACCOUNT_TOKEN` | The service account's token, on `REBASED_INSTANCE_URL`: see **The service account**      |
 | `REBASED_SERVER_RUNS_AT_ONCE`   | How many server runs go at once, on that account's one rate limit. Defaults to `3`       |
 | `REBASED_REQUESTS_PER_MINUTE`   | Most requests that account sends in any minute, runs and checks alike. Defaults to `90`  |
-| `REBASED_GTM_CONTAINER_ID`      | The Tag Manager container a page loads once its reader consents. Unset, no tag loads     |
+| `REBASED_GTM_CONTAINER_ID`      | The Tag Manager container a page loads once its reader consents. Unset, OneTrust alone   |
 | `REBASED_ONETRUST_DOMAIN_ID`    | The OneTrust domain script that asks for that consent. Unset, no tag loads               |
 | `GITLAB_TOKEN`                  | The token `cli:run` reads, from the shell only                                           |
 | `HOST`, `PORT`                  | What the node adapter listens on. Default `localhost` and `4321`                         |

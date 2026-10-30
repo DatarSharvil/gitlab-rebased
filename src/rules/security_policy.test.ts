@@ -45,6 +45,10 @@ const MEASURED_ENV = {
   REBASED_ONETRUST_DOMAIN_ID: '7f944245-c5cd-4eed-a90e-dd955adfdd08',
 };
 
+const CONSENT_ONLY_ENV = { REBASED_ONETRUST_DOMAIN_ID: '01a18d63-908e-7b8f-89b2-309caaa4347c-test' };
+
+const GOOGLE = /google/;
+
 const csp = () => {
   const policy = service.security?.csp;
 
@@ -60,17 +64,18 @@ const widenedBy = (pattern: RegExp): string[] =>
     .filter(({ name, source }) => name !== MEASUREMENT && pattern.test(source))
     .map(({ name }) => name);
 
-const aMeasuredPage = () => {
+const aMeasuredPage = (env: Record<string, string> = MEASURED_ENV) => {
   const scripts: string[] = [];
   const styles: string[] = [];
+  const inserted: string[] = [];
   const policy: PagePolicy = {
-    insertDirective: () => {},
+    insertDirective: (directive) => inserted.push(directive),
     insertScriptResource: (entry) => scripts.push(typeof entry === 'string' ? entry : entry.resource),
     insertStyleResource: (entry) => styles.push(typeof entry === 'string' ? entry : `${entry.kind} ${entry.resource}`),
   };
 
-  measured(policy, MEASURED_ENV);
-  return { scripts, styles };
+  measured(policy, env);
+  return { scripts, styles, inserted };
 };
 
 describe('the policy the service answers with', () => {
@@ -105,6 +110,19 @@ describe('the policy the service answers with', () => {
       aMeasuredPage().scripts,
       `${MEASUREMENT} lets a page load script from somewhere new. #224 made the jar a reference no script can use, which is what let #230 add these two; any other third party is argued for in its own issue.`,
     ).toEqual(["'self'", 'https://www.googletagmanager.com', 'https://cdn.cookielaw.org']);
+  });
+
+  it('lets a page with a OneTrust domain and no Tag Manager container reach OneTrust alone', () => {
+    const page = aMeasuredPage(CONSENT_ONLY_ENV);
+
+    expect(page.scripts, `${MEASUREMENT} loads a script beside OneTrust with no container set.`).toEqual([
+      "'self'",
+      'https://cdn.cookielaw.org',
+    ]);
+    expect(
+      page.inserted.filter((directive) => GOOGLE.test(directive)),
+      `${MEASUREMENT} lets a page reach Google with no container set.`,
+    ).toEqual([]);
   });
 
   it('lets a measured page take the style elements OneTrust writes, and no other style', () => {

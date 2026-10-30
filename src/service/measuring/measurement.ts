@@ -8,14 +8,9 @@ const A_CONTAINER = /^GTM-[A-Z0-9]+$/;
 // OneTrust suffixes a domain's test script with `-test`.
 const A_CONSENT_DOMAIN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:-test)?$/i;
 
-const REPORTS_TO = [
-  'https://*.google-analytics.com',
-  'https://*.analytics.google.com',
-  TAG_MANAGER,
-  'https://geolocation.onetrust.com',
-  CONSENT_CDN,
-];
-const IMAGES_FROM = ['https://*.google-analytics.com', TAG_MANAGER, CONSENT_CDN];
+const CONSENT_REPORTS_TO = ['https://geolocation.onetrust.com', CONSENT_CDN];
+const TAGS_REPORT_TO = ['https://*.google-analytics.com', 'https://*.analytics.google.com', TAG_MANAGER];
+const TAGS_IMAGES_FROM = ['https://*.google-analytics.com', TAG_MANAGER];
 
 export type PagePolicy = Pick<
   NonNullable<AstroGlobal['csp']>,
@@ -36,11 +31,12 @@ export const measured = (
   const container = idIn(env, CONTAINER, A_CONTAINER);
   const consentDomain = idIn(env, CONSENT_DOMAIN, A_CONSENT_DOMAIN);
 
-  if (container === undefined || consentDomain === undefined) return undefined;
+  if (consentDomain === undefined) return undefined;
+  const tagged = <T>(origins: readonly T[]): readonly T[] => (container === undefined ? [] : origins);
 
-  for (const origin of ["'self'", TAG_MANAGER, CONSENT_CDN]) policy?.insertScriptResource(origin);
-  policy?.insertDirective(`connect-src 'self' ${REPORTS_TO.join(' ')}`);
-  policy?.insertDirective(`img-src 'self' ${IMAGES_FROM.join(' ')}`);
+  for (const origin of ["'self'", ...tagged([TAG_MANAGER]), CONSENT_CDN]) policy?.insertScriptResource(origin);
+  policy?.insertDirective(`connect-src 'self' ${[...tagged(TAGS_REPORT_TO), ...CONSENT_REPORTS_TO].join(' ')}`);
+  policy?.insertDirective(`img-src 'self' ${[...tagged(TAGS_IMAGES_FROM), CONSENT_CDN].join(' ')}`);
   // OneTrust's banner styles itself with `<style>` elements it writes at runtime.
   for (const resource of ["'self'", "'unsafe-inline'"]) policy?.insertStyleResource({ resource, kind: 'element' });
 
