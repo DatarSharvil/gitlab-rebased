@@ -2,7 +2,6 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import {
   artPixel,
-  breath,
   type FrameStage,
   type StageScene,
   stageAt,
@@ -47,13 +46,6 @@ describe('the stage', () => {
     expect(artPixel(stageGeometry(1440, 900))).toBe(6);
     expect(artPixel(stageGeometry(390, 844))).toBe(3);
     expect(artPixel(stageGeometry(200, 200))).toBe(2);
-  });
-
-  it('breathes a pulsing lead block 12% either side of its size, once every 2π/1.3 seconds', () => {
-    expect(breath(0)).toBe(1);
-    expect(breath(Math.PI / 2.6)).toBeCloseTo(1.12);
-    expect(breath((3 * Math.PI) / 2.6)).toBeCloseTo(0.88);
-    expect(breath((2 * Math.PI) / 1.3)).toBeCloseTo(1);
   });
 
   describe('sits', () => {

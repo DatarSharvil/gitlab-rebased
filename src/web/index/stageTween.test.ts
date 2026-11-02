@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { coverStage } from './frames/coverStage';
 import { yourCardStage } from './frames/yourCardStage';
 import { type FrameStage, STAGE_HALF, type StageGeometry, stageGeometry } from './stage';
-import { headOnScreen, roomOnScreen, stageMotion } from './stageTween';
+import { headOnScreen, roomOnScreen, stageMotion, worldOnScreen } from './stageTween';
 import { pinnedStage } from './timeline';
+import { HORIZON, worldOf } from './world';
 
 const room = (side: FrameStage['side'], road = 5): FrameStage => ({ label: 'a room', side, road });
 const QUESTION: FrameStage = { label: '', side: 'right' };
@@ -16,12 +17,57 @@ const motionAt = (frame: number, progress: number, still = false, geometry = DES
   stageMotion(STAGES, frame, progress, geometry, still);
 
 describe('the walk', () => {
-  it('has no road on the cover', () => {
-    expect(motionAt(0, 1)).toMatchObject({ walk: undefined, head: undefined });
+  it.each([
+    [1280, 720],
+    [1440, 900],
+    [390, 844],
+    [360, 640],
+  ])('opens on the sky at %ix%i, the horizon low on the screen and the lead block a star above it', (width, height) => {
+    const geometry = stageGeometry(width, height);
+    const cover = motionAt(0, 0, false, geometry);
+    const walk = cover.walk;
+    if (!walk) throw new Error('the cover has no camera');
+    const horizon = worldOnScreen(walk, geometry, { x: 0, y: HORIZON }).y;
+    const star = headOnScreen(cover, geometry);
+    expect(horizon / height).toBeGreaterThan(0.75);
+    expect(horizon / height).toBeLessThan(0.95);
+    expect(star?.y).toBeGreaterThan(0);
+    expect(star?.y).toBeLessThan(horizon);
+    expect(star?.x).toBeGreaterThan(width / 2);
+    expect(star?.x).toBeLessThan(width);
+    expect(cover.head?.alpha).toBe(1);
   });
 
-  it('fades the road in on the first room, the camera and its head already at the room’s row', () => {
-    const arriving = motionAt(1, 0.2);
+  it('brings the lead block down out of the sky to the campfire as the reader leaves the cover', () => {
+    const progresses = [0, 0.1, 0.2, 0.3, 0.4, 0.5, LANDING];
+    for (const geometry of [DESKTOP, PHONE]) {
+      const fire = worldOf(STAGES, geometry.width).spineX(230);
+      const steps = progresses.map((progress) => motionAt(1, progress, false, geometry));
+      expect(steps[0]?.head?.y).toBeLessThan(HORIZON);
+      for (const [index, { head }] of steps.entries()) {
+        expect(head?.y).toBeGreaterThanOrEqual(steps[index - 1]?.head?.y ?? 0);
+        const at = headOnScreen(steps[index] ?? steps[0], geometry);
+        expect(at?.y).toBeGreaterThan(0);
+        expect(at?.y).toBeLessThan(geometry.height);
+      }
+      expect(steps.at(-1)?.walk).toMatchObject({ camera: 230, walker: 230 });
+      expect(steps.at(-1)?.head).toEqual({ x: fire, y: 230, alpha: 1 });
+    }
+  });
+
+  it('lays the lead block at the campfire under reduced motion, with no descent', () => {
+    expect(motionAt(1, 0, true).walk).toMatchObject({ walker: 230, camera: 230 });
+    expect(motionAt(1, 0, true).head).toEqual({ x: 137, y: 230, alpha: 1 });
+  });
+
+  it('opens a sky with no road after it on the sky alone, with no lead block', () => {
+    const sky = stageMotion([coverStage()], 0, 0, DESKTOP, false);
+    expect(sky.walk?.camera).toBeLessThan(HORIZON);
+    expect(sky.head).toBeUndefined();
+  });
+
+  it('fades the road in on a first room with no cover before it, the camera and its head already at the room’s row', () => {
+    const arriving = stageMotion([undefined, ...STAGES.slice(1)], 1, 0.2, DESKTOP, false);
     expect(arriving.walk).toMatchObject({ walker: 230, camera: 230 });
     expect(arriving.head?.alpha).toBeGreaterThan(0);
     expect(arriving.head?.alpha).toBeLessThan(1);

@@ -121,8 +121,6 @@ export const smoother = (value: number): number => {
 
 export const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
 
-export const breath = (time: number): number => 1 + 0.12 * Math.sin(1.3 * time);
-
 export const MD_BREAKPOINT = 768;
 
 export const STAGE_HALF = 14.2;
@@ -162,7 +160,7 @@ const onLeft = (side: StageSide) => (side === 'left' ? 1 : 0);
 export const stageCentreX = (geometry: StageGeometry, from: StageSide, to: StageSide, progress: number): number =>
   lerp(geometry.right, geometry.left, lerp(onLeft(from), onLeft(to), smooth(progress / 0.5)));
 
-export const GUTTER = 16;
+const GUTTER = 16;
 
 export const stageView = (
   geometry: StageGeometry,

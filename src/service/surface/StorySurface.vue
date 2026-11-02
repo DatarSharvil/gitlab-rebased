@@ -6,17 +6,15 @@ import { COVER_COLUMN } from '~/web/index/frames/coverFrame';
 import { coverStage } from '~/web/index/frames/coverStage';
 import FrameShell from '~/web/index/frames/FrameShell.vue';
 import PartEyebrow from '~/web/index/frames/PartEyebrow.vue';
-import { startStage } from '~/web/index/frames/startStage';
-import { type Gathering, REST } from '~/web/index/meter';
 import StoryCanvas from '~/web/index/StoryCanvas.vue';
-import { hudOf } from './runShown';
+import { type Gathering, hudOf, REST } from './runShown';
 
 const { gathering = REST, year = new Date().getUTCFullYear() } = defineProps<{
   gathering?: Gathering;
   year?: number;
 }>();
 
-const OPENING_FRAME = [coverStage(), startStage({ firstMergedOn: null, firstMergedTitle: null })];
+const OPENING_FRAME = [coverStage()];
 
 const thisYear = new Date().getUTCFullYear();
 
@@ -42,7 +40,7 @@ const hud = computed(() => hudOf(gathering));
       <slot />
     </div>
     <template #aside>
-      <StoryCanvas :stages="OPENING_FRAME" :frame="0" :progress="0" :gathering="gathering" />
+      <StoryCanvas :stages="OPENING_FRAME" :frame="0" :progress="0" />
       <p
         class="gl-absolute gl-left-6 gl-top-7 gl-z-1 gl-flex gl-items-center gap-[6px] text-[22px] gl-font-semibold tracking-[-.02em] md:gl-left-12 md:gl-top-10 md:text-[26px]"
       >

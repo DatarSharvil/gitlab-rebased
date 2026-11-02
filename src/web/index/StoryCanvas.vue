@@ -1,20 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from 'vue';
-import type { Gathering } from './meter';
 import type { FrameStage, GridPoint } from './stage';
 import { storyPainter } from './storyPainter';
 import { useStoryLoop } from './useStoryLoop';
 
-const {
-  stages,
-  frame,
-  progress,
-  gathering = undefined,
-} = defineProps<{
+const { stages, frame, progress } = defineProps<{
   stages: readonly (FrameStage | undefined)[];
   frame: number;
   progress: number;
-  gathering?: Gathering;
 }>();
 
 const ground = useTemplateRef<HTMLCanvasElement>('ground');
@@ -39,11 +32,10 @@ const draw = (time: number, pointer: GridPoint | undefined): boolean => {
     still: reduced.value,
     forced: forcedColours.matches,
     pointer,
-    gathering,
   });
 };
 
-const reduced = useStoryLoop(stage, draw, () => [stages, frame, progress, gathering]);
+const reduced = useStoryLoop(stage, draw, () => [stages, frame, progress]);
 
 onMounted(() => {
   if (ground.value && stage.value) {
