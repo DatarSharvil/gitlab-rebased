@@ -23,11 +23,11 @@ describe('the world', () => {
     expect([320, 430, 540].map(roadX)).toEqual([137, 103, 137]);
   });
 
-  it('runs the road down a left lane on a phone, winding no more than two cells out of it', () => {
+  it('runs the road down a lane hugging the left edge on a phone, 12% across, winding a cell out of it at most', () => {
     const { roadX } = worldOf(STAGES, 390);
     const rows = Array.from({ length: 300 }, (_, index) => 290 + index);
-    expect([320, 430, 540].map(roadX)).toEqual([11, 11, 11]);
-    expect(rows.filter((row) => Math.abs(roadX(row) - 11) > 2)).toEqual([]);
+    expect([320, 430, 540].map(roadX)).toEqual([9, 9, 9]);
+    expect(rows.filter((row) => Math.abs(roadX(row) - 9) > 1)).toEqual([]);
     expect(new Set(rows.map(roadX)).size).toBeGreaterThan(1);
   });
 
@@ -65,11 +65,11 @@ describe('the world', () => {
     ]);
   });
 
-  it('sits every room right of the road on a phone, the copy above it', () => {
+  it('centres every room on the full width on a phone, the copy above it', () => {
     expect(worldOf(STAGES, 390).rooms.slice(1, 4)).toEqual([
-      { row: 320, side: 'right', column: 44 },
-      { row: 430, side: 'right', column: 44 },
-      { row: 540, side: 'right', column: 44 },
+      { row: 320, side: 'right', column: 39 },
+      { row: 430, side: 'right', column: 39 },
+      { row: 540, side: 'right', column: 39 },
     ]);
   });
 });

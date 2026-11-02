@@ -128,14 +128,14 @@ export interface StageGeometry {
 
 const HALF: Record<Layout, { width: number; height: number }> = {
   wide: { width: 0.26, height: 0.41 },
-  narrow: { width: 0.4, height: 0.26 },
+  narrow: { width: 0.55, height: 0.3 },
 };
 
 export const stageGeometry = (width: number, height: number): StageGeometry => {
   const mobile = width < MD_BREAKPOINT;
   const share = HALF[layoutOf(mobile)];
   const unit = Math.min(width * share.width, height * share.height) / STAGE_HALF;
-  const right = mobile ? width * 0.57 : width * 0.72;
+  const right = mobile ? width * 0.5 : width * 0.72;
   return {
     width,
     height,

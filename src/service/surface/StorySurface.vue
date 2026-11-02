@@ -29,7 +29,7 @@ const surface = computed(() => surfaceOf(gathering));
   <FrameShell side="right" :class="['gl-min-h-svh md:gl-content-end md:pb-[calc(36svh_+_3rem)]', COVER_COLUMN]">
     <div class="gl-relative gl-z-1">
       <div aria-live="polite">
-        <h1 v-if="sentence" class="frame-headline">
+        <h1 v-if="sentence" class="cover-headline">
           {{ sentence[0] }}<span class="text-(--orange)">{{ year }}</span>{{ sentence[1] }}
         </h1>
         <CoverTitle v-else :year="thisYear" />

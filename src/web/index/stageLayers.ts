@@ -19,6 +19,7 @@ import {
 } from './stage';
 import { roadXInRoom, roomOnScreen, type StageMotion, type Walk, worldOnScreen } from './stageTween';
 import type { Layer, StoryScene } from './storyPainter';
+import type { World } from './world';
 
 const CORE = css(BG);
 
@@ -64,7 +65,7 @@ const pxOf = (size: TextSize, geometry: StageGeometry) => TYPE[size][layoutOf(ge
 
 const fontOf = (px: number) => `400 ${px}px ${MONO}`;
 
-type View = { geometry: StageGeometry; x: number; y: number; road?: RoadCells };
+type View = { geometry: StageGeometry; x: number; y: number; road?: RoadCells; keysFrom?: number };
 
 type RoadCells = { cell: number; at: (x: number, y: number) => GridPoint };
 
@@ -135,7 +136,15 @@ const marksLayer = ({ geometry, x: cx, y: cy, road }: View, marks: readonly Stag
   },
 });
 
-const keyLayer = ({ geometry, x: cx, y: cy }: View, key: StageKey, alpha: number): Layer => ({
+export const keyX = (text: string, px: number, x: number, width: number, from = GUTTER): number => {
+  const half = (text.length * px * MONO_ADVANCE) / 2;
+  return Math.min(Math.max(x, from + half), width - GUTTER - half);
+};
+
+export const keysFrom = (world: World, row: number): number =>
+  world.mobile ? (world.roadX(row) + 1) * world.cell + ROAD.band.narrow : GUTTER;
+
+const keyLayer = ({ geometry, x: cx, y: cy, keysFrom: from }: View, key: StageKey, alpha: number): Layer => ({
   alpha,
   draw: (context) => {
     const px = pxOf('label', geometry);
@@ -145,8 +154,7 @@ const keyLayer = ({ geometry, x: cx, y: cy }: View, key: StageKey, alpha: number
     context.textBaseline = 'middle';
     context.fillStyle = rgb(MUTED_INK);
     key.lines.forEach((text, line) => {
-      const half = (text.length * px * MONO_ADVANCE) / 2;
-      const x = Math.min(Math.max(cx, GUTTER + half), geometry.width - GUTTER - half);
+      const x = keyX(text, px, cx, geometry.width, from);
       context.fillText(text.toUpperCase(), Math.round(x), cy + KEY_Y * geometry.unit + line * px * 2.2);
     });
   },
@@ -227,8 +235,10 @@ export const stageLayers = (
   };
   const viewOf = (index: number): View => {
     const road = roadOf(index);
+    const room = walk?.world.rooms[index];
     return {
       geometry,
+      ...(walk && room ? { keysFrom: keysFrom(walk.world, room.row) } : {}),
       ...(roomOnScreen(motion, index, stages[index], geometry) ?? { x, y: geometry.middle }),
       ...(road ? { road } : {}),
     };

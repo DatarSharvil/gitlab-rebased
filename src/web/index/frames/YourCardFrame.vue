@@ -47,7 +47,7 @@ const dashboardUrl = computed(() => pageUrl(props.base, 'dashboard', window.loca
         <span v-else :class="phrase.key ? 'text-(--orange)' : 'text-(--ink)'">{{ phrase.text }}</span>
       </template>
     </h2>
-    <p v-for="(clause, index) in copy.body" :key="index" class="frame-body max-w-[30ch] text-(--mute)">
+    <p v-for="(clause, index) in copy.body" :key="index" class="frame-body max-w-[36ch] text-(--mute)">
       {{ spoken(clause) }}
     </p>
     <CardShare class="gl-mt-7" :card="card" :year="gitlabYear" :archetype="archetype">

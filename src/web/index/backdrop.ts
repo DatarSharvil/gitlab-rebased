@@ -1,5 +1,5 @@
 import { threshold } from './dither';
-import type { Rgb } from './palette';
+import { BG, mix, type Rgb, TANUKI_PURPLE } from './palette';
 import { artScaleAtMost, checked, type FrameStage, layoutOf, smooth } from './stage';
 import { hash2 } from './stageLayouts';
 import { HORIZON, type World, type WorldRoom, worldOf } from './world';
@@ -35,18 +35,27 @@ const BLOSSOM = 12;
 const LAVENDER = 13;
 const WOOD = 14;
 
+const lifted = (by: Rgb): Rgb => [BG[0] + by[0], BG[1] + by[1], BG[2] + by[2]];
+const toward = (ink: Rgb, share: number): Rgb => {
+  const [r, g, b] = mix(BG, ink, share);
+  return [Math.round(r), Math.round(g), Math.round(b)];
+};
+const DEEP: Rgb = [63, 47, 122];
+
+export const LAND: Rgb = lifted([4, 4, 7]);
+
 export const BACKDROP_INKS: readonly (Rgb | undefined)[] = [
   undefined,
-  [28, 27, 36],
-  [37, 34, 48],
-  [42, 39, 51],
-  [36, 30, 57],
-  [42, 34, 71],
-  [37, 30, 64],
+  LAND,
+  lifted([13, 11, 19]),
+  lifted([18, 16, 22]),
+  toward(DEEP, 0.3),
+  toward(DEEP, 0.45),
+  lifted([13, 7, 35]),
   [52, 48, 74],
   [71, 66, 94],
   [94, 88, 120],
-  [76, 59, 120],
+  toward(TANUKI_PURPLE, 0.55),
   [215, 163, 201],
   [240, 230, 216],
   [165, 138, 230],
@@ -69,7 +78,7 @@ export const DARKEST_INKS: ReadonlySet<number> = new Set([FLOOR, LOAM, SHADE, MO
 const TAIL = 24;
 const FRAY = 14;
 const BLEND = 22;
-const CHANNEL = { wide: 5, narrow: 3 };
+const CHANNEL = { wide: 5, narrow: 2 };
 const DISSOLVE = 15;
 const COPY_BELOW = 30;
 const COPY_ABOVE = 100;
