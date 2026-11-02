@@ -1,3 +1,4 @@
+import { LAND } from './backdrop';
 import type { Rgb } from './palette';
 import { checked, type GridPoint, layoutOf } from './stage';
 import { HORIZON, type World } from './world';
@@ -8,13 +9,14 @@ const LEAD = { wide: { x: 0.85, above: 56 }, narrow: { x: 0.8, above: 36 } };
 const SUN_RADIUS = { wide: 12, narrow: 9 };
 const SPAN = { wide: 96, narrow: 135 };
 const UNDER = 14;
-const STRETCH = { across: 3.2, up: 5 };
+const ACROSS = 3.2;
+const UP = { wide: 3.8, narrow: 1.8 };
 const STAR_EVERY = 85;
 const HALO = { wide: 70, narrow: 40 };
 
 export const SKY_TOP: Rgb = [21, 18, 48];
 
-export const TREELINE: Rgb = [28, 27, 36];
+export const TREELINE: Rgb = LAND;
 
 const BANDS: readonly (readonly [reach: number, ink: Rgb])[] = [
   [3, [255, 168, 103]],
@@ -134,10 +136,10 @@ interface Painting {
   put: (x: number, y: number, ink: Rgb) => void;
 }
 
-const paintBands = ({ columns, rows, put }: Painting, sunX: number, radius: number) => {
+const paintBands = ({ columns, rows, put }: Painting, sunX: number, radius: number, up: number) => {
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < columns; x++) {
-      const reach = Math.hypot((x - sunX) / STRETCH.across, Math.max(0, HORIZON - y) * STRETCH.up);
+      const reach = Math.hypot((x - sunX) / ACROSS, Math.max(0, HORIZON - y) * up);
       let band = 0;
       while (reach >= radius + (BANDS[band]?.[0] ?? Number.POSITIVE_INFINITY)) band++;
       const into = reach - radius - (BANDS[band - 1]?.[0] ?? 0);
@@ -268,7 +270,7 @@ const starsOf = (columns: number, mobile: boolean, sunX: number, radius: number)
     const pick = random();
     const kind = pick < 0.74 ? 0 : pick < 0.92 ? 1 : pick < 0.98 ? 2 : 3;
     if (kind && x < copy.right && y < copy.below) continue;
-    if (Math.hypot((x - sunX) / STRETCH.across, (HORIZON - y) * 1.6) < radius + 40) continue;
+    if (Math.hypot((x - sunX) / ACROSS, (HORIZON - y) * 1.6) < radius + 40) continue;
     const ink = STAR_INKS[Math.floor(random() * STAR_INKS.length)] ?? SKY_TOP;
     stars.push({ x, y, kind, ink, phase: random() * 6.3, pace: 0.7 + random() * 2.6 });
   }
@@ -325,7 +327,7 @@ export const skyOf = ({ columns, mobile }: Pick<World, 'columns' | 'mobile'>): S
   const painting = { columns, rows, put };
   const sunX = at(columns, 0.5);
   const radius = SUN_RADIUS[layoutOf(mobile)];
-  paintBands(painting, sunX, radius);
+  paintBands(painting, sunX, radius, UP[layoutOf(mobile)]);
   paintSun(painting, sunX, radius);
   paintObjects(painting, mobile);
   paintTreeline(painting, sunX, radius, mobile);
