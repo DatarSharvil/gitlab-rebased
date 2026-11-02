@@ -5,10 +5,10 @@ import { campCopy } from './campFrame';
 import { climbCopy, peakOf } from './climbFrame';
 import { crewCopy } from './crewFrame';
 import { type FrameCopyText, shownCopy, spoken } from './frameCopy';
+import { gardenCopy } from './gardenFrame';
 import { heartsCopy } from './heartsFrame';
 import { meadowCopy, rhythmOf } from './meadowFrame';
 import { mineCopy } from './mineFrame';
-import { rangeCopy } from './rangeFrame';
 import { roadCopy } from './roadFrame';
 import { startCopy } from './startFrame';
 
@@ -160,39 +160,56 @@ describe('the camp', () => {
   });
 });
 
-describe('the range', () => {
+describe('the garden', () => {
   const projects = (count: number) =>
     Array.from({ length: count }, (_, index) => ({
-      name: ['contributors-gitlab-com', 'handbook', 'www-gitlab-com'][index] ?? `p${index}`,
+      name: ['contributors-gitlab-com', 'handbook', 'www-gitlab-com', 'gitlab-ui'][index] ?? `p${index}`,
       merged: count - index,
     }));
 
   it.each([
     [
       12,
-      'Your trail branched into 12 projects.',
-      'Your biggest was contributors-gitlab-com, with trails in handbook, www-gitlab-com and 9 more.',
+      'Beyond camp, your work took root in 11 more projects.',
+      'The tallest was handbook, with www-gitlab-com, gitlab-ui and 8 more spreading nearby.',
     ],
     [
-      5,
-      'You left your mark on 5 projects.',
-      'Your biggest was contributors-gitlab-com, with trails in handbook, www-gitlab-com and 2 more.',
+      4,
+      'Beyond camp, your work took root in 3 more projects.',
+      'The tallest was handbook, with www-gitlab-com and gitlab-ui spreading nearby.',
     ],
-    [2, 'You contributed to 2 projects.', 'Your biggest was contributors-gitlab-com, plus handbook.'],
-    [1, 'You gave contributors-gitlab-com your focus.', 'Every contribution landed in one place.'],
-  ])('%i projects', (count, headline, body) => {
-    expect(said(rangeCopy({ projectMerges: projects(count) }))).toEqual([headline, body]);
+    [2, 'Beyond camp, your work took root in one more project.', 'Alongside your camp grew handbook.'],
+  ])('%i projects, the camp’s among them', (count, headline, body) => {
+    expect(said(gardenCopy({ projectMerges: projects(count) }))).toEqual([headline, body]);
+  });
+
+  it('drops the other projects’ clause when the camp was the only one', () => {
+    expect(said(gardenCopy({ projectMerges: projects(1) }))).toEqual([
+      'Your work grew in one place.',
+      'Every change bloomed at camp.',
+    ]);
+  });
+
+  it('waits for a first project when nothing was merged', () => {
+    expect(said(gardenCopy({ projectMerges: [] }))).toEqual([
+      'Your garden is still to grow.',
+      'Each project beyond your camp will be a flower.',
+    ]);
   });
 
   it('leaves private projects out of the names, counting them still', () => {
     const merges = [
+      { name: 'camp', merged: 20 },
       { name: null, merged: 9 },
-      { name: null, merged: 4 },
-      { name: 'handbook', merged: 2 },
+      { name: 'handbook', merged: 4 },
+      { name: null, merged: 2 },
       { name: null, merged: 1 },
     ];
-    expect(said(rangeCopy({ projectMerges: merges }))[1]).toBe(
-      'Your biggest was a private project, with trails in handbook and 2 more.',
+    expect(said(gardenCopy({ projectMerges: merges }))[1]).toBe(
+      'The tallest was a private project, with handbook and 2 more spreading nearby.',
+    );
+    expect(said(gardenCopy({ projectMerges: merges.slice(0, 2) }))[1]).toBe(
+      'Alongside your camp grew a private project.',
     );
   });
 });

@@ -11,6 +11,8 @@ import { coverStage } from './frames/coverStage';
 import { crewCopy } from './frames/crewFrame';
 import { crewStage } from './frames/crewStage';
 import type { FrameCopyText } from './frames/frameCopy';
+import { gardenCopy } from './frames/gardenFrame';
+import { gardenStage } from './frames/gardenStage';
 import { heartsCopy } from './frames/heartsFrame';
 import { heartsStage } from './frames/heartsStage';
 import { meadowCopy, rhythmOf } from './frames/meadowFrame';
@@ -19,8 +21,6 @@ import { mineCopy } from './frames/mineFrame';
 import { mineStage } from './frames/mineStage';
 import { questionCopy } from './frames/questionFrame';
 import { questionStage } from './frames/questionStage';
-import { rangeCopy } from './frames/rangeFrame';
-import { rangeStage } from './frames/rangeStage';
 import { roadCopy } from './frames/roadFrame';
 import { roadStage } from './frames/roadStage';
 import { startCopy } from './frames/startFrame';
@@ -148,8 +148,8 @@ const CONTENT_FRAMES: FrameBuilder[] = [
     label: 'The garden',
     part: 6,
     reads: ['projectMerges'],
-    copy: rangeCopy,
-    stage: rangeStage,
+    copy: gardenCopy,
+    stage: gardenStage,
   }),
   content({
     id: 'climb',
