@@ -8,6 +8,8 @@ import { campStage } from './frames/campStage';
 import { climbCopy } from './frames/climbFrame';
 import { climbStage } from './frames/climbStage';
 import { coverStage } from './frames/coverStage';
+import { crewCopy } from './frames/crewFrame';
+import { crewStage } from './frames/crewStage';
 import type { FrameCopyText } from './frames/frameCopy';
 import { heartsCopy } from './frames/heartsFrame';
 import { heartsStage } from './frames/heartsStage';
@@ -25,7 +27,6 @@ import { trailCopy } from './frames/trailFrame';
 import { trailStage } from './frames/trailStage';
 import type { YourCardSources } from './frames/yourCardFrame';
 import { yourCardStage } from './frames/yourCardStage';
-import { ROAD_LEVEL } from './road';
 import type { FrameStage, StageSide } from './stage';
 import type { StoryFigures } from './storyFigures';
 
@@ -162,10 +163,10 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'crew',
     label: 'The crew',
-    reads: [],
-    shown: () => false,
-    copy: () => ({ headline: [], body: [] }),
-    stage: () => ({ label: '', side: 'right', road: ROAD_LEVEL }),
+    reads: ['duoReviewedMRs'],
+    shown: ({ duoReviewedMRs }) => duoReviewedMRs >= 1,
+    copy: crewCopy,
+    stage: crewStage,
   }),
   content({
     id: 'hearts',
