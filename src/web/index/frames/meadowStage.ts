@@ -17,16 +17,16 @@ type Part = 'morning' | 'afternoon' | 'evening';
 type Cells = readonly (readonly [x: number, y: number])[];
 
 const PARTS = [
-  { part: 'morning', label: 'Morning', column: -24 },
+  { part: 'morning', label: 'Morning', column: -20 },
   { part: 'afternoon', label: 'Afternoon', column: 0 },
-  { part: 'evening', label: 'Evening', column: 24 },
+  { part: 'evening', label: 'Evening', column: 20 },
 ] as const satisfies readonly { part: Part; label: string; column: number }[];
 
 const SLOTS: Cells = [
-  [-6, -37],
-  [3, -44],
-  [8, -34],
-  [-8, -26],
+  [-5, -37],
+  [2, -44],
+  [6, -34],
+  [-6, -26],
   [1, -28],
 ];
 
@@ -93,9 +93,11 @@ const INKS = {
 } as const satisfies Record<string, Rgb>;
 
 const LABEL_Y = ROAD_LEVEL - 2.3;
+const ROOM_REACH = 9.2;
+const LIFT = 4;
 const DIM_LABEL = 0.45;
 const RESTING_ALPHA = 0.55;
-const FLIGHT = { span: 16, seconds: 9, beat: 0.36, phases: [0, 0.35, 0.55, 0.1, 0.65] };
+const FLIGHT = { span: 12, seconds: 9, beat: 0.36, phases: [0, 0.35, 0.55, 0.1, 0.65] };
 
 const cell = (value: number) => Math.round(value) * ART;
 
@@ -216,7 +218,7 @@ const glade = (rhythm: Rhythm) => {
       ({ part, label, column }): StageMark => ({
         kind: 'text',
         text: label,
-        size: 'label',
+        size: 'caption',
         align: 'center',
         x: column * ART,
         y: LABEL_Y,
@@ -230,7 +232,8 @@ const glade = (rhythm: Rhythm) => {
 export const meadowStage = (rhythm: Rhythm): FrameStage => ({
   label: `A meadow of morning, afternoon and evening; ${AWAKE[rhythm]}`,
   side: 'left',
-  road: ROAD_LEVEL,
+  road: ROAD_LEVEL - LIFT,
+  reach: ROOM_REACH,
   ground: 'meadow',
   key: { lines: [keyLine(rhythm)] },
   scenery: glade(rhythm),

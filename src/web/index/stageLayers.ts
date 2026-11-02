@@ -7,6 +7,7 @@ import {
   CELL,
   type FrameStage,
   type GridPoint,
+  GUTTER,
   type StageGeometry,
   type StageKey,
   type StageMark,
@@ -20,7 +21,7 @@ import {
   type TextMark,
   type TextSize,
 } from './stage';
-import { roomOnScreen, type StageMotion, type Walk, worldOnScreen } from './stageTween';
+import { roadInRoom, roomOnScreen, type StageMotion, type Walk, worldOnScreen } from './stageTween';
 import type { CanvasOf, Layer, StoryScene } from './storyPainter';
 
 const CORE = css(BG);
@@ -338,7 +339,9 @@ const keyLayer = ({ geometry, x: cx, y: cy }: View, key: StageKey, alpha: number
     context.textBaseline = 'middle';
     context.fillStyle = rgb(MUTED_INK);
     key.lines.forEach((text, line) => {
-      context.fillText(text.toUpperCase(), Math.round(cx), cy + KEY_Y * geometry.unit + line * px * 2.2);
+      const half = (text.length * px * MONO_ADVANCE) / 2;
+      const x = Math.min(Math.max(cx, GUTTER + half), geometry.width - GUTTER - half);
+      context.fillText(text.toUpperCase(), Math.round(x), cy + KEY_Y * geometry.unit + line * px * 2.2);
     });
   },
 });
@@ -444,14 +447,24 @@ export const stageLayers = (canvasOf: CanvasOf) => {
       return walk && row !== undefined ? walk.walker - row : 0;
     };
     const view = viewOf(frame);
-    const moment: StageMoment = { arrive, action, time: still ? 0 : time, walker: walkerIn(frame) };
+    const spineIn = (index: number) => {
+      const spine = roadInRoom(motion, index, stages[index], geometry);
+      return spine === undefined ? {} : { spine };
+    };
+    const moment: StageMoment = {
+      arrive,
+      action,
+      time: still ? 0 : time,
+      walker: walkerIn(frame),
+      ...spineIn(frame),
+    };
 
     if (walk && walk.alpha > 0.01) layers.push(roadLayer(geometry, walk, still ? 0 : time));
     const leaving = 1 - smooth(hop / 0.6);
     if (previous && leaving > 0.01 && !still) {
       const before = viewOf(frame - 1);
       const room = stageView(geometry, geometry.width, before.x, previous.side, undefined, before.y);
-      const settled = { arrive: 1, action: 1, time, walker: walkerIn(frame - 1) };
+      const settled = { arrive: 1, action: 1, time, walker: walkerIn(frame - 1), ...spineIn(frame - 1) };
       layers.push(...roomLayers(before, room, previous, settled, drawSprite, leaving));
       if (previous.key && previous.key !== current?.key) layers.push(keyLayer(before, previous.key, leaving));
     }

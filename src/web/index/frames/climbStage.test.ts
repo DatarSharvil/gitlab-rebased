@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, SETTLED_MOMENT, textsOf } from '../../testing/stage';
+import { besideTheRoad, marksOf, SETTLED_MOMENT, textsOf } from '../../testing/stage';
 import { ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type StageMark, type StageMoment } from '../stage';
@@ -116,4 +116,11 @@ describe('the climb’s stage', () => {
       }
     }
   });
+
+  it.each(Object.keys(FIXTURES) as (keyof typeof FIXTURES)[])(
+    'sits beside the road, clear of it and of the copy, at every size, for %s',
+    (fixture) => {
+      expect(besideTheRoad(FIXTURES[fixture].figures, 'climb')).toEqual({});
+    },
+  );
 });

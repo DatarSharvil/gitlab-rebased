@@ -13,6 +13,7 @@ const SHADES = {
 } as const satisfies Record<string, Rgb>;
 
 const MOST_PEOPLE = 24;
+const ROOM_REACH = 9;
 const CLOSEST = 3;
 const SLOT = { columns: 8, rows: 3, apart: 7.4, stagger: 3.4, rise: 11, feet: 8, jitter: 1.2 } as const;
 const TIERS = [
@@ -142,7 +143,7 @@ const teammates =
 
 export const heartsStage = (figures: Hearts): FrameStage => {
   const { uniqueCollaborators } = figures;
-  const base = { side: 'right' as const, road: ROAD_LEVEL, ground: 'meadow' as const };
+  const base = { side: 'right' as const, road: ROAD_LEVEL, reach: ROOM_REACH, ground: 'meadow' as const };
   if (uniqueCollaborators <= 0) return { ...base, label: 'An empty road, waiting for company' };
   return {
     ...base,

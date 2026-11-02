@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, SETTLED_MOMENT, textsOf } from '../../testing/stage';
+import {
+  besideTheRoad,
+  frameIndex,
+  marksOf,
+  SETTLED_MOMENT,
+  storyStages,
+  textsOf,
+  trespasses,
+  VIEWPORTS,
+} from '../../testing/stage';
 import { BG, INK } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, CELL, type FrameStage, type StageMark } from '../stage';
@@ -109,4 +118,20 @@ describe('the hearts’ stage', () => {
       }
     },
   );
+
+  it.each(Object.keys(FIXTURES) as (keyof typeof FIXTURES)[])(
+    'sits beside the road, clear of it and of the copy, at every size, for %s',
+    (fixture) => {
+      expect(besideTheRoad(FIXTURES[fixture].figures, 'hearts')).toEqual({});
+    },
+  );
+
+  it('sits clear of the road on the right too, where the crew comes before it', () => {
+    const { figures: year } = FIXTURES.maximum;
+    const index = frameIndex(year, 'hearts');
+    const stages = storyStages(year).map((stage, at) =>
+      at === index && stage ? { ...stage, side: 'right' as const } : stage,
+    );
+    for (const viewport of VIEWPORTS) expect(trespasses(stages, index, viewport)).toEqual([]);
+  });
 });
