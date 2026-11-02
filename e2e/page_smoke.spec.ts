@@ -417,32 +417,48 @@ test.describe('every published page', () => {
     test.describe(`the story at ${viewport.width}×${viewport.height}`, () => {
       test.use({ reducedMotion: 'reduce', viewport });
 
-      test('sets every frame’s copy at WCAG AA contrast over the brightest of the land’s darkest inks', async ({
+      test('sets every frame’s copy at WCAG AA contrast, over the brightest of the land’s darkest inks where it lies', async ({
         page,
       }) => {
         await page.goto('/index.html', { waitUntil: 'load' });
         await page.addStyleTag({
-          content: `.scroll-story > div:has(canvas) { display: none !important; }
-            [data-frame] [style*="--bg"] { --bg: ${LAND_UNDER_COPY} !important; }`,
+          content: `[data-checking] .scroll-story > div:has(canvas) { display: none !important; }
+            [data-checking][data-on-land] [style*="--bg"] { --bg: ${LAND_UNDER_COPY} !important; }`,
         });
         const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
         await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
         const frames = page.locator('[data-frame]');
         const count = await frames.count();
         expect(count).toBe(await ticks.count());
+        const html = page.locator('html');
+        const onLand = () =>
+          page.locator('canvas.forced-colors\\:gl-hidden').evaluate(async (ground: HTMLCanvasElement) => {
+            await new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)));
+            const { data } = ground.getContext('2d')?.getImageData(0, 0, ground.width, ground.height) ?? { data: [] };
+            return data.some((value, at) => at % 4 === 3 && value > 0);
+          });
+        const lands: number[] = [];
 
         for (let frame = 0; frame < count; frame += 1) {
           if (frame > 0) await page.keyboard.press(frame === 1 ? 'Enter' : 'ArrowRight');
           await expect(ticks.nth(frame)).toHaveAttribute('aria-current', 'step');
-          await frames.nth(frame).evaluate((element) => element.setAttribute('data-checking', ''));
+          const landed = await onLand();
+          if (landed) lands.push(frame);
+          await html.evaluate((root, on) => {
+            root.setAttribute('data-checking', '');
+            root.toggleAttribute('data-on-land', on);
+          }, landed);
+          await frames.nth(frame).evaluate((element) => element.setAttribute('data-frame-checked', ''));
           const { violations, passes } = await new AxeBuilder({ page })
-            .include('[data-checking]')
+            .include('[data-frame-checked]')
             .withRules(['color-contrast'])
             .analyze();
-          await frames.nth(frame).evaluate((element) => element.removeAttribute('data-checking'));
+          await frames.nth(frame).evaluate((element) => element.removeAttribute('data-frame-checked'));
+          await html.evaluate((root) => root.removeAttribute('data-checking'));
           expect(violations.flatMap(({ nodes }) => nodes.map(({ html }) => `frame ${frame}: ${html}`))).toEqual([]);
           expect(passes.flatMap(({ nodes }) => nodes).length, `frame ${frame} has copy to check`).toBeGreaterThan(0);
         }
+        expect(lands.length, 'frames on the land').toBeGreaterThan(count / 2);
       });
     });
   }
