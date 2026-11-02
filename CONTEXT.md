@@ -157,7 +157,8 @@ and the reader's card have none.
 _Avoid_: thread, trail line, path, walker
 
 **Lead block** — the road's head, drawn as a star: it comes down out of the cover's sky to the campfire, then follows
-the road from room to room, trailing a short comet tail of pixel sparkles. A service page carries none.
+the road from room to room, trailing a short comet tail of pixel sparkles. In each room it leaves the road for the
+room's focus and rests there until the frame changes. A service page carries none.
 _Avoid_: protagonist, cursor, block grid, guide star, trail line
 
 **Opening frame** — the cover's stage, a pixel sunset, without the cover's copy. Every service page stands on it, with
@@ -168,7 +169,8 @@ _Avoid_: ground, service ground, theme
 `GATHERED 09 / 09`.
 _Avoid_: status bar
 
-**Room** — the patch of land beside the road where a content frame's visualisation sits, drawn about the road's head.
+**Room** — the patch of land beside the road where a content frame's visualisation sits. Its focus is the one thing in
+it the reader's eye should land on, where the lead block rests: the campfire, the plank being laid, the top gem.
 A room is how a frame looks, not a unit of the story: it carries no copy or figure of its own.
 _Avoid_: level, scene, slide
 
