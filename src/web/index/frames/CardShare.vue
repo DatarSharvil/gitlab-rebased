@@ -38,7 +38,7 @@ const share = () =>
   working(async () =>
     shareCard({
       device: browserDevice(),
-      image: await roadCardImage(card, year),
+      image: await roadCardImage(card),
       fileName: cardFileName(year, archetype),
       url: shareableUrl(window.location.href),
       year,

@@ -27,8 +27,7 @@ export type RoadCardDraw =
       stroke?: string;
     }
   | { kind: 'text'; text: string; x: number; y: number; font: CardFont; colour: string; spacing: number; fit?: number }
-  | { kind: 'path'; d: string; x: number; y: number; scale: number; fill: Paint; alpha?: number }
-  | { kind: 'stamp'; x: number; y: number; size: number; year: string };
+  | { kind: 'path'; d: string; x: number; y: number; scale: number; fill: Paint; alpha?: number };
 
 export interface RoadCardDrawing {
   width: number;
@@ -101,20 +100,13 @@ const header = (x: number, right: number, y: number, unit: number): RoadCardDraw
   ];
 };
 
-const art = (card: RoadCard, box: Box, unit: number, year: string): RoadCardDraw[] => {
+const art = (card: RoadCard, box: Box, unit: number): RoadCardDraw[] => {
   const frame: RoadCardDraw = {
     kind: 'rect',
     ...box,
     radius: CARD.art.radius * unit,
     fill: CARD_INKS.art,
     stroke: CARD_INKS.artEdge,
-  };
-  const stamp: RoadCardDraw = {
-    kind: 'stamp',
-    x: box.x + box.width - (CARD.stamp.width / 2 + CARD.stamp.right) * unit,
-    y: box.y + box.height - (CARD.stamp.width / 2 + CARD.stamp.bottom) * unit,
-    size: CARD.stamp.width * unit,
-    year,
   };
   if (!card.archetype) {
     const size = box.height * CARD.art.tanuki;
@@ -130,7 +122,6 @@ const art = (card: RoadCard, box: Box, unit: number, year: string): RoadCardDraw
         fill: CARD_INKS.text,
         alpha: CARD.art.faint,
       },
-      stamp,
     ];
   }
   const pixel = box.width / EMBLEM_VIEW.width;
@@ -141,14 +132,13 @@ const art = (card: RoadCard, box: Box, unit: number, year: string): RoadCardDraw
     ...emblemArt(card.archetype).map(
       ({ d, paint, alpha }): RoadCardDraw => ({ kind: 'path', d, x, y, scale: pixel, fill: paintOf(paint), alpha }),
     ),
-    stamp,
   ];
 };
 
-const named = (card: RoadCard, x: number, width: number, y: number, unit: number, room = width) => {
+const named = (card: RoadCard, x: number, width: number, y: number, unit: number) => {
   const handle = handleSize(card.handle) * unit;
   const draws: RoadCardDraw[] = [
-    text(card.handle, x, y + handle / 2, { family: 'sans', size: handle }, CARD_INKS.text, CARD.handle.spacing, room),
+    text(card.handle, x, y + handle / 2, { family: 'sans', size: handle }, CARD_INKS.text, CARD.handle.spacing, width),
   ];
   let bottom = y + handle;
   if (card.title) {
@@ -199,7 +189,7 @@ const stats = (card: RoadCard, x: number, width: number, y: number, columns: num
   });
 };
 
-export const roadCardDrawing = (card: RoadCard, year: string): RoadCardDrawing => {
+export const roadCardDrawing = (card: RoadCard): RoadCardDrawing => {
   const { width, margin } = STANDING;
   const unit = width / 100;
   const pad = CARD.pad * unit;
@@ -208,8 +198,7 @@ export const roadCardDrawing = (card: RoadCard, year: string): RoadCardDrawing =
   const draws = header(x, right, margin + pad, unit);
   const artTop = margin + pad + (CARD.header.icon + CARD.header.below) * unit;
   const artBox = { x, y: artTop, width: content, height: content * CARD.art.aspect };
-  const clear = content - (CARD.stamp.width + CARD.stamp.right) * unit;
-  const name = named(card, x, content, artBox.y + artBox.height + CARD.handle.above * unit, unit, clear);
+  const name = named(card, x, content, artBox.y + artBox.height + CARD.handle.above * unit, unit);
   const statsTop = name.bottom + CARD.stats.above * unit;
   const height = statsTop + statsHeight(card, CARD.stats.columns, unit) + pad - margin;
   return {
@@ -220,12 +209,12 @@ export const roadCardDrawing = (card: RoadCard, year: string): RoadCardDrawing =
       ...draws,
       ...name.draws,
       ...stats(card, x, content, statsTop, CARD.stats.columns, unit),
-      ...art(card, artBox, unit, year),
+      ...art(card, artBox, unit),
     ],
   };
 };
 
-export const roadCardLandscape = (card: RoadCard, year: string, width: number, height: number): RoadCardDrawing => {
+export const roadCardLandscape = (card: RoadCard, width: number, height: number): RoadCardDrawing => {
   const { unit, margin } = LANDSCAPE;
   const pad = CARD.pad * unit;
   const box = { x: margin, y: margin, width: width - 2 * margin, height: height - 2 * margin };
@@ -243,7 +232,7 @@ export const roadCardLandscape = (card: RoadCard, year: string, width: number, h
       ...header(x, right, artBox.y, unit),
       ...name.draws,
       ...stats(card, x, right - x, artBox.y + artBox.height - statsHeight(card, columns, unit), columns, unit),
-      ...art(card, artBox, unit, year),
+      ...art(card, artBox, unit),
     ],
   };
 };

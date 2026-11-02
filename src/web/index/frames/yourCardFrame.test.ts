@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EDGE_CASES, FIXTURES, linesWithheld } from './figureFixtures';
 import { shownCopy, spoken } from './frameCopy';
-import {
-  builderTypes,
-  handleSize,
-  ringPlaces,
-  roadCard,
-  STAMP,
-  STAMP_WEAR,
-  YOUR_CARD_EYEBROW,
-  yourCardCopy,
-} from './yourCardFrame';
+import { builderTypes, handleSize, roadCard, YOUR_CARD_EYEBROW, yourCardCopy } from './yourCardFrame';
 
 describe('the your card copy', () => {
   it('thanks the reader for keeping the main road open, as the quest map closes', () => {
@@ -98,35 +89,5 @@ describe('the six builder types, under the card', () => {
 
   it('marks none when the run withheld the reader’s archetype', () => {
     expect(builderTypes(null).filter(({ marked }) => marked)).toEqual([]);
-  });
-});
-
-describe('the stamp’s wear', () => {
-  const specks = [...STAMP_WEAR.matchAll(/M(\d+) (\d+)h1v1h-1z/g)].map(([, x, y]) => ({ x: Number(x), y: Number(y) }));
-
-  it('is one-cell specks, the same wherever the card is drawn', () => {
-    expect(STAMP_WEAR.replace(/M\d+ \d+h1v1h-1z/g, '')).toBe('');
-  });
-
-  it('leaves about a fifth of the stamp’s face bare, inside its rim', () => {
-    const centre = STAMP.view / 2;
-    for (const { x, y } of specks) expect(Math.hypot(x + 0.5 - centre, y + 0.5 - centre)).toBeLessThan(STAMP.backing);
-    const face = Math.PI * STAMP.backing ** 2;
-    expect(specks.length / face).toBeGreaterThan(0.15);
-    expect(specks.length / face).toBeLessThan(0.25);
-  });
-});
-
-describe('the stamp’s ring', () => {
-  it('runs its letters clockwise from the left, over the top, spread evenly along the ring', () => {
-    const places = ringPlaces([6, 6, 6, 6]);
-    const centre = STAMP.view / 2;
-    expect(places[0]?.x).toBeLessThan(centre);
-    expect(places[0]?.turn).toBeCloseTo(-90 + ((3 / STAMP.ring.radius) * 180) / Math.PI, 1);
-    expect(places[1]?.y).toBeLessThan(places[0]?.y ?? 0);
-    const steps = places.slice(1).map((place, index) => place.turn - (places[index]?.turn ?? 0));
-    for (const step of steps)
-      expect(step).toBeCloseTo(((STAMP.ring.length / 4 / STAMP.ring.radius) * 180) / Math.PI, 3);
-    for (const { x, y } of places) expect(Math.hypot(x - centre, y - centre)).toBeCloseTo(STAMP.ring.radius, 6);
   });
 });

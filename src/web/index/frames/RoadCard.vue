@@ -1,30 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { MONO } from '../palette';
 import CardEmblem from './CardEmblem.vue';
-import {
-  CARD,
-  handleSize,
-  CARD_INKS as INKS,
-  MONO_ADVANCE,
-  type RoadCard,
-  ringPlaces,
-  STAMP,
-  STAMP_WEAR,
-  stampWords,
-  TANUKI_PATH,
-  TANUKI_VIEW,
-} from './yourCardFrame';
+import { CARD, handleSize, CARD_INKS as INKS, type RoadCard, TANUKI_PATH, TANUKI_VIEW } from './yourCardFrame';
 
-const { card, year } = defineProps<{ card: RoadCard; year: string }>();
+const { card } = defineProps<{ card: RoadCard }>();
 
-const words = computed(() => stampWords(year));
-const centre = STAMP.view / 2;
-const ring = computed(() => {
-  const letters = [...words.value.ring];
-  const places = ringPlaces(letters.map(() => STAMP.ring.size * MONO_ADVANCE));
-  return letters.map((text, index) => ({ key: index, text, ...places[index] }));
-});
 const tanukiView = `${TANUKI_VIEW.x} ${TANUKI_VIEW.y} ${TANUKI_VIEW.width} ${TANUKI_VIEW.height}`;
 </script>
 
@@ -39,31 +18,6 @@ const tanukiView = `${TANUKI_VIEW.x} ${TANUKI_VIEW.y} ${TANUKI_VIEW.width} ${TAN
         <CardEmblem v-if="card.archetype" class="road-card-emblem" :archetype="card.archetype" />
         <svg v-else aria-hidden="true" class="road-card-tanuki" :viewBox="tanukiView">
           <path :fill="INKS.text" :fill-opacity="CARD.art.faint" :d="TANUKI_PATH" />
-        </svg>
-        <svg aria-hidden="true" class="road-card-stamp" :viewBox="`0 0 ${STAMP.view} ${STAMP.view}`">
-          <circle :cx="centre" :cy="centre" :r="STAMP.backing" :fill="INKS.backing" />
-          <g fill="none" :stroke="INKS.stamp">
-            <circle
-              v-for="[ radius, line ] in STAMP.rings"
-              :key="radius"
-              :cx="centre"
-              :cy="centre"
-              :r="radius"
-              :stroke-width="line"
-            />
-          </g>
-          <g :fill="INKS.stamp" :font-family="MONO" text-anchor="middle">
-            <text
-              v-for="letter in ring"
-              :key="letter.key"
-              :transform="`translate(${letter.x} ${letter.y}) rotate(${letter.turn})`"
-              :font-size="STAMP.ring.size"
-            >
-              {{ letter.text }}
-            </text>
-            <text :x="centre" :y="STAMP.middle.baseline" :font-size="STAMP.middle.size">{{ words.middle }}</text>
-          </g>
-          <path :d="STAMP_WEAR" :fill="INKS.backing" />
         </svg>
       </div>
       <p class="road-card-handle" :style="{ fontSize: `${handleSize(card.handle)}cqw` }">{{ card.handle }}</p>
@@ -137,20 +91,9 @@ const tanukiView = `${TANUKI_VIEW.x} ${TANUKI_VIEW.y} ${TANUKI_VIEW.width} ${TAN
   height: 40%;
 }
 
-.road-card-stamp {
-  position: absolute;
-  right: -1.5cqw;
-  bottom: -8cqw;
-  width: 27cqw;
-  height: 27cqw;
-  opacity: 0.95;
-  transform: rotate(-8deg);
-}
-
 .road-card-handle {
   margin-top: 3.4cqw;
   margin-bottom: 0;
-  padding-right: 25.5cqw;
   overflow: hidden;
   font-weight: 400;
   line-height: 1.15;

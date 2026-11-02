@@ -1,6 +1,5 @@
 import { ARCHETYPE_KEYS, ARCHETYPE_TITLES, type ArchetypeFigures, type ArchetypeKey, archetype } from '../archetype';
 import { css, INK, type Rgb, TANUKI_ORANGE } from '../palette';
-import { hash2 } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { MONTHS, peakOf } from './climbFrame';
 import { EMBLEM } from './emblems';
@@ -40,7 +39,6 @@ export const CARD = {
   body: { angle: 165 },
   header: { size: 2.7, icon: 6.6, below: 2.6, spacing: 0.08 },
   art: { aspect: 0.82, radius: 1.2, emblem: 0.92, tanuki: 0.4, faint: 0.22 },
-  stamp: { width: 27, right: -1.5, bottom: -8, turn: -8, opacity: 0.95 },
   handle: { above: 3.4, size: 7.4, spacing: -0.03, room: 130 },
   type: { above: 1.2, size: 2.9, spacing: 0.1 },
   stats: { above: 3.2, columns: 3, rowGap: 2.6, columnGap: 2, value: 6, gap: 0.8, label: 2.4 },
@@ -62,8 +60,6 @@ export const CARD_INKS = {
   text: css(INK),
   label: css(INK, 0.5),
   type: css(TANUKI_ORANGE),
-  stamp: css(TANUKI_ORANGE),
-  backing: css([30, 30, 38]),
 } as const;
 
 const viewWidth = EMBLEM.width / CARD.art.emblem;
@@ -76,60 +72,6 @@ export const EMBLEM_VIEW = {
 } as const;
 
 export const handleSize = (handle: string): number => Math.min(CARD.handle.size, CARD.handle.room / handle.length);
-
-export const STAMP = {
-  view: 120,
-  backing: 58,
-  rings: [
-    [56, 3],
-    [31, 2.2],
-    [35, 0.8],
-  ],
-  ring: { radius: 44, size: 10.5, length: 272 },
-  middle: { size: 24, baseline: 68 },
-  wear: 0.2,
-} as const;
-
-export const STAMP_WEAR = Array.from({ length: STAMP.view * STAMP.view }, (_, index) => ({
-  x: index % STAMP.view,
-  y: Math.floor(index / STAMP.view),
-}))
-  .filter(
-    ({ x, y }) =>
-      Math.hypot(x + 0.5 - STAMP.view / 2, y + 0.5 - STAMP.view / 2) < STAMP.backing &&
-      hash2(x * 7 + 3, y * 13 + 5) < STAMP.wear,
-  )
-  .map(({ x, y }) => `M${x} ${y}h1v1h-1z`)
-  .join('');
-
-// GitLab Mono sets every glyph the same width.
-export const MONO_ADVANCE = 0.6;
-
-export interface RingPlace {
-  x: number;
-  y: number;
-  turn: number;
-}
-
-export const ringPlaces = (advances: readonly number[]): RingPlace[] => {
-  const { radius, length } = STAMP.ring;
-  const extra = (length - advances.reduce((sum, advance) => sum + advance, 0)) / advances.length;
-  let along = 0;
-  return advances.map((advance) => {
-    const arc = (along + advance / 2) / radius;
-    along += advance + extra;
-    return {
-      x: STAMP.view / 2 - radius * Math.cos(arc),
-      y: STAMP.view / 2 - radius * Math.sin(arc),
-      turn: (arc * 180) / Math.PI - 90,
-    };
-  });
-};
-
-export const stampWords = (year: string) => ({
-  ring: `REBASED ${year} · REBASED ${year} ·`,
-  middle: `’${year.slice(-2)}`,
-});
 
 export const TANUKI_VIEW = { x: 96, y: 97, width: 188, height: 186 } as const;
 export const TANUKI_PATH =

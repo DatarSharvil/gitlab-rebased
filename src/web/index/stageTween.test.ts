@@ -41,7 +41,7 @@ describe('the walk', () => {
   it('brings the lead block down out of the sky to the campfire as the reader leaves the cover', () => {
     const progresses = [0, 0.1, 0.2, 0.3, 0.4, 0.5, LANDING];
     for (const geometry of [DESKTOP, PHONE]) {
-      const fire = worldOf(STAGES, geometry.width).roadX(230);
+      const fire = worldOf(STAGES, geometry.width).roadX(320);
       const steps = progresses.map((progress) => motionAt(1, progress, false, geometry));
       expect(steps[0]?.head?.y).toBeLessThan(HORIZON);
       for (const [index, { head }] of steps.entries()) {
@@ -50,14 +50,14 @@ describe('the walk', () => {
         expect(at?.y).toBeGreaterThan(0);
         expect(at?.y).toBeLessThan(geometry.height);
       }
-      expect(steps.at(-1)?.walk).toMatchObject({ camera: 230, headRow: 230 });
-      expect(steps.at(-1)?.head).toEqual({ x: fire, y: 230, alpha: 1 });
+      expect(steps.at(-1)?.walk).toMatchObject({ camera: 320, headRow: 320 });
+      expect(steps.at(-1)?.head).toEqual({ x: fire, y: 320, alpha: 1 });
     }
   });
 
   it('lays the lead block at the campfire under reduced motion, with no descent', () => {
-    expect(motionAt(1, 0, true).walk).toMatchObject({ headRow: 230, camera: 230 });
-    expect(motionAt(1, 0, true).head).toEqual({ x: 137, y: 230, alpha: 1 });
+    expect(motionAt(1, 0, true).walk).toMatchObject({ headRow: 320, camera: 320 });
+    expect(motionAt(1, 0, true).head).toEqual({ x: 137, y: 320, alpha: 1 });
   });
 
   it('opens a sky with no road after it on the sky alone, with no lead block', () => {
@@ -68,15 +68,15 @@ describe('the walk', () => {
 
   it('fades the road in on a first room with no cover before it, the camera and its head already at the room’s row', () => {
     const arriving = stageMotion([undefined, ...STAGES.slice(1)], 1, 0.2, DESKTOP, false);
-    expect(arriving.walk).toMatchObject({ headRow: 230, camera: 230 });
+    expect(arriving.walk).toMatchObject({ headRow: 320, camera: 320 });
     expect(arriving.head?.alpha).toBeGreaterThan(0);
     expect(arriving.head?.alpha).toBeLessThan(1);
   });
 
   it('walks down from one room’s row to the next, never back up', () => {
     const steps = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 1].map((progress) => motionAt(2, progress).walk?.headRow ?? 0);
-    expect(steps[0]).toBe(230);
-    expect(steps.at(-1)).toBe(340);
+    expect(steps[0]).toBe(320);
+    expect(steps.at(-1)).toBe(430);
     for (let index = 1; index < steps.length; index++)
       expect(steps[index]).toBeGreaterThanOrEqual(steps[index - 1] ?? 0);
   });
@@ -92,15 +92,15 @@ describe('the walk', () => {
         return { camera: walk?.camera, headRow: walk?.headRow, head };
       });
       expect(landed).toEqual([
-        { camera: 230, headRow: 230, head: { x: x[0], y: 230, alpha: 1 } },
-        { camera: 340, headRow: 340, head: { x: x[1], y: 340, alpha: 1 } },
-        { camera: 450, headRow: 450, head: { x: x[2], y: 450, alpha: 1 } },
+        { camera: 320, headRow: 320, head: { x: x[0], y: 320, alpha: 1 } },
+        { camera: 430, headRow: 430, head: { x: x[1], y: 430, alpha: 1 } },
+        { camera: 540, headRow: 540, head: { x: x[2], y: 540, alpha: 1 } },
       ]);
     },
   );
 
   it('lands as surely in the climb’s longer section', () => {
-    expect(motionAt(2, pinnedStage(0.6, 1.6)).walk).toMatchObject({ camera: 340, headRow: 340 });
+    expect(motionAt(2, pinnedStage(0.6, 1.6)).walk).toMatchObject({ camera: 430, headRow: 430 });
   });
 
   it('keeps the lead block on the screen while the camera glides after it', () => {
@@ -147,13 +147,13 @@ describe('the walk', () => {
   });
 
   it('lays the lead block at its room under reduced motion, with no travel', () => {
-    expect(motionAt(2, 0.3, true).walk).toMatchObject({ headRow: 340, camera: 340 });
-    expect(motionAt(2, 0.3, true).head).toEqual({ x: 103, y: 340, alpha: 1 });
+    expect(motionAt(2, 0.3, true).walk).toMatchObject({ headRow: 430, camera: 430 });
+    expect(motionAt(2, 0.3, true).head).toEqual({ x: 103, y: 430, alpha: 1 });
   });
 
   it('ends the road in the last room, fading it out over the blank stage after', () => {
     const leaving = motionAt(4, 0.3);
-    expect(leaving.walk).toMatchObject({ headRow: 450, camera: 450 });
+    expect(leaving.walk).toMatchObject({ headRow: 540, camera: 540 });
     expect(leaving.head?.alpha).toBeLessThan(1);
     expect(motionAt(4, 1).head).toBeUndefined();
     expect(motionAt(5, 1)).toMatchObject({ walk: undefined, head: undefined });
