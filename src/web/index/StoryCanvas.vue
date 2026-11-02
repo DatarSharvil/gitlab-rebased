@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from 'vue';
-import type { FrameStage, GridPoint } from './stage';
+import type { FrameStage } from './stage';
 import { storyPainter } from './storyPainter';
 import { useStoryLoop } from './useStoryLoop';
 
@@ -17,7 +17,7 @@ const label = computed(() => stages[frame]?.label ?? '');
 let paint: ReturnType<typeof storyPainter> | undefined;
 let forcedColours: MediaQueryList | undefined;
 
-const draw = (time: number, pointer: GridPoint | undefined): boolean => {
+const draw = (time: number): boolean => {
   const element = stage.value;
   if (!element || !paint) return false;
   forcedColours ??= window.matchMedia('(forced-colors: active)');
@@ -31,7 +31,6 @@ const draw = (time: number, pointer: GridPoint | undefined): boolean => {
     time,
     still: reduced.value,
     forced: forcedColours.matches,
-    pointer,
   });
 };
 

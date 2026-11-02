@@ -1,7 +1,7 @@
 import { backdropLayers } from './backdropLayer';
 import { leadLayer } from './leadLayer';
 import { skyLayers } from './skyLayer';
-import { type FrameStage, type GridPoint, stageGeometry } from './stage';
+import { type FrameStage, stageGeometry } from './stage';
 import { stageLayers } from './stageLayers';
 import { headOnScreen, storyMotion } from './stageTween';
 
@@ -15,7 +15,6 @@ export interface StoryScene {
   time: number;
   still: boolean;
   forced: boolean;
-  pointer?: GridPoint;
 }
 
 export type CanvasOf = (width: number, height: number) => HTMLCanvasElement;
@@ -48,7 +47,7 @@ export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLC
   const ground = canvasSurface(canvases.ground);
   const sky = skyLayers(canvasOf);
   const backdrop = backdropLayers(canvasOf);
-  const stage = { layers: stageLayers(canvasOf), paint: canvasSurface(canvases.stage) };
+  const stage = canvasSurface(canvases.stage);
   const none = { layers: [], settling: false, animating: false };
 
   return (scene: StoryScene): boolean => {
@@ -62,9 +61,9 @@ export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLC
       head && motion.walk && motion.head && width && height
         ? [leadLayer(motion.walk.world.cell, head, motion.head.alpha, time, still)]
         : [];
-    const staged = forced ? [] : [...stage.layers(scene, geometry, motion), ...lead];
+    const staged = forced ? [] : [...stageLayers(scene, geometry, motion), ...lead];
     ground(width, height, 1, [...heavens.layers, ...land.layers]);
-    stage.paint(width, height, ratio, staged);
+    stage(width, height, ratio, staged);
     return !still && (heavens.animating || land.settling || staged.some(({ blend }) => blend !== 'destination-out'));
   };
 };

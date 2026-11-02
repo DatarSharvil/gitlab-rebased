@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Drawn, recordingCanvas } from '../testing/recordingCanvas';
 import { coverStage } from './frames/coverStage';
 import { ORANGE, WHITE } from './palette';
-import { type FrameStage, type StageMark, stageGeometry, type TextSize } from './stage';
+import { type FrameStage, stageGeometry, type TextSize } from './stage';
 import { headOnScreen, stageMotion } from './stageTween';
 import { type StoryScene, storyPainter } from './storyPainter';
 
@@ -14,7 +14,7 @@ const ROOM: FrameStage = {
   key: { lines: ['one star = one project'] },
   marks: () => [
     { kind: 'square', x: -3, y: 0, size: 1, colour: WHITE, alpha: 1 },
-    { kind: 'circle', x: 3, y: 0, size: 1.3, colour: WHITE, alpha: 1 },
+    { kind: 'square', x: 3, y: 0, size: 1.3, colour: WHITE, alpha: 1 },
     {
       kind: 'pixels',
       x: 0,
@@ -184,18 +184,10 @@ describe('storyPainter', () => {
         [2, 1],
       ] as const) {
         const drawn = painted().tick({ ...scene(stages, frame, progress), ...at }).stage;
-        const solid = drawn.filter(
-          ({ call, fill }) => (call === 'fillRect' && typeof fill === 'string') || call === 'strokeRect',
-        );
+        const solid = drawn.filter(({ call, fill }) => call === 'fillRect' && typeof fill === 'string');
         expect(solid.length).toBeGreaterThan(10);
-        for (const { call, args } of solid) {
-          const offset = call === 'strokeRect' ? 0.5 : 0;
-          expect(
-            args
-              .slice(0, 2)
-              .map((value) => Number(value) - offset)
-              .every(Number.isInteger),
-          ).toBe(true);
+        for (const { args } of solid) {
+          expect(args.slice(0, 2).map(Number).every(Number.isInteger)).toBe(true);
         }
       }
     }
@@ -250,18 +242,6 @@ describe('storyPainter', () => {
     });
   });
 
-  it('raises a sun on a wide stage only, leaving it out where a phone’s copy sits above', () => {
-    const sun: StageMark = { kind: 'sun', x: 0, y: -4, radius: 2, horizon: 0, colour: WHITE, alpha: 1 };
-    const rising = marking(() => [sun]);
-    const clipped = (at: Partial<StoryScene>) =>
-      painted()
-        .tick({ ...scene([COVER, rising], 1, 1), still: true, ...at })
-        .stage.filter(({ call }) => call === 'clip');
-
-    expect(clipped({})).toHaveLength(1);
-    expect(clipped(PHONE)).toEqual([]);
-  });
-
   it('erases the stage as a cleared frame hops in', () => {
     const { stage } = painted().tick(scene([COVER, ROOM, { ...ROOM, scene: 'cleared', road: undefined }], 2, 0.3));
     const erase = stage.find(({ blend }) => blend === 'destination-out');
@@ -287,19 +267,5 @@ describe('storyPainter', () => {
       expect(textsOf(stage).map(({ text }) => text)).toEqual(['BIGGEST', 'NEXT']);
       expect(textsOf(stage, PHONE).map(({ text }) => text)).toEqual(['BIGGEST']);
     });
-  });
-
-  it('asks the stage again with the mark a mouse or pen rests on', () => {
-    const stage = marking(({ hovered }) => [
-      { kind: 'circle', x: 2, y: 0, size: 1, colour: WHITE, alpha: 1, hover: 0 },
-      { kind: 'circle', x: -2, y: 0, size: 1, colour: WHITE, alpha: 1, hover: 1 },
-      textMark(`hovered ${hovered}`, 'label'),
-    ]);
-    const { left, middle, unit } = stageGeometry(1440, 900);
-    const hovering = (x: number) => textsOf(stage, { pointer: { x: left + x * unit, y: middle } })[0]?.text;
-
-    expect(hovering(-2)).toBe('HOVERED 1');
-    expect(hovering(2.3)).toBe('HOVERED 0');
-    expect(hovering(12)).toBe('HOVERED UNDEFINED');
   });
 });

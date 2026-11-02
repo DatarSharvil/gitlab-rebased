@@ -9,7 +9,6 @@ import {
   stageClears,
   stageGeometry,
   stageGrounded,
-  stageView,
 } from './stage';
 
 describe('the stage', () => {
@@ -80,33 +79,6 @@ describe('the stage', () => {
       expect(stageCentreX(wide, 'right', 'left', 0.25)).toBeCloseTo((wide.right + wide.left) / 2);
       expect(stageCentreX(wide, 'right', 'left', 0.5)).toBe(wide.left);
       expect(stageCentreX(wide, 'left', 'left', 0.1)).toBe(wide.left);
-    });
-  });
-
-  describe('tells marks how much room they have, in grid units from the stage centre', () => {
-    it('up to the copy beside it on a wide screen, keeping a gutter from the screen edge', () => {
-      const wide = stageGeometry(1440, 900);
-      expect(stageView(wide, 1440, wide.left, 'left')).toEqual({
-        unit: wide.unit,
-        left: expect.closeTo((16 - wide.left) / wide.unit, 6),
-        right: expect.closeTo((720 - wide.left) / wide.unit, 6),
-      });
-      expect(stageView(wide, 1440, wide.right, 'right').left).toBeCloseTo((720 - wide.right) / wide.unit);
-    });
-
-    it('across the screen under the copy on a narrow one', () => {
-      const narrow = stageGeometry(390, 844);
-      expect(stageView(narrow, 390, narrow.left, 'left')).toMatchObject({
-        left: expect.closeTo((16 - 390 * 0.57) / narrow.unit, 6),
-        right: expect.closeTo((374 - 390 * 0.57) / narrow.unit, 6),
-      });
-    });
-
-    it('with where a mouse or pen points, in the same units', () => {
-      const wide = stageGeometry(1440, 900);
-      expect(stageView(wide, 1440, wide.left, 'left', { x: wide.left + wide.unit * 2, y: 450 - wide.unit })).toEqual(
-        expect.objectContaining({ pointer: { x: expect.closeTo(2, 6), y: expect.closeTo(-1, 6) } }),
-      );
     });
   });
 });

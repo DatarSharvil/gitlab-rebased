@@ -1,6 +1,5 @@
 import type { Clearing, Ground } from './backdrop';
 import type { Rgb } from './palette';
-import type { Sprite } from './sprites';
 
 export interface GridPoint {
   x: number;
@@ -11,19 +10,11 @@ export type StageSide = 'left' | 'right';
 
 export type StageScene = 'cover' | 'cleared';
 
-export interface StageView {
-  unit: number;
-  left: number;
-  right: number;
-  pointer?: GridPoint;
-}
-
 export interface StageMoment {
   arrive: number;
   action: number;
   time: number;
   walker: number;
-  hovered?: number;
   spine?: number;
 }
 
@@ -34,25 +25,17 @@ interface MarkAt extends GridPoint {
 
 export type TextSize = 'label' | 'caption';
 
-export interface TextMark extends MarkAt {
+interface TextMark extends MarkAt {
   kind: 'text';
   text: string;
   size: TextSize;
-  weight?: number;
   align?: CanvasTextAlign;
-  lines?: number;
-  beside?: { size: number; suffix?: string };
   wideOnly?: boolean;
 }
 
 export type StageMark =
-  | (MarkAt & { kind: 'square' | 'outline'; size: number })
-  | (MarkAt & { kind: 'circle'; size: number; hover?: number })
+  | (MarkAt & { kind: 'square'; size: number })
   | (MarkAt & { kind: 'heart'; size: number })
-  | (MarkAt & { kind: 'sun'; radius: number; horizon: number })
-  | (MarkAt & { kind: 'sprite'; sprite: Sprite; size: number; hover?: number })
-  | (MarkAt & { kind: 'ring'; radius: number; turn: number })
-  | (MarkAt & { kind: 'tick'; text: string; weight: number })
   | (MarkAt & { kind: 'pixels'; pixels: readonly ArtPixel[] })
   | (MarkAt & { kind: 'road'; pixels: readonly ArtPixel[] })
   | (MarkAt & { kind: 'glow'; reach: number })
@@ -168,29 +151,6 @@ const ROAD_CLEARANCE = 3.5;
 
 export const besideRoad = (spine: number, reach: number): number =>
   (spine < 0 ? 1 : -1) * Math.max(0, ROAD_CLEARANCE + reach - Math.abs(spine));
-
-export const stageView = (
-  geometry: StageGeometry,
-  width: number,
-  x: number,
-  side: StageSide | undefined,
-  pointer?: GridPoint,
-  y = geometry.middle,
-): StageView => {
-  const [from, to] =
-    geometry.mobile || !side
-      ? [GUTTER, width - GUTTER]
-      : side === 'left'
-        ? [GUTTER, width / 2]
-        : [width / 2, width - GUTTER];
-  const { unit } = geometry;
-  return {
-    unit,
-    left: (from - x) / unit,
-    right: (to - x) / unit,
-    ...(pointer ? { pointer: { x: (pointer.x - x) / unit, y: (pointer.y - y) / unit } } : {}),
-  };
-};
 
 export const ART = 0.24;
 
