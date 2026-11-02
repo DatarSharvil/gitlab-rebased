@@ -72,6 +72,7 @@ const BLEND = 22;
 const CHANNEL = { wide: 5, narrow: 3 };
 const DISSOLVE = 15;
 const COPY_BELOW = 30;
+const COPY_ABOVE = 100;
 
 const noise = (x: number, y: number, seed: number): number => {
   const [x0, y0] = [Math.floor(x), Math.floor(y)];
@@ -159,9 +160,11 @@ const inCopy = (world: World, rooms: readonly WorldRoom[], x: number, y: number)
   if (world.mobile) return true;
   const last = rooms.at(-1);
   if (last && y >= last.row + COPY_BELOW) return true;
-  const room = rooms.find(({ row }) => y < row + COPY_BELOW) ?? last;
-  if (!room) return true;
-  return room.side === 'right' ? x < world.columns / 2 : x >= world.columns / 2;
+  if (!last) return true;
+  const besideCopy = ({ side }: WorldRoom) => (side === 'right' ? x < world.columns / 2 : x >= world.columns / 2);
+  return rooms.some(
+    (room, at) => (at === 0 || y >= room.row - COPY_ABOVE) && y < room.row + COPY_BELOW && besideCopy(room),
+  );
 };
 
 export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: number): Backdrop | undefined => {
