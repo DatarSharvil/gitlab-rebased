@@ -1,8 +1,8 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { EDGE_CASES, FIXTURES } from './figureFixtures';
+import { FIXTURES } from './figureFixtures';
 import { figuresStory, frameMeta } from './frameStorybook';
 
-const meta = { title: 'Frames/The range', ...frameMeta('range', 0.85) };
+const meta = { title: 'Frames/The mine', ...frameMeta('mine', 0.85) };
 
 export default meta;
 
@@ -17,5 +17,3 @@ export const Engine: Story = figuresStory(FIXTURES.engine.figures);
 export const Pioneer: Story = figuresStory(FIXTURES.pioneer.figures);
 export const Refactorer: Story = figuresStory(FIXTURES.refactorer.figures);
 export const Artisan: Story = figuresStory(FIXTURES.artisan.figures);
-
-export const NothingMerged: Story = figuresStory(EDGE_CASES.nothingMerged);
