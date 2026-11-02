@@ -279,6 +279,16 @@ describe('storyPainter', () => {
       }
     });
 
+    it('scatters bigger sparkles a few cells either side of the road, more of them than steps taken', () => {
+      const tail = tailAfter(walking.slice(0, -1), walking.at(-1) ?? at(0, 0));
+      const head = headAt(walking.at(-1) ?? at(0, 0));
+      const xs = tail.map(({ args }) => Number(args[0]) - head.x);
+      expect(tail.length).toBeGreaterThan(40);
+      expect(Math.min(...xs)).toBeLessThan(-3 * CELL);
+      expect(Math.max(...xs)).toBeGreaterThan(3 * CELL);
+      expect(tail.some(({ args }) => Number(args[2]) >= CELL / 2)).toBe(true);
+    });
+
     it('keeps the tail a few cells long, however fast the star moves', () => {
       const now = at(0.5, 1.016);
       const head = headAt(now);
