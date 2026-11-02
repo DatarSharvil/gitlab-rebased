@@ -24,11 +24,11 @@ const label = computed(() => stages[frame]?.label ?? '');
 let paint: ReturnType<typeof storyPainter> | undefined;
 let forcedColours: MediaQueryList | undefined;
 
-const draw = (time: number, pointer: GridPoint | undefined) => {
+const draw = (time: number, pointer: GridPoint | undefined): boolean => {
   const element = stage.value;
-  if (!element || !paint) return;
+  if (!element || !paint) return false;
   forcedColours ??= window.matchMedia('(forced-colors: active)');
-  paint({
+  return paint({
     stages,
     frame,
     progress,

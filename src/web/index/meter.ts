@@ -1,5 +1,5 @@
 import { COOL, mix, ORANGE, PEACH, PINK, PURPLE, type Rgb } from './palette';
-import { type FrameStage, GUTTER, lerp, type StageGeometry, stageClears, stageGrounded } from './stage';
+import { type FrameStage, GUTTER, lerp, stageClears, stageGrounded } from './stage';
 
 export type Gathering =
   | { readonly kind: 'rest' }
@@ -41,28 +41,9 @@ const shareOf = (gathering: Gathering): number | undefined => {
   return gathering.of > 0 ? doneOf(gathering) / gathering.of : 1;
 };
 
-const along = (geometry: StageGeometry, share: number): number => lerp(GUTTER, geometry.right, share);
-
-export const meterHead = (geometry: StageGeometry, gathering: Gathering): number | undefined => {
+export const meterHead = (rest: number, gathering: Gathering): number | undefined => {
   const share = shareOf(gathering);
-  return share === undefined ? undefined : along(geometry, share);
-};
-
-interface InkStop {
-  x: number;
-  ink: Rgb;
-  lit: boolean;
-}
-
-export const inkStops = (geometry: StageGeometry, gathering: Gathering): InkStop[] => {
-  if (!showsARun(gathering)) return [];
-  const { of } = gathering;
-  const done = doneOf(gathering);
-  return Array.from({ length: of - done }, (_, ahead) => ({
-    x: along(geometry, (done + ahead + 1) / of),
-    ink: inkOf(done + ahead, of),
-    lit: ahead === 0 && gathering.kind === 'sets',
-  }));
+  return share === undefined ? undefined : lerp(GUTTER, rest, share);
 };
 
 export const LONGEST_STEP = 0.1;

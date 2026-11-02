@@ -1,21 +1,11 @@
 import { type Backdrop, backdropInk, backdropTile } from './backdrop';
 import { fogOf, lightAt } from './fog';
 import { backdropPixel, backdropShift } from './fogLayers';
-import {
-  doneOf,
-  type Gathering,
-  inkOf,
-  inkStops,
-  LONGEST_STEP,
-  meterClock,
-  meterHead,
-  showsARun,
-  storyRun,
-} from './meter';
+import { doneOf, type Gathering, inkOf, LONGEST_STEP, meterClock, meterHead, showsARun, storyRun } from './meter';
 import type { Rgb } from './palette';
-import { clamp, type GridPoint, lerp, type StageGeometry, smooth, stageClears } from './stage';
+import { clamp, type GridPoint, lerp, type StageGeometry } from './stage';
 import { hash2 } from './stageLayouts';
-import { headOnScreen, openingScene, type StageMotion, walkedTo } from './stageTween';
+import { headOnScreen, openingScene, type StageMotion } from './stageTween';
 import type { StoryScene } from './storyPainter';
 
 const POINTS_PER_SET = { wide: 14, narrow: 9 };
@@ -26,7 +16,6 @@ const GLIDE = 0.06;
 const DIMS = 0.05;
 const SEEN = 0.45;
 const TWINKLING = 0.3;
-const EYEBROW = { wide: { right: 80, middle: 65 }, narrow: { right: 24, middle: 41 } };
 
 interface Top extends GridPoint {
   id: number;
@@ -97,20 +86,6 @@ const topsSeen = (
   return seen;
 };
 
-const besideEyebrow = ({ width, mobile }: StageGeometry): GridPoint => {
-  const { right, middle } = EYEBROW[mobile ? 'narrow' : 'wide'];
-  return { x: width - right / 2, y: middle };
-};
-
-const storyHead = (scene: StoryScene, geometry: StageGeometry, motion: StageMotion): GridPoint | undefined => {
-  const road = headOnScreen(motion, geometry);
-  if (!stageClears(scene.stages[scene.frame])) return road;
-  const spot = besideEyebrow(geometry);
-  if (!road) return spot;
-  const leaving = smooth(motion.phases.hop);
-  return { x: lerp(road.x, spot.x, leaving), y: lerp(road.y, spot.y, leaving) };
-};
-
 const copyShareOnLeft = ({ left, right, mobile }: StageGeometry, { x }: StageMotion): number =>
   mobile ? 1 : clamp((x - left) / (right - left));
 
@@ -124,17 +99,13 @@ export const sceneLights = () => {
   let bursts: Burst[] = [];
 
   const meter = (run: Gathering, geometry: StageGeometry, motion: StageMotion, step: number) => {
-    const target = meterHead(geometry, run);
+    const rest = headOnScreen(motion, geometry);
+    const target = rest && meterHead(rest.x, run);
     glided = target === undefined || glided === undefined ? target : lerp(glided, target, step);
-    const { walk } = motion;
-    if (glided === undefined || !walk) return { motion, head: undefined };
-    const world = (x: number) => walk.camera + (x - motion.x) / geometry.unit;
-    const stops = inkStops(geometry, run).map(({ x, ink, lit }) => ({ at: world(x), ink, lit }));
-    const walked = walkedTo(motion, world(glided), stops);
-    return { motion: walked, head: headOnScreen(walked, geometry) };
+    return glided === undefined || !rest ? undefined : { x: glided, y: rest.y };
   };
 
-  return (scene: StoryScene, geometry: StageGeometry, opened: StageMotion): Lit => {
+  return (scene: StoryScene, geometry: StageGeometry, motion: StageMotion): Lit => {
     const { stages, frame, time, still, gathering } = scene;
     const run = gathering ?? storyRun(stages, frame);
     const before = { drift, time: last ?? time };
@@ -143,10 +114,9 @@ export const sceneLights = () => {
     const eased = (rate: number, passed: number) =>
       still ? 1 : 1 - (1 - rate) ** (Math.min(passed, LONGEST_STEP) * 60);
     dim = gathering ? lerp(dim, showsARun(run) ? 1 : 0, eased(DIMS, time - before.time)) : 0;
-    const placed = gathering
-      ? meter(run, geometry, opened, eased(GLIDE, drift - before.drift))
-      : { motion: opened, head: storyHead(scene, geometry, opened) };
-    const { motion, head: at } = placed;
+    const at = gathering
+      ? meter(run, geometry, motion, eased(GLIDE, drift - before.drift))
+      : headOnScreen(motion, geometry);
     const lit = { drift, motion, copyOnLeft: copyShareOnLeft(geometry, motion), dim };
     if (!at || !showsARun(run)) return { ...lit, head: undefined, twinkles: [], bursts: [] };
 

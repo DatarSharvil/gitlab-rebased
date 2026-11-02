@@ -4,7 +4,7 @@ import type { GridPoint } from './stage';
 
 export const useStoryLoop = (
   element: Readonly<ShallowRef<HTMLElement | null>>,
-  draw: (time: number, pointer: GridPoint | undefined) => void,
+  draw: (time: number, pointer: GridPoint | undefined) => boolean,
   changes: WatchSource,
 ) => {
   const reduced = useReducedMotion();
@@ -12,8 +12,7 @@ export const useStoryLoop = (
   let looping = 0;
 
   const loop = (now: number) => {
-    looping = reduced.value ? 0 : requestAnimationFrame(loop);
-    draw(now / 1000, pointer);
+    looping = draw(now / 1000, pointer) && !reduced.value ? requestAnimationFrame(loop) : 0;
   };
 
   const redraw = () => {

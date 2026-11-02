@@ -1,25 +1,25 @@
-import type { Rgb } from './palette';
-import { type Roads, roadY, SPAN } from './road';
-import { type FrameStage, type GridPoint, type StageGeometry, smooth, stageCentreX, stageGrounded } from './stage';
+import {
+  type FrameStage,
+  type GridPoint,
+  lerp,
+  type StageGeometry,
+  smooth,
+  stageCentreX,
+  stageGrounded,
+} from './stage';
 import type { StoryScene } from './storyPainter';
 import { SETTLED, stagePhases } from './timeline';
+import { type World, worldOf } from './world';
 
 export const LEAD_SIZE = 1.2;
 
 export const RING_SIZE = LEAD_SIZE * 1.7;
 
-export interface WalkStop {
-  at: number;
-  ink: Rgb;
-  lit: boolean;
-}
-
 export interface Walk {
-  roads: Roads;
+  world: World;
   camera: number;
   walker: number;
   alpha: number;
-  stops?: readonly WalkStop[];
 }
 
 export interface RoadHead extends GridPoint {
@@ -33,25 +33,33 @@ export interface StageMotion {
   head: RoadHead | undefined;
 }
 
-export const roomOffset = (walk: Walk | undefined, frame: number): number => (walk ? frame * SPAN - walk.camera : 0);
+export const worldOnScreen = (walk: Walk, { middle }: StageGeometry, { x, y }: GridPoint): GridPoint => ({
+  x: x * walk.world.cell,
+  y: middle + (y - walk.camera) * walk.world.cell,
+});
 
-const walkOf = (stages: readonly (FrameStage | undefined)[], frame: number, hop: number, glide: number) => {
-  const roads = stages.map((stage) => stage?.road);
-  const from = roads[frame - 1];
-  const to = roads[frame];
-  if (from === undefined && to === undefined) return undefined;
-  if (from === undefined) return { roads, camera: frame * SPAN, walker: frame * SPAN, alpha: smooth(hop) };
-  if (to === undefined)
-    return { roads, camera: (frame - 1) * SPAN, walker: (frame - 1) * SPAN, alpha: 1 - smooth(hop) };
-  const camera = (frame - 1 + glide) * SPAN;
-  return { roads, camera, walker: (frame - 1 + smooth(hop)) * SPAN, alpha: 1 };
+export const roomOnScreen = (
+  { walk }: StageMotion,
+  index: number,
+  stage: FrameStage | undefined,
+  geometry: StageGeometry,
+): GridPoint | undefined => {
+  const room = walk?.world.rooms[index];
+  if (!walk || !room) return undefined;
+  const at = worldOnScreen(walk, geometry, { x: room.column, y: room.row });
+  return { x: at.x, y: at.y - (stage?.road ?? 0) * geometry.unit };
 };
 
-const headOf = (walk: Walk): RoadHead => ({
-  x: walk.walker - walk.camera,
-  y: roadY(walk.roads, walk.walker),
-  alpha: walk.alpha,
-});
+const walkOf = (world: World, frame: number, hop: number, glide: number): Walk | undefined => {
+  const from = world.rooms[frame - 1]?.row;
+  const to = world.rooms[frame]?.row;
+  if (from === undefined && to === undefined) return undefined;
+  if (from === undefined) return { world, camera: to ?? 0, walker: to ?? 0, alpha: smooth(hop) };
+  if (to === undefined) return { world, camera: from, walker: from, alpha: 1 - smooth(hop) };
+  return { world, camera: lerp(from, to, glide), walker: lerp(from, to, smooth(hop)), alpha: 1 };
+};
+
+const headOf = (walk: Walk): RoadHead => ({ x: walk.world.spineX(walk.walker), y: walk.walker, alpha: walk.alpha });
 
 const motionOf = (phases: StageMotion['phases'], x: number, walk: Walk | undefined): StageMotion => ({
   phases,
@@ -60,11 +68,8 @@ const motionOf = (phases: StageMotion['phases'], x: number, walk: Walk | undefin
   head: walk && walk.alpha > 0 ? headOf(walk) : undefined,
 });
 
-export const headOnScreen = ({ x, head }: StageMotion, { unit, middle }: StageGeometry): GridPoint | undefined =>
-  head && { x: x + head.x * unit, y: middle + head.y * unit };
-
-export const walkedTo = (motion: StageMotion, walker: number, stops: readonly WalkStop[]): StageMotion =>
-  motion.walk ? motionOf(motion.phases, motion.x, { ...motion.walk, walker, stops }) : motion;
+export const headOnScreen = ({ walk, head }: StageMotion, geometry: StageGeometry): GridPoint | undefined =>
+  walk && head && worldOnScreen(walk, geometry, head);
 
 const opensOnFirstRoom = ({ stages, frame }: StoryScene) =>
   frame <= 1 && stageGrounded(stages[0]) && stages[1] !== undefined;
@@ -91,5 +96,5 @@ export const stageMotion = (
   const glide = still ? 1 : smooth(progress / 0.5);
   const fromSide = stages[frame - 1]?.side ?? stages[frame]?.side ?? 'right';
   const x = stageCentreX(geometry, fromSide, stages[frame]?.side ?? fromSide, still ? 1 : progress);
-  return motionOf(phases, x, walkOf(stages, frame, phases.hop, glide));
+  return motionOf(phases, x, walkOf(worldOf(stages, geometry.width), frame, phases.hop, glide));
 };

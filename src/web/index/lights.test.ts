@@ -8,9 +8,19 @@ import { type FrameStage, stageGeometry } from './stage';
 import { storyMotion } from './stageTween';
 import type { StoryScene } from './storyPainter';
 
-const room = (part?: number): FrameStage => ({ label: 'a room', side: 'right', road: ROAD_LEVEL, part });
+const room = (part?: number): FrameStage => ({
+  label: 'a room',
+  side: 'right',
+  road: ROAD_LEVEL,
+  backdrop: 'forest',
+  part,
+});
 
-const STORY = [coverStage(), ...[1, 2, 3, 4, 5, 6, 7, 8].map(room), room(), room(), yourCardStage()];
+const BLANK: FrameStage = { label: '', side: 'right' };
+
+const STORY = [coverStage(), ...[1, 2, 3, 4, 5, 6, 7, 8].map(room), room(), BLANK, BLANK, yourCardStage()];
+
+const VILLAGE = 9;
 
 const lit = () => {
   const lights = sceneLights();
@@ -89,27 +99,29 @@ describe('the story under reduced motion', () => {
 });
 
 describe('the story’s lead block', () => {
-  it('rings only on The main road', () => {
+  it('stands on every frame down to the village, and on every step between two', () => {
     const at = lit();
-
-    expect([...STORY.keys()].map((frame) => at(frame).head?.ring)).toEqual([...Array(11).fill(false), true]);
-  });
-
-  it('stands on every frame, and on every step between two', () => {
-    const at = lit();
-    const steps = [...STORY.keys()].flatMap((frame) => [0, 0.3, 0.6, 1].map((progress) => at(frame, { progress })));
+    const steps = [...STORY.keys()]
+      .filter((frame) => frame <= VILLAGE)
+      .flatMap((frame) => [0, 0.3, 0.6, 1].map((progress) => at(frame, { progress })));
 
     expect(steps.filter(({ head }) => head === undefined)).toEqual([]);
   });
 
-  it('leaves the cleared stage of The main road for the right of its eyebrow, clear of the card', () => {
-    for (const [width, height] of [
-      [1440, 900],
-      [390, 844],
-    ] as const) {
-      const { head } = lit()(STORY.length - 1, { width, height });
-      expect(head?.x).toBeGreaterThan(width - 80);
-      expect(head?.y).toBeLessThan(80);
-    }
+  it('leaves the road at the village, standing nowhere on the blank stage after it', () => {
+    const at = lit();
+
+    expect([...STORY.keys()].filter((frame) => frame > VILLAGE).map((frame) => at(frame).head)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('rings on a service page once the run is gathered whole', () => {
+    const opening = { stages: [coverStage(), room()], frame: 0 };
+
+    expect(lit()(0, { ...opening, gathering: { kind: 'sets', done: 4, of: 9, held: false } }).head?.ring).toBe(false);
+    expect(lit()(0, { ...opening, gathering: { kind: 'whole', of: 9 } }).head?.ring).toBe(true);
   });
 });

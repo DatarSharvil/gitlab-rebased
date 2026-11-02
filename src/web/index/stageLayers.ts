@@ -15,7 +15,7 @@ import {
   TANUKI_ORANGE,
   WHITE,
 } from './palette';
-import { roadColour, roadLevel, roomAt, SPAN } from './road';
+import { roadColour } from './road';
 import { type Sprite, spritePixel, spritePixels, spriteSize } from './sprites';
 import {
   artPixel,
@@ -34,7 +34,7 @@ import {
   type TextMark,
   type TextSize,
 } from './stage';
-import { RING_SIZE, roomOffset, type StageMotion, type Walk } from './stageTween';
+import { RING_SIZE, roomOnScreen, type StageMotion, type Walk, worldOnScreen } from './stageTween';
 import type { CanvasOf, Layer, StoryScene } from './storyPainter';
 
 const CORE = css(BG);
@@ -174,7 +174,7 @@ const pxOf = (size: TextSize, geometry: StageGeometry) => sized(TYPE[size], geom
 
 const fontOf = (px: number, weight = 400) => `${weight} ${px}px ${MONO}`;
 
-type View = { geometry: StageGeometry; x: number };
+type View = { geometry: StageGeometry; x: number; y: number };
 
 type Tick = Extract<StageMark, { kind: 'tick' }>;
 
@@ -239,7 +239,7 @@ const tracked = (context: CanvasRenderingContext2D, px: number) => {
 };
 
 const marksLayer = (
-  { geometry, x: cx }: View,
+  { geometry, x: cx, y: cy }: View,
   room: StageView,
   marks: readonly StageMark[],
   drawSprite: DrawSprite,
@@ -247,8 +247,8 @@ const marksLayer = (
 ): Layer => ({
   alpha,
   draw: (context) => {
-    const { unit, middle, cell } = geometry;
-    const at = (x: number, y: number) => ({ x: cx + x * unit, y: middle + y * unit });
+    const { unit, cell } = geometry;
+    const at = (x: number, y: number) => ({ x: cx + x * unit, y: cy + y * unit });
     const base = context.globalAlpha;
     const paint = (alpha: number, colour: Rgb) => {
       context.globalAlpha = base * alpha;
@@ -329,7 +329,7 @@ const marksLayer = (
   },
 });
 
-const keyLayer = ({ geometry, x: cx }: View, key: StageKey, alpha: number): Layer => ({
+const keyLayer = ({ geometry, x: cx, y: cy }: View, key: StageKey, alpha: number): Layer => ({
   alpha,
   draw: (context) => {
     const px = pxOf('label', geometry);
@@ -339,7 +339,7 @@ const keyLayer = ({ geometry, x: cx }: View, key: StageKey, alpha: number): Laye
     context.textBaseline = 'middle';
     context.fillStyle = rgb(MUTED_INK);
     key.lines.forEach((text, line) => {
-      context.fillText(text.toUpperCase(), Math.round(cx), geometry.middle + KEY_Y * geometry.unit + line * px * 2.2);
+      context.fillText(text.toUpperCase(), Math.round(cx), cy + KEY_Y * geometry.unit + line * px * 2.2);
     });
   },
 });
@@ -358,57 +358,39 @@ export const leadLayer = ({ cell }: StageGeometry, { x, y, ring }: Head, size: n
 
 const ROAD = {
   band: [10, 8],
-  column: [4, 3],
   fades: 900,
   ahead: 0.26,
   stop: 0.5,
   shimmer: { strength: 0.06, along: 0.0075, speed: 1.43 },
 } as const;
 
-const roadLayer = ({ geometry, x: cx }: View, walk: Walk, time: number): Layer => ({
+const roadLayer = (geometry: StageGeometry, walk: Walk, time: number): Layer => ({
   draw: (context) => {
-    const { unit, middle, width } = geometry;
+    const { world, camera, walker, alpha } = walk;
+    if (!world.road) return;
+    const { cell, spineX, rooms } = world;
     const band = sized(ROAD.band, geometry);
-    const column = sized(ROAD.column, geometry);
-    const screenOf = (world: number) => cx + (world - walk.camera) * unit;
-    const headX = screenOf(walk.walker);
-    const levelAt = (left: number) => {
-      const world = walk.camera + (left + column / 2 - cx) / unit;
-      return Math.round(middle + roadLevel(walk.roads, world) * unit - band / 2);
+    const top = Math.max(world.road.start, Math.floor(camera - geometry.middle / cell) - 1);
+    const bottom = Math.min(world.road.end, Math.ceil(camera + (geometry.height - geometry.middle) / cell) + 1);
+    const square = (row: number, height: number) => {
+      const { x, y } = worldOnScreen(walk, geometry, { x: spineX(row), y: row });
+      context.fillRect(Math.round(x - band / 2), Math.round(y - height / 2), band, Math.ceil(height));
     };
     const { strength, along, speed } = ROAD.shimmer;
-    let previous: number | undefined;
-    for (let left = Math.floor((cx % column) - column); left < width; left += column) {
-      const top = levelAt(left);
-      const behind = headX - (left + column / 2);
+    for (let row = top; row <= bottom; row++) {
+      const behind = (walker - row) * cell;
       const walked = behind >= 0;
       const away = smooth(Math.abs(behind) / ROAD.fades);
       const wave = time ? strength * Math.sin(behind * along + time * speed) * 900 : 0;
-      context.globalAlpha = walk.alpha * (walked ? 1 - away * 0.92 : ROAD.ahead * (1 - away * 0.7));
+      context.globalAlpha = alpha * (walked ? 1 - away * 0.92 : ROAD.ahead * (1 - away * 0.7));
       context.fillStyle = rgb(walked ? roadColour(Math.max(0, behind + wave)) : INK);
-      context.fillRect(left, top, column, band);
-      if (previous !== undefined && previous !== top) {
-        context.fillRect(left, Math.min(previous, top), band, Math.abs(previous - top) + band);
-      }
-      previous = top;
+      square(row, cell);
     }
-    if (walk.stops) {
-      for (const { at, ink, lit } of walk.stops) {
-        const stop = screenOf(at);
-        context.globalAlpha = walk.alpha * (lit ? 1 : ROAD.stop);
-        context.fillStyle = rgb(ink);
-        context.fillRect(Math.round(stop - band / 2), levelAt(stop - column / 2), band, band);
-      }
-      return;
-    }
-    const first = roomAt(walk.camera - cx / unit);
-    const last = roomAt(walk.camera + (width - cx) / unit);
-    for (let room = first; room <= last; room++) {
-      if (walk.roads[room] === undefined || room * SPAN <= walk.walker + 0.5) continue;
-      const stop = screenOf(room * SPAN);
-      context.globalAlpha = walk.alpha * ROAD.stop * (1 - smooth((stop - headX) / ROAD.fades));
+    for (const room of rooms) {
+      if (!room || room.row <= walker + 0.5 || room.row < top || room.row > bottom) continue;
+      context.globalAlpha = alpha * ROAD.stop * (1 - smooth(((room.row - walker) * cell) / ROAD.fades));
       context.fillStyle = rgb(INK);
-      context.fillRect(Math.round(stop - band / 2), levelAt(stop - column / 2), band, band);
+      square(room.row, band);
     }
   },
 });
@@ -438,28 +420,39 @@ export const stageLayers = (canvasOf: CanvasOf) => {
   return (
     { stages, frame, time, still, pointer }: StoryScene,
     geometry: StageGeometry,
-    { phases: { hop, arrive, action }, x, walk }: StageMotion,
+    motion: StageMotion,
   ): Layer[] => {
+    const {
+      phases: { hop, arrive, action },
+      x,
+      walk,
+    } = motion;
     if (!geometry.width || !geometry.height) return [];
     const current = stages[frame];
     const previous = stages[frame - 1];
     const layers: Layer[] = [];
-    const roomX = (index: number) => x + roomOffset(walk, index) * geometry.unit;
-    const view: View = { geometry, x: roomX(frame) };
-    const walker = walk ? walk.walker - frame * SPAN : 0;
-    const moment: StageMoment = { arrive, action, time: still ? 0 : time, walker };
+    const viewOf = (index: number): View => ({
+      geometry,
+      ...(roomOnScreen(motion, index, stages[index], geometry) ?? { x, y: geometry.middle }),
+    });
+    const walkerIn = (index: number) => {
+      const row = walk?.world.rooms[index]?.row;
+      return walk && row !== undefined ? walk.walker - row : 0;
+    };
+    const view = viewOf(frame);
+    const moment: StageMoment = { arrive, action, time: still ? 0 : time, walker: walkerIn(frame) };
 
-    if (walk) layers.push(roadLayer({ geometry, x }, walk, still ? 0 : time));
+    if (walk && walk.alpha > 0.01) layers.push(roadLayer(geometry, walk, still ? 0 : time));
     const leaving = 1 - smooth(hop / 0.6);
     if (previous && leaving > 0.01 && !still) {
-      const before: View = { geometry, x: roomX(frame - 1) };
-      const room = stageView(geometry, geometry.width, before.x, previous.side);
-      const settled = { arrive: 1, action: 1, time, walker: walker + SPAN };
+      const before = viewOf(frame - 1);
+      const room = stageView(geometry, geometry.width, before.x, previous.side, undefined, before.y);
+      const settled = { arrive: 1, action: 1, time, walker: walkerIn(frame - 1) };
       layers.push(...roomLayers(before, room, previous, settled, drawSprite, leaving));
       if (previous.key && previous.key !== current?.key) layers.push(keyLayer(before, previous.key, leaving));
     }
     if (current) {
-      const room = stageView(geometry, geometry.width, view.x, current.side, pointer);
+      const room = stageView(geometry, geometry.width, view.x, current.side, pointer, view.y);
       layers.push(...roomLayers(view, room, current, moment, drawSprite));
       const shown = smoother((arrive - 0.5) / 0.5);
       if (current.key && shown >= 0.02) layers.push(keyLayer(view, current.key, shown));
