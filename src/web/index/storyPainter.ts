@@ -1,7 +1,7 @@
 import { backdropLayers } from './backdropLayer';
 import { leadLayer } from './leadLayer';
 import { skyLayers } from './skyLayer';
-import { type FrameStage, type GridPoint, stageGeometry } from './stage';
+import { type FrameStage, stageGeometry } from './stage';
 import { stageLayers } from './stageLayers';
 import { headOnScreen, storyMotion } from './stageTween';
 
@@ -15,7 +15,6 @@ export interface StoryScene {
   time: number;
   still: boolean;
   forced: boolean;
-  pointer?: GridPoint;
 }
 
 export type CanvasOf = (width: number, height: number) => HTMLCanvasElement;

@@ -101,12 +101,5 @@ describe('the stage', () => {
         right: expect.closeTo((374 - 390 * 0.57) / narrow.unit, 6),
       });
     });
-
-    it('with where a mouse or pen points, in the same units', () => {
-      const wide = stageGeometry(1440, 900);
-      expect(stageView(wide, 1440, wide.left, 'left', { x: wide.left + wide.unit * 2, y: 450 - wide.unit })).toEqual(
-        expect.objectContaining({ pointer: { x: expect.closeTo(2, 6), y: expect.closeTo(-1, 6) } }),
-      );
-    });
   });
 });

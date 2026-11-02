@@ -288,18 +288,4 @@ describe('storyPainter', () => {
       expect(textsOf(stage, PHONE).map(({ text }) => text)).toEqual(['BIGGEST']);
     });
   });
-
-  it('asks the stage again with the mark a mouse or pen rests on', () => {
-    const stage = marking(({ hovered }) => [
-      { kind: 'circle', x: 2, y: 0, size: 1, colour: WHITE, alpha: 1, hover: 0 },
-      { kind: 'circle', x: -2, y: 0, size: 1, colour: WHITE, alpha: 1, hover: 1 },
-      textMark(`hovered ${hovered}`, 'label'),
-    ]);
-    const { left, middle, unit } = stageGeometry(1440, 900);
-    const hovering = (x: number) => textsOf(stage, { pointer: { x: left + x * unit, y: middle } })[0]?.text;
-
-    expect(hovering(-2)).toBe('HOVERED 1');
-    expect(hovering(2.3)).toBe('HOVERED 0');
-    expect(hovering(12)).toBe('HOVERED UNDEFINED');
-  });
 });

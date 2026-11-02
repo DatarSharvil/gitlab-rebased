@@ -15,7 +15,6 @@ export interface StageView {
   unit: number;
   left: number;
   right: number;
-  pointer?: GridPoint;
 }
 
 export interface StageMoment {
@@ -23,7 +22,6 @@ export interface StageMoment {
   action: number;
   time: number;
   walker: number;
-  hovered?: number;
   spine?: number;
 }
 
@@ -47,10 +45,10 @@ export interface TextMark extends MarkAt {
 
 export type StageMark =
   | (MarkAt & { kind: 'square' | 'outline'; size: number })
-  | (MarkAt & { kind: 'circle'; size: number; hover?: number })
+  | (MarkAt & { kind: 'circle'; size: number })
   | (MarkAt & { kind: 'heart'; size: number })
   | (MarkAt & { kind: 'sun'; radius: number; horizon: number })
-  | (MarkAt & { kind: 'sprite'; sprite: Sprite; size: number; hover?: number })
+  | (MarkAt & { kind: 'sprite'; sprite: Sprite; size: number })
   | (MarkAt & { kind: 'ring'; radius: number; turn: number })
   | (MarkAt & { kind: 'tick'; text: string; weight: number })
   | (MarkAt & { kind: 'pixels'; pixels: readonly ArtPixel[] })
@@ -174,8 +172,6 @@ export const stageView = (
   width: number,
   x: number,
   side: StageSide | undefined,
-  pointer?: GridPoint,
-  y = geometry.middle,
 ): StageView => {
   const [from, to] =
     geometry.mobile || !side
@@ -188,7 +184,6 @@ export const stageView = (
     unit,
     left: (from - x) / unit,
     right: (to - x) / unit,
-    ...(pointer ? { pointer: { x: (pointer.x - x) / unit, y: (pointer.y - y) / unit } } : {}),
   };
 };
 

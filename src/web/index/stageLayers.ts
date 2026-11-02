@@ -43,7 +43,6 @@ const LINE: readonly [wide: number, narrow: number] = [0.4, 0.65];
 const TRACKING = 0.14;
 const MONO_ADVANCE = 0.6 + TRACKING;
 const BESIDE = { gap: 7, drop: 4, shortest: 4 };
-const REACH = { least: 16, beyond: 8 };
 const RING_DOT = { size: 2, every: 12 };
 const TICK = { size: 5, above: 2.5, baseline: 0.35, apart: 6 };
 const KEY_Y = 8;
@@ -205,21 +204,6 @@ const labelsShown = (ticks: readonly Tick[], px: number, unit: number) => {
   while (shown.length > 1 && !clears(shown.at(-1) ?? 0, last)) shown.pop();
   if (last > 0) shown.push(last);
   return new Set(shown.map((index) => ticks[index]));
-};
-
-const hoveredOf = (marks: readonly StageMark[], { pointer }: StageView, { unit, cell }: StageGeometry) => {
-  if (!pointer) return undefined;
-  let hovered: number | undefined;
-  let nearest = Number.POSITIVE_INFINITY;
-  for (const mark of marks) {
-    if (!('hover' in mark) || mark.hover === undefined) continue;
-    const distance = Math.hypot(pointer.x - mark.x, pointer.y - mark.y) * unit;
-    if (distance < Math.max(REACH.least, (mark.size * cell) / 2 + REACH.beyond) && distance < nearest) {
-      nearest = distance;
-      hovered = mark.hover;
-    }
-  }
-  return hovered;
 };
 
 const tracked = (context: CanvasRenderingContext2D, px: number) => {
@@ -395,23 +379,14 @@ const roomLayers = (
 ): Layer[] => {
   const layers: Layer[] = [];
   if (stage.scenery) layers.push(marksLayer(view, room, stage.scenery(moment), drawSprite, alpha));
-  if (stage.marks) {
-    const marks = stage.marks(moment);
-    const hovered = alpha === 1 ? hoveredOf(marks, room, view.geometry) : undefined;
-    const shown = hovered === undefined ? marks : stage.marks({ ...moment, hovered });
-    layers.push(marksLayer(view, room, shown, drawSprite, alpha));
-  }
+  if (stage.marks) layers.push(marksLayer(view, room, stage.marks(moment), drawSprite, alpha));
   return layers;
 };
 
 export const stageLayers = (canvasOf: CanvasOf) => {
   const drawSprite = spriteDrawer(canvasOf);
 
-  return (
-    { stages, frame, time, still, pointer }: StoryScene,
-    geometry: StageGeometry,
-    motion: StageMotion,
-  ): Layer[] => {
+  return ({ stages, frame, time, still }: StoryScene, geometry: StageGeometry, motion: StageMotion): Layer[] => {
     const {
       phases: { hop, arrive, action },
       x,
@@ -463,13 +438,13 @@ export const stageLayers = (canvasOf: CanvasOf) => {
     const leaving = 1 - smooth(hop / 0.6);
     if (previous && leaving > 0.01 && !still) {
       const before = viewOf(frame - 1);
-      const room = stageView(geometry, geometry.width, before.x, previous.side, undefined, before.y);
+      const room = stageView(geometry, geometry.width, before.x, previous.side);
       const settled = { arrive: 1, action: 1, time, walker: walkerIn(frame - 1), ...spineIn(frame - 1) };
       layers.push(...roomLayers(before, room, previous, settled, drawSprite, leaving));
       if (previous.key && previous.key !== current?.key) layers.push(keyLayer(before, previous.key, leaving));
     }
     if (current) {
-      const room = stageView(geometry, geometry.width, view.x, current.side, pointer, view.y);
+      const room = stageView(geometry, geometry.width, view.x, current.side);
       layers.push(...roomLayers(view, room, current, moment, drawSprite));
       const shown = smoother((arrive - 0.5) / 0.5);
       if (current.key && shown >= 0.02) layers.push(keyLayer(view, current.key, shown));
