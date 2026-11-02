@@ -63,10 +63,10 @@ describe('the stage', () => {
       expect(stageGeometry(md, 900).mobile).toBe(false);
     });
 
-    it('centred under the copy on a narrow screen, never moving sideways', () => {
+    it('right of the road’s lane under the copy on a narrow screen, never moving sideways', () => {
       const narrow = stageGeometry(390, 844);
-      expect(narrow).toMatchObject({ mobile: true, right: 195, left: 195, middle: 844 * 0.68 });
-      expect(stageCentreX(narrow, 'right', 'left', 0.5)).toBe(195);
+      expect(narrow).toMatchObject({ mobile: true, right: 390 * 0.57, left: 390 * 0.57, middle: 844 * 0.68 });
+      expect(stageCentreX(narrow, 'right', 'left', 0.5)).toBe(390 * 0.57);
     });
 
     it('sliding to the side a frame chooses over the first half of that frame', () => {
@@ -92,8 +92,8 @@ describe('the stage', () => {
     it('across the screen under the copy on a narrow one', () => {
       const narrow = stageGeometry(390, 844);
       expect(stageView(narrow, 390, narrow.left, 'left')).toMatchObject({
-        left: expect.closeTo((16 - 195) / narrow.unit, 6),
-        right: expect.closeTo((374 - 195) / narrow.unit, 6),
+        left: expect.closeTo((16 - 390 * 0.57) / narrow.unit, 6),
+        right: expect.closeTo((374 - 390 * 0.57) / narrow.unit, 6),
       });
     });
 

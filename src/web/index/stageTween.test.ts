@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { coverStage } from './frames/coverStage';
 import { yourCardStage } from './frames/yourCardStage';
-import { type FrameStage, type StageGeometry, stageGeometry } from './stage';
+import { type FrameStage, STAGE_HALF, type StageGeometry, stageGeometry } from './stage';
 import { headOnScreen, roomOnScreen, stageMotion } from './stageTween';
 import { pinnedStage } from './timeline';
 
@@ -83,6 +83,21 @@ describe('the walk', () => {
     const x = (frame: number, index: number, progress: number) =>
       roomOnScreen(motionAt(frame, progress), index, STAGES[index], DESKTOP)?.x;
     expect([x(2, 1, 0.3), x(2, 2, 0.3), x(2, 2, 1)]).toEqual([173 * 6, 67 * 6, 67 * 6]);
+  });
+
+  it.each([
+    [390, 844],
+    [360, 640],
+    [767, 1024],
+  ])('sits each room right of the road and on the screen on a %ipx phone', (width, height) => {
+    const geometry = stageGeometry(width, height);
+    for (const frame of [1, 2, 3]) {
+      const motion = motionAt(frame, LANDING, false, geometry);
+      const road = headOnScreen(motion, geometry)?.x ?? Number.NaN;
+      const art = roomOnScreen(motion, frame, STAGES[frame], geometry)?.x ?? Number.NaN;
+      expect(art - STAGE_HALF * geometry.unit).toBeGreaterThan(road + 8);
+      expect(art + STAGE_HALF * geometry.unit).toBeLessThanOrEqual(width);
+    }
   });
 
   it('lays the lead block at its room under reduced motion, with no travel', () => {
