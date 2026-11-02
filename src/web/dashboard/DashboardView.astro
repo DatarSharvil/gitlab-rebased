@@ -17,7 +17,6 @@ import ReviewSpeedGauge from './mergeRequests/ReviewSpeedGauge.vue';
 import GitLabMRCollaborators from './people/GitLabMRCollaborators.vue';
 import GitLabSocialNetwork from './people/GitLabSocialNetwork.vue';
 import RebasedTitle from './RebasedTitle.astro';
-import TitleBackdrop from './TitleBackdrop.vue';
 
 type Props = PageView<typeof dashboardData>;
 
@@ -35,7 +34,6 @@ const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
       <CoverTitle class="gl-hidden dark:gl-block" year={year} />
     </Fragment>
   </PageHeader>
-  <TitleBackdrop client:only="vue" />
 
   <div class="gl-flex gl-flex-col gl-gap-5">
     <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />

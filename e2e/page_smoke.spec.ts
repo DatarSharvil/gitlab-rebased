@@ -229,6 +229,15 @@ test.describe('every published page', () => {
 
           expect(await glDark(page), `gl-dark on a machine asking for ${colorScheme}`).toBe(colorScheme === 'dark');
         });
+
+        test('paints no canvas behind the title, only the charts’ own', async ({ page }) => {
+          await page.goto('/dashboard.html', { waitUntil: 'load' });
+          await expect
+            .poll(async () => unsettled(await page.evaluate(surveyIslands)).length, { timeout: 20_000 })
+            .toBe(0);
+
+          expect(await page.locator('canvas:not([_echarts_instance_] canvas)').count()).toBe(0);
+        });
       });
     }
   });
