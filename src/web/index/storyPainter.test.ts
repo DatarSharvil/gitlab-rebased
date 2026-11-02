@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Drawn, recordingCanvas } from '../testing/recordingCanvas';
-import { coverStage } from './frames/coverStage';
 import { TUFT_INKS } from './backdrop';
+import { coverStage } from './frames/coverStage';
 import { css, ORANGE, WHITE } from './palette';
 import { type FrameStage, stageGeometry, type TextSize } from './stage';
 import { headOnScreen, stageMotion } from './stageTween';
