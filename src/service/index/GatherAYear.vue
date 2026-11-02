@@ -2,13 +2,12 @@
 import { computed, onUnmounted, ref, watch } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedFormSelect from '~/web/components/rebased/RebasedFormSelect.vue';
-import type { Gathering } from '~/web/index/meter';
 import { css, ORANGE } from '~/web/index/palette';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import { waitingOnGitLab, type YearHeld, yearsToGather } from '../serving/yourYears';
 import GatherSets from '../surface/GatherSets.vue';
-import { gatheringOf } from '../surface/runShown';
+import { type Gathering, gatheringOf } from '../surface/runShown';
 
 interface Props {
   joinedAt: string;

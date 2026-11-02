@@ -1,107 +1,115 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, textsOf } from '../../testing/stage';
-import { BG, INK, TANUKI_ORANGE } from '../palette';
-import { ART, type StageMark } from '../stage';
+import { dotsOf, focusAt, marksOf, nearest } from '../../testing/stage';
+import { backdropOf } from '../backdrop';
+import { BG, TANUKI_ORANGE } from '../palette';
+import { ROAD_LEVEL } from '../road';
+import { ART, type StageMark, type StageMoment, stageGeometry } from '../stage';
+import { storyFrames } from '../storyFrames';
+import { worldOf } from '../world';
 import { buildWithGitLabStage } from './buildWithGitLabStage';
+import { FIXTURE_YEAR, FIXTURES } from './figureFixtures';
 
-type Pixels = Extract<StageMark, { kind: 'pixels' }>;
+const frames = storyFrames(FIXTURES.guardian.figures, {
+  reader: FIXTURES.guardian.subject,
+  gitlabYear: FIXTURE_YEAR,
+});
+const STAGES = frames.map(({ stage }) => stage);
+const VILLAGE = frames.findIndex(({ id }) => id === 'build-with-gitlab');
+const STAGE = STAGES[VILLAGE];
 
-const pixelsOf = (marks: readonly StageMark[]) =>
-  marks.flatMap((mark) => (mark.kind === 'pixels' ? mark.pixels.map((pixel) => ({ ...pixel, mark })) : []));
+const pixelsAt = (moment: Partial<StageMoment> = {}) =>
+  STAGE
+    ? marksOf(STAGE, moment).flatMap((mark: StageMark) =>
+        mark.kind === 'pixels' && mark.alpha >= 0.01
+          ? mark.pixels.flatMap(({ x, y, colour, alpha = 1 }) =>
+              alpha * mark.alpha >= 0.01 ? [{ x: mark.x / ART + x, y: mark.y / ART + y, colour }] : [],
+            )
+          : [],
+      )
+    : [];
 
-const tree = (moment = {}) => {
-  const stage = buildWithGitLabStage();
-  return stage.marks?.({ arrive: 1, action: 1, time: 0, walker: 0, ...moment }) ?? [];
-};
+const orange = ({ colour: [r, g, b] }: { colour: readonly number[] }) => r - g > 60 && r - b > 60;
 
-const leafMarks = (moment = {}) => tree(moment).filter((mark): mark is Pixels => mark.kind === 'pixels');
+const spanOf = (xs: readonly number[]) => Math.max(...xs) - Math.min(...xs);
 
-const leavesOf = (marks: readonly Pixels[]) => {
-  const solid = marks.flatMap(({ pixels }) => pixels.filter(({ alpha }) => (alpha ?? 1) >= 0.99));
-  return {
-    root: solid.filter(({ colour }) => colour === INK),
-    you: solid.filter(({ colour }) => colour === TANUKI_ORANGE),
-  };
-};
+describe('the village', () => {
+  it.each([
+    [1280, 720],
+    [390, 844],
+  ])('ends the road and the land inside the village at %i×%i, the stage blank below it', (width, height) => {
+    const world = worldOf(STAGES, width);
+    const village = world.rooms[VILLAGE];
+    const land = backdropOf(STAGES, width);
+    if (!village || !land) throw new Error('the village has no room on the road');
+    expect(world.road?.end).toBe(village.row);
+    expect(world.rooms.slice(VILLAGE + 1).filter(Boolean)).toEqual([]);
 
-describe('the build-with-GitLab stage', () => {
-  it('hangs a banner from a crossbar on two posts standing on the road', () => {
-    const board = buildWithGitLabStage().scenery?.({ arrive: 1, action: 1, time: 0, walker: 0 }) ?? [];
-    const pixels = pixelsOf(board);
-    expect(Math.max(...pixels.map(({ y }) => y))).toBe(-1);
-    const feet = new Set(pixels.filter(({ y }) => y === -1).map(({ x }) => x));
-    expect([...feet].sort((a, b) => a - b)).toEqual([-21, -20, -19, 18, 19, 20]);
+    const landAt = (row: number) => land.cells.subarray(row * land.columns, (row + 1) * land.columns).some(Boolean);
+    const { middle, cell } = { ...stageGeometry(width, height), cell: world.cell };
+    const screenBottom = village.row + Math.ceil((height - middle) / cell);
+    expect(landAt(village.row)).toBe(true);
+    for (let row = Math.min(screenBottom, village.row + 30); row < land.rows; row++) expect(landAt(row)).toBe(false);
   });
 
-  it('notches the banner’s bottom edge with alternating tabs', () => {
-    const board = buildWithGitLabStage().scenery?.({ arrive: 1, action: 1, time: 0, walker: 0 }) ?? [];
-    const bottoms = [-18, -12].map((left) =>
-      Math.max(
-        ...pixelsOf(board)
-          .filter(({ x, colour }) => x === left + 2 && colour !== BG)
-          .map(({ y }) => y),
-      ),
-    );
-    expect(bottoms[0]).toBeGreaterThan(bottoms[1] ?? 0);
+  it('lights one house orange, the reader’s, among a village of dark neighbours', () => {
+    const pixels = pixelsAt().filter(({ colour }) => colour !== BG);
+    const lit = pixels.filter(orange);
+    expect(lit.length).toBeGreaterThan(0);
+    expect(spanOf(lit.map(({ x }) => x))).toBeLessThanOrEqual(18);
+    expect(spanOf(pixels.map(({ x }) => x))).toBeGreaterThanOrEqual(60);
   });
 
-  it('sways the banner’s hem with time and holds it still at time 0', () => {
-    const hemAt = (time: number) =>
-      pixelsOf(buildWithGitLabStage().scenery?.({ arrive: 1, action: 1, time, walker: 0 }) ?? [])
-        .filter(({ x, colour }) => x === -16 && colour !== BG)
-        .reduce((lowest, { y }) => Math.max(lowest, y), Number.NEGATIVE_INFINITY);
-    expect(hemAt(0)).toBe(hemAt(0));
-    expect(hemAt(1)).toBeLessThan(hemAt(0));
+  it('puffs chimney smoke made of code glyphs, the reader’s orange, drifting with time and still when time stands', () => {
+    const smokeAt = (time: number) =>
+      (STAGE ? marksOf(STAGE, { time }) : []).flatMap((mark) =>
+        mark.kind === 'text' && mark.alpha >= 0.01 ? [mark] : [],
+      );
+    const still = smokeAt(0);
+    expect(still.length).toBeGreaterThan(0);
+    expect(still.every(({ text }) => /^[{}<>/;01]$/.test(text))).toBe(true);
+    expect(still.some(({ colour }) => colour === TANUKI_ORANGE)).toBe(true);
+    expect(smokeAt(0)).toEqual(still);
+    expect(smokeAt(2).map(({ x, y }) => [x, y])).not.toEqual(still.map(({ x, y }) => [x, y]));
   });
 
-  it('clears a dark patch behind the board that stops short of the road', () => {
-    const board = buildWithGitLabStage().scenery?.({ arrive: 1, action: 1, time: 0, walker: 0 }) ?? [];
-    const behind = pixelsOf(board).filter(({ colour }) => colour === BG);
-    expect(behind.length).toBeGreaterThan(0);
-    expect(Math.max(...behind.map(({ y }) => y))).toBeLessThan(-1);
+  it('lights the reader’s house first, then gathers the village around it as the room acts', () => {
+    const drawn = (action: number) => pixelsAt({ action }).filter(({ colour }) => colour !== BG);
+    expect(pixelsAt({ arrive: 0, action: 0 })).toEqual([]);
+    expect(drawn(0).some(orange)).toBe(true);
+    expect(spanOf(drawn(0).map(({ x }) => x))).toBeLessThanOrEqual(18);
+    expect(spanOf(drawn(1).map(({ x }) => x))).toBeGreaterThanOrEqual(60);
   });
 
-  it('glows behind your leaf once it grows', () => {
-    expect(
-      tree()
-        .filter(({ kind }) => kind === 'glow')
-        .map(({ colour }) => colour),
-    ).toEqual([TANUKI_ORANGE]);
-    expect(tree({ action: 0 }).filter(({ kind }) => kind === 'glow')).toEqual([]);
+  it('is the same village for every reader, whatever their figures', () => {
+    const villageOf = ({ figures, subject }: (typeof FIXTURES)['minimum']) => {
+      const stage = storyFrames(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }).find(
+        ({ id }) => id === 'build-with-gitlab',
+      )?.stage;
+      return stage ? { ...stage, marks: marksOf(stage) } : undefined;
+    };
+    expect(villageOf(FIXTURES.minimum)).toEqual(villageOf(FIXTURES.maximum));
   });
 
-  it('grows a commit tree from one white root to a row of leaves, one orange leaf that is you', () => {
-    const { root, you } = leavesOf(leafMarks());
-    expect(root).toHaveLength(4);
-    expect(you).toHaveLength(4);
-    expect(Math.min(...root.map(({ y }) => y))).toBeLessThan(Math.min(...you.map(({ y }) => y)));
-  });
-
-  it('grows nothing before the room acts', () => {
-    expect(leafMarks({ action: 0 }).flatMap(({ pixels }) => pixels)).toEqual([]);
-  });
-
-  it('pulses your leaf gently with time and holds still at time 0', () => {
-    const halo = (time: number) =>
-      leafMarks({ time })
-        .flatMap(({ pixels }) => pixels)
-        .find(({ colour, alpha }) => colour === TANUKI_ORANGE && (alpha ?? 1) < 1)?.alpha;
-    expect(halo(0)).toBe(halo(0));
-    expect(halo(2)).not.toBe(halo(0));
-  });
-
-  it('keys the dots the same for every reader, with no other words', () => {
-    const stage = buildWithGitLabStage();
-    expect(stage.key).toEqual({ lines: ['One dot = one builder. The orange one is you.'] });
-    expect(textsOf(stage)).toEqual([]);
-    expect(stage.side).toBe('right');
-  });
-
-  it('stays within its room', () => {
-    for (const { x, y, mark } of pixelsOf(marksOf(buildWithGitLabStage()))) {
-      expect(Math.abs(mark.x + x * ART)).toBeLessThanOrEqual(11);
-      expect(mark.y + y * ART).toBeGreaterThanOrEqual(-13);
-      expect(mark.y + y * ART).toBeLessThanOrEqual(9);
+  it('stands within its room, above the road’s line', () => {
+    for (const mark of STAGE ? marksOf(STAGE) : []) {
+      const points =
+        mark.kind === 'pixels'
+          ? mark.pixels.map(({ x, y }) => [mark.x + x * ART, mark.y + y * ART])
+          : [[mark.x, mark.y]];
+      for (const [x = 0, y = 0] of points) {
+        expect(Math.abs(x)).toBeLessThanOrEqual(11);
+        expect(y).toBeGreaterThanOrEqual(-13);
+        expect(y).toBeLessThanOrEqual(ROAD_LEVEL);
+      }
     }
+  });
+});
+
+describe('the village’s focus', () => {
+  it('rests the lead block on the lit window of the reader’s house', () => {
+    const stage = buildWithGitLabStage();
+    const lit = dotsOf(marksOf(stage).filter((mark) => mark.kind === 'pixels' && mark.colour === TANUKI_ORANGE));
+    expect(lit.length).toBeGreaterThan(0);
+    expect(nearest(focusAt(stage), lit)).toBeLessThanOrEqual(ART);
   });
 });

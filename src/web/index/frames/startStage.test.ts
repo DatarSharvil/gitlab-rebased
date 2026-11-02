@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, textsOf } from '../../testing/stage';
+import {
+  dotsOf,
+  focusAt,
+  frameIndex,
+  marksOf,
+  nearest,
+  storyStages,
+  textsOf,
+  trespassingMarks,
+  VIEWPORTS,
+} from '../../testing/stage';
+import { HOT, ORANGE, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type StageMark } from '../stage';
+import { ART, artPixel, type StageMark, stageGeometry } from '../stage';
+import { headOnScreen, roadXInRoom, roomOnScreen, stageMotion, worldOnScreen } from '../stageTween';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
 import { gatePixels, shortTitle, smokePixels, startStage, TITLE_CHARS } from './startStage';
 
@@ -69,9 +81,61 @@ describe('the start’s stage', () => {
         for (const dot of dots) {
           expect(Math.abs(mark.x + dot.x * ART)).toBeLessThanOrEqual(11);
           expect(mark.y + dot.y * ART).toBeGreaterThanOrEqual(-13);
-          expect(mark.y + dot.y * ART).toBeLessThanOrEqual(ROAD_LEVEL + 1);
+          expect(mark.y + dot.y * ART).toBeLessThanOrEqual(ROAD_LEVEL + 4);
         }
       }
+    }
+  });
+
+  it('lights its campfire on the road’s first spot, the lead block resting in its flame at every size', () => {
+    const { figures } = FIXTURES.guardian;
+    const stages = storyStages(figures);
+    const index = frameIndex(figures, 'start');
+    for (const { width, height } of VIEWPORTS) {
+      const geometry = stageGeometry(width, height);
+      const motion = stageMotion(stages, index, 1, geometry, true);
+      const origin = roomOnScreen(motion, index, stages[index], geometry);
+      const roadX = roadXInRoom(motion, index, stages[index], geometry);
+      const fire = (stages[index] ? marksOf(stages[index], { roadX }) : []).find(
+        (mark) => mark.kind === 'pixels' && mark.colour === TANUKI_ORANGE,
+      );
+      const room = motion.walk?.world.rooms[index];
+      const road =
+        motion.walk &&
+        room &&
+        worldOnScreen(motion.walk, geometry, { x: motion.walk.world.roadX(room.row), y: room.row });
+      const head = headOnScreen(motion, geometry);
+      const fireX = (origin?.x ?? 0) + (fire?.x ?? 0) * geometry.unit;
+      expect(Math.abs(fireX - (road?.x ?? 99))).toBeLessThan(1);
+      expect(Math.abs(fireX - (head?.x ?? 99))).toBeLessThanOrEqual(artPixel(geometry));
+      const flame = (origin?.y ?? 0) + (fire?.y ?? 0) * geometry.unit - (head?.y ?? 0);
+      expect(flame).toBeGreaterThan(3 * artPixel(geometry));
+      expect(flame).toBeLessThan(10 * artPixel(geometry));
+    }
+  });
+
+  it('stands the gate across the road below the fire, so the road runs out through it', () => {
+    const marks = marksOf(startStage(merged), { roadX: -9 });
+    const gate = marks.find((mark) => mark.kind === 'pixels' && mark.colour === STONE.face && mark.pixels.length > 20);
+    const xs = gate?.kind === 'pixels' ? gate.pixels.map(({ x }) => x) : [];
+    const middle = (gate?.x ?? 0) + ((Math.min(...xs) + Math.max(...xs) + 1) / 2) * ART;
+    expect(middle).toBeCloseTo(-9, 0);
+    expect(gate?.y).toBeGreaterThan(ROAD_LEVEL);
+  });
+
+  it('writes the first merge request beside the fire, clear of the road and the copy, at every size', () => {
+    const labels = (mark: StageMark) => mark.kind === 'text';
+    expect(trespassingMarks(FIXTURES.maximum.figures, 'start', labels)).toEqual({});
+    expect(trespassingMarks(FIXTURES.guardian.figures, 'start', labels)).toEqual({});
+  });
+});
+
+describe('the start’s focus', () => {
+  it('rests the lead block in the campfire’s flame, wherever the road runs', () => {
+    const stage = startStage(FIXTURES.guardian.figures);
+    for (const roadX of [-9, -15]) {
+      const flame = dotsOf(marksOf(stage, { roadX })).filter(({ colour }) => colour === ORANGE || colour === HOT);
+      expect(nearest(focusAt(stage, roadX), flame)).toBeLessThanOrEqual(ART);
     }
   });
 });

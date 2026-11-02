@@ -75,6 +75,28 @@ describe('the story timeline', () => {
       expect(pinnedStage(0.6, 0.45)).toBeCloseTo(at(3870).stage.progress);
     });
 
+    it('at the landing stepping settles on, for a frame of any length', () => {
+      const page = (lengths: readonly number[]) => {
+        let top = 0;
+        return lengths.map((length) => {
+          const section = { start: top, end: top + length * VIEWPORT };
+          top += (1 + length) * VIEWPORT;
+          return section;
+        });
+      };
+      const lengths = [0.6, 1, 1.6, 1];
+      const sections = page(lengths);
+      const landed = sections.map(({ start }, index) =>
+        timelineAt(start + (index ? 0.6 * (lengths[index] ?? 1) * VIEWPORT : 0), sections, VIEWPORT, false),
+      );
+      expect(landed.map(({ stage }) => stage)).toEqual([
+        { frame: 0, progress: 0 },
+        { frame: 1, progress: expect.closeTo(pinnedStage(0.6)) },
+        { frame: 2, progress: expect.closeTo(pinnedStage(0.6, 1.6)) },
+        { frame: 3, progress: expect.closeTo(pinnedStage(0.6)) },
+      ]);
+    });
+
     it('splitting it into the lead block’s hop, the cells’ arrival and the frame’s own action', () => {
       expect(frameMoment(0)).toEqual({ hop: 1, arrive: expect.closeTo(0.361, 3), action: expect.closeTo(0.1996, 4) });
       expect(frameMoment(1)).toEqual({ hop: 1, arrive: 1, action: 1 });

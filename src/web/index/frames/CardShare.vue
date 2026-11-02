@@ -3,7 +3,7 @@ import { onUnmounted, ref } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import type { ArchetypeKey } from '../archetype';
 import { browserDevice, cardFileName, shareableUrl, shareCard } from './cardShare';
-import { roadCardImage } from './roadCardCanvas';
+import { roadCardImage } from './roadCardImage';
 import type { RoadCard } from './yourCardFrame';
 
 const { card, year, archetype } = defineProps<{
@@ -38,7 +38,7 @@ const share = () =>
   working(async () =>
     shareCard({
       device: browserDevice(),
-      image: await roadCardImage(card, year),
+      image: await roadCardImage(card),
       fileName: cardFileName(year, archetype),
       url: shareableUrl(window.location.href),
       year,

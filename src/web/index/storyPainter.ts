@@ -1,10 +1,10 @@
-import { fogLayers } from './fogLayers';
-import { lightLayers } from './lightLayers';
-import { sceneLights } from './lights';
-import type { Gathering } from './meter';
-import { type FrameStage, type GridPoint, stageGeometry } from './stage';
+import { backdropLayers } from './backdropLayer';
+import { cometTail } from './cometTail';
+import { leadLayer } from './leadLayer';
+import { skyLayers } from './skyLayer';
+import { type FrameStage, stageGeometry } from './stage';
 import { stageLayers } from './stageLayers';
-import { openingScene, storyMotion } from './stageTween';
+import { headOnScreen, storyMotion } from './stageTween';
 
 export interface StoryScene {
   stages: readonly (FrameStage | undefined)[];
@@ -16,8 +16,6 @@ export interface StoryScene {
   time: number;
   still: boolean;
   forced: boolean;
-  pointer?: GridPoint;
-  gathering?: Gathering;
 }
 
 export type CanvasOf = (width: number, height: number) => HTMLCanvasElement;
@@ -26,6 +24,11 @@ export interface Layer {
   alpha?: number;
   blend?: GlobalCompositeOperation;
   draw: (context: CanvasRenderingContext2D) => void;
+}
+
+export interface Painted {
+  layers: Layer[];
+  animating: boolean;
 }
 
 export const canvasSurface = (canvas: HTMLCanvasElement) => {
@@ -48,18 +51,28 @@ export const canvasSurface = (canvas: HTMLCanvasElement) => {
 
 export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLCanvasElement }, canvasOf: CanvasOf) => {
   const ground = canvasSurface(canvases.ground);
-  const fog = fogLayers(canvasOf);
-  const stage = { layers: stageLayers(canvasOf), paint: canvasSurface(canvases.stage) };
-  const lights = sceneLights();
+  const sky = skyLayers(canvasOf);
+  const backdrop = backdropLayers(canvasOf);
+  const stage = canvasSurface(canvases.stage);
+  const tail = cometTail();
+  const none: Painted = { layers: [], animating: false };
 
-  return (asked: StoryScene): void => {
-    const scene = openingScene(asked);
-    const { width, height, ratio, forced } = scene;
+  return (scene: StoryScene): boolean => {
+    const { width, height, ratio, forced, still, time } = scene;
     const geometry = stageGeometry(width, height);
-    const shown = lights(asked, geometry, storyMotion(asked, geometry));
-    const { veils, layers } = lightLayers(scene, geometry, shown);
-    const fogged = forced ? [] : fog({ ...scene, time: shown.drift }, geometry, shown.motion);
-    ground(width, height, 1, fogged.length ? [...fogged, ...veils] : []);
-    stage.paint(width, height, ratio, forced ? [] : [...stage.layers(scene, geometry, shown.motion), ...layers]);
+    const motion = storyMotion(scene, geometry);
+    const heavens = forced ? none : sky(scene, geometry, motion);
+    const land = forced ? none : backdrop(scene, geometry, motion);
+    const head = headOnScreen(motion, geometry);
+    const shown = head && motion.walk && motion.head && width && height ? motion.head : undefined;
+    const trail = tail(motion.walk, shown, geometry, time, still || forced);
+    const lead =
+      head && motion.walk && shown
+        ? [...(trail ? [trail] : []), leadLayer(motion.walk.world.cell, head, shown.alpha, time, still)]
+        : [];
+    const staged = forced ? [] : [...stageLayers(scene, geometry, motion), ...lead];
+    ground(width, height, 1, [...heavens.layers, ...land.layers]);
+    stage(width, height, ratio, staged);
+    return !still && (heavens.animating || land.animating || staged.some(({ blend }) => blend !== 'destination-out'));
   };
 };

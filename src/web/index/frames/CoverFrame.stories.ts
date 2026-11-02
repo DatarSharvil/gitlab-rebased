@@ -5,9 +5,14 @@ import CoverFrame from './CoverFrame.vue';
 import { coverStage } from './coverStage';
 import { FIXTURE_YEAR, FIXTURES } from './figureFixtures';
 import { FRAME_HOLDER, FRAME_META } from './frameStorybook';
+import { startStage } from './startStage';
 
 const holdStage: Decorator = (story, { args }) => {
-  const stage = { stages: [coverStage()], frame: 0, progress: Number(args.progress ?? 0) };
+  const stage = {
+    stages: [coverStage(), startStage({ firstMergedOn: null, firstMergedTitle: null })],
+    frame: 0,
+    progress: Number(args.progress ?? 0),
+  };
   return {
     setup: () => () => h('div', { class: FRAME_HOLDER }, [h(StoryCanvas, stage), h(story())]),
   };

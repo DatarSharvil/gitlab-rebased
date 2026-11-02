@@ -8,7 +8,7 @@ const meta = {
   component: FrameCopy,
   args: {
     progress: 0.5,
-    eyebrow: 'THE TRAIL  03 / 08',
+    eyebrow: 'THE MINE  03 / 08',
     copy: {
       headline: ['You made ', { figure: 495, key: true }, ' contributions. That’s a lot of road.'],
       body: [['Across ', { figure: 137 }, ' days, including a ', { figure: '17-day streak' }, ' (Nov 4 to Nov 20).']],

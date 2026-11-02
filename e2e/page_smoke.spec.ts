@@ -1,7 +1,11 @@
 import { readdirSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { BACKDROP_INKS, DARKEST_INKS } from '../src/web/index/backdrop';
+import { BG } from '../src/web/index/palette';
+import { luminance, screened } from '../src/web/testing/contrast';
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -25,6 +29,14 @@ function findPublishedPages(): string[] {
 }
 
 const publishedPages = findPublishedPages();
+
+const LAND_UNDER_COPY = (() => {
+  const grounds = [...DARKEST_INKS].map((ink) =>
+    screened(BG, BACKDROP_INKS[ink] ?? [255, 255, 255]).map((value) => Math.ceil(value)),
+  );
+  const [r, g, b] = grounds.reduce((brightest, each) => (luminance(each) > luminance(brightest) ? each : brightest));
+  return `rgb(${r},${g},${b})`;
+})();
 
 const actionBar = (page: Page) => page.locator('#action-bar');
 
@@ -229,6 +241,15 @@ test.describe('every published page', () => {
 
           expect(await glDark(page), `gl-dark on a machine asking for ${colorScheme}`).toBe(colorScheme === 'dark');
         });
+
+        test('paints no canvas behind the title, only the charts’ own', async ({ page }) => {
+          await page.goto('/dashboard.html', { waitUntil: 'load' });
+          await expect
+            .poll(async () => unsettled(await page.evaluate(surveyIslands)).length, { timeout: 20_000 })
+            .toBe(0);
+
+          expect(await page.locator('canvas:not([_echarts_instance_] canvas)').count()).toBe(0);
+        });
       });
     }
   });
@@ -361,10 +382,124 @@ test.describe('every published page', () => {
     });
   });
 
+  test.describe('the story on a phone', () => {
+    test.use({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+
+    test('pins each part’s copy across the top, leaving the screen below it to the room', async ({ page }) => {
+      await page.goto('/index.html', { waitUntil: 'load' });
+      const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
+      await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
+
+      await page.keyboard.press('Enter');
+      for (let part = 2; part <= 9; part += 1) {
+        if (part > 2) await page.keyboard.press('ArrowRight');
+        await expect(ticks.nth(part - 1)).toHaveAttribute('aria-current', 'step');
+        const copy = await page.locator('h2:focus').evaluate((heading) => {
+          const box = (heading.parentElement ?? heading).getBoundingClientRect();
+          return { top: box.top, bottom: box.bottom, width: box.width };
+        });
+        expect(copy.top).toBeLessThan(844 * 0.15);
+        expect(copy.bottom).toBeLessThan(844 * 0.5);
+        expect(copy.width).toBeGreaterThan(390 - 2 * 32 - 1);
+      }
+    });
+  });
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    test.describe(`the story's parts at ${viewport.width}×${viewport.height}`, () => {
+      test.use({ reducedMotion: 'reduce', viewport });
+
+      test('start each part’s eyebrow and copy below the action bar', async ({ page }) => {
+        await page.goto('/index.html', { waitUntil: 'load' });
+        const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
+        await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
+        const bar = await actionBar(page).boundingBox();
+        const count = await ticks.count();
+        const found: string[] = [];
+
+        await page.keyboard.press('Enter');
+        for (let part = 2; part <= count; part += 1) {
+          if (part > 2) await page.keyboard.press('ArrowRight');
+          await expect(ticks.nth(part - 1)).toHaveAttribute('aria-current', 'step');
+          const frame = page.locator('[data-frame]').nth(part - 1);
+          const boxes = await frame.evaluate((element) =>
+            [...element.querySelectorAll('[data-eyebrow], h2')].map((each) => {
+              const { left, right, top, bottom } = each.getBoundingClientRect();
+              return { what: each.textContent?.trim().slice(0, 24) ?? '', left, right, top, bottom };
+            }),
+          );
+          expect(boxes.length, `part ${part} has an eyebrow and a headline`).toBe(2);
+          for (const { what, left, right, top, bottom } of boxes) {
+            const meets =
+              bar && left < bar.x + bar.width && right > bar.x && top < bar.y + bar.height && bottom > bar.y;
+            if (meets) found.push(`part ${part}: “${what}” under the action bar`);
+          }
+        }
+        expect(found).toEqual([]);
+      });
+    });
+  }
+
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 390, height: 844 },
+  ]) {
+    test.describe(`the story at ${viewport.width}×${viewport.height}`, () => {
+      test.use({ reducedMotion: 'reduce', viewport });
+
+      test('sets every frame’s copy at WCAG AA contrast, over the brightest of the land’s darkest inks where it lies', async ({
+        page,
+      }) => {
+        await page.goto('/index.html', { waitUntil: 'load' });
+        await page.addStyleTag({
+          content: `[data-checking] .scroll-story > div:has(canvas) { display: none !important; }
+            [data-checking][data-on-land] [style*="--bg"] { --bg: ${LAND_UNDER_COPY} !important; }`,
+        });
+        const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
+        await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
+        const frames = page.locator('[data-frame]');
+        const count = await frames.count();
+        expect(count).toBe(await ticks.count());
+        const html = page.locator('html');
+        const onLand = () =>
+          page.locator('canvas.forced-colors\\:gl-hidden').evaluate(async (ground: HTMLCanvasElement) => {
+            await new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)));
+            const { data } = ground.getContext('2d')?.getImageData(0, 0, ground.width, ground.height) ?? { data: [] };
+            return data.some((value, at) => at % 4 === 3 && value > 0);
+          });
+        const lands: number[] = [];
+
+        for (let frame = 0; frame < count; frame += 1) {
+          if (frame > 0) await page.keyboard.press(frame === 1 ? 'Enter' : 'ArrowRight');
+          await expect(ticks.nth(frame)).toHaveAttribute('aria-current', 'step');
+          const landed = await onLand();
+          if (landed) lands.push(frame);
+          await html.evaluate((root, on) => {
+            root.setAttribute('data-checking', '');
+            root.toggleAttribute('data-on-land', on);
+          }, landed);
+          await frames.nth(frame).evaluate((element) => element.setAttribute('data-frame-checked', ''));
+          const { violations, passes } = await new AxeBuilder({ page })
+            .include('[data-frame-checked]')
+            .withRules(['color-contrast'])
+            .analyze();
+          await frames.nth(frame).evaluate((element) => element.removeAttribute('data-frame-checked'));
+          await html.evaluate((root) => root.removeAttribute('data-checking'));
+          expect(violations.flatMap(({ nodes }) => nodes.map(({ html }) => `frame ${frame}: ${html}`))).toEqual([]);
+          expect(passes.flatMap(({ nodes }) => nodes).length, `frame ${frame} has copy to check`).toBeGreaterThan(0);
+        }
+        expect(lands.length, 'frames on the land').toBeGreaterThan(count / 2);
+      });
+    });
+  }
+
   test.describe('the story in forced colors', () => {
     test.use({ forcedColors: 'active' });
 
-    test('hides the fog and its backdrops, leaving the copy in system colors', async ({ page }) => {
+    test('hides the backdrop, leaving the copy in system colors', async ({ page }) => {
       await page.goto('/index.html', { waitUntil: 'load' });
       const ground = page.locator('canvas.forced-colors\\:gl-hidden').first();
       await expect(ground).toBeAttached();
@@ -402,7 +537,10 @@ test.describe('every published page', () => {
     for (const filter of await filterButtons(page).all()) await filter.click();
 
     const switches = page.getByRole('switch');
-    await expect(switches.first()).toBeVisible();
+    await expect(
+      switches.first(),
+      'no Include private switch: build from data with private work, `pnpm fixtures:generate --includePrivate -y 2026`',
+    ).toBeVisible();
     for (const toggle of await switches.all()) {
       await expect(toggle).toHaveAccessibleName(/\S/);
       await expect(toggle).toHaveAttribute('aria-checked', /^(true|false)$/);

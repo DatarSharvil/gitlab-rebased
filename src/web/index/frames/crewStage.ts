@@ -1,0 +1,132 @@
+import type { Clearing } from '../backdrop';
+import { CANDLE, LAVENDER, type Rgb, TANUKI_ORANGE, TANUKI_PINK, TANUKI_PURPLE, WHITE } from '../palette';
+import { ROAD_LEVEL } from '../road';
+import {
+  ART,
+  type ArtPixel,
+  clamp,
+  type FrameStage,
+  type StageFocus,
+  type StageMark,
+  type StageMoment,
+  smooth,
+} from '../stage';
+import type { StoryFigures } from '../storyFigures';
+import { counted } from './frameCopy';
+import { formatFigure, roundUnit } from './frameFigure';
+import { TANUKI, tanukiEye } from './tanuki';
+
+const TANUKI_SCALE = 2;
+const TANUKI_INKS = { ears: [123, 98, 200], face: [155, 125, 224], chin: [94, 72, 170] } as const satisfies Record<
+  string,
+  Rgb
+>;
+const EYE: Rgb = [28, 27, 36];
+const GEM_INKS = [TANUKI_ORANGE, TANUKI_PINK, LAVENDER, CANDLE, TANUKI_PURPLE] as const;
+const GREY: Rgb = [74, 70, 96];
+const GREY_GLINT: Rgb = [111, 105, 144];
+const GEM = { size: 3, apart: 5, row: -4 } as const;
+const MOST_GEMS = 12;
+const ABOVE_GEMS = 4;
+const BOB = { size: 0.08, rate: 1.4 } as const;
+const SHIMMER = { reach: 14, alpha: 0.35 } as const;
+const CLEARING_PAD = 1.7;
+
+const tanukiInk = (row: number): Rgb => (row < 2 ? TANUKI_INKS.ears : row >= 6 ? TANUKI_INKS.chin : TANUKI_INKS.face);
+
+const scaled = (x: number, y: number, colour: Rgb): ArtPixel[] =>
+  Array.from({ length: TANUKI_SCALE * TANUKI_SCALE }, (_, index) => ({
+    x: x * TANUKI_SCALE + (index % TANUKI_SCALE),
+    y: y * TANUKI_SCALE + Math.floor(index / TANUKI_SCALE),
+    colour,
+  }));
+
+const TANUKI_WIDTH = TANUKI[0].length;
+const TANUKI_HEIGHT = TANUKI.length;
+const BETWEEN_EARS: StageFocus = {
+  x: 0,
+  y: ROAD_LEVEL,
+  art: { x: 0, y: GEM.row - ABOVE_GEMS - TANUKI_HEIGHT * TANUKI_SCALE + 2.5 },
+};
+
+const tanukiPixels: ArtPixel[] = TANUKI.flatMap((line, row) =>
+  [...line].flatMap((cell, column) => {
+    if (cell !== 'X') return [];
+    return scaled(column - TANUKI_WIDTH / 2, row - TANUKI_HEIGHT, tanukiEye(row, column) ? EYE : tanukiInk(row));
+  }),
+).map((pixel) => ({ ...pixel, y: pixel.y + GEM.row - ABOVE_GEMS }));
+
+const gemPixels = (body: Rgb, glint: Rgb): ArtPixel[] =>
+  Array.from({ length: GEM.size * GEM.size }, (_, index) => ({
+    x: index % GEM.size,
+    y: Math.floor(index / GEM.size),
+    colour: index === 0 ? glint : body,
+  }));
+
+const gemsAt = (gems: number): number[] =>
+  Array.from({ length: gems }, (_, index) => Math.round((index - (gems - 1) / 2) * GEM.apart - GEM.size / 2));
+
+const CLEARING: Clearing = {
+  up: (TANUKI_HEIGHT * TANUKI_SCALE + ABOVE_GEMS - GEM.row) * ART + CLEARING_PAD,
+  down: CLEARING_PAD,
+};
+
+const gemKey = (unit: number): string =>
+  unit === 1
+    ? 'One gem = one merge request Duo reviewed'
+    : `One gem = ${formatFigure(unit)} merge requests Duo reviewed`;
+
+const crew =
+  (gems: number) =>
+  ({ arrive, action, time }: StageMoment): StageMark[] => {
+    const shown = smooth(arrive);
+    const looking = action * gems;
+    const tanuki: StageMark = {
+      kind: 'pixels',
+      x: 0,
+      y: ROAD_LEVEL + BOB.size * Math.sin(BOB.rate * time),
+      colour: TANUKI_INKS.face,
+      alpha: shown,
+      pixels: tanukiPixels,
+    };
+    const row = gemsAt(gems).map((left, index): StageMark => {
+      const looked = looking > index + 0.5;
+      const colour = looked ? (GEM_INKS[index % GEM_INKS.length] ?? TANUKI_ORANGE) : GREY;
+      return {
+        kind: 'pixels',
+        x: 0,
+        y: ROAD_LEVEL,
+        colour,
+        alpha: shown,
+        pixels: gemPixels(colour, looked ? WHITE : GREY_GLINT).map((pixel) => ({
+          ...pixel,
+          x: pixel.x + left,
+          y: pixel.y + GEM.row,
+        })),
+      };
+    });
+    const since = looking - (Math.min(gems, Math.floor(looking + 0.5)) - 0.5);
+    const shimmer: StageMark = {
+      kind: 'glow',
+      x: 0,
+      y: ROAD_LEVEL + (GEM.row - ABOVE_GEMS - TANUKI_HEIGHT) * ART,
+      reach: SHIMMER.reach,
+      colour: LAVENDER,
+      alpha: looking > 0.5 ? shown * SHIMMER.alpha * clamp(1 - 2 * since) : 0,
+    };
+    return [shimmer, tanuki, ...row];
+  };
+
+export const crewStage = ({ duoReviewedMRs }: Pick<StoryFigures, 'duoReviewedMRs'>): FrameStage => {
+  const unit = roundUnit(duoReviewedMRs, MOST_GEMS, { quarter: true });
+  const gems = Math.ceil(duoReviewedMRs / unit);
+  return {
+    label: `A tanuki over a row of gems, ${counted(duoReviewedMRs, 'merge request')} Duo reviewed`,
+    road: ROAD_LEVEL,
+    ground: 'rock',
+    clearing: CLEARING,
+    key: { lines: [gemKey(unit)] },
+    marks: crew(gems),
+    focus: () => BETWEEN_EARS,
+  };
+};

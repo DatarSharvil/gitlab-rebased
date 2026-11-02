@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { gatheringOf, hudOf } from './runShown';
+import { storyPainter } from '~/web/index/storyPainter';
+import { recordingCanvas } from '~/web/testing/recordingCanvas';
+import { type Gathering, gatheringOf, hudOf, surfaceOf } from './runShown';
 
 const UNTIL = '2026-10-23T14:00:00.000Z';
 
@@ -32,5 +34,41 @@ describe('the HUD', () => {
     ['a stopped one', { kind: 'stopped' }],
   ] as const)('reads nothing for %s', (_case, gathering) => {
     expect(hudOf(gathering)).toBeUndefined();
+  });
+});
+
+describe('the stage a service page stands on', () => {
+  const RUNS: readonly [string, Gathering][] = [
+    ['queued', { kind: 'queued', position: 3, of: 9 }],
+    ['gathering', { kind: 'sets', done: 4, of: 9, held: false }],
+    ['held', { kind: 'sets', done: 4, of: 9, held: true }],
+    ['stored', { kind: 'whole', of: 9 }],
+  ];
+
+  const paint = (gathering: Gathering, width: number, height: number, still: boolean) => {
+    const ground = recordingCanvas();
+    const stage = recordingCanvas();
+    const painter = storyPainter(
+      { ground: ground.canvas, stage: stage.canvas },
+      (w, h) => recordingCanvas(w, h).canvas,
+    );
+    const { stages, frame, progress } = surfaceOf(gathering);
+    painter({ stages, frame, progress, width, height, ratio: 1, time: 2, still, forced: false });
+    const drawing = ({ call }: { call: string }) => call !== 'setTransform' && call !== 'clearRect';
+    return { ground: ground.drawn.filter(drawing), stage: stage.drawn.filter(drawing) };
+  };
+
+  it.each(RUNS)('is the sunset with its HUD, and no road or lead block, for a %s run', (_, gathering) => {
+    expect(surfaceOf(gathering).hud).toBe(hudOf(gathering));
+    for (const [width, height] of [
+      [1280, 720],
+      [390, 844],
+    ] as const) {
+      for (const still of [false, true]) {
+        const { ground, stage } = paint(gathering, width, height, still);
+        expect(ground.some(({ call }) => call === 'drawImage')).toBe(true);
+        expect(stage).toEqual([]);
+      }
+    }
   });
 });

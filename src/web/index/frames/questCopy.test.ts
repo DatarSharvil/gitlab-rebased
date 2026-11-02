@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { bridgeCopy } from './bridgeFrame';
 import { builderTypeCopy } from './builderTypeFrame';
 import { buildWithGitLabCopy } from './buildWithGitLabFrame';
 import { campCopy } from './campFrame';
 import { climbCopy, peakOf } from './climbFrame';
+import { crewCopy } from './crewFrame';
 import { type FrameCopyText, shownCopy, spoken } from './frameCopy';
+import { gardenCopy } from './gardenFrame';
 import { heartsCopy } from './heartsFrame';
 import { meadowCopy, rhythmOf } from './meadowFrame';
-import { rangeCopy } from './rangeFrame';
-import { roadCopy } from './roadFrame';
+import { mineCopy } from './mineFrame';
 import { startCopy } from './startFrame';
-import { trailCopy } from './trailFrame';
 
 const said = (copy: FrameCopyText) => {
   const { headline, body } = shownCopy(copy);
@@ -30,44 +31,75 @@ describe('the start', () => {
   });
 });
 
-describe('the road', () => {
+describe('the bridge', () => {
   it('counts the changes shipped', () => {
-    expect(said(roadCopy({ totalMergedMRs: 39 }))).toEqual([
+    expect(said(bridgeCopy({ totalMergedMRs: 39 }))).toEqual([
       'This year, you shipped 39 changes.',
       'Each one went through review and landed.',
     ]);
-    expect(said(roadCopy({ totalMergedMRs: 1 }))[0]).toBe('This year, you shipped 1 change.');
+    expect(said(bridgeCopy({ totalMergedMRs: 1 }))[0]).toBe('This year, you shipped 1 change.');
   });
 
-  it('leaves the road open with nothing shipped', () => {
-    expect(said(roadCopy({ totalMergedMRs: 0 }))[0]).toBe('Your road is open.');
+  it('leaves the river uncrossed with nothing shipped', () => {
+    expect(said(bridgeCopy({ totalMergedMRs: 0 }))).toEqual([
+      'Your road is open.',
+      'Your first merged change will lay the first plank.',
+    ]);
   });
 });
 
-describe('the trail', () => {
-  const trail = (contributions: number, more: Partial<Parameters<typeof trailCopy>[0]> = {}) =>
-    trailCopy({ contributions, activeDays: 137, longestStreak: null, dailyContributions: [1, 2], ...more });
+describe('the mine', () => {
+  const streak = { days: 17, from: '2026-11-04', to: '2026-11-20' };
+  const mine = (contributions: number, more: Partial<Parameters<typeof mineCopy>[0]> = {}) =>
+    mineCopy({ contributions, activeDays: 137, longestStreak: null, dailyContributions: [1, 2], ...more });
 
   it.each([
-    [495, 'You made 495 contributions. That’s a lot of road.'],
-    [150, 'You made 150 contributions along the way.'],
-    [12, '12 contributions, each one moving you forward.'],
-    [1, '1 contribution, and your trail has begun.'],
-    [3, '3 contributions. That’s how every trail begins.'],
-    [0, 'Your trail starts here.'],
+    [495, 'You forged 495 contributions. That’s quite a haul.'],
+    [150, 'You forged 150 contributions this year.'],
+    [12, '12 contributions, forged one by one.'],
+    [1, '1 contribution, the first one you forged.'],
+    [3, '3 contributions forged. Every haul starts somewhere.'],
+    [0, 'Your forge is ready to fire up.'],
   ])('%i: %s', (contributions, headline) => {
-    expect(said(trail(contributions))[0]).toBe(headline);
+    expect(said(mine(contributions))[0]).toBe(headline);
   });
 
-  it('brags about a streak of five days or more, or else a big day', () => {
-    const streak = { days: 17, from: '2026-11-04', to: '2026-11-20' };
-    expect(said(trail(495, { longestStreak: streak }))[1]).toBe(
+  it('keys the contributions, or the forge waiting to fire up', () => {
+    expect(keyOf(mine(495))).toEqual(['495']);
+    expect(keyOf(mine(0))).toEqual(['fire up']);
+    expect(said(mine(0))[1]).toBe('Your first contribution starts the haul.');
+  });
+
+  it('tells the active days with the longest streak of five days or more', () => {
+    expect(said(mine(495, { longestStreak: streak }))).toEqual([
+      'You forged 495 contributions. That’s quite a haul.',
       'Across 137 days, including a 17-day streak (Nov 4 to Nov 20).',
-    );
-    expect(said(trail(495, { longestStreak: { ...streak, days: 3 }, dailyContributions: [22] }))[1]).toBe(
+    ]);
+  });
+
+  it('tells the active days with the biggest day when the streak is short or withheld', () => {
+    expect(said(mine(495, { longestStreak: { ...streak, days: 3 }, dailyContributions: [22] }))[1]).toBe(
       'Across 137 days, with 22 on your biggest day.',
     );
-    expect(said(trail(3, { activeDays: 1 }))[1]).toBe('On 1 day. There’s plenty of road ahead.');
+    expect(said(mine(495, { dailyContributions: [2] }))[1]).toBe('Across 137 days.');
+    expect(said(mine(3, { activeDays: 1 })).slice(1)).toEqual(['On 1 day.', 'There’s plenty more to forge.']);
+  });
+
+  it('tells the streak alone when the active days are missing', () => {
+    expect(said(mine(495, { activeDays: 0, longestStreak: streak }))).toEqual([
+      'You forged 495 contributions. That’s quite a haul.',
+      'Your longest streak ran 17 days (Nov 4 to Nov 20).',
+    ]);
+  });
+
+  it('drops the clause about the days altogether with neither active days nor a streak', () => {
+    expect(said(mine(495, { activeDays: 0, dailyContributions: [22] }))).toEqual([
+      'You forged 495 contributions. That’s quite a haul.',
+    ]);
+    expect(said(mine(3, { activeDays: 0 }))).toEqual([
+      '3 contributions forged. Every haul starts somewhere.',
+      'There’s plenty more to forge.',
+    ]);
   });
 });
 
@@ -131,39 +163,56 @@ describe('the camp', () => {
   });
 });
 
-describe('the range', () => {
+describe('the garden', () => {
   const projects = (count: number) =>
     Array.from({ length: count }, (_, index) => ({
-      name: ['contributors-gitlab-com', 'handbook', 'www-gitlab-com'][index] ?? `p${index}`,
+      name: ['contributors-gitlab-com', 'handbook', 'www-gitlab-com', 'gitlab-ui'][index] ?? `p${index}`,
       merged: count - index,
     }));
 
   it.each([
     [
       12,
-      'Your trail branched into 12 projects.',
-      'Your biggest was contributors-gitlab-com, with trails in handbook, www-gitlab-com and 9 more.',
+      'Beyond camp, your work took root in 11 more projects.',
+      'The tallest was handbook, with www-gitlab-com, gitlab-ui and 8 more spreading nearby.',
     ],
     [
-      5,
-      'You left your mark on 5 projects.',
-      'Your biggest was contributors-gitlab-com, with trails in handbook, www-gitlab-com and 2 more.',
+      4,
+      'Beyond camp, your work took root in 3 more projects.',
+      'The tallest was handbook, with www-gitlab-com and gitlab-ui spreading nearby.',
     ],
-    [2, 'You contributed to 2 projects.', 'Your biggest was contributors-gitlab-com, plus handbook.'],
-    [1, 'You gave contributors-gitlab-com your focus.', 'Every contribution landed in one place.'],
-  ])('%i projects', (count, headline, body) => {
-    expect(said(rangeCopy({ projectMerges: projects(count) }))).toEqual([headline, body]);
+    [2, 'Beyond camp, your work took root in one more project.', 'Alongside your camp grew handbook.'],
+  ])('%i projects, the camp’s among them', (count, headline, body) => {
+    expect(said(gardenCopy({ projectMerges: projects(count) }))).toEqual([headline, body]);
+  });
+
+  it('drops the other projects’ clause when the camp was the only one', () => {
+    expect(said(gardenCopy({ projectMerges: projects(1) }))).toEqual([
+      'Your work grew in one place.',
+      'Every change bloomed at camp.',
+    ]);
+  });
+
+  it('waits for a first project when nothing was merged', () => {
+    expect(said(gardenCopy({ projectMerges: [] }))).toEqual([
+      'Your garden is still to grow.',
+      'Each project beyond your camp will be a flower.',
+    ]);
   });
 
   it('leaves private projects out of the names, counting them still', () => {
     const merges = [
+      { name: 'camp', merged: 20 },
       { name: null, merged: 9 },
-      { name: null, merged: 4 },
-      { name: 'handbook', merged: 2 },
+      { name: 'handbook', merged: 4 },
+      { name: null, merged: 2 },
       { name: null, merged: 1 },
     ];
-    expect(said(rangeCopy({ projectMerges: merges }))[1]).toBe(
-      'Your biggest was a private project, with trails in handbook and 2 more.',
+    expect(said(gardenCopy({ projectMerges: merges }))[1]).toBe(
+      'The tallest was a private project, with handbook and 2 more spreading nearby.',
+    );
+    expect(said(gardenCopy({ projectMerges: merges.slice(0, 2) }))[1]).toBe(
+      'Alongside your camp grew a private project.',
     );
   });
 });
@@ -187,6 +236,17 @@ describe('the climb', () => {
   it('leaves the climb ahead with nothing merged', () => {
     expect(peakOf(Array(12).fill(0))).toBeNull();
     expect(said(climbCopy({ monthlyMerges: Array(12).fill(0) }))[0]).toBe('Your climb is still ahead.');
+  });
+});
+
+describe('the crew', () => {
+  it('says Duo came along, and counts the merge requests it reviewed', () => {
+    expect(said(crewCopy({ duoReviewedMRs: 42 }))).toEqual([
+      'You didn’t climb alone.',
+      'Duo reviewed 42 of your merge requests.',
+    ]);
+    expect(keyOf(crewCopy({ duoReviewedMRs: 42 }))).toEqual(['alone']);
+    expect(said(crewCopy({ duoReviewedMRs: 1 }))[1]).toBe('Duo reviewed 1 of your merge requests.');
   });
 });
 

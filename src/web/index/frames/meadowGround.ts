@@ -43,8 +43,8 @@ export const MEADOW_INKS: Record<Rhythm, MeadowInks> = {
 };
 
 const FIELD = {
-  left: -45,
-  right: 44,
+  left: -38,
+  right: 37,
   top: -75,
   bottom: -4,
   middle: -30,
@@ -53,8 +53,8 @@ const FIELD = {
   ragged: 0.3,
   dither: 0.1,
 } as const;
-const GLADE = { x: 0, y: -31, rx: 39, ry: 24, rim: 1.12 } as const;
-const LABEL_BAND = { left: -31, right: 31, top: -14, bottom: -4 } as const;
+const GLADE = { left: -33, right: 33, top: -55, bottom: -7 } as const;
+const LABEL_BAND = { left: -28, right: 28, top: -14, bottom: -4 } as const;
 const STAMPS = { across: 7, down: 5, flower: 0.17, tuft: 0.31, mound: 0.35 } as const;
 
 type Cells = readonly (readonly [x: number, y: number])[];
@@ -86,8 +86,8 @@ const MOUND: Cells = [
 ];
 
 const FENCES = [
-  { from: -45, posts: [0, 5, 11] },
-  { from: 32, posts: [0, 5, 11] },
+  { from: -38, posts: [0, 5, 11] },
+  { from: 25, posts: [0, 5, 11] },
 ] as const;
 const FENCE = { width: 13, rails: [-12, -9], top: -14, bottom: -7 } as const;
 
@@ -104,15 +104,13 @@ const noise = (x: number, y: number, seed: number) => {
   return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
 };
 
-const gladeReach = (x: number, y: number) => ((x - GLADE.x) / GLADE.rx) ** 2 + ((y - GLADE.y) / GLADE.ry) ** 2;
-
 const inRect = (x: number, y: number, r: { left: number; right: number; top: number; bottom: number }, grow = 0) =>
   x >= r.left - grow && x <= r.right + grow && y >= r.top - grow && y <= r.bottom + grow;
 
 const open = (x: number, y: number) =>
-  gladeReach(x, y) <= 1 ||
+  inRect(x, y, GLADE) ||
   inRect(x, y, LABEL_BAND) ||
-  ((gladeReach(x, y) <= GLADE.rim || inRect(x, y, LABEL_BAND, 1)) && checked(x, y));
+  ((inRect(x, y, GLADE, 1) || inRect(x, y, LABEL_BAND, 1)) && checked(x, y));
 
 const inField = (x: number, y: number) => {
   if (x < FIELD.left || x > FIELD.right || y < FIELD.top || y > FIELD.bottom) return false;

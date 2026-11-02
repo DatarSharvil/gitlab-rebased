@@ -21,7 +21,7 @@ const presence = computed(() => copyPresence(progress, reducedMotion.value));
 </script>
 
 <template>
-  <FrameShell :side="side" class="pb-[calc(7rem_+_min(100%_-_3rem,_28vh))]">
+  <FrameShell :side="side" pinned class="md:pb-[calc(7rem_+_min(100%_-_3rem,_28vh))]">
     <PartEyebrow v-if="eyebrow" :text="eyebrow" :style="{ opacity: presence }" />
     <div :style="{ opacity: presence }">
       <h2 class="frame-headline" :aria-label="spoken(shown.headline)">
@@ -33,7 +33,7 @@ const presence = computed(() => copyPresence(progress, reducedMotion.value));
           }}</span>
         </template>
       </h2>
-      <p v-if="body.length" class="frame-body max-w-[30ch] text-(--mute)">
+      <p v-if="body.length" class="frame-body max-w-[36ch] text-(--mute)">
         <template v-for="(phrase, index) in body" :key="index">
           <template v-if="typeof phrase === 'string'">{{ phrase }}</template>
           <span v-else class="gl-font-semibold gl-tabular-nums text-(--ink)">{{ phrase.text }}</span>

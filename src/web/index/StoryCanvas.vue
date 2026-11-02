@@ -1,20 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from 'vue';
-import type { Gathering } from './meter';
-import type { FrameStage, GridPoint } from './stage';
+import type { FrameStage } from './stage';
 import { storyPainter } from './storyPainter';
 import { useStoryLoop } from './useStoryLoop';
 
-const {
-  stages,
-  frame,
-  progress,
-  gathering = undefined,
-} = defineProps<{
+const { stages, frame, progress } = defineProps<{
   stages: readonly (FrameStage | undefined)[];
   frame: number;
   progress: number;
-  gathering?: Gathering;
 }>();
 
 const ground = useTemplateRef<HTMLCanvasElement>('ground');
@@ -24,11 +17,11 @@ const label = computed(() => stages[frame]?.label ?? '');
 let paint: ReturnType<typeof storyPainter> | undefined;
 let forcedColours: MediaQueryList | undefined;
 
-const draw = (time: number, pointer: GridPoint | undefined) => {
+const draw = (time: number): boolean => {
   const element = stage.value;
-  if (!element || !paint) return;
+  if (!element || !paint) return false;
   forcedColours ??= window.matchMedia('(forced-colors: active)');
-  paint({
+  return paint({
     stages,
     frame,
     progress,
@@ -38,12 +31,10 @@ const draw = (time: number, pointer: GridPoint | undefined) => {
     time,
     still: reduced.value,
     forced: forcedColours.matches,
-    pointer,
-    gathering,
   });
 };
 
-const reduced = useStoryLoop(stage, draw, () => [stages, frame, progress, gathering]);
+const reduced = useStoryLoop(stage, draw, () => [stages, frame, progress]);
 
 onMounted(() => {
   if (ground.value && stage.value) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, textsOf } from '../../testing/stage';
+import { focusAt, marksOf, textsOf, trespassingMarks } from '../../testing/stage';
 import { BG, INK, type Rgb, TANUKI_ORANGE } from '../palette';
+import { ROAD_LEVEL } from '../road';
 import { ART, type StageMark } from '../stage';
 import { campStage, MOST_TREES, pinesAround, treesFor, treeUnit } from './campStage';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
@@ -25,14 +26,7 @@ const treesOf = (merged: number, name: string | null = 'gitlab', moment = {}) =>
 const tentsOf = (merged: number) =>
   pixelsOf(merged).filter((mark) => mark.pixels.some(({ colour }) => isOf(colour, LAMPLIGHT)));
 
-const climbOf = (merged: number, action = 1) =>
-  marksOf(campOf(merged), { action }).flatMap((mark) =>
-    mark.kind === 'pixels' &&
-    isOf(mark.colour, TANUKI_ORANGE) &&
-    !mark.pixels.some(({ colour }) => isOf(colour, LAMPLIGHT))
-      ? [mark]
-      : [],
-  );
+const isPath = (mark: StageMark) => mark.kind === 'square';
 
 const reach = (mark: StageMark) => {
   if (mark.kind !== 'pixels') return [mark.x, mark.x, mark.y, mark.y];
@@ -57,13 +51,10 @@ describe('the camp’s stage', () => {
     expect(glowAt(1.3)?.alpha).not.toBe(glowAt(0)?.alpha);
   });
 
-  it('climbs the road up to the tent door, lit as the room’s action plays', () => {
-    const [lit] = climbOf(18);
-    const rows = lit?.pixels.map(({ y }) => y) ?? [];
-    expect(lit?.pixels.every(({ x }) => Math.abs(x) <= 1)).toBe(true);
-    expect((lit?.y ?? 0) + Math.max(...rows) * ART).toBeGreaterThan(4.4);
-    expect(climbOf(18, 0)[0]?.pixels).toEqual([]);
-    expect(climbOf(18, 0.5)[0]?.pixels.length).toBeLessThan(lit?.pixels.length ?? 0);
+  it('lays no path from the road up to the tent, at any point in the room’s action', () => {
+    for (const action of [0, 0.5, 1]) {
+      expect(marksOf(campOf(18), { action, roadX: -9 }).filter(isPath)).toEqual([]);
+    }
   });
 
   it('draws every counted tree bright, in two tones with checker shading and a trunk', () => {
@@ -72,12 +63,12 @@ describe('the camp’s stage', () => {
     expect(new Set(trees[0]?.pixels.map(({ colour }) => colour.join()))).toHaveProperty('size', 3);
   });
 
-  it('clears the dark ground behind the camp above the road, leaving the road itself bare', () => {
-    const [ground] = campOf(18).scenery?.({ arrive: 1, action: 1, time: 0, walker: 0 }) ?? [];
-    expect(ground?.kind).toBe('pixels');
-    if (ground?.kind !== 'pixels') return;
-    expect(ground.colour).toEqual(BG);
-    expect(ground.pixels.every(({ y }) => y < -2)).toBe(true);
+  it('asks the land for a clearing over the tree ring, and draws no dark patch of its own', () => {
+    const stage = campOf(18);
+    const crown = Math.min(...treesOf(18).map(({ y }) => y - 6 * ART));
+    expect(stage.clearing?.up).toBeGreaterThan(ROAD_LEVEL - crown);
+    expect(stage.clearing?.down).toBeGreaterThanOrEqual(0);
+    expect(stage.scenery).toBeUndefined();
   });
 
   it('plants one tree per change in the top project', () => {
@@ -99,12 +90,18 @@ describe('the camp’s stage', () => {
     expect(campOf(12_345).key?.lines).toEqual(['One tree = 500 changes']);
   });
 
-  it('keeps every tree off the climb up to the tent', () => {
+  it('keeps every tree off the climb from the road up to the tent', () => {
+    const climb = [
+      { left: -ART, right: ART, top: 1.6, bottom: 5 },
+      { left: -20, right: ART, top: 5 - 2 * ART, bottom: 5 },
+    ];
     for (const count of [7, 23, MOST_TREES]) {
       for (const { x, y } of pinesAround(count, 'gitlab')) {
-        const besideClimb = x + 3 * ART > -ART && x - 2 * ART < 27 * ART && y > 1.6;
-        const onUpOrDown = Math.abs(x) < 3 * ART || Math.abs(x - 26 * ART) < 3 * ART;
-        expect(besideClimb && (onUpOrDown || y - 6 * ART < 1.6 + 2 * ART)).toBe(false);
+        const tree = { left: x - 2 * ART, right: x + 3 * ART, top: y - 6 * ART, bottom: y };
+        const crosses = climb.some(
+          (box) => tree.right > box.left && tree.left < box.right && tree.bottom > box.top && tree.top < box.bottom,
+        );
+        expect(crosses).toBe(false);
       }
     }
   });
@@ -144,7 +141,6 @@ describe('the camp’s stage', () => {
   it('stays within the room', () => {
     for (const merged of [1, 18, 40, 590, 12_345]) {
       const stage = campOf(merged, LONG_NAME);
-      expect(stage.side).toBe('right');
       for (const mark of marksOf(stage)) {
         const [left, right, top, bottom] = reach(mark);
         expect(left).toBeGreaterThanOrEqual(-11);
@@ -153,5 +149,29 @@ describe('the camp’s stage', () => {
         expect(bottom).toBeLessThanOrEqual(9);
       }
     }
+  });
+
+  it.each(['minimum', 'guardian', 'maximum'] as const)(
+    'sits beside the road, clear of it and of the copy, at every size, for %s',
+    (fixture) => {
+      const besideTheClimb = (mark: StageMark) => !isPath(mark);
+      expect(trespassingMarks(FIXTURES[fixture].figures, 'camp', besideTheClimb)).toEqual({});
+    },
+  );
+});
+
+describe('the camp’s focus', () => {
+  it('rests the lead block in the tent’s door', () => {
+    const tent = tentsOf(18)[0];
+    const focus = focusAt(campOf(18));
+    if (!tent || !focus) throw new Error('no tent');
+    const ys = tent.pixels.map(({ y }) => tent.y + y * ART);
+    expect(Math.abs(focus.x - (tent.x + ART / 2))).toBeLessThanOrEqual(ART / 2);
+    expect(focus.y).toBeGreaterThan(Math.max(...ys) - 3 * ART);
+    expect(focus.y).toBeLessThanOrEqual(Math.max(...ys) + ART);
+  });
+
+  it('rests in the empty clearing when no camp is pitched', () => {
+    expect(focusAt(campOf(0))).toBeDefined();
   });
 });

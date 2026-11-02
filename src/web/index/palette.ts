@@ -3,18 +3,23 @@ import { lerp } from './stage';
 export type Rgb = readonly [number, number, number];
 
 export const WHITE: Rgb = [255, 244, 234];
-export const COOL: Rgb = [232, 240, 255];
 export const PEACH: Rgb = [255, 190, 140];
 export const ORANGE: Rgb = [255, 138, 58];
 export const PINK: Rgb = [255, 79, 160];
-export const PURPLE: Rgb = [138, 107, 255];
 export const LAVENDER: Rgb = [165, 138, 230];
 export const HOT: Rgb = [255, 230, 212];
 export const INK: Rgb = [244, 241, 248];
-export const SOFT_INK: Rgb = [200, 196, 214];
 export const MUTED_INK: Rgb = [165, 161, 182];
-export const BG: Rgb = [19, 18, 25];
-export const HAIRLINE_INK: Rgb = [255, 255, 255];
+export const NEUTRAL_1000: Rgb = [5, 4, 8];
+
+const tokenInk = (name: string): Rgb | undefined => {
+  if (typeof document === 'undefined') return undefined;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const [, r, g, b] = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value) ?? [];
+  return r && g && b ? [Number.parseInt(r, 16), Number.parseInt(g, 16), Number.parseInt(b, 16)] : undefined;
+};
+
+export const BG: Rgb = tokenInk('--gl-color-neutral-1000') ?? NEUTRAL_1000;
 export const CANDLE: Rgb = [255, 201, 166];
 export const BARK: Rgb = [138, 106, 85];
 export const STONE = {

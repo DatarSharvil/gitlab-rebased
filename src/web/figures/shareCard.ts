@@ -16,7 +16,7 @@ export interface ShareCardFigures {
 
 export const shareCardOf = (sources: YourCardSources, username: string, year: string): ShareCardFigures => ({
   year,
-  card: roadCard(sources, username, year),
+  card: roadCard(sources, username),
 });
 
 export const shareCardFigures = (

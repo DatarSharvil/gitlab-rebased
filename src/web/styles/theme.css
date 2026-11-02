@@ -11,7 +11,7 @@
 
 @custom-variant dark (&:where(.gl-dark, .gl-dark *));
 
-@utility frame-headline {
+@utility cover-headline {
   @apply gl-font-semibold gl-text-balance;
   margin-bottom: 0.4em;
   margin-left: -0.03em;
@@ -23,11 +23,37 @@
   }
 }
 
-@utility frame-body {
+@utility cover-lede {
   @apply gl-text-size-h2;
   line-height: 1.42;
   @variant md {
     font-size: clamp(20px, 1.95vw, 27px);
+  }
+}
+
+@utility frame-headline {
+  @apply gl-font-semibold gl-text-balance;
+  margin-bottom: 0.5em;
+  margin-left: -0.03em;
+  font-size: clamp(32px, 9.4vw, 44px);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-shadow:
+    0 0 0.04em rgb(244 241 248 / 0.22),
+    0 0 0.14em rgb(244 241 248 / 0.1),
+    -0.008em 0 rgb(252 109 38 / 0.16),
+    0.008em 0 rgb(119 89 194 / 0.24);
+  @variant md {
+    font-size: clamp(34px, 5vw, 76px);
+  }
+}
+
+@utility frame-body {
+  font-size: 16px;
+  line-height: 1.5;
+  text-shadow: 0 0 0.6em rgb(244 241 248 / 0.2);
+  @variant md {
+    font-size: clamp(16px, 1.3vw, 20px);
   }
 }
 

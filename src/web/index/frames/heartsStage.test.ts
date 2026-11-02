@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, SETTLED_MOMENT, textsOf } from '../../testing/stage';
+import {
+  figureSpan,
+  focusAt,
+  frameIndex,
+  marksOf,
+  SETTLED_MOMENT,
+  storyStages,
+  textsOf,
+  trespasses,
+  trespassingMarks,
+  VIEWPORTS,
+} from '../../testing/stage';
 import { BG, INK } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, CELL, type FrameStage, type StageMark } from '../stage';
+import { ART, CELL, type FrameStage, type StageMark, stageAt } from '../stage';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
 import { heartsStage } from './heartsStage';
 
@@ -69,12 +80,34 @@ describe('the hearts’ stage', () => {
     expect(textsOf(heartsStage({ uniqueCollaborators: 2, topCollaborators: [] }))).toEqual([]);
   });
 
-  it('clears a dark patch behind the crowd that stops short of the road', () => {
-    const [behind] = pixelsOf(heartsStage(FIXTURES.maximum.figures).scenery?.(SETTLED_MOMENT) ?? []);
-    expect(behind?.colour).toEqual(BG);
-    expect(Math.max(...(behind?.pixels ?? []).map(({ y }) => (behind?.y ?? 0) + y * ART))).toBeLessThan(
-      ROAD_LEVEL - ART,
-    );
+  it('counts the closest teammate’s exchanges below the whole crowd', () => {
+    const wide = heartsStage(FIXTURES.maximum.figures);
+    for (const stage of [wide, { ...wide, ...wide.narrow }]) {
+      const crowd = crowdOf(stage);
+      const [count] = crowd.filter((mark) => mark.kind === 'text');
+      const lowest = Math.max(...figures(crowd).flatMap((mark) => mark.pixels.map(({ y }) => mark.y + (y + 1) * ART)));
+      expect(count?.y).toBeGreaterThan(lowest + 0.5);
+    }
+  });
+
+  it.each([
+    { width: 320, height: 568 },
+    { width: 360, height: 640 },
+    { width: 390, height: 844 },
+    { width: 430, height: 932 },
+  ])('spreads a full crowd across nine tenths of a $width×$height phone', (phone) => {
+    const year = FIXTURES.maximum.figures;
+    const { left, right } = figureSpan(storyStages(year), frameIndex(year, 'hearts'), phone);
+    expect((right - left) / phone.width).toBeGreaterThan(0.85);
+  });
+
+  it('asks the land for a clearing over the whole crowd, wide or narrow, and draws no dark patch of its own', () => {
+    const wide = heartsStage(FIXTURES.maximum.figures);
+    for (const stage of [wide, { ...wide, ...wide.narrow }]) {
+      const top = Math.min(...hearts(crowdOf(stage)).map(({ y, size }) => y - (size * CELL) / 2));
+      expect(wide.clearing?.up).toBeGreaterThan(ROAD_LEVEL - top);
+    }
+    expect(wide.scenery).toBeUndefined();
   });
 
   it('bobs the hearts with time and holds them still at time 0', () => {
@@ -92,7 +125,6 @@ describe('the hearts’ stage', () => {
     const stage = heartsStage({ uniqueCollaborators: 0, topCollaborators: [] });
     expect(marksOf(stage)).toEqual([]);
     expect(stage.key).toBeUndefined();
-    expect(stage.side).toBe('right');
   });
 
   it.each(Object.entries({ ...FIXTURES, nothingMerged: { figures: EDGE_CASES.nothingMerged } }))(
@@ -109,4 +141,34 @@ describe('the hearts’ stage', () => {
       }
     },
   );
+
+  it.each(Object.keys(FIXTURES) as (keyof typeof FIXTURES)[])(
+    'sits beside the road, clear of it and of the copy, at every size, for %s',
+    (fixture) => {
+      expect(trespassingMarks(FIXTURES[fixture].figures, 'hearts')).toEqual({});
+    },
+  );
+
+  it('sits clear of the road on the right too, where the crew comes before it', () => {
+    const { figures: year } = FIXTURES.maximum;
+    const index = frameIndex(year, 'hearts');
+    const stages = storyStages(year).map((stage, at) =>
+      at === index && stage ? { ...stage, side: 'right' as const } : stage,
+    );
+    for (const viewport of VIEWPORTS) expect(trespasses(stages, index, viewport)).toEqual([]);
+  });
+});
+
+describe('the hearts’ focus', () => {
+  it('rests the lead block on the biggest heart, on a desktop and a phone', () => {
+    const stage = heartsStage(FIXTURES.guardian.figures);
+    for (const mobile of [false, true]) {
+      const shown = stageAt(stage, mobile);
+      const hearts = marksOf(shown ?? stage).flatMap((mark) => (mark.kind === 'heart' ? [mark] : []));
+      const biggest = hearts.reduce((best, heart) => (heart.size > best.size ? heart : best));
+      const focus = focusAt(shown);
+      expect(focus?.x).toBeCloseTo(biggest.x, 5);
+      expect(focus?.y).toBeCloseTo(biggest.y, 1);
+    }
+  });
 });

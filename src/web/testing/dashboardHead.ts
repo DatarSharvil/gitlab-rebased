@@ -7,7 +7,6 @@ import MonthlyMomentum from '../dashboard/activity/MonthlyMomentum.vue';
 import ProductivityStreak from '../dashboard/activity/ProductivityStreak.vue';
 import TimePatterns from '../dashboard/activity/TimePatterns.vue';
 import WeekdayHeatmap from '../dashboard/activity/WeekdayHeatmap.vue';
-import TitleBackdrop from '../dashboard/TitleBackdrop.vue';
 import type { ActivitySources } from '../figures/activity';
 
 const YEAR = '2026';
@@ -31,7 +30,6 @@ const ACTIVITY: ActivitySources = {
 
 export const DashboardHead = () =>
   h('div', { class: `gl-min-h-screen gl-pt-11 ${PAGE_CONTAINER}` }, [
-    h(TitleBackdrop),
     h('header', { class: 'gl-py-8 gl-text-center' }, [
       h(CoverTitle, { year: YEAR }),
       h(

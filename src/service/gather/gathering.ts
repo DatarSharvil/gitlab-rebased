@@ -8,8 +8,8 @@ import type { Logger } from '~/cli/run/logger';
 import { ApiRequestError, LimitTooLong } from '~/cli/run/request_failure';
 import type { Sink } from '~/cli/run/sink';
 import type { FailureReason, Told } from '~/shared/gatherEndings';
-import { type Gathering, REST } from '~/web/index/meter';
 import type { Application, Authorisation } from '../authorising/authorisation';
+import { type Gathering, REST } from '../surface/runShown';
 import { tellTheService } from './sending';
 import type { Arrival, Run, Shelf, Whose } from './shelf';
 

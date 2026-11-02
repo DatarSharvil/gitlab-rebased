@@ -1,6 +1,5 @@
-import type { Backdrop } from './backdrop';
+import type { Clearing, Ground } from './backdrop';
 import type { Rgb } from './palette';
-import type { Sprite } from './sprites';
 
 export interface GridPoint {
   x: number;
@@ -11,19 +10,12 @@ export type StageSide = 'left' | 'right';
 
 export type StageScene = 'cover' | 'cleared';
 
-export interface StageView {
-  unit: number;
-  left: number;
-  right: number;
-  pointer?: GridPoint;
-}
-
 export interface StageMoment {
   arrive: number;
   action: number;
   time: number;
-  walker: number;
-  hovered?: number;
+  head: number;
+  roadX?: number;
 }
 
 interface MarkAt extends GridPoint {
@@ -33,25 +25,18 @@ interface MarkAt extends GridPoint {
 
 export type TextSize = 'label' | 'caption';
 
-export interface TextMark extends MarkAt {
+interface TextMark extends MarkAt {
   kind: 'text';
   text: string;
   size: TextSize;
-  weight?: number;
   align?: CanvasTextAlign;
-  lines?: number;
-  beside?: { size: number; suffix?: string };
 }
 
 export type StageMark =
-  | (MarkAt & { kind: 'square' | 'outline'; size: number })
-  | (MarkAt & { kind: 'circle'; size: number; hover?: number })
+  | (MarkAt & { kind: 'square'; size: number })
   | (MarkAt & { kind: 'heart'; size: number })
-  | (MarkAt & { kind: 'sun'; radius: number; horizon: number })
-  | (MarkAt & { kind: 'sprite'; sprite: Sprite; size: number; hover?: number })
-  | (MarkAt & { kind: 'ring'; radius: number; turn: number })
-  | (MarkAt & { kind: 'tick'; text: string; weight: number })
   | (MarkAt & { kind: 'pixels'; pixels: readonly ArtPixel[] })
+  | (MarkAt & { kind: 'road'; pixels: readonly ArtPixel[] })
   | (MarkAt & { kind: 'glow'; reach: number })
   | TextMark;
 
@@ -62,6 +47,11 @@ export interface ArtPixel {
   alpha?: number;
 }
 
+export interface StageFocus extends GridPoint {
+  art?: GridPoint;
+  road?: boolean;
+}
+
 export interface StageKey {
   lines: readonly string[];
 }
@@ -70,13 +60,21 @@ export interface FrameStage {
   label: string;
   side?: StageSide;
   road?: number;
+  straight?: number;
+  reach?: number;
   part?: number;
   scene?: StageScene;
-  backdrop?: Backdrop;
+  ground?: Ground;
+  clearing?: Clearing;
   key?: StageKey;
   scenery?: (moment: StageMoment) => readonly StageMark[];
   marks?: (moment: StageMoment) => readonly StageMark[];
+  focus?: (moment: Pick<StageMoment, 'roadX'>) => StageFocus;
+  narrow?: Pick<FrameStage, 'key' | 'scenery' | 'marks' | 'focus'>;
 }
+
+export const stageAt = (stage: FrameStage | undefined, mobile: boolean): FrameStage | undefined =>
+  mobile && stage?.narrow ? { ...stage, ...stage.narrow } : stage;
 
 export const checked = (x: number, y: number): boolean => (((x + y) % 2) + 2) % 2 === 0;
 
@@ -113,9 +111,11 @@ export const smoother = (value: number): number => {
 
 export const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
 
-export const breath = (time: number): number => 1 + 0.12 * Math.sin(1.3 * time);
+export const MD_BREAKPOINT = 768;
 
-const MD_BREAKPOINT = 768;
+export type Layout = 'wide' | 'narrow';
+
+export const layoutOf = (mobile: boolean): Layout => (mobile ? 'narrow' : 'wide');
 
 export const STAGE_HALF = 14.2;
 
@@ -132,10 +132,15 @@ export interface StageGeometry {
   cell: number;
 }
 
+const HALF: Record<Layout, { width: number; height: number }> = {
+  wide: { width: 0.26, height: 0.41 },
+  narrow: { width: 0.55, height: 0.3 },
+};
+
 export const stageGeometry = (width: number, height: number): StageGeometry => {
   const mobile = width < MD_BREAKPOINT;
-  const half = mobile ? Math.min(width * 0.46, height * 0.26) : Math.min(width * 0.26, height * 0.41);
-  const unit = half / STAGE_HALF;
+  const share = HALF[layoutOf(mobile)];
+  const unit = Math.min(width * share.width, height * share.height) / STAGE_HALF;
   const right = mobile ? width * 0.5 : width * 0.72;
   return {
     width,
@@ -156,28 +161,16 @@ export const stageCentreX = (geometry: StageGeometry, from: StageSide, to: Stage
 
 export const GUTTER = 16;
 
-export const stageView = (
-  geometry: StageGeometry,
-  width: number,
-  x: number,
-  side: StageSide | undefined,
-  pointer?: GridPoint,
-): StageView => {
-  const [from, to] =
-    geometry.mobile || !side
-      ? [GUTTER, width - GUTTER]
-      : side === 'left'
-        ? [GUTTER, width / 2]
-        : [width / 2, width - GUTTER];
-  const { unit } = geometry;
-  return {
-    unit,
-    left: (from - x) / unit,
-    right: (to - x) / unit,
-    ...(pointer ? { pointer: { x: (pointer.x - x) / unit, y: (pointer.y - geometry.middle) / unit } } : {}),
-  };
-};
+const ROAD_CLEARANCE = 3.5;
+
+export const besideRoad = (roadX: number, reach: number): number =>
+  (roadX < 0 ? 1 : -1) * Math.max(0, ROAD_CLEARANCE + reach - Math.abs(roadX));
 
 export const ART = 0.24;
 
-export const artPixel = ({ unit }: StageGeometry): number => Math.max(2, Math.round(ART * unit));
+export const artPixel = ({ unit }: Pick<StageGeometry, 'unit'>): number => Math.max(2, Math.round(ART * unit));
+
+export const artScaleAtMost = (width: number): number => {
+  const unit = (width * HALF[layoutOf(width < MD_BREAKPOINT)].width) / STAGE_HALF;
+  return Math.max(unit, artPixel({ unit }) / ART);
+};

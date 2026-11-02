@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
-import { type Gathering, REST, showsARun } from '~/web/index/meter';
 import type { Application } from '../authorising/authorisation';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
 import { type YearHeld, yourYears } from '../serving/yourYears';
+import { type Gathering, REST, showsARun } from '../surface/runShown';
 import StorySurface from '../surface/StorySurface.vue';
 import GatherAYear from './GatherAYear.vue';
 import YearsYouHold from './YearsYouHold.vue';
@@ -42,7 +42,7 @@ const follow = (year: number, now: Gathering): void => {
   gathering.value = now;
 };
 
-const LEDE = 'frame-body max-w-[30ch] text-(--mute)';
+const LEDE = 'cover-lede max-w-[30ch] text-(--mute)';
 </script>
 
 <template>

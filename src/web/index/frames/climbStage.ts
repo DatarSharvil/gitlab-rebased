@@ -6,6 +6,7 @@ import {
   checked,
   type FrameStage,
   lerp,
+  type StageFocus,
   type StageMark,
   type StageMoment,
   smoother,
@@ -22,8 +23,10 @@ const DAWN = {
 } as const satisfies Record<string, Rgb>;
 
 const LETTERS = 'JFMAMJJASOND';
-const MONTH_WIDTH = 6;
-const REACH = 44;
+const MONTH_WIDTH = 5;
+const REACH = 36;
+const ROOM_REACH = 8.8;
+const LIFT = 3;
 const PEAK = { height: 48, slope: 0.5, cap: 5 } as const;
 const HILL = { least: 3, tallest: 28, slope: 0.8 } as const;
 const EDGE = 1.3;
@@ -44,7 +47,7 @@ const SUN = { radius: 5, core: 2.2, inner: 3.8, beside: 26, above: 12, below: 1.
 const GLOW = { warm: 26, wide: 44, wideAlpha: 0.6 } as const;
 const LABEL = { beside: 1.6, below: 0.6, line: 0.85 } as const;
 const LETTER_Y = ROAD_LEVEL + 1.5;
-const COUNT = { above: 0.5, apart: 4, raised: 0.5 } as const;
+const COUNT = { above: 0.5, apart: 4, raised: 0.6 } as const;
 
 const columnOf = (month: number) => (month - 5.5) * MONTH_WIDTH;
 
@@ -141,11 +144,17 @@ const sunrise =
     ];
   };
 
-const crowded = (heights: readonly number[], month: number) =>
-  month % 2 === 1 &&
-  [month - 1, month + 1].some(
+const closeBeside = (heights: readonly number[], month: number) =>
+  [month - 1, month + 1].filter(
     (beside) => Math.abs((heights[beside] ?? -COUNT.apart * 2) - (heights[month] ?? 0)) <= COUNT.apart,
   );
+
+const countY = (heights: readonly number[], month: number) => {
+  const own = heights[month] ?? HILL.least;
+  const close = month % 2 === 1 ? closeBeside(heights, month) : [];
+  if (!close.length) return summitY(own) - COUNT.above;
+  return summitY(Math.max(own, ...close.map((beside) => heights[beside] ?? 0))) - COUNT.above - COUNT.raised;
+};
 
 const countMarks = (monthlyMerges: readonly number[], heights: readonly number[], peak: Peak, alpha: number) =>
   monthlyMerges.flatMap((count, month): StageMark[] =>
@@ -156,7 +165,7 @@ const countMarks = (monthlyMerges: readonly number[], heights: readonly number[]
             kind: 'text',
             text: `${count}`,
             x: monthX(month),
-            y: summitY(heights[month] ?? HILL.least) - COUNT.above - (crowded(heights, month) ? COUNT.raised : 0),
+            y: countY(heights, month),
             size: 'caption',
             align: 'center',
             colour: MUTED_INK,
@@ -225,16 +234,22 @@ const rangeMarks =
     ];
   };
 
+const summitOf = (peak: Peak | null): StageFocus =>
+  peak
+    ? { x: monthX(peak.month) - ART / 2, y: ROAD_LEVEL, art: { x: 0.5, y: 0.5 - PEAK.height } }
+    : { x: 0, y: summitY(HILL.least) };
+
 export const climbStage = ({ monthlyMerges }: Pick<StoryFigures, 'monthlyMerges'>): FrameStage => {
   const peak = peakOf(monthlyMerges);
   return {
     label: peak
       ? `Twelve mountains, one per month, the tallest ${MONTHS[peak.month]} with the sun rising behind it`
       : 'Twelve low hills, one per month',
-    side: 'left',
-    road: ROAD_LEVEL,
-    backdrop: 'stars',
+    road: ROAD_LEVEL - LIFT,
+    reach: ROOM_REACH,
+    ground: 'rock',
     ...(peak ? { key: { lines: ['Height = changes per month'] }, scenery: sunrise(peak) } : {}),
     marks: rangeMarks(monthlyMerges, peak),
+    focus: () => summitOf(peak),
   };
 };
