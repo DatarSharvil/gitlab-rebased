@@ -1,9 +1,10 @@
+import { drawRows, imageOf, rowsOnScreen, spark } from './canvasPixels';
 import { css, type Rgb } from './palette';
-import { TREELINE, SKY_TOP, type Sky, skyOf } from './sky';
+import { SKY_TOP, type Sky, skyOf, TREELINE } from './sky';
 import type { StageGeometry } from './stage';
 import { hash2 } from './stageLayouts';
 import { type StageMotion, type Walk, worldOnScreen } from './stageTween';
-import type { CanvasOf, Layer, StoryScene } from './storyPainter';
+import type { CanvasOf, Layer, Painted, StoryScene } from './storyPainter';
 import { HORIZON } from './world';
 
 const HALO_INK: Rgb = [255, 226, 194];
@@ -20,28 +21,6 @@ interface Built {
   sky: Sky;
   image: HTMLCanvasElement;
 }
-
-const imageOf = (canvasOf: CanvasOf, sky: Sky): HTMLCanvasElement | undefined => {
-  const image = canvasOf(sky.columns, sky.rows);
-  const context = image.getContext('2d');
-  if (!context) return undefined;
-  const pixels = context.createImageData(sky.columns, sky.rows);
-  pixels.data.set(sky.pixels);
-  context.putImageData(pixels, 0, 0);
-  return image;
-};
-
-const spark = (context: CanvasRenderingContext2D, x: number, y: number, size: number, arms: number, alpha: number) => {
-  context.globalAlpha = alpha;
-  context.fillRect(x, y, size, size);
-  for (let arm = 1; arm <= arms; arm++) {
-    context.globalAlpha = alpha * (1 - (arm - 1) / (arms + 1));
-    context.fillRect(x - arm * size, y, size, size);
-    context.fillRect(x + arm * size, y, size, size);
-    context.fillRect(x, y - arm * size, size, size);
-    context.fillRect(x, y + arm * size, size, size);
-  }
-};
 
 const twinkle = (time: number, phase: number, pace: number) => Math.sin(time / pace + phase);
 
@@ -120,29 +99,24 @@ const lightsLayer = (
 export const skyLayers = (canvasOf: CanvasOf) => {
   let built: Built | undefined;
 
-  return (
-    { time, still }: StoryScene,
-    geometry: StageGeometry,
-    { walk }: StageMotion,
-  ): { layers: Layer[]; animating: boolean } => {
+  return ({ time, still }: StoryScene, geometry: StageGeometry, { walk }: StageMotion): Painted => {
     if (!walk || !geometry.width || !geometry.height) return { layers: [], animating: false };
     const { world } = walk;
     const alpha = world.road ? walk.alpha : 1;
     if (alpha <= 0.01) return { layers: [], animating: false };
-    const top = walk.camera - geometry.middle / world.cell;
     const key = `${world.cell}:${world.columns}`;
     if (built?.key !== key) {
       const sky = skyOf(world);
       const image = imageOf(canvasOf, sky);
       built = image ? { key, sky, image } : undefined;
     }
-    if (!built || top >= built.sky.rows) return { layers: [], animating: false };
+    if (!built) return { layers: [], animating: false };
     const { sky, image } = built;
+    const slice = rowsOnScreen(sky.rows, walk.camera, world.cell, geometry);
+    if (slice.rows <= 0) return { layers: [], animating: false };
     const { width, height } = geometry;
-    const from = Math.max(0, Math.floor(top));
-    const rows = Math.min(sky.rows - from, Math.ceil(height / world.cell) + 2);
-    const y = Math.round((from - top) * world.cell);
-    const bottom = y + rows * world.cell;
+    const { y } = slice;
+    const bottom = y + slice.rows * world.cell;
     const sunset: Layer = {
       alpha,
       draw: (context) => {
@@ -150,10 +124,7 @@ export const skyLayers = (canvasOf: CanvasOf) => {
           context.fillStyle = css(SKY_TOP);
           context.fillRect(0, 0, width, y);
         }
-        if (rows > 0) {
-          context.imageSmoothingEnabled = false;
-          context.drawImage(image, 0, from, sky.columns, rows, 0, y, sky.columns * world.cell, rows * world.cell);
-        }
+        drawRows(context, image, sky.columns, world.cell, slice);
         if (!world.road && bottom < height) {
           context.fillStyle = css(TREELINE);
           context.fillRect(0, bottom, width, height - bottom);

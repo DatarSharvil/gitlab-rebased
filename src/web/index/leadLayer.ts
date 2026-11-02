@@ -1,3 +1,4 @@
+import { spark } from './canvasPixels';
 import { css, mix, type Rgb } from './palette';
 import type { GridPoint } from './stage';
 import type { Layer } from './storyPainter';
@@ -35,15 +36,7 @@ export const leadLayer = (cell: number, { x, y }: GridPoint, alpha: number, time
     context.fillStyle = glow;
     context.fillRect(left - reach, top - reach, reach * 2, reach * 2);
     context.fillStyle = ink;
-    const arms = 3 + (pulse > 0.6 ? 1 : 0);
-    context.fillRect(left, top, size, size);
-    for (let arm = 1; arm <= arms; arm++) {
-      context.globalAlpha = base * (1 - (arm - 1) / (arms + 1));
-      context.fillRect(left - arm * size, top, size, size);
-      context.fillRect(left + arm * size, top, size, size);
-      context.fillRect(left, top - arm * size, size, size);
-      context.fillRect(left, top + arm * size, size, size);
-    }
+    spark(context, left, top, size, 3 + (pulse > 0.6 ? 1 : 0), base);
     context.globalAlpha = base * (0.4 + 0.5 * pulse);
     for (const [dx, dy] of [
       [-1, -1],
