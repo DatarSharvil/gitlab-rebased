@@ -10,7 +10,8 @@ const SHIMMER: readonly Rgb[] = [
   [165, 138, 230],
   [119, 89, 194],
 ];
-const CORE: Rgb = [255, 244, 236];
+export const CORE: Rgb = [255, 244, 236];
+export const STAR_INKS: readonly Rgb[] = [CORE, [255, 127, 193], [165, 138, 230], CORE, [255, 190, 170]];
 const GLOW = { from: [255, 190, 170] as Rgb, to: [229, 60, 151] as Rgb, reach: 8, strength: 0.45 };
 const PULSE = 0.38;
 const TURN = 2.4;

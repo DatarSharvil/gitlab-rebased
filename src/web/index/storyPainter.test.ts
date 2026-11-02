@@ -209,15 +209,100 @@ describe('storyPainter', () => {
     }
   });
 
-  it('lays an orange road down to its head and a faint pale one below it', () => {
-    const drawn = painted().tick({ ...scene([COVER, ROOM, ROOM, ROOM], 2, 1), still: true }).stage;
-    const { middle } = stageGeometry(1440, 900);
-    const road = drawn.filter(({ call, args }) => call === 'fillRect' && Number(args[2]) === 10);
-    const behind = road.find(({ args }) => Number(args[1]) < middle - 2 && Number(args[1]) > middle - 14);
-    const ahead = road.find(({ args }) => Number(args[1]) > middle + 20 && Number(args[1]) < middle + 40);
-    expect(behind?.fill).toMatch(/^rgb\(25\d,1[01]\d,[34]\d\)$/);
-    expect(ahead?.fill).toBe('rgb(244,240,248)');
-    expect(ahead?.alpha).toBeLessThan(0.3);
+  it.each([
+    ['a desktop', { width: 1440, height: 900 }, 10],
+    ['a phone', PHONE, 2],
+  ] as const)('lays the road on %s as one faint unlit lane, the same behind its head as ahead of it', (_, at, band) => {
+    const stages = [COVER, ROOM, ROOM, ROOM];
+    const geometry = stageGeometry(at.width, at.height);
+    for (const [frame, progress] of [
+      [2, 1],
+      [3, 0.3],
+    ] as const) {
+      const drawn = painted().tick({ ...scene(stages, frame, progress), ...at }).stage;
+      const road = drawn.filter(({ call, args }) => call === 'fillRect' && Number(args[2]) === band);
+      const head = headOnScreen(stageMotion(stages, frame, progress, geometry, false), geometry);
+      const rows = road.map(({ args }) => Number(args[1]));
+      expect(Math.min(...rows)).toBeLessThan((head?.y ?? 0) - 40);
+      expect(Math.max(...rows)).toBeGreaterThan((head?.y ?? 0) + 40);
+      expect(new Set(road.map(({ fill }) => fill))).toEqual(new Set(['rgb(244,240,248)']));
+      expect(new Set(road.map(({ alpha }) => alpha)).size).toBe(1);
+      expect(road[0]?.alpha).toBeLessThan(0.3);
+    }
+  });
+
+  describe('the lead block’s comet tail', () => {
+    const STAGES = [COVER, ROOM, ROOM, ROOM];
+    const geometry = stageGeometry(1440, 900);
+    const CELL = 6;
+    const at = (progress: number, time: number, more: Partial<StoryScene> = {}) => ({
+      ...scene(STAGES, 2, progress),
+      time,
+      ...more,
+    });
+    const headAt = ({ frame, progress, still }: StoryScene) =>
+      headOnScreen(stageMotion(STAGES, frame, progress, geometry, still), geometry) ?? { x: 0, y: 0 };
+    const keyOf = ({ call, args, fill, alpha }: Drawn) => JSON.stringify({ call, args, fill, alpha });
+    const tailAfter = (moves: readonly StoryScene[], now: StoryScene) => {
+      const { tick } = painted();
+      for (const move of moves) tick(move);
+      const bare = fills(painted().tick(now).stage).map(keyOf);
+      return fills(tick(now).stage).filter((drawn) => {
+        const found = bare.indexOf(keyOf(drawn));
+        if (found >= 0) bare.splice(found, 1);
+        return found < 0;
+      });
+    };
+    const walking = [at(0.2, 1), at(0.22, 1.016), at(0.24, 1.033), at(0.26, 1.05)];
+
+    it('trails sparkles behind the star while it travels down the road, on whole pixels', () => {
+      const tail = tailAfter(walking.slice(0, -1), walking.at(-1) ?? at(0, 0));
+      const head = headAt(walking.at(-1) ?? at(0, 0));
+      expect(headAt(walking[0] ?? at(0, 0)).y).toBeLessThan(head.y);
+      expect(tail.length).toBeGreaterThan(3);
+      for (const { args, alpha } of tail) {
+        const [x, y, width, height] = args.map(Number);
+        expect([x, y].every(Number.isInteger)).toBe(true);
+        expect(Math.max(width ?? 0, height ?? 0)).toBeLessThanOrEqual(CELL);
+        expect(alpha).toBeGreaterThan(0);
+        expect(y).toBeLessThan(head.y);
+      }
+    });
+
+    it('keeps the tail a few cells long, however fast the star moves', () => {
+      const now = at(0.5, 1.016);
+      const head = headAt(now);
+      const tail = tailAfter([at(0.1, 1)], now);
+      expect(tail.length).toBeGreaterThan(3);
+      for (const { args } of tail) {
+        const [x = 0, y = 0] = args.map(Number);
+        expect(Math.hypot(x - head.x, y - head.y)).toBeLessThan(12 * CELL);
+      }
+    });
+
+    it('fades the tail to nothing within a fraction of a second once the star rests', () => {
+      const rest = (time: number) => at(0.26, time);
+      expect(tailAfter(walking, rest(1.15)).length).toBeGreaterThan(0);
+      expect(tailAfter(walking, rest(1.7))).toEqual([]);
+    });
+
+    it('shows only the star while it rests', () => {
+      expect(tailAfter([at(0.7, 1), at(0.7, 1.1)], at(0.7, 1.2))).toEqual([]);
+    });
+
+    it('draws no tail under reduced motion', () => {
+      const still = { still: true };
+      expect(
+        tailAfter([at(0.2, 1, still), { ...scene(STAGES, 1, 1), time: 1.02, still: true }], at(0.3, 1.04, still)),
+      ).toEqual([]);
+      expect(
+        tailAfter([{ ...scene(STAGES, 1, 1), time: 1, still: true }], {
+          ...scene(STAGES, 2, 1),
+          time: 1.02,
+          still: true,
+        }),
+      ).toEqual([]);
+    });
   });
 
   describe('the cover', () => {
