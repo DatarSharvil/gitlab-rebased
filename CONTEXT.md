@@ -151,15 +151,14 @@ the second person that carries the reader's other figures. A clause whose figure
 filled.
 _Avoid_: slide text, blurb, fact, caption
 
-**Road** — the one path down through every room, top to bottom in the order of the frames: lit up to its head, orange
-cooling through pink to purple behind it, and faint ahead of it, winding across the screen between rooms. Its head
-stands in each room where that room's visualisation is drawn about it. The cover's sky and the reader's card have
-none.
+**Road** — the one unlit path down through every room, top to bottom in the order of the frames, winding across the
+screen between rooms. Its head stands in each room where that room's visualisation is drawn about it. The cover's sky
+and the reader's card have none.
 _Avoid_: thread, trail line, path, walker
 
 **Lead block** — the road's head, drawn as a star: it comes down out of the cover's sky to the campfire, then follows
-the road from room to room. A service page carries none.
-_Avoid_: protagonist, cursor, block grid, guide star
+the road from room to room, trailing a short comet tail of pixel sparkles. A service page carries none.
+_Avoid_: protagonist, cursor, block grid, guide star, trail line
 
 **Opening frame** — the cover's stage, a pixel sunset, without the cover's copy. Every service page stands on it, with
 the HUD and no road.
