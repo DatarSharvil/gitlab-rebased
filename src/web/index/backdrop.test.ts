@@ -42,13 +42,48 @@ describe('the backdrop', () => {
       }
       return inks;
     };
-    const reach = { across: 12, up: 10, down: 4 };
+    const cells = artScaleAtMost(1280) / worldOf(STAGES, 1280).cell;
+    const asked = { up: 10 / cells, down: 4 / cells };
+    const block = (side: 'left' | 'right') => {
+      const stages = room({ clearing: asked, side });
+      const land = backdropOf(stages, 1280);
+      const world = worldOf(stages, 1280);
+      const spot = world.rooms[1];
+      if (!land || !spot) throw new Error('the room is not on the road');
+      const inkAt = (x: number, y: number) => land.cells[y * land.columns + x] ?? 0;
+      const across = (y: number) => {
+        const road = world.roadX(y);
+        return side === 'right'
+          ? Array.from({ length: land.columns - road - 6 }, (_, at) => inkAt(road + 6 + at, y))
+          : Array.from({ length: road - 6 }, (_, at) => inkAt(at, y));
+      };
+      return { spot, across };
+    };
 
-    it('clears the land for the room’s art as far as it asks, in the art’s units at their largest for the width', () => {
-      const cells = artScaleAtMost(1280) / worldOf(STAGES, 1280).cell;
-      const asked = { across: reach.across / cells, up: reach.up / cells, down: reach.down / cells };
-      expect(around(room({}), reach).some((ink) => ink > 0)).toBe(true);
-      expect(around(room({ clearing: asked }), reach).filter((ink) => ink > 0)).toEqual([]);
+    it.each(['right', 'left'] as const)(
+      'clears a block of land from the road to the screen’s %s edge, over the rows the room asks for',
+      (side) => {
+        const { spot, across } = block(side);
+        for (let y = Math.ceil(spot.row - 10); y <= Math.floor(spot.row + 4); y++) {
+          expect(across(y).filter((ink) => ink > 0)).toEqual([]);
+        }
+        expect(across(Math.floor(spot.row - 16)).some((ink) => ink > 0)).toBe(true);
+        expect(across(Math.ceil(spot.row + 10)).some((ink) => ink > 0)).toBe(true);
+      },
+    );
+
+    it('dithers the block’s top and bottom edges into the land', () => {
+      const { spot, across } = block('right');
+      for (const y of [Math.floor(spot.row - 10) - 1, Math.ceil(spot.row + 4) + 1]) {
+        const row = across(y);
+        const bare = row.filter((ink) => ink === 0).length / row.length;
+        expect(bare).toBeGreaterThan(0.2);
+        expect(bare).toBeLessThan(0.9);
+      }
+    });
+
+    it('leaves the land whole beside a room that asks for no clearing', () => {
+      expect(around(room({}), { across: 12, up: 10, down: 4 }).some((ink) => ink > 0)).toBe(true);
     });
 
     it('lays the ground the room’s place asks for', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { marksOf, textsOf, trespassingMarks } from '../../testing/stage';
 import { BG, INK, type Rgb, TANUKI_ORANGE } from '../palette';
+import { ROAD_LEVEL } from '../road';
 import { ART, type StageMark } from '../stage';
 import { campStage, MOST_TREES, pinesAround, treesFor, treeUnit } from './campStage';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
@@ -74,12 +75,12 @@ describe('the camp’s stage', () => {
     expect(new Set(trees[0]?.pixels.map(({ colour }) => colour.join()))).toHaveProperty('size', 3);
   });
 
-  it('clears the dark ground behind the camp above the road, leaving the road itself bare', () => {
-    const [ground] = campOf(18).scenery?.({ arrive: 1, action: 1, time: 0, head: 0 }) ?? [];
-    expect(ground?.kind).toBe('pixels');
-    if (ground?.kind !== 'pixels') return;
-    expect(ground.colour).toEqual(BG);
-    expect(ground.pixels.every(({ y }) => y < -2)).toBe(true);
+  it('asks the land for a clearing over the tree ring, and draws no dark patch of its own', () => {
+    const stage = campOf(18);
+    const crown = Math.min(...treesOf(18).map(({ y }) => y - 6 * ART));
+    expect(stage.clearing?.up).toBeGreaterThan(ROAD_LEVEL - crown);
+    expect(stage.clearing?.down).toBeGreaterThanOrEqual(0);
+    expect(stage.scenery).toBeUndefined();
   });
 
   it('plants one tree per change in the top project', () => {

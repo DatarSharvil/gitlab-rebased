@@ -7,7 +7,6 @@ import { HORIZON, type World, type WorldRoom, worldOf } from './world';
 export type Ground = 'meadow' | 'forest' | 'rock' | 'under' | 'field' | 'village';
 
 export interface Clearing {
-  across: number;
   up: number;
   down: number;
 }
@@ -80,6 +79,7 @@ const FRAY = 14;
 const BLEND = 22;
 const CHANNEL = { wide: 5, narrow: 2 };
 const DISSOLVE = 15;
+const RIM = 2;
 const COPY_BELOW = 30;
 const COPY_ABOVE = 100;
 
@@ -238,13 +238,13 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
   const artCells = artScaleAtMost(width) / world.cell;
   for (const { room, clearing } of grounds.placed) {
     if (!clearing) continue;
-    const [across, up, down] = [clearing.across, clearing.up, clearing.down].map((units) => units * artCells);
-    for (let y = Math.floor(room.row - up - 1); y <= Math.ceil(room.row + down + 1); y++) {
-      for (let x = Math.floor(room.column - across - 1); x <= Math.ceil(room.column + across + 1); x++) {
-        if (!inside(x, y)) continue;
-        const dy = (y - room.row) / (y < room.row ? up : down) || 0;
-        const reached = ((x - room.column) / across) ** 2 + dy ** 2;
-        if (reached <= 1 || (reached <= 1.2 && checked(x, y))) cells[at(x, y)] = 0;
+    const [top, bottom] = [room.row - clearing.up * artCells, room.row + clearing.down * artCells];
+    for (let y = Math.floor(top) - RIM; y <= Math.ceil(bottom) + RIM; y++) {
+      const out = Math.max(top - y, y - bottom, 0);
+      const road = roadX(y);
+      const [from, to] = room.side === 'right' ? [road, columns - 1] : [0, road];
+      for (let x = from; x <= to; x++) {
+        if (inside(x, y) && (out <= 0 || threshold(x, y) >= out / (RIM + 1))) cells[at(x, y)] = 0;
       }
     }
   }

@@ -76,6 +76,12 @@ describe('the meadow’s stage', () => {
     expect(grassy.some(({ x, y }) => Math.abs(x) < 25 && y > -46 && y < -18)).toBe(false);
   });
 
+  it('cuts the glade square, out to its corners', () => {
+    const [ground] = groundOf('morning');
+    const bare = new Set(ground?.pixels.filter(({ colour }) => colour === BG).map(({ x, y }) => `${x},${y}`));
+    for (const corner of ['-31,-52', '31,-52', '-28,-10', '28,-10']) expect(bare).toContain(corner);
+  });
+
   it('tints the field by the busiest part of the day', () => {
     const grassOf = (rhythm: Rhythm) => groundOf(rhythm)[0]?.pixels.find(({ colour }) => colour !== BG)?.colour;
     expect(grassOf('morning')).not.toEqual(grassOf('afternoon'));

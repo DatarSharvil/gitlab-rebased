@@ -52,14 +52,9 @@ const gemPixels = (body: Rgb, glint: Rgb): ArtPixel[] =>
 const gemsAt = (gems: number): number[] =>
   Array.from({ length: gems }, (_, index) => Math.round((index - (gems - 1) / 2) * GEM.apart - GEM.size / 2));
 
-const clearingOf = (gems: number): Clearing => {
-  const units = (pixels: number) => pixels * ART + CLEARING_PAD;
-  const row = gems * GEM.apart - (GEM.apart - GEM.size);
-  return {
-    across: units(Math.max(TANUKI_WIDTH * TANUKI_SCALE, row) / 2),
-    up: units(TANUKI_HEIGHT * TANUKI_SCALE + ABOVE_GEMS - GEM.row),
-    down: CLEARING_PAD,
-  };
+const CLEARING: Clearing = {
+  up: (TANUKI_HEIGHT * TANUKI_SCALE + ABOVE_GEMS - GEM.row) * ART + CLEARING_PAD,
+  down: CLEARING_PAD,
 };
 
 const gemKey = (unit: number): string =>
@@ -115,7 +110,7 @@ export const crewStage = ({ duoReviewedMRs }: Pick<StoryFigures, 'duoReviewedMRs
     label: `A tanuki over a row of gems, ${counted(duoReviewedMRs, 'merge request')} Duo reviewed`,
     road: ROAD_LEVEL,
     ground: 'rock',
-    clearing: clearingOf(gems),
+    clearing: CLEARING,
     key: { lines: [gemKey(unit)] },
     marks: crew(gems),
   };

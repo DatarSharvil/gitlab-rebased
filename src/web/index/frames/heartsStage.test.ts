@@ -100,12 +100,13 @@ describe('the hearts’ stage', () => {
     expect((right - left) / phone.width).toBeGreaterThan(0.85);
   });
 
-  it('clears a dark patch behind the crowd that stops short of the road', () => {
-    const [behind] = pixelsOf(heartsStage(FIXTURES.maximum.figures).scenery?.(SETTLED_MOMENT) ?? []);
-    expect(behind?.colour).toEqual(BG);
-    expect(Math.max(...(behind?.pixels ?? []).map(({ y }) => (behind?.y ?? 0) + y * ART))).toBeLessThan(
-      ROAD_LEVEL - ART,
-    );
+  it('asks the land for a clearing over the whole crowd, wide or narrow, and draws no dark patch of its own', () => {
+    const wide = heartsStage(FIXTURES.maximum.figures);
+    for (const stage of [wide, { ...wide, ...wide.narrow }]) {
+      const top = Math.min(...hearts(crowdOf(stage)).map(({ y, size }) => y - (size * CELL) / 2));
+      expect(wide.clearing?.up).toBeGreaterThan(ROAD_LEVEL - top);
+    }
+    expect(wide.scenery).toBeUndefined();
   });
 
   it('bobs the hearts with time and holds them still at time 0', () => {

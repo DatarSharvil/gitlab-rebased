@@ -1,10 +1,10 @@
-import { BG, INK, type Rgb, TANUKI_PINK } from '../palette';
+import type { Clearing } from '../backdrop';
+import { INK, type Rgb, TANUKI_PINK } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import {
   ART,
   type ArtPixel,
   CELL,
-  checked,
   clamp,
   type FrameStage,
   type Layout,
@@ -46,12 +46,12 @@ const HEART_GAP = 2.2;
 const BOB = { size: 0.11, rate: 1.5, phase: 0.9 } as const;
 const POP = { lead: 0.3, settle: 0.25 } as const;
 const COUNT_BELOW = 1.1;
-const CLEARING = { above: 14, pad: 8, least: 15, floor: -3, widest: 44, rim: 4, rimAlpha: 0.6, alpha: 0.82 } as const;
+const CLEARING = { above: 20, down: 6 } as const;
 
 const CROWD = {
   wide: { ...SLOT, shift: 0, grow: 1 },
   narrow: { ...SLOT, apart: 12.3, stagger: 6.2, rise: 13.5, shift: -3.9, grow: 1.3 },
-} as const satisfies Record<Layout, typeof SLOT & { shift: number; grow: number }>;
+} as const satisfies Record<Layout, Record<keyof typeof SLOT | 'shift' | 'grow', number>>;
 
 const slotsOf = (layout: Layout) => {
   const { columns, rows, apart, stagger, rise, feet, jitter, shift } = CROWD[layout];
@@ -75,31 +75,10 @@ const popOf = (shown: number): number => {
   return pop < 1 ? 1 - (1 - pop) ** 3 * (1 + POP.settle * Math.sin(pop * Math.PI)) : 1;
 };
 
-const span = (from: number, to: number): number[] =>
-  Array.from({ length: Math.max(0, Math.floor(to) - Math.ceil(from) + 1) }, (_, step) => Math.ceil(from) + step);
-
-const clearingPixels = (people: number): ArtPixel[] => {
-  const crowd = SLOTS.wide.slice(0, people);
-  const [left, right] = [Math.min(...crowd.map(({ x }) => x)), Math.max(...crowd.map(({ x }) => x))];
-  const [top, bottom] = [Math.min(...crowd.map(({ y }) => y)) - CLEARING.above, Math.max(...crowd.map(({ y }) => y))];
-  const across = Math.max(CLEARING.least, (right - left) / 2 + CLEARING.pad);
-  const down = Math.max(CLEARING.least, (bottom - top) / 2 + CLEARING.pad);
-  const [middle, centre] = [(left + right) / 2, (top + bottom) / 2];
-  const edge = 1 - CLEARING.rim / Math.min(across, down);
-  return span(centre - down, Math.min(centre + down, CLEARING.floor)).flatMap((y) =>
-    span(Math.max(middle - across, -CLEARING.widest), Math.min(middle + across, CLEARING.widest)).flatMap((x) => {
-      const reach = ((x - middle) / across) ** 2 + ((y - centre) / down) ** 2;
-      if (reach > 1 || (reach > edge && !checked(x, y))) return [];
-      return [{ x, y, colour: BG, alpha: reach > edge ? CLEARING.rimAlpha : 1 }];
-    }),
-  );
+const clearingOf = (people: number): Clearing => {
+  const top = Math.min(...Object.values(SLOTS).flatMap((slots) => slots.slice(0, people).map(({ y }) => y)));
+  return { up: (CLEARING.above - top) * ART, down: CLEARING.down };
 };
-
-const clearing =
-  (pixels: readonly ArtPixel[]) =>
-  ({ arrive }: StageMoment): StageMark[] => [
-    { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: BG, alpha: CLEARING.alpha * arrive, pixels },
-  ];
 
 const closenessOf = ({ uniqueCollaborators, topCollaborators }: Hearts) => {
   const exchanges = topCollaborators.map((person) => person.exchanges).sort((a, b) => b - a);
@@ -179,7 +158,7 @@ export const heartsStage = (figures: Hearts): FrameStage => {
         'Bigger heart = more of your reviews',
       ],
     },
-    scenery: clearing(clearingPixels(Math.min(MOST_PEOPLE, uniqueCollaborators))),
+    clearing: clearingOf(Math.min(MOST_PEOPLE, uniqueCollaborators)),
     marks: teammates(closenessOf(figures), 'wide'),
     narrow: { marks: teammates(closenessOf(figures), 'narrow') },
   };

@@ -1,4 +1,4 @@
-import { BG, CANDLE, INK, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
+import { CANDLE, INK, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import {
   ART,
@@ -52,7 +52,7 @@ const TREE = { left: -2 * ART, right: 3 * ART, height: 6 * ART } as const;
 const LANTERN = { x: 8.5, y: -2.5, reach: 5, alpha: 0.4, flicker: 0.25 } as const;
 const CLIMB = { width: 2, ahead: 0.26, margin: 0.15, road: -9 } as const;
 const RISE = Math.round((ROAD_LEVEL - GROUND) / ART);
-const CLEARING = { y: -24, ry: 28, rim: 1.15, margin: 1.5, left: -45, right: 44, top: -75, bottom: -3 } as const;
+const CLEARING = { up: 56 * ART, down: 6 } as const;
 
 const fromTent = ({ x, y }: GridPoint) => Math.hypot(x, (y - GROUND) * 1.2);
 
@@ -124,19 +124,6 @@ const tent = (): ArtPixel[] =>
     }),
   );
 
-const clearingPixels = (count: number): ArtPixel[] => {
-  const rx = (reachFor(count) + CLEARING.margin) / ART;
-  const pixels: ArtPixel[] = [];
-  for (let y = CLEARING.top; y <= CLEARING.bottom; y++) {
-    for (let x = CLEARING.left; x <= CLEARING.right; x++) {
-      const reach = (x / rx) ** 2 + ((y - CLEARING.y) / CLEARING.ry) ** 2;
-      const edge = reach > 1 || y > CLEARING.bottom - 2;
-      if (reach <= CLEARING.rim && (!edge || checked(x, y))) pixels.push({ x, y, colour: BG });
-    }
-  }
-  return pixels;
-};
-
 const STEP = (CLIMB.width * ART) / CELL;
 
 const climbPath = (roadX: number): GridPoint[] => {
@@ -195,13 +182,6 @@ const camp =
     ];
   };
 
-const ground = (count: number) => {
-  const pixels = clearingPixels(count);
-  return ({ arrive }: StageMoment): StageMark[] => [
-    { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: BG, alpha: arrive, pixels },
-  ];
-};
-
 const treeKey = (unit: number) => (unit === 1 ? 'One tree = one change' : `One tree = ${formatFigure(unit)} changes`);
 
 export const campStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges' | 'totalMergedMRs'>): FrameStage => {
@@ -217,7 +197,7 @@ export const campStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges' 
     ...base,
     label: `A tent in ${campName(top.name)}, ringed by trees for ${counted(top.merged, 'change')}`,
     key: { lines: [treeKey(treeUnit(top.merged))] },
-    scenery: ground(treesFor(top.merged)),
+    clearing: CLEARING,
     marks: camp(name, counted(top.merged, 'change'), pinesAround(treesFor(top.merged), name)),
   };
 };

@@ -81,12 +81,11 @@ describe('the garden’s stage', () => {
     expect(stage.clearing).toBeUndefined();
   });
 
-  it('clears the field around its flowers, wider for more of them', () => {
-    const lone = gardenOf(FIXTURES.minimum.figures.projectMerges.concat({ name: 'gitlab', merged: 1 })).clearing;
-    const five = gardenOf(FIXTURES.refactorer.figures.projectMerges).clearing;
-    expect(lone?.across).toBeGreaterThan(0);
-    expect(five?.across).toBeGreaterThan(lone?.across ?? 0);
-    expect(five?.up).toBeGreaterThan(five?.down ?? 0);
+  it('clears the field above its tallest flower', () => {
+    const five = gardenOf(FIXTURES.refactorer.figures.projectMerges);
+    const top = Math.min(...flowersOf(five).flatMap(({ y, pixels }) => pixels.map((pixel) => y + pixel.y * ART)));
+    expect(five.clearing?.up).toBeGreaterThan(ROAD_LEVEL - top);
+    expect(five.clearing?.up).toBeGreaterThan(five.clearing?.down ?? 0);
   });
 
   it('holds still at time zero and sways with time', () => {
@@ -145,11 +144,7 @@ describe('the garden’s clearing in the land', () => {
     const onLand = flowers.filter(({ left, top }) =>
       [0, pixel - 1].some((dx) => [0, pixel - 1].some((dy) => inkAt(left + dx, top + dy) > 0)),
     );
-    const away = room.column > walk.world.roadX(room.row) ? 1 : -1;
-    const reach = Math.max(...flowers.map(({ left }) => (away > 0 ? left + pixel - origin.x : origin.x - left)));
-    let cleared = 0;
-    while (!land.cells[room.row * land.columns + room.column + away * (cleared + 1)]) cleared++;
-    return { onLand, wider: (cleared * cell) / reach };
+    return onLand;
   };
 
   it.each([
@@ -160,9 +155,7 @@ describe('the garden’s clearing in the land', () => {
     [1280, 720],
     [1440, 900],
     [1920, 1080],
-  ])('clears the land under every flower, and not much past them, at %i×%i', (width, height) => {
-    const { onLand, wider } = landUnder(width, height);
-    expect(onLand).toEqual([]);
-    expect(wider).toBeLessThan(1.6);
+  ])('clears the land under every flower at %i×%i', (width, height) => {
+    expect(landUnder(width, height)).toEqual([]);
   });
 });
