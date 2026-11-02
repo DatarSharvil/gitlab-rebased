@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { EDGE_CASES, FIXTURES, linesWithheld } from './figureFixtures';
 import { shownCopy, spoken } from './frameCopy';
 import {
-  BARCODE_WIDTH,
-  barcodeBars,
-  CARD_SCENE,
+  builderTypes,
   handleSize,
+  ringPlaces,
   roadCard,
+  STAMP,
+  STAMP_WEAR,
   YOUR_CARD_EYEBROW,
   yourCardCopy,
 } from './yourCardFrame';
@@ -25,85 +26,107 @@ describe('the your card copy', () => {
 });
 
 describe('the reader’s card on the main road', () => {
-  const guardian = roadCard(FIXTURES.guardian.figures, 'priya.raman', '2026');
+  const guardian = roadCard(FIXTURES.guardian.figures, 'priya.raman');
+  const cells = (card: ReturnType<typeof roadCard>) => card.stats.map(({ value, label }) => [value, label]);
 
-  it('carries the handle, the archetype and its place among the six', () => {
-    expect(guardian).toMatchObject({
-      handle: '@priya.raman',
-      archetype: 'guardian',
-      title: 'The Guardian',
-      edition: '01/06 · Rebased 2026',
-      serial: 'RB26-0034',
-      digits: '26000034 010326',
-    });
+  it('carries the handle and the archetype whose emblem it draws, and no team or role', () => {
+    expect(guardian).toMatchObject({ handle: '@priya.raman', archetype: 'guardian', title: 'The Guardian' });
   });
 
-  it('shows what was shipped, reviewed, the peak month and the longest streak', () => {
-    expect(guardian.stats.map(({ value, label }) => [value, label])).toEqual([
-      ['34', 'shipped'],
+  it('fills a grid of what was merged and reviewed, the peak month, the top project, net lines and the streak', () => {
+    expect(cells(guardian)).toEqual([
+      ['34', 'merged'],
       ['103', 'reviewed'],
-      ['Mar', 'peak month'],
-      ['14d', 'day streak'],
+      ['8', 'in March'],
+      ['18', 'in top project'],
+      ['+871', 'net lines'],
+      ['14', 'day streak'],
     ]);
   });
 
-  it('leaves out a peak month that never came and a streak the run withheld, never filling them', () => {
-    expect(roadCard(EDGE_CASES.nothingMerged, 'x', '2026').stats.map(({ label }) => label)).toEqual([
-      'shipped',
+  it('leaves the net lines’ cell out when the run withheld the lines, and the archetype with them', () => {
+    const card = roadCard(linesWithheld(FIXTURES.guardian).figures, 'priya.raman');
+    expect(cells(card).map(([, label]) => label)).toEqual([
+      'merged',
       'reviewed',
+      'in March',
+      'in top project',
       'day streak',
     ]);
-    const noStreak = roadCard({ ...FIXTURES.guardian.figures, longestStreak: null }, 'x', '2026');
-    expect(noStreak.stats.map(({ label }) => label)).toEqual(['shipped', 'reviewed', 'peak month']);
+    expect(card.archetype).toBeNull();
+    expect(card.title).toBeUndefined();
   });
 
-  it('badges each archetype with the figure that earned it', () => {
-    const badges = (['guardian', 'mentor', 'engine', 'pioneer', 'refactorer', 'artisan'] as const).map(
-      (key) => roadCard(FIXTURES[key].figures, 'x', '2026').kpi,
-    );
-    expect(badges).toEqual([
-      { figure: '2.6×', label: 'reviews per change' },
-      { figure: '1.6×', label: 'reviews per change' },
-      { figure: '22', label: 'changes a month' },
-      { figure: '5.9×', label: 'added vs removed' },
-      { figure: '2.3×', label: 'removed vs added' },
-      { figure: '39%', label: 'of code cleared' },
+  it('leaves out a peak, a top project and a streak the year never had, keeping its zeros', () => {
+    expect(cells(roadCard({ ...EDGE_CASES.nothingMerged, longestStreak: null }, 'x'))).toEqual([
+      ['0', 'merged'],
+      ['103', 'reviewed'],
+      ['+871', 'net lines'],
     ]);
   });
 
-  it('leaves the archetype, its title and its badge off when the lines are withheld, drawing the open scene', () => {
-    const card = roadCard(linesWithheld(FIXTURES.guardian).figures, 'x', '2026');
-    expect(card.archetype).toBeNull();
-    expect(card.title).toBeUndefined();
-    expect(card.kpi).toBeUndefined();
-    expect(card.edition).toBe('Rebased 2026');
-    expect(card.scene.length).toBeGreaterThan(0);
-    expect(card.scene).not.toEqual(guardian.scene);
+  it('signs lines removed on the whole', () => {
+    expect(cells(roadCard(FIXTURES.refactorer.figures, 'x'))).toContainEqual([
+      expect.stringMatching(/^-[\d,]+$/),
+      'net lines',
+    ]);
   });
 
-  it('draws the archetype’s scene cropped to the card, every run within it', () => {
-    for (const { d } of guardian.scene) {
-      for (const [, x, y, run] of d.matchAll(/M(\d+) (\d+)h(\d+)/g)) {
-        expect(Number(x) + Number(run)).toBeLessThanOrEqual(CARD_SCENE.width);
-        expect(Number(y)).toBeLessThan(CARD_SCENE.height);
-      }
-    }
+  it('sets a long handle smaller, so it clears the stamp', () => {
+    expect(handleSize('@priya.raman')).toBe(7.4);
+    expect(handleSize('@maximiliana.konstantinopoulou')).toBeCloseTo(4.33, 2);
   });
 
   it('says the whole card to a screen reader', () => {
     expect(guardian.label).toBe(
-      '@priya.raman, The Guardian. 2.6× reviews per change, 34 shipped, 103 reviewed, peak month March, 14-day streak',
+      '@priya.raman, The Guardian. 34 merged, 103 reviewed, 8 in March, 18 in top project, +871 net lines, 14 day streak',
     );
   });
+});
 
-  it('prints the same barcode for the same year, within its strip', () => {
-    expect(barcodeBars(34103)).toEqual(barcodeBars(34103));
-    expect(barcodeBars(34103)).not.toEqual(barcodeBars(1));
-    for (const { x } of barcodeBars(34103)) expect(x).toBeLessThan(BARCODE_WIDTH);
+describe('the six builder types, under the card', () => {
+  it('names each with its trait, in the archetypes’ order, marking the reader’s', () => {
+    expect(builderTypes('engine').map(({ title, trait, marked }) => [title, trait, marked])).toEqual([
+      ['The Guardian', 'Care', false],
+      ['The Mentor', 'Influence', false],
+      ['The Engine', 'Rhythm', true],
+      ['The Pioneer', 'Reach', false],
+      ['The Refactorer', 'Judgment', false],
+      ['The Artisan', 'Craft', false],
+    ]);
   });
 
-  it('sets a long handle smaller, within bounds', () => {
-    expect(handleSize('@priya')).toBe(6.4);
-    expect(handleSize('@aoife.byrne-ni-mhurchu.frontend-foundations')).toBe(3.8);
+  it('marks none when the run withheld the reader’s archetype', () => {
+    expect(builderTypes(null).filter(({ marked }) => marked)).toEqual([]);
+  });
+});
+
+describe('the stamp’s wear', () => {
+  const specks = [...STAMP_WEAR.matchAll(/M(\d+) (\d+)h1v1h-1z/g)].map(([, x, y]) => ({ x: Number(x), y: Number(y) }));
+
+  it('is one-cell specks, the same wherever the card is drawn', () => {
+    expect(STAMP_WEAR.replace(/M\d+ \d+h1v1h-1z/g, '')).toBe('');
+  });
+
+  it('leaves about a fifth of the stamp’s face bare, inside its rim', () => {
+    const centre = STAMP.view / 2;
+    for (const { x, y } of specks) expect(Math.hypot(x + 0.5 - centre, y + 0.5 - centre)).toBeLessThan(STAMP.backing);
+    const face = Math.PI * STAMP.backing ** 2;
+    expect(specks.length / face).toBeGreaterThan(0.15);
+    expect(specks.length / face).toBeLessThan(0.25);
+  });
+});
+
+describe('the stamp’s ring', () => {
+  it('runs its letters clockwise from the left, over the top, spread evenly along the ring', () => {
+    const places = ringPlaces([6, 6, 6, 6]);
+    const centre = STAMP.view / 2;
+    expect(places[0]?.x).toBeLessThan(centre);
+    expect(places[0]?.turn).toBeCloseTo(-90 + ((3 / STAMP.ring.radius) * 180) / Math.PI, 1);
+    expect(places[1]?.y).toBeLessThan(places[0]?.y ?? 0);
+    const steps = places.slice(1).map((place, index) => place.turn - (places[index]?.turn ?? 0));
+    for (const step of steps)
+      expect(step).toBeCloseTo(((STAMP.ring.length / 4 / STAMP.ring.radius) * 180) / Math.PI, 3);
+    for (const { x, y } of places) expect(Math.hypot(x - centre, y - centre)).toBeCloseTo(STAMP.ring.radius, 6);
   });
 });

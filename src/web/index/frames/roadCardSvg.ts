@@ -1,37 +1,35 @@
 import opentype, { type Font, type Glyph } from 'opentype.js';
-import { type CardFont, CHECKER, type Measure, type RoadCardDraw, type RoadCardDrawing } from './roadCardCanvas';
+import { BG, css } from '../palette';
+import type { CardFont, Paint, RoadCardDraw, RoadCardDrawing } from './roadCardDrawing';
+import { CARD, CARD_INKS, ringPlaces, STAMP, STAMP_WEAR, stampWords } from './yourCardFrame';
+
+export type Measure = (text: string, font: CardFont, spacing: number) => number;
 
 export interface CardFontFiles {
   sansRegular: ArrayBuffer;
-  sansSemiBold: ArrayBuffer;
   monoRegular: ArrayBuffer;
 }
 
 export interface CardFaces {
   sans: Font;
-  sansBold: Font;
   mono: Font;
 }
 
-export const cardFaces = ({ sansRegular, sansSemiBold, monoRegular }: CardFontFiles): CardFaces => ({
+export const cardFaces = ({ sansRegular, monoRegular }: CardFontFiles): CardFaces => ({
   sans: opentype.parse(sansRegular),
-  sansBold: opentype.parse(sansSemiBold),
   mono: opentype.parse(monoRegular),
 });
-
-// The subset fonts stop at sans semibold and mono regular, so the card's heavier weights are set in those.
-const faceOf = (faces: CardFaces, { family, weight }: CardFont): Font =>
-  family === 'mono' ? faces.mono : weight >= 600 ? faces.sansBold : faces.sans;
 
 const glyphRun = (face: Font, text: string, size: number, spacing: number) => {
   const scale = size / face.unitsPerEm;
   const glyphs = face.stringToGlyphs(text);
-  const placed: { glyph: Glyph; x: number }[] = [];
+  const placed: { glyph: Glyph; x: number; advance: number }[] = [];
   let x = 0;
   glyphs.forEach((glyph, index) => {
-    placed.push({ glyph, x });
+    const advance = (glyph.advanceWidth ?? 0) * scale;
+    placed.push({ glyph, x, advance });
     const next = glyphs[index + 1];
-    x += (glyph.advanceWidth ?? 0) * scale + spacing + (next ? face.getKerningValue(glyph, next) * scale : 0);
+    x += advance + spacing + (next ? face.getKerningValue(glyph, next) * scale : 0);
   });
   return { placed, width: x };
 };
@@ -39,17 +37,7 @@ const glyphRun = (face: Font, text: string, size: number, spacing: number) => {
 export const facesMeasure =
   (faces: CardFaces): Measure =>
   (text, font, spacing) =>
-    glyphRun(faceOf(faces, font), text, font.size, spacing).width;
-
-const textOutline = (faces: CardFaces, text: string, font: CardFont, spacing: number, middle: number) => {
-  const face = faceOf(faces, font);
-  const baseline = middle + (((face.ascender + face.descender) / 2) * font.size) / face.unitsPerEm;
-  const { placed, width } = glyphRun(face, text, font.size, spacing);
-  return {
-    d: placed.map(({ glyph, x }) => glyph.getPath(x, baseline, font.size).toPathData(2)).join(''),
-    width,
-  };
-};
+    glyphRun(faces[font.family], text, font.size, spacing).width;
 
 const n = (value: number) => Number(value.toFixed(2));
 
@@ -62,52 +50,91 @@ const element = (name: string, attributes: Record<string, string | number | unde
   return inside ? `<${name} ${written}>${inside}</${name}>` : `<${name} ${written}/>`;
 };
 
-const cardOutline = ({ x, y, width, height, corner, radius: r }: Extract<RoadCardDraw, { kind: 'card' }>) => {
-  const right = x + width;
-  const bottom = y + height;
-  return [
-    `M${n(x + r)} ${n(y)}H${n(x + corner.across)}L${n(right)} ${n(y + corner.down)}V${n(bottom - r)}`,
-    `A${n(r)} ${n(r)} 0 0 1 ${n(right - r)} ${n(bottom)}H${n(x + r)}`,
-    `A${n(r)} ${n(r)} 0 0 1 ${n(x)} ${n(bottom - r)}V${n(y + r)}`,
-    `A${n(r)} ${n(r)} 0 0 1 ${n(x + r)} ${n(y)}Z`,
-  ].join('');
+const textOutline = (faces: CardFaces, text: string, font: CardFont, spacing: number, middle: number) => {
+  const face = faces[font.family];
+  const baseline = middle + (((face.ascender + face.descender) / 2) * font.size) / face.unitsPerEm;
+  const { placed, width } = glyphRun(face, text, font.size, spacing);
+  return {
+    d: placed.map(({ glyph, x }) => glyph.getPath(x, baseline, font.size).toPathData(2)).join(''),
+    width,
+  };
 };
 
-const drawSvg = (faces: CardFaces, draw: RoadCardDraw): string => {
+const ringOutline = (face: Font, text: string) => {
+  const { placed } = glyphRun(face, text, STAMP.ring.size, 0);
+  const places = ringPlaces(placed.map(({ advance }) => advance));
+  return placed
+    .map(({ glyph, advance }, index) => {
+      const { x, y, turn } = places[index] ?? { x: 0, y: 0, turn: 0 };
+      return element('path', {
+        d: glyph.getPath(-advance / 2, 0, STAMP.ring.size).toPathData(2),
+        transform: `translate(${n(x)} ${n(y)}) rotate(${n(turn)})`,
+      });
+    })
+    .join('');
+};
+
+class Defs {
+  private written: string[] = [];
+
+  paint(paint: Paint): string {
+    if (typeof paint === 'string') return paint;
+    const id = `gradient${this.written.length}`;
+    const { from, to } = paint;
+    const stops = paint.stops.map(([offset, colour]) => element('stop', { offset, 'stop-color': colour })).join('');
+    this.written.push(
+      element(
+        'linearGradient',
+        { id, gradientUnits: 'userSpaceOnUse', x1: from.x, y1: from.y, x2: to.x, y2: to.y },
+        stops,
+      ),
+    );
+    return `url(#${id})`;
+  }
+
+  get markup(): string {
+    return this.written.length ? `<defs>${this.written.join('')}</defs>` : '';
+  }
+}
+
+const stampSvg = (faces: CardFaces, { x, y, size, year }: Extract<RoadCardDraw, { kind: 'stamp' }>) => {
+  const centre = STAMP.view / 2;
+  const words = stampWords(year);
+  const middle = glyphRun(faces.mono, words.middle, STAMP.middle.size, 0);
+  const rings = STAMP.rings
+    .map(([radius, line]) => element('circle', { cx: centre, cy: centre, r: radius, 'stroke-width': line }))
+    .join('');
+  const lettering = element(
+    'g',
+    { fill: CARD_INKS.stamp, stroke: 'none' },
+    ringOutline(faces.mono, words.ring) +
+      element('path', {
+        d: middle.placed
+          .map(({ glyph, x: at }) =>
+            glyph.getPath(centre - middle.width / 2 + at, STAMP.middle.baseline, STAMP.middle.size).toPathData(2),
+          )
+          .join(''),
+      }),
+  );
+  return element(
+    'g',
+    {
+      transform: `translate(${n(x)} ${n(y)}) rotate(${CARD.stamp.turn}) scale(${n(size / STAMP.view)}) translate(-${centre} -${centre})`,
+      opacity: CARD.stamp.opacity,
+    },
+    element('circle', {
+      cx: centre,
+      cy: centre,
+      r: STAMP.backing,
+      fill: CARD_INKS.backing,
+    }) +
+      element('g', { fill: 'none', stroke: CARD_INKS.stamp }, rings + lettering) +
+      element('path', { d: STAMP_WEAR, fill: CARD_INKS.backing }),
+  );
+};
+
+const drawSvg = (faces: CardFaces, defs: Defs, draw: RoadCardDraw): string => {
   switch (draw.kind) {
-    case 'card': {
-      const d = cardOutline(draw);
-      const tile = CHECKER.size;
-      const square = (at: number) =>
-        element('rect', { x: at, y: at, width: tile, height: tile, fill: '#000', 'fill-opacity': CHECKER.alpha });
-      return [
-        element(
-          'defs',
-          {},
-          element(
-            'pattern',
-            {
-              id: 'card-checker',
-              x: draw.x,
-              y: draw.y,
-              width: tile * 2,
-              height: tile * 2,
-              patternUnits: 'userSpaceOnUse',
-            },
-            square(0) + square(tile),
-          ) + element('clipPath', { id: 'card-body' }, element('path', { d })),
-        ),
-        element('path', { d, fill: draw.fill }),
-        element('path', { d, fill: 'url(#card-checker)' }),
-        element('path', {
-          d,
-          fill: 'none',
-          stroke: draw.edge,
-          'stroke-width': draw.line * 2,
-          'clip-path': 'url(#card-body)',
-        }),
-      ].join('');
-    }
     case 'rect':
       return element('rect', {
         x: draw.x,
@@ -115,32 +142,34 @@ const drawSvg = (faces: CardFaces, draw: RoadCardDraw): string => {
         width: draw.width,
         height: draw.height,
         rx: draw.radius,
-        fill: draw.fill ?? 'none',
+        fill: defs.paint(draw.fill),
         stroke: draw.stroke,
-        'stroke-width': draw.stroke ? (draw.line ?? 1) : undefined,
       });
     case 'text': {
       const { d, width } = textOutline(faces, draw.text, draw.font, draw.spacing, draw.y);
       const squeeze = draw.fit !== undefined && width > draw.fit ? draw.fit / width : 1;
-      const shown = width * squeeze;
-      const shift = draw.align === 'center' ? shown / 2 : draw.align === 'right' || draw.align === 'end' ? shown : 0;
-      const left = draw.x - shift;
-      const paint = draw.outline
-        ? { fill: 'none', stroke: draw.colour, 'stroke-width': draw.outline }
-        : { fill: draw.colour };
-      return element('path', { d, transform: `matrix(${n(squeeze)} 0 0 1 ${n(left)} 0)`, ...paint });
+      return element('path', { d, transform: `matrix(${n(squeeze)} 0 0 1 ${n(draw.x)} 0)`, fill: draw.colour });
     }
     case 'path':
       return element('path', {
         d: draw.d,
-        transform: `translate(${n(draw.x)} ${n(draw.y)}) scale(${draw.scale})`,
-        fill: draw.fill ?? 'none',
-        stroke: draw.stroke,
-        'stroke-width': draw.stroke ? (draw.line ?? 1) / draw.scale : undefined,
-        'stroke-linejoin': draw.stroke ? 'round' : undefined,
+        transform: `translate(${n(draw.x)} ${n(draw.y)}) scale(${n(draw.scale)})`,
+        fill: defs.paint(draw.fill),
+        'fill-opacity': draw.alpha,
       });
+    case 'stamp':
+      return stampSvg(faces, draw);
   }
 };
 
-export const roadCardMarkup = (drawing: RoadCardDrawing, faces: CardFaces): string =>
-  drawing.draws.map((draw) => drawSvg(faces, draw)).join('');
+export const roadCardSvg = ({ width, height, draws }: RoadCardDrawing, faces: CardFaces): string => {
+  const defs = new Defs();
+  const drawn = draws.map((draw) => drawSvg(faces, defs, draw)).join('');
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+    defs.markup,
+    element('rect', { width, height, fill: css(BG) }),
+    drawn,
+    '</svg>',
+  ].join('');
+};

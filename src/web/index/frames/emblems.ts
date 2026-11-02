@@ -1,4 +1,5 @@
 import type { ArchetypeKey } from '../archetype';
+import { INK, type Rgb, TANUKI_ORANGE, TANUKI_PINK, TANUKI_PURPLE } from '../palette';
 import type { GridPoint } from '../stage';
 
 export const EMBLEM = { width: 56, height: 46 } as const;
@@ -57,3 +58,72 @@ export const emblemCells = (path: string): GridPoint[] =>
       y: Number(top) + (index % Number(height)),
     })),
   );
+
+export type EmblemStops = readonly (readonly [number, Rgb])[];
+
+export const HOLOGRAM: EmblemStops = [
+  [0, [238, 240, 248]],
+  [0.2, TANUKI_PINK],
+  [0.38, TANUKI_ORANGE],
+  [0.52, [246, 242, 255]],
+  [0.7, TANUKI_PURPLE],
+  [0.86, TANUKI_PINK],
+  [1, [238, 240, 248]],
+];
+
+export const FOIL: EmblemStops = [
+  [0, TANUKI_ORANGE],
+  [0.26, TANUKI_PINK],
+  [0.5, [155, 125, 224]],
+  [0.72, [238, 240, 248]],
+  [1, [255, 127, 193]],
+];
+
+export const FOIL_REACH = { from: -0.25, to: 1.25 } as const;
+
+export const EMBLEM_INKS = {
+  edge: [255, 196, 228],
+  mark: [14, 14, 18],
+  foiled: [42, 23, 68],
+} as const satisfies Record<string, Rgb>;
+
+export const GHOST = { alpha: 0.22, foiled: 0.42 } as const;
+
+export const FOIL_MARGIN = 1;
+
+export interface EmblemGradient {
+  from: GridPoint;
+  to: GridPoint;
+  stops: EmblemStops;
+}
+
+export type EmblemPaint = Rgb | EmblemGradient;
+
+export interface EmblemLayer {
+  d: string;
+  paint: EmblemPaint;
+  alpha: number;
+}
+
+const across = (from: number, to: number, stops: EmblemStops): EmblemGradient => ({
+  from: { x: from * EMBLEM.width, y: from * EMBLEM.height },
+  to: { x: to * EMBLEM.width, y: to * EMBLEM.height },
+  stops,
+});
+
+const FOIL_PANEL = `M${-FOIL_MARGIN} ${-FOIL_MARGIN}h${EMBLEM.width + 2 * FOIL_MARGIN}v${EMBLEM.height + 2 * FOIL_MARGIN}h-${EMBLEM.width + 2 * FOIL_MARGIN}z`;
+
+export const emblemArt = (key: ArchetypeKey): EmblemLayer[] => {
+  const { foil, main, ghost } = EMBLEMS[key];
+  if (!foil) {
+    return [
+      { d: ghost, paint: INK, alpha: GHOST.alpha },
+      { d: main, paint: across(0, 1, HOLOGRAM), alpha: 1 },
+    ];
+  }
+  return [
+    { d: FOIL_PANEL, paint: across(FOIL_REACH.from, FOIL_REACH.to, FOIL), alpha: 1 },
+    { d: ghost, paint: EMBLEM_INKS.foiled, alpha: GHOST.foiled },
+    { d: main, paint: EMBLEM_INKS.mark, alpha: 1 },
+  ];
+};
