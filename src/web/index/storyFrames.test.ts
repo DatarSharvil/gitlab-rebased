@@ -115,18 +115,18 @@ describe('the Rebased story frames', () => {
     });
   });
 
-  it('gives each room a backdrop for the fog to reveal, and the cover and the blank stage none', () => {
-    expect(Object.fromEntries(frames.map(({ id, stage }) => [id, stage.backdrop]))).toEqual({
+  it('lays each room on the ground of its place, and the cover and the blank stage on none', () => {
+    expect(Object.fromEntries(frames.map(({ id, stage }) => [id, stage.ground]))).toEqual({
       cover: undefined,
-      start: 'forest',
-      bridge: 'cells',
-      mine: 'void',
-      meadow: 'forest',
+      start: 'meadow',
+      bridge: 'meadow',
+      mine: 'under',
+      meadow: 'meadow',
       camp: 'forest',
-      garden: 'stars',
-      climb: 'stars',
-      hearts: 'cells',
-      'build-with-gitlab': 'void',
+      garden: 'field',
+      climb: 'rock',
+      hearts: 'meadow',
+      'build-with-gitlab': 'village',
       question: undefined,
       'builder-type': undefined,
       'main-road': undefined,

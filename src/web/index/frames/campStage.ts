@@ -206,7 +206,7 @@ export const campStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges' 
   const base = {
     side: 'right' as const,
     road: ROAD_LEVEL,
-    backdrop: 'forest' as const,
+    ground: 'forest' as const,
   };
   if (!top || top.merged <= 0) return { ...base, label: 'An empty clearing, no camp pitched yet' };
   const name = shortened(campName(top.name), LONGEST_NAME);

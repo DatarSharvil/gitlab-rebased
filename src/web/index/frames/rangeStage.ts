@@ -223,7 +223,7 @@ const starKey = (count: number): string[] =>
     : ['One star = one project'];
 
 export const rangeStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges'>): FrameStage => {
-  const base = { side: 'right' as const, road: ROAD_LEVEL, backdrop: 'stars' as const };
+  const base = { side: 'right' as const, road: ROAD_LEVEL, ground: 'field' as const };
   if (!projectMerges.length) return { ...base, label: 'A night sky with no stars yet' };
   return {
     ...base,

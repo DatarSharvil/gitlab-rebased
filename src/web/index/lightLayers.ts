@@ -1,13 +1,10 @@
-import { backdropPixel } from './fogLayers';
-import { type Lit, TRAVEL } from './lights';
-import { BG, css, INK, mix, type Rgb, WHITE } from './palette';
+import { type Lit, lightPixel, TRAVEL } from './lights';
+import { css, INK, mix, type Rgb, WHITE } from './palette';
 import { breath, type GridPoint, lerp, type StageGeometry, smoother } from './stage';
 import { leadLayer } from './stageLayers';
 import { hash2 } from './stageLayouts';
 import { LEAD_SIZE } from './stageTween';
 import type { Layer, StoryScene } from './storyPainter';
-
-const VEIL = { copy: 0.88, dim: 0.5, across: 0.55, down: 0.5 };
 
 interface Point extends GridPoint {
   colour: Rgb;
@@ -29,41 +26,9 @@ const squares =
     }
   };
 
-const copyVeil = ({ width, height, mobile }: StageGeometry, onLeft: boolean, alpha: number): Layer => ({
-  alpha,
-  blend: 'destination-out',
-  draw: (context) => {
-    const reach = mobile ? height * VEIL.down : width * VEIL.across;
-    const [from, to] = onLeft || mobile ? [0, reach] : [width, width - reach];
-    const veil = mobile ? context.createLinearGradient(0, 0, 0, to) : context.createLinearGradient(from, 0, to, 0);
-    veil.addColorStop(0, css(BG, VEIL.copy));
-    veil.addColorStop(0.55, css(BG, VEIL.copy));
-    veil.addColorStop(1, css(BG, 0));
-    context.fillStyle = veil;
-    if (mobile) context.fillRect(0, 0, width, reach);
-    else context.fillRect(Math.min(from, to), 0, reach, height);
-  },
-});
-
-const dimVeil = ({ width, height }: StageGeometry, alpha: number): Layer => ({
-  alpha,
-  blend: 'destination-out',
-  draw: (context) => {
-    context.fillStyle = css(BG);
-    context.fillRect(0, 0, width, height);
-  },
-});
-
-const veilsOf = (geometry: StageGeometry, { copyOnLeft, dim }: Lit, withCopy: boolean): Layer[] =>
-  [
-    ...(withCopy ? [copyVeil(geometry, true, copyOnLeft), copyVeil(geometry, false, 1 - copyOnLeft)] : []),
-    dimVeil(geometry, dim * VEIL.dim),
-  ].filter(({ alpha = 1 }) => alpha > 0.01);
-
-export const lightLayers = ({ still, stages, frame }: StoryScene, geometry: StageGeometry, lit: Lit) => {
+export const lightLayers = ({ still }: StoryScene, geometry: StageGeometry, lit: Lit): Layer[] => {
   const { head, twinkles, bursts, drift } = lit;
-  const veils = veilsOf(geometry, lit, stages[frame]?.side !== undefined);
-  if (!head || !geometry.width || !geometry.height) return { veils, layers: [] };
+  if (!head || !geometry.width || !geometry.height) return [];
   const risen = bursts.flatMap(({ ink, points }) =>
     points.flatMap(({ from, since }): Point[] => {
       const along = (drift - since) / TRAVEL;
@@ -86,11 +51,8 @@ export const lightLayers = ({ still, stages, frame }: StoryScene, geometry: Stag
     colour: INK,
     alpha: still ? 0.5 : 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(drift * 1.3 + 2 * Math.PI * hash2(id, 31))),
   }));
-  return {
-    veils,
-    layers: [
-      { draw: squares([...twinkling, ...risen], backdropPixel(geometry)) },
-      leadLayer(geometry, head, LEAD_SIZE * (still ? 1 : breath(drift))),
-    ],
-  };
+  return [
+    { draw: squares([...twinkling, ...risen], lightPixel(geometry)) },
+    leadLayer(geometry, head, LEAD_SIZE * (still ? 1 : breath(drift))),
+  ];
 };

@@ -76,7 +76,7 @@ export const roadStage = ({ totalMergedMRs }: Pick<StoryFigures, 'totalMergedMRs
       : 'An open road with no footprints yet',
     side: 'left',
     road: ROAD_LEVEL,
-    backdrop: 'cells',
+    ground: 'meadow',
     ...(trail.length ? { key: { lines: [footprintKey(totalMergedMRs)] } } : {}),
     marks: ({ arrive, walker }: StageMoment) =>
       trail.length
