@@ -1,4 +1,4 @@
-import type { Backdrop } from './backdrop';
+import type { Clearing, Ground } from './backdrop';
 import type { Rgb } from './palette';
 import type { Sprite } from './sprites';
 
@@ -72,7 +72,8 @@ export interface FrameStage {
   road?: number;
   part?: number;
   scene?: StageScene;
-  backdrop?: Backdrop;
+  ground?: Ground;
+  clearing?: Clearing;
   key?: StageKey;
   scenery?: (moment: StageMoment) => readonly StageMark[];
   marks?: (moment: StageMoment) => readonly StageMark[];

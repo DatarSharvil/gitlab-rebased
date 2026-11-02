@@ -10,7 +10,6 @@ const ROOM: FrameStage = {
   label: 'a room',
   side: 'right',
   road: 5,
-  backdrop: 'stars',
   key: { lines: ['one star = one project'] },
   marks: () => [
     { kind: 'square', x: -3, y: 0, size: 1, colour: WHITE, alpha: 1 },
@@ -44,11 +43,13 @@ const scene = (stages: readonly FrameStage[], frame: number, progress: number): 
 const painted = () => {
   const ground = recordingCanvas();
   const stage = recordingCanvas();
-  const paint = storyPainter(
-    { ground: ground.canvas, stage: stage.canvas },
-    (width, height) => recordingCanvas(width, height).canvas,
-  );
+  const made: { width: number; height: number }[] = [];
+  const paint = storyPainter({ ground: ground.canvas, stage: stage.canvas }, (width, height) => {
+    made.push({ width, height });
+    return recordingCanvas(width, height).canvas;
+  });
   return {
+    made,
     tick: (at: StoryScene) => {
       ground.drawn.length = stage.drawn.length = 0;
       const animates = paint(at);
@@ -112,12 +113,65 @@ describe('storyPainter', () => {
     expect(animates(1, 1, true)).toBe(false);
   });
 
-  it('fogs the ground of a content frame, and paints neither canvas in forced colours', () => {
+  it('lays the land under a content frame, and paints neither canvas in forced colours', () => {
     const tick = (forced: boolean) => painted().tick({ ...scene([COVER, ROOM], 1, 1), forced });
     const { ground, stage } = tick(true);
 
     expect(blits(tick(false).ground, 'source-over')).toHaveLength(1);
     expect(painting([...ground, ...stage])).toEqual([]);
+  });
+
+  describe('the land', () => {
+    const STAGES = [COVER, ROOM, { ...ROOM, side: 'left' as const }, ROOM];
+    const lands = (made: readonly { width: number; height: number }[]) => made.filter(({ height }) => height > 400);
+
+    it('copies only the rows on screen, a pixel per cell scaled up to the cell, on whole pixels', () => {
+      const [land] = blits(painted().tick({ ...scene(STAGES, 2, 1), still: true }).ground, 'source-over');
+      const [, sx, sy, columns, rows, dx, dy, width, height] = (land?.args ?? []).map(Number);
+      expect({ sx, dx, columns, width }).toEqual({ sx: 0, dx: 0, columns: 240, width: 1440 });
+      expect(height).toBe((rows ?? 0) * 6);
+      expect(rows).toBeLessThanOrEqual(900 / 6 + 2);
+      expect(sy).toBe(340 - 75);
+      expect(Number.isInteger(dy)).toBe(true);
+    });
+
+    it('builds the land once, and not again as an address bar collapses and the height alone changes', () => {
+      const { tick, made } = painted();
+      for (const [height, time] of [
+        [844, 1],
+        [780, 1.1],
+        [844, 2],
+      ] as const) {
+        tick({ ...scene(STAGES, 2, 1), ...PHONE, height, time });
+      }
+      expect(lands(made)).toHaveLength(1);
+    });
+
+    it('builds it again for a new column count once the width has settled, holding the old land meanwhile', () => {
+      const { tick, made } = painted();
+      tick({ ...scene(STAGES, 2, 1), time: 1 });
+      const meanwhile = tick({ ...scene(STAGES, 2, 1), width: 1200, time: 1.1 });
+      expect(lands(made).map(({ width }) => width)).toEqual([240]);
+      expect(blits(meanwhile.ground, 'source-over')).toHaveLength(1);
+      expect(meanwhile.animates).toBe(true);
+      tick({ ...scene(STAGES, 2, 1), width: 1200, time: 1.5 });
+      expect(lands(made).map(({ width }) => width)).toEqual([240, 200]);
+    });
+
+    it('builds it at once under reduced motion, as nothing would come back to build it later', () => {
+      const { tick, made } = painted();
+      tick({ ...scene(STAGES, 2, 1), still: true });
+      tick({ ...scene(STAGES, 2, 1), ...PHONE, still: true });
+      expect(lands(made).map(({ width }) => width)).toEqual([240, 78]);
+    });
+
+    it('fades away with the road after the village, leaving the blank stage bare', () => {
+      const BLANK: FrameStage = { label: '', side: 'right' };
+      const at = (frame: number, progress: number) =>
+        blits(painted().tick({ ...scene([...STAGES, BLANK, BLANK], frame, progress) }).ground, 'source-over');
+      expect(at(4, 0.3)[0]?.alpha).toSatisfy((alpha: number) => alpha > 0 && alpha < 1);
+      expect(at(5, 1)).toEqual([]);
+    });
   });
 
   it('draws the road and the room on whole pixels, on any screen', () => {

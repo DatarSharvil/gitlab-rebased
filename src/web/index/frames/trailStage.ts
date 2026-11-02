@@ -220,7 +220,7 @@ export const trailStage = (trail: Trail): FrameStage => {
     label: `Your year's calendar above the road, ${counted(trail.activeDays, 'day')} lit`,
     side: 'right',
     road: ROAD_LEVEL,
-    backdrop: 'void',
+    ground: 'under',
     scenery: ({ arrive, time }: StageMoment) => [
       { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: INK, alpha: smooth(arrive), pixels: rimPixels() },
       { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: INK, alpha: smooth(arrive), pixels: fencePixels() },

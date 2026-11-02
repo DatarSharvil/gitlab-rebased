@@ -3,7 +3,7 @@ import { type Gathering, meterClock, meterHead } from './meter';
 
 const REST_X = 822;
 
-describe('the clock the lights, the fog’s drift and the head move by', () => {
+describe('the clock the lights and the head move by', () => {
   const RUNNING = { kind: 'sets', done: 4, of: 9, held: false } as const;
   const HELD = { ...RUNNING, held: true } as const;
   const FRAME = 1 / 60;

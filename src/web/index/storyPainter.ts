@@ -1,4 +1,4 @@
-import { fogLayers } from './fogLayers';
+import { backdropLayers } from './backdropLayer';
 import { lightLayers } from './lightLayers';
 import { sceneLights } from './lights';
 import type { Gathering } from './meter';
@@ -48,7 +48,7 @@ export const canvasSurface = (canvas: HTMLCanvasElement) => {
 
 export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLCanvasElement }, canvasOf: CanvasOf) => {
   const ground = canvasSurface(canvases.ground);
-  const fog = fogLayers(canvasOf);
+  const backdrop = backdropLayers(canvasOf);
   const stage = { layers: stageLayers(canvasOf), paint: canvasSurface(canvases.stage) };
   const lights = sceneLights();
 
@@ -57,11 +57,12 @@ export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLC
     const { width, height, ratio, forced } = scene;
     const geometry = stageGeometry(width, height);
     const shown = lights(asked, geometry, storyMotion(asked, geometry));
-    const { veils, layers } = lightLayers(scene, geometry, shown);
-    const fogged = forced ? [] : fog({ ...scene, time: shown.drift }, geometry, shown.motion);
-    const staged = forced ? [] : [...stage.layers(scene, geometry, shown.motion), ...layers];
-    ground(width, height, 1, fogged.length ? [...fogged, ...veils] : []);
+    const land = forced ? { layers: [], settling: false } : backdrop(scene, geometry, shown.motion);
+    const staged = forced
+      ? []
+      : [...stage.layers(scene, geometry, shown.motion), ...lightLayers(scene, geometry, shown)];
+    ground(width, height, 1, land.layers);
     stage.paint(width, height, ratio, staged);
-    return !scene.still && (fogged.length > 0 || staged.some(({ blend }) => blend !== 'destination-out'));
+    return !scene.still && (land.settling || staged.some(({ blend }) => blend !== 'destination-out'));
   };
 };

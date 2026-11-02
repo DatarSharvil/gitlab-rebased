@@ -111,7 +111,7 @@ export const startStage = ({
     : 'A stone gate on the road with a campfire beside it',
   side: 'right',
   road: ROAD_LEVEL,
-  backdrop: 'forest',
+  ground: 'meadow',
   scenery: ({ arrive }: StageMoment) => [
     { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: STONE.face, alpha: smooth(arrive), pixels: gatePixels() },
   ],

@@ -70,7 +70,7 @@ describe('your builder type’s room', () => {
     for (const key of ARCHETYPE_KEYS) {
       const stage = builderTypeStage(FIXTURES[key].figures);
       expect(stage.road).toBeUndefined();
-      expect(stage.backdrop).toBeUndefined();
+      expect(stage.ground).toBeUndefined();
       const xs = revealed(FIXTURES[key].figures).map(({ x }) => x * ART);
       expect(Math.min(...xs)).toBeGreaterThanOrEqual(-STAGE_HALF);
       expect(Math.max(...xs)).toBeLessThanOrEqual(STAGE_HALF);

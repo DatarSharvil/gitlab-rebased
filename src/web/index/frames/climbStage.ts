@@ -233,7 +233,7 @@ export const climbStage = ({ monthlyMerges }: Pick<StoryFigures, 'monthlyMerges'
       : 'Twelve low hills, one per month',
     side: 'left',
     road: ROAD_LEVEL,
-    backdrop: 'stars',
+    ground: 'rock',
     ...(peak ? { key: { lines: ['Height = changes per month'] }, scenery: sunrise(peak) } : {}),
     marks: rangeMarks(monthlyMerges, peak),
   };

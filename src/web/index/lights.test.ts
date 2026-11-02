@@ -12,7 +12,6 @@ const room = (part?: number): FrameStage => ({
   label: 'a room',
   side: 'right',
   road: ROAD_LEVEL,
-  backdrop: 'forest',
   part,
 });
 
@@ -43,14 +42,14 @@ const lit = () => {
 };
 
 describe('the story’s lights', () => {
-  it('twinkle in the forest on the cover, and nowhere after it', () => {
+  it('twinkle above the lead block on the cover, and nowhere after it', () => {
     const at = lit();
 
     expect(at(0).twinkles).not.toEqual([]);
     expect(STORY.slice(1).flatMap((_, frame) => at(frame + 1).twinkles)).toEqual([]);
   });
 
-  it('rise once from the trees as each part arrives, in that part’s ink, from the first set’s to the last’s', () => {
+  it('rise once from the land as each part arrives, in that part’s ink, from the first set’s to the last’s', () => {
     const at = lit();
     const seen = new Set<Burst>();
     const fired: { frame: number; ink: Rgb }[] = [];
@@ -68,17 +67,6 @@ describe('the story’s lights', () => {
     expect(fired.map(({ frame }) => frame)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(new Set(fired.map(({ ink }) => String(ink))).size).toBe(8);
     expect([fired[0]?.ink, fired[7]?.ink]).toEqual([PEACH, COOL]);
-  });
-});
-
-describe('the story’s copy veil', () => {
-  it('stands behind the copy column, crossing over as the copy changes sides', () => {
-    const at = lit();
-    const stages = [coverStage(), room(1), { ...room(2), side: 'left' as const }];
-    const share = (progress: number) => at(2, { stages, progress }).copyOnLeft;
-
-    expect([share(0), share(1)]).toEqual([1, 0]);
-    expect(share(0.2)).toSatisfy((onLeft: number) => onLeft > 0 && onLeft < 1);
   });
 });
 
