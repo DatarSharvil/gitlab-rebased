@@ -85,14 +85,7 @@ const boxesOf = (mark: StageMark, geometry: StageGeometry, origin: GridPoint): B
   }
   if (mark.kind === 'text')
     return [textBox(what, mark.text, TEXT_PX[mark.size][mobile ? 1 : 0], x, y, mark.align ?? 'left')];
-  if (
-    mark.kind === 'glow' ||
-    mark.kind === 'sun' ||
-    mark.kind === 'ring' ||
-    mark.kind === 'tick' ||
-    mark.kind === 'road'
-  )
-    return [];
+  if (mark.kind === 'glow' || mark.kind === 'road') return [];
   const half = (mark.size * cell) / 2;
   return [{ what, left: x - half, right: x + half, top: y - half, bottom: y + half }];
 };

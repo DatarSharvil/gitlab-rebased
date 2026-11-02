@@ -1,10 +1,7 @@
-import { threshold } from './dither';
-import { BG, css, HOT, INK, MONO, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb } from './palette';
+import { BG, css, INK, MONO, MUTED_INK, type Rgb } from './palette';
 import { roadColour } from './road';
-import { type Sprite, spritePixel, spritePixels, spriteSize } from './sprites';
 import {
   artPixel,
-  CELL,
   type FrameStage,
   type GridPoint,
   GUTTER,
@@ -12,17 +9,14 @@ import {
   type StageKey,
   type StageMark,
   type StageMoment,
-  type StageView,
   smooth,
   smoother,
   stageAt,
   stageClears,
-  stageView,
-  type TextMark,
   type TextSize,
 } from './stage';
 import { roadInRoom, roomOnScreen, type StageMotion, type Walk, worldOnScreen } from './stageTween';
-import type { CanvasOf, Layer, StoryScene } from './storyPainter';
+import type { Layer, StoryScene } from './storyPainter';
 
 const CORE = css(BG);
 
@@ -39,72 +33,15 @@ const rgb = ([r, g, b]: Rgb) => {
 };
 
 const TYPE: Record<TextSize, readonly [wide: number, narrow: number]> = { label: [11, 9], caption: [10, 8] };
-const LINE: readonly [wide: number, narrow: number] = [0.4, 0.65];
 const TRACKING = 0.14;
 const MONO_ADVANCE = 0.6 + TRACKING;
-const BESIDE = { gap: 7, drop: 4, shortest: 4 };
-const RING_DOT = { size: 2, every: 12 };
-const TICK = { size: 5, above: 2.5, baseline: 0.35, apart: 6 };
 const KEY_Y = 8;
 
-const DISC_STEP = 2;
 const HEART = ['.x.x.', 'xxxxx', '.xxx.', '..x..'];
 
 const block = (context: CanvasRenderingContext2D, x: number, y: number, size: number) => {
   const side = Math.max(1, Math.round(size));
   context.fillRect(Math.round(x - side / 2), Math.round(y - side / 2), side, side);
-};
-
-const framed = (context: CanvasRenderingContext2D, x: number, y: number, size: number) => {
-  const side = Math.max(2, Math.round(size));
-  context.lineWidth = 1;
-  context.strokeRect(Math.round(x - side / 2) + 0.5, Math.round(y - side / 2) + 0.5, side - 1, side - 1);
-};
-
-const disc = (context: CanvasRenderingContext2D, x: number, y: number, diameter: number) => {
-  const radius = diameter / 2;
-  const rows = Math.max(1, Math.ceil(radius / DISC_STEP));
-  const [cx, cy] = [Math.round(x), Math.round(y)];
-  for (let row = -rows; row < rows; row++) {
-    const middle = (row + 0.5) * DISC_STEP;
-    const half = Math.round(Math.sqrt(Math.max(0, radius * radius - middle * middle)) / DISC_STEP) * DISC_STEP;
-    if (half > 0) context.fillRect(cx - half, cy + row * DISC_STEP, half * 2, DISC_STEP);
-  }
-};
-
-const sun = (
-  context: CanvasRenderingContext2D,
-  { x, y }: GridPoint,
-  radius: number,
-  { width, horizon }: { width: number; horizon: number },
-  alpha: number,
-) => {
-  const pixel = Math.max(2, Math.round(radius / 5));
-  const reach = Math.ceil((radius * 2.4) / pixel);
-  const [cx, cy] = [Math.round(x), Math.round(y)];
-  context.save();
-  context.beginPath();
-  context.rect(0, 0, width, Math.round(horizon));
-  context.clip();
-  for (let row = -reach; row <= reach; row++) {
-    for (let column = -reach; column <= reach; column++) {
-      const d = Math.hypot(column, row) * pixel;
-      let colour: Rgb;
-      if (d <= radius) colour = d < radius * 0.45 ? HOT : d < radius * 0.75 ? PEACH : ORANGE;
-      else {
-        const glow = 1 - (d - radius) / (radius * 1.4);
-        if (glow <= 0 || glow * 0.55 < threshold(column + reach, row + reach)) continue;
-        context.globalAlpha = alpha * 0.45 * glow;
-        context.fillStyle = rgb(mix(PINK, PEACH, glow));
-        context.fillRect(cx + column * pixel, cy + row * pixel, pixel, pixel);
-        continue;
-      }
-      context.globalAlpha = alpha;
-      context.fillStyle = rgb(colour);
-      context.fillRect(cx + column * pixel, cy + row * pixel, pixel, pixel);
-    }
-  }
-  context.restore();
 };
 
 const GLOW_CORE = 0.26;
@@ -118,105 +55,21 @@ const glow = (context: CanvasRenderingContext2D, { x, y }: GridPoint, radius: nu
   context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 };
 
-const MOST_SPRITES = 2000;
-
-type DrawSprite = (
-  context: CanvasRenderingContext2D,
-  sprite: Sprite,
-  x: number,
-  y: number,
-  size: number,
-  colour: Rgb,
-) => void;
-
-const spriteDrawer = (canvasOf: CanvasOf): DrawSprite => {
-  const drawn = new Map<string, HTMLCanvasElement | null>();
-  return (context, sprite, x, y, size, colour) => {
-    const pixel = spritePixel(sprite, size);
-    const { width, height } = spriteSize(sprite);
-    const key = `${sprite}|${pixel}|${rgb(colour)}`;
-    let image = drawn.get(key);
-    if (image === undefined) {
-      const canvas = canvasOf(width * pixel, height * pixel);
-      const tile = canvas.getContext('2d');
-      if (tile) {
-        for (const { x: column, y: row, ink } of spritePixels(sprite, colour)) {
-          tile.fillStyle = rgb(ink);
-          tile.fillRect(column * pixel, row * pixel, pixel, pixel);
-        }
-      }
-      image = tile ? canvas : null;
-      if (drawn.size >= MOST_SPRITES) drawn.clear();
-      drawn.set(key, image);
-    }
-    if (image) context.drawImage(image, Math.round(x - (width * pixel) / 2), Math.round(y - (height * pixel) / 2));
-  };
-};
-
 const sized = (pair: readonly [wide: number, narrow: number], { mobile }: StageGeometry) => pair[mobile ? 1 : 0];
 
 const pxOf = (size: TextSize, geometry: StageGeometry) => sized(TYPE[size], geometry);
 
-const fontOf = (px: number, weight = 400) => `${weight} ${px}px ${MONO}`;
+const fontOf = (px: number) => `400 ${px}px ${MONO}`;
 
 type View = { geometry: StageGeometry; x: number; y: number; road?: RoadCells };
 
 type RoadCells = { cell: number; at: (x: number, y: number) => GridPoint };
 
-type Tick = Extract<StageMark, { kind: 'tick' }>;
-
-const fitted = (name: string, suffix: string, chars: number): string => {
-  if (name.length + suffix.length <= chars) return name + suffix;
-  const room = chars - suffix.length;
-  if (room >= 4) return `${name.slice(0, room - 1)}…${suffix}`;
-  if (suffix) return fitted(name, '', chars);
-  return `${name.slice(0, Math.max(2, chars - 1))}…`;
-};
-
-const textAt = (mark: TextMark, room: StageView, geometry: StageGeometry) => {
-  const px = pxOf(mark.size, geometry);
-  const font = fontOf(px, mark.weight);
-  const y = mark.y + (mark.lines ?? 0) * sized(LINE, geometry);
-  if (!mark.beside) return { text: mark.text, x: mark.x, y, align: mark.align ?? 'left', font };
-  const char = (px * MONO_ADVANCE) / room.unit;
-  const gap = (mark.beside.size * CELL) / 2 + BESIDE.gap / room.unit;
-  const space = { right: room.right - (mark.x + gap), left: mark.x - gap - room.left };
-  const outward = mark.x >= 0 ? 'right' : 'left';
-  const side = space[outward] >= BESIDE.shortest * char ? outward : outward === 'right' ? 'left' : 'right';
-  return {
-    text: fitted(mark.text, mark.beside.suffix ?? '', Math.floor(space[side] / char)),
-    x: side === 'right' ? mark.x + gap : mark.x - gap,
-    y: y + BESIDE.drop / room.unit,
-    align: side === 'right' ? ('left' as const) : ('right' as const),
-    font,
-  };
-};
-
-const labelsShown = (ticks: readonly Tick[], px: number, unit: number) => {
-  const width = (index: number) => (ticks[index]?.text.length ?? 0) * px * MONO_ADVANCE;
-  const clears = (from: number, to: number) =>
-    ((ticks[to]?.x ?? 0) - (ticks[from]?.x ?? 0)) * unit >= (width(from) + width(to)) / 2 + TICK.apart;
-  const shown = [0];
-  const last = ticks.length - 1;
-  for (let index = 1; index < last; index++) {
-    if (clears(shown.at(-1) ?? 0, index)) shown.push(index);
-  }
-  while (shown.length > 1 && !clears(shown.at(-1) ?? 0, last)) shown.pop();
-  if (last > 0) shown.push(last);
-  return new Set(shown.map((index) => ticks[index]));
-};
-
 const tracked = (context: CanvasRenderingContext2D, px: number) => {
   if ('letterSpacing' in context) context.letterSpacing = `${Math.round(px * TRACKING * 10) / 10}px`;
 };
 
-const marksLayer = (
-  { geometry, x: cx, y: cy, road }: View,
-  room: StageView,
-  marks: readonly StageMark[],
-  drawSprite: DrawSprite,
-  alpha = 1,
-): Layer => ({
+const marksLayer = ({ geometry, x: cx, y: cy, road }: View, marks: readonly StageMark[], alpha = 1): Layer => ({
   alpha,
   draw: (context) => {
     const { unit, cell } = geometry;
@@ -235,12 +88,6 @@ const marksLayer = (
       context.fillText(text.toUpperCase(), x, y);
     };
     const pixel = artPixel(geometry);
-    const tickPx = pxOf('label', geometry);
-    const shown = labelsShown(
-      marks.filter((mark) => mark.kind === 'tick'),
-      tickPx,
-      unit,
-    );
     for (const mark of marks) {
       if (mark.alpha < 0.01) continue;
       paint(mark.alpha, mark.colour);
@@ -269,30 +116,9 @@ const marksLayer = (
         glow(context, at(mark.x, mark.y), mark.reach * pixel, mark.colour, base * mark.alpha);
         continue;
       }
-      if (mark.kind === 'tick') {
-        square(at(mark.x, mark.y - (tickPx + TICK.above) / unit), TICK.size);
-        if (shown.has(mark)) {
-          const font = fontOf(tickPx, mark.weight);
-          write(mark.text, at(mark.x, mark.y + (tickPx * TICK.baseline) / unit), font, 'center');
-        }
-      } else if (mark.kind === 'text') {
+      if (mark.kind === 'text') {
         if (mark.wideOnly && geometry.mobile) continue;
-        const { text, x, y, font, align } = textAt(mark, room, geometry);
-        write(text, at(x, y), font, align);
-      } else if (mark.kind === 'ring') {
-        const dots = Math.max(24, Math.round((2 * Math.PI * mark.radius * unit) / RING_DOT.every));
-        for (let dot = 0; dot < dots; dot++) {
-          const angle = (dot / dots) * 2 * Math.PI + mark.turn;
-          square(at(mark.x + Math.cos(angle) * mark.radius, mark.y + Math.sin(angle) * mark.radius), RING_DOT.size);
-        }
-      } else if (mark.kind === 'outline') {
-        const { x, y } = at(mark.x, mark.y);
-        context.strokeStyle = rgb(mark.colour);
-        framed(context, x, y, mark.size * cell);
-      } else if (mark.kind === 'sun') {
-        if (geometry.mobile) continue;
-        const horizon = at(0, mark.horizon).y;
-        sun(context, at(mark.x, mark.y), mark.radius * unit, { width: geometry.width, horizon }, base * mark.alpha);
+        write(mark.text, at(mark.x, mark.y), fontOf(pxOf(mark.size, geometry)), mark.align ?? 'left');
       } else if (mark.kind === 'heart') {
         const { x, y } = at(mark.x, mark.y);
         const pixel = Math.max(2, Math.round((mark.size * cell) / HEART[0].length));
@@ -302,12 +128,6 @@ const marksLayer = (
             if (on === 'x') context.fillRect(left + column * pixel, top + row * pixel, pixel, pixel);
           });
         });
-      } else if (mark.kind === 'circle') {
-        const { x, y } = at(mark.x, mark.y);
-        disc(context, x, y, mark.size * cell);
-      } else if (mark.kind === 'sprite') {
-        const { x, y } = at(mark.x, mark.y);
-        drawSprite(context, mark.sprite, x, y, mark.size * cell, mark.colour);
       } else square(at(mark.x, mark.y), mark.size * cell);
     }
   },
@@ -369,97 +189,88 @@ const roadLayer = (geometry: StageGeometry, walk: Walk, time: number): Layer => 
   },
 });
 
-const roomLayers = (
-  view: View,
-  room: StageView,
-  stage: FrameStage,
-  moment: StageMoment,
-  drawSprite: DrawSprite,
-  alpha = 1,
-): Layer[] => {
+const roomLayers = (view: View, stage: FrameStage, moment: StageMoment, alpha = 1): Layer[] => {
   const layers: Layer[] = [];
-  if (stage.scenery) layers.push(marksLayer(view, room, stage.scenery(moment), drawSprite, alpha));
-  if (stage.marks) layers.push(marksLayer(view, room, stage.marks(moment), drawSprite, alpha));
+  if (stage.scenery) layers.push(marksLayer(view, stage.scenery(moment), alpha));
+  if (stage.marks) layers.push(marksLayer(view, stage.marks(moment), alpha));
   return layers;
 };
 
-export const stageLayers = (canvasOf: CanvasOf) => {
-  const drawSprite = spriteDrawer(canvasOf);
-
-  return ({ stages, frame, time, still }: StoryScene, geometry: StageGeometry, motion: StageMotion): Layer[] => {
-    const {
-      phases: { hop, arrive, action },
-      x,
-      walk,
-    } = motion;
-    if (!geometry.width || !geometry.height) return [];
-    const current = stageAt(stages[frame], geometry.mobile);
-    const previous = stageAt(stages[frame - 1], geometry.mobile);
-    const layers: Layer[] = [];
-    const roadOf = (index: number): RoadCells | undefined => {
-      const room = walk?.world.rooms[index];
-      if (!walk || !room) return undefined;
-      const toward = room.side === 'left' ? -1 : 1;
-      return {
-        cell: walk.world.cell,
-        at: (x, y) => {
-          const row = room.row + y;
-          const column = walk.world.spineX(row) + (toward > 0 ? x : -x - 1);
-          return worldOnScreen(walk, geometry, { x: column, y: row });
-        },
-      };
+export const stageLayers = (
+  { stages, frame, time, still }: StoryScene,
+  geometry: StageGeometry,
+  motion: StageMotion,
+): Layer[] => {
+  const {
+    phases: { hop, arrive, action },
+    x,
+    walk,
+  } = motion;
+  if (!geometry.width || !geometry.height) return [];
+  const current = stageAt(stages[frame], geometry.mobile);
+  const previous = stageAt(stages[frame - 1], geometry.mobile);
+  const layers: Layer[] = [];
+  const roadOf = (index: number): RoadCells | undefined => {
+    const room = walk?.world.rooms[index];
+    if (!walk || !room) return undefined;
+    const toward = room.side === 'left' ? -1 : 1;
+    return {
+      cell: walk.world.cell,
+      at: (x, y) => {
+        const row = room.row + y;
+        const column = walk.world.spineX(row) + (toward > 0 ? x : -x - 1);
+        return worldOnScreen(walk, geometry, { x: column, y: row });
+      },
     };
-    const viewOf = (index: number): View => {
-      const road = roadOf(index);
-      return {
-        geometry,
-        ...(roomOnScreen(motion, index, stages[index], geometry) ?? { x, y: geometry.middle }),
-        ...(road ? { road } : {}),
-      };
-    };
-    const walkerIn = (index: number) => {
-      const row = walk?.world.rooms[index]?.row;
-      return walk && row !== undefined ? walk.walker - row : 0;
-    };
-    const view = viewOf(frame);
-    const spineIn = (index: number) => {
-      const spine = roadInRoom(motion, index, stages[index], geometry);
-      return spine === undefined ? {} : { spine };
-    };
-    const moment: StageMoment = {
-      arrive,
-      action,
-      time: still ? 0 : time,
-      walker: walkerIn(frame),
-      ...spineIn(frame),
-    };
-
-    if (walk && walk.alpha > 0.01) layers.push(roadLayer(geometry, walk, still ? 0 : time));
-    const leaving = 1 - smooth(hop / 0.6);
-    if (previous && leaving > 0.01 && !still) {
-      const before = viewOf(frame - 1);
-      const room = stageView(geometry, geometry.width, before.x, previous.side);
-      const settled = { arrive: 1, action: 1, time, walker: walkerIn(frame - 1), ...spineIn(frame - 1) };
-      layers.push(...roomLayers(before, room, previous, settled, drawSprite, leaving));
-      if (previous.key && previous.key !== current?.key) layers.push(keyLayer(before, previous.key, leaving));
-    }
-    if (current) {
-      const room = stageView(geometry, geometry.width, view.x, current.side);
-      layers.push(...roomLayers(view, room, current, moment, drawSprite));
-      const shown = smoother((arrive - 0.5) / 0.5);
-      if (current.key && shown >= 0.02) layers.push(keyLayer(view, current.key, shown));
-    }
-    if (stageClears(current)) {
-      const { width, height } = geometry;
-      layers.push({
-        alpha: smooth(hop),
-        blend: 'destination-out',
-        draw: (context) => {
-          context.fillStyle = CORE;
-          context.fillRect(0, 0, width, height);
-        },
-      });
-    }
-    return layers;
   };
+  const viewOf = (index: number): View => {
+    const road = roadOf(index);
+    return {
+      geometry,
+      ...(roomOnScreen(motion, index, stages[index], geometry) ?? { x, y: geometry.middle }),
+      ...(road ? { road } : {}),
+    };
+  };
+  const walkerIn = (index: number) => {
+    const row = walk?.world.rooms[index]?.row;
+    return walk && row !== undefined ? walk.walker - row : 0;
+  };
+  const view = viewOf(frame);
+  const spineIn = (index: number) => {
+    const spine = roadInRoom(motion, index, stages[index], geometry);
+    return spine === undefined ? {} : { spine };
+  };
+  const moment: StageMoment = {
+    arrive,
+    action,
+    time: still ? 0 : time,
+    walker: walkerIn(frame),
+    ...spineIn(frame),
+  };
+
+  if (walk && walk.alpha > 0.01) layers.push(roadLayer(geometry, walk, still ? 0 : time));
+  const leaving = 1 - smooth(hop / 0.6);
+  if (previous && leaving > 0.01 && !still) {
+    const before = viewOf(frame - 1);
+    const settled = { arrive: 1, action: 1, time, walker: walkerIn(frame - 1), ...spineIn(frame - 1) };
+    layers.push(...roomLayers(before, previous, settled, leaving));
+    if (previous.key && previous.key !== current?.key) layers.push(keyLayer(before, previous.key, leaving));
+  }
+  if (current) {
+    layers.push(...roomLayers(view, current, moment));
+    const shown = smoother((arrive - 0.5) / 0.5);
+    if (current.key && shown >= 0.02) layers.push(keyLayer(view, current.key, shown));
+  }
+  if (stageClears(current)) {
+    const { width, height } = geometry;
+    layers.push({
+      alpha: smooth(hop),
+      blend: 'destination-out',
+      draw: (context) => {
+        context.fillStyle = CORE;
+        context.fillRect(0, 0, width, height);
+      },
+    });
+  }
+  return layers;
 };
