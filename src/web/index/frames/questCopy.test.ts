@@ -3,6 +3,7 @@ import { builderTypeCopy } from './builderTypeFrame';
 import { buildWithGitLabCopy } from './buildWithGitLabFrame';
 import { campCopy } from './campFrame';
 import { climbCopy, peakOf } from './climbFrame';
+import { crewCopy } from './crewFrame';
 import { type FrameCopyText, shownCopy, spoken } from './frameCopy';
 import { heartsCopy } from './heartsFrame';
 import { meadowCopy, rhythmOf } from './meadowFrame';
@@ -215,6 +216,17 @@ describe('the climb', () => {
   it('leaves the climb ahead with nothing merged', () => {
     expect(peakOf(Array(12).fill(0))).toBeNull();
     expect(said(climbCopy({ monthlyMerges: Array(12).fill(0) }))[0]).toBe('Your climb is still ahead.');
+  });
+});
+
+describe('the crew', () => {
+  it('says Duo came along, and counts the merge requests it reviewed', () => {
+    expect(said(crewCopy({ duoReviewedMRs: 42 }))).toEqual([
+      'You didn’t climb alone.',
+      'Duo reviewed 42 of your merge requests.',
+    ]);
+    expect(keyOf(crewCopy({ duoReviewedMRs: 42 }))).toEqual(['alone']);
+    expect(said(crewCopy({ duoReviewedMRs: 1 }))[1]).toBe('Duo reviewed 1 of your merge requests.');
   });
 });
 

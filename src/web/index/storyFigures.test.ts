@@ -157,6 +157,55 @@ describe('the collaborator count', () => {
   });
 });
 
+describe('the merge requests Duo reviewed', () => {
+  const merged = { mergedAt: '2026-04-02T00:00:00Z' };
+
+  it('counts the merged merge requests with Duo among their reviewers', () => {
+    const counted = figures(
+      authored([
+        publicMR({ ...merged, reviewerUsernames: ['GitLabDuo'] }),
+        publicMR({ ...merged, reviewerUsernames: ['mkhalil', 'GitLabDuo'] }),
+        publicMR({ ...merged, reviewerUsernames: ['mkhalil'] }),
+      ]),
+    );
+
+    expect(counted.duoReviewedMRs).toBe(2);
+  });
+
+  it('knows Duo by any case of its name, as GitLab matches names', () => {
+    const counted = figures(
+      authored([
+        publicMR({ ...merged, reviewerUsernames: ['gitlabduo'] }),
+        publicMR({ ...merged, reviewerUsernames: ['GITLABDUO'] }),
+        publicMR({ ...merged, reviewerUsernames: ['GitLabDuo2'] }),
+      ]),
+    );
+
+    expect(counted.duoReviewedMRs).toBe(2);
+  });
+
+  it('cannot count private work, whose reviewers are redacted', () => {
+    const redacted = { ...privateMR(merged), reviewerUsernames: ['GitLabDuo'] };
+
+    expect(figures(authored([], [redacted])).duoReviewedMRs).toBe(0);
+  });
+
+  it('counts only what merged within the year', () => {
+    const counted = figures(
+      authored([
+        publicMR({ reviewerUsernames: ['GitLabDuo'] }),
+        publicMR({ mergedAt: '2025-12-31T23:00:00Z', reviewerUsernames: ['GitLabDuo'] }),
+      ]),
+    );
+
+    expect(counted.duoReviewedMRs).toBe(0);
+  });
+
+  it('is zero for a reader Duo never reviewed for', () => {
+    expect(figures(authored([publicMR({ ...merged, reviewerUsernames: ['mkhalil'] })])).duoReviewedMRs).toBe(0);
+  });
+});
+
 describe('the merged count', () => {
   it('counts only merges within the year, as every other merge figure does', () => {
     const counted = figures(
