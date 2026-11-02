@@ -227,22 +227,17 @@ describe('storyPainter', () => {
   it.each([
     ['a desktop', { width: 1440, height: 900 }, 10],
     ['a phone', PHONE, 2],
-  ] as const)('lays the road on %s as one faint unlit lane, the same behind its head as ahead of it', (_, at, band) => {
+  ] as const)('draws no lane down the road on %s: the road is only the channel cut through the land', (_, at, band) => {
     const stages = [COVER, ROOM, ROOM, ROOM];
-    const geometry = stageGeometry(at.width, at.height);
     for (const [frame, progress] of [
       [2, 1],
       [3, 0.3],
     ] as const) {
       const drawn = painted().tick({ ...scene(stages, frame, progress), ...at }).stage;
-      const road = drawn.filter(({ call, args }) => call === 'fillRect' && Number(args[2]) === band);
-      const head = headOnScreen(stageMotion(stages, frame, progress, geometry, false), geometry);
-      const rows = road.map(({ args }) => Number(args[1]));
-      expect(Math.min(...rows)).toBeLessThan((head?.y ?? 0) - 40);
-      expect(Math.max(...rows)).toBeGreaterThan((head?.y ?? 0) + 40);
-      expect(new Set(road.map(({ fill }) => fill))).toEqual(new Set(['rgb(244,240,248)']));
-      expect(new Set(road.map(({ alpha }) => alpha)).size).toBe(1);
-      expect(road[0]?.alpha).toBeLessThan(0.3);
+      const lane = drawn.filter(
+        ({ call, args, fill }) => call === 'fillRect' && Number(args[2]) === band && fill === 'rgb(244,240,248)',
+      );
+      expect(lane).toEqual([]);
     }
   });
 
