@@ -1,8 +1,19 @@
 import type { ArchetypeKey } from '../archetype';
-import { INK, mix, type Rgb, TANUKI_ORANGE, TANUKI_PINK, TANUKI_PURPLE } from '../palette';
+import { INK, mix, type Rgb, TANUKI_ORANGE } from '../palette';
 import { ART, type ArtPixel, clamp, type GridPoint, lerp, type StageMark, smooth } from '../stage';
 import { hash2 } from '../stageLayouts';
-import { EMBLEM, EMBLEMS, emblemCells } from './emblems';
+import {
+  EMBLEM,
+  EMBLEMS,
+  type EmblemStops,
+  emblemCells,
+  FOIL,
+  FOIL_MARGIN,
+  FOIL_REACH,
+  GHOST,
+  HOLOGRAM,
+  EMBLEM_INKS as INKS,
+} from './emblems';
 
 const SCALE = 2;
 
@@ -10,39 +21,9 @@ const BUILD = { land: 0.1, stack: 0.85, overshoot: 1.04, fade: 0.07, jitter: 0.0
 
 const SWEEP = { from: -0.06, to: 1.14, done: 1.1, edge: 0.035, drift: 0.18 * 46, rate: 0.5 } as const;
 
-const GHOST = { alpha: 0.22, foiled: 0.42 } as const;
-
 const SPARK = { x: 28, reach: 10, glow: 0.45 } as const;
 
-const FOIL_MARGIN = 1;
-
-const INKS = {
-  edge: [255, 196, 228],
-  mark: [14, 14, 18],
-  foiled: [42, 23, 68],
-} as const satisfies Record<string, Rgb>;
-
-type Stops = readonly (readonly [number, Rgb])[];
-
-const HOLOGRAM: Stops = [
-  [0, [238, 240, 248]],
-  [0.2, TANUKI_PINK],
-  [0.38, TANUKI_ORANGE],
-  [0.52, [246, 242, 255]],
-  [0.7, TANUKI_PURPLE],
-  [0.86, TANUKI_PINK],
-  [1, [238, 240, 248]],
-];
-
-const FOIL: Stops = [
-  [0, TANUKI_ORANGE],
-  [0.26, TANUKI_PINK],
-  [0.5, [155, 125, 224]],
-  [0.72, [238, 240, 248]],
-  [1, [255, 127, 193]],
-];
-
-const along = (stops: Stops, at: number): Rgb => {
+const along = (stops: EmblemStops, at: number): Rgb => {
   const t = clamp(at);
   const after = stops.findIndex(([offset]) => offset >= t);
   if (after <= 0) return stops[0][1];
@@ -164,7 +145,11 @@ export const emblemMarks = (
       const [colour, most] = inkOf(cell);
       return block(cell, colour, k * most, Math.round((1 - k) * BUILD.rise));
     });
-  const foiled = panel.filter(passed).flatMap((cell) => block(cell, along(FOIL, (cell.sweep - drift + 0.25) / 1.5), 1));
+  const foiled = panel
+    .filter(passed)
+    .flatMap((cell) =>
+      block(cell, along(FOIL, (cell.sweep - drift - FOIL_REACH.from) / (FOIL_REACH.to - FOIL_REACH.from)), 1),
+    );
   return [
     { kind: 'pixels', x: 0, y: 0, colour: INK, alpha, pixels: foiled },
     {
