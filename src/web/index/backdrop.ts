@@ -1,6 +1,6 @@
 import { threshold } from './dither';
 import type { Rgb } from './palette';
-import { checked, type FrameStage, layoutOf, smooth } from './stage';
+import { artScaleAtMost, checked, type FrameStage, layoutOf, smooth } from './stage';
 import { hash2 } from './stageLayouts';
 import { HORIZON, type World, type WorldRoom, worldOf } from './world';
 
@@ -223,9 +223,10 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
     }
   }
 
+  const artCells = artScaleAtMost(width) / world.cell;
   for (const { room, clearing } of grounds.placed) {
     if (!clearing) continue;
-    const { across, up, down } = clearing;
+    const [across, up, down] = [clearing.across, clearing.up, clearing.down].map((units) => units * artCells);
     for (let y = Math.floor(room.row - up - 1); y <= Math.ceil(room.row + down + 1); y++) {
       for (let x = Math.floor(room.column - across - 1); x <= Math.ceil(room.column + across + 1); x++) {
         if (!inside(x, y)) continue;

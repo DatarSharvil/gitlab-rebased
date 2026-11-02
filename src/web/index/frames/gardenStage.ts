@@ -36,7 +36,7 @@ const HEAD = { least: 2.5, more: 3.5, ring: 0.66, petal: 0.38, core: 0.24 } as c
 const NAMED: Record<Layout, number> = { wide: 3, narrow: 1 };
 const LONGEST = { biggest: 18, other: 14 } as const;
 const LABEL = { gap: 0.3, line: 0.75, dim: 0.75 } as const;
-const CLEARING = { cells: 3.5, side: 1.5, above: 1.6, below: 4 } as const;
+const CLEARING = { side: 1.5, above: 1.6, below: 4 } as const;
 const SEED = { period: 4.2, salt: 181, across: 2.5, up: 2.8, reach: 6.3, size: 0.2 } as const;
 
 const INKS = {
@@ -136,9 +136,9 @@ const clearingOf = (flowers: readonly Flower[]): Clearing => {
   const reach = Math.max(...flowers.map(({ x, radius }) => Math.abs(x) + radius * ART));
   const top = Math.min(...flowers.map(headTop));
   return {
-    across: Math.round((reach + CLEARING.side) * CLEARING.cells),
-    up: Math.round((ROAD_LEVEL - top + CLEARING.above) * CLEARING.cells),
-    down: Math.round(CLEARING.below * CLEARING.cells),
+    across: reach + CLEARING.side,
+    up: ROAD_LEVEL - top + CLEARING.above,
+    down: CLEARING.below,
   };
 };
 

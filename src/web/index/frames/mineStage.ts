@@ -29,7 +29,7 @@ const GLOW = { reach: 14, alpha: 0.28, flicker: 0.15, pace: 4.3, quiver: 0.05, q
 const SPARKLE = { from: 0.8, every: 1.8, faintest: 0.1, count: 2 } as const;
 const DROP_BY = 0.75;
 
-export const MINE_CLEARING: Clearing = { across: 34, up: 42, down: 6 };
+export const MINE_CLEARING: Clearing = { across: 9.7, up: 12, down: 1.7 };
 
 const TIMBER: Rgb = [107, 78, 61];
 const TIMBER_DARK: Rgb = [78, 56, 45];

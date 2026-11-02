@@ -32,7 +32,7 @@ const MOST_GEMS = 12;
 const ABOVE_GEMS = 4;
 const BOB = { size: 0.08, rate: 1.4 } as const;
 const SHIMMER = { reach: 14, alpha: 0.35 } as const;
-const CLEARING = { cellsPerPixel: 5 / 6, pad: 6 } as const;
+const CLEARING_PAD = 1.7;
 
 const tanukiInk = (row: number): Rgb => (row < 2 ? TANUKI_INKS.ears : row >= 6 ? TANUKI_INKS.chin : TANUKI_INKS.face);
 
@@ -65,12 +65,12 @@ const gemsAt = (gems: number): number[] =>
   Array.from({ length: gems }, (_, index) => Math.round((index - (gems - 1) / 2) * GEM.apart - GEM.size / 2));
 
 const clearingOf = (gems: number): Clearing => {
-  const cells = (pixels: number) => Math.round(pixels * CLEARING.cellsPerPixel + CLEARING.pad);
+  const units = (pixels: number) => pixels * ART + CLEARING_PAD;
   const row = gems * GEM.apart - (GEM.apart - GEM.size);
   return {
-    across: cells(Math.max(TANUKI_WIDTH * TANUKI_SCALE, row) / 2),
-    up: cells(TANUKI_HEIGHT * TANUKI_SCALE + ABOVE_GEMS - GEM.row),
-    down: CLEARING.pad,
+    across: units(Math.max(TANUKI_WIDTH * TANUKI_SCALE, row) / 2),
+    up: units(TANUKI_HEIGHT * TANUKI_SCALE + ABOVE_GEMS - GEM.row),
+    down: CLEARING_PAD,
   };
 };
 

@@ -3,7 +3,7 @@ import { contrast, screened } from '../testing/contrast';
 import { BACKDROP_INKS, backdropOf, DARKEST_INKS } from './backdrop';
 import { FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
 import { BG, INK, MUTED_INK, TANUKI_ORANGE } from './palette';
-import type { FrameStage } from './stage';
+import { artScaleAtMost, type FrameStage } from './stage';
 import { storyFrames } from './storyFrames';
 import { worldOf } from './world';
 
@@ -41,9 +41,11 @@ describe('the backdrop', () => {
     };
     const reach = { across: 12, up: 10, down: 4 };
 
-    it('clears the land for the room’s art as far as it asks', () => {
+    it('clears the land for the room’s art as far as it asks, in the art’s units at their largest for the width', () => {
+      const cells = artScaleAtMost(1280) / worldOf(STAGES, 1280).cell;
+      const asked = { across: reach.across / cells, up: reach.up / cells, down: reach.down / cells };
       expect(around(room({}), reach).some((ink) => ink > 0)).toBe(true);
-      expect(around(room({ clearing: reach }), reach).filter((ink) => ink > 0)).toEqual([]);
+      expect(around(room({ clearing: asked }), reach).filter((ink) => ink > 0)).toEqual([]);
     });
 
     it('lays the ground the room’s place asks for', () => {

@@ -126,10 +126,15 @@ export interface StageGeometry {
   cell: number;
 }
 
+const HALF: Record<Layout, { width: number; height: number }> = {
+  wide: { width: 0.26, height: 0.41 },
+  narrow: { width: 0.4, height: 0.26 },
+};
+
 export const stageGeometry = (width: number, height: number): StageGeometry => {
   const mobile = width < MD_BREAKPOINT;
-  const half = mobile ? Math.min(width * 0.4, height * 0.26) : Math.min(width * 0.26, height * 0.41);
-  const unit = half / STAGE_HALF;
+  const share = HALF[layoutOf(mobile)];
+  const unit = Math.min(width * share.width, height * share.height) / STAGE_HALF;
   const right = mobile ? width * 0.57 : width * 0.72;
   return {
     width,
@@ -157,4 +162,9 @@ export const besideRoad = (roadX: number, reach: number): number =>
 
 export const ART = 0.24;
 
-export const artPixel = ({ unit }: StageGeometry): number => Math.max(2, Math.round(ART * unit));
+export const artPixel = ({ unit }: Pick<StageGeometry, 'unit'>): number => Math.max(2, Math.round(ART * unit));
+
+export const artScaleAtMost = (width: number): number => {
+  const unit = (width * HALF[layoutOf(width < MD_BREAKPOINT)].width) / STAGE_HALF;
+  return Math.max(unit, artPixel({ unit }) / ART);
+};
