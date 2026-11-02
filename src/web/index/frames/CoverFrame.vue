@@ -29,7 +29,9 @@ const present = computed(() => presence.value > 0.5);
       <h1 class="cover-headline md:text-[clamp(52px,min(8vw,11vh),128px)]" :aria-label="spoken(shown.headline)">
         <template v-for="(phrase, index) in shown.headline" :key="index">
           <span v-if="typeof phrase === 'string'" class="gl-block">{{ phrase.trim() }}</span>
-          <span v-else class="gl-block text-(--orange)">{{ phrase.text }}</span>
+          <span v-else class="gl-block gl-font-monospace gl-font-normal tracking-[-.02em] text-(--mute)">{{
+            phrase.text
+          }}</span>
         </template>
       </h1>
       <p v-for="(clause, index) in shown.body" :key="index" class="frame-body max-w-[36ch] text-(--mute)">
