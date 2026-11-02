@@ -23,13 +23,13 @@ const present = computed(() => presence.value > 0.5);
 <template>
   <FrameShell side="right" :class="COVER_COLUMN" :style="{ pointerEvents: present ? undefined : 'none' }">
     <div :style="{ opacity: presence }">
-      <h1 class="frame-headline" :aria-label="spoken(shown.headline)">
+      <h1 class="cover-headline" :aria-label="spoken(shown.headline)">
         <template v-for="(phrase, index) in shown.headline" :key="index">
           <span v-if="typeof phrase === 'string'" class="gl-block">{{ phrase.trim() }}</span>
           <span v-else class="gl-block text-(--orange)">{{ phrase.text }}</span>
         </template>
       </h1>
-      <p v-for="(clause, index) in shown.body" :key="index" class="frame-body max-w-[30ch] text-(--mute)">
+      <p v-for="(clause, index) in shown.body" :key="index" class="frame-body max-w-[36ch] text-(--mute)">
         <template v-for="(phrase, at) in clause" :key="at">
           <template v-if="typeof phrase === 'string'">{{ phrase }}</template>
           <b v-else class="gl-font-semibold text-(--ink)">{{ phrase.text }}</b>

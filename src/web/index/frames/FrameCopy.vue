@@ -33,7 +33,7 @@ const presence = computed(() => copyPresence(progress, reducedMotion.value));
           }}</span>
         </template>
       </h2>
-      <p v-if="body.length" class="frame-body max-w-[30ch] text-(--mute)">
+      <p v-if="body.length" class="frame-body max-w-[36ch] text-(--mute)">
         <template v-for="(phrase, index) in body" :key="index">
           <template v-if="typeof phrase === 'string'">{{ phrase }}</template>
           <span v-else class="gl-font-semibold gl-tabular-nums text-(--ink)">{{ phrase.text }}</span>
