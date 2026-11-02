@@ -27,8 +27,8 @@ const tentsOf = (merged: number) =>
 
 const isPath = (mark: StageMark) => mark.kind === 'square';
 
-const climbOf = (merged: number, action = 1, spine = -9) =>
-  marksOf(campOf(merged), { action, spine }).filter((mark) => isPath(mark) && isOf(mark.colour, TANUKI_ORANGE));
+const climbOf = (merged: number, action = 1, roadX = -9) =>
+  marksOf(campOf(merged), { action, roadX }).filter((mark) => isPath(mark) && isOf(mark.colour, TANUKI_ORANGE));
 
 const reach = (mark: StageMark) => {
   if (mark.kind !== 'pixels') return [mark.x, mark.x, mark.y, mark.y];
@@ -75,7 +75,7 @@ describe('the camp’s stage', () => {
   });
 
   it('clears the dark ground behind the camp above the road, leaving the road itself bare', () => {
-    const [ground] = campOf(18).scenery?.({ arrive: 1, action: 1, time: 0, walker: 0 }) ?? [];
+    const [ground] = campOf(18).scenery?.({ arrive: 1, action: 1, time: 0, head: 0 }) ?? [];
     expect(ground?.kind).toBe('pixels');
     if (ground?.kind !== 'pixels') return;
     expect(ground.colour).toEqual(BG);

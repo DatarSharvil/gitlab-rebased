@@ -114,9 +114,9 @@ const labels = (title: string | null, alpha: number): StageMark[] => [
   ...(title ? [caption(shortTitle(title), TITLE_Y, INK, alpha)] : []),
 ];
 
-export const campfireOf = ({ rooms, spineX }: World): GridPoint | undefined => {
+export const campfireOf = ({ rooms, roadX }: World): GridPoint | undefined => {
   const start = rooms.find((room) => room !== undefined);
-  return start && { x: spineX(start.row), y: start.row };
+  return start && { x: roadX(start.row), y: start.row };
 };
 
 export const startStage = ({
@@ -129,18 +129,18 @@ export const startStage = ({
   side: 'right',
   road: ROAD_LEVEL,
   ground: 'meadow',
-  scenery: ({ arrive, spine = FIRE.road }: StageMoment) => [
+  scenery: ({ arrive, roadX = FIRE.road }: StageMoment) => [
     {
       kind: 'pixels',
-      x: spine,
+      x: roadX,
       y: ROAD_LEVEL + GATE.below * ART,
       colour: STONE.face,
       alpha: smooth(arrive),
       pixels: gatePixels(),
     },
   ],
-  marks: ({ arrive, action, time, spine = FIRE.road }: StageMoment) => [
-    ...fire(spine, time, smooth(arrive)),
+  marks: ({ arrive, action, time, roadX = FIRE.road }: StageMoment) => [
+    ...fire(roadX, time, smooth(arrive)),
     ...(firstMergedOn ? labels(firstMergedTitle, smooth(action)) : []),
   ],
 });

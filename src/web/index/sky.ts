@@ -14,7 +14,7 @@ const HALO = { wide: 70, narrow: 40 };
 
 export const SKY_TOP: Rgb = [21, 18, 48];
 
-export const SKY_GROUND: Rgb = [28, 27, 36];
+export const TREELINE: Rgb = [28, 27, 36];
 
 const BANDS: readonly (readonly [reach: number, ink: Rgb])[] = [
   [3, [255, 168, 103]],
@@ -250,8 +250,8 @@ const paintTreeline = ({ columns, rows, put }: Painting, sunX: number, radius: n
   for (let x = 0; x < columns; x++) {
     const top = Math.min(tops[x] ?? rows, HORIZON + 1);
     const fromSun = Math.abs(x - sunX);
-    const rim = RIMS[fromSun < radius * 2 ? 0 : fromSun < radius * 5 ? 1 : 2] ?? SKY_GROUND;
-    for (let y = top; y < rows; y++) put(x, y, y === top ? rim : SKY_GROUND);
+    const rim = RIMS[fromSun < radius * 2 ? 0 : fromSun < radius * 5 ? 1 : 2] ?? TREELINE;
+    for (let y = top; y < rows; y++) put(x, y, y === top ? rim : TREELINE);
   }
 };
 

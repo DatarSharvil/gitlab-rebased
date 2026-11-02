@@ -14,8 +14,8 @@ export interface StageMoment {
   arrive: number;
   action: number;
   time: number;
-  walker: number;
-  spine?: number;
+  head: number;
+  roadX?: number;
 }
 
 interface MarkAt extends GridPoint {
@@ -149,8 +149,8 @@ export const GUTTER = 16;
 
 const ROAD_CLEARANCE = 3.5;
 
-export const besideRoad = (spine: number, reach: number): number =>
-  (spine < 0 ? 1 : -1) * Math.max(0, ROAD_CLEARANCE + reach - Math.abs(spine));
+export const besideRoad = (roadX: number, reach: number): number =>
+  (roadX < 0 ? 1 : -1) * Math.max(0, ROAD_CLEARANCE + reach - Math.abs(roadX));
 
 export const ART = 0.24;
 

@@ -24,10 +24,10 @@ export interface World {
   mobile: boolean;
   rooms: readonly (WorldRoom | undefined)[];
   road: { start: number; end: number } | undefined;
-  spineX: (row: number) => number;
+  roadX: (row: number) => number;
 }
 
-const spine = (rooms: readonly WorldRoom[], columns: number, mobile: boolean) => {
+const roadOf = (rooms: readonly WorldRoom[], columns: number, mobile: boolean) => {
   const lane = Math.round(columns * LANE[mobile ? 'narrow' : 'wide']);
   const lean = mobile ? 0 : Math.round(columns * LEAN);
   const wobble = WOBBLE[mobile ? 'narrow' : 'wide'];
@@ -71,6 +71,6 @@ export const worldOf = (stages: readonly (FrameStage | undefined)[], width: numb
     mobile,
     rooms,
     road: first && last ? { start: first.row, end: last.row } : undefined,
-    spineX: spine(onRoad, columns, mobile),
+    roadX: roadOf(onRoad, columns, mobile),
   };
 };

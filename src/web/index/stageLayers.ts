@@ -15,7 +15,7 @@ import {
   stageClears,
   type TextSize,
 } from './stage';
-import { roadInRoom, roomOnScreen, type StageMotion, type Walk, worldOnScreen } from './stageTween';
+import { roadXInRoom, roomOnScreen, type StageMotion, type Walk, worldOnScreen } from './stageTween';
 import type { Layer, StoryScene } from './storyPainter';
 
 const CORE = css(BG);
@@ -160,19 +160,19 @@ const ROAD = {
 
 const roadLayer = (geometry: StageGeometry, walk: Walk, time: number): Layer => ({
   draw: (context) => {
-    const { world, camera, walker, alpha } = walk;
+    const { world, camera, headRow, alpha } = walk;
     if (!world.road) return;
-    const { cell, spineX, rooms } = world;
+    const { cell, roadX, rooms } = world;
     const band = sized(ROAD.band, geometry);
     const top = Math.max(world.road.start, Math.floor(camera - geometry.middle / cell) - 1);
     const bottom = Math.min(world.road.end, Math.ceil(camera + (geometry.height - geometry.middle) / cell) + 1);
     const square = (row: number, height: number) => {
-      const { x, y } = worldOnScreen(walk, geometry, { x: spineX(row), y: row });
+      const { x, y } = worldOnScreen(walk, geometry, { x: roadX(row), y: row });
       context.fillRect(Math.round(x - band / 2), Math.round(y - height / 2), band, Math.ceil(height));
     };
     const { strength, along, speed } = ROAD.shimmer;
     for (let row = top; row <= bottom; row++) {
-      const behind = (walker - row) * cell;
+      const behind = (headRow - row) * cell;
       const walked = behind >= 0;
       const away = smooth(Math.abs(behind) / ROAD.fades);
       const wave = time ? strength * Math.sin(behind * along + time * speed) * 900 : 0;
@@ -181,8 +181,8 @@ const roadLayer = (geometry: StageGeometry, walk: Walk, time: number): Layer => 
       square(row, cell);
     }
     for (const room of rooms) {
-      if (!room || room.row <= walker + 0.5 || room.row < top || room.row > bottom) continue;
-      context.globalAlpha = alpha * ROAD.stop * (1 - smooth(((room.row - walker) * cell) / ROAD.fades));
+      if (!room || room.row <= headRow + 0.5 || room.row < top || room.row > bottom) continue;
+      context.globalAlpha = alpha * ROAD.stop * (1 - smooth(((room.row - headRow) * cell) / ROAD.fades));
       context.fillStyle = rgb(INK);
       square(room.row, band);
     }
@@ -218,7 +218,7 @@ export const stageLayers = (
       cell: walk.world.cell,
       at: (x, y) => {
         const row = room.row + y;
-        const column = walk.world.spineX(row) + (toward > 0 ? x : -x - 1);
+        const column = walk.world.roadX(row) + (toward > 0 ? x : -x - 1);
         return worldOnScreen(walk, geometry, { x: column, y: row });
       },
     };
@@ -231,28 +231,28 @@ export const stageLayers = (
       ...(road ? { road } : {}),
     };
   };
-  const walkerIn = (index: number) => {
+  const headIn = (index: number) => {
     const row = walk?.world.rooms[index]?.row;
-    return walk && row !== undefined ? walk.walker - row : 0;
+    return walk && row !== undefined ? walk.headRow - row : 0;
   };
   const view = viewOf(frame);
-  const spineIn = (index: number) => {
-    const spine = roadInRoom(motion, index, stages[index], geometry);
-    return spine === undefined ? {} : { spine };
+  const roadXIn = (index: number) => {
+    const roadX = roadXInRoom(motion, index, stages[index], geometry);
+    return roadX === undefined ? {} : { roadX };
   };
   const moment: StageMoment = {
     arrive,
     action,
     time: still ? 0 : time,
-    walker: walkerIn(frame),
-    ...spineIn(frame),
+    head: headIn(frame),
+    ...roadXIn(frame),
   };
 
   if (walk && walk.alpha > 0.01) layers.push(roadLayer(geometry, walk, still ? 0 : time));
   const leaving = 1 - smooth(hop / 0.6);
   if (previous && leaving > 0.01 && !still) {
     const before = viewOf(frame - 1);
-    const settled = { arrive: 1, action: 1, time, walker: walkerIn(frame - 1), ...spineIn(frame - 1) };
+    const settled = { arrive: 1, action: 1, time, head: headIn(frame - 1), ...roadXIn(frame - 1) };
     layers.push(...roomLayers(before, previous, settled, leaving));
     if (previous.key && previous.key !== current?.key) layers.push(keyLayer(before, previous.key, leaving));
   }

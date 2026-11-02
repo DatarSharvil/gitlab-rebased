@@ -1,5 +1,5 @@
 import { css, type Rgb } from './palette';
-import { SKY_GROUND, SKY_TOP, type Sky, skyOf } from './sky';
+import { TREELINE, SKY_TOP, type Sky, skyOf } from './sky';
 import type { StageGeometry } from './stage';
 import { hash2 } from './stageLayouts';
 import { type StageMotion, type Walk, worldOnScreen } from './stageTween';
@@ -143,7 +143,7 @@ export const skyLayers = (canvasOf: CanvasOf) => {
     const rows = Math.min(sky.rows - from, Math.ceil(height / world.cell) + 2);
     const y = Math.round((from - top) * world.cell);
     const bottom = y + rows * world.cell;
-    const backdrop: Layer = {
+    const sunset: Layer = {
       alpha,
       draw: (context) => {
         if (y > 0) {
@@ -155,11 +155,11 @@ export const skyLayers = (canvasOf: CanvasOf) => {
           context.drawImage(image, 0, from, sky.columns, rows, 0, y, sky.columns * world.cell, rows * world.cell);
         }
         if (!world.road && bottom < height) {
-          context.fillStyle = css(SKY_GROUND);
+          context.fillStyle = css(TREELINE);
           context.fillRect(0, bottom, width, height - bottom);
         }
       },
     };
-    return { layers: [backdrop, lightsLayer(sky, walk, geometry, time, still, alpha)], animating: !still };
+    return { layers: [sunset, lightsLayer(sky, walk, geometry, time, still, alpha)], animating: !still };
   };
 };

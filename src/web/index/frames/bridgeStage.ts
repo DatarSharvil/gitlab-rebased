@@ -77,8 +77,8 @@ export const bridgeOf = (merged: number, mobile: boolean): Bridge => {
 
 export type PlankState = 'ahead' | 'under' | 'behind';
 
-export const plankUnder = ({ top, rows }: Plank, walker: number): PlankState =>
-  walker < top ? 'ahead' : walker < top + rows ? 'under' : 'behind';
+export const plankUnder = ({ top, rows }: Plank, head: number): PlankState =>
+  head < top ? 'ahead' : head < top + rows ? 'under' : 'behind';
 
 interface Banks {
   from: number;
@@ -185,9 +185,9 @@ const flowPixels = (banks: Banks, ripples: readonly Ripple[], time: number): Art
   });
 };
 
-const plankPixels = ({ planks, width }: Bridge, walker: number, time: number): ArtPixel[] =>
+const plankPixels = ({ planks, width }: Bridge, head: number, time: number): ArtPixel[] =>
   planks.flatMap((plank, index) => {
-    const state = plankUnder(plank, walker);
+    const state = plankUnder(plank, head);
     const flash = 0.5 + 0.5 * Math.cos(time * FLASH);
     const face =
       state === 'under'
@@ -210,11 +210,11 @@ const plankPixels = ({ planks, width }: Bridge, walker: number, time: number): A
     });
   });
 
-const postPixels = ({ planks, width, river }: Bridge, walker: number): ArtPixel[] => {
+const postPixels = ({ planks, width, river }: Bridge, head: number): ArtPixel[] => {
   if (!planks.length) return [];
   const centre = river.top + RIVER.half;
   return POSTS.flatMap((offset) => {
-    const lit = walker >= centre + offset;
+    const lit = head >= centre + offset;
     return [-width / 2 - 3, width / 2 + 1].flatMap((x) => [
       { x, y: centre + offset, colour: lit ? TANUKI_ORANGE : INKS.postDark },
       { x: x + 1, y: centre + offset, colour: lit ? CANDLE : INKS.glowDark },
@@ -247,8 +247,8 @@ const crossing = (merged: number, mobile: boolean): Pick<FrameStage, 'key' | 'ma
   const key = keyOf(bridge);
   return {
     ...(key ? { key } : {}),
-    marks: ({ walker, time }: StageMoment): StageMark[] => {
-      const alpha = smooth((walker - SHOWS.from) / SHOWS.over);
+    marks: ({ head, time }: StageMoment): StageMark[] => {
+      const alpha = smooth((head - SHOWS.from) / SHOWS.over);
       const road = (pixels: readonly ArtPixel[]): StageMark => ({
         kind: 'road',
         x: 0,
@@ -260,7 +260,7 @@ const crossing = (merged: number, mobile: boolean): Pick<FrameStage, 'key' | 'ma
       return [
         road(river),
         road(flowPixels(banks, ripples, time)),
-        road([...plankPixels(bridge, walker, time), ...postPixels(bridge, walker)]),
+        road([...plankPixels(bridge, head, time), ...postPixels(bridge, head)]),
       ];
     },
   };

@@ -9,11 +9,11 @@ import {
   type StageMoment,
   stageGeometry,
 } from '../index/stage';
-import { roadInRoom, roomOnScreen, stageMotion } from '../index/stageTween';
+import { roadXInRoom, roomOnScreen, stageMotion } from '../index/stageTween';
 import type { StoryFigures } from '../index/storyFigures';
 import { storyFrames } from '../index/storyFrames';
 
-export const SETTLED_MOMENT: StageMoment = { arrive: 1, action: 1, time: 0, walker: 0 };
+export const SETTLED_MOMENT: StageMoment = { arrive: 1, action: 1, time: 0, head: 0 };
 
 export const marksOf = (stage: FrameStage, moment: Partial<StageMoment> = {}): StageMark[] => {
   const at = { ...SETTLED_MOMENT, ...moment };
@@ -119,7 +119,7 @@ export const trespasses = (
   if (!stage || !walk || !origin) return ['the room is not on the road'];
   const { world } = walk;
   const room = world.rooms[index];
-  const moment = { ...SETTLED_MOMENT, spine: roadInRoom(motion, index, stage, geometry) };
+  const moment = { ...SETTLED_MOMENT, roadX: roadXInRoom(motion, index, stage, geometry) };
   const boxes = [
     ...marksOf(stage, moment)
       .filter(keep)
@@ -148,8 +148,8 @@ export const trespasses = (
     if (!world.road) continue;
     for (let row = Math.floor(rowAt(box.top)); row < Math.ceil(rowAt(box.bottom)); row++) {
       if (row < world.road.start - ROAD_CELLS[layout] || row > world.road.end) continue;
-      const spine = world.spineX(row) * world.cell;
-      const [from, to] = box.text ? [spine - line, spine + line] : [spine - reach, spine + reach + world.cell];
+      const roadX = world.roadX(row) * world.cell;
+      const [from, to] = box.text ? [roadX - line, roadX + line] : [roadX - reach, roadX + reach + world.cell];
       if (box.right > from && box.left < to) {
         found.add(`${box.what} on the road`);
         break;

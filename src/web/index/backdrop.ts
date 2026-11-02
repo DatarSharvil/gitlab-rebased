@@ -167,7 +167,7 @@ const inCopy = (world: World, rooms: readonly WorldRoom[], x: number, y: number)
 export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: number): Backdrop | undefined => {
   const world = worldOf(stages, width);
   if (!world.road) return undefined;
-  const { columns, spineX, road } = world;
+  const { columns, roadX, road } = world;
   const horizon = HORIZON;
   const rows = road.end + TAIL;
   const cells = new Uint8Array(columns * rows);
@@ -200,9 +200,9 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
   const cut = new Uint8Array(columns * rows);
   for (let y = road.start - reach; y <= road.end; y++) {
     const fade = Math.min(1, (road.end - y) / DISSOLVE + 0.15);
-    const spine = spineX(y);
-    for (let x = Math.max(0, spine - reach - 2); x <= Math.min(columns - 1, spine + reach + 2); x++) {
-      const off = Math.abs(x - spine);
+    const centre = roadX(y);
+    for (let x = Math.max(0, centre - reach - 2); x <= Math.min(columns - 1, centre + reach + 2); x++) {
+      const off = Math.abs(x - centre);
       if (!inside(x, y) || (off > reach && (off > reach + 1 || !checked(x, y)))) continue;
       if (fade < threshold(x, y) * 0.85 + hash2(x, y) * 0.15) continue;
       cells[at(x, y)] = 0;
@@ -210,8 +210,8 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
     }
   }
   for (let y = road.start - reach - 1; y <= road.end + 1; y++) {
-    const spine = spineX(y);
-    for (let x = spine - reach - 4; x <= spine + reach + 4; x++) {
+    const centre = roadX(y);
+    for (let x = centre - reach - 4; x <= centre + reach + 4; x++) {
       if (!inside(x, y) || !cells[at(x, y)]) continue;
       const beside = [
         [1, 0],
