@@ -1,20 +1,5 @@
 import { threshold } from './dither';
-import type { Head } from './lights';
-import {
-  BG,
-  css,
-  HOT,
-  INK,
-  MONO,
-  MUTED_INK,
-  mix,
-  ORANGE,
-  PEACH,
-  PINK,
-  type Rgb,
-  TANUKI_ORANGE,
-  WHITE,
-} from './palette';
+import { BG, css, HOT, INK, MONO, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb } from './palette';
 import { roadColour } from './road';
 import { type Sprite, spritePixel, spritePixels, spriteSize } from './sprites';
 import {
@@ -34,11 +19,10 @@ import {
   type TextMark,
   type TextSize,
 } from './stage';
-import { RING_SIZE, roomOnScreen, type StageMotion, type Walk, worldOnScreen } from './stageTween';
+import { roomOnScreen, type StageMotion, type Walk, worldOnScreen } from './stageTween';
 import type { CanvasOf, Layer, StoryScene } from './storyPainter';
 
 const CORE = css(BG);
-const WHITE_INK = css(WHITE);
 
 const colours = new Map<number, string>();
 const quarter = (value: number) => (value > 251 ? 255 : Math.max(0, value | 0) & ~3);
@@ -341,18 +325,6 @@ const keyLayer = ({ geometry, x: cx, y: cy }: View, key: StageKey, alpha: number
     key.lines.forEach((text, line) => {
       context.fillText(text.toUpperCase(), Math.round(cx), cy + KEY_Y * geometry.unit + line * px * 2.2);
     });
-  },
-});
-
-export const leadLayer = ({ cell }: StageGeometry, { x, y, ring }: Head, size: number): Layer => ({
-  draw: (context) => {
-    context.fillStyle = rgb(TANUKI_ORANGE);
-    block(context, x, y, size * cell);
-    context.fillStyle = CORE;
-    block(context, x, y, size * cell * 0.3);
-    if (!ring) return;
-    context.strokeStyle = WHITE_INK;
-    framed(context, x, y, RING_SIZE * cell);
   },
 });
 

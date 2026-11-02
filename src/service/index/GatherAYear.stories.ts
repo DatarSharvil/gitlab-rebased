@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h, ref } from 'vue';
-import { type Gathering, REST } from '~/web/index/meter';
+import { type Gathering, REST } from '../surface/runShown';
 import StorySurface from '../surface/StorySurface.vue';
 import { A_VIEWER, A_WHOLE_RUN, askedForAGather, IN_AN_HOUR, refusing, theQueue, YEARS } from '../testing/stories';
 import GatherAYear from './GatherAYear.vue';
