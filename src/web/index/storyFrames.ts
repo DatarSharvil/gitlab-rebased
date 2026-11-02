@@ -1,4 +1,6 @@
 import type { PublishedData } from '~/cli/published_data';
+import { bridgeCopy } from './frames/bridgeFrame';
+import { bridgeStage } from './frames/bridgeStage';
 import { builderTypeCopy } from './frames/builderTypeFrame';
 import { builderTypeStage } from './frames/builderTypeStage';
 import { buildWithGitLabCopy } from './frames/buildWithGitLabFrame';
@@ -17,8 +19,6 @@ import { questionCopy } from './frames/questionFrame';
 import { questionStage } from './frames/questionStage';
 import { rangeCopy } from './frames/rangeFrame';
 import { rangeStage } from './frames/rangeStage';
-import { roadCopy } from './frames/roadFrame';
-import { roadStage } from './frames/roadStage';
 import { startCopy } from './frames/startFrame';
 import { startStage } from './frames/startStage';
 import { trailCopy } from './frames/trailFrame';
@@ -117,7 +117,14 @@ const CONTENT_FRAMES: FrameBuilder[] = [
     copy: ({ firstMergedOn }) => startCopy(firstMergedOn),
     stage: startStage,
   }),
-  content({ id: 'bridge', label: 'The bridge', part: 2, reads: ['totalMergedMRs'], copy: roadCopy, stage: roadStage }),
+  content({
+    id: 'bridge',
+    label: 'The bridge',
+    part: 2,
+    reads: ['totalMergedMRs'],
+    copy: bridgeCopy,
+    stage: bridgeStage,
+  }),
   content({
     id: 'mine',
     label: 'The mine',

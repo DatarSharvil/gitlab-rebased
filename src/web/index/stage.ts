@@ -52,6 +52,7 @@ export type StageMark =
   | (MarkAt & { kind: 'ring'; radius: number; turn: number })
   | (MarkAt & { kind: 'tick'; text: string; weight: number })
   | (MarkAt & { kind: 'pixels'; pixels: readonly ArtPixel[] })
+  | (MarkAt & { kind: 'road'; pixels: readonly ArtPixel[] })
   | (MarkAt & { kind: 'glow'; reach: number })
   | TextMark;
 
@@ -70,6 +71,7 @@ export interface FrameStage {
   label: string;
   side?: StageSide;
   road?: number;
+  straight?: number;
   part?: number;
   scene?: StageScene;
   ground?: Ground;
@@ -77,7 +79,11 @@ export interface FrameStage {
   key?: StageKey;
   scenery?: (moment: StageMoment) => readonly StageMark[];
   marks?: (moment: StageMoment) => readonly StageMark[];
+  narrow?: Pick<FrameStage, 'key' | 'scenery' | 'marks'>;
 }
+
+export const stageAt = (stage: FrameStage | undefined, mobile: boolean): FrameStage | undefined =>
+  mobile && stage?.narrow ? { ...stage, ...stage.narrow } : stage;
 
 export const checked = (x: number, y: number): boolean => (((x + y) % 2) + 2) % 2 === 0;
 
