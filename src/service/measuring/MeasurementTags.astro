@@ -9,12 +9,87 @@ const { measured } = Astro.props;
 ---
 
 <meta name={MEASUREMENT_MARK} data-container={measured.container} data-consent-domain={measured.consentDomain} />
+<script is:inline>
+  window.dataLayer = window.dataLayer || [];
+  function gtag() {
+    // biome-ignore lint/complexity/noArguments: Google's tags read an Arguments object, not an array
+    dataLayer.push(arguments);
+  }
+
+  gtag('consent', 'default', {
+    analytics_storage: 'granted',
+    ad_storage: 'granted',
+    functionality_storage: 'granted',
+    ad_user_data: 'granted',
+    ad_personalization: 'granted',
+    wait_for_update: 500,
+  });
+
+  gtag('consent', 'default', {
+    analytics_storage: 'denied',
+    ad_storage: 'denied',
+    functionality_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    region: [
+      'AT',
+      'BE',
+      'BG',
+      'HR',
+      'CY',
+      'CZ',
+      'DK',
+      'EE',
+      'FI',
+      'FR',
+      'DE',
+      'GR',
+      'HU',
+      'IE',
+      'IT',
+      'LV',
+      'LT',
+      'LU',
+      'MT',
+      'NL',
+      'PL',
+      'PT',
+      'RO',
+      'SK',
+      'SI',
+      'ES',
+      'SE',
+      'IS',
+      'LI',
+      'NO',
+      'RU',
+      'GB',
+      'PE',
+      'CO',
+      'KR',
+      'CA-QC',
+    ],
+    wait_for_update: 500,
+  });
+</script>
+<script is:inline>
+  // biome-ignore lint/correctness/noUnusedVariables: OneTrust calls it by name
+  function OptanonWrapper() {}
+</script>
+<script is:inline>
+  window.dataLayer = window.dataLayer || [];
+  function gtag() {
+    // biome-ignore lint/complexity/noArguments: Google's tags read an Arguments object, not an array
+    dataLayer.push(arguments);
+  }
+  gtag('js', new Date());
+</script>
 <script>
   import { browser } from '../authorising/browser';
-  import { MEASUREMENT_MARK, tagOnConsent } from './tagging';
+  import { MEASUREMENT_MARK, tagThePage } from './tagging';
 
   const { container, consentDomain } =
     document.querySelector<HTMLMetaElement>(`meta[name="${MEASUREMENT_MARK}"]`)?.dataset ?? {};
 
-  if (consentDomain) tagOnConsent(window, { container: container || undefined, consentDomain }, browser().tab);
+  if (consentDomain) tagThePage(window, { container: container || undefined, consentDomain }, browser().tab);
 </script>
