@@ -406,6 +406,44 @@ test.describe('every published page', () => {
   });
 
   for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    test.describe(`the story's parts at ${viewport.width}×${viewport.height}`, () => {
+      test.use({ reducedMotion: 'reduce', viewport });
+
+      test('start each part’s eyebrow and copy below the action bar', async ({ page }) => {
+        await page.goto('/index.html', { waitUntil: 'load' });
+        const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
+        await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
+        const bar = await actionBar(page).boundingBox();
+        const count = await ticks.count();
+        const found: string[] = [];
+
+        await page.keyboard.press('Enter');
+        for (let part = 2; part <= count; part += 1) {
+          if (part > 2) await page.keyboard.press('ArrowRight');
+          await expect(ticks.nth(part - 1)).toHaveAttribute('aria-current', 'step');
+          const frame = page.locator('[data-frame]').nth(part - 1);
+          const boxes = await frame.evaluate((element) =>
+            [...element.querySelectorAll('[data-eyebrow], h2')].map((each) => {
+              const { left, right, top, bottom } = each.getBoundingClientRect();
+              return { what: each.textContent?.trim().slice(0, 24) ?? '', left, right, top, bottom };
+            }),
+          );
+          expect(boxes.length, `part ${part} has an eyebrow and a headline`).toBe(2);
+          for (const { what, left, right, top, bottom } of boxes) {
+            const meets =
+              bar && left < bar.x + bar.width && right > bar.x && top < bar.y + bar.height && bottom > bar.y;
+            if (meets) found.push(`part ${part}: “${what}” under the action bar`);
+          }
+        }
+        expect(found).toEqual([]);
+      });
+    });
+  }
+
+  for (const viewport of [
     { width: 1280, height: 720 },
     { width: 390, height: 844 },
   ]) {

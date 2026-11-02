@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contrast, screened } from '../testing/contrast';
-import { BACKDROP_INKS, backdropOf, DARKEST_INKS } from './backdrop';
+import { BACKDROP_INKS, backdropOf, DARKEST_INKS, TUFT_INKS, TUFT_SHAPES, type Tuft } from './backdrop';
 import { FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
 import { BG, INK, MUTED_INK, type Rgb, TANUKI_ORANGE } from './palette';
 import { SKY_TOP, skyOf } from './sky';
@@ -42,18 +42,119 @@ describe('the backdrop', () => {
       }
       return inks;
     };
-    const reach = { across: 12, up: 10, down: 4 };
+    const cells = artScaleAtMost(1280) / worldOf(STAGES, 1280).cell;
+    const asked = { up: 10 / cells, down: 4 / cells };
+    const block = (side: 'left' | 'right') => {
+      const stages = room({ clearing: asked, side });
+      const land = backdropOf(stages, 1280);
+      const world = worldOf(stages, 1280);
+      const spot = world.rooms[1];
+      if (!land || !spot) throw new Error('the room is not on the road');
+      const inkAt = (x: number, y: number) => land.cells[y * land.columns + x] ?? 0;
+      const across = (y: number) => {
+        const road = world.roadX(y);
+        return side === 'right'
+          ? Array.from({ length: land.columns - road - 6 }, (_, at) => inkAt(road + 6 + at, y))
+          : Array.from({ length: road - 6 }, (_, at) => inkAt(at, y));
+      };
+      return { spot, across };
+    };
 
-    it('clears the land for the room’s art as far as it asks, in the art’s units at their largest for the width', () => {
-      const cells = artScaleAtMost(1280) / worldOf(STAGES, 1280).cell;
-      const asked = { across: reach.across / cells, up: reach.up / cells, down: reach.down / cells };
-      expect(around(room({}), reach).some((ink) => ink > 0)).toBe(true);
-      expect(around(room({ clearing: asked }), reach).filter((ink) => ink > 0)).toEqual([]);
+    it.each(['right', 'left'] as const)(
+      'clears a block of land from the road to the screen’s %s edge, over the rows the room asks for',
+      (side) => {
+        const { spot, across } = block(side);
+        for (let y = Math.ceil(spot.row - 10); y <= Math.floor(spot.row + 4); y++) {
+          expect(across(y).filter((ink) => ink > 0)).toEqual([]);
+        }
+        expect(across(Math.floor(spot.row - 16)).some((ink) => ink > 0)).toBe(true);
+        expect(across(Math.ceil(spot.row + 10)).some((ink) => ink > 0)).toBe(true);
+      },
+    );
+
+    it('dithers the block’s top and bottom edges into the land', () => {
+      const { spot, across } = block('right');
+      for (const y of [Math.floor(spot.row - 10) - 1, Math.ceil(spot.row + 4) + 1]) {
+        const row = across(y);
+        const bare = row.filter((ink) => ink === 0).length / row.length;
+        expect(bare).toBeGreaterThan(0.2);
+        expect(bare).toBeLessThan(0.9);
+      }
+    });
+
+    it('leaves the land whole beside a room that asks for no clearing', () => {
+      expect(around(room({}), { across: 12, up: 10, down: 4 }).some((ink) => ink > 0)).toBe(true);
     });
 
     it('lays the ground the room’s place asks for', () => {
       const wide = { across: 30, up: 30, down: 30 };
       expect(around(room({ ground: 'field' }), wide)).not.toEqual(around(room({ ground: 'rock' }), wide));
+    });
+  });
+
+  describe('its # tufts', () => {
+    const footprint = ({ x, y, shape }: Tuft, cell: number, grow = 0) => {
+      const rects = TUFT_SHAPES[shape] ?? [];
+      const [left, top] = [Math.min(...rects.map(([dx]) => dx)), Math.min(...rects.map(([, dy]) => dy))];
+      const right = Math.max(...rects.map(([dx, , w]) => dx + w));
+      const bottom = Math.max(...rects.map(([, dy, , h]) => dy + h));
+      const cells: [number, number][] = [];
+      for (let row = Math.floor(y + top / cell) - grow; row <= Math.ceil(y + bottom / cell) + grow; row++) {
+        for (let column = Math.floor(x + left / cell) - grow; column <= Math.ceil(x + right / cell) + grow; column++) {
+          cells.push([column, row]);
+        }
+      }
+      return cells;
+    };
+
+    it.each([1280, 390])('scatters them over the land at %ipx, the same every time', (width) => {
+      const land = backdropOf(STAGES, width);
+      expect(land?.tufts.length).toBeGreaterThan(10);
+      expect(backdropOf(STAGES, width)?.tufts).toEqual(land?.tufts);
+    });
+
+    it.each([1280, 1440, 390])('sets each on the land at %ipx, never on the road or in a clearing', (width) => {
+      const land = backdropOf(STAGES, width);
+      if (!land) throw new Error('no land');
+      const bare = land.tufts.flatMap((tuft) =>
+        footprint(tuft, land.cell, 1).filter(([x, y]) => !land.cells[y * land.columns + x]),
+      );
+      expect(bare).toEqual([]);
+    });
+
+    it.each([1024, 1280, 1440, 1920])('keeps them out of the copy’s half at %ipx, from row to row', (width) => {
+      const land = backdropOf(STAGES, width);
+      const { rooms, columns } = worldOf(STAGES, width);
+      if (!land) throw new Error('no land');
+      const placed = rooms.filter((room) => room !== undefined);
+      const last = placed.at(-1)?.row ?? 0;
+      const underCopy = land.tufts.filter((tuft) =>
+        footprint(tuft, land.cell).some(([x, y]) => {
+          const room = placed.find((each) => y < each.row + 30) ?? placed.at(-1);
+          if (!room || y >= last + 30) return true;
+          return room.side === 'right' ? x < columns / 2 : x >= columns / 2;
+        }),
+      );
+      expect(underCopy).toEqual([]);
+    });
+
+    it.each([1280, 390])('keeps them off the rows just under each room, where its key is written, at %ipx', (width) => {
+      const land = backdropOf(STAGES, width);
+      const { rooms } = worldOf(STAGES, width);
+      if (!land) throw new Error('no land');
+      const underRooms = land.tufts.filter((tuft) =>
+        footprint(tuft, land.cell).some(([, y]) => rooms.some((room) => room && y >= room.row && y <= room.row + 20)),
+      );
+      expect(underRooms).toEqual([]);
+    });
+
+    it('draws them in quiet inks that keep the copy at AA, screened on the story’s background', () => {
+      for (const ground of TUFT_INKS) {
+        for (const text of [INK, MUTED_INK, TANUKI_ORANGE]) {
+          expect(contrast(screened(text, ground), screened(BG, ground))).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(contrast(ground, BG)).toBeGreaterThan(1.5);
+      }
     });
   });
 

@@ -40,14 +40,9 @@ describe('the crew’s stage', () => {
     expect(colours(1)).not.toContain(grey);
   });
 
-  it('clears the land for the tanuki above and a row as wide as its gems', () => {
-    const across = (reviewed: number) => crewStage({ duoReviewedMRs: reviewed }).clearing?.across ?? 0;
+  it('clears the land for the tanuki above its gems', () => {
     const { up = 0, down = 0 } = crewStage({ duoReviewedMRs: 1 }).clearing ?? {};
-
     expect(up).toBeGreaterThan(down);
-    expect(across(1)).toBeLessThan(across(7));
-    expect(across(7)).toBeLessThan(across(12));
-    expect(across(240)).toBe(across(12));
   });
 
   it('keys one gem to one merge request up to twelve', () => {

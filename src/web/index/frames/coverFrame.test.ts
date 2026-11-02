@@ -3,15 +3,15 @@ import { coverFrameCopy, coverPresence } from './coverFrame';
 import { shownCopy } from './frameCopy';
 
 describe('the cover’s copy', () => {
-  it('names Rebased and its year, and greets the reader by handle', () => {
+  it('names Rebased, sets its year quietly beneath, and greets the reader by handle', () => {
     expect(shownCopy(coverFrameCopy('ada-l', '2026'))).toEqual({
-      headline: ['Rebased ', { text: '2026', key: true, dim: false }],
+      headline: ['Rebased ', { text: '2026', key: false, dim: true }],
       body: [[{ text: '@ada-l', key: false, dim: false }, ', let’s see where you went this year.']],
     });
   });
 
   it('takes the year the run was for', () => {
-    expect(shownCopy(coverFrameCopy('ada-l', '2025')).headline).toContainEqual({ text: '2025', key: true, dim: false });
+    expect(shownCopy(coverFrameCopy('ada-l', '2025')).headline).toContainEqual({ text: '2025', key: false, dim: true });
   });
 
   it('greets no one by name when the run has no username, rather than a bare @', () => {

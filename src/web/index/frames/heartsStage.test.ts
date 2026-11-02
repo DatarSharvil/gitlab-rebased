@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  figureSpan,
   frameIndex,
   marksOf,
   SETTLED_MOMENT,
@@ -78,12 +79,34 @@ describe('the hearts’ stage', () => {
     expect(textsOf(heartsStage({ uniqueCollaborators: 2, topCollaborators: [] }))).toEqual([]);
   });
 
-  it('clears a dark patch behind the crowd that stops short of the road', () => {
-    const [behind] = pixelsOf(heartsStage(FIXTURES.maximum.figures).scenery?.(SETTLED_MOMENT) ?? []);
-    expect(behind?.colour).toEqual(BG);
-    expect(Math.max(...(behind?.pixels ?? []).map(({ y }) => (behind?.y ?? 0) + y * ART))).toBeLessThan(
-      ROAD_LEVEL - ART,
-    );
+  it('counts the closest teammate’s exchanges below the whole crowd', () => {
+    const wide = heartsStage(FIXTURES.maximum.figures);
+    for (const stage of [wide, { ...wide, ...wide.narrow }]) {
+      const crowd = crowdOf(stage);
+      const [count] = crowd.filter((mark) => mark.kind === 'text');
+      const lowest = Math.max(...figures(crowd).flatMap((mark) => mark.pixels.map(({ y }) => mark.y + (y + 1) * ART)));
+      expect(count?.y).toBeGreaterThan(lowest + 0.5);
+    }
+  });
+
+  it.each([
+    { width: 320, height: 568 },
+    { width: 360, height: 640 },
+    { width: 390, height: 844 },
+    { width: 430, height: 932 },
+  ])('spreads a full crowd across nine tenths of a $width×$height phone', (phone) => {
+    const year = FIXTURES.maximum.figures;
+    const { left, right } = figureSpan(storyStages(year), frameIndex(year, 'hearts'), phone);
+    expect((right - left) / phone.width).toBeGreaterThan(0.85);
+  });
+
+  it('asks the land for a clearing over the whole crowd, wide or narrow, and draws no dark patch of its own', () => {
+    const wide = heartsStage(FIXTURES.maximum.figures);
+    for (const stage of [wide, { ...wide, ...wide.narrow }]) {
+      const top = Math.min(...hearts(crowdOf(stage)).map(({ y, size }) => y - (size * CELL) / 2));
+      expect(wide.clearing?.up).toBeGreaterThan(ROAD_LEVEL - top);
+    }
+    expect(wide.scenery).toBeUndefined();
   });
 
   it('bobs the hearts with time and holds them still at time 0', () => {

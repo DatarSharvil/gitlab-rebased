@@ -41,6 +41,7 @@ type Viewport = { width: number; height: number };
 interface Box {
   what: string;
   text?: boolean;
+  phrase?: boolean;
   left: number;
   right: number;
   top: number;
@@ -48,6 +49,7 @@ interface Box {
 }
 
 const CAP = 0.72;
+const SOLID = 0.6;
 const KEY = { y: 8, apart: 2.2 } as const;
 const ROAD_CELLS = { wide: 6, narrow: 4 } as const;
 const ROAD_LINE = { wide: 9, narrow: 8 } as const;
@@ -58,11 +60,11 @@ const nameOf = (mark: StageMark) => (mark.kind === 'text' ? `text “${mark.text
 const textBox = (what: string, text: string, px: number, x: number, y: number, align: CanvasTextAlign): Box => {
   const width = text.length * px * MONO_ADVANCE;
   const left = align === 'center' ? x - width / 2 : align === 'right' || align === 'end' ? x - width : x;
-  return { what, text: true, left, right: left + width, top: y - px * CAP, bottom: y };
+  return { what, text: true, phrase: /\s/.test(text), left, right: left + width, top: y - px * CAP, bottom: y };
 };
 
-const boxesOf = (mark: StageMark, geometry: StageGeometry, origin: GridPoint): Box[] => {
-  if (mark.alpha < 0.01) return [];
+const boxesOf = (mark: StageMark, geometry: StageGeometry, origin: GridPoint, least = 0.01): Box[] => {
+  if (mark.alpha < least) return [];
   const { unit, cell, mobile } = geometry;
   const what = nameOf(mark);
   const x = origin.x + mark.x * unit;
@@ -71,7 +73,7 @@ const boxesOf = (mark: StageMark, geometry: StageGeometry, origin: GridPoint): B
     const pixel = artPixel(geometry);
     const [left, top] = [Math.round(x), Math.round(y)];
     return mark.pixels.flatMap((dot) =>
-      mark.alpha * (dot.alpha ?? 1) < 0.01
+      mark.alpha * (dot.alpha ?? 1) < least
         ? []
         : [
             {
@@ -120,6 +122,9 @@ export const trespasses = (
   const { world } = walk;
   const room = world.rooms[index];
   const moment = { ...SETTLED_MOMENT, roadX: roadXInRoom(motion, index, stage, geometry) };
+  const figures = (stage.marks?.(moment) ?? [])
+    .filter((mark) => keep(mark) && mark.kind !== 'text')
+    .flatMap((mark) => boxesOf(mark, geometry, origin, SOLID));
   const boxes = [
     ...marksOf(stage, moment)
       .filter(keep)
@@ -137,6 +142,15 @@ export const trespasses = (
       const meet = box.right > other.left && box.left < other.right && box.bottom > other.top && box.top < other.bottom;
       if (meet) found.add(`${box.what} over ${other.what}`);
     }
+    const figure = figures.find(
+      (other) =>
+        box.phrase &&
+        box.right > other.left &&
+        box.left < other.right &&
+        box.bottom > other.top &&
+        box.top < other.bottom,
+    );
+    if (figure) found.add(`${box.what} over a ${figure.what}`);
   });
   for (const box of boxes) {
     if (box.left < GUTTER || box.right > width - GUTTER) found.add(`${box.what} off the side`);
@@ -157,6 +171,25 @@ export const trespasses = (
     }
   }
   return [...found];
+};
+
+export const figureSpan = (
+  stages: readonly (FrameStage | undefined)[],
+  index: number,
+  { width, height }: Viewport,
+): { left: number; right: number } => {
+  const geometry = stageGeometry(width, height);
+  const motion = stageMotion(stages, index, 1, geometry, true);
+  const stage = stageAt(stages[index], geometry.mobile);
+  const origin = roomOnScreen(motion, index, stage, geometry);
+  const moment = { ...SETTLED_MOMENT, roadX: origin && stage ? roadXInRoom(motion, index, stage, geometry) : 0 };
+  const boxes =
+    stage && origin
+      ? (stage.marks?.(moment) ?? [])
+          .filter(({ kind }) => kind !== 'text')
+          .flatMap((mark) => boxesOf(mark, geometry, origin))
+      : [];
+  return { left: Math.min(...boxes.map(({ left }) => left)), right: Math.max(...boxes.map(({ right }) => right)) };
 };
 
 export const storyStages = (figures: StoryFigures): (FrameStage | undefined)[] =>
