@@ -4,7 +4,13 @@ import { emblemMarks } from './emblemMarks';
 
 export const builderTypeStage = (figures: ArchetypeFigures): FrameStage => {
   const type = archetype(figures);
-  if (!type) return { label: '', side: 'right' };
+  if (!type) {
+    return {
+      label: 'A builder’s emblem, the GitLab tanuki',
+      side: 'right',
+      marks: () => emblemMarks('builder', { built: 1 }),
+    };
+  }
   return {
     label: `${type.title}’s emblem`,
     side: 'right',

@@ -5,24 +5,13 @@ import { ART, type ArtPixel, clamp, type FrameStage, type StageMark, type StageM
 import type { StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
 import { formatFigure, roundUnit } from './frameFigure';
+import { TANUKI, tanukiEye } from './tanuki';
 
-const TANUKI = [
-  '.XX......XX.',
-  '.XXX....XXX.',
-  'XXXXXXXXXXXX',
-  'XXXXXXXXXXXX',
-  'XXXXXXXXXXXX',
-  '.XXXXXXXXXX.',
-  '..XXXXXXXX..',
-  '....XXXX....',
-] as const;
 const TANUKI_SCALE = 2;
 const TANUKI_INKS = { ears: [123, 98, 200], face: [155, 125, 224], chin: [94, 72, 170] } as const satisfies Record<
   string,
   Rgb
 >;
-const EYES = [3, 8] as const;
-const EYE_ROW = 4;
 const EYE: Rgb = [28, 27, 36];
 const GEM_INKS = [TANUKI_ORANGE, TANUKI_PINK, LAVENDER, CANDLE, TANUKI_PURPLE] as const;
 const GREY: Rgb = [74, 70, 96];
@@ -49,8 +38,7 @@ const TANUKI_HEIGHT = TANUKI.length;
 const tanukiPixels: ArtPixel[] = TANUKI.flatMap((line, row) =>
   [...line].flatMap((cell, column) => {
     if (cell !== 'X') return [];
-    const eye = row === EYE_ROW && EYES.some((at) => at === column);
-    return scaled(column - TANUKI_WIDTH / 2, row - TANUKI_HEIGHT, eye ? EYE : tanukiInk(row));
+    return scaled(column - TANUKI_WIDTH / 2, row - TANUKI_HEIGHT, tanukiEye(row, column) ? EYE : tanukiInk(row));
   }),
 ).map((pixel) => ({ ...pixel, y: pixel.y + GEM.row - ABOVE_GEMS }));
 
