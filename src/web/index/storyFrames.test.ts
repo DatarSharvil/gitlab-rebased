@@ -88,15 +88,16 @@ describe('the Rebased story frames', () => {
     expect(copyOnRight).toEqual(['bridge', 'meadow', 'climb']);
   });
 
-  it('runs one road through every room, and none across the cover, the question or the card', () => {
+  it('runs one road through every room, and none across the cover or the blank stage', () => {
     expect(frames.filter(({ stage }) => stage.road === undefined).map(({ id }) => id)).toEqual([
       'cover',
       'question',
+      'builder-type',
       'main-road',
     ]);
   });
 
-  it('gives each room a backdrop for the fog to reveal, and the cover, the question and the card none', () => {
+  it('gives each room a backdrop for the fog to reveal, and the cover and the blank stage none', () => {
     expect(Object.fromEntries(frames.map(({ id, stage }) => [id, stage.backdrop]))).toEqual({
       cover: undefined,
       start: 'forest',
@@ -109,7 +110,7 @@ describe('the Rebased story frames', () => {
       hearts: 'cells',
       'build-with-gitlab': 'void',
       question: undefined,
-      'builder-type': 'stars',
+      'builder-type': undefined,
       'main-road': undefined,
     });
   });
