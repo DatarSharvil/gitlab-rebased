@@ -2,11 +2,16 @@ const NOT_A_PERSON = new Set(['gitlab-bot', 'ghost1', 'unknown']);
 
 const PROJECT_BOT = /project_\d+_bot/;
 
-/** GitLab's own bots, such as `GitLabDuo` and `gitlab-dependency-update-bot`, in any case as GitLab matches names. */
-const GITLAB_BOT = /^gitlabduo$|-bot$/i;
+/** GitLab's own bots, such as `gitlab-dependency-update-bot`, in any case as GitLab matches names. */
+const GITLAB_BOT = /-bot$/i;
+
+/** GitLab Duo's account, `GitLabDuo`, in any case as GitLab matches names. */
+const DUO = /^gitlabduo$/i;
+
+export const isDuo = (username: string): boolean => DUO.test(username);
 
 export const isPerson = (username: string): boolean =>
-  !NOT_A_PERSON.has(username) && !PROJECT_BOT.test(username) && !GITLAB_BOT.test(username);
+  !NOT_A_PERSON.has(username) && !PROJECT_BOT.test(username) && !GITLAB_BOT.test(username) && !isDuo(username);
 
 export const isCollaborator = (username: string, reader: string): boolean => username !== reader && isPerson(username);
 

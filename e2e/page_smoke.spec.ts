@@ -504,7 +504,10 @@ test.describe('every published page', () => {
     for (const filter of await filterButtons(page).all()) await filter.click();
 
     const switches = page.getByRole('switch');
-    await expect(switches.first()).toBeVisible();
+    await expect(
+      switches.first(),
+      'no Include private switch: build from data with private work, `pnpm fixtures:generate --includePrivate -y 2026`',
+    ).toBeVisible();
     for (const toggle of await switches.all()) {
       await expect(toggle).toHaveAccessibleName(/\S/);
       await expect(toggle).toHaveAttribute('aria-checked', /^(true|false)$/);

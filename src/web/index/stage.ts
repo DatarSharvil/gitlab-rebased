@@ -41,6 +41,7 @@ export interface TextMark extends MarkAt {
   align?: CanvasTextAlign;
   lines?: number;
   beside?: { size: number; suffix?: string };
+  wideOnly?: boolean;
 }
 
 export type StageMark =
