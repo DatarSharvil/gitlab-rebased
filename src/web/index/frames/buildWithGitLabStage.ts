@@ -324,7 +324,6 @@ const smoke = ({ arrive, action, time }: StageMoment): StageMark[] => [
 
 export const buildWithGitLabStage = (): FrameStage => ({
   label: 'A village of dark houses where the road ends, one lit orange that is yours, its chimney smoking code',
-  side: 'right',
   road: ROAD_LEVEL,
   ground: 'village',
   scenery: village,

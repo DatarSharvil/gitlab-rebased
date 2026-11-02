@@ -103,10 +103,9 @@ describe('the meadow’s stage', () => {
     expect(meadowStage('steady').marks?.({ arrive: 1, action: 0, time: 0, head: 0 })).toEqual([]);
   });
 
-  it('stays within the room, on the left beside the copy', () => {
+  it('stays within the room', () => {
     for (const rhythm of RHYTHMS) {
       const stage = meadowStage(rhythm);
-      expect(stage.side).toBe('left');
       for (const time of [0, 1.7, 5.2]) {
         for (const mark of marksOf(stage, { time })) {
           const [left, right, top, bottom] = reach(mark);

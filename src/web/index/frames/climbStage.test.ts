@@ -49,9 +49,8 @@ describe('the climb’s stage', () => {
     expect(texts).toContain('16 changes');
   });
 
-  it('keys the heights and puts the stage left of the copy', () => {
+  it('keys the heights', () => {
     const stage = climbStage({ monthlyMerges: AUGUST });
-    expect(stage.side).toBe('left');
     expect(stage.key).toEqual({ lines: ['Height = changes per month'] });
   });
 

@@ -126,7 +126,6 @@ export const startStage = ({
   label: firstMergedOn
     ? `A stone gate on the road with a campfire beside it: your first merge request, on ${longDate(firstMergedOn)}`
     : 'A stone gate on the road with a campfire beside it',
-  side: 'right',
   road: ROAD_LEVEL,
   ground: 'meadow',
   scenery: ({ arrive, roadX = FIRE.road }: StageMoment) => [

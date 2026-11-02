@@ -249,7 +249,7 @@ const flowerMarks =
   };
 
 export const gardenStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges'>): FrameStage => {
-  const base = { side: 'right' as const, road: ROAD_LEVEL, ground: 'field' as const };
+  const base = { road: ROAD_LEVEL, ground: 'field' as const };
   const garden = projectMerges.slice(1);
   if (!garden.length) return { ...base, label: 'A bare garden, no flowers beyond camp yet' };
   const more = garden.length - MOST_FLOWERS;

@@ -101,7 +101,6 @@ describe('the hearts’ stage', () => {
     const stage = heartsStage({ uniqueCollaborators: 0, topCollaborators: [] });
     expect(marksOf(stage)).toEqual([]);
     expect(stage.key).toBeUndefined();
-    expect(stage.side).toBe('right');
   });
 
   it.each(Object.entries({ ...FIXTURES, nothingMerged: { figures: EDGE_CASES.nothingMerged } }))(

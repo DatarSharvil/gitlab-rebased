@@ -207,7 +207,6 @@ const treeKey = (unit: number) => (unit === 1 ? 'One tree = one change' : `One t
 export const campStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges' | 'totalMergedMRs'>): FrameStage => {
   const top = projectMerges[0];
   const base = {
-    side: 'right' as const,
     road: ROAD_LEVEL,
     ground: 'forest' as const,
     reach: CAMP_REACH,

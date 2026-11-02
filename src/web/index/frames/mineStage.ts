@@ -216,7 +216,6 @@ export const mineStage = ({ contributions }: Pick<StoryFigures, 'contributions'>
   const gems = gemsFor(contributions);
   return {
     label: labelOf(contributions, gems.length),
-    side: 'right',
     road: ROAD_LEVEL,
     ground: 'under',
     clearing: MINE_CLEARING,

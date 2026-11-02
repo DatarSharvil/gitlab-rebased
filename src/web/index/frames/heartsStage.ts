@@ -143,7 +143,7 @@ const teammates =
 
 export const heartsStage = (figures: Hearts): FrameStage => {
   const { uniqueCollaborators } = figures;
-  const base = { side: 'right' as const, road: ROAD_LEVEL, reach: ROOM_REACH, ground: 'meadow' as const };
+  const base = { road: ROAD_LEVEL, reach: ROOM_REACH, ground: 'meadow' as const };
   if (uniqueCollaborators <= 0) return { ...base, label: 'An empty road, waiting for company' };
   return {
     ...base,

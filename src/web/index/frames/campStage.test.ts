@@ -152,7 +152,6 @@ describe('the camp’s stage', () => {
   it('stays within the room', () => {
     for (const merged of [1, 18, 40, 590, 12_345]) {
       const stage = campOf(merged, LONG_NAME);
-      expect(stage.side).toBe('right');
       for (const mark of marksOf(stage)) {
         const [left, right, top, bottom] = reach(mark);
         expect(left).toBeGreaterThanOrEqual(-11);

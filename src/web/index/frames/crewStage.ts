@@ -125,7 +125,6 @@ export const crewStage = ({ duoReviewedMRs }: Pick<StoryFigures, 'duoReviewedMRs
   const gems = Math.ceil(duoReviewedMRs / unit);
   return {
     label: `A tanuki over a row of gems, ${counted(duoReviewedMRs, 'merge request')} Duo reviewed`,
-    side: 'left',
     road: ROAD_LEVEL,
     ground: 'rock',
     clearing: clearingOf(gems),

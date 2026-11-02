@@ -258,7 +258,6 @@ export const bridgeStage = ({ totalMergedMRs }: Pick<StoryFigures, 'totalMergedM
   label: totalMergedMRs
     ? `A bridge of planks over a river, ${counted(totalMergedMRs, 'merged change')}`
     : 'A river with no bridge across it yet',
-  side: 'left',
   road: ROAD_LEVEL,
   straight: SPAN.wide + SPAN.short,
   ground: 'meadow',
