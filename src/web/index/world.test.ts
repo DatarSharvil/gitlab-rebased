@@ -9,32 +9,32 @@ const BLANK: FrameStage = { label: '', side: 'right' };
 const STAGES = [coverStage(), room('right'), room('left'), room('right'), BLANK, yourCardStage()];
 
 describe('the world', () => {
-  it('lays each room on the road 110 cells below the last, the first at row 230', () => {
-    expect(worldOf(STAGES, 1440).rooms.map((at) => at?.row)).toEqual([undefined, 230, 340, 450, undefined, undefined]);
+  it('lays each room on the road 110 cells below the last, the first at row 320', () => {
+    expect(worldOf(STAGES, 1440).rooms.map((at) => at?.row)).toEqual([undefined, 320, 430, 540, undefined, undefined]);
   });
 
   it('runs the road from the first room down to the last, ending there before the blank stage', () => {
-    expect(worldOf(STAGES, 1440).road).toEqual({ start: 230, end: 450 });
+    expect(worldOf(STAGES, 1440).road).toEqual({ start: 320, end: 540 });
     expect(worldOf([coverStage(), BLANK, yourCardStage()], 1440).road).toBeUndefined();
   });
 
   it('leans the road toward each room’s side at its row on a wide screen, 7% of the columns off the middle', () => {
     const { roadX } = worldOf(STAGES, 1440);
-    expect([230, 340, 450].map(roadX)).toEqual([137, 103, 137]);
+    expect([320, 430, 540].map(roadX)).toEqual([137, 103, 137]);
   });
 
   it('runs the road down a left lane on a phone, winding no more than two cells out of it', () => {
     const { roadX } = worldOf(STAGES, 390);
-    const rows = Array.from({ length: 300 }, (_, index) => 200 + index);
-    expect([230, 340, 450].map(roadX)).toEqual([11, 11, 11]);
+    const rows = Array.from({ length: 300 }, (_, index) => 290 + index);
+    expect([320, 430, 540].map(roadX)).toEqual([11, 11, 11]);
     expect(rows.filter((row) => Math.abs(roadX(row) - 11) > 2)).toEqual([]);
     expect(new Set(rows.map(roadX)).size).toBeGreaterThan(1);
   });
 
   it.each([1440, 390])('runs the road straight into a room over the rows its stage asks, at %ipx', (width) => {
     const { roadX } = worldOf([coverStage(), room('right'), { ...room('left'), straight: 42 }, room('right')], width);
-    const rows = Array.from({ length: 43 }, (_, index) => 298 + index);
-    expect(new Set(rows.map(roadX))).toEqual(new Set([roadX(340)]));
+    const rows = Array.from({ length: 43 }, (_, index) => 388 + index);
+    expect(new Set(rows.map(roadX))).toEqual(new Set([roadX(430)]));
     const winding = worldOf(STAGES, width).roadX;
     expect(new Set(rows.map(winding)).size).toBeGreaterThan(1);
   });
@@ -59,17 +59,17 @@ describe('the world', () => {
 
   it('centres each room on its own side on a wide screen, the copy taking the other', () => {
     expect(worldOf(STAGES, 1440).rooms.slice(1, 4)).toEqual([
-      { row: 230, side: 'right', column: 173 },
-      { row: 340, side: 'left', column: 67 },
-      { row: 450, side: 'right', column: 173 },
+      { row: 320, side: 'right', column: 173 },
+      { row: 430, side: 'left', column: 67 },
+      { row: 540, side: 'right', column: 173 },
     ]);
   });
 
   it('sits every room right of the road on a phone, the copy above it', () => {
     expect(worldOf(STAGES, 390).rooms.slice(1, 4)).toEqual([
-      { row: 230, side: 'right', column: 44 },
-      { row: 340, side: 'right', column: 44 },
-      { row: 450, side: 'right', column: 44 },
+      { row: 320, side: 'right', column: 44 },
+      { row: 430, side: 'right', column: 44 },
+      { row: 540, side: 'right', column: 44 },
     ]);
   });
 });

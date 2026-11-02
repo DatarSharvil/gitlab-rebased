@@ -132,7 +132,7 @@ describe('storyPainter', () => {
       expect({ sx, dx, columns, width }).toEqual({ sx: 0, dx: 0, columns: 240, width: 1440 });
       expect(height).toBe((rows ?? 0) * 6);
       expect(rows).toBeLessThanOrEqual(900 / 6 + 2);
-      expect(sy).toBe(340 - 75);
+      expect(sy).toBe(430 - 75);
       expect(Number.isInteger(dy)).toBe(true);
     });
 

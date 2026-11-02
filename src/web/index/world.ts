@@ -1,8 +1,8 @@
 import { type FrameStage, layoutOf, lerp, MD_BREAKPOINT, type StageSide, smooth } from './stage';
 
 const CELL = { wide: 6, narrow: 5 };
-const FIRST_ROW = 230;
-export const HORIZON = FIRST_ROW - 46;
+export const HORIZON = 184;
+const FIRST_ROW = HORIZON + 136;
 const ROOM_ROWS = 110;
 const ROOM_AT = { left: 0.28, right: 0.72, narrow: 0.57 };
 const LANE = { wide: 0.5, narrow: 0.14 };

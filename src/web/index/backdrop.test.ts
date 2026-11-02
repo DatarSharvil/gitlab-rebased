@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { contrast, screened } from '../testing/contrast';
 import { BACKDROP_INKS, backdropOf, DARKEST_INKS } from './backdrop';
 import { FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
-import { BG, INK, MUTED_INK, TANUKI_ORANGE } from './palette';
+import { BG, INK, MUTED_INK, type Rgb, TANUKI_ORANGE } from './palette';
+import { SKY_TOP, skyOf } from './sky';
 import { artScaleAtMost, type FrameStage, stageGeometry } from './stage';
+import { stageMotion } from './stageTween';
 import { storyFrames } from './storyFrames';
+import { pinnedStage } from './timeline';
 import { worldOf } from './world';
 
 const STAGES = storyFrames(FIXTURES.guardian.figures, {
@@ -100,6 +103,52 @@ describe('the backdrop', () => {
       'leaves only its darkest inks across the top half of a $width×$height phone',
       (viewport) => {
         expect(lit(viewport)).toEqual([]);
+      },
+    );
+
+    const worstUnderTheStart = ({ width, height }: { width: number; height: number }) => {
+      const geometry = stageGeometry(width, height);
+      const start = STAGES.findIndex((stage) => stage?.road !== undefined);
+      const { walk } = stageMotion(STAGES, start, pinnedStage(0.6), geometry, false);
+      const land = backdropOf(STAGES, width);
+      const room = walk?.world.rooms[start];
+      if (!walk || !land || !room) return 0;
+      const { columns, cell } = walk.world;
+      const sky = skyOf(walk.world);
+      const bottom = geometry.mobile ? height / 2 : geometry.middle + COPY_BELOW_MIDDLE;
+      const [from, to] = geometry.mobile
+        ? [0, columns]
+        : room.side === 'right'
+          ? [0, columns / 2]
+          : [columns / 2, columns];
+      const rowAt = (px: number) => walk.camera + (px - geometry.middle) / cell;
+      const behind = (x: number, y: number): Rgb => {
+        const ink = y >= 0 ? (land.cells[y * land.columns + x] ?? 0) : 0;
+        if (ink) return BACKDROP_INKS[ink] ?? BG;
+        if (y < 0) return SKY_TOP;
+        if (y >= sky.rows) return BG;
+        const at = (y * sky.columns + x) * 4;
+        return [...sky.pixels.slice(at, at + 3)] as unknown as Rgb;
+      };
+      let worst = Number.POSITIVE_INFINITY;
+      for (let y = Math.floor(rowAt(0)); y < rowAt(bottom); y++) {
+        for (let x = Math.ceil(from); x < to; x++) {
+          const ground = behind(x, y);
+          for (const text of [INK, MUTED_INK, TANUKI_ORANGE]) {
+            worst = Math.min(worst, contrast(screened(text, ground), screened(BG, ground)));
+          }
+        }
+      }
+      return worst;
+    };
+
+    it.each([
+      ...sweep([1024, 1280, 1440, 1680, 1920], [600, 720, 900, 1080, 1200]),
+      ...sweep([320, 360, 390, 430], [568, 667, 844, 932]),
+    ])(
+      'keeps the start’s copy at AA over the sky and land behind it, as the start lands on a $width×$height screen',
+      (viewport) => {
+        expect(worstUnderTheStart(viewport)).toBeGreaterThanOrEqual(4.5);
       },
     );
   });
