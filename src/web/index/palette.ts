@@ -14,7 +14,6 @@ export const INK: Rgb = [244, 241, 248];
 export const SOFT_INK: Rgb = [200, 196, 214];
 export const MUTED_INK: Rgb = [165, 161, 182];
 export const BG: Rgb = [19, 18, 25];
-export const HAIRLINE_INK: Rgb = [255, 255, 255];
 export const CANDLE: Rgb = [255, 201, 166];
 export const BARK: Rgb = [138, 106, 85];
 export const STONE = {
