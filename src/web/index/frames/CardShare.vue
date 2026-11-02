@@ -3,7 +3,7 @@ import { onUnmounted, ref } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import type { ArchetypeKey } from '../archetype';
 import { browserDevice, cardFileName, shareableUrl, shareCard } from './cardShare';
-import { roadCardImage } from './roadCardCanvas';
+import { roadCardImage } from './roadCardImage';
 import type { RoadCard } from './yourCardFrame';
 
 const { card, year, archetype } = defineProps<{

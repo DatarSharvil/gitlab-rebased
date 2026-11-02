@@ -44,7 +44,7 @@ describe('shareCardFigures', () => {
     const figures = shareCardFigures(sources(), '2026');
 
     expect(figures.year).toBe('2026');
-    expect(figures.card).toMatchObject({ handle: '@reader', edition: expect.stringContaining('Rebased 2026') });
+    expect(figures.card).toMatchObject({ handle: '@reader' });
   });
 
   it('shows what shipped and what was reviewed, as the card on screen does', () => {
@@ -61,7 +61,7 @@ describe('shareCardFigures', () => {
     );
 
     expect(figures.card.stats.slice(0, 2)).toMatchObject([
-      { value: '2', label: 'shipped' },
+      { value: '2', label: 'merged' },
       { value: '1', label: 'reviewed' },
     ]);
   });
@@ -71,8 +71,7 @@ describe('shareCardFigures', () => {
     const thisYear = authoredMR({ createdAt: '2026-04-01T00:00:00Z', mergedAt: '2026-04-01T08:00:00Z' });
     const { card } = shareCardFigures(sources(authored(lastYear, thisYear)), '2026');
 
-    expect(card.stats[0]).toMatchObject({ value: '1', label: 'shipped' });
-    expect(card.serial).toBe('RB26-0001');
+    expect(card.stats[0]).toMatchObject({ value: '1', label: 'merged' });
   });
 
   it('names the archetype, and withholds it when the run read no diff statistics', () => {

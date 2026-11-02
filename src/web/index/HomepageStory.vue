@@ -14,6 +14,7 @@ const props = defineProps<{
   reader: StoryContext['reader'];
   gitlabYear: string;
   capabilities: StoryCapabilities;
+  base: string;
 }>();
 
 const frames = computed(() => {
@@ -21,6 +22,7 @@ const frames = computed(() => {
   return storyFrames(storyFigures(storyYear(sources, props.gitlabYear, props.capabilities)), {
     reader: props.reader,
     gitlabYear: props.gitlabYear,
+    base: props.base,
   });
 });
 </script>

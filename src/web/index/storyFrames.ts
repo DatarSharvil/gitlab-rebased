@@ -43,13 +43,14 @@ export type StoryFrame = FrameBase &
     | { kind: 'cover'; props: { username: string; gitlabYear: string } }
     | {
         kind: 'your-card';
-        props: { username: string; gitlabYear: string; figures: YourCardSources };
+        props: { username: string; gitlabYear: string; figures: YourCardSources; base?: string };
       }
   );
 
 export interface StoryContext {
   reader: Pick<PublishedData['user_info'], 'username' | 'joinedAt'>;
   gitlabYear: string;
+  base?: string;
 }
 
 const COVER_LENGTH = 0.6;
@@ -178,7 +179,7 @@ export const storyFrames = (figures: StoryFigures, context: StoryContext): Story
       id: 'main-road',
       label: 'The main road',
       kind: 'your-card',
-      props: { username: reader.username, gitlabYear, figures },
+      props: { username: reader.username, gitlabYear, figures, base: context.base },
       flows: true,
       stage: yourCardStage(),
     },

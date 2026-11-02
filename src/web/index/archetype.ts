@@ -14,7 +14,7 @@ export interface Archetype {
   title: string;
 }
 
-const TITLES: Record<ArchetypeKey, string> = {
+export const ARCHETYPE_TITLES: Record<ArchetypeKey, string> = {
   guardian: 'The Guardian',
   mentor: 'The Mentor',
   engine: 'The Engine',
@@ -43,5 +43,5 @@ const archetypeKey = ({
 
 export const archetype = (figures: ArchetypeFigures): Archetype | null => {
   const key = archetypeKey(figures);
-  return key && { key, title: TITLES[key] };
+  return key && { key, title: ARCHETYPE_TITLES[key] };
 };
