@@ -3,11 +3,12 @@ import { checked, type GridPoint } from './stage';
 import { HORIZON, type World } from './world';
 
 const BELOW_CAMERA = { wide: 50, narrow: 30 };
+const COPY_BELOW_CAMERA = { wide: 26, narrow: -20 };
 const LEAD = { wide: { x: 0.85, above: 56 }, narrow: { x: 0.8, above: 36 } };
 const SUN_RADIUS = { wide: 12, narrow: 9 };
 const SPAN = { wide: 96, narrow: 135 };
 const UNDER = 14;
-const STRETCH = { across: 3.2, up: 3.2 };
+const STRETCH = { across: 3.2, up: 5 };
 const STAR_EVERY = 85;
 const HALO = { wide: 70, narrow: 40 };
 
@@ -258,7 +259,10 @@ const starsOf = (columns: number, mobile: boolean, sunX: number, radius: number)
   const random = seeded(77);
   const lowest = HORIZON - Math.round(SPAN[layoutOf(mobile)] * 0.28);
   const wanted = Math.round((columns * lowest) / STAR_EVERY);
-  const copy = { right: mobile ? columns : columns / 2, below: HORIZON - BELOW_CAMERA[layoutOf(mobile)] + 6 };
+  const copy = {
+    right: mobile ? columns : columns / 2,
+    below: HORIZON - BELOW_CAMERA[layoutOf(mobile)] + COPY_BELOW_CAMERA[layoutOf(mobile)],
+  };
   const stars: Star[] = [];
   for (let tried = 0; stars.length < wanted && tried < wanted * 20; tried++) {
     const x = random() * columns;
@@ -302,7 +306,7 @@ const paintObjects = (painting: Painting, mobile: boolean) => {
     paintPlanet(painting, at(columns, 0.5), above(40), 2);
     return;
   }
-  paintCloud(painting, at(columns, 0.11), above(20), wide(0.13), WARM_CLOUD, 5);
+  paintCloud(painting, at(columns, 0.07), above(11), wide(0.1), WARM_CLOUD, 5);
   paintCloud(painting, at(columns, 0.88), above(36), wide(0.13), WARM_CLOUD, 9);
   paintCloud(painting, at(columns, 0.7), above(72), wide(0.07), COOL_CLOUD, 13);
   paintStreak(painting, at(columns, 0.74), above(86), wide(0.2), STREAK.cool, 3);

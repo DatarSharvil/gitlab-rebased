@@ -25,7 +25,7 @@ const STORY: FrameStage[] = [coverStage(), { label: 'a room', side: 'right', roa
 
 describe('the sunset', () => {
   it.each([
-    ['a wide screen', 1280, 0.5, 6],
+    ['a wide screen', 1280, 0.5, 26],
     ['a phone', 390, 1, -20],
   ] as const)('keeps the cover’s copy readable over the sky on %s', (_, width, across, below) => {
     const world = worldOf(STORY, width);
