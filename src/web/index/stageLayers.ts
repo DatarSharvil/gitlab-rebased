@@ -1,4 +1,4 @@
-import { BG, css, INK, MONO, MUTED_INK, type Rgb } from './palette';
+import { BG, css, MONO, MUTED_INK, type Rgb } from './palette';
 import {
   artPixel,
   type FrameStage,
@@ -16,7 +16,7 @@ import {
   stageClears,
   type TextSize,
 } from './stage';
-import { roadXInRoom, roomOnScreen, type StageMotion, type Walk, worldOnScreen } from './stageTween';
+import { roadXInRoom, roomOnScreen, type StageMotion, worldOnScreen } from './stageTween';
 import type { Layer, StoryScene } from './storyPainter';
 import type { World } from './world';
 
@@ -140,8 +140,10 @@ export const keyX = (text: string, px: number, x: number, width: number, from = 
   return Math.min(Math.max(x, from + half), width - GUTTER - half);
 };
 
+const KEYS_CLEAR = 8;
+
 export const keysFrom = (world: World, row: number): number =>
-  world.mobile ? (world.roadX(row) + 1) * world.cell + ROAD.keysClear : GUTTER;
+  world.mobile ? (world.roadX(row) + 1) * world.cell + KEYS_CLEAR : GUTTER;
 
 const keyLayer = ({ geometry, x: cx, y: cy, keysFrom: from }: View, key: StageKey, alpha: number): Layer => ({
   alpha,
@@ -156,29 +158,6 @@ const keyLayer = ({ geometry, x: cx, y: cy, keysFrom: from }: View, key: StageKe
       const x = keyX(text, px, cx, geometry.width, from);
       context.fillText(text.toUpperCase(), Math.round(x), cy + KEY_Y * geometry.unit + line * px * 2.2);
     });
-  },
-});
-
-const ROAD = {
-  band: { wide: 10, narrow: 2 },
-  keysClear: 8,
-  alpha: 0.26,
-} as const;
-
-const roadLayer = (geometry: StageGeometry, walk: Walk): Layer => ({
-  alpha: walk.alpha * ROAD.alpha,
-  draw: (context) => {
-    const { world, camera } = walk;
-    if (!world.road) return;
-    const { cell, roadX } = world;
-    const band = ROAD.band[layoutOf(geometry.mobile)];
-    const top = Math.max(world.road.start, Math.floor(camera - geometry.middle / cell) - 1);
-    const bottom = Math.min(world.road.end, Math.ceil(camera + (geometry.height - geometry.middle) / cell) + 1);
-    context.fillStyle = rgb(INK);
-    for (let row = top; row <= bottom; row++) {
-      const { x, y } = worldOnScreen(walk, geometry, { x: roadX(row), y: row });
-      context.fillRect(Math.round(x - band / 2), Math.round(y - cell / 2), band, Math.ceil(cell));
-    }
   },
 });
 
@@ -243,7 +222,6 @@ export const stageLayers = (
     ...roadXIn(frame),
   };
 
-  if (walk && walk.alpha > 0.01) layers.push(roadLayer(geometry, walk));
   const leaving = 1 - smooth(hop / 0.6);
   if (previous && leaving > 0.01 && !still) {
     const before = viewOf(frame - 1);

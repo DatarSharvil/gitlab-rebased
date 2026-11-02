@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   figureSpan,
+  focusAt,
   frameIndex,
   marksOf,
   SETTLED_MOMENT,
@@ -12,7 +13,7 @@ import {
 } from '../../testing/stage';
 import { BG, INK } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, CELL, type FrameStage, type StageMark } from '../stage';
+import { ART, CELL, type FrameStage, type StageMark, stageAt } from '../stage';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
 import { heartsStage } from './heartsStage';
 
@@ -155,5 +156,19 @@ describe('the hearts’ stage', () => {
       at === index && stage ? { ...stage, side: 'right' as const } : stage,
     );
     for (const viewport of VIEWPORTS) expect(trespasses(stages, index, viewport)).toEqual([]);
+  });
+});
+
+describe('the hearts’ focus', () => {
+  it('rests the lead block on the biggest heart, on a desktop and a phone', () => {
+    const stage = heartsStage(FIXTURES.guardian.figures);
+    for (const mobile of [false, true]) {
+      const shown = stageAt(stage, mobile);
+      const hearts = marksOf(shown ?? stage).flatMap((mark) => (mark.kind === 'heart' ? [mark] : []));
+      const biggest = hearts.reduce((best, heart) => (heart.size > best.size ? heart : best));
+      const focus = focusAt(shown);
+      expect(focus?.x).toBeCloseTo(biggest.x, 5);
+      expect(focus?.y).toBeCloseTo(biggest.y, 1);
+    }
   });
 });

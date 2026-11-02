@@ -12,7 +12,16 @@ import {
   WHITE,
 } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type ArtPixel, type FrameStage, pixelRect, type StageMark, type StageMoment, smooth } from '../stage';
+import {
+  ART,
+  type ArtPixel,
+  type FrameStage,
+  pixelRect,
+  type StageFocus,
+  type StageMark,
+  type StageMoment,
+  smooth,
+} from '../stage';
 import { hash2 } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
@@ -28,6 +37,7 @@ const LANTERN = { x: 22, y: 13 } as const;
 const GLOW = { reach: 14, alpha: 0.28, flicker: 0.15, pace: 4.3, quiver: 0.05, quiverPace: 14 } as const;
 const SPARKLE = { from: 0.8, every: 1.8, faintest: 0.1, count: 2 } as const;
 const DROP_BY = 0.75;
+const EMPTY_CART = { x: CART.left + CART.width / 2 - LEFT, y: CART.top - RAIL } as const;
 
 export const MINE_CLEARING: Clearing = { up: 12, down: 4.5 };
 
@@ -205,6 +215,11 @@ const sparkles = (gems: readonly Gem[], time: number, alpha: number): StageMark[
   }).flat();
 };
 
+const restOf = (gems: readonly Gem[]): StageFocus => {
+  const top = gems.reduce<Gem | undefined>((best, gem) => (best && best.y <= gem.y ? best : gem), undefined);
+  return { x: 0, y: ROAD_LEVEL, art: top ? { x: top.x + 1, y: top.y + 1 } : EMPTY_CART };
+};
+
 const labelOf = (contributions: number, gems: number) => {
   if (!gems) return 'An empty mine cart on its rail, no gems yet';
   const unit = gemUnit(contributions);
@@ -214,11 +229,13 @@ const labelOf = (contributions: number, gems: number) => {
 
 export const mineStage = ({ contributions }: Pick<StoryFigures, 'contributions'>): FrameStage => {
   const gems = gemsFor(contributions);
+  const rest = restOf(gems);
   return {
     label: labelOf(contributions, gems.length),
     road: ROAD_LEVEL,
     ground: 'under',
     clearing: MINE_CLEARING,
+    focus: () => rest,
     ...(gems.length ? { key: { lines: [`1 gem = ${counted(gemUnit(contributions), 'contribution')}`] } } : {}),
     scenery: ({ arrive, time }: StageMoment) => [
       { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: TIMBER, alpha: smooth(arrive), pixels: MINE_PIXELS },

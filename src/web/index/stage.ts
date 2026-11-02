@@ -47,6 +47,11 @@ export interface ArtPixel {
   alpha?: number;
 }
 
+export interface StageFocus extends GridPoint {
+  art?: GridPoint;
+  road?: boolean;
+}
+
 export interface StageKey {
   lines: readonly string[];
 }
@@ -64,7 +69,8 @@ export interface FrameStage {
   key?: StageKey;
   scenery?: (moment: StageMoment) => readonly StageMark[];
   marks?: (moment: StageMoment) => readonly StageMark[];
-  narrow?: Pick<FrameStage, 'key' | 'scenery' | 'marks'>;
+  focus?: (moment: Pick<StageMoment, 'roadX'>) => StageFocus;
+  narrow?: Pick<FrameStage, 'key' | 'scenery' | 'marks' | 'focus'>;
 }
 
 export const stageAt = (stage: FrameStage | undefined, mobile: boolean): FrameStage | undefined =>

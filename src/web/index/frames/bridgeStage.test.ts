@@ -93,3 +93,23 @@ describe('the bridge', () => {
     expect(marksOf(stage, { time: 0 })).not.toEqual(marksOf(stage, { time: 2 }));
   });
 });
+
+describe('the bridge’s focus', () => {
+  it('rests the lead block on the road, on the last plank laid, lit under it', () => {
+    const stage = bridgeStage({ totalMergedMRs: 23 });
+    for (const mobile of [false, true]) {
+      const focus = stageAt(stage, mobile)?.focus?.({});
+      const last = bridgeOf(23, mobile).planks.at(-1);
+      expect(focus?.road).toBe(true);
+      expect(focus?.x).toBe(0);
+      if (!last || !focus) throw new Error('no plank to rest on');
+      expect(plankUnder(last, focus.y)).toBe('under');
+    }
+  });
+
+  it('rests on the river where no plank is laid yet', () => {
+    const focus = bridgeStage({ totalMergedMRs: 0 }).focus?.({});
+    expect(focus?.road).toBe(true);
+    expect(focus?.y).toBeLessThan(0);
+  });
+});

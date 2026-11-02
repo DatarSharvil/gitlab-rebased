@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, textsOf, trespassingMarks } from '../../testing/stage';
+import { focusAt, marksOf, textsOf, trespassingMarks } from '../../testing/stage';
 import { BG, INK } from '../palette';
 import { ART, type StageMark } from '../stage';
 import { FIXTURES } from './figureFixtures';
@@ -130,4 +130,20 @@ describe('the meadow’s stage', () => {
       expect(trespassingMarks(FIXTURES[fixture].figures, 'meadow')).toEqual({});
     },
   );
+});
+
+describe('the meadow’s focus', () => {
+  it.each([
+    ['morning', 'Morning'],
+    ['afternoon', 'Afternoon'],
+    ['evening', 'Evening'],
+    ['steady', 'Afternoon'],
+    ['new', 'Afternoon'],
+  ] as const)('rests the lead block on the lead creature of a %s reader, above its label', (rhythm, label) => {
+    const stage = meadowStage(rhythm);
+    const name = marksOf(stage).find((mark) => mark.kind === 'text' && mark.text === label);
+    const focus = focusAt(stage);
+    expect(Math.abs((focus?.x ?? 99) - (name?.x ?? 0))).toBeLessThan(2.5);
+    expect(focus?.y).toBeLessThan((name?.y ?? 0) - 4);
+  });
 });

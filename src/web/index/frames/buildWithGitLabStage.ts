@@ -6,6 +6,7 @@ import {
   clamp,
   type FrameStage,
   pixelRect,
+  type StageFocus,
   type StageMark,
   type StageMoment,
   smoother,
@@ -322,10 +323,16 @@ const smoke = ({ arrive, action, time }: StageMoment): StageMark[] => [
   ),
 ];
 
+const yourWindow = (): StageFocus => {
+  const { centre, eaves } = shapeOf(YOURS);
+  return { x: 0, y: ROAD_LEVEL, art: { x: YOURS.x + centre, y: eaves + 1 } };
+};
+
 export const buildWithGitLabStage = (): FrameStage => ({
   label: 'A village of dark houses where the road ends, one lit orange that is yours, its chimney smoking code',
   road: ROAD_LEVEL,
   ground: 'village',
   scenery: village,
   marks: (moment) => [...lights(moment), ...smoke(moment)],
+  focus: yourWindow,
 });

@@ -8,6 +8,7 @@ import {
   clamp,
   type FrameStage,
   type Layout,
+  type StageFocus,
   type StageMark,
   type StageMoment,
 } from '../stage';
@@ -145,10 +146,18 @@ const teammates =
     });
   };
 
+const biggestHeart = (layout: Layout): StageFocus => {
+  const slot = SLOTS[layout][0] ?? { x: 0, y: 0 };
+  const size = (TIERS[0]?.size ?? 1) * CROWD[layout].grow;
+  const height = (4 * size * CELL) / 5;
+  return { x: slot.x * ART, y: ROAD_LEVEL + slot.y * ART - (PERSON_HEIGHT + HEART_GAP) * ART - height / 2 };
+};
+
 export const heartsStage = (figures: Hearts): FrameStage => {
   const { uniqueCollaborators } = figures;
   const base = { road: ROAD_LEVEL, reach: ROOM_REACH, ground: 'meadow' as const };
-  if (uniqueCollaborators <= 0) return { ...base, label: 'An empty road, waiting for company' };
+  if (uniqueCollaborators <= 0)
+    return { ...base, label: 'An empty road, waiting for company', focus: () => ({ x: 0, y: 0, road: true }) };
   return {
     ...base,
     label: `${counted(uniqueCollaborators, 'teammate')}, each with a heart above their head`,
@@ -160,6 +169,7 @@ export const heartsStage = (figures: Hearts): FrameStage => {
     },
     clearing: clearingOf(Math.min(MOST_PEOPLE, uniqueCollaborators)),
     marks: teammates(closenessOf(figures), 'wide'),
-    narrow: { marks: teammates(closenessOf(figures), 'narrow') },
+    focus: () => biggestHeart('wide'),
+    narrow: { marks: teammates(closenessOf(figures), 'narrow'), focus: () => biggestHeart('narrow') },
   };
 };

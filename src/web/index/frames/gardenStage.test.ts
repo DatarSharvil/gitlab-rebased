@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { frameIndex, marksOf, SETTLED_MOMENT, storyStages, textsOf } from '../../testing/stage';
+import {
+  dotsOf,
+  focusAt,
+  frameIndex,
+  marksOf,
+  nearest,
+  SETTLED_MOMENT,
+  storyStages,
+  textsOf,
+} from '../../testing/stage';
 import { backdropOf } from '../backdrop';
-import { TANUKI_ORANGE } from '../palette';
+import { CANDLE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, artPixel, type FrameStage, stageAt, stageGeometry } from '../stage';
 import { roomOnScreen, stageMotion } from '../stageTween';
@@ -157,5 +166,18 @@ describe('the garden’s clearing in the land', () => {
     [1920, 1080],
   ])('clears the land under every flower at %i×%i', (width, height) => {
     expect(landUnder(width, height)).toEqual([]);
+  });
+});
+
+describe('the garden’s focus', () => {
+  it('rests the lead block on the biggest flower’s head', () => {
+    const stage = gardenStage(FIXTURES.guardian.figures);
+    const core = dotsOf(marksOf(stage)).filter(({ colour }) => colour === CANDLE);
+    expect(core.length).toBeGreaterThan(0);
+    expect(nearest(focusAt(stage), core)).toBeLessThanOrEqual(ART);
+  });
+
+  it('rests on the bare soil when nothing grows', () => {
+    expect(focusAt(gardenStage({ projectMerges: [] }))?.y).toBe(ROAD_LEVEL);
   });
 });

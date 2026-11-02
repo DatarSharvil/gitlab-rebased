@@ -1,22 +1,13 @@
 import { campfirePixels } from '../campfire';
 import { INK, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import {
-  ART,
-  type ArtPixel,
-  type FrameStage,
-  type GridPoint,
-  type StageMark,
-  type StageMoment,
-  smooth,
-} from '../stage';
+import { ART, type ArtPixel, type FrameStage, type StageMark, type StageMoment, smooth } from '../stage';
 import type { StoryFigures } from '../storyFigures';
-import type { World } from '../world';
 import { longDate } from './startFrame';
 
 const GATE = { x: -5, width: 10, height: 9, lintel: 2, post: 2, course: 3, below: 14 } as const;
 const SMOKE = { puffs: 4, from: -13, rise: 10, sway: 1.5, pace: 0.35, alpha: 0.5 } as const;
-const FIRE = { below: 3, road: -9 } as const;
+const FIRE = { below: 3, road: -9, flame: { x: 0.5, y: -5.5 } } as const;
 const LABEL_Y = ROAD_LEVEL - 4.4;
 const TITLE_Y = ROAD_LEVEL - 3.4;
 export const TITLE_CHARS = 40;
@@ -114,11 +105,6 @@ const labels = (title: string | null, alpha: number): StageMark[] => [
   ...(title ? [caption(shortTitle(title), TITLE_Y, INK, alpha)] : []),
 ];
 
-export const campfireOf = ({ rooms, roadX }: World): GridPoint | undefined => {
-  const start = rooms.find((room) => room !== undefined);
-  return start && { x: roadX(start.row), y: start.row };
-};
-
 export const startStage = ({
   firstMergedOn,
   firstMergedTitle,
@@ -138,6 +124,7 @@ export const startStage = ({
       pixels: gatePixels(),
     },
   ],
+  focus: ({ roadX = FIRE.road }) => ({ x: roadX, y: ROAD_LEVEL + FIRE.below * ART, art: FIRE.flame }),
   marks: ({ arrive, action, time, roadX = FIRE.road }: StageMoment) => [
     ...fire(roadX, time, smooth(arrive)),
     ...(firstMergedOn ? labels(firstMergedTitle, smooth(action)) : []),

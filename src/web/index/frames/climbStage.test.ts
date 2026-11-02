@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, SETTLED_MOMENT, textsOf, trespassingMarks } from '../../testing/stage';
+import { dotsOf, focusAt, marksOf, nearest, SETTLED_MOMENT, textsOf, trespassingMarks } from '../../testing/stage';
 import { ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type StageMark, type StageMoment } from '../stage';
@@ -122,4 +122,22 @@ describe('the climb’s stage', () => {
       expect(trespassingMarks(FIXTURES[fixture].figures, 'climb')).toEqual({});
     },
   );
+});
+
+describe('the climb’s focus', () => {
+  it('rests the lead block on the summit of the busiest month', () => {
+    const stage = climbStage(FIXTURES.guardian.figures);
+    const dots = dotsOf(stage.marks?.(SETTLED_MOMENT) ?? []);
+    const summit = Math.min(...dots.map(({ y }) => y));
+    expect(
+      nearest(
+        focusAt(stage),
+        dots.filter(({ y }) => y === summit),
+      ),
+    ).toBeLessThanOrEqual(ART);
+  });
+
+  it('rests among the low hills of a year with no merges', () => {
+    expect(focusAt(climbStage({ monthlyMerges: Array(12).fill(0) }))).toBeDefined();
+  });
 });
