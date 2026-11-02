@@ -120,7 +120,7 @@ const VILLAGE = { half: 37, middle: -24, rise: 21, fall: 0.55, floor: -3 } as co
 const REVEAL = { from: 0.1, over: 0.7, each: 0.12 } as const;
 const GLOW = { reach: 10, pulse: 0.8, least: 0.55 } as const;
 const FLICKER = { least: 0.82, rate: 1.5 } as const;
-const SMOKE = { puffs: 3, period: 7, rise: 15, sway: 1.3, drift: 3, alpha: 0.85, neighbour: 0.6 } as const;
+const SMOKE = { puffs: 3, period: 7, rise: 10, sway: 1.3, drift: 3, alpha: 1, neighbour: 0.7 } as const;
 const GLYPHS = ['{', '}', ';', '<', '>', '/', '0', '1'] as const;
 
 const roofOf = (house: House) =>
@@ -299,13 +299,13 @@ const smokeOf = (house: House, reveal: number, time: number): StageMark[] => {
   const phase = house === YOURS ? 0 : hash2(house.x, house.base + 5) * 2 * Math.PI;
   const strength = SMOKE.alpha * (house === YOURS ? 1 : SMOKE.neighbour) * reveal;
   return Array.from({ length: SMOKE.puffs }, (_, puff) => {
-    const cycle = time / SMOKE.period + puff / SMOKE.puffs + phase * 0.37;
+    const cycle = time / SMOKE.period + (puff + 0.5) / SMOKE.puffs + phase * 0.37;
     const risen = cycle - Math.floor(cycle);
     const glyph = GLYPHS[Math.floor(hash2(x * 3 + y, puff * 13 + Math.floor(cycle)) * GLYPHS.length)] ?? '0';
     return {
       kind: 'text',
       text: glyph,
-      size: 'caption',
+      size: 'label',
       align: 'center',
       x: (x + Math.sin(risen * 5 + phase + puff) * SMOKE.sway + risen * SMOKE.drift) * ART,
       y: ROAD_LEVEL + (y - 2 - risen * SMOKE.rise) * ART,
