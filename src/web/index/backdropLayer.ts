@@ -1,5 +1,6 @@
-import { BACKDROP_INKS, type Backdrop, backdropOf } from './backdrop';
-import { drawRows, imageOf, rowsOnScreen } from './canvasPixels';
+import { BACKDROP_INKS, type Backdrop, backdropOf, TUFT_INKS, TUFT_SHAPES } from './backdrop';
+import { drawRows, imageOf, type RowSlice, rowsOnScreen } from './canvasPixels';
+import { css } from './palette';
 import type { FrameStage, StageGeometry } from './stage';
 import type { StageMotion } from './stageTween';
 import type { CanvasOf, Painted, StoryScene } from './storyPainter';
@@ -20,6 +21,21 @@ const pixelsOf = (land: Backdrop): Uint8ClampedArray => {
     if (colour) pixels.set([colour[0], colour[1], colour[2], 255], at * 4);
   });
   return pixels;
+};
+
+const TUFT_ROWS = 4;
+
+const drawTufts = (context: CanvasRenderingContext2D, land: Backdrop, { from, rows, y }: RowSlice) => {
+  TUFT_INKS.forEach((ink, index) => {
+    context.fillStyle = css(ink);
+    for (const tuft of land.tufts) {
+      if (tuft.ink !== index || tuft.y < from - TUFT_ROWS || tuft.y > from + rows) continue;
+      const [left, top] = [tuft.x * land.cell, y + (tuft.y - from) * land.cell];
+      for (const [dx, dy, width, height] of TUFT_SHAPES[tuft.shape] ?? []) {
+        context.fillRect(left + dx, top + dy, width, height);
+      }
+    }
+  });
 };
 
 export const backdropLayers = (canvasOf: CanvasOf) => {
@@ -52,7 +68,15 @@ export const backdropLayers = (canvasOf: CanvasOf) => {
     if (slice.rows <= 0) return { layers: [], animating };
     return {
       animating,
-      layers: [{ alpha: walk.alpha, draw: (context) => drawRows(context, image, land.columns, land.cell, slice) }],
+      layers: [
+        {
+          alpha: walk.alpha,
+          draw: (context) => {
+            drawRows(context, image, land.columns, land.cell, slice);
+            drawTufts(context, land, slice);
+          },
+        },
+      ],
     };
   };
 };

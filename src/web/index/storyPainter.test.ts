@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { type Drawn, recordingCanvas } from '../testing/recordingCanvas';
 import { coverStage } from './frames/coverStage';
-import { ORANGE, WHITE } from './palette';
+import { TUFT_INKS } from './backdrop';
+import { css, ORANGE, WHITE } from './palette';
 import { type FrameStage, stageGeometry, type TextSize } from './stage';
 import { headOnScreen, stageMotion } from './stageTween';
 import { type StoryScene, storyPainter } from './storyPainter';
@@ -134,6 +135,20 @@ describe('storyPainter', () => {
       expect(rows).toBeLessThanOrEqual(900 / 6 + 2);
       expect(sy).toBe(430 - 75);
       expect(Number.isInteger(dy)).toBe(true);
+    });
+
+    it('strokes the land’s # tufts over it in their quiet inks, on whole pixels, only those on screen', () => {
+      const inks = TUFT_INKS.map((ink) => css(ink));
+      const { ground } = painted().tick({ ...scene(STAGES, 2, 1), still: true });
+      const strokes = fills(ground).filter(({ fill }) => inks.includes(String(fill)));
+      expect(strokes.length).toBeGreaterThan(0);
+      for (const { args } of strokes) {
+        const [x = 0, y = 0, width = 0, height = 0] = args.map(Number);
+        expect([x, y, width, height].every(Number.isInteger)).toBe(true);
+        expect(Math.min(width, height)).toBe(1);
+        expect(y).toBeGreaterThan(-40);
+        expect(y).toBeLessThan(900 + 40);
+      }
     });
 
     it('builds the land once, and not again as an address bar collapses and the height alone changes', () => {

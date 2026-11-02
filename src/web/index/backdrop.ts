@@ -11,13 +11,94 @@ export interface Clearing {
   down: number;
 }
 
+export interface Tuft {
+  x: number;
+  y: number;
+  shape: number;
+  ink: number;
+}
+
 export interface Backdrop {
   cell: number;
   columns: number;
   rows: number;
   horizon: number;
   cells: Uint8Array;
+  tufts: readonly Tuft[];
 }
+
+type Rect = readonly [x: number, y: number, width: number, height: number];
+
+const HASH_UNIT = 4;
+
+const hashMark = ([dx, dy, size, slant = 0]: readonly number[]): Rect[] => {
+  const [x, y, s] = [(dx ?? 0) * HASH_UNIT, (dy ?? 0) * HASH_UNIT, (size ?? 0) * HASH_UNIT];
+  const skew = slant * s * 0.28;
+  return [0.33, 0.68].flatMap((at): Rect[] => {
+    const runs: [number, number, number, number][] = [];
+    for (let step = 0; step < Math.round(s); step++) {
+      const column = Math.round(x + at * s + skew * (1 - step / s));
+      const last = runs.at(-1);
+      if (last && last[0] === column) last[3] += 1;
+      else runs.push([column, Math.round(y) + step, 1, 1]);
+    }
+    const [from, to] = [x + 0.06 * s + skew * (1 - at), x + 0.94 * s + skew * (1 - at)].map(Math.round);
+    return [...runs, [from ?? 0, Math.round(y + at * s), (to ?? 0) - (from ?? 0), 1]];
+  });
+};
+
+export const TUFT_SHAPES: readonly (readonly Rect[])[] = [
+  [[0, 0, 5]],
+  [
+    [0, 0, 5],
+    [6, 2, 5],
+  ],
+  [
+    [2.5, 0, 5],
+    [0, 4.5, 5],
+    [5, 4.5, 5],
+  ],
+  [
+    [2.5, 0, 5, 1],
+    [0, 4.5, 5, 1],
+    [5, 4.5, 5, 1],
+  ],
+  [
+    [5, 0, 5],
+    [0, 4.5, 5],
+    [5, 4.5, 5],
+    [10, 4.5, 5],
+  ],
+  [
+    [1.8, 0, 3.6],
+    [0, 3.2, 3.6],
+    [3.6, 3.2, 3.6],
+  ],
+].map((marks) => marks.flatMap(hashMark));
+
+export const TUFT_INKS: readonly Rgb[] = [
+  [61, 57, 83],
+  [52, 48, 74],
+];
+
+const TUFTS = { down: 16, across: 24, from: 6, margin: 2, odds: { meadow: 0.42, forest: 0.26 } } as const;
+
+const SHAPE_ODDS = [0.22, 0.42, 0.72, 0.86, 0.92] as const;
+
+const pickShape = (roll: number): number => {
+  const shape = SHAPE_ODDS.findIndex((under) => roll < under);
+  return shape < 0 ? SHAPE_ODDS.length : shape;
+};
+
+const tuftBounds = (shape: number) => {
+  const rects = TUFT_SHAPES[shape] ?? [];
+  return {
+    left: Math.min(...rects.map(([x]) => x)),
+    top: Math.min(...rects.map(([, y]) => y)),
+    right: Math.max(...rects.map(([x, , width]) => x + width)),
+    bottom: Math.max(...rects.map(([, y, , height]) => y + height)),
+  };
+};
 
 const FLOOR = 1;
 const LOAM = 2;
@@ -259,5 +340,39 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
     }
   }
 
-  return { cell: world.cell, columns, rows, horizon, cells };
+  const tufts: Tuft[] = [];
+  for (let gy = horizon + TUFTS.from; gy < rows; gy += TUFTS.down) {
+    for (let gx = 0; gx < columns; gx += TUFTS.across) {
+      const x = gx + Math.floor(hash2(gx + 3, gy + 17) * 10);
+      const y = gy + Math.floor(hash2(gx + 23, gy + 5) * 6);
+      const ground = grounds.at(x, y);
+      const odds = ground === 'meadow' || ground === 'forest' ? TUFTS.odds[ground] : 0;
+      if (hash2(gx * 7 + 1, gy * 5 + 2) >= odds) continue;
+      const shape = pickShape(hash2(gx + 61, gy + 37));
+      const { left, top, right, bottom } = tuftBounds(shape);
+      const [cell, margin] = [world.cell, TUFTS.margin];
+      let open = true;
+      for (let row = Math.floor(y + top / cell) - margin; open && row <= Math.ceil(y + bottom / cell) + margin; row++) {
+        for (
+          let column = Math.floor(x + left / cell) - margin;
+          column <= Math.ceil(x + right / cell) + margin;
+          column++
+        ) {
+          const covered = row >= Math.floor(y + top / cell) && row <= Math.ceil(y + bottom / cell);
+          const under = covered && column >= Math.floor(x + left / cell) && column <= Math.ceil(x + right / cell);
+          if (
+            !inside(column, row) ||
+            !cells[at(column, row)] ||
+            (under && !world.mobile && inCopy(world, rooms, column, row))
+          ) {
+            open = false;
+            break;
+          }
+        }
+      }
+      if (open) tufts.push({ x, y, shape, ink: hash2(gx + 7, gy + 71) < 0.5 ? 0 : 1 });
+    }
+  }
+
+  return { cell: world.cell, columns, rows, horizon, cells, tufts };
 };
