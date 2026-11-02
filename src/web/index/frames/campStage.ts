@@ -16,22 +16,11 @@ import { rng } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { campName } from './campFrame';
 import { counted, shortened } from './frameCopy';
-import { formatFigure } from './frameFigure';
+import { formatFigure, roundUnit } from './frameFigure';
 
 export const MOST_TREES = 40;
 
-const UNITS = [
-  1,
-  2,
-  5,
-  10,
-  20,
-  25,
-  ...Array.from({ length: 8 }, (_, power) => [5, 10, 20].map((m) => m * 10 ** (power + 1))).flat(),
-];
-
-export const treeUnit = (merged: number): number =>
-  UNITS.find((unit) => Math.ceil(merged / unit) <= MOST_TREES) ?? (UNITS.at(-1) as number);
+export const treeUnit = (merged: number): number => roundUnit(merged, MOST_TREES, { quarter: true });
 
 export const treesFor = (merged: number): number => Math.max(1, Math.ceil(merged / treeUnit(merged)));
 

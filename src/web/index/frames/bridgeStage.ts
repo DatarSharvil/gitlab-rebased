@@ -4,11 +4,9 @@ import { type ArtPixel, type FrameStage, type StageKey, type StageMark, type Sta
 import { hash2 } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
-import { formatFigure } from './frameFigure';
+import { formatFigure, roundUnit } from './frameFigure';
 
 const MOST_PLANKS = { wide: 40, narrow: 16 } as const;
-const SMALL_UNITS = [1, 2, 5, 10, 20, 25, 50] as const;
-const LARGE_STEPS = [1, 2, 5] as const;
 const SPAN = { least: 30, wide: 40, narrow: 36, perPlank: 2.5, short: 2 } as const;
 const PLANK_WIDTH = { single: 6, batch: 8, large: 10, largeFrom: 200 } as const;
 const RIVER = { half: 11, wander: 5, swell: 4, taper: 24, run: [9, 23], clear: 13 } as const;
@@ -35,16 +33,6 @@ const INKS = {
   glowDark: [138, 130, 184],
 } as const satisfies Record<string, Rgb>;
 
-const unitOf = (merged: number, most: number): number => {
-  const fits = (unit: number) => Math.ceil(merged / unit) <= most;
-  const small = SMALL_UNITS.find(fits);
-  if (small) return small;
-  for (let decade = 100; ; decade *= 10) {
-    const step = LARGE_STEPS.find((each) => fits(decade * each));
-    if (step) return decade * step;
-  }
-};
-
 export interface Plank {
   top: number;
   rows: number;
@@ -60,7 +48,7 @@ export interface Bridge {
 export const bridgeOf = (merged: number, mobile: boolean): Bridge => {
   const most = MOST_PLANKS[mobile ? 'narrow' : 'wide'];
   const longest = SPAN[mobile ? 'narrow' : 'wide'];
-  const unit = unitOf(merged, most);
+  const unit = roundUnit(merged, most, { quarter: true });
   const count = merged > 0 ? Math.ceil(merged / unit) : 0;
   const span = merged > most ? longest : Math.min(longest, Math.max(SPAN.least, Math.round(count * SPAN.perPlank)));
   const top = -SPAN.short - span;

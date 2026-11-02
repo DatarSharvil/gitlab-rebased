@@ -16,9 +16,9 @@ import { ART, type ArtPixel, type FrameStage, pixelRect, type StageMark, type St
 import { hash2 } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
+import { roundUnit } from './frameFigure';
 
 const MOST_GEMS = 99;
-const STEPS = [1, 2, 5] as const;
 
 const LEFT = 38;
 const RAIL = 47;
@@ -43,12 +43,7 @@ const CART_SIDE: Rgb = [63, 58, 99];
 const SHADOW: Rgb = [0, 0, 0];
 const GEM_INKS: readonly Rgb[] = [TANUKI_ORANGE, TANUKI_PINK, LAVENDER, CANDLE, TANUKI_PURPLE];
 
-export const gemUnit = (contributions: number): number => {
-  for (let decade = 1; ; decade *= 10) {
-    const step = STEPS.find((each) => Math.ceil(contributions / (decade * each)) <= MOST_GEMS);
-    if (step) return decade * step;
-  }
-};
+export const gemUnit = (contributions: number): number => roundUnit(contributions, MOST_GEMS);
 
 export interface Gem {
   x: number;
