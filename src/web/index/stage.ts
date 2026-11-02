@@ -134,9 +134,9 @@ export interface StageGeometry {
 
 export const stageGeometry = (width: number, height: number): StageGeometry => {
   const mobile = width < MD_BREAKPOINT;
-  const half = mobile ? Math.min(width * 0.46, height * 0.26) : Math.min(width * 0.26, height * 0.41);
+  const half = mobile ? Math.min(width * 0.4, height * 0.26) : Math.min(width * 0.26, height * 0.41);
   const unit = half / STAGE_HALF;
-  const right = mobile ? width * 0.5 : width * 0.72;
+  const right = mobile ? width * 0.57 : width * 0.72;
   return {
     width,
     height,

@@ -370,6 +370,29 @@ test.describe('every published page', () => {
     });
   });
 
+  test.describe('the story on a phone', () => {
+    test.use({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+
+    test('pins each part’s copy across the top, leaving the screen below it to the room', async ({ page }) => {
+      await page.goto('/index.html', { waitUntil: 'load' });
+      const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
+      await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
+
+      await page.keyboard.press('Enter');
+      for (let part = 2; part <= 9; part += 1) {
+        if (part > 2) await page.keyboard.press('ArrowRight');
+        await expect(ticks.nth(part - 1)).toHaveAttribute('aria-current', 'step');
+        const copy = await page.locator('h2:focus').evaluate((heading) => {
+          const box = (heading.parentElement ?? heading).getBoundingClientRect();
+          return { top: box.top, bottom: box.bottom, width: box.width };
+        });
+        expect(copy.top).toBeLessThan(844 * 0.15);
+        expect(copy.bottom).toBeLessThan(844 * 0.5);
+        expect(copy.width).toBeGreaterThan(390 - 2 * 32 - 1);
+      }
+    });
+  });
+
   test.describe('the story in forced colors', () => {
     test.use({ forcedColors: 'active' });
 

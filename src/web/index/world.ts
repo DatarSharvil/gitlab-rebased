@@ -3,7 +3,7 @@ import { type FrameStage, lerp, MD_BREAKPOINT, type StageSide, smooth } from './
 const CELL = { wide: 6, narrow: 5 };
 const FIRST_ROW = 230;
 const ROOM_ROWS = 110;
-const ROOM_AT = { left: 0.28, right: 0.72, narrow: 0.5 };
+const ROOM_AT = { left: 0.28, right: 0.72, narrow: 0.57 };
 const LANE = { wide: 0.5, narrow: 0.14 };
 const LEAN = 0.07;
 const WOBBLE = { wide: 4, narrow: 2 };

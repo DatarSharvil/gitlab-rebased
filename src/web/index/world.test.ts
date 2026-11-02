@@ -59,9 +59,9 @@ describe('the world', () => {
 
   it('sits every room right of the road on a phone, the copy above it', () => {
     expect(worldOf(STAGES, 390).rooms.slice(1, 4)).toEqual([
-      { row: 230, side: 'right', column: 39 },
-      { row: 340, side: 'right', column: 39 },
-      { row: 450, side: 'right', column: 39 },
+      { row: 230, side: 'right', column: 44 },
+      { row: 340, side: 'right', column: 44 },
+      { row: 450, side: 'right', column: 44 },
     ]);
   });
 });

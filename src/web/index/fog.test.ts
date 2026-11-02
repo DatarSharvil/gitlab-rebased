@@ -84,9 +84,9 @@ describe('fogOf', () => {
     expect(fog.blend).toBe(1);
   });
 
-  it('centres the room under the copy on a phone, taller than it is wide', () => {
+  it('lights the room right of the road under the copy on a phone, taller than it is wide', () => {
     const [lit] = fogAt(2, 1, PHONE).lights;
-    expect(lit).toMatchObject({ x: PHONE.width / 2, y: PHONE.middle });
+    expect(lit).toMatchObject({ x: PHONE.right, y: PHONE.middle });
     expect(lit?.ry ?? 0).toBeGreaterThan(lit?.rx ?? 0);
   });
 });
