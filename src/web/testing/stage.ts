@@ -4,9 +4,11 @@ import {
   type FrameStage,
   type GridPoint,
   GUTTER,
+  layoutOf,
   type StageGeometry,
   type StageMark,
   type StageMoment,
+  stageAt,
   stageGeometry,
 } from '../index/stage';
 import { MONO_ADVANCE, TYPE } from '../index/stageLayers';
@@ -83,14 +85,14 @@ const boxesOf = (mark: StageMark, geometry: StageGeometry, origin: GridPoint): B
     );
   }
   if (mark.kind === 'text')
-    return [textBox(what, mark.text, TYPE[mark.size][mobile ? 1 : 0], x, y, mark.align ?? 'left')];
+    return [textBox(what, mark.text, TYPE[mark.size][layoutOf(mobile)], x, y, mark.align ?? 'left')];
   if (mark.kind === 'glow' || mark.kind === 'road') return [];
   const half = (mark.size * cell) / 2;
   return [{ what, left: x - half, right: x + half, top: y - half, bottom: y + half }];
 };
 
 const keyBoxes = (stage: FrameStage, geometry: StageGeometry, origin: GridPoint): Box[] => {
-  const px = TYPE.label[geometry.mobile ? 1 : 0];
+  const px = TYPE.label[layoutOf(geometry.mobile)];
   return (stage.key?.lines ?? []).map((line, index) => {
     const half = (line.length * px * MONO_ADVANCE) / 2;
     return textBox(
@@ -112,7 +114,7 @@ export const trespasses = (
 ): string[] => {
   const geometry = stageGeometry(width, height);
   const motion = stageMotion(stages, index, 1, geometry, true);
-  const stage = stages[index];
+  const stage = stageAt(stages[index], geometry.mobile);
   const origin = roomOnScreen(motion, index, stage, geometry);
   const { walk } = motion;
   if (!stage || !walk || !origin) return ['the room is not on the road'];
@@ -125,7 +127,7 @@ export const trespasses = (
       .flatMap((mark) => boxesOf(mark, geometry, origin)),
     ...keyBoxes(stage, geometry, origin),
   ];
-  const layout = geometry.mobile ? 'narrow' : 'wide';
+  const layout = layoutOf(geometry.mobile);
   const reach = ROAD_CELLS[layout] * world.cell;
   const line = ROAD_LINE[layout];
   const rowAt = (y: number) => walk.camera + (y - geometry.middle) / world.cell;

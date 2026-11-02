@@ -1,6 +1,6 @@
 import { threshold } from './dither';
 import type { Rgb } from './palette';
-import { checked, type FrameStage, smooth } from './stage';
+import { checked, type FrameStage, layoutOf, smooth } from './stage';
 import { hash2 } from './stageLayouts';
 import { HORIZON, type World, type WorldRoom, worldOf } from './world';
 
@@ -196,7 +196,7 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
     }
   }
 
-  const reach = CHANNEL[world.mobile ? 'narrow' : 'wide'];
+  const reach = CHANNEL[layoutOf(world.mobile)];
   const cut = new Uint8Array(columns * rows);
   for (let y = road.start - reach; y <= road.end; y++) {
     const fade = Math.min(1, (road.end - y) / DISSOLVE + 0.15);

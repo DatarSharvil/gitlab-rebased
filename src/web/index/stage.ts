@@ -30,7 +30,6 @@ interface TextMark extends MarkAt {
   text: string;
   size: TextSize;
   align?: CanvasTextAlign;
-  wideOnly?: boolean;
 }
 
 export type StageMark =
@@ -107,6 +106,10 @@ export const smoother = (value: number): number => {
 export const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
 
 export const MD_BREAKPOINT = 768;
+
+export type Layout = 'wide' | 'narrow';
+
+export const layoutOf = (mobile: boolean): Layout => (mobile ? 'narrow' : 'wide');
 
 export const STAGE_HALF = 14.2;
 

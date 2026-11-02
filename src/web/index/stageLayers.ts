@@ -5,6 +5,8 @@ import {
   type FrameStage,
   type GridPoint,
   GUTTER,
+  type Layout,
+  layoutOf,
   type StageGeometry,
   type StageKey,
   type StageMark,
@@ -32,7 +34,10 @@ const rgb = ([r, g, b]: Rgb) => {
   return colour;
 };
 
-export const TYPE: Record<TextSize, readonly [wide: number, narrow: number]> = { label: [11, 9], caption: [10, 8] };
+export const TYPE: Record<TextSize, Record<Layout, number>> = {
+  label: { wide: 11, narrow: 9 },
+  caption: { wide: 10, narrow: 8 },
+};
 const TRACKING = 0.14;
 export const MONO_ADVANCE = 0.6 + TRACKING;
 const KEY_Y = 8;
@@ -55,9 +60,7 @@ const glow = (context: CanvasRenderingContext2D, { x, y }: GridPoint, radius: nu
   context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 };
 
-const sized = (pair: readonly [wide: number, narrow: number], { mobile }: StageGeometry) => pair[mobile ? 1 : 0];
-
-const pxOf = (size: TextSize, geometry: StageGeometry) => sized(TYPE[size], geometry);
+const pxOf = (size: TextSize, geometry: StageGeometry) => TYPE[size][layoutOf(geometry.mobile)];
 
 const fontOf = (px: number) => `400 ${px}px ${MONO}`;
 
@@ -117,7 +120,6 @@ const marksLayer = ({ geometry, x: cx, y: cy, road }: View, marks: readonly Stag
         continue;
       }
       if (mark.kind === 'text') {
-        if (mark.wideOnly && geometry.mobile) continue;
         write(mark.text, at(mark.x, mark.y), fontOf(pxOf(mark.size, geometry)), mark.align ?? 'left');
       } else if (mark.kind === 'heart') {
         const { x, y } = at(mark.x, mark.y);
@@ -151,7 +153,7 @@ const keyLayer = ({ geometry, x: cx, y: cy }: View, key: StageKey, alpha: number
 });
 
 const ROAD = {
-  band: [10, 8],
+  band: { wide: 10, narrow: 8 },
   fades: 900,
   ahead: 0.26,
   stop: 0.5,
@@ -163,7 +165,7 @@ const roadLayer = (geometry: StageGeometry, walk: Walk, time: number): Layer => 
     const { world, camera, headRow, alpha } = walk;
     if (!world.road) return;
     const { cell, roadX, rooms } = world;
-    const band = sized(ROAD.band, geometry);
+    const band = ROAD.band[layoutOf(geometry.mobile)];
     const top = Math.max(world.road.start, Math.floor(camera - geometry.middle / cell) - 1);
     const bottom = Math.min(world.road.end, Math.ceil(camera + (geometry.height - geometry.middle) / cell) + 1);
     const square = (row: number, height: number) => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { marksOf, SETTLED_MOMENT, textsOf } from '../../testing/stage';
 import { TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type FrameStage } from '../stage';
+import { ART, type FrameStage, stageAt } from '../stage';
 import type { ProjectMerges } from '../storyFigures';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
 import { gardenStage } from './gardenStage';
@@ -52,7 +52,8 @@ describe('the garden’s stage', () => {
     const texts = textMarksOf(gardenOf(FIXTURES.guardian.figures.projectMerges));
     expect(texts.map(({ text }) => text)).toEqual(['gitlab', '5 changes', 'gitlab-ui', 'gitlab-docs']);
     expect(texts[0]?.colour).toEqual(TANUKI_ORANGE);
-    expect(texts.filter(({ wideOnly }) => !wideOnly).map(({ text }) => text)).toEqual(['gitlab', '5 changes']);
+    const phone = stageAt(gardenOf(FIXTURES.guardian.figures.projectMerges), true);
+    expect(phone && textMarksOf(phone).map(({ text }) => text)).toEqual(['gitlab', '5 changes']);
   });
 
   it('never names a private project', () => {

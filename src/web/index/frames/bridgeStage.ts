@@ -1,6 +1,14 @@
 import { CANDLE, mix, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { type ArtPixel, type FrameStage, type StageKey, type StageMark, type StageMoment, smooth } from '../stage';
+import {
+  type ArtPixel,
+  type FrameStage,
+  layoutOf,
+  type StageKey,
+  type StageMark,
+  type StageMoment,
+  smooth,
+} from '../stage';
 import { hash2 } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
@@ -46,8 +54,8 @@ export interface Bridge {
 }
 
 export const bridgeOf = (merged: number, mobile: boolean): Bridge => {
-  const most = MOST_PLANKS[mobile ? 'narrow' : 'wide'];
-  const longest = SPAN[mobile ? 'narrow' : 'wide'];
+  const most = MOST_PLANKS[layoutOf(mobile)];
+  const longest = SPAN[layoutOf(mobile)];
   const unit = roundUnit(merged, most, { quarter: true });
   const count = merged > 0 ? Math.ceil(merged / unit) : 0;
   const span = merged > most ? longest : Math.min(longest, Math.max(SPAN.least, Math.round(count * SPAN.perPlank)));
@@ -76,7 +84,7 @@ interface Banks {
 }
 
 const banksOf = ({ river }: Bridge, mobile: boolean): Banks => {
-  const reach = REACH[mobile ? 'narrow' : 'wide'];
+  const reach = REACH[layoutOf(mobile)];
   const [from, to] = [-reach.copy, reach.room];
   const centre = river.top + RIVER.half;
   const top: number[] = [];

@@ -1,5 +1,5 @@
 import type { Rgb } from './palette';
-import { checked, type GridPoint } from './stage';
+import { checked, type GridPoint, layoutOf } from './stage';
 import { HORIZON, type World } from './world';
 
 const BELOW_CAMERA = { wide: 50, narrow: 30 };
@@ -107,8 +107,6 @@ export interface Cover {
   camera: number;
   lead: GridPoint;
 }
-
-const layoutOf = (mobile: boolean) => (mobile ? 'narrow' : 'wide');
 
 export const coverOf = ({ columns, mobile }: World): Cover => {
   const layout = layoutOf(mobile);
