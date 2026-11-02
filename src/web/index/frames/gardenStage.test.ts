@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, SETTLED_MOMENT, textsOf } from '../../testing/stage';
+import { frameIndex, marksOf, SETTLED_MOMENT, storyStages, textsOf } from '../../testing/stage';
+import { backdropOf } from '../backdrop';
 import { TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type FrameStage } from '../stage';
+import { ART, artPixel, type FrameStage, stageAt, stageGeometry } from '../stage';
+import { roomOnScreen, stageMotion } from '../stageTween';
 import type { ProjectMerges } from '../storyFigures';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
 import { gardenStage } from './gardenStage';
@@ -52,7 +54,8 @@ describe('the garden’s stage', () => {
     const texts = textMarksOf(gardenOf(FIXTURES.guardian.figures.projectMerges));
     expect(texts.map(({ text }) => text)).toEqual(['gitlab', '5 changes', 'gitlab-ui', 'gitlab-docs']);
     expect(texts[0]?.colour).toEqual(TANUKI_ORANGE);
-    expect(texts.filter(({ wideOnly }) => !wideOnly).map(({ text }) => text)).toEqual(['gitlab', '5 changes']);
+    const phone = stageAt(gardenOf(FIXTURES.guardian.figures.projectMerges), true);
+    expect(phone && textMarksOf(phone).map(({ text }) => text)).toEqual(['gitlab', '5 changes']);
   });
 
   it('never names a private project', () => {
@@ -110,5 +113,56 @@ describe('the garden’s stage', () => {
         }
       }
     }
+  });
+});
+
+describe('the garden’s clearing in the land', () => {
+  const { figures } = FIXTURES.guardian;
+  const stages = storyStages(figures);
+  const index = frameIndex(figures, 'garden');
+
+  const landUnder = (width: number, height: number) => {
+    const geometry = stageGeometry(width, height);
+    const motion = stageMotion(stages, index, 1, geometry, true);
+    const stage = stageAt(stages[index], geometry.mobile);
+    const origin = roomOnScreen(motion, index, stages[index], geometry);
+    const land = backdropOf(stages, width);
+    const { walk } = motion;
+    const room = walk?.world.rooms[index];
+    if (!stage || !origin || !land || !walk || !room) throw new Error('the garden is not on the road');
+    const { cell } = walk.world;
+    const inkAt = (x: number, y: number) => {
+      const [column, row] = [Math.floor(x / cell), Math.floor(walk.camera + (y - geometry.middle) / cell)];
+      return land.cells[row * land.columns + column] ?? 0;
+    };
+    const pixel = artPixel(geometry);
+    const flowers = flowersOf(stage).flatMap((mark) =>
+      mark.pixels.map(({ x, y }) => ({
+        left: Math.round(origin.x + mark.x * geometry.unit) + x * pixel,
+        top: Math.round(origin.y + mark.y * geometry.unit) + y * pixel,
+      })),
+    );
+    const onLand = flowers.filter(({ left, top }) =>
+      [0, pixel - 1].some((dx) => [0, pixel - 1].some((dy) => inkAt(left + dx, top + dy) > 0)),
+    );
+    const away = room.column > walk.world.roadX(room.row) ? 1 : -1;
+    const reach = Math.max(...flowers.map(({ left }) => (away > 0 ? left + pixel - origin.x : origin.x - left)));
+    let cleared = 0;
+    while (!land.cells[room.row * land.columns + room.column + away * (cleared + 1)]) cleared++;
+    return { onLand, wider: (cleared * cell) / reach };
+  };
+
+  it.each([
+    [320, 568],
+    [390, 844],
+    [430, 932],
+    [1024, 768],
+    [1280, 720],
+    [1440, 900],
+    [1920, 1080],
+  ])('clears the land under every flower, and not much past them, at %i×%i', (width, height) => {
+    const { onLand, wider } = landUnder(width, height);
+    expect(onLand).toEqual([]);
+    expect(wider).toBeLessThan(1.6);
   });
 });

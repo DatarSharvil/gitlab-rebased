@@ -1,12 +1,12 @@
-import type { ArchetypeKey } from '../archetype';
 import { INK, mix, type Rgb, TANUKI_ORANGE } from '../palette';
 import { ART, type ArtPixel, clamp, type GridPoint, lerp, type StageMark, smooth } from '../stage';
 import { hash2 } from '../stageLayouts';
 import {
   EMBLEM,
-  EMBLEMS,
+  type EmblemKey,
   type EmblemStops,
   emblemCells,
+  emblemOf,
   FOIL,
   FOIL_MARGIN,
   FOIL_REACH,
@@ -46,8 +46,8 @@ interface EmblemLayers {
   panel: readonly EmblemCell[];
 }
 
-const layersOf = (key: ArchetypeKey): EmblemLayers => {
-  const { foil, main, ghost } = EMBLEMS[key];
+const layersOf = (key: EmblemKey): EmblemLayers => {
+  const { foil, main, ghost } = emblemOf(key);
   const [mainCells, ghostCells] = [emblemCells(main), emblemCells(ghost)];
   const ys = [...mainCells, ...ghostCells].map(({ y }) => y);
   const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
@@ -67,9 +67,9 @@ const layersOf = (key: ArchetypeKey): EmblemLayers => {
   return { foil, main: ranked(mainCells), ghost: ranked(ghostCells), panel: ranked(panel) };
 };
 
-const LAYERS = new Map<ArchetypeKey, EmblemLayers>();
+const LAYERS = new Map<EmblemKey, EmblemLayers>();
 
-const layers = (key: ArchetypeKey): EmblemLayers => {
+const layers = (key: EmblemKey): EmblemLayers => {
   const found = LAYERS.get(key) ?? layersOf(key);
   LAYERS.set(key, found);
   return found;
@@ -120,11 +120,7 @@ const sparkMarks = (spark: ReturnType<typeof sparkOf>, alpha: number): StageMark
   ];
 };
 
-export const emblemMarks = (
-  key: ArchetypeKey,
-  { built, swept = 0, time = 0 }: EmblemMoment,
-  alpha = 1,
-): StageMark[] => {
+export const emblemMarks = (key: EmblemKey, { built, swept = 0, time = 0 }: EmblemMoment, alpha = 1): StageMark[] => {
   const height = stacked(built);
   const { foil, main, ghost, panel } = layers(key);
   const front = swept > 0 ? lerp(SWEEP.from, SWEEP.to, smooth(swept)) : -1;

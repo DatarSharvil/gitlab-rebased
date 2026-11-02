@@ -23,7 +23,9 @@ describe('your builder type’s room', () => {
   it('names the archetype’s emblem for a screen reader', () => {
     expect(builderTypeStage(FIXTURES.guardian.figures).label).toBe('The Guardian’s emblem');
     expect(builderTypeStage(FIXTURES.engine.figures).label).toBe('The Engine’s emblem');
-    expect(builderTypeStage(linesWithheld(FIXTURES.guardian).figures).label).toBe('');
+    expect(builderTypeStage(linesWithheld(FIXTURES.guardian).figures).label).toBe(
+      'A builder’s emblem, the GitLab tanuki',
+    );
   });
 
   it('shows the emblem the question built, in the same place', () => {
@@ -61,8 +63,12 @@ describe('your builder type’s room', () => {
     );
   });
 
-  it('shows no emblem when the archetype is withheld, and one in a year with nothing merged', () => {
-    expect(revealed(linesWithheld(FIXTURES.guardian).figures)).toEqual([]);
+  it('shows the tanuki the question built when the archetype is withheld, in the emblem’s ink, unswept', () => {
+    const withheld = linesWithheld(FIXTURES.guardian).figures;
+    const shown = revealed(withheld);
+    expect(shown.length).toBeGreaterThan(1000);
+    expect(new Set(shown.map(({ colour }) => ink(colour)))).toEqual(new Set([ink(INK)]));
+    expect(places(shown)).toEqual(places(pixelsOf(marksOf(questionStage(withheld), { action: 1 }))));
     expect(revealed(EDGE_CASES.nothingMerged).length).toBeGreaterThan(1000);
   });
 

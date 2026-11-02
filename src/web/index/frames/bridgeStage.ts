@@ -1,14 +1,20 @@
 import { CANDLE, mix, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { type ArtPixel, type FrameStage, type StageKey, type StageMark, type StageMoment, smooth } from '../stage';
+import {
+  type ArtPixel,
+  type FrameStage,
+  layoutOf,
+  type StageKey,
+  type StageMark,
+  type StageMoment,
+  smooth,
+} from '../stage';
 import { hash2 } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
-import { formatFigure } from './frameFigure';
+import { formatFigure, roundUnit } from './frameFigure';
 
 const MOST_PLANKS = { wide: 40, narrow: 16 } as const;
-const SMALL_UNITS = [1, 2, 5, 10, 20, 25, 50] as const;
-const LARGE_STEPS = [1, 2, 5] as const;
 const SPAN = { least: 30, wide: 40, narrow: 36, perPlank: 2.5, short: 2 } as const;
 const PLANK_WIDTH = { single: 6, batch: 8, large: 10, largeFrom: 200 } as const;
 const RIVER = { half: 11, wander: 5, swell: 4, taper: 24, run: [9, 23], clear: 13 } as const;
@@ -35,16 +41,6 @@ const INKS = {
   glowDark: [138, 130, 184],
 } as const satisfies Record<string, Rgb>;
 
-const unitOf = (merged: number, most: number): number => {
-  const fits = (unit: number) => Math.ceil(merged / unit) <= most;
-  const small = SMALL_UNITS.find(fits);
-  if (small) return small;
-  for (let decade = 100; ; decade *= 10) {
-    const step = LARGE_STEPS.find((each) => fits(decade * each));
-    if (step) return decade * step;
-  }
-};
-
 export interface Plank {
   top: number;
   rows: number;
@@ -58,9 +54,9 @@ export interface Bridge {
 }
 
 export const bridgeOf = (merged: number, mobile: boolean): Bridge => {
-  const most = MOST_PLANKS[mobile ? 'narrow' : 'wide'];
-  const longest = SPAN[mobile ? 'narrow' : 'wide'];
-  const unit = unitOf(merged, most);
+  const most = MOST_PLANKS[layoutOf(mobile)];
+  const longest = SPAN[layoutOf(mobile)];
+  const unit = roundUnit(merged, most, { quarter: true });
   const count = merged > 0 ? Math.ceil(merged / unit) : 0;
   const span = merged > most ? longest : Math.min(longest, Math.max(SPAN.least, Math.round(count * SPAN.perPlank)));
   const top = -SPAN.short - span;
@@ -77,8 +73,8 @@ export const bridgeOf = (merged: number, mobile: boolean): Bridge => {
 
 export type PlankState = 'ahead' | 'under' | 'behind';
 
-export const plankUnder = ({ top, rows }: Plank, walker: number): PlankState =>
-  walker < top ? 'ahead' : walker < top + rows ? 'under' : 'behind';
+export const plankUnder = ({ top, rows }: Plank, head: number): PlankState =>
+  head < top ? 'ahead' : head < top + rows ? 'under' : 'behind';
 
 interface Banks {
   from: number;
@@ -88,7 +84,7 @@ interface Banks {
 }
 
 const banksOf = ({ river }: Bridge, mobile: boolean): Banks => {
-  const reach = REACH[mobile ? 'narrow' : 'wide'];
+  const reach = REACH[layoutOf(mobile)];
   const [from, to] = [-reach.copy, reach.room];
   const centre = river.top + RIVER.half;
   const top: number[] = [];
@@ -185,9 +181,9 @@ const flowPixels = (banks: Banks, ripples: readonly Ripple[], time: number): Art
   });
 };
 
-const plankPixels = ({ planks, width }: Bridge, walker: number, time: number): ArtPixel[] =>
+const plankPixels = ({ planks, width }: Bridge, head: number, time: number): ArtPixel[] =>
   planks.flatMap((plank, index) => {
-    const state = plankUnder(plank, walker);
+    const state = plankUnder(plank, head);
     const flash = 0.5 + 0.5 * Math.cos(time * FLASH);
     const face =
       state === 'under'
@@ -210,11 +206,11 @@ const plankPixels = ({ planks, width }: Bridge, walker: number, time: number): A
     });
   });
 
-const postPixels = ({ planks, width, river }: Bridge, walker: number): ArtPixel[] => {
+const postPixels = ({ planks, width, river }: Bridge, head: number): ArtPixel[] => {
   if (!planks.length) return [];
   const centre = river.top + RIVER.half;
   return POSTS.flatMap((offset) => {
-    const lit = walker >= centre + offset;
+    const lit = head >= centre + offset;
     return [-width / 2 - 3, width / 2 + 1].flatMap((x) => [
       { x, y: centre + offset, colour: lit ? TANUKI_ORANGE : INKS.postDark },
       { x: x + 1, y: centre + offset, colour: lit ? CANDLE : INKS.glowDark },
@@ -247,8 +243,8 @@ const crossing = (merged: number, mobile: boolean): Pick<FrameStage, 'key' | 'ma
   const key = keyOf(bridge);
   return {
     ...(key ? { key } : {}),
-    marks: ({ walker, time }: StageMoment): StageMark[] => {
-      const alpha = smooth((walker - SHOWS.from) / SHOWS.over);
+    marks: ({ head, time }: StageMoment): StageMark[] => {
+      const alpha = smooth((head - SHOWS.from) / SHOWS.over);
       const road = (pixels: readonly ArtPixel[]): StageMark => ({
         kind: 'road',
         x: 0,
@@ -260,7 +256,7 @@ const crossing = (merged: number, mobile: boolean): Pick<FrameStage, 'key' | 'ma
       return [
         road(river),
         road(flowPixels(banks, ripples, time)),
-        road([...plankPixels(bridge, walker, time), ...postPixels(bridge, walker)]),
+        road([...plankPixels(bridge, head, time), ...postPixels(bridge, head)]),
       ];
     },
   };
@@ -270,7 +266,6 @@ export const bridgeStage = ({ totalMergedMRs }: Pick<StoryFigures, 'totalMergedM
   label: totalMergedMRs
     ? `A bridge of planks over a river, ${counted(totalMergedMRs, 'merged change')}`
     : 'A river with no bridge across it yet',
-  side: 'left',
   road: ROAD_LEVEL,
   straight: SPAN.wide + SPAN.short,
   ground: 'meadow',

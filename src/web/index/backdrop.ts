@@ -1,6 +1,6 @@
 import { threshold } from './dither';
 import type { Rgb } from './palette';
-import { checked, type FrameStage, smooth } from './stage';
+import { artScaleAtMost, checked, type FrameStage, layoutOf, smooth } from './stage';
 import { hash2 } from './stageLayouts';
 import { HORIZON, type World, type WorldRoom, worldOf } from './world';
 
@@ -72,6 +72,7 @@ const BLEND = 22;
 const CHANNEL = { wide: 5, narrow: 3 };
 const DISSOLVE = 15;
 const COPY_BELOW = 30;
+const COPY_ABOVE = 100;
 
 const noise = (x: number, y: number, seed: number): number => {
   const [x0, y0] = [Math.floor(x), Math.floor(y)];
@@ -159,15 +160,17 @@ const inCopy = (world: World, rooms: readonly WorldRoom[], x: number, y: number)
   if (world.mobile) return true;
   const last = rooms.at(-1);
   if (last && y >= last.row + COPY_BELOW) return true;
-  const room = rooms.find(({ row }) => y < row + COPY_BELOW) ?? last;
-  if (!room) return true;
-  return room.side === 'right' ? x < world.columns / 2 : x >= world.columns / 2;
+  if (!last) return true;
+  const besideCopy = ({ side }: WorldRoom) => (side === 'right' ? x < world.columns / 2 : x >= world.columns / 2);
+  return rooms.some(
+    (room, at) => (at === 0 || y >= room.row - COPY_ABOVE) && y < room.row + COPY_BELOW && besideCopy(room),
+  );
 };
 
 export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: number): Backdrop | undefined => {
   const world = worldOf(stages, width);
   if (!world.road) return undefined;
-  const { columns, spineX, road } = world;
+  const { columns, roadX, road } = world;
   const horizon = HORIZON;
   const rows = road.end + TAIL;
   const cells = new Uint8Array(columns * rows);
@@ -196,13 +199,13 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
     }
   }
 
-  const reach = CHANNEL[world.mobile ? 'narrow' : 'wide'];
+  const reach = CHANNEL[layoutOf(world.mobile)];
   const cut = new Uint8Array(columns * rows);
   for (let y = road.start - reach; y <= road.end; y++) {
     const fade = Math.min(1, (road.end - y) / DISSOLVE + 0.15);
-    const spine = spineX(y);
-    for (let x = Math.max(0, spine - reach - 2); x <= Math.min(columns - 1, spine + reach + 2); x++) {
-      const off = Math.abs(x - spine);
+    const centre = roadX(y);
+    for (let x = Math.max(0, centre - reach - 2); x <= Math.min(columns - 1, centre + reach + 2); x++) {
+      const off = Math.abs(x - centre);
       if (!inside(x, y) || (off > reach && (off > reach + 1 || !checked(x, y)))) continue;
       if (fade < threshold(x, y) * 0.85 + hash2(x, y) * 0.15) continue;
       cells[at(x, y)] = 0;
@@ -210,8 +213,8 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
     }
   }
   for (let y = road.start - reach - 1; y <= road.end + 1; y++) {
-    const spine = spineX(y);
-    for (let x = spine - reach - 4; x <= spine + reach + 4; x++) {
+    const centre = roadX(y);
+    for (let x = centre - reach - 4; x <= centre + reach + 4; x++) {
       if (!inside(x, y) || !cells[at(x, y)]) continue;
       const beside = [
         [1, 0],
@@ -223,9 +226,10 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
     }
   }
 
+  const artCells = artScaleAtMost(width) / world.cell;
   for (const { room, clearing } of grounds.placed) {
     if (!clearing) continue;
-    const { across, up, down } = clearing;
+    const [across, up, down] = [clearing.across, clearing.up, clearing.down].map((units) => units * artCells);
     for (let y = Math.floor(room.row - up - 1); y <= Math.ceil(room.row + down + 1); y++) {
       for (let x = Math.floor(room.column - across - 1); x <= Math.ceil(room.column + across + 1); x++) {
         if (!inside(x, y)) continue;

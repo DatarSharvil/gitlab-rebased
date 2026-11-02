@@ -239,7 +239,6 @@ export const climbStage = ({ monthlyMerges }: Pick<StoryFigures, 'monthlyMerges'
     label: peak
       ? `Twelve mountains, one per month, the tallest ${MONTHS[peak.month]} with the sun rising behind it`
       : 'Twelve low hills, one per month',
-    side: 'left',
     road: ROAD_LEVEL - LIFT,
     reach: ROOM_REACH,
     ground: 'rock',

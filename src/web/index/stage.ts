@@ -14,8 +14,8 @@ export interface StageMoment {
   arrive: number;
   action: number;
   time: number;
-  walker: number;
-  spine?: number;
+  head: number;
+  roadX?: number;
 }
 
 interface MarkAt extends GridPoint {
@@ -30,7 +30,6 @@ interface TextMark extends MarkAt {
   text: string;
   size: TextSize;
   align?: CanvasTextAlign;
-  wideOnly?: boolean;
 }
 
 export type StageMark =
@@ -108,6 +107,10 @@ export const lerp = (from: number, to: number, t: number): number => from + (to 
 
 export const MD_BREAKPOINT = 768;
 
+export type Layout = 'wide' | 'narrow';
+
+export const layoutOf = (mobile: boolean): Layout => (mobile ? 'narrow' : 'wide');
+
 export const STAGE_HALF = 14.2;
 
 export const CELL = 0.82;
@@ -123,10 +126,15 @@ export interface StageGeometry {
   cell: number;
 }
 
+const HALF: Record<Layout, { width: number; height: number }> = {
+  wide: { width: 0.26, height: 0.41 },
+  narrow: { width: 0.4, height: 0.26 },
+};
+
 export const stageGeometry = (width: number, height: number): StageGeometry => {
   const mobile = width < MD_BREAKPOINT;
-  const half = mobile ? Math.min(width * 0.4, height * 0.26) : Math.min(width * 0.26, height * 0.41);
-  const unit = half / STAGE_HALF;
+  const share = HALF[layoutOf(mobile)];
+  const unit = Math.min(width * share.width, height * share.height) / STAGE_HALF;
   const right = mobile ? width * 0.57 : width * 0.72;
   return {
     width,
@@ -149,9 +157,14 @@ export const GUTTER = 16;
 
 const ROAD_CLEARANCE = 3.5;
 
-export const besideRoad = (spine: number, reach: number): number =>
-  (spine < 0 ? 1 : -1) * Math.max(0, ROAD_CLEARANCE + reach - Math.abs(spine));
+export const besideRoad = (roadX: number, reach: number): number =>
+  (roadX < 0 ? 1 : -1) * Math.max(0, ROAD_CLEARANCE + reach - Math.abs(roadX));
 
 export const ART = 0.24;
 
-export const artPixel = ({ unit }: StageGeometry): number => Math.max(2, Math.round(ART * unit));
+export const artPixel = ({ unit }: Pick<StageGeometry, 'unit'>): number => Math.max(2, Math.round(ART * unit));
+
+export const artScaleAtMost = (width: number): number => {
+  const unit = (width * HALF[layoutOf(width < MD_BREAKPOINT)].width) / STAGE_HALF;
+  return Math.max(unit, artPixel({ unit }) / ART);
+};

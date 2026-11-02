@@ -58,12 +58,10 @@ const COVER_LENGTH = 0.6;
 
 const CLIMB_LENGTH = 1.6;
 
-export const PARTS = 8;
-
 interface ContentFrame<K extends keyof StoryFigures> {
   id: string;
   label: string;
-  part?: number;
+  numbered?: boolean;
   length?: number;
   reads: readonly K[];
   shown?: (figures: Pick<StoryFigures, K>) => boolean;
@@ -71,20 +69,23 @@ interface ContentFrame<K extends keyof StoryFigures> {
   stage: (figures: Pick<StoryFigures, K>) => FrameStage;
 }
 
-type FrameBuilder = (figures: StoryFigures) => (StoryFrame & { kind: 'copy' }) | undefined;
+interface FrameBuilder {
+  numbered: boolean;
+  build: (figures: StoryFigures, part: number | undefined) => (StoryFrame & { kind: 'copy' }) | undefined;
+}
 
-const content =
-  <K extends keyof StoryFigures>({
-    id,
-    label,
-    part,
-    length,
-    reads,
-    shown,
-    copy,
-    stage,
-  }: ContentFrame<K>): FrameBuilder =>
-  (figures) => {
+const content = <K extends keyof StoryFigures>({
+  id,
+  label,
+  numbered = false,
+  length,
+  reads,
+  shown,
+  copy,
+  stage,
+}: ContentFrame<K>): FrameBuilder => ({
+  numbered,
+  build: (figures, part) => {
     const read = Object.fromEntries(reads.map((key) => [key, figures[key]])) as Pick<StoryFigures, K>;
     if (shown && !shown(read)) return undefined;
     const built = stage(read);
@@ -96,7 +97,8 @@ const content =
       stage: part === undefined ? built : { ...built, part },
       ...(length === undefined ? {} : { length }),
     };
-  };
+  },
+});
 
 const alternating = (frames: readonly (StoryFrame & { kind: 'copy' })[]): (StoryFrame & { kind: 'copy' })[] => {
   let rooms = 0;
@@ -113,7 +115,7 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'start',
     label: 'The start',
-    part: 1,
+    numbered: true,
     reads: ['firstMergedOn', 'firstMergedTitle'],
     copy: ({ firstMergedOn }) => startCopy(firstMergedOn),
     stage: startStage,
@@ -121,7 +123,7 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'bridge',
     label: 'The bridge',
-    part: 2,
+    numbered: true,
     reads: ['totalMergedMRs'],
     copy: bridgeCopy,
     stage: bridgeStage,
@@ -129,7 +131,7 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'mine',
     label: 'The mine',
-    part: 3,
+    numbered: true,
     reads: ['contributions', 'activeDays', 'dailyContributions', 'longestStreak'],
     copy: mineCopy,
     stage: mineStage,
@@ -137,7 +139,7 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'meadow',
     label: 'The meadow',
-    part: 4,
+    numbered: true,
     reads: ['contributions', 'dayParts'],
     copy: (figures) => meadowCopy(rhythmOf(figures)),
     stage: (figures) => meadowStage(rhythmOf(figures)),
@@ -145,7 +147,7 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'camp',
     label: 'The camp',
-    part: 5,
+    numbered: true,
     reads: ['projectMerges', 'totalMergedMRs'],
     copy: campCopy,
     stage: campStage,
@@ -153,7 +155,7 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'garden',
     label: 'The garden',
-    part: 6,
+    numbered: true,
     reads: ['projectMerges'],
     copy: gardenCopy,
     stage: gardenStage,
@@ -161,7 +163,7 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'climb',
     label: 'The climb',
-    part: 7,
+    numbered: true,
     length: CLIMB_LENGTH,
     reads: ['monthlyMerges'],
     copy: climbCopy,
@@ -178,7 +180,7 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'hearts',
     label: 'The hearts',
-    part: 8,
+    numbered: true,
     reads: ['uniqueCollaborators', 'totalReviewedMRs', 'topCollaborators'],
     copy: heartsCopy,
     stage: heartsStage,
@@ -200,6 +202,15 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   }),
 ];
 
+const NUMBERED = CONTENT_FRAMES.filter(({ numbered }) => numbered);
+
+export const PARTS = NUMBERED.length;
+
+const partOf = (builder: FrameBuilder): number | undefined => {
+  const at = NUMBERED.indexOf(builder);
+  return at < 0 ? undefined : at + 1;
+};
+
 export const eyebrowOf = ({ label, stage: { part } }: Pick<StoryFrame, 'label' | 'stage'>): string =>
   part === undefined
     ? label.toUpperCase()
@@ -207,7 +218,9 @@ export const eyebrowOf = ({ label, stage: { part } }: Pick<StoryFrame, 'label' |
 
 export const storyFrames = (figures: StoryFigures, context: StoryContext): StoryFrame[] => {
   const { reader, gitlabYear } = context;
-  const content = alternating(CONTENT_FRAMES.map((build) => build(figures)).filter((frame) => frame !== undefined));
+  const content = alternating(
+    CONTENT_FRAMES.map((builder) => builder.build(figures, partOf(builder))).filter((frame) => frame !== undefined),
+  );
 
   return [
     {

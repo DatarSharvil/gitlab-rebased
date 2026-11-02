@@ -16,22 +16,11 @@ import { rng } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { campName } from './campFrame';
 import { counted, shortened } from './frameCopy';
-import { formatFigure } from './frameFigure';
+import { formatFigure, roundUnit } from './frameFigure';
 
 export const MOST_TREES = 40;
 
-const UNITS = [
-  1,
-  2,
-  5,
-  10,
-  20,
-  25,
-  ...Array.from({ length: 8 }, (_, power) => [5, 10, 20].map((m) => m * 10 ** (power + 1))).flat(),
-];
-
-export const treeUnit = (merged: number): number =>
-  UNITS.find((unit) => Math.ceil(merged / unit) <= MOST_TREES) ?? (UNITS.at(-1) as number);
+export const treeUnit = (merged: number): number => roundUnit(merged, MOST_TREES, { quarter: true });
 
 export const treesFor = (merged: number): number => Math.max(1, Math.ceil(merged / treeUnit(merged)));
 
@@ -150,9 +139,9 @@ const clearingPixels = (count: number): ArtPixel[] => {
 
 const STEP = (CLIMB.width * ART) / CELL;
 
-const climbPath = (spine: number): GridPoint[] => {
-  const across = Math.max(1, Math.round(Math.abs(spine) / ART));
-  const along = Array.from({ length: across }, (_, step) => ({ x: spine * (1 - step / across), y: ROAD_LEVEL - ART }));
+const climbPath = (roadX: number): GridPoint[] => {
+  const across = Math.max(1, Math.round(Math.abs(roadX) / ART));
+  const along = Array.from({ length: across }, (_, step) => ({ x: roadX * (1 - step / across), y: ROAD_LEVEL - ART }));
   const up = Array.from({ length: RISE - 1 }, (_, step) => ({ x: 0, y: ROAD_LEVEL - (step + 2) * ART }));
   return [...along, ...up];
 };
@@ -164,8 +153,8 @@ const flicker = (time: number) => 1 - LANTERN.flicker * (0.5 + 0.5 * Math.sin(ti
 
 const camp =
   (name: string, changes: string, trees: readonly GridPoint[]) =>
-  ({ arrive, action, time, spine = CLIMB.road }: StageMoment): StageMark[] => {
-    const path = climbPath(spine);
+  ({ arrive, action, time, roadX = CLIMB.road }: StageMoment): StageMark[] => {
+    const path = climbPath(roadX);
     return [
       ...trees.flatMap((base, index): StageMark[] => {
         const shown = clamp((action * 1.4 - index / trees.length) / 0.4);
@@ -218,7 +207,6 @@ const treeKey = (unit: number) => (unit === 1 ? 'One tree = one change' : `One t
 export const campStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges' | 'totalMergedMRs'>): FrameStage => {
   const top = projectMerges[0];
   const base = {
-    side: 'right' as const,
     road: ROAD_LEVEL,
     ground: 'forest' as const,
     reach: CAMP_REACH,

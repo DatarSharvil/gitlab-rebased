@@ -148,6 +148,22 @@ describe('storyPainter', () => {
       expect(lands(made)).toHaveLength(1);
     });
 
+    it.each([
+      ['a phone', 390, [844, 832, 568, 1400, 844]],
+      ['a desktop', 1440, [900, 890, 600, 1600, 900]],
+    ] as const)(
+      'never builds it again for a height change, small or large, on %s, moving or still',
+      (_, width, heights) => {
+        for (const still of [false, true]) {
+          const { tick, made } = painted();
+          heights.forEach((height, at) => {
+            tick({ ...scene(STAGES, 2, 1), width, height, time: 1 + at, still });
+          });
+          expect(lands(made)).toHaveLength(1);
+        }
+      },
+    );
+
     it('builds it again for a new column count once the width has settled, holding the old land meanwhile', () => {
       const { tick, made } = painted();
       tick({ ...scene(STAGES, 2, 1), time: 1 });
@@ -262,8 +278,11 @@ describe('storyPainter', () => {
       expect(textsOf(stage).map(({ text }) => text)).toEqual(['FIRST MERGE REQUEST']);
     });
 
-    it('leaving a wide-only one off a phone', () => {
-      const stage = marking(() => [textMark('biggest', 'label'), { ...textMark('next', 'caption'), wideOnly: true }]);
+    it('as the stage’s narrow marks on a phone', () => {
+      const stage = {
+        ...marking(() => [textMark('biggest', 'label'), textMark('next', 'caption')]),
+        narrow: { marks: () => [textMark('biggest', 'label')] },
+      };
       expect(textsOf(stage).map(({ text }) => text)).toEqual(['BIGGEST', 'NEXT']);
       expect(textsOf(stage, PHONE).map(({ text }) => text)).toEqual(['BIGGEST']);
     });

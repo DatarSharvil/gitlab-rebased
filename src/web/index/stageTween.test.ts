@@ -41,7 +41,7 @@ describe('the walk', () => {
   it('brings the lead block down out of the sky to the campfire as the reader leaves the cover', () => {
     const progresses = [0, 0.1, 0.2, 0.3, 0.4, 0.5, LANDING];
     for (const geometry of [DESKTOP, PHONE]) {
-      const fire = worldOf(STAGES, geometry.width).spineX(230);
+      const fire = worldOf(STAGES, geometry.width).roadX(230);
       const steps = progresses.map((progress) => motionAt(1, progress, false, geometry));
       expect(steps[0]?.head?.y).toBeLessThan(HORIZON);
       for (const [index, { head }] of steps.entries()) {
@@ -50,13 +50,13 @@ describe('the walk', () => {
         expect(at?.y).toBeGreaterThan(0);
         expect(at?.y).toBeLessThan(geometry.height);
       }
-      expect(steps.at(-1)?.walk).toMatchObject({ camera: 230, walker: 230 });
+      expect(steps.at(-1)?.walk).toMatchObject({ camera: 230, headRow: 230 });
       expect(steps.at(-1)?.head).toEqual({ x: fire, y: 230, alpha: 1 });
     }
   });
 
   it('lays the lead block at the campfire under reduced motion, with no descent', () => {
-    expect(motionAt(1, 0, true).walk).toMatchObject({ walker: 230, camera: 230 });
+    expect(motionAt(1, 0, true).walk).toMatchObject({ headRow: 230, camera: 230 });
     expect(motionAt(1, 0, true).head).toEqual({ x: 137, y: 230, alpha: 1 });
   });
 
@@ -68,13 +68,13 @@ describe('the walk', () => {
 
   it('fades the road in on a first room with no cover before it, the camera and its head already at the room’s row', () => {
     const arriving = stageMotion([undefined, ...STAGES.slice(1)], 1, 0.2, DESKTOP, false);
-    expect(arriving.walk).toMatchObject({ walker: 230, camera: 230 });
+    expect(arriving.walk).toMatchObject({ headRow: 230, camera: 230 });
     expect(arriving.head?.alpha).toBeGreaterThan(0);
     expect(arriving.head?.alpha).toBeLessThan(1);
   });
 
   it('walks down from one room’s row to the next, never back up', () => {
-    const steps = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 1].map((progress) => motionAt(2, progress).walk?.walker ?? 0);
+    const steps = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 1].map((progress) => motionAt(2, progress).walk?.headRow ?? 0);
     expect(steps[0]).toBe(230);
     expect(steps.at(-1)).toBe(340);
     for (let index = 1; index < steps.length; index++)
@@ -89,18 +89,18 @@ describe('the walk', () => {
     (_, geometry, x) => {
       const landed = [1, 2, 3].map((frame) => {
         const { walk, head } = motionAt(frame, LANDING, false, geometry);
-        return { camera: walk?.camera, walker: walk?.walker, head };
+        return { camera: walk?.camera, headRow: walk?.headRow, head };
       });
       expect(landed).toEqual([
-        { camera: 230, walker: 230, head: { x: x[0], y: 230, alpha: 1 } },
-        { camera: 340, walker: 340, head: { x: x[1], y: 340, alpha: 1 } },
-        { camera: 450, walker: 450, head: { x: x[2], y: 450, alpha: 1 } },
+        { camera: 230, headRow: 230, head: { x: x[0], y: 230, alpha: 1 } },
+        { camera: 340, headRow: 340, head: { x: x[1], y: 340, alpha: 1 } },
+        { camera: 450, headRow: 450, head: { x: x[2], y: 450, alpha: 1 } },
       ]);
     },
   );
 
   it('lands as surely in the climb’s longer section', () => {
-    expect(motionAt(2, pinnedStage(0.6, 1.6)).walk).toMatchObject({ camera: 340, walker: 340 });
+    expect(motionAt(2, pinnedStage(0.6, 1.6)).walk).toMatchObject({ camera: 340, headRow: 340 });
   });
 
   it('keeps the lead block on the screen while the camera glides after it', () => {
@@ -147,13 +147,13 @@ describe('the walk', () => {
   });
 
   it('lays the lead block at its room under reduced motion, with no travel', () => {
-    expect(motionAt(2, 0.3, true).walk).toMatchObject({ walker: 340, camera: 340 });
+    expect(motionAt(2, 0.3, true).walk).toMatchObject({ headRow: 340, camera: 340 });
     expect(motionAt(2, 0.3, true).head).toEqual({ x: 103, y: 340, alpha: 1 });
   });
 
   it('ends the road in the last room, fading it out over the blank stage after', () => {
     const leaving = motionAt(4, 0.3);
-    expect(leaving.walk).toMatchObject({ walker: 450, camera: 450 });
+    expect(leaving.walk).toMatchObject({ headRow: 450, camera: 450 });
     expect(leaving.head?.alpha).toBeLessThan(1);
     expect(motionAt(4, 1).head).toBeUndefined();
     expect(motionAt(5, 1)).toMatchObject({ walk: undefined, head: undefined });

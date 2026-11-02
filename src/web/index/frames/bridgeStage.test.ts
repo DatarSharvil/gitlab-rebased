@@ -73,7 +73,7 @@ describe('the bridge', () => {
     const { planks } = bridgeOf(4, false);
     const [first, second] = planks;
     if (!first || !second) throw new Error('no planks');
-    const states = (walker: number) => planks.map((plank) => plankUnder(plank, walker));
+    const states = (head: number) => planks.map((plank) => plankUnder(plank, head));
     expect(states(-110)).toEqual(['ahead', 'ahead', 'ahead', 'ahead']);
     expect(states(first.top + 0.5)).toEqual(['under', 'ahead', 'ahead', 'ahead']);
     expect(states(second.top + 0.5)).toEqual(['behind', 'under', 'ahead', 'ahead']);

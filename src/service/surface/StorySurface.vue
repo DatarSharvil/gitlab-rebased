@@ -3,18 +3,15 @@ import { computed } from 'vue';
 import CoverTitle from '~/web/components/CoverTitle.vue';
 import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
 import { COVER_COLUMN } from '~/web/index/frames/coverFrame';
-import { coverStage } from '~/web/index/frames/coverStage';
 import FrameShell from '~/web/index/frames/FrameShell.vue';
 import PartEyebrow from '~/web/index/frames/PartEyebrow.vue';
 import StoryCanvas from '~/web/index/StoryCanvas.vue';
-import { type Gathering, hudOf, REST } from './runShown';
+import { type Gathering, REST, surfaceOf } from './runShown';
 
 const { gathering = REST, year = new Date().getUTCFullYear() } = defineProps<{
   gathering?: Gathering;
   year?: number;
 }>();
-
-const OPENING_FRAME = [coverStage()];
 
 const thisYear = new Date().getUTCFullYear();
 
@@ -25,7 +22,7 @@ const sentence = computed(() => {
   return undefined;
 });
 
-const hud = computed(() => hudOf(gathering));
+const surface = computed(() => surfaceOf(gathering));
 </script>
 
 <template>
@@ -40,14 +37,14 @@ const hud = computed(() => hudOf(gathering));
       <slot />
     </div>
     <template #aside>
-      <StoryCanvas :stages="OPENING_FRAME" :frame="0" :progress="0" />
+      <StoryCanvas :stages="surface.stages" :frame="surface.frame" :progress="surface.progress" />
       <p
         class="gl-absolute gl-left-6 gl-top-7 gl-z-1 gl-flex gl-items-center gap-[6px] text-[22px] gl-font-semibold tracking-[-.02em] md:gl-left-12 md:gl-top-10 md:text-[26px]"
       >
         <RebasedIcon name="tanuki" :size="24" />
         GitLab
       </p>
-      <PartEyebrow v-if="hud" :text="hud" />
+      <PartEyebrow v-if="surface.hud" :text="surface.hud" />
     </template>
   </FrameShell>
 </template>

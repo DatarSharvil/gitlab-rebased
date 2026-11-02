@@ -25,6 +25,11 @@ export interface Layer {
   draw: (context: CanvasRenderingContext2D) => void;
 }
 
+export interface Painted {
+  layers: Layer[];
+  animating: boolean;
+}
+
 export const canvasSurface = (canvas: HTMLCanvasElement) => {
   let painted = true;
   return (width: number, height: number, ratio: number, layers: readonly Layer[]) => {
@@ -48,7 +53,7 @@ export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLC
   const sky = skyLayers(canvasOf);
   const backdrop = backdropLayers(canvasOf);
   const stage = canvasSurface(canvases.stage);
-  const none = { layers: [], settling: false, animating: false };
+  const none: Painted = { layers: [], animating: false };
 
   return (scene: StoryScene): boolean => {
     const { width, height, ratio, forced, still, time } = scene;
@@ -64,6 +69,6 @@ export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLC
     const staged = forced ? [] : [...stageLayers(scene, geometry, motion), ...lead];
     ground(width, height, 1, [...heavens.layers, ...land.layers]);
     stage(width, height, ratio, staged);
-    return !still && (heavens.animating || land.settling || staged.some(({ blend }) => blend !== 'destination-out'));
+    return !still && (heavens.animating || land.animating || staged.some(({ blend }) => blend !== 'destination-out'));
   };
 };

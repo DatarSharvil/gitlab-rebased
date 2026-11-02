@@ -1,25 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { contrast, screened } from '../testing/contrast';
 import { coverStage } from './frames/coverStage';
 import { BG, INK, MUTED_INK, type Rgb, TANUKI_ORANGE } from './palette';
 import { coverOf, skyOf } from './sky';
 import type { FrameStage } from './stage';
 import { worldOf } from './world';
-
-const screened = (top: Rgb, under: Rgb): Rgb =>
-  [0, 1, 2].map((at) => 255 - ((255 - (top[at] ?? 0)) * (255 - (under[at] ?? 0))) / 255) as unknown as Rgb;
-
-const luminance = (colour: Rgb) => {
-  const [r = 0, g = 0, b = 0] = colour.map((value) => {
-    const c = value / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-
-const contrast = (one: Rgb, other: Rgb) => {
-  const [light, dark] = [luminance(one), luminance(other)].sort((a, b) => b - a);
-  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
-};
 
 const STORY: FrameStage[] = [coverStage(), { label: 'a room', side: 'right', road: 5 }];
 

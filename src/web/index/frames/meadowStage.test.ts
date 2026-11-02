@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { besideTheRoad, marksOf, textsOf } from '../../testing/stage';
+import { marksOf, textsOf, trespassingMarks } from '../../testing/stage';
 import { BG, INK } from '../palette';
 import { ART, type StageMark } from '../stage';
 import { FIXTURES } from './figureFixtures';
@@ -13,12 +13,12 @@ const labelAlpha = (rhythm: Rhythm, text: string) =>
   marksOf(meadowStage(rhythm)).find((mark) => mark.kind === 'text' && mark.text === text)?.alpha;
 
 const creaturesOf = (rhythm: Rhythm, time = 0) =>
-  (meadowStage(rhythm).marks?.({ arrive: 1, action: 1, time, walker: 0 }) ?? []).flatMap((mark) =>
+  (meadowStage(rhythm).marks?.({ arrive: 1, action: 1, time, head: 0 }) ?? []).flatMap((mark) =>
     mark.kind === 'pixels' ? [mark] : [],
   );
 
 const groundOf = (rhythm: Rhythm) =>
-  (meadowStage(rhythm).scenery?.({ arrive: 1, action: 1, time: 0, walker: 0 }) ?? []).flatMap((mark) =>
+  (meadowStage(rhythm).scenery?.({ arrive: 1, action: 1, time: 0, head: 0 }) ?? []).flatMap((mark) =>
     mark.kind === 'pixels' ? [mark] : [],
   );
 
@@ -85,7 +85,7 @@ describe('the meadow’s stage', () => {
 
   it('lights a soft glow round each awake firefly and none round resting ones', () => {
     const glowsOf = (rhythm: Rhythm) =>
-      (meadowStage(rhythm).marks?.({ arrive: 1, action: 1, time: 0, walker: 0 }) ?? []).filter(
+      (meadowStage(rhythm).marks?.({ arrive: 1, action: 1, time: 0, head: 0 }) ?? []).filter(
         (mark) => mark.kind === 'glow',
       );
     expect(glowsOf('evening')).toHaveLength(5);
@@ -100,13 +100,12 @@ describe('the meadow’s stage', () => {
   });
 
   it('shows no creature before the room’s action begins', () => {
-    expect(meadowStage('steady').marks?.({ arrive: 1, action: 0, time: 0, walker: 0 })).toEqual([]);
+    expect(meadowStage('steady').marks?.({ arrive: 1, action: 0, time: 0, head: 0 })).toEqual([]);
   });
 
-  it('stays within the room, on the left beside the copy', () => {
+  it('stays within the room', () => {
     for (const rhythm of RHYTHMS) {
       const stage = meadowStage(rhythm);
-      expect(stage.side).toBe('left');
       for (const time of [0, 1.7, 5.2]) {
         for (const mark of marksOf(stage, { time })) {
           const [left, right, top, bottom] = reach(mark);
@@ -122,7 +121,7 @@ describe('the meadow’s stage', () => {
   it.each(Object.keys(FIXTURES) as (keyof typeof FIXTURES)[])(
     'sits beside the road, clear of it and of the copy, at every size, for %s',
     (fixture) => {
-      expect(besideTheRoad(FIXTURES[fixture].figures, 'meadow')).toEqual({});
+      expect(trespassingMarks(FIXTURES[fixture].figures, 'meadow')).toEqual({});
     },
   );
 });

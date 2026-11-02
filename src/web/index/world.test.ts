@@ -19,29 +19,29 @@ describe('the world', () => {
   });
 
   it('leans the road toward each room’s side at its row on a wide screen, 7% of the columns off the middle', () => {
-    const { spineX } = worldOf(STAGES, 1440);
-    expect([230, 340, 450].map(spineX)).toEqual([137, 103, 137]);
+    const { roadX } = worldOf(STAGES, 1440);
+    expect([230, 340, 450].map(roadX)).toEqual([137, 103, 137]);
   });
 
   it('runs the road down a left lane on a phone, winding no more than two cells out of it', () => {
-    const { spineX } = worldOf(STAGES, 390);
+    const { roadX } = worldOf(STAGES, 390);
     const rows = Array.from({ length: 300 }, (_, index) => 200 + index);
-    expect([230, 340, 450].map(spineX)).toEqual([11, 11, 11]);
-    expect(rows.filter((row) => Math.abs(spineX(row) - 11) > 2)).toEqual([]);
-    expect(new Set(rows.map(spineX)).size).toBeGreaterThan(1);
+    expect([230, 340, 450].map(roadX)).toEqual([11, 11, 11]);
+    expect(rows.filter((row) => Math.abs(roadX(row) - 11) > 2)).toEqual([]);
+    expect(new Set(rows.map(roadX)).size).toBeGreaterThan(1);
   });
 
   it.each([1440, 390])('runs the road straight into a room over the rows its stage asks, at %ipx', (width) => {
-    const { spineX } = worldOf([coverStage(), room('right'), { ...room('left'), straight: 42 }, room('right')], width);
+    const { roadX } = worldOf([coverStage(), room('right'), { ...room('left'), straight: 42 }, room('right')], width);
     const rows = Array.from({ length: 43 }, (_, index) => 298 + index);
-    expect(new Set(rows.map(spineX))).toEqual(new Set([spineX(340)]));
-    const winding = worldOf(STAGES, width).spineX;
+    expect(new Set(rows.map(roadX))).toEqual(new Set([roadX(340)]));
+    const winding = worldOf(STAGES, width).roadX;
     expect(new Set(rows.map(winding)).size).toBeGreaterThan(1);
   });
 
   it.each([1440, 390])('winds at %ipx in whole cells, a cell at most from one row to the next', (width) => {
-    const { spineX } = worldOf([...STAGES.slice(0, 2), { ...room('left'), straight: 42 }, ...STAGES.slice(3)], width);
-    const columns = Array.from({ length: 700 }, (_, row) => spineX(row));
+    const { roadX } = worldOf([...STAGES.slice(0, 2), { ...room('left'), straight: 42 }, ...STAGES.slice(3)], width);
+    const columns = Array.from({ length: 700 }, (_, row) => roadX(row));
     expect(columns.filter((column) => !Number.isInteger(column))).toEqual([]);
     expect(columns.filter((column, row) => Math.abs(column - (columns[row - 1] ?? column)) > 1)).toEqual([]);
   });

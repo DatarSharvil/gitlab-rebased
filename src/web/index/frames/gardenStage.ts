@@ -7,6 +7,7 @@ import {
   checked,
   clamp,
   type FrameStage,
+  type Layout,
   type StageMark,
   type StageMoment,
   smooth,
@@ -32,10 +33,10 @@ export const MOST_FLOWERS = SLOTS.length;
 
 const FIELD = { half: 6, stem: 34, shorter: 0.55 } as const;
 const HEAD = { least: 2.5, more: 3.5, ring: 0.66, petal: 0.38, core: 0.24 } as const;
-const NAMED = { wide: 3, phone: 1 } as const;
+const NAMED: Record<Layout, number> = { wide: 3, narrow: 1 };
 const LONGEST = { biggest: 18, other: 14 } as const;
 const LABEL = { gap: 0.3, line: 0.75, dim: 0.75 } as const;
-const CLEARING = { cells: 3.5, side: 1.5, above: 1.6, below: 4 } as const;
+const CLEARING = { side: 1.5, above: 1.6, below: 4 } as const;
 const SEED = { period: 4.2, salt: 181, across: 2.5, up: 2.8, reach: 6.3, size: 0.2 } as const;
 
 const INKS = {
@@ -135,9 +136,9 @@ const clearingOf = (flowers: readonly Flower[]): Clearing => {
   const reach = Math.max(...flowers.map(({ x, radius }) => Math.abs(x) + radius * ART));
   const top = Math.min(...flowers.map(headTop));
   return {
-    across: Math.round((reach + CLEARING.side) * CLEARING.cells),
-    up: Math.round((ROAD_LEVEL - top + CLEARING.above) * CLEARING.cells),
-    down: Math.round(CLEARING.below * CLEARING.cells),
+    across: reach + CLEARING.side,
+    up: ROAD_LEVEL - top + CLEARING.above,
+    down: CLEARING.below,
   };
 };
 
@@ -181,8 +182,8 @@ const seeds = (flowers: readonly Flower[], { arrive, time }: StageMoment): Stage
 
 const grownAt = (action: number, index: number) => clamp((action * 1.35 - index * 0.08) / 0.18);
 
-const labels = (flowers: readonly Flower[], { arrive, action }: StageMoment): StageMark[] =>
-  flowers.slice(0, NAMED.wide).flatMap((flower, index): StageMark[] => {
+const labels = (flowers: readonly Flower[], named: number, { arrive, action }: StageMoment): StageMark[] =>
+  flowers.slice(0, named).flatMap((flower, index): StageMark[] => {
     const alpha = arrive * clamp((action * 1.35 - index * 0.08 - 0.15) / 0.18);
     if (!flower.name || alpha <= 0) return [];
     const top = headTop(flower) - LABEL.gap;
@@ -197,7 +198,6 @@ const labels = (flowers: readonly Flower[], { arrive, action }: StageMoment): St
           y: top,
           colour: INK,
           alpha: alpha * LABEL.dim,
-          ...(index >= NAMED.phone ? { wideOnly: true } : {}),
         },
       ];
     return [
@@ -225,7 +225,7 @@ const labels = (flowers: readonly Flower[], { arrive, action }: StageMoment): St
   });
 
 const flowerMarks =
-  (flowers: readonly Flower[]) =>
+  (flowers: readonly Flower[], layout: Layout) =>
   (moment: StageMoment): StageMark[] => {
     const { arrive, action, time } = moment;
     const grown = flowers.flatMap((flower, index): StageMark[] => {
@@ -245,11 +245,11 @@ const flowerMarks =
       ];
       return [{ kind: 'pixels', x, y: ROAD_LEVEL, colour: LAVENDER, alpha: arrive, pixels }];
     });
-    return [...grown, ...(grown.length ? seeds(flowers, moment) : []), ...labels(flowers, moment)];
+    return [...grown, ...(grown.length ? seeds(flowers, moment) : []), ...labels(flowers, NAMED[layout], moment)];
   };
 
 export const gardenStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges'>): FrameStage => {
-  const base = { side: 'right' as const, road: ROAD_LEVEL, ground: 'field' as const };
+  const base = { road: ROAD_LEVEL, ground: 'field' as const };
   const garden = projectMerges.slice(1);
   if (!garden.length) return { ...base, label: 'A bare garden, no flowers beyond camp yet' };
   const more = garden.length - MOST_FLOWERS;
@@ -262,6 +262,7 @@ export const gardenStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges
     },
     clearing: clearingOf(flowers),
     scenery: ground,
-    marks: flowerMarks(flowers),
+    marks: flowerMarks(flowers, 'wide'),
+    narrow: { marks: flowerMarks(flowers, 'narrow') },
   };
 };

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { besideTheRoad, frameIndex, marksOf, storyStages, textsOf, VIEWPORTS } from '../../testing/stage';
+import { frameIndex, marksOf, storyStages, textsOf, trespassingMarks, VIEWPORTS } from '../../testing/stage';
 import { STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, artPixel, type StageMark, stageGeometry } from '../stage';
-import { headOnScreen, roadInRoom, roomOnScreen, stageMotion, worldOnScreen } from '../stageTween';
+import { headOnScreen, roadXInRoom, roomOnScreen, stageMotion, worldOnScreen } from '../stageTween';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
 import { campfireOf, gatePixels, shortTitle, smokePixels, startStage, TITLE_CHARS } from './startStage';
 
@@ -85,8 +85,8 @@ describe('the start’s stage', () => {
       const geometry = stageGeometry(width, height);
       const motion = stageMotion(stages, index, 1, geometry, true);
       const origin = roomOnScreen(motion, index, stages[index], geometry);
-      const spine = roadInRoom(motion, index, stages[index], geometry);
-      const fire = (stages[index] ? marksOf(stages[index], { spine }) : []).find(
+      const roadX = roadXInRoom(motion, index, stages[index], geometry);
+      const fire = (stages[index] ? marksOf(stages[index], { roadX }) : []).find(
         (mark) => mark.kind === 'pixels' && mark.colour === TANUKI_ORANGE,
       );
       const campfire = motion.walk && campfireOf(motion.walk.world);
@@ -100,7 +100,7 @@ describe('the start’s stage', () => {
   });
 
   it('stands the gate across the road below the fire, so the road runs out through it', () => {
-    const marks = marksOf(startStage(merged), { spine: -9 });
+    const marks = marksOf(startStage(merged), { roadX: -9 });
     const gate = marks.find((mark) => mark.kind === 'pixels' && mark.colour === STONE.face && mark.pixels.length > 20);
     const xs = gate?.kind === 'pixels' ? gate.pixels.map(({ x }) => x) : [];
     const middle = (gate?.x ?? 0) + ((Math.min(...xs) + Math.max(...xs) + 1) / 2) * ART;
@@ -110,7 +110,7 @@ describe('the start’s stage', () => {
 
   it('writes the first merge request beside the fire, clear of the road and the copy, at every size', () => {
     const labels = (mark: StageMark) => mark.kind === 'text';
-    expect(besideTheRoad(FIXTURES.maximum.figures, 'start', labels)).toEqual({});
-    expect(besideTheRoad(FIXTURES.guardian.figures, 'start', labels)).toEqual({});
+    expect(trespassingMarks(FIXTURES.maximum.figures, 'start', labels)).toEqual({});
+    expect(trespassingMarks(FIXTURES.guardian.figures, 'start', labels)).toEqual({});
   });
 });

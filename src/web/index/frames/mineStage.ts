@@ -16,9 +16,9 @@ import { ART, type ArtPixel, type FrameStage, pixelRect, type StageMark, type St
 import { hash2 } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
+import { roundUnit } from './frameFigure';
 
 const MOST_GEMS = 99;
-const STEPS = [1, 2, 5] as const;
 
 const LEFT = 38;
 const RAIL = 47;
@@ -29,7 +29,7 @@ const GLOW = { reach: 14, alpha: 0.28, flicker: 0.15, pace: 4.3, quiver: 0.05, q
 const SPARKLE = { from: 0.8, every: 1.8, faintest: 0.1, count: 2 } as const;
 const DROP_BY = 0.75;
 
-export const MINE_CLEARING: Clearing = { across: 34, up: 42, down: 6 };
+export const MINE_CLEARING: Clearing = { across: 9.7, up: 12, down: 1.7 };
 
 const TIMBER: Rgb = [107, 78, 61];
 const TIMBER_DARK: Rgb = [78, 56, 45];
@@ -43,12 +43,7 @@ const CART_SIDE: Rgb = [63, 58, 99];
 const SHADOW: Rgb = [0, 0, 0];
 const GEM_INKS: readonly Rgb[] = [TANUKI_ORANGE, TANUKI_PINK, LAVENDER, CANDLE, TANUKI_PURPLE];
 
-export const gemUnit = (contributions: number): number => {
-  for (let decade = 1; ; decade *= 10) {
-    const step = STEPS.find((each) => Math.ceil(contributions / (decade * each)) <= MOST_GEMS);
-    if (step) return decade * step;
-  }
-};
+export const gemUnit = (contributions: number): number => roundUnit(contributions, MOST_GEMS);
 
 export interface Gem {
   x: number;
@@ -221,7 +216,6 @@ export const mineStage = ({ contributions }: Pick<StoryFigures, 'contributions'>
   const gems = gemsFor(contributions);
   return {
     label: labelOf(contributions, gems.length),
-    side: 'right',
     road: ROAD_LEVEL,
     ground: 'under',
     clearing: MINE_CLEARING,

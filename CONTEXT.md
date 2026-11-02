@@ -185,8 +185,8 @@ _Avoid_: background, wallpaper, texture, terrain, fog
 Artisan, decided by how much they reviewed against wrote, how much they merged, and what they added against removed.
 _Avoid_: personality, code personality, Machine, Builder
 
-**Emblem** — an archetype's pixel mark, built from the bottom up as Your builder type reveals it, then carried onto
-the card.
+**Emblem** — an archetype's pixel mark, built from the bottom up in The question and named by Your builder type, then
+carried onto the card.
 _Avoid_: builder's scene, icon, badge
 
 **Card** — the reader's year as a card, closing the story: their handle, their archetype's emblem, and a grid of what

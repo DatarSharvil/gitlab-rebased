@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  besideTheRoad,
   frameIndex,
   marksOf,
   SETTLED_MOMENT,
   storyStages,
   textsOf,
   trespasses,
+  trespassingMarks,
   VIEWPORTS,
 } from '../../testing/stage';
 import { BG, INK } from '../palette';
@@ -101,7 +101,6 @@ describe('the hearts’ stage', () => {
     const stage = heartsStage({ uniqueCollaborators: 0, topCollaborators: [] });
     expect(marksOf(stage)).toEqual([]);
     expect(stage.key).toBeUndefined();
-    expect(stage.side).toBe('right');
   });
 
   it.each(Object.entries({ ...FIXTURES, nothingMerged: { figures: EDGE_CASES.nothingMerged } }))(
@@ -122,7 +121,7 @@ describe('the hearts’ stage', () => {
   it.each(Object.keys(FIXTURES) as (keyof typeof FIXTURES)[])(
     'sits beside the road, clear of it and of the copy, at every size, for %s',
     (fixture) => {
-      expect(besideTheRoad(FIXTURES[fixture].figures, 'hearts')).toEqual({});
+      expect(trespassingMarks(FIXTURES[fixture].figures, 'hearts')).toEqual({});
     },
   );
 

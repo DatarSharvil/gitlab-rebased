@@ -20,8 +20,8 @@ const SWOOP_WOBBLE = 3;
 export interface Walk {
   world: World;
   camera: number;
-  walker: number;
-  column: number;
+  headRow: number;
+  headColumn: number;
   alpha: number;
 }
 
@@ -50,12 +50,12 @@ export const roomOnScreen = (
   const room = walk?.world.rooms[index];
   if (!walk || !room) return undefined;
   const at = worldOnScreen(walk, geometry, { x: room.column, y: room.row });
-  const spine = ((walk.world.spineX(room.row) - room.column) * walk.world.cell) / geometry.unit;
-  const away = stage?.reach === undefined ? 0 : besideRoad(spine, stage.reach);
+  const roadX = ((walk.world.roadX(room.row) - room.column) * walk.world.cell) / geometry.unit;
+  const away = stage?.reach === undefined ? 0 : besideRoad(roadX, stage.reach);
   return { x: at.x + away * geometry.unit, y: at.y - (stage?.road ?? 0) * geometry.unit };
 };
 
-export const roadInRoom = (
+export const roadXInRoom = (
   motion: StageMotion,
   index: number,
   stage: FrameStage | undefined,
@@ -64,7 +64,7 @@ export const roadInRoom = (
   const room = motion.walk?.world.rooms[index];
   const at = roomOnScreen(motion, index, stage, geometry);
   if (!motion.walk || !room || !at) return undefined;
-  return (motion.walk.world.spineX(room.row) * motion.walk.world.cell - at.x) / geometry.unit;
+  return (motion.walk.world.roadX(room.row) * motion.walk.world.cell - at.x) / geometry.unit;
 };
 
 const swoop = (world: World, from: GridPoint, to: GridPoint, along: number, still: boolean): GridPoint => {
@@ -88,21 +88,21 @@ const walkOf = (
 ): Walk | undefined => {
   const from = world.rooms[frame - 1]?.row;
   const to = world.rooms[frame];
-  const onRoad = (walker: number, alpha: number, camera = walker): Walk => ({
+  const onRoad = (row: number, alpha: number, camera = row): Walk => ({
     world,
     camera,
-    walker,
-    column: world.spineX(walker),
+    headRow: row,
+    headColumn: world.roadX(row),
     alpha,
   });
   if (stageGrounded(stages[frame])) {
     const { camera, lead } = coverOf(world);
-    return { world, camera, walker: lead.y, column: lead.x, alpha: world.road ? 1 : 0 };
+    return { world, camera, headRow: lead.y, headColumn: lead.x, alpha: world.road ? 1 : 0 };
   }
   if (to && from === undefined && stageGrounded(stages[frame - 1])) {
     const { camera, lead } = coverOf(world);
-    const down = swoop(world, lead, { x: world.spineX(to.row), y: to.row }, smooth(hop), still);
-    return { world, camera: lerp(camera, to.row, glide), walker: down.y, column: down.x, alpha: 1 };
+    const down = swoop(world, lead, { x: world.roadX(to.row), y: to.row }, smooth(hop), still);
+    return { world, camera: lerp(camera, to.row, glide), headRow: down.y, headColumn: down.x, alpha: 1 };
   }
   if (from === undefined && to === undefined) return undefined;
   if (from === undefined) return onRoad(to?.row ?? 0, smooth(hop));
@@ -110,7 +110,7 @@ const walkOf = (
   return onRoad(lerp(from, to.row, smooth(hop)), 1, lerp(from, to.row, glide));
 };
 
-const headOf = (walk: Walk): RoadHead => ({ x: walk.column, y: walk.walker, alpha: walk.alpha });
+const headOf = (walk: Walk): RoadHead => ({ x: walk.headColumn, y: walk.headRow, alpha: walk.alpha });
 
 const motionOf = (phases: StageMotion['phases'], x: number, walk: Walk | undefined): StageMotion => ({
   phases,

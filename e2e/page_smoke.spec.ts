@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { BACKDROP_INKS, DARKEST_INKS } from '../src/web/index/backdrop';
 import { BG } from '../src/web/index/palette';
+import { luminance, screened } from '../src/web/testing/contrast';
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -30,16 +31,10 @@ function findPublishedPages(): string[] {
 const publishedPages = findPublishedPages();
 
 const LAND_UNDER_COPY = (() => {
-  const linear = (value: number) => {
-    const c = value / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  const luminance = ([r = 0, g = 0, b = 0]: readonly number[]) =>
-    0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-  const screened = [...DARKEST_INKS].map((ink) =>
-    BG.map((under, at) => Math.ceil(255 - ((255 - under) * (255 - (BACKDROP_INKS[ink]?.[at] ?? 255))) / 255)),
+  const grounds = [...DARKEST_INKS].map((ink) =>
+    screened(BG, BACKDROP_INKS[ink] ?? [255, 255, 255]).map((value) => Math.ceil(value)),
   );
-  const [r, g, b] = screened.reduce((brightest, each) => (luminance(each) > luminance(brightest) ? each : brightest));
+  const [r, g, b] = grounds.reduce((brightest, each) => (luminance(each) > luminance(brightest) ? each : brightest));
   return `rgb(${r},${g},${b})`;
 })();
 

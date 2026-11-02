@@ -231,7 +231,6 @@ const glade = (rhythm: Rhythm) => {
 
 export const meadowStage = (rhythm: Rhythm): FrameStage => ({
   label: `A meadow of morning, afternoon and evening; ${AWAKE[rhythm]}`,
-  side: 'left',
   road: ROAD_LEVEL - LIFT,
   reach: ROOM_REACH,
   ground: 'meadow',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { besideTheRoad, marksOf, textsOf } from '../../testing/stage';
+import { marksOf, textsOf, trespassingMarks } from '../../testing/stage';
 import { BG, INK, type Rgb, TANUKI_ORANGE } from '../palette';
 import { ART, type StageMark } from '../stage';
 import { campStage, MOST_TREES, pinesAround, treesFor, treeUnit } from './campStage';
@@ -27,8 +27,8 @@ const tentsOf = (merged: number) =>
 
 const isPath = (mark: StageMark) => mark.kind === 'square';
 
-const climbOf = (merged: number, action = 1, spine = -9) =>
-  marksOf(campOf(merged), { action, spine }).filter((mark) => isPath(mark) && isOf(mark.colour, TANUKI_ORANGE));
+const climbOf = (merged: number, action = 1, roadX = -9) =>
+  marksOf(campOf(merged), { action, roadX }).filter((mark) => isPath(mark) && isOf(mark.colour, TANUKI_ORANGE));
 
 const reach = (mark: StageMark) => {
   if (mark.kind !== 'pixels') return [mark.x, mark.x, mark.y, mark.y];
@@ -75,7 +75,7 @@ describe('the camp’s stage', () => {
   });
 
   it('clears the dark ground behind the camp above the road, leaving the road itself bare', () => {
-    const [ground] = campOf(18).scenery?.({ arrive: 1, action: 1, time: 0, walker: 0 }) ?? [];
+    const [ground] = campOf(18).scenery?.({ arrive: 1, action: 1, time: 0, head: 0 }) ?? [];
     expect(ground?.kind).toBe('pixels');
     if (ground?.kind !== 'pixels') return;
     expect(ground.colour).toEqual(BG);
@@ -152,7 +152,6 @@ describe('the camp’s stage', () => {
   it('stays within the room', () => {
     for (const merged of [1, 18, 40, 590, 12_345]) {
       const stage = campOf(merged, LONG_NAME);
-      expect(stage.side).toBe('right');
       for (const mark of marksOf(stage)) {
         const [left, right, top, bottom] = reach(mark);
         expect(left).toBeGreaterThanOrEqual(-11);
@@ -167,7 +166,7 @@ describe('the camp’s stage', () => {
     'sits beside the road, clear of it and of the copy, at every size, for %s',
     (fixture) => {
       const besideTheClimb = (mark: StageMark) => !isPath(mark);
-      expect(besideTheRoad(FIXTURES[fixture].figures, 'camp', besideTheClimb)).toEqual({});
+      expect(trespassingMarks(FIXTURES[fixture].figures, 'camp', besideTheClimb)).toEqual({});
     },
   );
 });
