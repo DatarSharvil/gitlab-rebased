@@ -6,10 +6,10 @@ import { climbCopy, peakOf } from './climbFrame';
 import { type FrameCopyText, shownCopy, spoken } from './frameCopy';
 import { heartsCopy } from './heartsFrame';
 import { meadowCopy, rhythmOf } from './meadowFrame';
+import { mineCopy } from './mineFrame';
 import { rangeCopy } from './rangeFrame';
 import { roadCopy } from './roadFrame';
 import { startCopy } from './startFrame';
-import { trailCopy } from './trailFrame';
 
 const said = (copy: FrameCopyText) => {
   const { headline, body } = shownCopy(copy);
@@ -44,30 +44,58 @@ describe('the road', () => {
   });
 });
 
-describe('the trail', () => {
-  const trail = (contributions: number, more: Partial<Parameters<typeof trailCopy>[0]> = {}) =>
-    trailCopy({ contributions, activeDays: 137, longestStreak: null, dailyContributions: [1, 2], ...more });
+describe('the mine', () => {
+  const streak = { days: 17, from: '2026-11-04', to: '2026-11-20' };
+  const mine = (contributions: number, more: Partial<Parameters<typeof mineCopy>[0]> = {}) =>
+    mineCopy({ contributions, activeDays: 137, longestStreak: null, dailyContributions: [1, 2], ...more });
 
   it.each([
-    [495, 'You made 495 contributions. That’s a lot of road.'],
-    [150, 'You made 150 contributions along the way.'],
-    [12, '12 contributions, each one moving you forward.'],
-    [1, '1 contribution, and your trail has begun.'],
-    [3, '3 contributions. That’s how every trail begins.'],
-    [0, 'Your trail starts here.'],
+    [495, 'You forged 495 contributions. That’s quite a haul.'],
+    [150, 'You forged 150 contributions this year.'],
+    [12, '12 contributions, forged one by one.'],
+    [1, '1 contribution, the first one you forged.'],
+    [3, '3 contributions forged. Every haul starts somewhere.'],
+    [0, 'Your forge is ready to fire up.'],
   ])('%i: %s', (contributions, headline) => {
-    expect(said(trail(contributions))[0]).toBe(headline);
+    expect(said(mine(contributions))[0]).toBe(headline);
   });
 
-  it('brags about a streak of five days or more, or else a big day', () => {
-    const streak = { days: 17, from: '2026-11-04', to: '2026-11-20' };
-    expect(said(trail(495, { longestStreak: streak }))[1]).toBe(
+  it('keys the contributions, or the forge waiting to fire up', () => {
+    expect(keyOf(mine(495))).toEqual(['495']);
+    expect(keyOf(mine(0))).toEqual(['fire up']);
+    expect(said(mine(0))[1]).toBe('Your first contribution starts the haul.');
+  });
+
+  it('tells the active days with the longest streak of five days or more', () => {
+    expect(said(mine(495, { longestStreak: streak }))).toEqual([
+      'You forged 495 contributions. That’s quite a haul.',
       'Across 137 days, including a 17-day streak (Nov 4 to Nov 20).',
-    );
-    expect(said(trail(495, { longestStreak: { ...streak, days: 3 }, dailyContributions: [22] }))[1]).toBe(
+    ]);
+  });
+
+  it('tells the active days with the biggest day when the streak is short or withheld', () => {
+    expect(said(mine(495, { longestStreak: { ...streak, days: 3 }, dailyContributions: [22] }))[1]).toBe(
       'Across 137 days, with 22 on your biggest day.',
     );
-    expect(said(trail(3, { activeDays: 1 }))[1]).toBe('On 1 day. There’s plenty of road ahead.');
+    expect(said(mine(495, { dailyContributions: [2] }))[1]).toBe('Across 137 days.');
+    expect(said(mine(3, { activeDays: 1 })).slice(1)).toEqual(['On 1 day.', 'There’s plenty more to forge.']);
+  });
+
+  it('tells the streak alone when the active days are missing', () => {
+    expect(said(mine(495, { activeDays: 0, longestStreak: streak }))).toEqual([
+      'You forged 495 contributions. That’s quite a haul.',
+      'Your longest streak ran 17 days (Nov 4 to Nov 20).',
+    ]);
+  });
+
+  it('drops the clause about the days altogether with neither active days nor a streak', () => {
+    expect(said(mine(495, { activeDays: 0, dailyContributions: [22] }))).toEqual([
+      'You forged 495 contributions. That’s quite a haul.',
+    ]);
+    expect(said(mine(3, { activeDays: 0 }))).toEqual([
+      '3 contributions forged. Every haul starts somewhere.',
+      'There’s plenty more to forge.',
+    ]);
   });
 });
 
