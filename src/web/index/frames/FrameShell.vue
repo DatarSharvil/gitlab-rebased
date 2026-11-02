@@ -14,7 +14,7 @@ const TEXT_COLUMNS = {
   <div
     :class="[
       'gl-dark-scope gl-relative gl-h-full gl-px-6 bg-(--bg) text-(--ink) gl-antialiased scheme-dark md:gl-px-12',
-      side && 'gl-grid gl-grid-cols-1 gl-items-center gl-gap-y-5 gl-pt-10 md:gl-grid-cols-12 md:gl-gap-x-6 md:gl-py-13',
+      side && 'gl-grid gl-grid-cols-1 gl-items-center gl-gap-y-5 gl-pt-13 md:gl-grid-cols-12 md:gl-gap-x-6 md:gl-py-13',
       side && (pinned ? 'gl-content-start md:gl-content-center' : 'gl-content-center'),
     ]"
     :style="STORY_INKS"
