@@ -81,7 +81,7 @@ export const TUFT_INKS: readonly Rgb[] = [
   [52, 48, 74],
 ];
 
-const TUFTS = { down: 16, across: 24, from: 6, margin: 2, odds: { meadow: 0.42, forest: 0.26 } } as const;
+const TUFTS = { down: 16, across: 24, from: 6, margin: 2, keys: 22, odds: { meadow: 0.42, forest: 0.26 } } as const;
 
 const SHAPE_ODDS = [0.22, 0.42, 0.72, 0.86, 0.92] as const;
 
@@ -363,7 +363,8 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
           if (
             !inside(column, row) ||
             !cells[at(column, row)] ||
-            (under && !world.mobile && inCopy(world, rooms, column, row))
+            (under && !world.mobile && inCopy(world, rooms, column, row)) ||
+            rooms.some((room) => row >= room.row && row <= room.row + TUFTS.keys)
           ) {
             open = false;
             break;

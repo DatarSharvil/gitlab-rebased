@@ -138,6 +138,16 @@ describe('the backdrop', () => {
       expect(underCopy).toEqual([]);
     });
 
+    it.each([1280, 390])('keeps them off the rows just under each room, where its key is written, at %ipx', (width) => {
+      const land = backdropOf(STAGES, width);
+      const { rooms } = worldOf(STAGES, width);
+      if (!land) throw new Error('no land');
+      const underRooms = land.tufts.filter((tuft) =>
+        footprint(tuft, land.cell).some(([, y]) => rooms.some((room) => room && y >= room.row && y <= room.row + 20)),
+      );
+      expect(underRooms).toEqual([]);
+    });
+
     it('draws them in quiet inks that keep the copy at AA, screened on the story’s background', () => {
       for (const ground of TUFT_INKS) {
         for (const text of [INK, MUTED_INK, TANUKI_ORANGE]) {
