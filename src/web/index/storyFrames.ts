@@ -26,7 +26,7 @@ import { trailStage } from './frames/trailStage';
 import type { YourCardSources } from './frames/yourCardFrame';
 import { yourCardStage } from './frames/yourCardStage';
 import { ROAD_LEVEL } from './road';
-import type { FrameStage } from './stage';
+import type { FrameStage, StageSide } from './stage';
 import type { StoryFigures } from './storyFigures';
 
 interface FrameBase {
@@ -54,12 +54,15 @@ export interface StoryContext {
 
 const COVER_LENGTH = 0.6;
 
+const CLIMB_LENGTH = 1.6;
+
 export const PARTS = 8;
 
 interface ContentFrame<K extends keyof StoryFigures> {
   id: string;
   label: string;
   part?: number;
+  length?: number;
   reads: readonly K[];
   shown?: (figures: Pick<StoryFigures, K>) => boolean;
   copy: (figures: Pick<StoryFigures, K>) => FrameCopyText;
@@ -69,13 +72,38 @@ interface ContentFrame<K extends keyof StoryFigures> {
 type FrameBuilder = (figures: StoryFigures) => (StoryFrame & { kind: 'copy' }) | undefined;
 
 const content =
-  <K extends keyof StoryFigures>({ id, label, part, reads, shown, copy, stage }: ContentFrame<K>): FrameBuilder =>
+  <K extends keyof StoryFigures>({
+    id,
+    label,
+    part,
+    length,
+    reads,
+    shown,
+    copy,
+    stage,
+  }: ContentFrame<K>): FrameBuilder =>
   (figures) => {
     const read = Object.fromEntries(reads.map((key) => [key, figures[key]])) as Pick<StoryFigures, K>;
     if (shown && !shown(read)) return undefined;
     const built = stage(read);
-    return { id, label, kind: 'copy', copy: copy(read), stage: part === undefined ? built : { ...built, part } };
+    return {
+      id,
+      label,
+      kind: 'copy',
+      copy: copy(read),
+      stage: part === undefined ? built : { ...built, part },
+      ...(length === undefined ? {} : { length }),
+    };
   };
+
+const alternating = (frames: readonly (StoryFrame & { kind: 'copy' })[]): (StoryFrame & { kind: 'copy' })[] => {
+  let rooms = 0;
+  return frames.map((frame) => {
+    if (frame.stage.road === undefined) return frame;
+    const side: StageSide = rooms++ % 2 ? 'left' : 'right';
+    return { ...frame, stage: { ...frame.stage, side } };
+  });
+};
 
 const ARCHETYPE_READS = ['totalAuthoredMRs', 'totalReviewedMRs', 'totalLinesAdded', 'totalLinesDeleted'] as const;
 
@@ -121,7 +149,15 @@ const CONTENT_FRAMES: FrameBuilder[] = [
     copy: rangeCopy,
     stage: rangeStage,
   }),
-  content({ id: 'climb', label: 'The climb', part: 7, reads: ['monthlyMerges'], copy: climbCopy, stage: climbStage }),
+  content({
+    id: 'climb',
+    label: 'The climb',
+    part: 7,
+    length: CLIMB_LENGTH,
+    reads: ['monthlyMerges'],
+    copy: climbCopy,
+    stage: climbStage,
+  }),
   content({
     id: 'crew',
     label: 'The crew',
@@ -162,7 +198,7 @@ export const eyebrowOf = ({ label, stage: { part } }: Pick<StoryFrame, 'label' |
 
 export const storyFrames = (figures: StoryFigures, context: StoryContext): StoryFrame[] => {
   const { reader, gitlabYear } = context;
-  const content = CONTENT_FRAMES.map((build) => build(figures)).filter((frame) => frame !== undefined);
+  const content = alternating(CONTENT_FRAMES.map((build) => build(figures)).filter((frame) => frame !== undefined));
 
   return [
     {

@@ -52,14 +52,16 @@ export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLC
   const stage = { layers: stageLayers(canvasOf), paint: canvasSurface(canvases.stage) };
   const lights = sceneLights();
 
-  return (asked: StoryScene): void => {
+  return (asked: StoryScene): boolean => {
     const scene = openingScene(asked);
     const { width, height, ratio, forced } = scene;
     const geometry = stageGeometry(width, height);
     const shown = lights(asked, geometry, storyMotion(asked, geometry));
     const { veils, layers } = lightLayers(scene, geometry, shown);
     const fogged = forced ? [] : fog({ ...scene, time: shown.drift }, geometry, shown.motion);
+    const staged = forced ? [] : [...stage.layers(scene, geometry, shown.motion), ...layers];
     ground(width, height, 1, fogged.length ? [...fogged, ...veils] : []);
-    stage.paint(width, height, ratio, forced ? [] : [...stage.layers(scene, geometry, shown.motion), ...layers]);
+    stage.paint(width, height, ratio, staged);
+    return !scene.still && (fogged.length > 0 || staged.some(({ blend }) => blend !== 'destination-out'));
   };
 };

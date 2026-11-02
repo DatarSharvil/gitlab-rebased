@@ -51,8 +51,8 @@ const painted = () => {
   return {
     tick: (at: StoryScene) => {
       ground.drawn.length = stage.drawn.length = 0;
-      paint(at);
-      return { ground: [...ground.drawn], stage: [...stage.drawn] };
+      const animates = paint(at);
+      return { ground: [...ground.drawn], stage: [...stage.drawn], animates };
     },
   };
 };
@@ -103,6 +103,15 @@ describe('storyPainter', () => {
     expect(tick({ ...still, time: 7.3 })).toEqual(held);
   });
 
+  it('asks to be drawn again while a room is on stage, and not once the card has cleared it or motion is reduced', () => {
+    const stages = [COVER, ROOM, { label: '', side: 'right' as const, scene: 'cleared' as const }];
+    const animates = (frame: number, progress: number, still = false) =>
+      painted().tick({ ...scene(stages, frame, progress), still }).animates;
+
+    expect([animates(1, 1), animates(2, 0.3), animates(2, 1)]).toEqual([true, true, false]);
+    expect(animates(1, 1, true)).toBe(false);
+  });
+
   it('fogs the ground of a content frame, and paints neither canvas in forced colours', () => {
     const tick = (forced: boolean) => painted().tick({ ...scene([COVER, ROOM], 1, 1), forced });
     const { ground, stage } = tick(true);
@@ -137,12 +146,12 @@ describe('storyPainter', () => {
     }
   });
 
-  it('lays an orange road up to its head and a faint pale one ahead', () => {
-    const drawn = painted().tick({ ...scene([COVER, ROOM, ROOM], 2, 1), still: true }).stage;
-    const { right } = stageGeometry(1440, 900);
-    const road = drawn.filter(({ call, args }) => call === 'fillRect' && Number(args[3]) === 10);
-    const behind = road.find(({ args }) => Number(args[0]) < right - 2 && Number(args[0]) > right - 12);
-    const ahead = road.find(({ args }) => Number(args[0]) > right + 20 && Number(args[0]) < right + 40);
+  it('lays an orange road down to its head and a faint pale one below it', () => {
+    const drawn = painted().tick({ ...scene([COVER, ROOM, ROOM, ROOM], 2, 1), still: true }).stage;
+    const { middle } = stageGeometry(1440, 900);
+    const road = drawn.filter(({ call, args }) => call === 'fillRect' && Number(args[2]) === 10);
+    const behind = road.find(({ args }) => Number(args[1]) < middle - 2 && Number(args[1]) > middle - 14);
+    const ahead = road.find(({ args }) => Number(args[1]) > middle + 20 && Number(args[1]) < middle + 40);
     expect(behind?.fill).toMatch(/^rgb\(25\d,1[01]\d,[34]\d\)$/);
     expect(ahead?.fill).toBe('rgb(244,240,248)');
     expect(ahead?.alpha).toBeLessThan(0.3);

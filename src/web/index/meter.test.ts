@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { coverStage } from './frames/coverStage';
-import { startStage } from './frames/startStage';
-import { type Gathering, inkStops, meterClock, meterHead } from './meter';
-import { COOL, PEACH } from './palette';
-import { type StageGeometry, stageGeometry } from './stage';
-import { stageMotion } from './stageTween';
+import { type Gathering, meterClock, meterHead } from './meter';
 
-const NO_FIRST_MERGE = { firstMergedOn: null, firstMergedTitle: null };
-
-const DESKTOP = stageGeometry(1440, 900);
-const PHONE = stageGeometry(390, 844);
+const REST_X = 822;
 
 describe('the clock the lights, the fog’s drift and the head move by', () => {
   const RUNNING = { kind: 'sets', done: 4, of: 9, held: false } as const;
@@ -44,63 +36,26 @@ describe('the clock the lights, the fog’s drift and the head move by', () => {
 
 const sets = (done: number) => ({ kind: 'sets', done, of: 9, held: false }) as const;
 
-const restingSpot = (geometry: StageGeometry) => {
-  const { x, head } = stageMotion([coverStage(), startStage(NO_FIRST_MERGE)], 1, 1, geometry, true);
-  return x + (head?.x ?? Number.NaN) * geometry.unit;
-};
-
-describe('the record-set meter’s ink stops', () => {
-  it('stands one where the head will stand for each set still to come, lighting the next', () => {
-    const stops = inkStops(DESKTOP, sets(4));
-
-    expect(stops.map(({ x }) => x)).toEqual([5, 6, 7, 8, 9].map((done) => meterHead(DESKTOP, sets(done))));
-    expect(stops.map(({ lit }) => lit)).toEqual([true, false, false, false, false]);
-  });
-
-  it('keeps the next one lit while GitLab holds the run', () => {
-    expect(inkStops(DESKTOP, { ...sets(4), held: true })[0]?.lit).toBe(true);
-  });
-
-  it('stands every set’s, none lit, while the run is queued, from the first set’s ink to the last’s', () => {
-    const stops = inkStops(DESKTOP, { kind: 'queued', position: 1, of: 9 });
-
-    expect(stops).toHaveLength(9);
-    expect(stops.some(({ lit }) => lit)).toBe(false);
-    expect([stops[0]?.ink, stops[8]?.ink]).toEqual([PEACH, COOL]);
-  });
-
-  it.each([
-    ['a stored run', { kind: 'whole', of: 9 }],
-    ['no run asked for', { kind: 'rest' }],
-    ['a run that reports every set in', sets(9)],
-  ] as const)('is none for %s', (_case, gathering) => {
-    expect(inkStops(DESKTOP, gathering)).toEqual([]);
-  });
-});
-
 describe('where the record-set meter’s head sits', () => {
-  it.each([
-    ['a wide screen', DESKTOP],
-    ['a phone', PHONE],
-  ])('walks on %s from the road’s left end to where the story rests by the fire', (_case, geometry) => {
+  it('walks from the screen’s left gutter to where the story rests by the fire', () => {
     const [first, fourth, whole] = [sets(0), sets(4), { kind: 'whole', of: 9 } as const].map((at) =>
-      meterHead(geometry, at),
+      meterHead(REST_X, at),
     );
 
-    expect(first).toBeLessThan(geometry.width / 20);
-    expect(meterHead(geometry, { kind: 'queued', position: 2, of: 9 })).toBe(first);
+    expect(first).toBe(16);
+    expect(meterHead(REST_X, { kind: 'queued', position: 2, of: 9 })).toBe(first);
     expect(((fourth ?? 0) - (first ?? 0)) / ((whole ?? 0) - (first ?? 0))).toBeCloseTo(4 / 9);
-    expect(whole).toBeCloseTo(restingSpot(geometry));
+    expect(whole).toBe(REST_X);
   });
 
   it('goes no further than the fire for a run that reports more than it asked', () => {
-    expect(meterHead(DESKTOP, sets(10))).toBe(meterHead(DESKTOP, { kind: 'whole', of: 9 }));
+    expect(meterHead(REST_X, sets(10))).toBe(REST_X);
   });
 
   it.each([
     ['no run asked for', { kind: 'rest' }],
     ['a stopped one', { kind: 'stopped' }],
   ] as const)('is not there for %s, the cover being the cover', (_case, gathering) => {
-    expect(meterHead(DESKTOP, gathering)).toBeUndefined();
+    expect(meterHead(REST_X, gathering)).toBeUndefined();
   });
 });
