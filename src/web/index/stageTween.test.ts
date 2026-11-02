@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { coverStage } from './frames/coverStage';
 import { yourCardStage } from './frames/yourCardStage';
-import { type FrameStage, STAGE_HALF, type StageGeometry, stageGeometry } from './stage';
+import { type FrameStage, type StageGeometry, stageGeometry } from './stage';
 import { headOnScreen, roomOnScreen, stageMotion, worldOnScreen } from './stageTween';
 import { pinnedStage } from './timeline';
 import { HORIZON, worldOf } from './world';
@@ -83,7 +83,7 @@ describe('the walk', () => {
 
   it.each([
     ['a wide screen', DESKTOP, [137, 103, 137]],
-    ['a phone', PHONE, [11, 11, 11]],
+    ['a phone', PHONE, [9, 9, 9]],
   ] as const)(
     'lands the camera and the lead block on each room’s row on %s, the block on the road',
     (_, geometry, x) => {
@@ -135,14 +135,14 @@ describe('the walk', () => {
     [390, 844],
     [360, 640],
     [767, 1024],
-  ])('sits each room right of the road and on the screen on a %ipx phone', (width, height) => {
+  ])('centres each room on the full width of a %ipx phone, the road’s lane left of it', (width, height) => {
     const geometry = stageGeometry(width, height);
     for (const frame of [1, 2, 3]) {
       const motion = motionAt(frame, LANDING, false, geometry);
       const road = headOnScreen(motion, geometry)?.x ?? Number.NaN;
-      const art = roomOnScreen(motion, frame, STAGES[frame], geometry)?.x ?? Number.NaN;
-      expect(art - STAGE_HALF * geometry.unit).toBeGreaterThan(road + 8);
-      expect(art + STAGE_HALF * geometry.unit).toBeLessThanOrEqual(width);
+      const art = roomOnScreen(motion, frame, { ...room('right'), reach: 12 }, geometry)?.x ?? Number.NaN;
+      expect(Math.abs(art - width / 2)).toBeLessThanOrEqual(worldOf(STAGES, width).cell / 2);
+      expect(road).toBeLessThan(width * 0.13);
     }
   });
 

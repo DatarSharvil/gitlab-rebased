@@ -4,10 +4,10 @@ const CELL = { wide: 6, narrow: 5 };
 export const HORIZON = 184;
 const FIRST_ROW = HORIZON + 136;
 const ROOM_ROWS = 110;
-const ROOM_AT = { left: 0.28, right: 0.72, narrow: 0.57 };
-const LANE = { wide: 0.5, narrow: 0.14 };
+const ROOM_AT = { left: 0.28, right: 0.72, narrow: 0.5 };
+const LANE = { wide: 0.5, narrow: 0.12 };
 const LEAN = 0.07;
-const WOBBLE = { wide: 4, narrow: 2 };
+const WOBBLE = { wide: 4, narrow: 1 };
 const TURN = { after: 10, over: 60 };
 const STRAIGHTENS_OVER = 12;
 

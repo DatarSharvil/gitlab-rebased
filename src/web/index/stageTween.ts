@@ -51,7 +51,7 @@ export const roomOnScreen = (
   if (!walk || !room) return undefined;
   const at = worldOnScreen(walk, geometry, { x: room.column, y: room.row });
   const roadX = ((walk.world.roadX(room.row) - room.column) * walk.world.cell) / geometry.unit;
-  const away = stage?.reach === undefined ? 0 : besideRoad(roadX, stage.reach);
+  const away = stage?.reach === undefined || geometry.mobile ? 0 : besideRoad(roadX, stage.reach);
   return { x: at.x + away * geometry.unit, y: at.y - (stage?.road ?? 0) * geometry.unit };
 };
 

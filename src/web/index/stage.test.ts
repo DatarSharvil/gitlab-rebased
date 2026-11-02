@@ -43,7 +43,7 @@ describe('the stage', () => {
 
   it('draws a room’s art in whole pixels of about a quarter unit, never under two', () => {
     expect(artPixel(stageGeometry(1440, 900))).toBe(6);
-    expect(artPixel(stageGeometry(390, 844))).toBe(3);
+    expect(artPixel(stageGeometry(390, 844))).toBe(4);
     expect(artPixel(stageGeometry(200, 200))).toBe(2);
   });
 
@@ -67,10 +67,11 @@ describe('the stage', () => {
       expect(stageGeometry(md, 900).mobile).toBe(false);
     });
 
-    it('right of the road’s lane under the copy on a narrow screen, never moving sideways', () => {
+    it('centred under the copy on a narrow screen, a grid unit being 1/14.2 of 55% of its width, never moving sideways', () => {
       const narrow = stageGeometry(390, 844);
-      expect(narrow).toMatchObject({ mobile: true, right: 390 * 0.57, left: 390 * 0.57, middle: 844 * 0.68 });
-      expect(stageCentreX(narrow, 'right', 'left', 0.5)).toBe(390 * 0.57);
+      expect(narrow).toMatchObject({ mobile: true, right: 390 * 0.5, left: 390 * 0.5, middle: 844 * 0.68 });
+      expect(narrow.unit).toBeCloseTo((390 * 0.55) / 14.2, 6);
+      expect(stageCentreX(narrow, 'right', 'left', 0.5)).toBe(390 * 0.5);
     });
 
     it('sliding to the side a frame chooses over the first half of that frame', () => {

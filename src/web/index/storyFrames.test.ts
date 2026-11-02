@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { storyStages, trespasses } from '../testing/stage';
 import { FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
 import { eyebrowOf, storyFrames } from './storyFrames';
 import { announcement } from './storySteps';
@@ -161,4 +162,29 @@ describe('the Rebased story frames', () => {
   it('describes every room for a screen reader', () => {
     for (const { stage } of frames.filter(({ stage }) => stage.road !== undefined)) expect(stage.label).not.toBe('');
   });
+});
+
+describe('on a phone, where the copy stacks above each room', () => {
+  const PHONES = [
+    { width: 320, height: 568 },
+    { width: 360, height: 640 },
+    { width: 390, height: 844 },
+    { width: 430, height: 932 },
+    { width: 767, height: 1024 },
+  ];
+
+  it.each(Object.keys(FIXTURES) as (keyof typeof FIXTURES)[])(
+    'keeps every room’s art and labels on the screen and its labels off the road, for %s',
+    (fixture) => {
+      const stages = storyStages(FIXTURES[fixture].figures);
+      const found = stages.flatMap((stage, index) =>
+        stage?.road === undefined
+          ? []
+          : PHONES.flatMap((phone) =>
+              trespasses(stages, index, phone).map((what) => `${stage.label} at ${phone.width}: ${what}`),
+            ),
+      );
+      expect(found).toEqual([]);
+    },
+  );
 });

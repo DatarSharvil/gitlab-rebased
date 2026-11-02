@@ -11,7 +11,7 @@ import {
   stageAt,
   stageGeometry,
 } from '../index/stage';
-import { MONO_ADVANCE, TYPE } from '../index/stageLayers';
+import { keysFrom, keyX, MONO_ADVANCE, TYPE } from '../index/stageLayers';
 import { roadXInRoom, roomOnScreen, stageMotion } from '../index/stageTween';
 import type { StoryFigures } from '../index/storyFigures';
 import { storyFrames } from '../index/storyFrames';
@@ -91,15 +91,14 @@ const boxesOf = (mark: StageMark, geometry: StageGeometry, origin: GridPoint): B
   return [{ what, left: x - half, right: x + half, top: y - half, bottom: y + half }];
 };
 
-const keyBoxes = (stage: FrameStage, geometry: StageGeometry, origin: GridPoint): Box[] => {
+const keyBoxes = (stage: FrameStage, geometry: StageGeometry, origin: GridPoint, from: number): Box[] => {
   const px = TYPE.label[layoutOf(geometry.mobile)];
   return (stage.key?.lines ?? []).map((line, index) => {
-    const half = (line.length * px * MONO_ADVANCE) / 2;
     return textBox(
       `key “${line}”`,
       line,
       px,
-      Math.min(Math.max(origin.x, GUTTER + half), geometry.width - GUTTER - half),
+      keyX(line, px, origin.x, geometry.width, from),
       origin.y + KEY.y * geometry.unit + index * px * KEY.apart + px / 2,
       'center',
     );
@@ -125,7 +124,7 @@ export const trespasses = (
     ...marksOf(stage, moment)
       .filter(keep)
       .flatMap((mark) => boxesOf(mark, geometry, origin)),
-    ...keyBoxes(stage, geometry, origin),
+    ...keyBoxes(stage, geometry, origin, room ? keysFrom(world, room.row) : GUTTER),
   ];
   const layout = layoutOf(geometry.mobile);
   const reach = ROAD_CELLS[layout] * world.cell;
@@ -146,7 +145,7 @@ export const trespasses = (
     if (byEyebrow) found.add(`${box.what} over the eyebrow`);
     const underCopy = room?.side === 'right' ? box.left < width / 2 : box.right > width / 2;
     if (!geometry.mobile && underCopy) found.add(`${box.what} under the copy`);
-    if (!world.road) continue;
+    if (!world.road || (geometry.mobile && !box.text)) continue;
     for (let row = Math.floor(rowAt(box.top)); row < Math.ceil(rowAt(box.bottom)); row++) {
       if (row < world.road.start - ROAD_CELLS[layout] || row > world.road.end) continue;
       const roadX = world.roadX(row) * world.cell;
