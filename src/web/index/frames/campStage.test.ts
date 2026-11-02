@@ -28,9 +28,6 @@ const tentsOf = (merged: number) =>
 
 const isPath = (mark: StageMark) => mark.kind === 'square';
 
-const climbOf = (merged: number, action = 1, roadX = -9) =>
-  marksOf(campOf(merged), { action, roadX }).filter((mark) => isPath(mark) && isOf(mark.colour, TANUKI_ORANGE));
-
 const reach = (mark: StageMark) => {
   if (mark.kind !== 'pixels') return [mark.x, mark.x, mark.y, mark.y];
   const xs = mark.pixels.map(({ x }) => mark.x + x * ART);
@@ -54,19 +51,10 @@ describe('the camp’s stage', () => {
     expect(glowAt(1.3)?.alpha).not.toBe(glowAt(0)?.alpha);
   });
 
-  it('climbs from the road up to the tent door, lit from the road as the room’s action plays', () => {
-    const lit = climbOf(18);
-    const xs = lit.map(({ x }) => x);
-    const ys = lit.map(({ y }) => y);
-    expect(Math.min(...xs)).toBeCloseTo(-9, 5);
-    expect(Math.max(...xs)).toBeLessThanOrEqual(ART);
-    expect(Math.max(...ys)).toBeGreaterThan(4.4);
-    expect(Math.min(...ys)).toBeLessThan(2);
-    expect(climbOf(18, 0)).toEqual([]);
-    const half = climbOf(18, 0.5);
-    expect(half.length).toBeLessThan(lit.length);
-    expect(Math.min(...half.map(({ x }) => x))).toBeCloseTo(-9, 5);
-    expect(Math.min(...climbOf(18, 1, -15).map(({ x }) => x))).toBeCloseTo(-15, 5);
+  it('lays no path from the road up to the tent, at any point in the room’s action', () => {
+    for (const action of [0, 0.5, 1]) {
+      expect(marksOf(campOf(18), { action, roadX: -9 }).filter(isPath)).toEqual([]);
+    }
   });
 
   it('draws every counted tree bright, in two tones with checker shading and a trunk', () => {

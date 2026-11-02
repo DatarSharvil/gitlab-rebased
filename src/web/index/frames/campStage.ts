@@ -1,9 +1,8 @@
-import { CANDLE, INK, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
+import { CANDLE, INK, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import {
   ART,
   type ArtPixel,
-  CELL,
   checked,
   clamp,
   type FrameStage,
@@ -50,8 +49,7 @@ const SPACING = [1.5, 1.3, 1.1, 0.95, 0.8] as const;
 const TRIES = 4000;
 const TREE = { left: -2 * ART, right: 3 * ART, height: 6 * ART } as const;
 const LANTERN = { x: 8.5, y: -2.5, reach: 5, alpha: 0.4, flicker: 0.25 } as const;
-const CLIMB = { width: 2, ahead: 0.26, margin: 0.15, road: -9 } as const;
-const RISE = Math.round((ROAD_LEVEL - GROUND) / ART);
+const CLIMB = { width: 2, margin: 0.15 } as const;
 const CLEARING = { up: 56 * ART, down: 6 } as const;
 
 const fromTent = ({ x, y }: GridPoint) => Math.hypot(x, (y - GROUND) * 1.2);
@@ -124,63 +122,46 @@ const tent = (): ArtPixel[] =>
     }),
   );
 
-const STEP = (CLIMB.width * ART) / CELL;
-
-const climbPath = (roadX: number): GridPoint[] => {
-  const across = Math.max(1, Math.round(Math.abs(roadX) / ART));
-  const along = Array.from({ length: across }, (_, step) => ({ x: roadX * (1 - step / across), y: ROAD_LEVEL - ART }));
-  const up = Array.from({ length: RISE - 1 }, (_, step) => ({ x: 0, y: ROAD_LEVEL - (step + 2) * ART }));
-  return [...along, ...up];
-};
-
-const steps = (path: readonly GridPoint[], colour: Rgb, alpha: number): StageMark[] =>
-  path.map(({ x, y }) => ({ kind: 'square', x, y, size: STEP, colour, alpha }));
-
 const flicker = (time: number) => 1 - LANTERN.flicker * (0.5 + 0.5 * Math.sin(time * 5.3) * Math.sin(time * 2.1 + 1));
 
 const camp =
   (name: string, changes: string, trees: readonly GridPoint[]) =>
-  ({ arrive, action, time, roadX = CLIMB.road }: StageMoment): StageMark[] => {
-    const path = climbPath(roadX);
-    return [
-      ...trees.flatMap((base, index): StageMark[] => {
-        const shown = clamp((action * 1.4 - index / trees.length) / 0.4);
-        if (shown <= 0) return [];
-        return [{ kind: 'pixels', ...base, colour: STONE.face, alpha: shown, pixels: pine() }];
-      }),
-      ...steps(path, INK, arrive * CLIMB.ahead),
-      ...steps(path.slice(0, Math.round(path.length * action)), TANUKI_ORANGE, arrive),
-      { kind: 'pixels', x: 0, y: GROUND, colour: TANUKI_ORANGE, alpha: arrive, pixels: tent() },
-      {
-        kind: 'glow',
-        x: LANTERN.x * ART,
-        y: GROUND + LANTERN.y * ART,
-        reach: LANTERN.reach,
-        colour: CANDLE,
-        alpha: arrive * LANTERN.alpha * flicker(time),
-      },
-      {
-        kind: 'text',
-        text: name,
-        size: 'label',
-        align: 'center',
-        x: 0,
-        y: LABELS.name,
-        colour: TANUKI_ORANGE,
-        alpha: arrive,
-      },
-      {
-        kind: 'text',
-        text: changes,
-        size: 'label',
-        align: 'center',
-        x: 0,
-        y: LABELS.count,
-        colour: INK,
-        alpha: arrive,
-      },
-    ];
-  };
+  ({ arrive, action, time }: StageMoment): StageMark[] => [
+    ...trees.flatMap((base, index): StageMark[] => {
+      const shown = clamp((action * 1.4 - index / trees.length) / 0.4);
+      if (shown <= 0) return [];
+      return [{ kind: 'pixels', ...base, colour: STONE.face, alpha: shown, pixels: pine() }];
+    }),
+    { kind: 'pixels', x: 0, y: GROUND, colour: TANUKI_ORANGE, alpha: arrive, pixels: tent() },
+    {
+      kind: 'glow',
+      x: LANTERN.x * ART,
+      y: GROUND + LANTERN.y * ART,
+      reach: LANTERN.reach,
+      colour: CANDLE,
+      alpha: arrive * LANTERN.alpha * flicker(time),
+    },
+    {
+      kind: 'text',
+      text: name,
+      size: 'label',
+      align: 'center',
+      x: 0,
+      y: LABELS.name,
+      colour: TANUKI_ORANGE,
+      alpha: arrive,
+    },
+    {
+      kind: 'text',
+      text: changes,
+      size: 'label',
+      align: 'center',
+      x: 0,
+      y: LABELS.count,
+      colour: INK,
+      alpha: arrive,
+    },
+  ];
 
 const treeKey = (unit: number) => (unit === 1 ? 'One tree = one change' : `One tree = ${formatFigure(unit)} changes`);
 
