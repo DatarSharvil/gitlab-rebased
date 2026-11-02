@@ -7,9 +7,7 @@ import { questionStage } from './questionStage';
 
 const pixelsOf = (figures: Parameters<typeof questionStage>[0], action: number): ArtPixel[] =>
   marksOf(questionStage(figures), { action }).flatMap((mark) =>
-    mark.kind === 'pixels' && mark.alpha > 0
-      ? mark.pixels.filter(({ alpha }) => alpha === undefined || alpha > 0)
-      : [],
+    mark.kind === 'pixels' && mark.alpha > 0 ? mark.pixels.filter(({ alpha }) => alpha === undefined || alpha > 0) : [],
   );
 
 describe('the question’s room', () => {

@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { FIXTURES } from './figureFixtures';
+import { FIXTURES, linesWithheld } from './figureFixtures';
 import { figuresStory, frameMeta } from './frameStorybook';
 
 const meta = { title: 'Frames/Your builder type', ...frameMeta('builder-type', 0.85) };
@@ -17,3 +17,4 @@ export const Engine: Story = figuresStory(FIXTURES.engine.figures);
 export const Pioneer: Story = figuresStory(FIXTURES.pioneer.figures);
 export const Refactorer: Story = figuresStory(FIXTURES.refactorer.figures);
 export const Artisan: Story = figuresStory(FIXTURES.artisan.figures);
+export const LinesWithheld: Story = figuresStory(linesWithheld(FIXTURES.guardian).figures);
