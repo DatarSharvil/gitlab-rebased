@@ -5,6 +5,7 @@ import {
   breath,
   type FrameStage,
   type StageScene,
+  stageAt,
   stageCentreX,
   stageClears,
   stageGeometry,
@@ -13,6 +14,18 @@ import {
 } from './stage';
 
 describe('the stage', () => {
+  it('swaps in a stage’s narrow key and marks below md, and keeps the rest', () => {
+    const stage: FrameStage = {
+      label: 'A room',
+      side: 'left',
+      key: { lines: ['wide'] },
+      narrow: { key: { lines: ['narrow'] } },
+    };
+    expect(stageAt(stage, false)).toBe(stage);
+    expect(stageAt(stage, true)).toMatchObject({ label: 'A room', side: 'left', key: { lines: ['narrow'] } });
+    expect(stageAt({ label: 'Bare' }, true)).toEqual({ label: 'Bare' });
+  });
+
   describe('presents a frame by its scene', () => {
     const staged = (scene?: StageScene): FrameStage => ({ label: '', side: 'right', ...(scene ? { scene } : {}) });
 

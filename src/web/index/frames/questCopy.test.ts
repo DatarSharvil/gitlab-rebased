@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bridgeCopy } from './bridgeFrame';
 import { builderTypeCopy } from './builderTypeFrame';
 import { buildWithGitLabCopy } from './buildWithGitLabFrame';
 import { campCopy } from './campFrame';
@@ -9,7 +10,6 @@ import { gardenCopy } from './gardenFrame';
 import { heartsCopy } from './heartsFrame';
 import { meadowCopy, rhythmOf } from './meadowFrame';
 import { mineCopy } from './mineFrame';
-import { roadCopy } from './roadFrame';
 import { startCopy } from './startFrame';
 
 const said = (copy: FrameCopyText) => {
@@ -31,17 +31,20 @@ describe('the start', () => {
   });
 });
 
-describe('the road', () => {
+describe('the bridge', () => {
   it('counts the changes shipped', () => {
-    expect(said(roadCopy({ totalMergedMRs: 39 }))).toEqual([
+    expect(said(bridgeCopy({ totalMergedMRs: 39 }))).toEqual([
       'This year, you shipped 39 changes.',
       'Each one went through review and landed.',
     ]);
-    expect(said(roadCopy({ totalMergedMRs: 1 }))[0]).toBe('This year, you shipped 1 change.');
+    expect(said(bridgeCopy({ totalMergedMRs: 1 }))[0]).toBe('This year, you shipped 1 change.');
   });
 
-  it('leaves the road open with nothing shipped', () => {
-    expect(said(roadCopy({ totalMergedMRs: 0 }))[0]).toBe('Your road is open.');
+  it('leaves the river uncrossed with nothing shipped', () => {
+    expect(said(bridgeCopy({ totalMergedMRs: 0 }))).toEqual([
+      'Your road is open.',
+      'Your first merged change will lay the first plank.',
+    ]);
   });
 });
 
