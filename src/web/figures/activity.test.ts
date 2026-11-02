@@ -4,7 +4,6 @@ import {
   activeDayCount,
   activityDays,
   dayPartOf,
-  daysSoFar,
   monthlyFigures,
   streakFigures,
   timeOfDayFigures,
@@ -359,12 +358,5 @@ describe('monthlyFigures', () => {
     const read = () => monthlyFigures(overTheYear, 2026);
 
     expect(under('UTC', read)).toEqual(under(WEST, read));
-  });
-});
-
-describe('daysSoFar', () => {
-  it('counts 1 January as one day, and a past leap year whole', () => {
-    expect(daysSoFar(2026, new Date('2026-01-01T00:00:00Z'))).toBe(1);
-    expect(daysSoFar(2024, new Date('2026-03-01T00:00:00Z'))).toBe(366);
   });
 });

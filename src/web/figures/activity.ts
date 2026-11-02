@@ -215,8 +215,6 @@ const lastDayOf = (year: string | number, asOf: Date): string => {
 const daysThrough = (year: string | number, lastDay: string): number =>
   dayNumber(lastDay) - dayNumber(`${Number(year)}-01-01`) + 1;
 
-export const daysSoFar = (year: string | number, asOf: Date): number => daysThrough(year, lastDayOf(year, asOf));
-
 const runsOf = (days: number[], active: string[]): Streak[] => {
   const runs: Streak[] = [];
   let start = 0;

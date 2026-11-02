@@ -15,14 +15,14 @@ import { heartsCopy } from './frames/heartsFrame';
 import { heartsStage } from './frames/heartsStage';
 import { meadowCopy, rhythmOf } from './frames/meadowFrame';
 import { meadowStage } from './frames/meadowStage';
+import { mineCopy } from './frames/mineFrame';
+import { mineStage } from './frames/mineStage';
 import { questionCopy } from './frames/questionFrame';
 import { questionStage } from './frames/questionStage';
 import { roadCopy } from './frames/roadFrame';
 import { roadStage } from './frames/roadStage';
 import { startCopy } from './frames/startFrame';
 import { startStage } from './frames/startStage';
-import { trailCopy } from './frames/trailFrame';
-import { trailStage } from './frames/trailStage';
 import type { YourCardSources } from './frames/yourCardFrame';
 import { yourCardStage } from './frames/yourCardStage';
 import { ROAD_LEVEL } from './road';
@@ -122,9 +122,9 @@ const CONTENT_FRAMES: FrameBuilder[] = [
     id: 'mine',
     label: 'The mine',
     part: 3,
-    reads: ['contributions', 'activeDays', 'daysSoFar', 'dailyContributions', 'longestStreak'],
-    copy: trailCopy,
-    stage: trailStage,
+    reads: ['contributions', 'activeDays', 'dailyContributions', 'longestStreak'],
+    copy: mineCopy,
+    stage: mineStage,
   }),
   content({
     id: 'meadow',
