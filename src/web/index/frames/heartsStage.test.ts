@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  besideTheRoad,
   frameIndex,
   marksOf,
   SETTLED_MOMENT,
   storyStages,
   textsOf,
   trespasses,
+  trespassingMarks,
   VIEWPORTS,
 } from '../../testing/stage';
 import { BG, INK } from '../palette';
@@ -122,7 +122,7 @@ describe('the hearts’ stage', () => {
   it.each(Object.keys(FIXTURES) as (keyof typeof FIXTURES)[])(
     'sits beside the road, clear of it and of the copy, at every size, for %s',
     (fixture) => {
-      expect(besideTheRoad(FIXTURES[fixture].figures, 'hearts')).toEqual({});
+      expect(trespassingMarks(FIXTURES[fixture].figures, 'hearts')).toEqual({});
     },
   );
 

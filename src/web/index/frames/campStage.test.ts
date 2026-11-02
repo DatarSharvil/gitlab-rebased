@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { besideTheRoad, marksOf, textsOf } from '../../testing/stage';
+import { marksOf, textsOf, trespassingMarks } from '../../testing/stage';
 import { BG, INK, type Rgb, TANUKI_ORANGE } from '../palette';
 import { ART, type StageMark } from '../stage';
 import { campStage, MOST_TREES, pinesAround, treesFor, treeUnit } from './campStage';
@@ -167,7 +167,7 @@ describe('the camp’s stage', () => {
     'sits beside the road, clear of it and of the copy, at every size, for %s',
     (fixture) => {
       const besideTheClimb = (mark: StageMark) => !isPath(mark);
-      expect(besideTheRoad(FIXTURES[fixture].figures, 'camp', besideTheClimb)).toEqual({});
+      expect(trespassingMarks(FIXTURES[fixture].figures, 'camp', besideTheClimb)).toEqual({});
     },
   );
 });

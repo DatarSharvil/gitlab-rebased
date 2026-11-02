@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { besideTheRoad, frameIndex, marksOf, storyStages, textsOf, VIEWPORTS } from '../../testing/stage';
+import { frameIndex, marksOf, storyStages, textsOf, trespassingMarks, VIEWPORTS } from '../../testing/stage';
 import { STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, artPixel, type StageMark, stageGeometry } from '../stage';
@@ -110,7 +110,7 @@ describe('the start’s stage', () => {
 
   it('writes the first merge request beside the fire, clear of the road and the copy, at every size', () => {
     const labels = (mark: StageMark) => mark.kind === 'text';
-    expect(besideTheRoad(FIXTURES.maximum.figures, 'start', labels)).toEqual({});
-    expect(besideTheRoad(FIXTURES.guardian.figures, 'start', labels)).toEqual({});
+    expect(trespassingMarks(FIXTURES.maximum.figures, 'start', labels)).toEqual({});
+    expect(trespassingMarks(FIXTURES.guardian.figures, 'start', labels)).toEqual({});
   });
 });

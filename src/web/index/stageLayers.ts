@@ -32,9 +32,9 @@ const rgb = ([r, g, b]: Rgb) => {
   return colour;
 };
 
-const TYPE: Record<TextSize, readonly [wide: number, narrow: number]> = { label: [11, 9], caption: [10, 8] };
+export const TYPE: Record<TextSize, readonly [wide: number, narrow: number]> = { label: [11, 9], caption: [10, 8] };
 const TRACKING = 0.14;
-const MONO_ADVANCE = 0.6 + TRACKING;
+export const MONO_ADVANCE = 0.6 + TRACKING;
 const KEY_Y = 8;
 
 const HEART = ['.x.x.', 'xxxxx', '.xxx.', '..x..'];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { besideTheRoad, marksOf, textsOf } from '../../testing/stage';
+import { marksOf, textsOf, trespassingMarks } from '../../testing/stage';
 import { BG, INK } from '../palette';
 import { ART, type StageMark } from '../stage';
 import { FIXTURES } from './figureFixtures';
@@ -122,7 +122,7 @@ describe('the meadow’s stage', () => {
   it.each(Object.keys(FIXTURES) as (keyof typeof FIXTURES)[])(
     'sits beside the road, clear of it and of the copy, at every size, for %s',
     (fixture) => {
-      expect(besideTheRoad(FIXTURES[fixture].figures, 'meadow')).toEqual({});
+      expect(trespassingMarks(FIXTURES[fixture].figures, 'meadow')).toEqual({});
     },
   );
 });
