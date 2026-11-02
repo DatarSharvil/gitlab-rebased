@@ -1,7 +1,10 @@
 import { readdirSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { BACKDROP_INKS, DARKEST_INKS } from '../src/web/index/backdrop';
+import { BG } from '../src/web/index/palette';
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -25,6 +28,20 @@ function findPublishedPages(): string[] {
 }
 
 const publishedPages = findPublishedPages();
+
+const LAND_UNDER_COPY = (() => {
+  const linear = (value: number) => {
+    const c = value / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = ([r = 0, g = 0, b = 0]: readonly number[]) =>
+    0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  const screened = [...DARKEST_INKS].map((ink) =>
+    BG.map((under, at) => Math.ceil(255 - ((255 - under) * (255 - (BACKDROP_INKS[ink]?.[at] ?? 255))) / 255)),
+  );
+  const [r, g, b] = screened.reduce((brightest, each) => (luminance(each) > luminance(brightest) ? each : brightest));
+  return `rgb(${r},${g},${b})`;
+})();
 
 const actionBar = (page: Page) => page.locator('#action-bar');
 
@@ -393,10 +410,47 @@ test.describe('every published page', () => {
     });
   });
 
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 390, height: 844 },
+  ]) {
+    test.describe(`the story at ${viewport.width}×${viewport.height}`, () => {
+      test.use({ reducedMotion: 'reduce', viewport });
+
+      test('sets every frame’s copy at WCAG AA contrast over the brightest of the land’s darkest inks', async ({
+        page,
+      }) => {
+        await page.goto('/index.html', { waitUntil: 'load' });
+        await page.addStyleTag({
+          content: `.scroll-story > div:has(canvas) { display: none !important; }
+            [data-frame] [style*="--bg"] { --bg: ${LAND_UNDER_COPY} !important; }`,
+        });
+        const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
+        await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
+        const frames = page.locator('[data-frame]');
+        const count = await frames.count();
+        expect(count).toBe(await ticks.count());
+
+        for (let frame = 0; frame < count; frame += 1) {
+          if (frame > 0) await page.keyboard.press(frame === 1 ? 'Enter' : 'ArrowRight');
+          await expect(ticks.nth(frame)).toHaveAttribute('aria-current', 'step');
+          await frames.nth(frame).evaluate((element) => element.setAttribute('data-checking', ''));
+          const { violations, passes } = await new AxeBuilder({ page })
+            .include('[data-checking]')
+            .withRules(['color-contrast'])
+            .analyze();
+          await frames.nth(frame).evaluate((element) => element.removeAttribute('data-checking'));
+          expect(violations.flatMap(({ nodes }) => nodes.map(({ html }) => `frame ${frame}: ${html}`))).toEqual([]);
+          expect(passes.flatMap(({ nodes }) => nodes).length, `frame ${frame} has copy to check`).toBeGreaterThan(0);
+        }
+      });
+    });
+  }
+
   test.describe('the story in forced colors', () => {
     test.use({ forcedColors: 'active' });
 
-    test('hides the fog and its backdrops, leaving the copy in system colors', async ({ page }) => {
+    test('hides the backdrop, leaving the copy in system colors', async ({ page }) => {
       await page.goto('/index.html', { waitUntil: 'load' });
       const ground = page.locator('canvas.forced-colors\\:gl-hidden').first();
       await expect(ground).toBeAttached();
