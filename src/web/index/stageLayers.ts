@@ -1,5 +1,4 @@
 import { BG, css, INK, MONO, MUTED_INK, type Rgb } from './palette';
-import { roadColour } from './road';
 import {
   artPixel,
   type FrameStage,
@@ -142,7 +141,7 @@ export const keyX = (text: string, px: number, x: number, width: number, from = 
 };
 
 export const keysFrom = (world: World, row: number): number =>
-  world.mobile ? (world.roadX(row) + 1) * world.cell + ROAD.band.narrow : GUTTER;
+  world.mobile ? (world.roadX(row) + 1) * world.cell + ROAD.keysClear : GUTTER;
 
 const keyLayer = ({ geometry, x: cx, y: cy, keysFrom: from }: View, key: StageKey, alpha: number): Layer => ({
   alpha,
@@ -161,40 +160,24 @@ const keyLayer = ({ geometry, x: cx, y: cy, keysFrom: from }: View, key: StageKe
 });
 
 const ROAD = {
-  band: { wide: 10, narrow: 8 },
-  fades: 900,
-  ahead: 0.26,
-  stop: 0.5,
-  shimmer: { strength: 0.06, along: 0.0075, speed: 1.43 },
+  band: { wide: 10, narrow: 2 },
+  keysClear: 8,
+  alpha: 0.26,
 } as const;
 
-const roadLayer = (geometry: StageGeometry, walk: Walk, time: number): Layer => ({
+const roadLayer = (geometry: StageGeometry, walk: Walk): Layer => ({
+  alpha: walk.alpha * ROAD.alpha,
   draw: (context) => {
-    const { world, camera, headRow, alpha } = walk;
+    const { world, camera } = walk;
     if (!world.road) return;
-    const { cell, roadX, rooms } = world;
+    const { cell, roadX } = world;
     const band = ROAD.band[layoutOf(geometry.mobile)];
     const top = Math.max(world.road.start, Math.floor(camera - geometry.middle / cell) - 1);
     const bottom = Math.min(world.road.end, Math.ceil(camera + (geometry.height - geometry.middle) / cell) + 1);
-    const square = (row: number, height: number) => {
-      const { x, y } = worldOnScreen(walk, geometry, { x: roadX(row), y: row });
-      context.fillRect(Math.round(x - band / 2), Math.round(y - height / 2), band, Math.ceil(height));
-    };
-    const { strength, along, speed } = ROAD.shimmer;
+    context.fillStyle = rgb(INK);
     for (let row = top; row <= bottom; row++) {
-      const behind = (headRow - row) * cell;
-      const walked = behind >= 0;
-      const away = smooth(Math.abs(behind) / ROAD.fades);
-      const wave = time ? strength * Math.sin(behind * along + time * speed) * 900 : 0;
-      context.globalAlpha = alpha * (walked ? 1 - away * 0.92 : ROAD.ahead * (1 - away * 0.7));
-      context.fillStyle = rgb(walked ? roadColour(Math.max(0, behind + wave)) : INK);
-      square(row, cell);
-    }
-    for (const room of rooms) {
-      if (!room || room.row <= headRow + 0.5 || room.row < top || room.row > bottom) continue;
-      context.globalAlpha = alpha * ROAD.stop * (1 - smooth(((room.row - headRow) * cell) / ROAD.fades));
-      context.fillStyle = rgb(INK);
-      square(room.row, band);
+      const { x, y } = worldOnScreen(walk, geometry, { x: roadX(row), y: row });
+      context.fillRect(Math.round(x - band / 2), Math.round(y - cell / 2), band, Math.ceil(cell));
     }
   },
 });
@@ -260,7 +243,7 @@ export const stageLayers = (
     ...roadXIn(frame),
   };
 
-  if (walk && walk.alpha > 0.01) layers.push(roadLayer(geometry, walk, still ? 0 : time));
+  if (walk && walk.alpha > 0.01) layers.push(roadLayer(geometry, walk));
   const leaving = 1 - smooth(hop / 0.6);
   if (previous && leaving > 0.01 && !still) {
     const before = viewOf(frame - 1);
