@@ -46,7 +46,7 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_SERVICE_ACCOUNT_TOKEN` | The service account's token, on `REBASED_INSTANCE_URL`: see **The service account**      |
 | `REBASED_SERVER_RUNS_AT_ONCE`   | How many server runs go at once, on that account's one rate limit. Defaults to `3`       |
 | `REBASED_REQUESTS_PER_MINUTE`   | Most requests that account sends in any minute, runs and checks alike. Defaults to `90`  |
-| `REBASED_GTM_CONTAINER_ID`      | The Tag Manager container a page loads once its reader consents. Unset, OneTrust alone   |
+| `REBASED_GTM_CONTAINER_ID`      | The Tag Manager container a page loads, under Google's consent defaults. Unset, none     |
 | `REBASED_ONETRUST_DOMAIN_ID`    | The OneTrust domain script that asks for that consent. Unset, no tag loads               |
 | `GITLAB_TOKEN`                  | The token `cli:run` reads, from the shell only                                           |
 | `HOST`, `PORT`                  | What the node adapter listens on. Default `localhost` and `4321`                         |
@@ -282,7 +282,7 @@ that. A report of an account GitLab no longer has stays until it is deleted by h
 | The store, `sessions`    | A signed-in viewer's token, sealed under `REBASED_SESSION_KEY`, and when it expires, against a digest of the reference their cookie holds. No username                                                                         | Until they sign out, or ten minutes past the lifetime issued, at most a day                            |
 | The log                  | Events: a failed request's method, route pattern and status; a report accepted, refused or taken down; a gather ended, by run id, and why a stopped one stopped. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets                        |
 | The viewer's own browser | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB                                                                                                                | The lifetime the instance issued; until the tab closes; until the browser clears it                    |
-| Google, through the tags | Once a reader consents: a page by its route, `/:subject/:year`, `utm_` parameters and the site linking to it. Cookies `_ga`, `_ga_<id>`, `OptanonConsent`, `OptanonAlertBoxClosed`                                             | As long as the GA4 property keeps it, which Digital Experience sets                                    |
+| Google, through the tags | Unless a reader opts out, or their region needs consent: a page by route and year, `/:subject/2025`, `utm_` and ad click parameters, the linking site. Cookies `_ga`, `_ga_<id>`, `OptanonConsent`, `OptanonAlertBoxClosed`    | As long as the GA4 property keeps it, which Digital Experience sets                                    |
 
 A log line's `correlation_id` is the request's `X-Request-ID` where one arrived. `pnpm store:gather`
 names its run by id, and the `gathers` row says whose it was.

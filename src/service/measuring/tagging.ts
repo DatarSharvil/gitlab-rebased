@@ -6,11 +6,6 @@ export const CONSENT_CDN = 'https://cdn.cookielaw.org';
 
 export const MEASUREMENT_MARK = 'rebased-measurement';
 
-/** OneTrust's category for performance cookies, which Google Analytics' are filed under. */
-const PERFORMANCE = 'C0002';
-
-const PREFERENCES = '[data-cookie-preferences]';
-
 /** What OneTrust writes into a page: its stylesheet in the head, its banner and settings in the body. */
 const ONETRUST_ELEMENTS = ['onetrust-style', 'onetrust-consent-sdk'];
 
@@ -20,6 +15,11 @@ const PERSIST = 'data-astro-transition-persist';
 const ROUTES = new Set(['gather', 'authorised']);
 const PAGES = new Set(Object.keys(SITE_PAGES).filter(Boolean));
 
+const A_YEAR = /^\d{4}$/;
+
+/** Google Ads reads its click ids, and Google's cross-domain linker `_gl`, off the page's address. */
+const AD_PARAMETERS = new Set(['gclid', 'gbraid', 'wbraid', '_gl']);
+
 export interface Measurement {
   readonly container?: string;
   readonly consentDomain: string;
@@ -27,9 +27,7 @@ export interface Measurement {
 
 interface TaggedWindow extends Window {
   dataLayer?: unknown[];
-  OptanonWrapper?: () => void;
-  OnetrustActiveGroups?: string;
-  OneTrust?: { ToggleInfoDisplay(): void };
+  gtag?: (...command: unknown[]) => void;
 }
 
 interface PageTold {
@@ -46,13 +44,15 @@ const routeOf = (pathname: string): string => {
   return [
     '',
     ':subject',
-    ...(year === undefined ? [] : [':year']),
+    ...(year === undefined ? [] : [A_YEAR.test(year) ? year : ':year']),
     ...(page === undefined ? [] : [PAGES.has(page) ? page : ':page']),
   ].join('/');
 };
 
 const campaignOf = (url: URL): string => {
-  const kept = new URLSearchParams([...url.searchParams].filter(([name]) => name.startsWith('utm_')));
+  const kept = new URLSearchParams(
+    [...url.searchParams].filter(([name]) => name.startsWith('utm_') || AD_PARAMETERS.has(name)),
+  );
 
   return kept.size === 0 ? '' : `?${kept}`;
 };
@@ -64,7 +64,7 @@ const referrerOf = (referrer: string, origin: string): string => {
   return from.origin === origin ? `${origin}${routeOf(from.pathname)}` : `${from.origin}/`;
 };
 
-const pageTold = (href: string, referrer: string): PageTold => {
+export const pageTold = (href: string, referrer: string): PageTold => {
   const url = new URL(href);
   const route = routeOf(url.pathname);
 
@@ -82,39 +82,24 @@ const appendScript = (document: Document, attributes: Record<string, string>): v
   document.head.append(element);
 };
 
-/** OneTrust calls `OptanonWrapper` once it has loaded and again on every change of consent. */
-export const tagOnConsent = (
+/** Google's tags enforce consent themselves, from the page's defaults and OneTrust's updates to them. */
+export const tagThePage = (
   page: TaggedWindow,
   { container, consentDomain }: Measurement,
   tab: Pick<Tab, 'getItem'>,
 ): void => {
   if (holdsAGrant(tab)) return;
   let told = pageTold(page.location.href, page.document.referrer);
-  let containerLoaded = false;
-  let consentAsked = false;
-  const consented = () => (page.OnetrustActiveGroups ?? '').split(',').includes(PERFORMANCE);
-  const push = (entry: object) => {
+  // A Google tag sends the page's own address and title with every event, unless told otherwise.
+  const tell = () => {
+    page.gtag?.('set', told);
     page.dataLayer ??= [];
-    page.dataLayer.push(entry);
+    page.dataLayer.push({ event: 'rebased.page_view', ...told });
   };
 
-  const offerPreferences = () => {
-    for (const offer of page.document.querySelectorAll<HTMLElement>(PREFERENCES)) offer.hidden = !consentAsked;
-  };
-
-  page.OptanonWrapper = () => {
-    consentAsked = true;
-    offerPreferences();
-    if (container === undefined || containerLoaded || !consented() || holdsAGrant(tab)) return;
-    containerLoaded = true;
-    push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-    appendScript(page.document, { src: `${TAG_MANAGER}/gtm.js?id=${encodeURIComponent(container)}` });
-    push({ event: 'rebased.page_view', ...told });
-  };
   page.document.addEventListener('astro:after-swap', () => {
     told = pageTold(page.location.href, told.page_location);
-    offerPreferences();
-    if (containerLoaded && consented()) push({ event: 'rebased.page_view', ...told });
+    if (container !== undefined) tell();
   });
   page.document.addEventListener('astro:before-swap', ({ newDocument }) => {
     for (const id of ONETRUST_ELEMENTS) {
@@ -128,12 +113,13 @@ export const tagOnConsent = (
       (kept.parentElement === page.document.head ? newDocument.head : newDocument.body).append(standIn);
     }
   });
-  page.document.addEventListener('click', ({ target }) => {
-    if (target instanceof Element && target.closest(PREFERENCES)) page.OneTrust?.ToggleInfoDisplay();
-  });
   appendScript(page.document, {
     src: `${CONSENT_CDN}/scripttemplates/otSDKStub.js`,
-    'data-domain-script': consentDomain,
+    type: 'text/javascript',
     charset: 'UTF-8',
+    'data-domain-script': consentDomain,
   });
+  if (container === undefined) return;
+  tell();
+  appendScript(page.document, { async: '', src: `${TAG_MANAGER}/gtm.js?id=${encodeURIComponent(container)}` });
 };
