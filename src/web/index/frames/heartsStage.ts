@@ -1,6 +1,16 @@
 import { BG, INK, type Rgb, TANUKI_PINK } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type ArtPixel, CELL, checked, clamp, type FrameStage, type StageMark, type StageMoment } from '../stage';
+import {
+  ART,
+  type ArtPixel,
+  CELL,
+  checked,
+  clamp,
+  type FrameStage,
+  type Layout,
+  type StageMark,
+  type StageMoment,
+} from '../stage';
 import type { StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
 
@@ -35,16 +45,26 @@ const PERSON_HEIGHT = 4;
 const HEART_GAP = 2.2;
 const BOB = { size: 0.11, rate: 1.5, phase: 0.9 } as const;
 const POP = { lead: 0.3, settle: 0.25 } as const;
-const COUNT_BELOW = 0.95;
+const COUNT_BELOW = 1.1;
 const CLEARING = { above: 14, pad: 8, least: 15, floor: -3, widest: 44, rim: 4, rimAlpha: 0.6, alpha: 0.82 } as const;
 
-const SLOTS = Array.from({ length: SLOT.rows * SLOT.columns }, (_, index) => {
-  const [row, column] = [Math.floor(index / SLOT.columns), index % SLOT.columns];
-  return {
-    x: (column - (SLOT.columns - 1) / 2) * SLOT.apart + (row === 1 ? SLOT.stagger : 0),
-    y: -SLOT.feet - row * SLOT.rise + (((column * 5 + row * 3) % 3) - 1) * SLOT.jitter,
-  };
-}).sort((a, b) => Math.hypot(a.x / 1.25, a.y + SLOT.feet) - Math.hypot(b.x / 1.25, b.y + SLOT.feet));
+const CROWD = {
+  wide: { ...SLOT, shift: 0, grow: 1 },
+  narrow: { ...SLOT, apart: 12.3, stagger: 6.2, rise: 13.5, shift: -3.9, grow: 1.3 },
+} as const satisfies Record<Layout, typeof SLOT & { shift: number; grow: number }>;
+
+const slotsOf = (layout: Layout) => {
+  const { columns, rows, apart, stagger, rise, feet, jitter, shift } = CROWD[layout];
+  return Array.from({ length: rows * columns }, (_, index) => {
+    const [row, column] = [Math.floor(index / columns), index % columns];
+    return {
+      x: shift + (column - (columns - 1) / 2) * apart + (row === 1 ? stagger : 0),
+      y: -feet - row * rise + (((column * 5 + row * 3) % 3) - 1) * jitter,
+    };
+  }).sort((a, b) => Math.hypot((a.x - shift) / 1.25, a.y + feet) - Math.hypot((b.x - shift) / 1.25, b.y + feet));
+};
+
+const SLOTS = { wide: slotsOf('wide'), narrow: slotsOf('narrow') } as const;
 
 const personPixels = (colour: Rgb): ArtPixel[] => PERSON.map(([x, y]) => ({ x: x - 1, y: y - PERSON_HEIGHT, colour }));
 
@@ -59,7 +79,7 @@ const span = (from: number, to: number): number[] =>
   Array.from({ length: Math.max(0, Math.floor(to) - Math.ceil(from) + 1) }, (_, step) => Math.ceil(from) + step);
 
 const clearingPixels = (people: number): ArtPixel[] => {
-  const crowd = SLOTS.slice(0, people);
+  const crowd = SLOTS.wide.slice(0, people);
   const [left, right] = [Math.min(...crowd.map(({ x }) => x)), Math.max(...crowd.map(({ x }) => x))];
   const [top, bottom] = [Math.min(...crowd.map(({ y }) => y)) - CLEARING.above, Math.max(...crowd.map(({ y }) => y))];
   const across = Math.max(CLEARING.least, (right - left) / 2 + CLEARING.pad);
@@ -90,7 +110,7 @@ const closenessOf = ({ uniqueCollaborators, topCollaborators }: Hearts) => {
   }));
 };
 
-const exchangeCount = (exchanges: number, x: number, feet: number, alpha: number): StageMark[] =>
+const exchangeCount = (exchanges: number, x: number, below: number, alpha: number): StageMark[] =>
   exchanges > 0
     ? [
         {
@@ -99,7 +119,7 @@ const exchangeCount = (exchanges: number, x: number, feet: number, alpha: number
           size: 'caption',
           align: 'center',
           x,
-          y: feet + COUNT_BELOW,
+          y: below + COUNT_BELOW,
           colour: SHADES.count,
           alpha,
         },
@@ -107,17 +127,21 @@ const exchangeCount = (exchanges: number, x: number, feet: number, alpha: number
     : [];
 
 const teammates =
-  (crowd: readonly { close: number; exchanges: number }[]) =>
-  ({ arrive, action, time }: StageMoment): StageMark[] =>
-    crowd.flatMap(({ close, exchanges }, index): StageMark[] => {
-      const slot = SLOTS[index] ?? SLOTS[0];
+  (crowd: readonly { close: number; exchanges: number }[], layout: Layout) =>
+  ({ arrive, action, time }: StageMoment): StageMark[] => {
+    const slots = SLOTS[layout];
+    const { grow } = CROWD[layout];
+    const below = ROAD_LEVEL + Math.max(...slots.slice(0, crowd.length).map(({ y }) => y)) * ART;
+    return crowd.flatMap(({ close, exchanges }, index): StageMark[] => {
+      const slot = slots[index] ?? slots[0];
       const x = slot.x * ART;
       const feet = ROAD_LEVEL + slot.y * ART;
       const shown = clamp((arrive * 1.3 - index * 0.02) / 0.3);
       const landed = clamp((action * 1.3 - index * 0.02) / 0.3);
       const pop = popOf(landed);
       const tier = tierOf(close);
-      const height = (4 * tier.size * CELL) / 5;
+      const size = tier.size * grow;
+      const height = (4 * size * CELL) / 5;
       const person: StageMark = {
         kind: 'pixels',
         x: x - ART / 2,
@@ -134,12 +158,13 @@ const teammates =
           (PERSON_HEIGHT + HEART_GAP) * ART -
           (height * pop) / 2 +
           BOB.size * Math.sin(BOB.rate * time + index * BOB.phase),
-        size: tier.size * pop,
+        size: size * pop,
         colour: tier.colour,
         alpha: pop > 0 ? clamp(landed * 1.4) : 0,
       };
-      return [person, heart, ...(index === 0 ? exchangeCount(exchanges, x, feet, clamp((landed - 0.85) / 0.15)) : [])];
+      return [person, heart, ...(index === 0 ? exchangeCount(exchanges, x, below, clamp((landed - 0.85) / 0.15)) : [])];
     });
+  };
 
 export const heartsStage = (figures: Hearts): FrameStage => {
   const { uniqueCollaborators } = figures;
@@ -155,6 +180,7 @@ export const heartsStage = (figures: Hearts): FrameStage => {
       ],
     },
     scenery: clearing(clearingPixels(Math.min(MOST_PEOPLE, uniqueCollaborators))),
-    marks: teammates(closenessOf(figures)),
+    marks: teammates(closenessOf(figures), 'wide'),
+    narrow: { marks: teammates(closenessOf(figures), 'narrow') },
   };
 };

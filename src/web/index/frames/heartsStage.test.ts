@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  figureSpan,
   frameIndex,
   marksOf,
   SETTLED_MOMENT,
@@ -76,6 +77,27 @@ describe('the hearts’ stage', () => {
       hearts(marksOf(heartsStage({ uniqueCollaborators: 4, topCollaborators: people(4) })))[0]?.x,
     ]);
     expect(textsOf(heartsStage({ uniqueCollaborators: 2, topCollaborators: [] }))).toEqual([]);
+  });
+
+  it('counts the closest teammate’s exchanges below the whole crowd', () => {
+    const wide = heartsStage(FIXTURES.maximum.figures);
+    for (const stage of [wide, { ...wide, ...wide.narrow }]) {
+      const crowd = crowdOf(stage);
+      const [count] = crowd.filter((mark) => mark.kind === 'text');
+      const lowest = Math.max(...figures(crowd).flatMap((mark) => mark.pixels.map(({ y }) => mark.y + (y + 1) * ART)));
+      expect(count?.y).toBeGreaterThan(lowest + 0.5);
+    }
+  });
+
+  it.each([
+    { width: 320, height: 568 },
+    { width: 360, height: 640 },
+    { width: 390, height: 844 },
+    { width: 430, height: 932 },
+  ])('spreads a full crowd across nine tenths of a $width×$height phone', (phone) => {
+    const year = FIXTURES.maximum.figures;
+    const { left, right } = figureSpan(storyStages(year), frameIndex(year, 'hearts'), phone);
+    expect((right - left) / phone.width).toBeGreaterThan(0.85);
   });
 
   it('clears a dark patch behind the crowd that stops short of the road', () => {

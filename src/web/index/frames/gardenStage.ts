@@ -35,7 +35,7 @@ const FIELD = { half: 6, stem: 34, shorter: 0.55 } as const;
 const HEAD = { least: 2.5, more: 3.5, ring: 0.66, petal: 0.38, core: 0.24 } as const;
 const NAMED: Record<Layout, number> = { wide: 3, narrow: 1 };
 const LONGEST = { biggest: 18, other: 14 } as const;
-const LABEL = { gap: 0.3, line: 0.75, dim: 0.75 } as const;
+const LABEL = { gap: 0.3, line: 0.75, dim: 0.75, rounding: 1.12 } as const;
 const CLEARING = { side: 1.5, above: 1.6, below: 4 } as const;
 const SEED = { period: 4.2, salt: 181, across: 2.5, up: 2.8, reach: 6.3, size: 0.2 } as const;
 
@@ -186,7 +186,7 @@ const labels = (flowers: readonly Flower[], named: number, { arrive, action }: S
   flowers.slice(0, named).flatMap((flower, index): StageMark[] => {
     const alpha = arrive * clamp((action * 1.35 - index * 0.08 - 0.15) / 0.18);
     if (!flower.name || alpha <= 0) return [];
-    const top = headTop(flower) - LABEL.gap;
+    const top = ROAD_LEVEL - (ROAD_LEVEL - headTop(flower)) * LABEL.rounding - LABEL.gap;
     if (index > 0)
       return [
         {
