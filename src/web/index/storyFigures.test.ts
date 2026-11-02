@@ -225,7 +225,6 @@ describe('the contribution calendar', () => {
     );
     expect(counted.contributions).toBe(3);
     expect(counted.activeDays).toBe(2);
-    expect(counted.daysSoFar).toBe(365);
     expect(counted.dailyContributions).toHaveLength(365);
     expect(counted.dailyContributions[0]).toBe(2);
     expect(counted.dailyContributions[60]).toBe(1);

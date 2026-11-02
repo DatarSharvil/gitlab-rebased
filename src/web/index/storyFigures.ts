@@ -3,7 +3,6 @@ import {
   type ActivitySources,
   activityDays,
   type DayPart,
-  daysSoFar,
   monthlyFigures,
   streakFigures,
   timeOfDayFigures,
@@ -74,7 +73,6 @@ export interface StoryFigures {
   firstMergedTitle: string | null;
   contributions: number;
   activeDays: number;
-  daysSoFar: number;
   dailyContributions: number[];
   dayParts: { part: DayPart; contributions: number }[];
   projectMerges: ProjectMerges[];
@@ -163,7 +161,6 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
     firstMergedTitle: firstPublic?.title || null,
     contributions: [...days.values()].reduce((sum, count) => sum + count, 0),
     activeDays: days.size,
-    daysSoFar: daysSoFar(year, asOf),
     dailyContributions: dailyOf(days, year),
     dayParts: timeOfDayFigures(sources, year).parts,
     projectMerges: [...sumBy(mergedThisYear, (mr) => mr.projectId)]
