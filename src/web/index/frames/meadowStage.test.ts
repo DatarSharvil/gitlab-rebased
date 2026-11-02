@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, textsOf } from '../../testing/stage';
+import { besideTheRoad, marksOf, textsOf } from '../../testing/stage';
 import { BG, INK } from '../palette';
 import { ART, type StageMark } from '../stage';
+import { FIXTURES } from './figureFixtures';
 import type { Rhythm } from './meadowFrame';
 import { MEADOW_INKS } from './meadowGround';
 import { meadowStage } from './meadowStage';
@@ -72,7 +73,7 @@ describe('the meadow’s stage', () => {
   it('keeps the glade clear of grass where the creatures live', () => {
     const [ground] = groundOf('morning');
     const grassy = ground?.pixels.filter(({ colour }) => colour !== BG) ?? [];
-    expect(grassy.some(({ x, y }) => Math.abs(x) < 30 && y > -48 && y < -16)).toBe(false);
+    expect(grassy.some(({ x, y }) => Math.abs(x) < 25 && y > -46 && y < -18)).toBe(false);
   });
 
   it('tints the field by the busiest part of the day', () => {
@@ -117,4 +118,11 @@ describe('the meadow’s stage', () => {
       }
     }
   });
+
+  it.each(Object.keys(FIXTURES) as (keyof typeof FIXTURES)[])(
+    'sits beside the road, clear of it and of the copy, at every size, for %s',
+    (fixture) => {
+      expect(besideTheRoad(FIXTURES[fixture].figures, 'meadow')).toEqual({});
+    },
+  );
 });

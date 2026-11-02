@@ -1,13 +1,22 @@
 import { campfirePixels } from '../campfire';
 import { INK, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type ArtPixel, type FrameStage, type StageMark, type StageMoment, smooth } from '../stage';
+import {
+  ART,
+  type ArtPixel,
+  type FrameStage,
+  type GridPoint,
+  type StageMark,
+  type StageMoment,
+  smooth,
+} from '../stage';
 import type { StoryFigures } from '../storyFigures';
+import type { World } from '../world';
 import { longDate } from './startFrame';
 
-const GATE = { x: -14, width: 10, height: 9, lintel: 2, post: 2, course: 3 } as const;
+const GATE = { x: -5, width: 10, height: 9, lintel: 2, post: 2, course: 3, below: 14 } as const;
 const SMOKE = { puffs: 4, from: -13, rise: 10, sway: 1.5, pace: 0.35, alpha: 0.5 } as const;
-const FIRE_X = 2.4;
+const FIRE = { below: 3, road: -9 } as const;
 const LABEL_Y = ROAD_LEVEL - 4.4;
 const TITLE_Y = ROAD_LEVEL - 3.4;
 export const TITLE_CHARS = 40;
@@ -77,30 +86,38 @@ const GLOW = { reach: 19, rise: 5 } as const;
 const flicker = (time: number): number =>
   time ? 0.82 + 0.13 * Math.sin(time * 5.3) + 0.05 * Math.sin(time * 13.7) : 0.85;
 
-const fire = (time: number, alpha: number): StageMark[] => [
-  {
-    kind: 'glow',
-    x: FIRE_X,
-    y: ROAD_LEVEL - GLOW.rise * ART,
-    reach: GLOW.reach,
-    colour: TANUKI_ORANGE,
-    alpha: alpha * flicker(time),
-  },
-  {
-    kind: 'pixels',
-    x: FIRE_X,
-    y: ROAD_LEVEL,
-    colour: TANUKI_ORANGE,
-    alpha,
-    pixels: campfirePixels(time, time === 0),
-  },
-  { kind: 'pixels', x: FIRE_X, y: ROAD_LEVEL, colour: STONE.face, alpha, pixels: smokePixels(time) },
-];
+const fire = (x: number, time: number, alpha: number): StageMark[] => {
+  const y = ROAD_LEVEL + FIRE.below * ART;
+  return [
+    {
+      kind: 'glow',
+      x,
+      y: y - GLOW.rise * ART,
+      reach: GLOW.reach,
+      colour: TANUKI_ORANGE,
+      alpha: alpha * flicker(time),
+    },
+    {
+      kind: 'pixels',
+      x,
+      y,
+      colour: TANUKI_ORANGE,
+      alpha,
+      pixels: campfirePixels(time, time === 0),
+    },
+    { kind: 'pixels', x, y, colour: STONE.face, alpha, pixels: smokePixels(time) },
+  ];
+};
 
 const labels = (title: string | null, alpha: number): StageMark[] => [
   caption('First merge request', LABEL_Y, TANUKI_ORANGE, alpha),
   ...(title ? [caption(shortTitle(title), TITLE_Y, INK, alpha)] : []),
 ];
+
+export const campfireOf = ({ rooms, spineX }: World): GridPoint | undefined => {
+  const start = rooms.find((room) => room !== undefined);
+  return start && { x: spineX(start.row), y: start.row };
+};
 
 export const startStage = ({
   firstMergedOn,
@@ -112,11 +129,18 @@ export const startStage = ({
   side: 'right',
   road: ROAD_LEVEL,
   ground: 'meadow',
-  scenery: ({ arrive }: StageMoment) => [
-    { kind: 'pixels', x: 0, y: ROAD_LEVEL, colour: STONE.face, alpha: smooth(arrive), pixels: gatePixels() },
+  scenery: ({ arrive, spine = FIRE.road }: StageMoment) => [
+    {
+      kind: 'pixels',
+      x: spine,
+      y: ROAD_LEVEL + GATE.below * ART,
+      colour: STONE.face,
+      alpha: smooth(arrive),
+      pixels: gatePixels(),
+    },
   ],
-  marks: ({ arrive, action, time }: StageMoment) => [
-    ...fire(time, smooth(arrive)),
+  marks: ({ arrive, action, time, spine = FIRE.road }: StageMoment) => [
+    ...fire(spine, time, smooth(arrive)),
     ...(firstMergedOn ? labels(firstMergedTitle, smooth(action)) : []),
   ],
 });

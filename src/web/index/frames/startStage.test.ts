@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, textsOf } from '../../testing/stage';
+import { besideTheRoad, frameIndex, marksOf, storyStages, textsOf, VIEWPORTS } from '../../testing/stage';
+import { STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type StageMark } from '../stage';
+import { ART, artPixel, type StageMark, stageGeometry } from '../stage';
+import { headOnScreen, roadInRoom, roomOnScreen, stageMotion, worldOnScreen } from '../stageTween';
 import { EDGE_CASES, FIXTURES } from './figureFixtures';
-import { gatePixels, shortTitle, smokePixels, startStage, TITLE_CHARS } from './startStage';
+import { campfireOf, gatePixels, shortTitle, smokePixels, startStage, TITLE_CHARS } from './startStage';
 
 const merged = { firstMergedOn: '2026-01-16', firstMergedTitle: 'Fix typo in contributor onboarding docs' };
 
@@ -69,9 +71,46 @@ describe('the start’s stage', () => {
         for (const dot of dots) {
           expect(Math.abs(mark.x + dot.x * ART)).toBeLessThanOrEqual(11);
           expect(mark.y + dot.y * ART).toBeGreaterThanOrEqual(-13);
-          expect(mark.y + dot.y * ART).toBeLessThanOrEqual(ROAD_LEVEL + 1);
+          expect(mark.y + dot.y * ART).toBeLessThanOrEqual(ROAD_LEVEL + 4);
         }
       }
     }
+  });
+
+  it('lights its campfire on the road’s first spot, where the lead block lands at every size', () => {
+    const { figures } = FIXTURES.guardian;
+    const stages = storyStages(figures);
+    const index = frameIndex(figures, 'start');
+    for (const { width, height } of VIEWPORTS) {
+      const geometry = stageGeometry(width, height);
+      const motion = stageMotion(stages, index, 1, geometry, true);
+      const origin = roomOnScreen(motion, index, stages[index], geometry);
+      const spine = roadInRoom(motion, index, stages[index], geometry);
+      const fire = (stages[index] ? marksOf(stages[index], { spine }) : []).find(
+        (mark) => mark.kind === 'pixels' && mark.colour === TANUKI_ORANGE,
+      );
+      const campfire = motion.walk && campfireOf(motion.walk.world);
+      const landing = motion.walk && campfire && worldOnScreen(motion.walk, geometry, campfire);
+      expect(landing).toEqual(headOnScreen(motion, geometry));
+      expect(Math.abs((origin?.x ?? 0) + (fire?.x ?? 0) * geometry.unit - (landing?.x ?? 99))).toBeLessThan(1);
+      const base = (origin?.y ?? 0) + (fire?.y ?? 0) * geometry.unit - (landing?.y ?? 0);
+      expect(base).toBeGreaterThanOrEqual(0);
+      expect(base).toBeLessThan(5 * artPixel(geometry));
+    }
+  });
+
+  it('stands the gate across the road below the fire, so the road runs out through it', () => {
+    const marks = marksOf(startStage(merged), { spine: -9 });
+    const gate = marks.find((mark) => mark.kind === 'pixels' && mark.colour === STONE.face && mark.pixels.length > 20);
+    const xs = gate?.kind === 'pixels' ? gate.pixels.map(({ x }) => x) : [];
+    const middle = (gate?.x ?? 0) + ((Math.min(...xs) + Math.max(...xs) + 1) / 2) * ART;
+    expect(middle).toBeCloseTo(-9, 0);
+    expect(gate?.y).toBeGreaterThan(ROAD_LEVEL);
+  });
+
+  it('writes the first merge request beside the fire, clear of the road and the copy, at every size', () => {
+    const labels = (mark: StageMark) => mark.kind === 'text';
+    expect(besideTheRoad(FIXTURES.maximum.figures, 'start', labels)).toEqual({});
+    expect(besideTheRoad(FIXTURES.guardian.figures, 'start', labels)).toEqual({});
   });
 });

@@ -1,4 +1,5 @@
 import {
+  besideRoad,
   type FrameStage,
   type GridPoint,
   lerp,
@@ -47,7 +48,21 @@ export const roomOnScreen = (
   const room = walk?.world.rooms[index];
   if (!walk || !room) return undefined;
   const at = worldOnScreen(walk, geometry, { x: room.column, y: room.row });
-  return { x: at.x, y: at.y - (stage?.road ?? 0) * geometry.unit };
+  const spine = ((walk.world.spineX(room.row) - room.column) * walk.world.cell) / geometry.unit;
+  const away = stage?.reach === undefined ? 0 : besideRoad(spine, stage.reach);
+  return { x: at.x + away * geometry.unit, y: at.y - (stage?.road ?? 0) * geometry.unit };
+};
+
+export const roadInRoom = (
+  motion: StageMotion,
+  index: number,
+  stage: FrameStage | undefined,
+  geometry: StageGeometry,
+): number | undefined => {
+  const room = motion.walk?.world.rooms[index];
+  const at = roomOnScreen(motion, index, stage, geometry);
+  if (!motion.walk || !room || !at) return undefined;
+  return (motion.walk.world.spineX(room.row) * motion.walk.world.cell - at.x) / geometry.unit;
 };
 
 const walkOf = (world: World, frame: number, hop: number, glide: number): Walk | undefined => {

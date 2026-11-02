@@ -24,6 +24,7 @@ export interface StageMoment {
   time: number;
   walker: number;
   hovered?: number;
+  spine?: number;
 }
 
 interface MarkAt extends GridPoint {
@@ -70,6 +71,7 @@ export interface FrameStage {
   label: string;
   side?: StageSide;
   road?: number;
+  reach?: number;
   part?: number;
   scene?: StageScene;
   ground?: Ground;
@@ -156,6 +158,11 @@ export const stageCentreX = (geometry: StageGeometry, from: StageSide, to: Stage
   lerp(geometry.right, geometry.left, lerp(onLeft(from), onLeft(to), smooth(progress / 0.5)));
 
 export const GUTTER = 16;
+
+const ROAD_CLEARANCE = 3.5;
+
+export const besideRoad = (spine: number, reach: number): number =>
+  (spine < 0 ? 1 : -1) * Math.max(0, ROAD_CLEARANCE + reach - Math.abs(spine));
 
 export const stageView = (
   geometry: StageGeometry,
