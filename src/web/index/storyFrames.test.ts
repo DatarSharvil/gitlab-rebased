@@ -83,20 +83,39 @@ describe('the Rebased story frames', () => {
     });
   });
 
-  it('sets the copy where the source sets it: on the right for the bridge, the meadow and the climb', () => {
-    const copyOnRight = frames.filter(({ stage }) => stage.side === 'left').map(({ id }) => id);
-    expect(copyOnRight).toEqual(['bridge', 'meadow', 'climb']);
+  it('alternates the rooms down the road from the right, the copy taking the other side', () => {
+    expect(frames.filter(({ stage }) => stage.road !== undefined).map(({ id, stage }) => [id, stage.side])).toEqual([
+      ['start', 'right'],
+      ['bridge', 'left'],
+      ['mine', 'right'],
+      ['meadow', 'left'],
+      ['camp', 'right'],
+      ['garden', 'left'],
+      ['climb', 'right'],
+      ['hearts', 'left'],
+      ['build-with-gitlab', 'right'],
+    ]);
   });
 
-  it('runs one road through every room, and none across the cover, the question or the card', () => {
+  it('runs one road through every room, and none across the cover or the blank stage after the village', () => {
     expect(frames.filter(({ stage }) => stage.road === undefined).map(({ id }) => id)).toEqual([
       'cover',
       'question',
+      'builder-type',
       'main-road',
     ]);
   });
 
-  it('gives each room a backdrop for the fog to reveal, and the cover, the question and the card none', () => {
+  it('gives the climb a longer stretch than the other rooms, as the source pauses before it', () => {
+    expect(Object.fromEntries(frames.map(({ id, length }) => [id, length ?? 1]))).toMatchObject({
+      meadow: 1,
+      garden: 1,
+      climb: 1.6,
+      hearts: 1,
+    });
+  });
+
+  it('gives each room a backdrop for the fog to reveal, and the cover and the blank stage none', () => {
     expect(Object.fromEntries(frames.map(({ id, stage }) => [id, stage.backdrop]))).toEqual({
       cover: undefined,
       start: 'forest',
@@ -109,7 +128,7 @@ describe('the Rebased story frames', () => {
       hearts: 'cells',
       'build-with-gitlab': 'void',
       question: undefined,
-      'builder-type': 'stars',
+      'builder-type': undefined,
       'main-road': undefined,
     });
   });

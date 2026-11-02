@@ -59,8 +59,6 @@ export const builderTypeStage = (figures: ArchetypeFigures): FrameStage => {
   return {
     label: type ? `${type.title}'s scene, framed, with you beside it` : 'A framed scene with you beside it',
     side: 'right',
-    road: ROAD_LEVEL,
-    backdrop: 'stars',
     marks: ({ arrive, time }): StageMark[] => {
       const alpha = smooth(arrive);
       return [

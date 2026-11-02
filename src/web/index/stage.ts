@@ -115,7 +115,7 @@ export const lerp = (from: number, to: number, t: number): number => from + (to 
 
 export const breath = (time: number): number => 1 + 0.12 * Math.sin(1.3 * time);
 
-const MD_BREAKPOINT = 768;
+export const MD_BREAKPOINT = 768;
 
 export const STAGE_HALF = 14.2;
 
@@ -162,6 +162,7 @@ export const stageView = (
   x: number,
   side: StageSide | undefined,
   pointer?: GridPoint,
+  y = geometry.middle,
 ): StageView => {
   const [from, to] =
     geometry.mobile || !side
@@ -174,7 +175,7 @@ export const stageView = (
     unit,
     left: (from - x) / unit,
     right: (to - x) / unit,
-    ...(pointer ? { pointer: { x: (pointer.x - x) / unit, y: (pointer.y - geometry.middle) / unit } } : {}),
+    ...(pointer ? { pointer: { x: (pointer.x - x) / unit, y: (pointer.y - y) / unit } } : {}),
   };
 };
 
