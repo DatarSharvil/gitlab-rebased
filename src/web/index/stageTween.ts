@@ -1,11 +1,13 @@
 import { coverOf } from './sky';
 import {
+  artPixel,
   besideRoad,
   type FrameStage,
   type GridPoint,
   lerp,
   type StageGeometry,
   smooth,
+  stageAt,
   stageCentreX,
   stageGrounded,
 } from './stage';
@@ -16,6 +18,10 @@ import { type World, worldOf } from './world';
 const SWOOP_OUT = 14;
 
 const SWOOP_WOBBLE = 3;
+
+const LEAVE = 0.35;
+
+const REST = { from: 0.45, over: 0.25 };
 
 export interface Walk {
   world: World;
@@ -41,31 +47,64 @@ export const worldOnScreen = (walk: Walk, { middle }: StageGeometry, { x, y }: G
   y: middle + (y - walk.camera) * walk.world.cell,
 });
 
+const originOf = (
+  world: World,
+  index: number,
+  stage: FrameStage | undefined,
+  { unit, mobile }: StageGeometry,
+): GridPoint | undefined => {
+  const room = world.rooms[index];
+  if (!room) return undefined;
+  const scale = unit / world.cell;
+  const roadX = (world.roadX(room.row) - room.column) / scale;
+  const away = stage?.reach === undefined || mobile ? 0 : besideRoad(roadX, stage.reach);
+  return { x: room.column + away * scale, y: room.row - (stage?.road ?? 0) * scale };
+};
+
+const roadXOf = (world: World, index: number, origin: GridPoint, { unit }: StageGeometry): number =>
+  ((world.roadX(world.rooms[index]?.row ?? 0) - origin.x) * world.cell) / unit;
+
 export const roomOnScreen = (
   { walk }: StageMotion,
   index: number,
   stage: FrameStage | undefined,
   geometry: StageGeometry,
 ): GridPoint | undefined => {
-  const room = walk?.world.rooms[index];
-  if (!walk || !room) return undefined;
-  const at = worldOnScreen(walk, geometry, { x: room.column, y: room.row });
-  const roadX = ((walk.world.roadX(room.row) - room.column) * walk.world.cell) / geometry.unit;
-  const away = stage?.reach === undefined || geometry.mobile ? 0 : besideRoad(roadX, stage.reach);
-  return { x: at.x + away * geometry.unit, y: at.y - (stage?.road ?? 0) * geometry.unit };
+  const origin = walk && originOf(walk.world, index, stage, geometry);
+  return walk && origin && worldOnScreen(walk, geometry, origin);
 };
 
 export const roadXInRoom = (
-  motion: StageMotion,
+  { walk }: StageMotion,
   index: number,
   stage: FrameStage | undefined,
   geometry: StageGeometry,
 ): number | undefined => {
-  const room = motion.walk?.world.rooms[index];
-  const at = roomOnScreen(motion, index, stage, geometry);
-  if (!motion.walk || !room || !at) return undefined;
-  return (motion.walk.world.roadX(room.row) * motion.walk.world.cell - at.x) / geometry.unit;
+  const origin = walk && originOf(walk.world, index, stage, geometry);
+  return walk && origin && roadXOf(walk.world, index, origin, geometry);
 };
+
+const focusOf = (
+  world: World,
+  index: number,
+  stage: FrameStage | undefined,
+  geometry: StageGeometry,
+): GridPoint | undefined => {
+  const room = world.rooms[index];
+  const origin = originOf(world, index, stage, geometry);
+  const focus = stageAt(stage, geometry.mobile)?.focus;
+  if (!room || !origin) return undefined;
+  if (!focus) return { x: world.roadX(room.row), y: room.row };
+  const { x, y, art, road } = focus({ roadX: roadXOf(world, index, origin, geometry) });
+  if (road) return { x: world.roadX(room.row + y) + (room.side === 'left' ? -x : x), y: room.row + y };
+  const [scale, pixel] = [geometry.unit / world.cell, artPixel(geometry) / world.cell];
+  return { x: origin.x + x * scale + (art?.x ?? 0) * pixel, y: origin.y + y * scale + (art?.y ?? 0) * pixel };
+};
+
+const between = (from: GridPoint, to: GridPoint, t: number): GridPoint => ({
+  x: lerp(from.x, to.x, t),
+  y: lerp(from.y, to.y, t),
+});
 
 const swoop = (world: World, from: GridPoint, to: GridPoint, along: number, still: boolean): GridPoint => {
   const bend = { x: from.x + (to.x - from.x) * 0.15 + SWOOP_OUT, y: lerp(from.y, to.y, 0.55) };
@@ -78,36 +117,47 @@ const swoop = (world: World, from: GridPoint, to: GridPoint, along: number, stil
   };
 };
 
+interface Steps {
+  hop: number;
+  glide: number;
+  rest: number;
+  still: boolean;
+}
+
 const walkOf = (
   stages: readonly (FrameStage | undefined)[],
   world: World,
   frame: number,
-  hop: number,
-  glide: number,
-  still: boolean,
+  geometry: StageGeometry,
+  { hop, glide, rest, still }: Steps,
 ): Walk | undefined => {
   const from = world.rooms[frame - 1]?.row;
-  const to = world.rooms[frame];
-  const onRoad = (row: number, alpha: number, camera = row): Walk => ({
+  const to = world.rooms[frame]?.row;
+  const walk = (camera: number, alpha: number, { x, y }: GridPoint): Walk => ({
     world,
     camera,
-    headRow: row,
-    headColumn: world.roadX(row),
+    headRow: y,
+    headColumn: x,
     alpha,
   });
+  const onRoad = (row: number): GridPoint => ({ x: world.roadX(row), y: row });
+  const here = focusOf(world, frame, stages[frame], geometry);
+  const there = focusOf(world, frame - 1, stages[frame - 1], geometry);
+  const settled = (on: GridPoint) => (here ? between(on, here, smooth(rest)) : on);
   if (stageGrounded(stages[frame])) {
     const { camera, lead } = coverOf(world);
-    return { world, camera, headRow: lead.y, headColumn: lead.x, alpha: world.road ? 1 : 0 };
+    return walk(camera, world.road ? 1 : 0, lead);
   }
-  if (to && from === undefined && stageGrounded(stages[frame - 1])) {
+  if (to !== undefined && from === undefined && stageGrounded(stages[frame - 1])) {
     const { camera, lead } = coverOf(world);
-    const down = swoop(world, lead, { x: world.roadX(to.row), y: to.row }, smooth(hop), still);
-    return { world, camera: lerp(camera, to.row, glide), headRow: down.y, headColumn: down.x, alpha: 1 };
+    const down = swoop(world, lead, onRoad(to), smooth(hop), still);
+    return walk(lerp(camera, to, glide), 1, settled(down));
   }
-  if (from === undefined && to === undefined) return undefined;
-  if (from === undefined) return onRoad(to?.row ?? 0, smooth(hop));
-  if (to === undefined) return onRoad(from, 1 - smooth(hop));
-  return onRoad(lerp(from, to.row, smooth(hop)), 1, lerp(from, to.row, glide));
+  if (to !== undefined && from === undefined) return walk(to, smooth(hop), settled(onRoad(to)));
+  if (from === undefined || !there) return undefined;
+  if (to === undefined) return walk(from, 1 - smooth(hop), there);
+  const back = between(there, onRoad(lerp(from, to, smooth(hop))), smooth(hop / LEAVE));
+  return walk(lerp(from, to, glide), 1, settled(back));
 };
 
 const headOf = (walk: Walk): RoadHead => ({ x: walk.headColumn, y: walk.headRow, alpha: walk.alpha });
@@ -134,7 +184,9 @@ export const stageMotion = (
 ): StageMotion => {
   const phases = still || frame === 0 ? SETTLED : stagePhases(progress);
   const glide = still ? 1 : smooth(progress / 0.5);
+  const rest = still ? 1 : (progress - REST.from) / REST.over;
   const fromSide = stages[frame - 1]?.side ?? stages[frame]?.side ?? 'right';
   const x = stageCentreX(geometry, fromSide, stages[frame]?.side ?? fromSide, still ? 1 : progress);
-  return motionOf(phases, x, walkOf(stages, worldOf(stages, geometry.width), frame, phases.hop, glide, still));
+  const world = worldOf(stages, geometry.width);
+  return motionOf(phases, x, walkOf(stages, world, frame, geometry, { hop: phases.hop, glide, rest, still }));
 };

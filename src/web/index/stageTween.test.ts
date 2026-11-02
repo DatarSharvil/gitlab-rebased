@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { coverStage } from './frames/coverStage';
 import { yourCardStage } from './frames/yourCardStage';
-import { type FrameStage, type StageGeometry, stageGeometry } from './stage';
+import { artPixel, type FrameStage, type GridPoint, type StageGeometry, stageGeometry } from './stage';
 import { headOnScreen, roomOnScreen, stageMotion, worldOnScreen } from './stageTween';
 import { pinnedStage } from './timeline';
 import { HORIZON, worldOf } from './world';
@@ -157,5 +157,85 @@ describe('the walk', () => {
     expect(leaving.head?.alpha).toBeLessThan(1);
     expect(motionAt(4, 1).head).toBeUndefined();
     expect(motionAt(5, 1)).toMatchObject({ walk: undefined, head: undefined });
+  });
+
+  describe('the lead block’s rest on each room’s focus', () => {
+    const focused = (side: FrameStage['side'], focus: FrameStage['focus']): FrameStage => ({ ...room(side), focus });
+    const FOCI = [
+      coverStage(),
+      focused('right', () => ({ x: -2, y: 1, art: { x: 1, y: -6 } })),
+      focused('left', () => ({ x: 3, y: -2 })),
+      focused('right', ({ roadX = 0 }) => ({ x: roadX, y: 5 })),
+      QUESTION,
+      yourCardStage(),
+    ];
+    const at = (frame: number, progress: number, geometry: StageGeometry, still = false) =>
+      stageMotion(FOCI, frame, progress, geometry, still);
+    const onScreen = (frame: number, progress: number, geometry: StageGeometry, still = false) =>
+      headOnScreen(at(frame, progress, geometry, still), geometry) ?? { x: Number.NaN, y: Number.NaN };
+    const focusOnScreen = (frame: number, geometry: StageGeometry, still = false): GridPoint => {
+      const motion = at(frame, LANDING, geometry, still);
+      const origin = roomOnScreen(motion, frame, FOCI[frame], geometry) ?? { x: Number.NaN, y: Number.NaN };
+      const world = motion.walk?.world;
+      const road = (world?.roadX(world.rooms[frame]?.row ?? 0) ?? 0) * (world?.cell ?? 0);
+      const roadX = (road - origin.x) / geometry.unit;
+      const point = FOCI[frame]?.focus?.({ roadX }) ?? { x: 0, y: 0 };
+      const pixel = artPixel(geometry);
+      return {
+        x: origin.x + point.x * geometry.unit + (point.art?.x ?? 0) * pixel,
+        y: origin.y + point.y * geometry.unit + (point.art?.y ?? 0) * pixel,
+      };
+    };
+    const GEOMETRIES = [stageGeometry(1440, 1024), stageGeometry(390, 844)] as const;
+
+    it.each(GEOMETRIES)('lands the lead block on each room’s focus at $width×$height', (geometry) => {
+      for (const frame of [1, 2, 3]) {
+        const head = onScreen(frame, LANDING, geometry);
+        const focus = focusOnScreen(frame, geometry);
+        expect(head.x).toBeCloseTo(focus.x, 5);
+        expect(head.y).toBeCloseTo(focus.y, 5);
+      }
+    });
+
+    it('rests on the focus through the room’s action, until the next frame’s walk begins', () => {
+      for (const progress of [LANDING, 0.9, 1])
+        expect(onScreen(2, progress, DESKTOP)).toEqual(onScreen(2, LANDING, DESKTOP));
+      const leaving = onScreen(3, 0, DESKTOP);
+      const resting = onScreen(2, 1, DESKTOP);
+      expect(leaving.x).toBeCloseTo(resting.x, 5);
+      expect(leaving.y).toBeCloseTo(resting.y, 5);
+    });
+
+    it('returns to the road between rooms, walking it down to the next room', () => {
+      for (const geometry of GEOMETRIES) {
+        for (const progress of [0.25, 0.3, 0.35, 0.4]) {
+          const { head, walk } = at(2, progress, geometry);
+          expect(head?.x).toBe(walk?.world.roadX(head?.y ?? 0));
+          expect(head?.y).toBeGreaterThan(320);
+          expect(head?.y).toBeLessThan(430);
+        }
+      }
+    });
+
+    it('places the lead block on the focus at once under reduced motion', () => {
+      for (const progress of [0, 0.3]) {
+        const head = onScreen(2, progress, DESKTOP, true);
+        const focus = focusOnScreen(2, DESKTOP, true);
+        expect(head.x).toBeCloseTo(focus.x, 5);
+        expect(head.y).toBeCloseTo(focus.y, 5);
+      }
+    });
+
+    it('rests on a focus on the road itself, so many rows past the room’s', () => {
+      const bridge = [coverStage(), room('right'), { ...room('left'), focus: () => ({ x: 0, y: -4, road: true }) }];
+      for (const geometry of GEOMETRIES) {
+        const { head, walk } = stageMotion(bridge, 2, LANDING, geometry, false);
+        expect(head).toEqual({ x: walk?.world.roadX(426), y: 426, alpha: 1 });
+      }
+    });
+
+    it('keeps the lead block on the road in a room with no focus', () => {
+      expect(stageMotion(STAGES, 2, LANDING, DESKTOP, false).head).toEqual({ x: 103, y: 430, alpha: 1 });
+    });
   });
 });

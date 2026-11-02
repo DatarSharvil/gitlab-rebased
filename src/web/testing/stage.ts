@@ -1,5 +1,7 @@
 import { FIXTURE_YEAR, FIXTURES } from '../index/frames/figureFixtures';
 import {
+  ART,
+  type ArtPixel,
   artPixel,
   type FrameStage,
   type GridPoint,
@@ -22,6 +24,25 @@ export const marksOf = (stage: FrameStage, moment: Partial<StageMoment> = {}): S
   const at = { ...SETTLED_MOMENT, ...moment };
   return [...(stage.scenery?.(at) ?? []), ...(stage.marks?.(at) ?? [])];
 };
+
+export const focusAt = (stage: FrameStage | undefined, roadX?: number): GridPoint | undefined => {
+  const focus = stage?.focus?.(roadX === undefined ? {} : { roadX });
+  return focus && { x: focus.x + (focus.art?.x ?? 0) * ART, y: focus.y + (focus.art?.y ?? 0) * ART };
+};
+
+export const dotsOf = (marks: readonly StageMark[]): (GridPoint & Pick<ArtPixel, 'colour'>)[] =>
+  marks.flatMap((mark) =>
+    mark.kind === 'pixels'
+      ? mark.pixels.map((dot) => ({
+          x: mark.x + (dot.x + 0.5) * ART,
+          y: mark.y + (dot.y + 0.5) * ART,
+          colour: dot.colour,
+        }))
+      : [],
+  );
+
+export const nearest = (point: GridPoint | undefined, dots: readonly GridPoint[]): number =>
+  point ? Math.min(...dots.map(({ x, y }) => Math.hypot(x - point.x, y - point.y))) : Number.POSITIVE_INFINITY;
 
 export const textsOf = (stage: FrameStage, moment: Partial<StageMoment> = {}): string[] =>
   marksOf(stage, moment).flatMap((mark) => (mark.kind === 'text' ? [mark.text] : []));

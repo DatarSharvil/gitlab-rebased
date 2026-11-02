@@ -37,6 +37,7 @@ const TENT = [
 
 const TENT_DOOR = 6;
 const GROUND = 1.6;
+const DOOR = { x: 0, y: GROUND, art: { x: 0.5, y: -1.5 } } as const;
 const LABELS = { name: -1.55, count: -0.75 } as const;
 const LONGEST_NAME = 24;
 const CHAR = 0.54;
@@ -171,6 +172,7 @@ export const campStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges' 
     road: ROAD_LEVEL,
     ground: 'forest' as const,
     reach: CAMP_REACH,
+    focus: () => DOOR,
   };
   if (!top || top.merged <= 0) return { ...base, label: 'An empty clearing, no camp pitched yet' };
   const name = shortened(campName(top.name), LONGEST_NAME);

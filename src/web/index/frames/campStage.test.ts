@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, textsOf, trespassingMarks } from '../../testing/stage';
+import { focusAt, marksOf, textsOf, trespassingMarks } from '../../testing/stage';
 import { BG, INK, type Rgb, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type StageMark } from '../stage';
@@ -158,4 +158,20 @@ describe('the camp’s stage', () => {
       expect(trespassingMarks(FIXTURES[fixture].figures, 'camp', besideTheClimb)).toEqual({});
     },
   );
+});
+
+describe('the camp’s focus', () => {
+  it('rests the lead block in the tent’s door', () => {
+    const tent = tentsOf(18)[0];
+    const focus = focusAt(campOf(18));
+    if (!tent || !focus) throw new Error('no tent');
+    const ys = tent.pixels.map(({ y }) => tent.y + y * ART);
+    expect(Math.abs(focus.x - (tent.x + ART / 2))).toBeLessThanOrEqual(ART / 2);
+    expect(focus.y).toBeGreaterThan(Math.max(...ys) - 3 * ART);
+    expect(focus.y).toBeLessThanOrEqual(Math.max(...ys) + ART);
+  });
+
+  it('rests in the empty clearing when no camp is pitched', () => {
+    expect(focusAt(campOf(0))).toBeDefined();
+  });
 });

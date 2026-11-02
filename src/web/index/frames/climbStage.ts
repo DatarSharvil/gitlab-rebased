@@ -6,6 +6,7 @@ import {
   checked,
   type FrameStage,
   lerp,
+  type StageFocus,
   type StageMark,
   type StageMoment,
   smoother,
@@ -233,6 +234,11 @@ const rangeMarks =
     ];
   };
 
+const summitOf = (peak: Peak | null): StageFocus =>
+  peak
+    ? { x: monthX(peak.month) - ART / 2, y: ROAD_LEVEL, art: { x: 0.5, y: 0.5 - PEAK.height } }
+    : { x: 0, y: summitY(HILL.least) };
+
 export const climbStage = ({ monthlyMerges }: Pick<StoryFigures, 'monthlyMerges'>): FrameStage => {
   const peak = peakOf(monthlyMerges);
   return {
@@ -244,5 +250,6 @@ export const climbStage = ({ monthlyMerges }: Pick<StoryFigures, 'monthlyMerges'
     ground: 'rock',
     ...(peak ? { key: { lines: ['Height = changes per month'] }, scenery: sunrise(peak) } : {}),
     marks: rangeMarks(monthlyMerges, peak),
+    focus: () => summitOf(peak),
   };
 };

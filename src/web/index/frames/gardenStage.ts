@@ -8,6 +8,7 @@ import {
   clamp,
   type FrameStage,
   type Layout,
+  type StageFocus,
   type StageMark,
   type StageMoment,
   smooth,
@@ -37,6 +38,7 @@ const NAMED: Record<Layout, number> = { wide: 3, narrow: 1 };
 const LONGEST = { biggest: 18, other: 14 } as const;
 const LABEL = { gap: 0.3, line: 0.75, dim: 0.75, rounding: 1.12 } as const;
 const CLEARING = { above: 1.6, below: 4 } as const;
+const SOIL = { x: 0, y: ROAD_LEVEL } as const;
 const SEED = { period: 4.2, salt: 181, across: 2.5, up: 2.8, reach: 6.3, size: 0.2 } as const;
 
 const INKS = {
@@ -133,6 +135,12 @@ const flowersOf = (garden: readonly ProjectMerges[]): Flower[] => {
 const headTop = ({ radius, stem: length }: Flower) => ROAD_LEVEL - (Math.round(length) + 1 + radius) * ART;
 
 const labelTop = (flower: Flower) => ROAD_LEVEL - (ROAD_LEVEL - headTop(flower)) * LABEL.rounding - LABEL.gap;
+
+const bloomOf = ({ x, stem: length }: Flower): StageFocus => ({
+  x,
+  y: ROAD_LEVEL,
+  art: { x: 0.5, y: -Math.round(length) - 0.5 },
+});
 
 const clearingOf = (flowers: readonly Flower[]): Clearing => {
   const top = Math.min(...flowers.map(labelTop));
@@ -251,7 +259,7 @@ const flowerMarks =
 export const gardenStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges'>): FrameStage => {
   const base = { road: ROAD_LEVEL, ground: 'field' as const };
   const garden = projectMerges.slice(1);
-  if (!garden.length) return { ...base, label: 'A bare garden, no flowers beyond camp yet' };
+  if (!garden.length) return { ...base, label: 'A bare garden, no flowers beyond camp yet', focus: () => SOIL };
   const more = garden.length - MOST_FLOWERS;
   const flowers = flowersOf(garden.slice(0, MOST_FLOWERS));
   return {
@@ -261,6 +269,7 @@ export const gardenStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges
       lines: more > 0 ? ['One flower = one project', `+${formatFigure(more)} more`] : ['One flower = one project'],
     },
     clearing: clearingOf(flowers),
+    focus: () => (flowers[0] ? bloomOf(flowers[0]) : SOIL),
     scenery: ground,
     marks: flowerMarks(flowers, 'wide'),
     narrow: { marks: flowerMarks(flowers, 'narrow') },

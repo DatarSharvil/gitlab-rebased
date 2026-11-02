@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { storyStages, trespasses } from '../testing/stage';
 import { FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
+import { stageGeometry } from './stage';
+import { headOnScreen, stageMotion } from './stageTween';
 import { eyebrowOf, storyFrames } from './storyFrames';
 import { announcement } from './storySteps';
+import { pinnedStage } from './timeline';
 
 const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
 
@@ -185,6 +188,39 @@ describe('on a phone, where the copy stacks above each room', () => {
             ),
       );
       expect(found).toEqual([]);
+    },
+  );
+});
+
+describe('the lead block at each room’s landing', () => {
+  const PHONE_COPY = 0.5;
+  const MARGIN = 24;
+
+  it.each(Object.entries(FIXTURES))(
+    'rests on a focus in every room for the %s, on screen and clear of the copy',
+    (_, fixture) => {
+      const story = storyFrames(fixture.figures, { reader: fixture.subject, gitlabYear: FIXTURE_YEAR });
+      const stages = story.map(({ stage }) => stage);
+      for (const { width, height } of [
+        { width: 1440, height: 1024 },
+        { width: 390, height: 844 },
+      ]) {
+        const geometry = stageGeometry(width, height);
+        for (const [index, { id, stage, length }] of story.entries()) {
+          if (stage.road === undefined) continue;
+          expect(stage.focus, id).toBeDefined();
+          const motion = stageMotion(stages, index, pinnedStage(0.6, length), geometry, false);
+          const head = headOnScreen(motion, geometry) ?? { x: Number.NaN, y: Number.NaN };
+          const side = motion.walk?.world.rooms[index]?.side;
+          expect(head.x, `${id} at ${width}`).toBeGreaterThan(MARGIN);
+          expect(head.x, `${id} at ${width}`).toBeLessThan(width - MARGIN);
+          expect(head.y, `${id} at ${width}`).toBeGreaterThan(MARGIN);
+          expect(head.y, `${id} at ${width}`).toBeLessThan(height - MARGIN);
+          if (geometry.mobile) expect(head.y, `${id} below the copy`).toBeGreaterThan(height * PHONE_COPY);
+          else if (side === 'right') expect(head.x, `${id} right of the copy`).toBeGreaterThan(width / 2);
+          else expect(head.x, `${id} left of the copy`).toBeLessThan(width / 2);
+        }
+      }
     },
   );
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SETTLED_MOMENT } from '../../testing/stage';
+import { dotsOf, focusAt, SETTLED_MOMENT } from '../../testing/stage';
 import type { StageMark, StageMoment } from '../stage';
+import { ART } from '../stage';
 import { crewStage } from './crewStage';
 
 type Pixels = Extract<StageMark, { kind: 'pixels' }>;
@@ -60,5 +61,18 @@ describe('the crew’s stage', () => {
     expect(crewStage({ duoReviewedMRs: reviewed }).key).toEqual({
       lines: [`One gem = ${unit} merge requests Duo reviewed`],
     });
+  });
+});
+
+describe('the crew’s focus', () => {
+  it('rests the lead block on the tanuki, between its ears', () => {
+    const stage = crewStage({ duoReviewedMRs: 7 });
+    const tanuki = dotsOf((stage.marks?.(SETTLED_MOMENT) ?? []).filter((mark) => mark.kind === 'pixels').slice(0, 1));
+    const focus = focusAt(stage);
+    const xs = tanuki.map(({ x }) => x);
+    const ys = tanuki.map(({ y }) => y);
+    expect(focus?.x).toBeCloseTo((Math.min(...xs) + Math.max(...xs)) / 2, 5);
+    expect(focus?.y).toBeGreaterThanOrEqual(Math.min(...ys) - ART);
+    expect(focus?.y).toBeLessThan((Math.min(...ys) + Math.max(...ys)) / 2);
   });
 });

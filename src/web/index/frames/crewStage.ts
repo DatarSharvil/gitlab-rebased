@@ -1,7 +1,16 @@
 import type { Clearing } from '../backdrop';
 import { CANDLE, LAVENDER, type Rgb, TANUKI_ORANGE, TANUKI_PINK, TANUKI_PURPLE, WHITE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type ArtPixel, clamp, type FrameStage, type StageMark, type StageMoment, smooth } from '../stage';
+import {
+  ART,
+  type ArtPixel,
+  clamp,
+  type FrameStage,
+  type StageFocus,
+  type StageMark,
+  type StageMoment,
+  smooth,
+} from '../stage';
 import type { StoryFigures } from '../storyFigures';
 import { counted } from './frameCopy';
 import { formatFigure, roundUnit } from './frameFigure';
@@ -34,6 +43,11 @@ const scaled = (x: number, y: number, colour: Rgb): ArtPixel[] =>
 
 const TANUKI_WIDTH = TANUKI[0].length;
 const TANUKI_HEIGHT = TANUKI.length;
+const BETWEEN_EARS: StageFocus = {
+  x: 0,
+  y: ROAD_LEVEL,
+  art: { x: 0, y: GEM.row - ABOVE_GEMS - TANUKI_HEIGHT * TANUKI_SCALE + 2.5 },
+};
 
 const tanukiPixels: ArtPixel[] = TANUKI.flatMap((line, row) =>
   [...line].flatMap((cell, column) => {
@@ -113,5 +127,6 @@ export const crewStage = ({ duoReviewedMRs }: Pick<StoryFigures, 'duoReviewedMRs
     clearing: CLEARING,
     key: { lines: [gemKey(unit)] },
     marks: crew(gems),
+    focus: () => BETWEEN_EARS,
   };
 };

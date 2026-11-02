@@ -1,6 +1,14 @@
 import { CANDLE, INK, type Rgb, STONE } from '../palette';
 import { ROAD_LEVEL } from '../road';
-import { ART, type ArtPixel, clamp, type FrameStage, type StageMark, type StageMoment } from '../stage';
+import {
+  ART,
+  type ArtPixel,
+  clamp,
+  type FrameStage,
+  type StageFocus,
+  type StageMark,
+  type StageMoment,
+} from '../stage';
 import type { Rhythm } from './meadowFrame';
 import { fencePixels, MEADOW_INKS, meadowGround } from './meadowGround';
 
@@ -205,6 +213,15 @@ const creatures =
     ...fireflyGlows(rhythm, action, time),
   ];
 
+const LEAD_ART = { morning: { x: 5, y: 3 }, afternoon: { x: 5, y: 3 }, evening: { x: 1, y: 1 } } as const;
+
+const leadOf = (rhythm: Rhythm): StageFocus => {
+  const part = rhythm === 'morning' || rhythm === 'evening' ? rhythm : 'afternoon';
+  const { column } = PARTS.find((at) => at.part === part) ?? PARTS[1];
+  const [x, y] = SLOTS[0] ?? [0, 0];
+  return { x: cell(part === 'morning' ? column : column + x), y: ROAD_LEVEL + cell(y), art: LEAD_ART[part] };
+};
+
 const keyLine = (rhythm: Rhythm) =>
   rhythm === 'steady' || rhythm === 'new' ? 'All day, you stay active' : 'Awake = your most active time of day';
 
@@ -237,4 +254,5 @@ export const meadowStage = (rhythm: Rhythm): FrameStage => ({
   key: { lines: [keyLine(rhythm)] },
   scenery: glade(rhythm),
   marks: creatures(rhythm),
+  focus: () => leadOf(rhythm),
 });

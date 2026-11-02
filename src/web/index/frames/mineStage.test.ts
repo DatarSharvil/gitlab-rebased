@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf, SETTLED_MOMENT } from '../../testing/stage';
+import { dotsOf, focusAt, marksOf, nearest, SETTLED_MOMENT } from '../../testing/stage';
+import { ROAD_LEVEL } from '../road';
 import { ART, type StageMark, type StageMoment } from '../stage';
 import { FIXTURES } from './figureFixtures';
 import { gemsFor, gemUnit, mineStage } from './mineStage';
@@ -100,5 +101,23 @@ describe('the mine’s stage', () => {
         expect(bottom).toBeLessThanOrEqual(9);
       }
     }
+  });
+});
+
+describe('the mine’s focus', () => {
+  it('rests the lead block on the top gem of the pile', () => {
+    for (const contributions of [1, 40, 99, 5000]) {
+      const gems = gemsFor(contributions);
+      const top = Math.min(...gems.map(({ y }) => y));
+      const highest = gems
+        .filter(({ y }) => y === top)
+        .map(({ x, y }) => ({ x: (x + 1) * ART, y: ROAD_LEVEL + (y + 1) * ART }));
+      expect(nearest(focusAt(mineStage({ contributions })), highest)).toBeLessThanOrEqual(ART);
+    }
+  });
+
+  it('rests on the empty cart when there are no gems', () => {
+    const stage = mineStage({ contributions: 0 });
+    expect(nearest(focusAt(stage), dotsOf(marksOf(stage)))).toBeLessThanOrEqual(ART);
   });
 });

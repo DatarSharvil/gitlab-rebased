@@ -4,6 +4,7 @@ import {
   type ArtPixel,
   type FrameStage,
   layoutOf,
+  type StageFocus,
   type StageKey,
   type StageMark,
   type StageMoment,
@@ -235,14 +236,21 @@ const keyOf = ({ unit, planks }: Bridge): StageKey | undefined =>
     ? { lines: [unit === 1 ? 'One plank = one merged change' : `One plank = ${formatFigure(unit)} merged changes`] }
     : undefined;
 
-const crossing = (merged: number, mobile: boolean): Pick<FrameStage, 'key' | 'marks'> => {
+const restOf = ({ planks, river }: Bridge): StageFocus => {
+  const last = planks.at(-1);
+  return { road: true, x: 0, y: last ? last.top + (last.rows - 1) / 2 : river.top + RIVER.half };
+};
+
+const crossing = (merged: number, mobile: boolean): Pick<FrameStage, 'key' | 'marks' | 'focus'> => {
   const bridge = bridgeOf(merged, mobile);
+  const rest = restOf(bridge);
   const banks = banksOf(bridge, mobile);
   const river = [...riverPixels(banks), ...shadowPixels(bridge)];
   const ripples = ripplesOf(banks);
   const key = keyOf(bridge);
   return {
     ...(key ? { key } : {}),
+    focus: () => rest,
     marks: ({ head, time }: StageMoment): StageMark[] => {
       const alpha = smooth((head - SHOWS.from) / SHOWS.over);
       const road = (pixels: readonly ArtPixel[]): StageMark => ({

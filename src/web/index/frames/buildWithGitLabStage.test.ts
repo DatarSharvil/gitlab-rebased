@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { marksOf } from '../../testing/stage';
+import { dotsOf, focusAt, marksOf, nearest } from '../../testing/stage';
 import { backdropOf } from '../backdrop';
 import { BG, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type StageMark, type StageMoment, stageGeometry } from '../stage';
 import { storyFrames } from '../storyFrames';
 import { worldOf } from '../world';
+import { buildWithGitLabStage } from './buildWithGitLabStage';
 import { FIXTURE_YEAR, FIXTURES } from './figureFixtures';
 
 const frames = storyFrames(FIXTURES.guardian.figures, {
@@ -101,5 +102,14 @@ describe('the village', () => {
         expect(y).toBeLessThanOrEqual(ROAD_LEVEL);
       }
     }
+  });
+});
+
+describe('the village’s focus', () => {
+  it('rests the lead block on the lit window of the reader’s house', () => {
+    const stage = buildWithGitLabStage();
+    const lit = dotsOf(marksOf(stage).filter((mark) => mark.kind === 'pixels' && mark.colour === TANUKI_ORANGE));
+    expect(lit.length).toBeGreaterThan(0);
+    expect(nearest(focusAt(stage), lit)).toBeLessThanOrEqual(ART);
   });
 });
