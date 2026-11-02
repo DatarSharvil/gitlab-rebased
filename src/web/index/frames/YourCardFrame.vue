@@ -80,7 +80,7 @@ const dashboardUrl = computed(() => pageUrl(props.base, 'dashboard', window.loca
     </section>
     <template #aside>
       <div class="gl-flex gl-justify-center md:gl-col-start-7 md:gl-col-end-13 md:gl-row-start-1 md:gl-justify-end">
-        <RoadCard :card="card" :year="gitlabYear" />
+        <RoadCard :card="card" />
       </div>
     </template>
   </FrameShell>

@@ -7,5 +7,5 @@ export const SHARE_CARD_HEIGHT = 630;
 
 export type ShareCardAssets = CardFontFiles;
 
-export const shareCardSvg = ({ year, card }: ShareCardFigures, assets: ShareCardAssets): string =>
-  roadCardSvg(roadCardLandscape(card, year, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT), cardFaces(assets));
+export const shareCardSvg = ({ card }: ShareCardFigures, assets: ShareCardAssets): string =>
+  roadCardSvg(roadCardLandscape(card, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT), cardFaces(assets));

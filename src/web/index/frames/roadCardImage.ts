@@ -1,6 +1,6 @@
 import { BG, css, MONO } from '../palette';
 import { type CardFont, type Paint, type RoadCardDraw, roadCardDrawing } from './roadCardDrawing';
-import { CARD, CARD_INKS, type RoadCard, ringPlaces, STAMP, STAMP_WEAR, stampWords } from './yourCardFrame';
+import type { RoadCard } from './yourCardFrame';
 
 const SANS = "'GitLab Sans', system-ui, sans-serif";
 
@@ -15,51 +15,6 @@ const fillOf = (context: CanvasRenderingContext2D, paint: Paint): string | Canva
 
 const spaced = (context: CanvasRenderingContext2D, spacing: number) => {
   if ('letterSpacing' in context) context.letterSpacing = `${spacing}px`;
-};
-
-const paintStamp = (
-  context: CanvasRenderingContext2D,
-  { x, y, size, year }: Extract<RoadCardDraw, { kind: 'stamp' }>,
-) => {
-  const centre = STAMP.view / 2;
-  const words = stampWords(year);
-  context.save();
-  context.translate(x, y);
-  context.rotate((CARD.stamp.turn * Math.PI) / 180);
-  context.scale(size / STAMP.view, size / STAMP.view);
-  context.translate(-centre, -centre);
-  context.globalAlpha = CARD.stamp.opacity;
-  context.fillStyle = CARD_INKS.backing;
-  context.beginPath();
-  context.arc(centre, centre, STAMP.backing, 0, 2 * Math.PI);
-  context.fill();
-  context.strokeStyle = CARD_INKS.stamp;
-  for (const [radius, line] of STAMP.rings) {
-    context.lineWidth = line;
-    context.beginPath();
-    context.arc(centre, centre, radius, 0, 2 * Math.PI);
-    context.stroke();
-  }
-  context.fillStyle = CARD_INKS.stamp;
-  context.textAlign = 'center';
-  context.textBaseline = 'alphabetic';
-  context.font = fontOf({ family: 'mono', size: STAMP.ring.size });
-  const letters = [...words.ring];
-  const places = ringPlaces(letters.map((letter) => context.measureText(letter).width));
-  letters.forEach((letter, index) => {
-    const place = places[index];
-    if (!place) return;
-    context.save();
-    context.translate(place.x, place.y);
-    context.rotate((place.turn * Math.PI) / 180);
-    context.fillText(letter, 0, 0);
-    context.restore();
-  });
-  context.font = fontOf({ family: 'mono', size: STAMP.middle.size });
-  context.fillText(words.middle, centre, STAMP.middle.baseline);
-  context.fillStyle = CARD_INKS.backing;
-  context.fill(new Path2D(STAMP_WEAR));
-  context.restore();
 };
 
 const paintDraw = (context: CanvasRenderingContext2D, draw: RoadCardDraw) => {
@@ -93,16 +48,13 @@ const paintDraw = (context: CanvasRenderingContext2D, draw: RoadCardDraw) => {
       context.fill(new Path2D(draw.d));
       context.restore();
       return;
-    case 'stamp':
-      paintStamp(context, draw);
-      return;
   }
 };
 
-export const roadCardImage = async (card: RoadCard, year: string): Promise<Blob | null> => {
+export const roadCardImage = async (card: RoadCard): Promise<Blob | null> => {
   try {
     await document.fonts?.ready;
-    const drawing = roadCardDrawing(card, year);
+    const drawing = roadCardDrawing(card);
     const canvas = document.createElement('canvas');
     canvas.width = drawing.width;
     canvas.height = drawing.height;

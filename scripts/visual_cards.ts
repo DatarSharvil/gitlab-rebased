@@ -31,6 +31,6 @@ const faces = cardFaces(await shareCardAssets());
 for (const [name, { subject, figures }] of Object.entries(CARDS)) {
   const shared = shareCardOf(figures, subject.username, FIXTURE_YEAR);
   await writeFile(join(into, `${name}.png`), await renderShareCard(shared));
-  const image = roadCardSvg(roadCardDrawing(shared.card, FIXTURE_YEAR), faces);
+  const image = roadCardSvg(roadCardDrawing(shared.card), faces);
   await writeFile(join(into, `${name}-share.png`), new Resvg(image).render().asPng());
 }

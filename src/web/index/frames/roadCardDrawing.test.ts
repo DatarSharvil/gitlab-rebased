@@ -28,8 +28,8 @@ const columnsOf = (drawing: RoadCardDrawing) =>
   ).size;
 
 describe.each([
-  ['standing up, as the share image', (card: typeof guardian) => roadCardDrawing(card, '2026'), 3],
-  ['on its side, as the link preview', (card: typeof guardian) => roadCardLandscape(card, '2026', 1200, 630), 2],
+  ['standing up, as the share image', (card: typeof guardian) => roadCardDrawing(card), 3],
+  ['on its side, as the link preview', (card: typeof guardian) => roadCardLandscape(card, 1200, 630), 2],
 ])('the card %s', (_, draw, columns) => {
   const drawing = draw(guardian);
 
@@ -46,9 +46,15 @@ describe.each([
     expect(columnsOf(drawing)).toBe(columns);
   });
 
-  it('draws the archetype’s emblem as the story finished it, and stamps the year over it', () => {
+  it('draws the archetype’s emblem as the story finished it, with nothing stamped over it', () => {
     expect(pathsOf(drawing.draws)).toEqual(expect.arrayContaining(emblemArt('guardian').map(({ d }) => d)));
-    expect(drawing.draws.filter((draw) => draw.kind === 'stamp')).toEqual([expect.objectContaining({ year: '2026' })]);
+    expect(new Set(drawing.draws.map(({ kind }) => kind))).toEqual(new Set(['rect', 'text', 'path']));
+  });
+
+  it('gives the handle the full width the archetype has', () => {
+    const fitOf = (text: string) => drawing.draws.find((draw) => draw.kind === 'text' && draw.text === text);
+    const [handle, type] = [fitOf('@priya.raman'), fitOf('THE GUARDIAN')];
+    expect(handle?.kind === 'text' && handle.fit).toBe(type?.kind === 'text' && type.fit);
   });
 
   it('keeps everything inside the image', () => {
@@ -67,7 +73,7 @@ describe.each([
 
 describe('the card on its side', () => {
   it('fills the size a link preview asks for, the emblem left of everything it writes', () => {
-    const drawing = roadCardLandscape(guardian, '2026', 1200, 630);
+    const drawing = roadCardLandscape(guardian, 1200, 630);
     expect([drawing.width, drawing.height]).toEqual([1200, 630]);
     const emblem = drawing.draws.find((draw) => draw.kind === 'path' && draw.d === emblemArt('guardian')[1]?.d);
     const leftmost = Math.min(
