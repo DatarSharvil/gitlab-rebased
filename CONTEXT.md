@@ -128,7 +128,7 @@ per report and page with the `PAGES_VERSION` that computed it, and computes it a
 time a page of another version is asked for.
 
 **Dashboard** — every figure of a year on one page, `/dashboard`, its cards in five sections: activity, merge
-requests, issues and epics, code, people. In dark mode its title is the cover's headline, on the title backdrop.
+requests, issues and epics, code, people. In dark mode its title is the cover's headline.
 
 **Chrome** — what is drawn around a view: the layout, the action bar, the footer. None of it reads a report or an
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
@@ -139,10 +139,11 @@ _Avoid_: hero, custom section, off-system
 
 **Frame** — one pinned, full-height screen of the Rebased story on the homepage. A content frame pairs a figure and its
 context with a visualisation that illustrates what the copy already states, so it is a branded moment whole and its
-visualisation is not a chart; the cover opens them, on The start's room with its labels held back, and the reader's card
-closes them. The first eight content frames are the journey's parts, numbered "03 / 08" in their eyebrow; Build with
-GitLab and Your builder type follow them. A reader steps between frames as parts: "Part 3 of 12". A Storybook story is
-always called that in full, never a story.
+visualisation is not a chart; the cover opens them, on the sunset, and the reader's card closes them. Eight content
+frames are the journey's parts, numbered "03 / 08" in their eyebrow; The crew, there only when Duo reviewed the reader's
+work, stands unnumbered between the climb and the hearts. Build with GitLab, The question and Your builder type follow
+the parts, the last two and the card on a blank stage. A reader steps between frames as parts: "Part 3 of 13". A
+Storybook story is always called that in full, never a story.
 _Avoid_: slide, chapter, Storybook "story" unqualified
 
 **Frame copy** — what a content frame says, in two parts: a headline whose key figure is set in orange, and a body in
@@ -150,63 +151,47 @@ the second person that carries the reader's other figures. A clause whose figure
 filled.
 _Avoid_: slide text, blurb, fact, caption
 
-**Road** — the one path through every room, left to right in the order of the frames: lit up to its head, orange
-cooling through pink to purple behind it, and faint ahead of it, stepping up or down at the edge between rooms. Its
-head stands in each room where that room's visualisation is drawn about it, and carries the light between rooms. The
-cover and the reader's card have none.
+**Road** — the one path down through every room, top to bottom in the order of the frames: lit up to its head, orange
+cooling through pink to purple behind it, and faint ahead of it, winding across the screen between rooms. Its head
+stands in each room where that room's visualisation is drawn about it. The cover's sky and the reader's card have
+none.
 _Avoid_: thread, trail line, path, walker
 
-**Lead block** — the orange square on the road's head while the opening frame shows a run, ringed once the run is
-stored. The story carries one on every frame, read as a run: its cover queued, each part a record set arriving, The
-main road stored.
-_Avoid_: protagonist, cursor, block grid
+**Lead block** — the road's head, drawn as a star: it comes down out of the cover's sky to the campfire, then follows
+the road from room to room. A service page carries none.
+_Avoid_: protagonist, cursor, block grid, guide star
 
-**Opening frame** — the cover's stage, without the cover's copy, that every service page stands on.
+**Opening frame** — the cover's stage, a pixel sunset, without the cover's copy. Every service page stands on it, with
+the HUD and no road.
 _Avoid_: ground, service ground, theme
-
-**Record-set meter** — the opening frame's road while it shows a run: its head walks from the road's left end to the
-campfire as record sets arrive, and stands still while GitLab holds the run.
-_Avoid_: progress bar, meter bar
-
-**Ink stop** — a mark on the record-set meter where its head will stand once a set still to come arrives, in that set's
-ink. The next one is lit.
 
 **HUD** — a run's figures where a frame carries its eyebrow: `QUEUE 03`, `RECORD SETS 04 / 09`, `HELD 04 / 09`,
 `GATHERED 09 / 09`.
 _Avoid_: status bar
 
-**Veil** — a darkening of the fog: one behind the copy column of every page and frame, and one over the opening
-frame's whole scene while a run is queued, gathering or stored.
-_Avoid_: overlay, scrim, vignette
-
-**Room** — the lit patch of a content frame where its visualisation sits, drawn about the road's head. A
-room is how a frame looks, not a unit of the story: it carries no copy or figure of its own.
+**Room** — the patch of land beside the road where a content frame's visualisation sits, drawn about the road's head.
+A room is how a frame looks, not a unit of the story: it carries no copy or figure of its own.
 _Avoid_: level, scene, slide
 
-**Place** — what a room is dressed as, after the quest map: a gate, a road of footprints, a fenced calendar, a meadow,
-a camp, a range of stars, a climb, a gathering of hearts, a banner, a builder's scene. Its things count what the copy
-says, each tree or footprint or star standing for a stated number.
+**Place** — what a room is dressed as, after the quest map: a gate, a bridge, a mine, a meadow, a camp, a garden, a
+climb, a gathering of hearts, a village, an emblem. Its things count what the copy says, each plank or gem or flower
+standing for a stated number.
 _Avoid_: biome, location, theme
 
-**Fog** — the dark over the stage outside the room and the light at the road's head.
-_Avoid_: vignette, mask, overlay
-
-**Backdrop** — the repeating pattern the light reveals behind a room: stars, cells, void or forest, chosen to suit
-its place.
-_Avoid_: background, wallpaper, texture
-
-**Title backdrop** — the forest backdrop in fog behind the dashboard's title and first cards, in dark mode only:
-fainter than the opening frame's, gone by the foot of the first screen, with no road and no lead block.
-_Avoid_: ground, hero, dashboard theme
+**Backdrop** — the one continuous pixel land the road runs down, its ground changing to suit each room's place.
+_Avoid_: background, wallpaper, texture, terrain, fog
 
 **Archetype** — the one of six kinds a reader's year is read as: Guardian, Mentor, Engine, Pioneer, Refactorer,
 Artisan, decided by how much they reviewed against wrote, how much they merged, and what they added against removed.
 _Avoid_: personality, code personality, Machine, Builder
 
-**Card** — the reader's year as a trading card, closing the story: their handle, their archetype in its builder's
-scene with the figure that earned it, and what they shipped and reviewed. Their link's preview and the image they
-share show the same card.
-_Avoid_: imprint, badge, avatar
+**Emblem** — an archetype's pixel mark, built from the bottom up as Your builder type reveals it, then carried onto
+the card.
+_Avoid_: builder's scene, icon, badge
+
+**Card** — the reader's year as a card, closing the story: their handle, their archetype's emblem, and a grid of what
+they shipped and reviewed. Their link's preview and the image they share show the same card.
+_Avoid_: imprint, badge, avatar, trading card
 
 **Rebased component** — this app's recreation of a Pajamas component, named `Rebased<Name>`: `RebasedButton`. It
 carries only the props and states the app uses today, copied from `@gitlab/ui` where one fits. A `Gl` name means
