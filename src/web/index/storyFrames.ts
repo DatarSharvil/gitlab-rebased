@@ -181,7 +181,7 @@ const CONTENT_FRAMES: FrameBuilder[] = [
     copy: buildWithGitLabCopy,
     stage: buildWithGitLabStage,
   }),
-  content({ id: 'question', label: 'The question', reads: [], copy: questionCopy, stage: questionStage }),
+  content({ id: 'question', label: 'The question', reads: ARCHETYPE_READS, copy: questionCopy, stage: questionStage }),
   content({
     id: 'builder-type',
     label: 'Your builder type',
