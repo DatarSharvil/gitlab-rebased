@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { contrast, screened } from '../testing/contrast';
 import { BACKDROP_INKS, backdropOf, DARKEST_INKS } from './backdrop';
 import { FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
-import { BG, INK, MUTED_INK, type Rgb, TANUKI_ORANGE } from './palette';
+import { BG, INK, MUTED_INK, TANUKI_ORANGE } from './palette';
 import type { FrameStage } from './stage';
 import { storyFrames } from './storyFrames';
 import { worldOf } from './world';
@@ -10,22 +11,6 @@ const STAGES = storyFrames(FIXTURES.guardian.figures, {
   reader: FIXTURES.guardian.subject,
   gitlabYear: FIXTURE_YEAR,
 }).map(({ stage }) => stage);
-
-const screened = (top: Rgb, under: Rgb): Rgb =>
-  [0, 1, 2].map((at) => 255 - ((255 - (top[at] ?? 0)) * (255 - (under[at] ?? 0))) / 255) as unknown as Rgb;
-
-const luminance = (colour: Rgb) => {
-  const [r = 0, g = 0, b = 0] = colour.map((value) => {
-    const c = value / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-
-const contrast = (one: Rgb, other: Rgb) => {
-  const [light, dark] = [luminance(one), luminance(other)].sort((a, b) => b - a);
-  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
-};
 
 describe('the backdrop', () => {
   it.each([1280, 390])('lays the same land at %ipx for the same story, every time', (width) => {
