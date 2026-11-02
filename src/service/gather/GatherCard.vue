@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
-import { showsARun } from '~/web/index/meter';
 import { type Application, failureIn } from '../authorising/authorisation';
 import { authorisationIn, browser } from '../authorising/browser';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
 import GatherSets from '../surface/GatherSets.vue';
+import { showsARun } from '../surface/runShown';
 import StorySurface from '../surface/StorySurface.vue';
 import {
   EVERY_SET,

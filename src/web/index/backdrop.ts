@@ -2,7 +2,7 @@ import { threshold } from './dither';
 import type { Rgb } from './palette';
 import { checked, type FrameStage, smooth } from './stage';
 import { hash2 } from './stageLayouts';
-import { type World, type WorldRoom, worldOf } from './world';
+import { HORIZON, type World, type WorldRoom, worldOf } from './world';
 
 export type Ground = 'meadow' | 'forest' | 'rock' | 'under' | 'field' | 'village';
 
@@ -66,8 +66,8 @@ const DARKER: Record<number, number> = {
 
 export const DARKEST_INKS: ReadonlySet<number> = new Set([FLOOR, LOAM, SHADE, MOSS, GRASS, SEAM]);
 
-const SKY = 46;
-const TAIL = 100;
+const TAIL = 24;
+const FRAY = 14;
 const BLEND = 22;
 const CHANNEL = { wide: 5, narrow: 3 };
 const DISSOLVE = 15;
@@ -168,7 +168,7 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
   const world = worldOf(stages, width);
   if (!world.road) return undefined;
   const { columns, spineX, road } = world;
-  const horizon = road.start - SKY;
+  const horizon = HORIZON;
   const rows = road.end + TAIL;
   const cells = new Uint8Array(columns * rows);
   const grounds = groundsOf(stages, world);
@@ -179,6 +179,7 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
     const top = Math.round(horizon + 2 * (noise(x / 14, 2, 9) * 2 - 1));
     for (let y = Math.max(0, top); y < rows; y++) {
       if (y < top + 2 && !checked(x, y)) continue;
+      if ((rows - y) / FRAY < threshold(x, y) * 0.85 + hash2(x, y) * 0.15) continue;
       cells[at(x, y)] = textured(grounds.at(x, y), x, y);
     }
   }

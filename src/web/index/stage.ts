@@ -42,6 +42,7 @@ export interface TextMark extends MarkAt {
   align?: CanvasTextAlign;
   lines?: number;
   beside?: { size: number; suffix?: string };
+  wideOnly?: boolean;
 }
 
 export type StageMark =
@@ -53,6 +54,7 @@ export type StageMark =
   | (MarkAt & { kind: 'ring'; radius: number; turn: number })
   | (MarkAt & { kind: 'tick'; text: string; weight: number })
   | (MarkAt & { kind: 'pixels'; pixels: readonly ArtPixel[] })
+  | (MarkAt & { kind: 'road'; pixels: readonly ArtPixel[] })
   | (MarkAt & { kind: 'glow'; reach: number })
   | TextMark;
 
@@ -71,6 +73,7 @@ export interface FrameStage {
   label: string;
   side?: StageSide;
   road?: number;
+  straight?: number;
   reach?: number;
   part?: number;
   scene?: StageScene;
@@ -79,7 +82,11 @@ export interface FrameStage {
   key?: StageKey;
   scenery?: (moment: StageMoment) => readonly StageMark[];
   marks?: (moment: StageMoment) => readonly StageMark[];
+  narrow?: Pick<FrameStage, 'key' | 'scenery' | 'marks'>;
 }
+
+export const stageAt = (stage: FrameStage | undefined, mobile: boolean): FrameStage | undefined =>
+  mobile && stage?.narrow ? { ...stage, ...stage.narrow } : stage;
 
 export const checked = (x: number, y: number): boolean => (((x + y) % 2) + 2) % 2 === 0;
 
@@ -115,8 +122,6 @@ export const smoother = (value: number): number => {
 };
 
 export const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
-
-export const breath = (time: number): number => 1 + 0.12 * Math.sin(1.3 * time);
 
 export const MD_BREAKPOINT = 768;
 

@@ -1,7 +1,7 @@
 import type { StoryFigures } from '../storyFigures';
 import { type FrameCopyText, plural } from './frameCopy';
 
-export const roadCopy = ({ totalMergedMRs }: Pick<StoryFigures, 'totalMergedMRs'>): FrameCopyText =>
+export const bridgeCopy = ({ totalMergedMRs }: Pick<StoryFigures, 'totalMergedMRs'>): FrameCopyText =>
   totalMergedMRs > 0
     ? {
         headline: [
@@ -13,5 +13,5 @@ export const roadCopy = ({ totalMergedMRs }: Pick<StoryFigures, 'totalMergedMRs'
       }
     : {
         headline: ['Your road is ', { figure: 'open', key: true }, '.'],
-        body: [['Your first merged change will be your first footprint.']],
+        body: [['Your first merged change will lay the first plank.']],
       };

@@ -1,20 +1,5 @@
 import { threshold } from './dither';
-import type { Head } from './lights';
-import {
-  BG,
-  css,
-  HOT,
-  INK,
-  MONO,
-  MUTED_INK,
-  mix,
-  ORANGE,
-  PEACH,
-  PINK,
-  type Rgb,
-  TANUKI_ORANGE,
-  WHITE,
-} from './palette';
+import { BG, css, HOT, INK, MONO, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb } from './palette';
 import { roadColour } from './road';
 import { type Sprite, spritePixel, spritePixels, spriteSize } from './sprites';
 import {
@@ -30,16 +15,16 @@ import {
   type StageView,
   smooth,
   smoother,
+  stageAt,
   stageClears,
   stageView,
   type TextMark,
   type TextSize,
 } from './stage';
-import { RING_SIZE, roadInRoom, roomOnScreen, type StageMotion, type Walk, worldOnScreen } from './stageTween';
+import { roadInRoom, roomOnScreen, type StageMotion, type Walk, worldOnScreen } from './stageTween';
 import type { CanvasOf, Layer, StoryScene } from './storyPainter';
 
 const CORE = css(BG);
-const WHITE_INK = css(WHITE);
 
 const colours = new Map<number, string>();
 const quarter = (value: number) => (value > 251 ? 255 : Math.max(0, value | 0) & ~3);
@@ -175,7 +160,9 @@ const pxOf = (size: TextSize, geometry: StageGeometry) => sized(TYPE[size], geom
 
 const fontOf = (px: number, weight = 400) => `${weight} ${px}px ${MONO}`;
 
-type View = { geometry: StageGeometry; x: number; y: number };
+type View = { geometry: StageGeometry; x: number; y: number; road?: RoadCells };
+
+type RoadCells = { cell: number; at: (x: number, y: number) => GridPoint };
 
 type Tick = Extract<StageMark, { kind: 'tick' }>;
 
@@ -240,7 +227,7 @@ const tracked = (context: CanvasRenderingContext2D, px: number) => {
 };
 
 const marksLayer = (
-  { geometry, x: cx, y: cy }: View,
+  { geometry, x: cx, y: cy, road }: View,
   room: StageView,
   marks: readonly StageMark[],
   drawSprite: DrawSprite,
@@ -283,6 +270,17 @@ const marksLayer = (
         }
         continue;
       }
+      if (mark.kind === 'road') {
+        if (!road) continue;
+        const side = Math.ceil(road.cell);
+        for (const dot of mark.pixels) {
+          const { x, y } = road.at(mark.x + dot.x, mark.y + dot.y);
+          context.globalAlpha = base * mark.alpha * (dot.alpha ?? 1);
+          context.fillStyle = rgb(dot.colour);
+          context.fillRect(Math.round(x), Math.round(y - road.cell / 2), side, side);
+        }
+        continue;
+      }
       if (mark.kind === 'glow') {
         glow(context, at(mark.x, mark.y), mark.reach * pixel, mark.colour, base * mark.alpha);
         continue;
@@ -294,6 +292,7 @@ const marksLayer = (
           write(mark.text, at(mark.x, mark.y + (tickPx * TICK.baseline) / unit), font, 'center');
         }
       } else if (mark.kind === 'text') {
+        if (mark.wideOnly && geometry.mobile) continue;
         const { text, x, y, font, align } = textAt(mark, room, geometry);
         write(text, at(x, y), font, align);
       } else if (mark.kind === 'ring') {
@@ -344,18 +343,6 @@ const keyLayer = ({ geometry, x: cx, y: cy }: View, key: StageKey, alpha: number
       const x = Math.min(Math.max(cx, GUTTER + half), geometry.width - GUTTER - half);
       context.fillText(text.toUpperCase(), Math.round(x), cy + KEY_Y * geometry.unit + line * px * 2.2);
     });
-  },
-});
-
-export const leadLayer = ({ cell }: StageGeometry, { x, y, ring }: Head, size: number): Layer => ({
-  draw: (context) => {
-    context.fillStyle = rgb(TANUKI_ORANGE);
-    block(context, x, y, size * cell);
-    context.fillStyle = CORE;
-    block(context, x, y, size * cell * 0.3);
-    if (!ring) return;
-    context.strokeStyle = WHITE_INK;
-    framed(context, x, y, RING_SIZE * cell);
   },
 });
 
@@ -431,13 +418,30 @@ export const stageLayers = (canvasOf: CanvasOf) => {
       walk,
     } = motion;
     if (!geometry.width || !geometry.height) return [];
-    const current = stages[frame];
-    const previous = stages[frame - 1];
+    const current = stageAt(stages[frame], geometry.mobile);
+    const previous = stageAt(stages[frame - 1], geometry.mobile);
     const layers: Layer[] = [];
-    const viewOf = (index: number): View => ({
-      geometry,
-      ...(roomOnScreen(motion, index, stages[index], geometry) ?? { x, y: geometry.middle }),
-    });
+    const roadOf = (index: number): RoadCells | undefined => {
+      const room = walk?.world.rooms[index];
+      if (!walk || !room) return undefined;
+      const toward = room.side === 'left' ? -1 : 1;
+      return {
+        cell: walk.world.cell,
+        at: (x, y) => {
+          const row = room.row + y;
+          const column = walk.world.spineX(row) + (toward > 0 ? x : -x - 1);
+          return worldOnScreen(walk, geometry, { x: column, y: row });
+        },
+      };
+    };
+    const viewOf = (index: number): View => {
+      const road = roadOf(index);
+      return {
+        geometry,
+        ...(roomOnScreen(motion, index, stages[index], geometry) ?? { x, y: geometry.middle }),
+        ...(road ? { road } : {}),
+      };
+    };
     const walkerIn = (index: number) => {
       const row = walk?.world.rooms[index]?.row;
       return walk && row !== undefined ? walk.walker - row : 0;

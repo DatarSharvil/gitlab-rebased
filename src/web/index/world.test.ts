@@ -31,8 +31,16 @@ describe('the world', () => {
     expect(new Set(rows.map(spineX)).size).toBeGreaterThan(1);
   });
 
+  it.each([1440, 390])('runs the road straight into a room over the rows its stage asks, at %ipx', (width) => {
+    const { spineX } = worldOf([coverStage(), room('right'), { ...room('left'), straight: 42 }, room('right')], width);
+    const rows = Array.from({ length: 43 }, (_, index) => 298 + index);
+    expect(new Set(rows.map(spineX))).toEqual(new Set([spineX(340)]));
+    const winding = worldOf(STAGES, width).spineX;
+    expect(new Set(rows.map(winding)).size).toBeGreaterThan(1);
+  });
+
   it.each([1440, 390])('winds at %ipx in whole cells, a cell at most from one row to the next', (width) => {
-    const { spineX } = worldOf(STAGES, width);
+    const { spineX } = worldOf([...STAGES.slice(0, 2), { ...room('left'), straight: 42 }, ...STAGES.slice(3)], width);
     const columns = Array.from({ length: 700 }, (_, row) => spineX(row));
     expect(columns.filter((column) => !Number.isInteger(column))).toEqual([]);
     expect(columns.filter((column, row) => Math.abs(column - (columns[row - 1] ?? column)) > 1)).toEqual([]);

@@ -3,13 +3,12 @@ import {
   type ActivitySources,
   activityDays,
   type DayPart,
-  daysSoFar,
   monthlyFigures,
   streakFigures,
   timeOfDayFigures,
 } from '../figures/activity';
 import { durationsInHours, median } from '../figures/mergeRequestDurations';
-import { isCollaborator } from '../figures/people';
+import { isCollaborator, isDuo } from '../figures/people';
 import { sumBy } from '../figures/sums';
 import {
   type EpicBuckets,
@@ -70,11 +69,11 @@ export interface StoryFigures {
   totalLinesDeleted: number | null;
   uniqueCollaborators: number;
   totalMergedMRs: number;
+  duoReviewedMRs: number;
   firstMergedOn: string | null;
   firstMergedTitle: string | null;
   contributions: number;
   activeDays: number;
-  daysSoFar: number;
   dailyContributions: number[];
   dayParts: { part: DayPart; contributions: number }[];
   projectMerges: ProjectMerges[];
@@ -155,6 +154,7 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
     totalLinesDeleted: authored.reduce((sum, mr) => sum + mr.totalLinesDeleted, 0),
     uniqueCollaborators: [...collaborators].filter((name) => isCollaborator(name, username)).length,
     totalMergedMRs: mergedThisYear.length,
+    duoReviewedMRs: publicMerged.filter((mr) => mr.reviewerUsernames.some(isDuo)).length,
     firstMergedOn:
       mergedThisYear
         .map((mr) => mr.mergedAt ?? '')
@@ -163,7 +163,6 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
     firstMergedTitle: firstPublic?.title || null,
     contributions: [...days.values()].reduce((sum, count) => sum + count, 0),
     activeDays: days.size,
-    daysSoFar: daysSoFar(year, asOf),
     dailyContributions: dailyOf(days, year),
     dayParts: timeOfDayFigures(sources, year).parts,
     projectMerges: [...sumBy(mergedThisYear, (mr) => mr.projectId)]

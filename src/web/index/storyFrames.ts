@@ -1,4 +1,6 @@
 import type { PublishedData } from '~/cli/published_data';
+import { bridgeCopy } from './frames/bridgeFrame';
+import { bridgeStage } from './frames/bridgeStage';
 import { builderTypeCopy } from './frames/builderTypeFrame';
 import { builderTypeStage } from './frames/builderTypeStage';
 import { buildWithGitLabCopy } from './frames/buildWithGitLabFrame';
@@ -8,24 +10,23 @@ import { campStage } from './frames/campStage';
 import { climbCopy } from './frames/climbFrame';
 import { climbStage } from './frames/climbStage';
 import { coverStage } from './frames/coverStage';
+import { crewCopy } from './frames/crewFrame';
+import { crewStage } from './frames/crewStage';
 import type { FrameCopyText } from './frames/frameCopy';
+import { gardenCopy } from './frames/gardenFrame';
+import { gardenStage } from './frames/gardenStage';
 import { heartsCopy } from './frames/heartsFrame';
 import { heartsStage } from './frames/heartsStage';
 import { meadowCopy, rhythmOf } from './frames/meadowFrame';
 import { meadowStage } from './frames/meadowStage';
+import { mineCopy } from './frames/mineFrame';
+import { mineStage } from './frames/mineStage';
 import { questionCopy } from './frames/questionFrame';
 import { questionStage } from './frames/questionStage';
-import { rangeCopy } from './frames/rangeFrame';
-import { rangeStage } from './frames/rangeStage';
-import { roadCopy } from './frames/roadFrame';
-import { roadStage } from './frames/roadStage';
 import { startCopy } from './frames/startFrame';
 import { startStage } from './frames/startStage';
-import { trailCopy } from './frames/trailFrame';
-import { trailStage } from './frames/trailStage';
 import type { YourCardSources } from './frames/yourCardFrame';
 import { yourCardStage } from './frames/yourCardStage';
-import { ROAD_LEVEL } from './road';
 import type { FrameStage, StageSide } from './stage';
 import type { StoryFigures } from './storyFigures';
 
@@ -117,14 +118,21 @@ const CONTENT_FRAMES: FrameBuilder[] = [
     copy: ({ firstMergedOn }) => startCopy(firstMergedOn),
     stage: startStage,
   }),
-  content({ id: 'bridge', label: 'The bridge', part: 2, reads: ['totalMergedMRs'], copy: roadCopy, stage: roadStage }),
+  content({
+    id: 'bridge',
+    label: 'The bridge',
+    part: 2,
+    reads: ['totalMergedMRs'],
+    copy: bridgeCopy,
+    stage: bridgeStage,
+  }),
   content({
     id: 'mine',
     label: 'The mine',
     part: 3,
-    reads: ['contributions', 'activeDays', 'daysSoFar', 'dailyContributions', 'longestStreak'],
-    copy: trailCopy,
-    stage: trailStage,
+    reads: ['contributions', 'activeDays', 'dailyContributions', 'longestStreak'],
+    copy: mineCopy,
+    stage: mineStage,
   }),
   content({
     id: 'meadow',
@@ -147,8 +155,8 @@ const CONTENT_FRAMES: FrameBuilder[] = [
     label: 'The garden',
     part: 6,
     reads: ['projectMerges'],
-    copy: rangeCopy,
-    stage: rangeStage,
+    copy: gardenCopy,
+    stage: gardenStage,
   }),
   content({
     id: 'climb',
@@ -162,10 +170,10 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'crew',
     label: 'The crew',
-    reads: [],
-    shown: () => false,
-    copy: () => ({ headline: [], body: [] }),
-    stage: () => ({ label: '', side: 'right', road: ROAD_LEVEL }),
+    reads: ['duoReviewedMRs'],
+    shown: ({ duoReviewedMRs }) => duoReviewedMRs >= 1,
+    copy: crewCopy,
+    stage: crewStage,
   }),
   content({
     id: 'hearts',

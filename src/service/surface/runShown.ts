@@ -1,5 +1,16 @@
-import { type Gathering, REST } from '~/web/index/meter';
 import type { RunState } from '../running/queue';
+
+export type Gathering =
+  | { readonly kind: 'rest' }
+  | { readonly kind: 'queued'; readonly position: number; readonly of: number }
+  | { readonly kind: 'sets'; readonly done: number; readonly of: number; readonly held: boolean }
+  | { readonly kind: 'whole'; readonly of: number }
+  | { readonly kind: 'stopped' };
+
+export const REST: Gathering = { kind: 'rest' };
+
+export const showsARun = (gathering: Gathering): gathering is Extract<Gathering, { of: number }> =>
+  gathering.kind !== 'rest' && gathering.kind !== 'stopped';
 
 export const gatheringOf = (run: RunState | undefined): Gathering => {
   if (run === undefined) return REST;

@@ -3,6 +3,7 @@ import { type Drawn, recordingCanvas } from '../testing/recordingCanvas';
 import { coverStage } from './frames/coverStage';
 import { ORANGE, WHITE } from './palette';
 import { type FrameStage, type StageMark, stageGeometry, type TextSize } from './stage';
+import { headOnScreen, stageMotion } from './stageTween';
 import { type StoryScene, storyPainter } from './storyPainter';
 
 const COVER = coverStage();
@@ -114,7 +115,7 @@ describe('storyPainter', () => {
   });
 
   it('lays the land under a content frame, and paints neither canvas in forced colours', () => {
-    const tick = (forced: boolean) => painted().tick({ ...scene([COVER, ROOM], 1, 1), forced });
+    const tick = (forced: boolean) => painted().tick({ ...scene([COVER, ROOM, ROOM], 2, 1), forced });
     const { ground, stage } = tick(true);
 
     expect(blits(tick(false).ground, 'source-over')).toHaveLength(1);
@@ -211,24 +212,42 @@ describe('storyPainter', () => {
     expect(ahead?.alpha).toBeLessThan(0.3);
   });
 
-  it('opens on the first room behind the cover’s title, settled, its labels shown only as the reader scrolls on', () => {
-    const START: FrameStage = {
-      ...ROOM,
-      key: undefined,
-      marks: ({ action }) => [{ ...textMark('first merge request', 'label'), alpha: action }],
-    };
-    const at = (frame: number, progress: number) =>
-      painted().tick({ ...scene([COVER, START, ROOM], frame, progress), still: true });
-    const solid = (drawn: readonly Drawn[]) => drawn.filter(({ call }) => call === 'fillRect');
-    const cover = at(0, 0);
-    const start = at(1, 1);
+  describe('the cover', () => {
+    const STORY = [COVER, ROOM, ROOM];
+    const geometry = stageGeometry(1440, 900);
+    const shapes = (drawn: readonly Drawn[]) =>
+      drawn.filter(({ call, fill }) => call === 'fillRect' && typeof fill === 'string');
 
-    expect(solid(cover.stage)).toEqual(solid(start.stage));
-    const calls = (drawn: readonly Drawn[]) => drawn.map(({ call, alpha, blend }) => ({ call, alpha, blend }));
-    expect(cover.ground.length).toBeGreaterThan(0);
-    expect(calls(cover.ground)).toEqual(calls(start.ground));
-    expect(textsIn(cover.stage)).toEqual([]);
-    expect(textsIn(start.stage).map(({ text }) => text)).toEqual(['FIRST MERGE REQUEST']);
+    it('opens on the sunset, the land below its horizon and the lead block a star in the sky', () => {
+      const { ground, stage } = painted().tick({ ...scene(STORY, 0, 0), still: true });
+      const star = headOnScreen(stageMotion(STORY, 0, 0, geometry, true), geometry);
+
+      expect(blits(ground, 'source-over')).toHaveLength(2);
+      expect(shapes(stage).length).toBeGreaterThan(4);
+      for (const { args } of shapes(stage)) {
+        expect(Math.abs(Number(args[0]) - (star?.x ?? 0))).toBeLessThan(40);
+        expect(Math.abs(Number(args[1]) - (star?.y ?? 0))).toBeLessThan(40);
+      }
+    });
+
+    it('leaves the sky behind once the road is far below it', () => {
+      const { ground } = painted().tick({ ...scene([...STORY, ROOM], 3, 1), still: true });
+      expect(blits(ground, 'source-over')).toHaveLength(1);
+    });
+
+    it('stands a sky with no road after it on its own, with no land, road or lead block', () => {
+      const { ground, stage } = painted().tick(scene([COVER], 0, 0.5));
+      expect(blits(ground, 'source-over')).toHaveLength(1);
+      expect(painting(stage)).toEqual([]);
+    });
+
+    it('twinkles while motion is allowed, and holds the sky still under reduced motion', () => {
+      const { tick } = painted();
+      const still = { ...scene([COVER], 0, 0), still: true };
+      expect(painted().tick(scene([COVER], 0, 0)).animates).toBe(true);
+      expect(tick({ ...still, time: 1 }).animates).toBe(false);
+      expect(tick({ ...still, time: 4.2 })).toEqual(tick({ ...still, time: 9.7 }));
+    });
   });
 
   it('raises a sun on a wide stage only, leaving it out where a phone’s copy sits above', () => {
@@ -241,13 +260,6 @@ describe('storyPainter', () => {
 
     expect(clipped({})).toHaveLength(1);
     expect(clipped(PHONE)).toEqual([]);
-  });
-
-  it('paints nothing behind a cover with no room after it', () => {
-    const cover = painted()
-      .tick({ ...scene([COVER], 0, 0.5), pointer: { x: 700, y: 450 } })
-      .ground.filter(({ call }) => call === 'fillRect' || call === 'drawImage');
-    expect(cover).toEqual([]);
   });
 
   it('erases the stage as a cleared frame hops in', () => {
@@ -268,6 +280,12 @@ describe('storyPainter', () => {
     it('in capitals, as the source’s labels are', () => {
       const stage = marking(() => [textMark('first merge request', 'label')]);
       expect(textsOf(stage).map(({ text }) => text)).toEqual(['FIRST MERGE REQUEST']);
+    });
+
+    it('leaving a wide-only one off a phone', () => {
+      const stage = marking(() => [textMark('biggest', 'label'), { ...textMark('next', 'caption'), wideOnly: true }]);
+      expect(textsOf(stage).map(({ text }) => text)).toEqual(['BIGGEST', 'NEXT']);
+      expect(textsOf(stage, PHONE).map(({ text }) => text)).toEqual(['BIGGEST']);
     });
   });
 

@@ -1,3 +1,4 @@
+import { coverOf } from './sky';
 import {
   besideRoad,
   type FrameStage,
@@ -12,14 +13,15 @@ import type { StoryScene } from './storyPainter';
 import { SETTLED, stagePhases } from './timeline';
 import { type World, worldOf } from './world';
 
-export const LEAD_SIZE = 1.2;
+const SWOOP_OUT = 14;
 
-export const RING_SIZE = LEAD_SIZE * 1.7;
+const SWOOP_WOBBLE = 3;
 
 export interface Walk {
   world: World;
   camera: number;
   walker: number;
+  column: number;
   alpha: number;
 }
 
@@ -65,16 +67,50 @@ export const roadInRoom = (
   return (motion.walk.world.spineX(room.row) * motion.walk.world.cell - at.x) / geometry.unit;
 };
 
-const walkOf = (world: World, frame: number, hop: number, glide: number): Walk | undefined => {
-  const from = world.rooms[frame - 1]?.row;
-  const to = world.rooms[frame]?.row;
-  if (from === undefined && to === undefined) return undefined;
-  if (from === undefined) return { world, camera: to ?? 0, walker: to ?? 0, alpha: smooth(hop) };
-  if (to === undefined) return { world, camera: from, walker: from, alpha: 1 - smooth(hop) };
-  return { world, camera: lerp(from, to, glide), walker: lerp(from, to, smooth(hop)), alpha: 1 };
+const swoop = (world: World, from: GridPoint, to: GridPoint, along: number, still: boolean): GridPoint => {
+  const bend = { x: from.x + (to.x - from.x) * 0.15 + SWOOP_OUT, y: lerp(from.y, to.y, 0.55) };
+  const wobble = still ? 0 : Math.sin(along * Math.PI * 2) * SWOOP_WOBBLE * (1 - along);
+  const quadratic = (a: number, b: number, c: number) =>
+    (1 - along) * (1 - along) * a + 2 * (1 - along) * along * b + along * along * c;
+  return {
+    x: Math.min(world.columns - 1, quadratic(from.x, bend.x, to.x) + wobble),
+    y: quadratic(from.y, bend.y, to.y),
+  };
 };
 
-const headOf = (walk: Walk): RoadHead => ({ x: walk.world.spineX(walk.walker), y: walk.walker, alpha: walk.alpha });
+const walkOf = (
+  stages: readonly (FrameStage | undefined)[],
+  world: World,
+  frame: number,
+  hop: number,
+  glide: number,
+  still: boolean,
+): Walk | undefined => {
+  const from = world.rooms[frame - 1]?.row;
+  const to = world.rooms[frame];
+  const onRoad = (walker: number, alpha: number, camera = walker): Walk => ({
+    world,
+    camera,
+    walker,
+    column: world.spineX(walker),
+    alpha,
+  });
+  if (stageGrounded(stages[frame])) {
+    const { camera, lead } = coverOf(world);
+    return { world, camera, walker: lead.y, column: lead.x, alpha: world.road ? 1 : 0 };
+  }
+  if (to && from === undefined && stageGrounded(stages[frame - 1])) {
+    const { camera, lead } = coverOf(world);
+    const down = swoop(world, lead, { x: world.spineX(to.row), y: to.row }, smooth(hop), still);
+    return { world, camera: lerp(camera, to.row, glide), walker: down.y, column: down.x, alpha: 1 };
+  }
+  if (from === undefined && to === undefined) return undefined;
+  if (from === undefined) return onRoad(to?.row ?? 0, smooth(hop));
+  if (to === undefined) return onRoad(from, 1 - smooth(hop));
+  return onRoad(lerp(from, to.row, smooth(hop)), 1, lerp(from, to.row, glide));
+};
+
+const headOf = (walk: Walk): RoadHead => ({ x: walk.column, y: walk.walker, alpha: walk.alpha });
 
 const motionOf = (phases: StageMotion['phases'], x: number, walk: Walk | undefined): StageMotion => ({
   phases,
@@ -86,19 +122,8 @@ const motionOf = (phases: StageMotion['phases'], x: number, walk: Walk | undefin
 export const headOnScreen = ({ walk, head }: StageMotion, geometry: StageGeometry): GridPoint | undefined =>
   walk && head && worldOnScreen(walk, geometry, head);
 
-const opensOnFirstRoom = ({ stages, frame }: StoryScene) =>
-  frame <= 1 && stageGrounded(stages[0]) && stages[1] !== undefined;
-
-export const openingScene = (scene: StoryScene): StoryScene =>
-  opensOnFirstRoom(scene) ? { ...scene, frame: 1, progress: 1 } : scene;
-
-export const storyMotion = (asked: StoryScene, geometry: StageGeometry): StageMotion => {
-  const { stages, frame, progress, still } = openingScene(asked);
-  const motion = stageMotion(stages, frame, progress, geometry, still);
-  if (!opensOnFirstRoom(asked)) return motion;
-  const action = asked.frame === 0 ? 0 : asked.still ? 1 : stagePhases(asked.progress).action;
-  return { ...motion, phases: { ...motion.phases, action } };
-};
+export const storyMotion = ({ stages, frame, progress, still }: StoryScene, geometry: StageGeometry): StageMotion =>
+  stageMotion(stages, frame, progress, geometry, still);
 
 export const stageMotion = (
   stages: readonly (FrameStage | undefined)[],
@@ -111,5 +136,5 @@ export const stageMotion = (
   const glide = still ? 1 : smooth(progress / 0.5);
   const fromSide = stages[frame - 1]?.side ?? stages[frame]?.side ?? 'right';
   const x = stageCentreX(geometry, fromSide, stages[frame]?.side ?? fromSide, still ? 1 : progress);
-  return motionOf(phases, x, walkOf(worldOf(stages, geometry.width), frame, phases.hop, glide));
+  return motionOf(phases, x, walkOf(stages, worldOf(stages, geometry.width), frame, phases.hop, glide, still));
 };
