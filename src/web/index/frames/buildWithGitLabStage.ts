@@ -1,9 +1,8 @@
-import { BG, INK, LAVENDER, type Rgb, TANUKI_ORANGE, TANUKI_PURPLE } from '../palette';
+import { CANDLE, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import {
   ART,
   type ArtPixel,
-  checked,
   clamp,
   type FrameStage,
   pixelRect,
@@ -11,179 +10,323 @@ import {
   type StageMoment,
   smoother,
 } from '../stage';
+import { hash2 } from '../stageLayouts';
+
+interface Roof {
+  lit: Rgb;
+  shade: Rgb;
+  ridge: Rgb;
+  litTile: Rgb;
+  shadeTile: Rgb;
+}
+
+const ROOFS: readonly Roof[] = [
+  {
+    lit: [169, 143, 240],
+    shade: [122, 95, 200],
+    ridge: [208, 194, 255],
+    litTile: [154, 128, 227],
+    shadeTile: [106, 80, 184],
+  },
+  {
+    lit: [154, 125, 234],
+    shade: [106, 79, 190],
+    ridge: [196, 178, 250],
+    litTile: [138, 109, 221],
+    shadeTile: [92, 66, 174],
+  },
+];
+
+const YOUR_ROOF: Roof = {
+  lit: [255, 142, 79],
+  shade: [216, 87, 28],
+  ridge: [255, 192, 154],
+  litTile: [242, 124, 60],
+  shadeTile: [194, 74, 20],
+};
 
 const INKS = {
-  wood: [107, 81, 89],
-  grain: [138, 106, 98],
-  banner: [63, 47, 122],
-  hem: TANUKI_PURPLE,
-  side: [91, 69, 168],
-  clip: [215, 207, 192],
-  branch: [139, 122, 201],
-  leaf: LAVENDER,
-  bud: [201, 188, 242],
-  root: INK,
-  you: TANUKI_ORANGE,
+  eave: [58, 54, 88],
+  wall: [106, 101, 144],
+  wallShade: [78, 74, 112],
+  door: [181, 175, 211],
+  dark: [42, 39, 51],
+  chimney: [122, 90, 112],
+  chimneyCap: [160, 122, 144],
+  pine: [63, 59, 94],
+  pineShade: STONE.deep,
+  shrub: [46, 43, 68],
+  ground: [36, 34, 51],
+  street: [53, 49, 77],
+  glint: [255, 216, 191],
+  smoke: [201, 188, 242],
 } as const satisfies Record<string, Rgb>;
 
-const POSTS = [-21, 18] as const;
-const POST = { top: -54, width: 3 } as const;
-const BAR = { left: -24, top: -55, width: 48, height: 3 } as const;
-const BANNER = { left: -18, top: -52, width: 36, height: 32 } as const;
-const TAB = { width: 6, long: 4, short: 2 } as const;
-const CLIPS = [-14, -5, 5, 14] as const;
-const ROWS = [[0], [-7, 7], [-12, -4, 4, 12], [-14, -9, -4, 0, 4, 9, 14], [-14, -11, -7, -4, 0, 4, 7, 11, 14]] as const;
-const ROW_Y = [-44, -39, -34, -29, -24] as const;
-const YOU = { row: 4, column: 6 } as const;
-const BRANCH_ALPHA = 0.6;
-const HALO = { least: 0.16, pulse: 0.14, rate: 1.25, reach: 6, glow: 0.35 } as const;
-const SWAY = 0.9;
-const CLEARING = { left: -31, right: 30, top: -62, bottom: -3, rim: 2, alpha: 0.85 } as const;
-const GROW = { rate: 1.4, row: 0.17, column: 0.012, span: 0.1 } as const;
+type Size = 's' | 'm' | 'l' | 't';
 
-const BOARD: ArtPixel[] = [
-  ...POSTS.flatMap((left) => [
-    ...pixelRect(left, POST.top, POST.width, -POST.top, INKS.wood),
-    ...pixelRect(left, POST.top, 1, -POST.top, INKS.grain),
-  ]),
-  ...pixelRect(BAR.left, BAR.top, BAR.width, BAR.height, INKS.wood),
-  ...pixelRect(BAR.left, BAR.top, BAR.width, 1, INKS.grain),
-  ...pixelRect(BANNER.left, BANNER.top, BANNER.width, BANNER.height, INKS.banner),
-  ...pixelRect(BANNER.left, BANNER.top, BANNER.width, 1, INKS.hem),
-  ...pixelRect(BANNER.left, BANNER.top, 1, BANNER.height, INKS.side),
-  ...pixelRect(BANNER.left + BANNER.width - 1, BANNER.top, 1, BANNER.height, INKS.side),
-  ...CLIPS.flatMap((x) => pixelRect(x, BAR.top + 2, 1, 2, INKS.clip)),
-];
-
-const hem = (time: number): ArtPixel[] => {
-  const swing = time > 0 ? Math.floor(time / SWAY) % 2 : 0;
-  return Array.from({ length: BANNER.width / TAB.width }, (_, tab) =>
-    pixelRect(
-      BANNER.left + tab * TAB.width,
-      BANNER.top + BANNER.height,
-      TAB.width,
-      (tab + swing) % 2 === 0 ? TAB.long : TAB.short,
-      INKS.banner,
-    ),
-  ).flat();
+const SIZES: Record<Size, { wall: number; roof: number; storey: number }> = {
+  s: { wall: 5, roof: 5, storey: 3 },
+  m: { wall: 7, roof: 6, storey: 4 },
+  l: { wall: 9, roof: 7, storey: 5 },
+  t: { wall: 5, roof: 8, storey: 3 },
 };
 
-const CLEARING_PIXELS: ArtPixel[] = pixelRect(
-  CLEARING.left,
-  CLEARING.top,
-  CLEARING.right - CLEARING.left + 1,
-  CLEARING.bottom - CLEARING.top + 1,
-  BG,
-).filter(({ x, y }) => {
-  const inset = Math.min(x - CLEARING.left, CLEARING.right - x, y - CLEARING.top);
-  return inset >= CLEARING.rim || checked(x, y);
+interface House {
+  size: Size;
+  x: number;
+  base: number;
+  smokes?: boolean;
+}
+
+const NEIGHBOURS: readonly House[] = [
+  { size: 's', x: -27, base: -37 },
+  { size: 'm', x: -16, base: -37, smokes: true },
+  { size: 'm', x: 9, base: -37, smokes: true },
+  { size: 'm', x: -31, base: -29 },
+  { size: 'l', x: -9, base: -29, smokes: true },
+  { size: 's', x: 8, base: -29 },
+  { size: 'm', x: 16, base: -29 },
+  { size: 's', x: 27, base: -29 },
+  { size: 'm', x: -24, base: -21 },
+  { size: 'm', x: 8, base: -21, smokes: true },
+  { size: 'm', x: -29, base: -12 },
+  { size: 's', x: 11, base: -12 },
+  { size: 'm', x: 21, base: -12, smokes: true },
+];
+
+const YOURS: House = { size: 'l', x: -4, base: -9, smokes: true };
+
+const PINES = [
+  [-37, -24],
+  [-35, -11],
+  [-27, -1],
+  [34, -20],
+  [36, -8],
+  [28, 1],
+  [-13, -45],
+  [19, -43],
+] as const;
+
+const SHRUBS = [
+  [-6, -20],
+  [16, -19],
+  [-24, -19],
+  [33, -19],
+] as const;
+
+const PINE = ['...X...', '..XXX..', '.XXXXX.', 'XXXXXXX', '.XXXXX.', 'XXXXXXX', '...T...'];
+
+const VILLAGE = { half: 37, middle: -24, rise: 21, fall: 0.55, floor: -3 } as const;
+const REVEAL = { from: 0.1, over: 0.7, each: 0.12 } as const;
+const GLOW = { reach: 10, pulse: 0.8, least: 0.55 } as const;
+const FLICKER = { least: 0.82, rate: 1.5 } as const;
+const SMOKE = { puffs: 3, period: 7, rise: 10, sway: 1.3, drift: 3, alpha: 1, neighbour: 0.7 } as const;
+const GLYPHS = ['{', '}', ';', '<', '>', '/', '0', '1'] as const;
+
+const roofOf = (house: House) =>
+  house === YOURS ? YOUR_ROOF : (ROOFS[Math.floor(hash2(house.x, house.base) * ROOFS.length)] ?? YOUR_ROOF);
+
+const shapeOf = (house: House) => {
+  const { wall, roof, storey } = SIZES[house.size];
+  const centre = (wall - 1) / 2;
+  const top = house.base - roof - storey;
+  return { wall, roof, storey, centre, top, eaves: top + roof };
+};
+
+const housePixels = (house: House): ArtPixel[] => {
+  const { wall, roof, storey, centre, top, eaves } = shapeOf(house);
+  const inks = roofOf(house);
+  const pixels: ArtPixel[] = [];
+  for (let row = 0; row < roof; row++) {
+    const reach = Math.floor(((centre + 2) * (row + 1)) / roof + 1e-6);
+    for (let dx = -reach; dx <= reach; dx++) {
+      const tiled = row % 2 === 1 && (dx + row) % 2 === 0;
+      const colour =
+        dx === 0
+          ? inks.ridge
+          : Math.abs(dx) === reach && row > 0
+            ? INKS.eave
+            : dx < 0
+              ? tiled
+                ? inks.litTile
+                : inks.lit
+              : tiled
+                ? inks.shadeTile
+                : inks.shade;
+      pixels.push({ x: house.x + centre + dx, y: top + row, colour });
+    }
+  }
+  if (house.smokes) {
+    const stack = top + Math.floor(roof / 2) - 1;
+    pixels.push(...pixelRect(house.x + wall - 2, stack, 1, 3, INKS.chimney));
+    pixels.push({ x: house.x + wall - 2, y: stack, colour: INKS.chimneyCap });
+  }
+  pixels.push(
+    ...pixelRect(house.x, eaves, wall, storey, INKS.wall),
+    ...pixelRect(house.x, eaves, 1, storey, INKS.wallShade),
+    ...pixelRect(house.x + wall - 1, eaves, 1, storey, INKS.wallShade),
+    ...pixelRect(house.x, eaves, wall, 1, INKS.wallShade),
+    ...pixelRect(house.x + centre - 1, house.base - 3, 3, 3, INKS.door),
+    ...pixelRect(house.x + centre, house.base - 2, 1, 2, INKS.dark),
+  );
+  return pixels;
+};
+
+const windowsOf = (house: House, index: number, time: number): ArtPixel[] => {
+  const { wall, storey, centre, eaves } = shapeOf(house);
+  if (house === YOURS) {
+    return [
+      ...pixelRect(house.x + centre - 1, eaves, 2, 2, TANUKI_ORANGE),
+      { x: house.x + centre - 1, y: eaves, colour: INKS.glint },
+    ];
+  }
+  const flicker = FLICKER.least + (1 - FLICKER.least) * Math.sin(FLICKER.rate * time + index);
+  const pane = (x: number, y: number, seed: number): ArtPixel =>
+    hash2(index, seed) < 0.75 ? { x, y, colour: CANDLE, alpha: flicker } : { x, y, colour: INKS.dark };
+  return [
+    pane(house.x + centre, storey >= 4 ? eaves : eaves - 1, 1),
+    ...(wall >= 7 ? [pane(house.x + 1, eaves + 1, 2), pane(house.x + wall - 2, eaves + 1, 1)] : []),
+  ];
+};
+
+const pinePixels = ([x, base]: readonly [number, number]): ArtPixel[] =>
+  PINE.flatMap((line, row) =>
+    [...line].flatMap((mark, column) =>
+      mark === '.'
+        ? []
+        : [
+            {
+              x: x + column,
+              y: base - PINE.length + row,
+              colour: mark === 'T' ? INKS.dark : column <= 3 ? INKS.pine : INKS.pineShade,
+            },
+          ],
+    ),
+  );
+
+const shrubPixels = ([x, base]: readonly [number, number]): ArtPixel[] => [
+  ...pixelRect(x + 1, base - 3, 3, 1, INKS.pineShade),
+  ...pixelRect(x, base - 2, 5, 2, INKS.shrub),
+  { x: x + 1, y: base - 2, colour: INKS.pine },
+];
+
+const GROUND: ArtPixel[] = Array.from({ length: VILLAGE.half * 2 }, (_, index) => {
+  const x = index - VILLAGE.half;
+  const height = Math.round(VILLAGE.rise * Math.sqrt(Math.max(0, 1 - (Math.abs(x + 0.5) / VILLAGE.half) ** 2)));
+  const top = VILLAGE.middle - height;
+  const bottom = Math.min(VILLAGE.middle + Math.round(height * VILLAGE.fall), VILLAGE.floor);
+  return pixelRect(x, top, 1, bottom - top, INKS.ground);
+}).flat();
+
+const STREETS: ArtPixel[] = [
+  ...pixelRect(-36, -17, 72, 2, INKS.street),
+  ...pixelRect(-1, -36, 3, 19, INKS.street),
+  ...pixelRect(-5, -25, 11, 4, INKS.street),
+  ...pixelRect(0, -24, 1, 2, INKS.wall),
+];
+
+interface Piece {
+  pixels: readonly ArtPixel[];
+  base: number;
+  house?: House;
+  order: number;
+}
+
+const PIECES: readonly Piece[] = [
+  ...NEIGHBOURS.map((house) => ({ pixels: housePixels(house), base: house.base, house })),
+  ...PINES.map((pine) => ({ pixels: pinePixels(pine), base: pine[1] })),
+  ...SHRUBS.map((shrub) => ({ pixels: shrubPixels(shrub), base: shrub[1] })),
+]
+  .map((piece, index) => ({ piece, roll: hash2(index, 961) }))
+  .sort((one, other) => one.roll - other.roll)
+  .map(({ piece }, index, all) => ({
+    ...piece,
+    order: REVEAL.from + (REVEAL.over * index) / Math.max(1, all.length - 1),
+  }))
+  .sort((one, other) => one.base - other.base);
+
+const YOUR_HOUSE = housePixels(YOURS);
+
+const at = (pixels: readonly ArtPixel[], colour: Rgb, alpha: number): StageMark => ({
+  kind: 'pixels',
+  x: 0,
+  y: ROAD_LEVEL,
+  colour,
+  alpha,
+  pixels,
 });
 
-const grown = (action: number, row: number, column: number) =>
-  clamp((action * GROW.rate - (row * GROW.row + column * GROW.column)) / GROW.span);
+const shown = (action: number, order: number) => clamp((action - order) / REVEAL.each);
 
-const parentOf = (row: number, x: number): number =>
-  (ROWS[row - 1] ?? []).reduce(
-    (best, at) => (Math.abs(at - x) < Math.abs(best - x) ? at : best),
-    Number.POSITIVE_INFINITY,
-  );
-
-const branches = (action: number): ArtPixel[] =>
-  ROWS.slice(1).flatMap((xs, index) => {
-    const row = index + 1;
-    const [top, y] = [ROW_Y[index] ?? 0, ROW_Y[row] ?? 0];
-    const middle = Math.round((top + y) / 2);
-    return xs.flatMap((x, column) => {
-      const alpha = BRANCH_ALPHA * grown(action, row, column);
-      if (alpha <= 0) return [];
-      const from = parentOf(row, x);
-      return [
-        ...pixelRect(from, top + 1, 1, middle - top, INKS.branch, alpha),
-        ...pixelRect(Math.min(from, x), middle, Math.abs(x - from) + 1, 1, INKS.branch, alpha),
-        ...pixelRect(x, middle, 1, y - middle, INKS.branch, alpha),
-      ];
-    });
-  });
-
-const leafInk = (row: number, column: number): Rgb =>
-  row === YOU.row && column === YOU.column
-    ? INKS.you
-    : row === 0
-      ? INKS.root
-      : (row + column) % 3 === 0
-        ? INKS.bud
-        : INKS.leaf;
-
-const leaves = (action: number, time: number): ArtPixel[] =>
-  ROWS.flatMap((xs, row) =>
-    xs.flatMap((x, column) => {
-      const alpha = grown(action, row, column);
-      if (alpha <= 0) return [];
-      const y = ROW_Y[row] ?? 0;
-      const you = row === YOU.row && column === YOU.column;
-      const pulse = 0.5 + 0.5 * Math.cos(HALO.rate * time);
-      return [
-        ...(you ? pixelRect(x - 2, y - 2, 4, 4, INKS.you, alpha * (HALO.least + HALO.pulse * pulse)) : []),
-        ...pixelRect(x - 1, y - 1, 2, 2, leafInk(row, column), alpha),
-      ];
-    }),
-  );
-
-const board = ({ arrive, time }: StageMoment): StageMark[] => [
-  {
-    kind: 'pixels',
-    x: 0,
-    y: ROAD_LEVEL,
-    colour: BG,
-    alpha: CLEARING.alpha * smoother(arrive),
-    pixels: CLEARING_PIXELS,
-  },
-  {
-    kind: 'pixels',
-    x: 0,
-    y: ROAD_LEVEL,
-    colour: INKS.banner,
-    alpha: smoother(arrive),
-    pixels: [...BOARD, ...hem(time)],
-  },
-];
-
-const youGlow = (action: number, time: number): StageMark[] => {
-  const alpha = grown(action, YOU.row, YOU.column);
-  const x = ROWS[YOU.row]?.[YOU.column] ?? 0;
-  const pulse = 0.5 + 0.5 * Math.cos(HALO.rate * time);
-  return alpha > 0
-    ? [
-        {
-          kind: 'glow',
-          x: x * ART,
-          y: ROAD_LEVEL + (ROW_Y[YOU.row] ?? 0) * ART,
-          reach: HALO.reach,
-          colour: INKS.you,
-          alpha: alpha * HALO.glow * (0.6 + 0.4 * pulse),
-        },
-      ]
-    : [];
+const village = ({ arrive, action }: StageMoment): StageMark[] => {
+  const here = smoother(arrive);
+  const around = here * shown(action, REVEAL.from);
+  const marks = [at(GROUND, INKS.ground, around), at(STREETS, INKS.street, around)];
+  for (const { pixels, base, order } of PIECES) {
+    if (base > YOURS.base) break;
+    marks.push(at(pixels, INKS.wall, here * shown(action, order)));
+  }
+  marks.push(at(YOUR_HOUSE, YOUR_ROOF.lit, here));
+  for (const { pixels, base, order } of PIECES) {
+    if (base > YOURS.base) marks.push(at(pixels, INKS.wall, here * shown(action, order)));
+  }
+  return marks;
 };
 
-const tree = ({ action, time }: StageMoment): StageMark[] => [
-  ...youGlow(action, time),
-  {
-    kind: 'pixels',
-    x: 0,
-    y: ROAD_LEVEL,
-    colour: INKS.leaf,
-    alpha: 1,
-    pixels: [...branches(action), ...leaves(action, time)],
-  },
+const lights = ({ arrive, action, time }: StageMoment): StageMark[] => {
+  const here = smoother(arrive);
+  const { centre, eaves } = shapeOf(YOURS);
+  const pulse = GLOW.least + (1 - GLOW.least) * Math.cos(GLOW.pulse * time);
+  return [
+    {
+      kind: 'glow',
+      x: (YOURS.x + centre) * ART,
+      y: ROAD_LEVEL + eaves * ART,
+      reach: GLOW.reach,
+      colour: TANUKI_ORANGE,
+      alpha: here * pulse,
+    },
+    at(windowsOf(YOURS, 0, time), TANUKI_ORANGE, here),
+    ...PIECES.flatMap(({ house, order }, index) =>
+      house ? [at(windowsOf(house, index, time), CANDLE, here * shown(action, order))] : [],
+    ),
+  ];
+};
+
+const smokeOf = (house: House, reveal: number, time: number): StageMark[] => {
+  const { wall, roof, top } = shapeOf(house);
+  const [x, y] = [house.x + wall - 1.5, top + Math.floor(roof / 2) - 1];
+  const phase = house === YOURS ? 0 : hash2(house.x, house.base + 5) * 2 * Math.PI;
+  const strength = SMOKE.alpha * (house === YOURS ? 1 : SMOKE.neighbour) * reveal;
+  return Array.from({ length: SMOKE.puffs }, (_, puff) => {
+    const cycle = time / SMOKE.period + (puff + 0.5) / SMOKE.puffs + phase * 0.37;
+    const risen = cycle - Math.floor(cycle);
+    const glyph = GLYPHS[Math.floor(hash2(x * 3 + y, puff * 13 + Math.floor(cycle)) * GLYPHS.length)] ?? '0';
+    return {
+      kind: 'text',
+      text: glyph,
+      size: 'label',
+      align: 'center',
+      x: (x + Math.sin(risen * 5 + phase + puff) * SMOKE.sway + risen * SMOKE.drift) * ART,
+      y: ROAD_LEVEL + (y - 2 - risen * SMOKE.rise) * ART,
+      colour: house === YOURS ? TANUKI_ORANGE : INKS.smoke,
+      alpha: strength * Math.sin(Math.PI * risen),
+    };
+  });
+};
+
+const smoke = ({ arrive, action, time }: StageMoment): StageMark[] => [
+  ...smokeOf(YOURS, smoother(arrive), time),
+  ...PIECES.flatMap(({ house, order }) =>
+    house?.smokes ? smokeOf(house, smoother(arrive) * shown(action, order), time) : [],
+  ),
 ];
 
 export const buildWithGitLabStage = (): FrameStage => ({
-  label: 'A banner on two poles with a commit tree branching across it, one orange dot that is you',
+  label: 'A village of dark houses where the road ends, one lit orange that is yours, its chimney smoking code',
   side: 'right',
   road: ROAD_LEVEL,
   ground: 'village',
-  key: { lines: ['One dot = one builder. The orange one is you.'] },
-  scenery: board,
-  marks: tree,
+  scenery: village,
+  marks: (moment) => [...lights(moment), ...smoke(moment)],
 });

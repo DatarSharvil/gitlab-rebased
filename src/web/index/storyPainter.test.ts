@@ -281,6 +281,12 @@ describe('storyPainter', () => {
       const stage = marking(() => [textMark('first merge request', 'label')]);
       expect(textsOf(stage).map(({ text }) => text)).toEqual(['FIRST MERGE REQUEST']);
     });
+
+    it('leaving a wide-only one off a phone', () => {
+      const stage = marking(() => [textMark('biggest', 'label'), { ...textMark('next', 'caption'), wideOnly: true }]);
+      expect(textsOf(stage).map(({ text }) => text)).toEqual(['BIGGEST', 'NEXT']);
+      expect(textsOf(stage, PHONE).map(({ text }) => text)).toEqual(['BIGGEST']);
+    });
   });
 
   it('asks the stage again with the mark a mouse or pen rests on', () => {

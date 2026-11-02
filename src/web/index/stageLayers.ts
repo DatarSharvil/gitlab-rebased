@@ -277,6 +277,7 @@ const marksLayer = (
           write(mark.text, at(mark.x, mark.y + (tickPx * TICK.baseline) / unit), font, 'center');
         }
       } else if (mark.kind === 'text') {
+        if (mark.wideOnly && geometry.mobile) continue;
         const { text, x, y, font, align } = textAt(mark, room, geometry);
         write(text, at(x, y), font, align);
       } else if (mark.kind === 'ring') {

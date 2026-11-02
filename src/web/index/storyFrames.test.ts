@@ -3,10 +3,9 @@ import { FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
 import { eyebrowOf, storyFrames } from './storyFrames';
 import { announcement } from './storySteps';
 
-const frames = storyFrames(FIXTURES.guardian.figures, {
-  reader: FIXTURES.guardian.subject,
-  gitlabYear: FIXTURE_YEAR,
-});
+const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
+
+const frames = storyFrames(FIXTURES.guardian.figures, context);
 
 describe('the Rebased story frames', () => {
   it('opens on the cover, walks down the road to the question, and closes on the main road', () => {
@@ -73,6 +72,26 @@ describe('the Rebased story frames', () => {
       'Part 12 of 13: Your builder type',
       'Part 13 of 13: The main road',
     ]);
+  });
+
+  it('stands the crew unnumbered between the climb and the hearts once Duo reviewed one merge request', () => {
+    const crewed = storyFrames({ ...FIXTURES.guardian.figures, duoReviewedMRs: 1 }, context);
+
+    expect(crewed.map(({ id }) => id).slice(7, 10)).toEqual(['climb', 'crew', 'hearts']);
+    expect(crewed.filter(({ id }) => id === 'crew').map(eyebrowOf)).toEqual(['THE CREW']);
+    expect(crewed.filter(({ id }) => id === 'hearts').map(eyebrowOf)).toEqual(['THE HEARTS  08 / 08']);
+    expect(crewed.map(({ label }, index) => announcement(index, crewed.length, label, '')).slice(8, 10)).toEqual([
+      'Part 9 of 14: The crew',
+      'Part 10 of 14: The hearts',
+    ]);
+  });
+
+  it('gives the crew a room on the climb’s rock, the rooms after it changing sides', () => {
+    const crewed = storyFrames({ ...FIXTURES.guardian.figures, duoReviewedMRs: 12 }, context);
+    const sides = Object.fromEntries(crewed.map(({ id, stage }) => [id, stage.side]));
+
+    expect(crewed.find(({ id }) => id === 'crew')?.stage).toMatchObject({ road: expect.any(Number), ground: 'rock' });
+    expect(sides).toMatchObject({ climb: 'right', crew: 'left', hearts: 'right', 'build-with-gitlab': 'left' });
   });
 
   it('asks the question on its own before the builder type is revealed', () => {
