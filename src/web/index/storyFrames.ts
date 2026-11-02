@@ -13,6 +13,8 @@ import { heartsCopy } from './frames/heartsFrame';
 import { heartsStage } from './frames/heartsStage';
 import { meadowCopy, rhythmOf } from './frames/meadowFrame';
 import { meadowStage } from './frames/meadowStage';
+import { questionCopy } from './frames/questionFrame';
+import { questionStage } from './frames/questionStage';
 import { rangeCopy } from './frames/rangeFrame';
 import { rangeStage } from './frames/rangeStage';
 import { roadCopy } from './frames/roadFrame';
@@ -23,6 +25,7 @@ import { trailCopy } from './frames/trailFrame';
 import { trailStage } from './frames/trailStage';
 import type { YourCardSources } from './frames/yourCardFrame';
 import { yourCardStage } from './frames/yourCardStage';
+import { ROAD_LEVEL } from './road';
 import type { FrameStage } from './stage';
 import type { StoryFigures } from './storyFigures';
 
@@ -56,18 +59,22 @@ export const PARTS = 8;
 interface ContentFrame<K extends keyof StoryFigures> {
   id: string;
   label: string;
+  part?: number;
   reads: readonly K[];
+  shown?: (figures: Pick<StoryFigures, K>) => boolean;
   copy: (figures: Pick<StoryFigures, K>) => FrameCopyText;
   stage: (figures: Pick<StoryFigures, K>) => FrameStage;
 }
 
-type FrameBuilder = (figures: StoryFigures) => StoryFrame & { kind: 'copy' };
+type FrameBuilder = (figures: StoryFigures) => (StoryFrame & { kind: 'copy' }) | undefined;
 
 const content =
-  <K extends keyof StoryFigures>({ id, label, reads, copy, stage }: ContentFrame<K>): FrameBuilder =>
+  <K extends keyof StoryFigures>({ id, label, part, reads, shown, copy, stage }: ContentFrame<K>): FrameBuilder =>
   (figures) => {
     const read = Object.fromEntries(reads.map((key) => [key, figures[key]])) as Pick<StoryFigures, K>;
-    return { id, label, kind: 'copy', copy: copy(read), stage: stage(read) };
+    if (shown && !shown(read)) return undefined;
+    const built = stage(read);
+    return { id, label, kind: 'copy', copy: copy(read), stage: part === undefined ? built : { ...built, part } };
   };
 
 const ARCHETYPE_READS = ['totalAuthoredMRs', 'totalReviewedMRs', 'totalLinesAdded', 'totalLinesDeleted'] as const;
@@ -76,14 +83,16 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'start',
     label: 'The start',
+    part: 1,
     reads: ['firstMergedOn', 'firstMergedTitle'],
     copy: ({ firstMergedOn }) => startCopy(firstMergedOn),
     stage: startStage,
   }),
-  content({ id: 'road', label: 'The road', reads: ['totalMergedMRs'], copy: roadCopy, stage: roadStage }),
+  content({ id: 'bridge', label: 'The bridge', part: 2, reads: ['totalMergedMRs'], copy: roadCopy, stage: roadStage }),
   content({
-    id: 'trail',
-    label: 'The trail',
+    id: 'mine',
+    label: 'The mine',
+    part: 3,
     reads: ['contributions', 'activeDays', 'daysSoFar', 'dailyContributions', 'longestStreak'],
     copy: trailCopy,
     stage: trailStage,
@@ -91,6 +100,7 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'meadow',
     label: 'The meadow',
+    part: 4,
     reads: ['contributions', 'dayParts'],
     copy: (figures) => meadowCopy(rhythmOf(figures)),
     stage: (figures) => meadowStage(rhythmOf(figures)),
@@ -98,15 +108,32 @@ const CONTENT_FRAMES: FrameBuilder[] = [
   content({
     id: 'camp',
     label: 'The camp',
+    part: 5,
     reads: ['projectMerges', 'totalMergedMRs'],
     copy: campCopy,
     stage: campStage,
   }),
-  content({ id: 'range', label: 'The range', reads: ['projectMerges'], copy: rangeCopy, stage: rangeStage }),
-  content({ id: 'climb', label: 'The climb', reads: ['monthlyMerges'], copy: climbCopy, stage: climbStage }),
+  content({
+    id: 'garden',
+    label: 'The garden',
+    part: 6,
+    reads: ['projectMerges'],
+    copy: rangeCopy,
+    stage: rangeStage,
+  }),
+  content({ id: 'climb', label: 'The climb', part: 7, reads: ['monthlyMerges'], copy: climbCopy, stage: climbStage }),
+  content({
+    id: 'crew',
+    label: 'The crew',
+    reads: [],
+    shown: () => false,
+    copy: () => ({ headline: [], body: [] }),
+    stage: () => ({ label: '', side: 'right', road: ROAD_LEVEL }),
+  }),
   content({
     id: 'hearts',
     label: 'The hearts',
+    part: 8,
     reads: ['uniqueCollaborators', 'totalReviewedMRs', 'topCollaborators'],
     copy: heartsCopy,
     stage: heartsStage,
@@ -118,6 +145,7 @@ const CONTENT_FRAMES: FrameBuilder[] = [
     copy: buildWithGitLabCopy,
     stage: buildWithGitLabStage,
   }),
+  content({ id: 'question', label: 'The question', reads: [], copy: questionCopy, stage: questionStage }),
   content({
     id: 'builder-type',
     label: 'Your builder type',
@@ -134,10 +162,7 @@ export const eyebrowOf = ({ label, stage: { part } }: Pick<StoryFrame, 'label' |
 
 export const storyFrames = (figures: StoryFigures, context: StoryContext): StoryFrame[] => {
   const { reader, gitlabYear } = context;
-  const content = CONTENT_FRAMES.map((build, index) => {
-    const frame = build(figures);
-    return index < PARTS ? { ...frame, stage: { ...frame.stage, part: index + 1 } } : frame;
-  });
+  const content = CONTENT_FRAMES.map((build) => build(figures)).filter((frame) => frame !== undefined);
 
   return [
     {
