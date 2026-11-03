@@ -330,6 +330,22 @@ describe('the run queue', () => {
     }
   });
 
+  it('counts the subject who asked for a run as publishing once it is stored, after a restart too, and nobody for an operator’s', async () => {
+    const store = aStore();
+    const at = () => Date.parse('2027-01-02T03:04:05.000Z');
+    const before = aRunQueue(held().transport, store, 2, at);
+
+    await before.ask(YEARS[0].of, YEARS[0].by, 'gid://gitlab/User/1');
+    await before.ask(YEARS[1].of);
+    await before.stop();
+    await aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 2, at).resume();
+    for (const { of } of YEARS.slice(0, 2)) {
+      await vi.waitFor(async () => expect(await store.find(of.username, String(of.year))).toBeDefined());
+    }
+
+    expect(await store.season(2026)).toMatchObject({ published: 1 });
+  });
+
   it('queues again a run whose instance went quiet, once it has been quiet three minutes and not before', async () => {
     const store = aStore();
     let at = Date.parse('2027-01-02T03:04:05.000Z');

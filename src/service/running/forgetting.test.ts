@@ -55,12 +55,27 @@ describe('server runs past how long one is kept', () => {
   it('are asked about again an hour after the store failed, which is written once', async () => {
     const forgetRuns = vi.fn<Store['forgetRuns']>().mockRejectedValueOnce(new Error('the store went away'));
 
-    await runsForgotten(() => ({ forgetRuns }));
+    await runsForgotten(() => ({ forgetRuns, closeSeasons: async () => undefined }));
     await vi.advanceTimersByTimeAsync(FORGETS_EVERY_MS);
 
     expect(forgetRuns).toHaveBeenCalledTimes(2);
     expect(forgetRuns).toHaveBeenLastCalledWith(NOW + FORGETS_EVERY_MS - KEPT_FOR_MS);
     expect(written.map(({ message }) => message)).toEqual(['Store stopped answering']);
+  });
+
+  it('go with the people of a season, folded into its totals within an hour of it having ended 30 days before', async () => {
+    const store = aStore();
+    const late = () => store.came('gid://gitlab/User/1', 'signed in', Date.parse('2027-01-31T00:00:00.000Z'));
+
+    await late();
+    await runsForgotten(() => store);
+    await vi.advanceTimersByTimeAsync(20 * FORGETS_EVERY_MS);
+    await late();
+    expect(await store.season(2026)).toMatchObject({ signedIn: 1 });
+
+    await vi.advanceTimersByTimeAsync(FORGETS_EVERY_MS);
+    await late();
+    expect(await store.season(2026)).toMatchObject({ signedIn: 2 });
   });
 
   it('are swept on a timer that keeps no process alive', async () => {

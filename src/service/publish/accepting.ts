@@ -8,7 +8,7 @@ import { isPublic, type PublicReport, privateWorkIn, privateWorkRefused } from '
 import { RATIONED, type Rationing, theRationing } from '../serving/rationing';
 import type { Reports } from '../serving/reports';
 import type { Sessions } from '../serving/store';
-import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
+import { accountIn, sameInstance, subjectIdOf, type Viewing } from '../serving/viewing';
 import { type Signing, sessionOf } from '../session/signing';
 import { A_REPORT, refusedUnread } from '../writing/admitting';
 import { type Asking, type Checked, checkedAgainst, publishesChecked } from './checking';
@@ -167,7 +167,7 @@ export const acceptedFrom = async (request: Request, accepting: Accepting): Prom
 
   if (unread !== undefined) return unread;
 
-  const { reports, now, serviceAccount, rationing } = accepting;
+  const { sessions, reports, now = Date.now(), serviceAccount, rationing } = accepting;
   const session = await sessionOf(request, { application: undefined, ...accepting }, { afresh: true });
   const { status, body } = await accepted(
     () => request.json().catch(() => undefined),
@@ -178,6 +178,10 @@ export const acceptedFrom = async (request: Request, accepting: Accepting): Prom
     undefined,
     rationing,
   );
+
+  if (status === 200 && typeof session === 'object') {
+    await sessions.came(subjectIdOf(session.looking.viewer.id), 'published', now);
+  }
 
   return Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 };

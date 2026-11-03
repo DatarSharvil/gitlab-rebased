@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { subjectIdOf } from '../serving/viewing';
 import { referenceSent } from '../session/jar';
 import { type Signing, sessionOf } from '../session/signing';
 import { A_YEAR, refused, refusedUnread } from '../writing/admitting';
@@ -15,7 +16,7 @@ const MS = 1000;
 const yearSchema = (now: number) => z.object({ year: z.number().int().min(1000).max(new Date(now).getUTCFullYear()) });
 
 export const askForARun = async (request: Request, asking: Asking): Promise<Response> => {
-  const { queue, now = Date.now() } = asking;
+  const { queue, sessions, now = Date.now() } = asking;
   const session = await sessionOf(request, asking, { afresh: true });
 
   if (session === undefined) return refused(401, 'Sign in to ask for a run of yourself.');
@@ -32,7 +33,8 @@ export const askForARun = async (request: Request, asking: Asking): Promise<Resp
 
   const { viewer, instanceUrl } = session.looking;
   const { year } = asked.data;
-  const state = await queue.ask({ username: viewer.username, instanceUrl, year }, session.reference);
+  const subjectId = subjectIdOf(viewer.id);
+  const state = await queue.ask({ username: viewer.username, instanceUrl, year }, session.reference, subjectId);
 
   if (state.state === 'cooling') {
     const answer = refused(429, `This year was just gathered. Ask again after ${new Date(state.until).toISOString()}.`);
@@ -40,6 +42,7 @@ export const askForARun = async (request: Request, asking: Asking): Promise<Resp
     answer.headers.set('retry-after', String(Math.ceil((state.until - now) / MS)));
     return answer;
   }
+  if (state.state !== 'stopped') await sessions.came(subjectId, 'started', now);
   return Response.json(state, { status: 202, headers: NO_STORE });
 };
 

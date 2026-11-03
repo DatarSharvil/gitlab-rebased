@@ -58,7 +58,7 @@ describe('asking for a run', () => {
     expect(await answer.json()).toEqual({ refused: expect.stringContaining('unavailable') });
   });
 
-  it('queues a run of the session’s subject on the session’s instance, whoever else the body names', async () => {
+  it('queues a run of the session’s subject on the session’s instance, whoever else the body names, as theirs and starting', async () => {
     const { store, deps, aSession } = asking();
     const body = { year: 2026, username: 'somebody-else', instanceUrl: 'https://elsewhere.example.com' };
     const answer = await askForARun(posting(body, await aSession()), deps);
@@ -67,6 +67,17 @@ describe('asking for a run', () => {
     expect(await store.runs(EVERY_RUN)).toEqual([
       expect.objectContaining({ username: 'rebased-reviewer', instanceUrl: THE_INSTANCE.instanceUrl, year: '2026' }),
     ]);
+    expect((await store.runs(EVERY_RUN))[0]?.askedBy).toBe('gid://gitlab/User/42');
+    expect(await store.season(2026)).toMatchObject({ started: 1 });
+  });
+
+  it('counts nobody as starting once the service is shutting down, nothing being queued', async () => {
+    const { store, deps, aSession } = asking();
+
+    await deps.queue?.stop();
+    await askForARun(posting({ year: 2026 }, await aSession()), deps);
+
+    expect(await store.season(2026)).toMatchObject({ started: 0 });
   });
 
   it('answers 429 within the cooldown after a stored run of the year, saying when to ask again', async () => {

@@ -28,4 +28,10 @@ export const byYearDescending = (one: string, other: string): number => other.lo
 
 export const byStartedAt = (one: GatherRun, other: GatherRun): number => other.startedAt.localeCompare(one.startedAt);
 
+export const seasonOf = (at: number): number => {
+  const day = new Date(at);
+
+  return day.getUTCFullYear() - (day.getUTCMonth() === 0 ? 1 : 0);
+};
+
 export const aReference = (): string => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');

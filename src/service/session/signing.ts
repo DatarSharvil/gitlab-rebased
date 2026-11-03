@@ -3,7 +3,7 @@ import type { Seated } from '../authorising/session';
 import { type Health, type InstanceFailure, theInstanceHealth } from '../logging/health';
 import { ASKED_TOO_OFTEN, RATIONED, type Rationing, theRationing } from '../serving/rationing';
 import type { Sessions } from '../serving/store';
-import { ANSWER_WITHIN_MS, type Viewing, whoPresentsIt, whoseSessionItIs } from '../serving/viewing';
+import { ANSWER_WITHIN_MS, subjectIdOf, type Viewing, whoPresentsIt, whoseSessionItIs } from '../serving/viewing';
 import { endedCookie, referenceSent, sessionCookie } from './jar';
 
 export interface Signing {
@@ -64,6 +64,7 @@ export const signIn = async (request: Request, signing: Signing): Promise<Respon
 
   const expiresAt = now + expiresIn * SECONDS;
   const reference = await sessions.open({ ...presented, expiresAt });
+  await sessions.came(subjectIdOf(looking.viewer.id), 'signed in', now);
   const seated: Seated = { viewer: looking.viewer, expiresIn };
 
   return Response.json(seated, {

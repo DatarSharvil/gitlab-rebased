@@ -4,7 +4,7 @@ import { usernameKey } from '~/shared/usernames';
 import type { Authorisation } from '../authorising/authorisation';
 import { theStoreHealth } from '../logging/health';
 import { digestOf, SESSION_KEY, type Sealing, theSealing } from '../session/sealing';
-import { anInstant, aReference } from './holding';
+import { anInstant, aReference, seasonOf } from './holding';
 import type { PublicReport } from './publicReport';
 
 export interface Provenance {
@@ -53,6 +53,7 @@ export interface GatherRun {
   readonly sets: number;
   readonly endedAt?: string;
   readonly failure?: StopReason;
+  readonly askedBy?: string;
 }
 
 export interface SavedSet {
@@ -71,7 +72,17 @@ export interface Claim {
   readonly holding: readonly string[];
 }
 
+export type Moment = 'signed in' | 'started' | 'published';
+
+export interface Season {
+  readonly signedIn: number;
+  readonly started: number;
+  readonly published: number;
+  readonly takenDown: number;
+}
+
 export interface Sessions {
+  came(subjectId: string, moment: Moment, at: number): Promise<void>;
   open(authorisation: Authorisation): Promise<string>;
   held(reference: string, now: number): Promise<Authorisation | undefined>;
   end(reference: string, now: number): Promise<Authorisation | undefined>;
@@ -94,7 +105,7 @@ export interface Store extends Sessions {
   yearsFor(subject: string): Promise<string[]>;
   list(): Promise<ReportAddress[]>;
   addressesOf(subjectId: string): Promise<ReportAddress[]>;
-  takeDown(address: ReportAddress): Promise<boolean>;
+  takeDown(address: ReportAddress, at?: number): Promise<boolean>;
   forgetRuns(endedBefore: number): Promise<void>;
   keep(run: GatherRun): Promise<void>;
   runs(most: number): Promise<GatherRun[]>;
@@ -104,6 +115,8 @@ export interface Store extends Sessions {
   saveSet(saved: SavedSet, now?: number): Promise<void>;
   setsOf(subject: string, year: string, now: number): Promise<Map<string, unknown>>;
   dropSets(subject: string, year: string): Promise<void>;
+  closeSeasons(endedBefore: number): Promise<void>;
+  season(season: number): Promise<Season>;
   reachable(): Promise<void>;
   wipe(): Promise<Wiped>;
   close(): Promise<void>;
@@ -171,6 +184,7 @@ const SCHEMA = `
   );
   ALTER TABLE gathers ADD COLUMN IF NOT EXISTS beat_at bigint;
   ALTER TABLE gathers ADD COLUMN IF NOT EXISTS resume boolean NOT NULL DEFAULT false;
+  ALTER TABLE gathers ADD COLUMN IF NOT EXISTS asked_by text;
   CREATE INDEX IF NOT EXISTS gathers_to_resume ON gathers (beat_at) WHERE resume OR ended_at IS NULL;
   CREATE TABLE IF NOT EXISTS run_sets (
     username_key text NOT NULL,
@@ -191,6 +205,21 @@ const SCHEMA = `
     reference_digest text NOT NULL PRIMARY KEY,
     sealed_token     text NOT NULL,
     expires_at       bigint NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS season_people (
+    subject_id   text NOT NULL,
+    season       integer NOT NULL,
+    signed_in_at bigint,
+    started_at   bigint,
+    published_at bigint,
+    PRIMARY KEY (subject_id, season)
+  );
+  CREATE TABLE IF NOT EXISTS season_counts (
+    season     integer NOT NULL PRIMARY KEY,
+    signed_in  integer NOT NULL DEFAULT 0,
+    started    integer NOT NULL DEFAULT 0,
+    published  integer NOT NULL DEFAULT 0,
+    taken_down integer NOT NULL DEFAULT 0
   );
 `;
 
@@ -250,15 +279,20 @@ const ADDRESSES_OF = 'SELECT subject_id, year, username FROM reports WHERE subje
 const TAKE_DOWN = `
   WITH taken AS (DELETE FROM reports WHERE subject_id = $1 AND year = $2 RETURNING 1),
   sets AS (DELETE FROM run_sets WHERE username_key = $3 AND year = $2),
-  runs AS (DELETE FROM gathers WHERE lower(username) = $3 AND year = $2)
+  runs AS (DELETE FROM gathers WHERE lower(username) = $3 AND year = $2),
+  people AS (DELETE FROM season_people WHERE subject_id = $1 AND EXISTS (SELECT 1 FROM taken)),
+  counted AS (
+    INSERT INTO season_counts (season, taken_down) SELECT $4, 1 FROM taken
+    ON CONFLICT (season) DO UPDATE SET taken_down = season_counts.taken_down + 1
+  )
   SELECT count(*) AS taken FROM taken
 `;
 
 const FORGET_RUNS = 'DELETE FROM gathers WHERE COALESCE(ended_at, started_at) < $1';
 
 const KEEP = `
-  INSERT INTO gathers (id, username, year, instance_url, started_at, sets, ended_at, failure)
-  VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+  INSERT INTO gathers (id, username, year, instance_url, started_at, sets, ended_at, failure, asked_by)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
   ON CONFLICT (id) DO UPDATE SET
     sets = excluded.sets,
     ended_at = excluded.ended_at,
@@ -293,7 +327,7 @@ const CLAIM = `
     AND NOT EXISTS (
       SELECT 1 FROM reports r WHERE r.username_key = lower(g.username) AND r.year = g.year AND r.gathered_at > g.started_at
     )
-  RETURNING g.id, g.username, g.year, g.instance_url, g.started_at, g.sets, g.ended_at, g.failure
+  RETURNING g.id, g.username, g.year, g.instance_url, g.started_at, g.sets, g.ended_at, g.failure, g.asked_by
 `;
 
 const SAVE_SET = `
@@ -307,12 +341,43 @@ const SETS_OF = 'SELECT set_name, records FROM run_sets WHERE username_key = $1 
 
 const DROP_SETS = 'DELETE FROM run_sets WHERE username_key = $1 AND year = $2';
 
+const cameAt = (column: string): string => `
+  INSERT INTO season_people (subject_id, season, ${column}) VALUES ($1, $2, $3)
+  ON CONFLICT (subject_id, season) DO UPDATE SET ${column} = COALESCE(season_people.${column}, excluded.${column})
+`;
+
+const CAME: Record<Moment, string> = {
+  'signed in': cameAt('signed_in_at'),
+  started: cameAt('started_at'),
+  published: cameAt('published_at'),
+};
+
+const SEASON = `
+  SELECT count(p.signed_in_at) + COALESCE(max(c.signed_in), 0) AS signed_in,
+    count(p.started_at) + COALESCE(max(c.started), 0) AS started,
+    count(p.published_at) + COALESCE(max(c.published), 0) AS published,
+    COALESCE(max(c.taken_down), 0) AS taken_down
+  FROM (SELECT $1::integer AS season) s
+  LEFT JOIN season_people p ON p.season = s.season
+  LEFT JOIN season_counts c ON c.season = s.season
+`;
+
+const CLOSE_SEASONS = `
+  WITH closed AS (DELETE FROM season_people WHERE season < $1 RETURNING season, signed_in_at, started_at, published_at)
+  INSERT INTO season_counts (season, signed_in, started, published)
+  SELECT season, count(signed_in_at), count(started_at), count(published_at) FROM closed GROUP BY season
+  ON CONFLICT (season) DO UPDATE SET
+    signed_in = season_counts.signed_in + excluded.signed_in,
+    started = season_counts.started + excluded.started,
+    published = season_counts.published + excluded.published
+`;
+
 const REACHABLE = 'SELECT 1';
 
 const WIPED = ['reports', 'gathers', 'run_sets', 'sessions'] as const;
 
 const RUNS = `
-  SELECT id, username, year, instance_url, started_at, sets, ended_at, failure
+  SELECT id, username, year, instance_url, started_at, sets, ended_at, failure, asked_by
   FROM gathers ORDER BY started_at DESC LIMIT $1
 `;
 
@@ -365,6 +430,7 @@ const runIn = (row: Row): GatherRun => ({
   sets: Number(row.sets),
   endedAt: row.ended_at === null ? undefined : String(row.ended_at),
   failure: row.failure === null ? undefined : (STOP_REASONS.find((reason) => reason === row.failure) ?? 'other'),
+  askedBy: row.asked_by === null ? undefined : String(row.asked_by),
 });
 
 const authorisationIn = (
@@ -503,13 +569,13 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
     list: async () => (await asked(LIST)).map(addressIn),
     yearsFor: async (subject) => (await asked(YEARS, [usernameKey(subject)])).map((row) => String(row.year)),
     addressesOf: async (subjectId) => (await asked(ADDRESSES_OF, [subjectId])).map(addressIn),
-    takeDown: async ({ subjectId, username, year }) => {
-      const [row] = await asked(TAKE_DOWN, [subjectId, year, usernameKey(username)]);
+    takeDown: async ({ subjectId, username, year }, at = Date.now()) => {
+      const [row] = await asked(TAKE_DOWN, [subjectId, year, usernameKey(username), seasonOf(at)]);
 
       return Number(row?.taken) > 0;
     },
     forgetRuns: async (endedBefore) => void (await asked(FORGET_RUNS, [new Date(endedBefore).toISOString()])),
-    keep: async ({ id, username, year, instanceUrl, startedAt, sets, endedAt, failure }) => {
+    keep: async ({ id, username, year, instanceUrl, startedAt, sets, endedAt, failure, askedBy }) => {
       await asked(KEEP, [
         id,
         username,
@@ -519,6 +585,7 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
         sets,
         endedAt ?? null,
         failure ?? null,
+        askedBy ?? null,
       ]);
     },
     runs: async (most) => (await asked(RUNS, [most])).map(runIn),
@@ -537,6 +604,20 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
       return new Map(rows.map((row) => [String(row.set_name), JSON.parse(String(row.records))]));
     },
     dropSets: async (subject, year) => void (await asked(DROP_SETS, [usernameKey(subject), year])),
+    came: async (subjectId, moment, at) => {
+      await asked(CAME[moment], [subjectId, seasonOf(at), at]).catch((cause: unknown) => theStoreHealth.failed(cause));
+    },
+    closeSeasons: async (endedBefore) => void (await asked(CLOSE_SEASONS, [seasonOf(endedBefore)])),
+    season: async (season) => {
+      const [row] = await asked(SEASON, [season]);
+
+      return {
+        signedIn: Number(row?.signed_in),
+        started: Number(row?.started),
+        published: Number(row?.published),
+        takenDown: Number(row?.taken_down),
+      };
+    },
     open: async ({ accessToken, expiresAt }) => {
       const sealer = sealing();
 

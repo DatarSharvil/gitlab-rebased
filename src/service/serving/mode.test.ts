@@ -61,13 +61,14 @@ describe('the service, with the browser gather on', () => {
     });
   };
 
-  it('accepts a public report from the session of its subject', async () => {
+  it('accepts a public report from the session of its subject, counting them as publishing this season', async () => {
     const { accepting, store, aSession } = wiredFor(true);
 
     const answer = await accepting.accept(sending(publicCorpus, await aSession()));
 
     expect(answer.status).toBe(200);
     expect((await store.find(username, year))?.provenance.gatheredAt).toBe(NOW.toISOString());
+    expect(await store.season(CORPUS_YEAR)).toMatchObject({ published: 1 });
   });
 
   it.each([

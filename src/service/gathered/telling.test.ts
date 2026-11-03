@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { meters } from '../metrics/meters';
+import { aRationing } from '../serving/rationing';
 import { SESSION } from '../session/jar';
+import { anInstance, THE_INSTANCE } from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
 import { scraped } from '../testing/scraped';
 import { told } from './telling';
@@ -21,19 +23,27 @@ const telling = async (body: unknown, signedIn = true) => {
     },
     body: sent,
   });
-  const { status } = await told(request, { sessions, now: NOW, meters: counted });
+  const { status } = await told(request, {
+    application: THE_INSTANCE,
+    sessions,
+    send: anInstance().send,
+    now: NOW,
+    rationing: aRationing(),
+    meters: counted,
+  });
 
-  return { status, read: (series: string) => scraped(counted, series) };
+  return { status, sessions, read: (series: string) => scraped(counted, series) };
 };
 
 describe('a gather the browser tells the service of', () => {
-  it('is counted as started, as gathered with how long it took, and as stopped with why', async () => {
+  it('is counted as started, its subject too, as gathered with how long it took, and as stopped with why', async () => {
     const started = await telling({ state: 'started' });
     const gathered = await telling({ state: 'gathered', seconds: 306 });
     const stopped = await telling({ state: 'stopped', reason: 'rate limit' });
 
     expect([started.status, gathered.status, stopped.status]).toEqual([204, 204, 204]);
     expect(await started.read('rebased_gathers_started_total{where="browser"}')).toBe(1);
+    expect(await started.sessions.season(2026)).toMatchObject({ started: 1 });
     expect(await gathered.read('rebased_gathers_total{where="browser",outcome="gathered"}')).toBe(1);
     expect(await gathered.read('rebased_gather_duration_seconds_sum{where="browser"}')).toBe(306);
     expect(await stopped.read('rebased_gathers_total{where="browser",outcome="stopped",reason="rate limit"}')).toBe(1);
