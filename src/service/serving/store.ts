@@ -96,6 +96,21 @@ export interface Wiped {
   readonly sessions: number;
 }
 
+export interface Visited {
+  readonly subject: string;
+  readonly year: string;
+  readonly day: string;
+}
+
+export type Measure = 'unfurl' | 'card_fetch' | 'bot' | 'own_visit';
+
+export type Seen = { readonly source: string } | { readonly measure: Measure; readonly class: string };
+
+export interface Counted {
+  readonly visits: readonly (Pick<ReportAddress, 'subjectId' | 'year'> & { day: string; source: string; count: number })[]; // biome-ignore format: one row a line
+  readonly daily: readonly { day: string; measure: Measure; class: string; count: number }[];
+}
+
 export interface Store extends Sessions {
   find(subject: string, year: string): Promise<StoredReport | undefined>;
   pageOf(subject: string, year: string, page: string): Promise<StoredPage | undefined>;
@@ -117,6 +132,8 @@ export interface Store extends Sessions {
   dropSets(subject: string, year: string): Promise<void>;
   closeSeasons(endedBefore: number): Promise<void>;
   season(season: number): Promise<Season>;
+  count(at: Visited, seen: Seen): Promise<void>;
+  counted(): Promise<Counted>;
   reachable(): Promise<void>;
   wipe(): Promise<Wiped>;
   close(): Promise<void>;
@@ -220,6 +237,22 @@ const SCHEMA = `
     started    integer NOT NULL DEFAULT 0,
     published  integer NOT NULL DEFAULT 0,
     taken_down integer NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS page_visits (
+    subject_id text NOT NULL,
+    year       text NOT NULL,
+    day        text NOT NULL,
+    source     text NOT NULL,
+    count      bigint NOT NULL,
+    PRIMARY KEY (subject_id, year, day, source),
+    FOREIGN KEY (subject_id, year) REFERENCES reports (subject_id, year) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS daily_counts (
+    day     text NOT NULL,
+    measure text NOT NULL,
+    class   text NOT NULL,
+    count   bigint NOT NULL,
+    PRIMARY KEY (day, measure, class)
   );
 `;
 
@@ -371,6 +404,28 @@ const CLOSE_SEASONS = `
     started = season_counts.started + excluded.started,
     published = season_counts.published + excluded.published
 `;
+
+/** Postgres holds a take-down until this commits, so the cascade deletes the row rather than its key failing. */
+const VISIT = `
+  INSERT INTO page_visits (subject_id, year, day, source, count)
+  SELECT subject_id, year, $3, $4, 1 FROM (
+    SELECT subject_id, year FROM reports WHERE username_key = $1 AND year = $2
+    ORDER BY gathered_at DESC LIMIT 1 FOR KEY SHARE
+  ) newest
+  ON CONFLICT (subject_id, year, day, source) DO UPDATE SET count = page_visits.count + 1
+`;
+
+const SIGHTING = `
+  INSERT INTO daily_counts (day, measure, class, count) VALUES ($1, $2, $3, 1)
+  ON CONFLICT (day, measure, class) DO UPDATE SET count = daily_counts.count + 1
+`;
+
+const VISITS = `
+  SELECT subject_id AS "subjectId", year, day, source, count::int AS count
+  FROM page_visits ORDER BY subject_id, year, day, source
+`;
+
+const DAILY = 'SELECT day, measure, class, count::int AS count FROM daily_counts ORDER BY day, measure, class';
 
 const REACHABLE = 'SELECT 1';
 
@@ -641,6 +696,14 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
       return authorisationIn(row, digest, sealing());
     },
     lapse: async (now) => void (await asked(LAPSED, [now])),
+    count: async ({ subject, year, day }, seen) => {
+      if ('measure' in seen) await asked(SIGHTING, [day, seen.measure, seen.class]);
+      else await asked(VISIT, [usernameKey(subject), year, day, seen.source]);
+    },
+    counted: async () => ({
+      visits: (await asked(VISITS)) as unknown as Counted['visits'],
+      daily: (await asked(DAILY)) as unknown as Counted['daily'],
+    }),
     reachable: async () => void (await asked(REACHABLE)),
     wipe: async () => {
       await prepared();

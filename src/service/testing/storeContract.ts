@@ -604,6 +604,55 @@ export const theStoreContract = (holding: Holding): void => {
     });
   });
 
+  describe('what it counts of a page', () => {
+    const ON = { subject: 'ALICE', year: '2026', day: '2027-01-02' };
+
+    it('counts a visit by day and source under the account the page is of, one at a time however many arrive at once, and none to a page it holds no report of', async () => {
+      const held = await holding(report());
+
+      await Promise.all(Array.from({ length: 20 }, () => held.count(ON, { source: 'linkedin' })));
+      await held.count({ ...ON, day: '2027-01-03' }, { source: 'linkedin' });
+      await held.count(ON, { source: 'none' });
+      await held.count({ ...ON, subject: 'bob' }, { source: 'none' });
+
+      expect((await held.counted()).visits).toEqual([
+        { subjectId: 'gid://gitlab/User/1', year: '2026', day: '2027-01-02', source: 'linkedin', count: 20 },
+        { subjectId: 'gid://gitlab/User/1', year: '2026', day: '2027-01-02', source: 'none', count: 1 },
+        { subjectId: 'gid://gitlab/User/1', year: '2026', day: '2027-01-03', source: 'linkedin', count: 1 },
+      ]);
+    });
+
+    it('counts what is not a visit by day alone, naming no page, and keeps it through a wipe that lets go of every visit', async () => {
+      const held = await holding(report());
+
+      await held.count(ON, { measure: 'unfurl', class: 'slack' });
+      await held.count(ON, { measure: 'unfurl', class: 'slack' });
+      await held.count(ON, { measure: 'own_visit', class: '' });
+      await held.count(ON, { source: 'none' });
+      await held.wipe();
+
+      expect(await held.counted()).toEqual({
+        visits: [],
+        daily: [
+          { day: '2027-01-02', measure: 'own_visit', class: '', count: 1 },
+          { day: '2027-01-02', measure: 'unfurl', class: 'slack', count: 2 },
+        ],
+      });
+    });
+
+    it('keeps a year’s visits when it is gathered again, and lets go of them when it is taken down', async () => {
+      const held = await holding(report(), report({ year: '2025' }));
+
+      await held.count(ON, { source: 'none' });
+      await held.count({ ...ON, year: '2025' }, { source: 'none' });
+      await held.writeReport(report({ provenance: { ...GATHERED, gatheredAt: '2027-02-01T00:00:00.000Z' } }), NO_PAGES); // biome-ignore format: one report a line
+      expect((await held.counted()).visits).toHaveLength(2);
+
+      await held.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' });
+      expect((await held.counted()).visits).toEqual([expect.objectContaining({ year: '2025' })]);
+    });
+  });
+
   describe('wiping it', () => {
     const NOW = 1_800_000_000_000;
 

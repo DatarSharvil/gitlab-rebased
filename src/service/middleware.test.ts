@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COOKIE_NAME, unlockedCookie } from './gating/gate';
 import { log } from './logging/serviceLog';
+import { countedVisit } from './measuring/counting';
 import { theMeters } from './metrics/meters';
 import { onRequest, renderedPages } from './middleware';
 import { scraped } from './testing/scraped';
 import { writtenLines } from './testing/stdout';
+
+vi.mock('./measuring/counting', () => ({ countedVisit: vi.fn(async () => undefined) }));
 
 const PASSWORD = 'a-password-long-enough-to-be-a-gate';
 
@@ -276,6 +279,19 @@ describe('what the middleware counts about a request', () => {
     await answering('/dmeister93/2025', () => Promise.reject(new Error('No store')));
 
     expect(await counted('5xx')).toBe(before + 1);
+  });
+
+  it('answers without waiting to count a visit, and counts it by the status answered', async () => {
+    vi.mocked(countedVisit).mockReturnValueOnce(new Promise(() => undefined));
+
+    const answered = await answering('/dmeister93/2025', () => new Response(null, { status: 304 }));
+
+    expect(answered.status).toBe(304);
+    expect(countedVisit).toHaveBeenCalledWith(
+      expect.objectContaining({ routePattern: ROUTE }),
+      304,
+      expect.any(Function),
+    );
   });
 
   it('counts once a request whose error page Astro renders through the middleware again', async () => {

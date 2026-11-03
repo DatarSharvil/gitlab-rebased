@@ -268,10 +268,10 @@ minutes of starting. Runs and their record sets go as the table says, a run with
 time being up.
 
 A signed-in subject takes down one of their years on `/`. A run of that year still queued or going
-is dropped, its report and the runs and record sets under their current username are deleted
-together, and its address becomes a 404. A shared cache may serve the page for up to an hour after
-that. A report of an account GitLab no longer has stays until it is deleted by hand. A wipe on
-`/operator` deletes every row of every table but the two season ones.
+is dropped, its report, its visits and the runs and record sets under their current username are
+deleted together, and its address becomes a 404. A shared cache may serve the page for up to an hour
+after that. A report of an account GitLab no longer has stays until it is deleted by hand. A wipe on
+`/operator` deletes every row of every table but the two season ones and `daily_counts`.
 
 | Where                      | What                                                                                                                                                                                                                           | For how long                                                                                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
@@ -282,6 +282,8 @@ that. A report of an account GitLab no longer has stays until it is deleted by h
 | The store, `sessions`      | A signed-in viewer's token, sealed under `REBASED_SESSION_KEY`, and when it expires, against a digest of the reference their cookie holds. No username                                                                         | Until they sign out, or ten minutes past the lifetime issued, at most a day                            |
 | The store, `season_people` | An account id per season, and when it first signed in, started a gather and published. A season runs from February to the end of January                                                                                       | Until they take a year down, or 30 days after the season, when it is folded into `season_counts`       |
 | The store, `season_counts` | Per season, how many signed in, started and published, and how many years were taken down. No account                                                                                                                          | As long as the store                                                                                   |
+| The store, `page_visits`   | Visits by others to a subject's year, per day and where from: an agreed `utm_source` or `unrecognised`, the linking site's class, or `none`. No username or referrer                                                           | As long as its report, across a later gather of it                                                     |
+| The store, `daily_counts`  | Per day, preview fetches by platform, other bots, and subjects visiting their own pages. Nobody named                                                                                                                          | For good, through a wipe too                                                                           |
 | The log                    | Events: a failed request's method, route pattern and status; a report accepted, refused or taken down; a gather ended, by run id, and why a stopped one stopped. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets                        |
 | The viewer's own browser   | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB                                                                                                                | The lifetime the instance issued; until the tab closes; until the browser clears it                    |
 | Google, through the tags   | Unless a reader opts out, or their region needs consent: a page by route and year, `/:subject/2025`, `utm_` and ad click parameters, the linking site. Cookies `_ga`, `_ga_<id>`, `OptanonConsent`, `OptanonAlertBoxClosed`    | As long as the GA4 property keeps it, which Digital Experience sets                                    |
