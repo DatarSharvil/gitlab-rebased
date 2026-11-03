@@ -10,8 +10,19 @@ import {
   byStartedAt,
   byYearDescending,
   heldAt,
+  seasonOf,
 } from '../serving/holding';
-import type { GatherRun, Pages, PagesOf, ReportAddress, SavedSet, Store, StoredReport } from '../serving/store';
+import type {
+  GatherRun,
+  Moment,
+  Pages,
+  PagesOf,
+  ReportAddress,
+  SavedSet,
+  Season,
+  Store,
+  StoredReport,
+} from '../serving/store';
 
 export const EVERY_RUN = 1_000;
 
@@ -27,6 +38,21 @@ export const aStore = (...reports: StoredReport[]): Store => {
   const beats = new Map<string, number>();
   const resumable = new Set<string>();
   const sets = new Map<string, SavedSet>();
+  const people = new Map<string, { subjectId: string; season: number; came: Set<Moment> }>();
+  const totals = new Map<number, Season>();
+  const NONE: Season = { signedIn: 0, started: 0, published: 0, takenDown: 0 };
+  const counted = (season: number): Season => {
+    const { signedIn, started, published, takenDown } = totals.get(season) ?? NONE;
+    const of = [...people.values()].filter((person) => person.season === season);
+    const having = (moment: Moment) => of.filter((person) => person.came.has(moment)).length;
+
+    return {
+      signedIn: signedIn + having('signed in'),
+      started: started + having('started'),
+      published: published + having('published'),
+      takenDown,
+    };
+  };
   const setsAt = (subject: string, year: string) => `${usernameKey(subject)}/${year}/`;
   const lapseSets = (now: number): void => {
     for (const [key, { until }] of sets) if (until <= now) sets.delete(key);
@@ -122,13 +148,18 @@ export const aStore = (...reports: StoredReport[]): Store => {
         .filter((stored) => stored.subjectId === subjectId)
         .map(({ username, year }) => ({ subjectId, username, year }))
         .sort((one, other) => byYearDescending(one.year, other.year)),
-    takeDown: async (address) => {
-      const { username, year } = address;
+    takeDown: async (address, at = Date.now()) => {
+      const { subjectId, username, year } = address;
 
       for (const key of sets.keys()) if (key.startsWith(setsAt(username, year))) sets.delete(key);
       for (const [id, run] of kept) if (sameUsername(run.username, username) && run.year === year) kept.delete(id);
       paged.delete(heldAt(address));
-      return held.delete(heldAt(address));
+      if (!held.delete(heldAt(address))) return false;
+      for (const [key, person] of people) if (person.subjectId === subjectId) people.delete(key);
+      const season = totals.get(seasonOf(at)) ?? NONE;
+
+      totals.set(seasonOf(at), { ...season, takenDown: season.takenDown + 1 });
+      return true;
     },
     forgetRuns: async (endedBefore) => {
       const cutoff = new Date(endedBefore).toISOString();
@@ -191,6 +222,21 @@ export const aStore = (...reports: StoredReport[]): Store => {
     dropSets: async (subject, year) => {
       for (const key of sets.keys()) if (key.startsWith(setsAt(subject, year))) sets.delete(key);
     },
+    came: async (subjectId, moment, at) => {
+      const season = seasonOf(at);
+      const key = `${subjectId}\u0000${season}`;
+      const person = people.get(key) ?? { subjectId, season, came: new Set<Moment>() };
+
+      people.set(key, person);
+      person.came.add(moment);
+    },
+    closeSeasons: async (endedBefore) => {
+      const closed = new Set([...people.values()].map(({ season }) => season).filter((s) => s < seasonOf(endedBefore)));
+
+      for (const season of closed) totals.set(season, counted(season));
+      for (const [key, { season }] of people) if (closed.has(season)) people.delete(key);
+    },
+    season: async (season) => counted(season),
     open: async (authorisation) => {
       const reference = aReference();
 

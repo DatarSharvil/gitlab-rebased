@@ -57,6 +57,12 @@ const lasting = (expiresIn: number | null) =>
   anInstance({ tokenInfo: { body: { ...TOKEN_INFO, expires_in: expiresIn } } });
 
 describe('signing in', () => {
+  it('counts the viewer as signed in this season', async () => {
+    const { store } = await signedIn();
+
+    expect(await store.season(2026)).toMatchObject({ signedIn: 1 });
+  });
+
   it('holds the authorisation here, and hands the browser a reference to it and nothing else', async () => {
     const { store, answer } = await signedIn();
     const reference = referenceIn(answer) ?? '';

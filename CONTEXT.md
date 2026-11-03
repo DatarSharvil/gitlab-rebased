@@ -225,8 +225,9 @@ refuses a record set carrying any **private work**.
 A route is typed against `Reports`, from `theReports()`: save a report, find a page of one, its stamp or its
 subject's years. `Store` adds what an operator needs — listing reports and runs, whether the database
 is reachable, closing it — and what a subject needs to take a year down with its runs and record sets, and implements
-`Sessions`, which holds what a jar refers to. The in-memory store the tests use mirrors the SQL's folding and ordering
-through `src/service/serving/holding.ts`; `theStoreContract` runs one suite against both.
+`Sessions`, which holds what a jar refers to and when its subject first came in a season. The in-memory store the
+tests use mirrors the SQL's folding and ordering through `src/service/serving/holding.ts`; `theStoreContract` runs one
+suite against both.
 
 **Provenance** — what the run that wrote a report recorded about itself: the instance it read and when it read it.
 No published file carries either, so the store's row must.

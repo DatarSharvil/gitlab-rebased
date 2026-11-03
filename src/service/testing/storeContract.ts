@@ -35,6 +35,8 @@ const run = (over: Partial<GatherRun> = {}): GatherRun => ({
   ...over,
 });
 
+const ALICE = 'gid://gitlab/User/1';
+
 export const theStoreContract = (holding: Holding): void => {
   const kept = async (...runs: GatherRun[]): Promise<Store> => {
     const store = await holding();
@@ -443,6 +445,17 @@ export const theStoreContract = (holding: Holding): void => {
       expect(await claimed(held, ['holding'])).toEqual([]);
     });
 
+    it('hands each back with who asked for it, and nobody for an operator’s', async () => {
+      const held = await kept(run({ id: 'asked', askedBy: ALICE }), run({ id: 'operators', username: 'bob' }));
+
+      await held.interrupt(['asked', 'operators'], NOW - A_MINUTE, 'shut down');
+
+      expect(Object.fromEntries((await held.claimInterrupted(aClaim())).map((one) => [one.id, one.askedBy]))).toEqual({
+        asked: ALICE,
+        operators: undefined,
+      });
+    });
+
     it('records nothing as interrupted that had already ended', async () => {
       const ended = run({ endedAt: '2027-01-02T03:05:05.000Z' });
       const held = await kept(ended);
@@ -543,6 +556,51 @@ export const theStoreContract = (holding: Holding): void => {
       expect(await held.end(lapsed, NOW)).toBeUndefined();
       expect(await held.end(alsoLapsed, NOW)).toBeUndefined();
       expect(await held.held(kept, NOW + 2)).toEqual(lasting(AN_HOUR));
+    });
+  });
+
+  describe('the people it counts in a season', () => {
+    const DECEMBER = Date.parse('2026-12-01T00:00:00.000Z');
+    const JANUARY = Date.parse('2027-01-31T23:59:59.999Z');
+    const FEBRUARY = Date.parse('2027-02-01T00:00:00.000Z');
+
+    it('counts each moment once a person, from February to the end of January', async () => {
+      const held = await holding();
+
+      await held.came(ALICE, 'signed in', DECEMBER);
+      await held.came(ALICE, 'signed in', JANUARY);
+      await held.came(ALICE, 'started', JANUARY);
+      await held.came('gid://gitlab/User/2', 'signed in', JANUARY);
+      await held.came(ALICE, 'signed in', FEBRUARY);
+
+      expect(await held.season(2026)).toEqual({ signedIn: 2, started: 1, published: 0, takenDown: 0 });
+      expect(await held.season(2027)).toEqual({ signedIn: 1, started: 0, published: 0, takenDown: 0 });
+    });
+
+    it('forgets a person who takes a year down, counting each year taken and nothing for a year it held none of', async () => {
+      const held = await holding(report(), report({ year: '2025' }));
+
+      await held.came(ALICE, 'published', DECEMBER);
+      await held.came('gid://gitlab/User/2', 'published', DECEMBER);
+      for (const year of ['2026', '2025', '2024']) await held.takeDown({ ...report(), year }, JANUARY);
+
+      expect(await held.season(2026)).toEqual({ signedIn: 0, started: 0, published: 1, takenDown: 2 });
+    });
+
+    it('folds the people of a season ended before it is told into its totals, keeping the count and not who', async () => {
+      const held = await holding();
+
+      await held.came(ALICE, 'signed in', DECEMBER);
+      await held.came(ALICE, 'started', DECEMBER);
+      await held.came(ALICE, 'signed in', FEBRUARY);
+      for (const endedBefore of [FEBRUARY - 1, FEBRUARY]) {
+        await held.closeSeasons(endedBefore);
+        await held.came(ALICE, 'signed in', JANUARY);
+      }
+      await held.came(ALICE, 'signed in', FEBRUARY);
+
+      expect(await held.season(2026)).toEqual({ signedIn: 2, started: 1, published: 0, takenDown: 0 });
+      expect(await held.season(2027)).toEqual({ signedIn: 1, started: 0, published: 0, takenDown: 0 });
     });
   });
 

@@ -24,7 +24,11 @@ export type RunState =
   | { readonly state: 'stopped' };
 
 export interface RunQueue {
-  ask(of: RunOf, by?: string): Promise<RunState | { readonly state: 'cooling'; readonly until: number }>;
+  ask(
+    of: RunOf,
+    by?: string,
+    subjectId?: string,
+  ): Promise<RunState | { readonly state: 'cooling'; readonly until: number }>;
   stateOf(by: string): RunState | undefined;
   drop(of: Pick<RunOf, 'username' | 'year'>, whileHeld?: () => Promise<void>): Promise<void>;
   wipe(): Promise<{ readonly wiped: Wiped; readonly dropped: number }>;
@@ -76,9 +80,10 @@ const straightTo = (into: Store): RunHandle => {
     started: (run) => into.keep(run),
     setArrived: (run) => into.keep(run),
     setFinished: (saved) => into.saveSet(saved),
-    stored: async ({ username, year, instanceUrl }, report, gatheredAt) => {
+    stored: async ({ username, year, instanceUrl, askedBy }, report, gatheredAt) => {
       await reports.save(report, year, { instanceUrl, gatheredAt });
       await into.dropSets(username, year).catch((cause: unknown) => theStoreHealth.failed(cause));
+      if (askedBy !== undefined) await into.came(askedBy, 'published', Date.parse(gatheredAt));
     },
     ended: (run) => into.keep(run),
   };
@@ -180,10 +185,10 @@ export const aRunQueue = (
     meters.queued(waiting.length, running);
   };
 
-  const queued = async (of: RunOf): Promise<Held> => {
+  const queued = async (of: RunOf, askedBy?: string): Promise<Held> => {
     const each: Held = {
       of,
-      run: aRun(of, now()),
+      run: { ...aRun(of, now()), askedBy },
       dropped: false,
       abandoned: new AbortController(),
       started: false,
@@ -232,7 +237,7 @@ export const aRunQueue = (
   };
 
   return {
-    ask: async (of, by) => {
+    ask: async (of, by, subjectId) => {
       const key = keyOf(of);
 
       if (wiping !== undefined) await wiping;
@@ -249,7 +254,7 @@ export const aRunQueue = (
 
       const going = held.get(key);
 
-      return stateIn(going !== undefined && going.run.endedAt === undefined ? going : await queued(of));
+      return stateIn(going !== undefined && going.run.endedAt === undefined ? going : await queued(of, subjectId));
     },
     stateOf: (by) => {
       const each = held.get(askedFor.get(by) ?? '');
@@ -326,10 +331,10 @@ export const aRunQueue = (
         holding: [...held.values()].map(({ run }) => run.id),
       });
 
-      for (const { username, instanceUrl, year, failure } of claimed) {
+      for (const { username, instanceUrl, year, failure, askedBy } of claimed) {
         if (failure === 'stopped answering') meters.gathered({ where: 'server', outcome: 'stopped', reason: failure });
         if (held.has(keyOf({ username, year })) || stopping || since !== wipes) continue;
-        await queued({ username, instanceUrl, year: Number(year) }).catch((cause: unknown) =>
+        await queued({ username, instanceUrl, year: Number(year) }, askedBy).catch((cause: unknown) =>
           theStoreHealth.failed(cause),
         );
       }
