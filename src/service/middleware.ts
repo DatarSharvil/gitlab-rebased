@@ -1,11 +1,14 @@
 import type { APIContext, MiddlewareHandler, MiddlewareNext } from 'astro';
 import type { PagePath } from '~/web/projections/pageData';
 import { aPathHere } from './authorising/authorisation';
+import { applicationOffered } from './authorising/registration';
 import { passageFor } from './gating/gate';
 import { correlationIdFrom, inCorrelation } from './logging/correlation';
 import type { Events } from './logging/events';
 import { failureOf, log, scrubbed } from './logging/serviceLog';
+import { countedVisit } from './measuring/counting';
 import { theMeters } from './metrics/meters';
+import { theStore } from './serving/store';
 import { fromThisOrigin } from './writing/admitting';
 
 const NOT_KEPT = { 'cache-control': 'no-store' };
@@ -69,6 +72,11 @@ export const onRequest: MiddlewareHandler = (context, next) => {
     const seconds = (performance.now() - started) / MS;
 
     theMeters.answered(context.routePattern, request.method, answer.status, seconds, renderedPages.get(request));
+    void countedVisit(context, answer.status, () => ({
+      application: applicationOffered(),
+      sessions: theStore(),
+      store: theStore(),
+    }));
     return answer;
   });
 };

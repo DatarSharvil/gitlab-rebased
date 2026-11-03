@@ -216,11 +216,11 @@ report carrying no **private work**. `publicReport` makes one, or refuses naming
 every way in: a sent report, a server run, a load, and a stored row read back.
 
 **Store** — where the reports are: one Postgres database, one row each, reached through one connection pool by
-`src/service/serving/store.ts`, and beside them the server runs that wrote some and the record sets of one that
-stopped. A row is keyed on the subject's account and the year, found by the username, and `REBASED_DATABASE_URL` names
-the database. It holds public work only: every writer stores a **public report** through `save` on `Reports` in
-`src/service/serving/reports.ts`, which computes its page data, and `savedSet` in `src/service/running/gathering.ts`
-refuses a record set carrying any **private work**.
+`src/service/serving/store.ts`, and beside them the server runs that wrote some, the record sets of one that stopped
+and the visits `countedVisit` in `src/service/measuring/counting.ts` counted. A row is keyed on the subject's account
+and the year, found by the username, and `REBASED_DATABASE_URL` names the database. It holds public work only: every
+writer stores a **public report** through `save` on `Reports` in `src/service/serving/reports.ts`, which computes its
+page data, and `savedSet` in `src/service/running/gathering.ts` refuses a record set carrying any **private work**.
 
 A route is typed against `Reports`, from `theReports()`: save a report, find a page of one, its stamp or its
 subject's years. `Store` adds what an operator needs — listing reports and runs, whether the database

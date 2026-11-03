@@ -13,6 +13,7 @@ import {
   seasonOf,
 } from '../serving/holding';
 import type {
+  Counted,
   GatherRun,
   Moment,
   Pages,
@@ -53,6 +54,15 @@ export const aStore = (...reports: StoredReport[]): Store => {
       takenDown,
     };
   };
+  const visits = new Map<string, Counted['visits'][number]>();
+  const daily = new Map<string, Counted['daily'][number]>();
+  const tally = <Row extends { count: number }>(counts: Map<string, Row>, row: Omit<Row, 'count'>): void => {
+    const key = JSON.stringify(Object.values(row));
+
+    counts.set(key, { ...row, count: (counts.get(key)?.count ?? 0) + 1 } as Row);
+  };
+  const rowsOf = <Row>(counts: Map<string, Row>): Row[] =>
+    [...counts].sort(([one], [other]) => one.localeCompare(other)).map(([, row]) => row);
   const setsAt = (subject: string, year: string) => `${usernameKey(subject)}/${year}/`;
   const lapseSets = (now: number): void => {
     for (const [key, { until }] of sets) if (until <= now) sets.delete(key);
@@ -153,6 +163,7 @@ export const aStore = (...reports: StoredReport[]): Store => {
 
       for (const key of sets.keys()) if (key.startsWith(setsAt(username, year))) sets.delete(key);
       for (const [id, run] of kept) if (sameUsername(run.username, username) && run.year === year) kept.delete(id);
+      for (const [key, visit] of visits) if (heldAt(visit) === heldAt(address)) visits.delete(key);
       paged.delete(heldAt(address));
       if (!held.delete(heldAt(address))) return false;
       for (const [key, person] of people) if (person.subjectId === subjectId) people.delete(key);
@@ -255,11 +266,18 @@ export const aStore = (...reports: StoredReport[]): Store => {
       return found !== undefined && now < found.expiresAt ? found : undefined;
     },
     lapse: async (now) => lapse(now),
+    count: async ({ subject, year, day }, seen) => {
+      if ('measure' in seen) return tally(daily, { day, ...seen });
+      const newest = newestAt(subject, year);
+
+      if (newest !== undefined) tally(visits, { subjectId: newest.subjectId, year, day, source: seen.source });
+    },
+    counted: async () => ({ visits: rowsOf(visits), daily: rowsOf(daily) }),
     reachable: async () => undefined,
     wipe: async () => {
       const wiped = { reports: held.size, gathers: kept.size, runSets: sets.size, sessions: sessions.size };
 
-      for (const each of [held, paged, kept, sessions, beats, sets]) each.clear();
+      for (const each of [held, paged, kept, sessions, beats, sets, visits]) each.clear();
       resumable.clear();
       return wiped;
     },
