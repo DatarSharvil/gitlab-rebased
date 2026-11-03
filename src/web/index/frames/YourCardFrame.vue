@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import { pageUrl } from '~/web/components/sitePages';
-import { archetype as archetypeOf } from '../archetype';
 import CardEmblem from './CardEmblem.vue';
 import CardShare from './CardShare.vue';
 import FrameShell from './FrameShell.vue';
@@ -33,8 +32,7 @@ const emit = defineEmits<{ replay: [keyboard: boolean] }>();
 
 const copy = shownCopy(yourCardCopy());
 const card = computed(() => roadCard(props.figures, props.username));
-const archetype = computed(() => archetypeOf(props.figures)?.key ?? null);
-const types = computed(() => builderTypes(archetype.value));
+const types = computed(() => builderTypes(card.value.archetype));
 const dashboardUrl = computed(() => pageUrl(props.base, 'dashboard', window.location.href));
 </script>
 
@@ -50,7 +48,7 @@ const dashboardUrl = computed(() => pageUrl(props.base, 'dashboard', window.loca
     <p v-for="(clause, index) in copy.body" :key="index" class="frame-body max-w-[36ch] text-(--mute)">
       {{ spoken(clause) }}
     </p>
-    <CardShare class="gl-mt-7" :card="card" :year="gitlabYear" :archetype="archetype">
+    <CardShare class="gl-mt-7" :card="card" :year="gitlabYear">
       <RebasedButton category="tertiary" icon="dashboard" :href="dashboardUrl">Your dashboard</RebasedButton>
       <RebasedButton category="tertiary" @click="emit('replay', $event.detail === 0)">
         Replay <span aria-hidden="true">↑</span>

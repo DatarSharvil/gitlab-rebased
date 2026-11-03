@@ -484,5 +484,4 @@ const guardianWith = (year: Partial<ReadersYear>): StoryFigures =>
 
 export const EDGE_CASES = {
   nothingMerged: guardianWith({ merged: {}, mergedByMonth: repeated(12, 0) }),
-  oneReview: guardianWith({ reviewedByMonth: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0] }),
 } satisfies Record<string, StoryFigures>;

@@ -155,6 +155,7 @@ const biggestHeart = (layout: Layout): StageFocus => {
 
 export const heartsStage = (figures: Hearts): FrameStage => {
   const { uniqueCollaborators } = figures;
+  const crowd = closenessOf(figures);
   const base = { road: ROAD_LEVEL, reach: ROOM_REACH, ground: 'meadow' as const };
   if (uniqueCollaborators <= 0)
     return { ...base, label: 'An empty road, waiting for company', focus: () => ({ x: 0, y: 0, road: true }) };
@@ -168,8 +169,8 @@ export const heartsStage = (figures: Hearts): FrameStage => {
       ],
     },
     clearing: clearingOf(Math.min(MOST_PEOPLE, uniqueCollaborators)),
-    marks: teammates(closenessOf(figures), 'wide'),
+    marks: teammates(crowd, 'wide'),
     focus: () => biggestHeart('wide'),
-    narrow: { marks: teammates(closenessOf(figures), 'narrow'), focus: () => biggestHeart('narrow') },
+    narrow: { marks: teammates(crowd, 'narrow'), focus: () => biggestHeart('narrow') },
   };
 };

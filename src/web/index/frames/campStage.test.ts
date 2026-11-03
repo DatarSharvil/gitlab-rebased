@@ -9,7 +9,7 @@ import { EDGE_CASES, FIXTURES } from './figureFixtures';
 const LONG_NAME = 'frontend-platform-design-system-component-library-migration-tooling';
 
 const campOf = (merged: number, name: string | null = 'gitlab') =>
-  campStage({ projectMerges: [{ name, merged }], totalMergedMRs: merged });
+  campStage({ projectMerges: [{ name, merged }] });
 
 const pixelsOf = (merged: number, name: string | null = 'gitlab') =>
   marksOf(campOf(merged, name)).flatMap((mark) => (mark.kind === 'pixels' ? [mark] : []));
