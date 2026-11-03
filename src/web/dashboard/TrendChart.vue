@@ -11,9 +11,8 @@ import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import { lineTrend } from '../components/charts';
 import { useChart } from '../components/composables/useChart';
+import type { MergeRequestRole as Role } from './people/mrCollaborators';
 import type { TrendView } from './trendSeries';
-
-type Role = 'authored' | 'reviewed' | 'assigned';
 
 const props = defineProps<{
   trend: { categories: string[]; data: Partial<Record<Role, number[]>> };

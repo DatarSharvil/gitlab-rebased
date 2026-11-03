@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
+import { MONTHS } from '../../components/charts';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import { type ActivitySources, streakFigures } from '../../figures/activity';
 
@@ -10,14 +11,11 @@ const animatedStreak = ref(0);
 const animatedCurrent = ref(0);
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const figures = computed(() => streakFigures(props, props.gitlabYear, new Date(props.lastUpdated)));
 
 const formatDate = (day: string) =>
-  day
-    ? new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
-    : '';
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 onMounted(() => {
   gsap.to(animatedStreak, {
@@ -52,7 +50,7 @@ onMounted(() => {
       <div class="gl-text-[3.75rem] gl-leading-52 gl-font-bold gl-text-strong gl-mb-3">{{ animatedStreak }} days</div>
 
       <div class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">
-        <span v-if="figures.longest.from && figures.longest.to">
+        <span v-if="figures.longest.days">
           {{ formatDate(figures.longest.from) }}
           - {{ formatDate(figures.longest.to) }}
         </span>
@@ -106,7 +104,7 @@ onMounted(() => {
           <div>
             <div class="gl-text-sm gl-leading-16 gl-text-subtle">Top month</div>
             <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
-              {{ MONTH_NAMES[figures.busiestMonth.month] }}
+              {{ MONTHS[figures.busiestMonth.month] }}
             </div>
           </div>
         </div>
