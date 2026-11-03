@@ -48,6 +48,7 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_REQUESTS_PER_MINUTE`   | Most requests that account sends in any minute, runs and checks alike. Defaults to `90`  |
 | `REBASED_GTM_CONTAINER_ID`      | The Tag Manager container a page loads, under Google's consent defaults. Unset, none     |
 | `REBASED_ONETRUST_DOMAIN_ID`    | The OneTrust domain script that asks for that consent. Unset, no tag loads               |
+| `REBASED_STATS_TOKEN`           | What `POST /stats` answers to: see **The season's numbers**. Unset, 404                  |
 | `GITLAB_TOKEN`                  | The token `cli:run` reads, from the shell only                                           |
 | `HOST`, `PORT`                  | What the node adapter listens on. Default `localhost` and `4321`                         |
 | `REBASED_METRICS_PORT`          | Where the metrics are served, on `HOST`. Defaults to `9090`                              |
@@ -212,6 +213,14 @@ never reach Mimir.
 dashboards.gitlab.net, which only team members can open. To import it: Dashboards → New → Import, paste
 the file, choose the **Playground** folder and `Mimir - Runway` as the datasource. Keep its `protected`
 tag, because Playground deletes a dashboard without it a week after its last edit.
+
+## The season's numbers
+
+`POST /stats` answers the store's counts per season and day to `Authorization: Bearer $REBASED_STATS_TOKEN`,
+24 characters or more and kept in Vault, and is behind the gate where one is set. The body is
+`{"team": [], "forks": []}` of usernames, either list optional: who published in a season is split into `team`
+and `community`, and counted in `onBothPaths` where `forks` names them too. `publishRate` is published of signed
+in. No username is answered.
 
 ## Gathering in the browser
 

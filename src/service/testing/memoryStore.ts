@@ -248,6 +248,13 @@ export const aStore = (...reports: StoredReport[]): Store => {
       for (const [key, { season }] of people) if (closed.has(season)) people.delete(key);
     },
     season: async (season) => counted(season),
+    publishers: async (season) =>
+      [...people.values()]
+        .filter((person) => person.season === season && person.came.has('published'))
+        .flatMap(({ subjectId }) => [...held.values()].filter((stored) => stored.subjectId === subjectId))
+        .sort(byGatheredAt)
+        .filter((stored, at, all) => all.findIndex(({ subjectId }) => subjectId === stored.subjectId) === at)
+        .map(({ username }) => usernameKey(username)),
     open: async (authorisation) => {
       const reference = aReference();
 

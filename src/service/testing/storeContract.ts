@@ -587,6 +587,22 @@ export const theStoreContract = (holding: Holding): void => {
       expect(await held.season(2026)).toEqual({ signedIn: 0, started: 0, published: 1, takenDown: 2 });
     });
 
+    it('names who published in a season once each, by their newest report’s username, and nobody whose report it lacks', async () => {
+      const RENAMED = { ...GATHERED, gatheredAt: '2027-02-01T00:00:00.000Z' };
+      const CAROL = 'gid://gitlab/User/3';
+      const held = await holding(
+        report(),
+        report({ year: '2025', username: 'Alice2', provenance: RENAMED }),
+        report({ subjectId: CAROL, username: 'carol' }),
+      );
+
+      await held.came(ALICE, 'published', DECEMBER);
+      await held.came('gid://gitlab/User/2', 'published', DECEMBER);
+      await held.came(CAROL, 'signed in', DECEMBER);
+
+      expect(await held.publishers(2026)).toEqual(['alice2']);
+    });
+
     it('folds the people of a season ended before it is told into its totals, keeping the count and not who', async () => {
       const held = await holding();
 

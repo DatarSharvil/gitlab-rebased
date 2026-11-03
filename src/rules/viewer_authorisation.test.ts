@@ -41,6 +41,9 @@ const SERVER_START = `${SERVICE}/running/serve.ts`;
 
 const SEALING = `${SERVICE}/session/sealing.ts`;
 
+/** Reads the bearer header a request to `/stats` carries, and sends none. */
+const STATS = `${SERVICE}/stats/tallying.ts`;
+
 /** Runs before every route, on the server alone. */
 const MIDDLEWARE = `${SERVICE}/middleware.ts`;
 
@@ -173,8 +176,8 @@ describe('the authorisation a viewer gives the service', () => {
     expect(naming(THE_TOKEN, [A_DOUBLE, STORE_CONTRACT])).toEqual([AUTHORISATION, GATHERING, STORE, VIEWING].sort());
   });
 
-  it('is sent as a bearer token by the one module that builds a request to an instance', () => {
-    expect(naming(BEARER, [A_DOUBLE])).toEqual([AUTHORISATION]);
+  it('is sent as a bearer token by the one module that builds a request to an instance, the stats route reading another', () => {
+    expect(naming(BEARER, [A_DOUBLE])).toEqual([AUTHORISATION, STATS]);
   });
 
   it('is for two grants, each named once, and spelled out in no template', () => {
@@ -207,6 +210,7 @@ describe('the authorisation a viewer gives the service', () => {
         RUN_QUEUE,
         SERVER_START,
         SEALING,
+        STATS,
       ].sort(),
     );
     expect(
