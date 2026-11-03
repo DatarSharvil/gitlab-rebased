@@ -1,18 +1,13 @@
 ---
 interface Props {
-  title?: string;
-  description: string;
-  centred?: boolean;
+  title: string;
+  description?: string;
 }
 
-const { title, description, centred = false } = Astro.props;
+const { title, description } = Astro.props;
 ---
 
-<header class:list={['gl-py-8', centred && 'gl-text-center']}>
-  <slot name="title">
-    <h1 class="gl-heading-1 gl-mb-3">{title}</h1>
-  </slot>
-  <p class:list={['gl-text-400 gl-leading-24 gl-text-subtle gl-max-w-62', centred && 'gl-mx-auto gl-mt-5']}>
-    {description}
-  </p>
+<header class="gl-py-8">
+  <h1 class="gl-heading-1 gl-mb-3">{title}</h1>
+  {description && <p class="gl-text-400 gl-leading-24 gl-text-subtle gl-max-w-62">{description}</p>}
 </header>

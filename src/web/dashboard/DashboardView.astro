@@ -15,7 +15,6 @@ import MergeRequestStats from './mergeRequests/MergeRequestStats.vue';
 import ReviewSpeedGauge from './mergeRequests/ReviewSpeedGauge.vue';
 import GitLabMRCollaborators from './people/GitLabMRCollaborators.vue';
 import GitLabSocialNetwork from './people/GitLabSocialNetwork.vue';
-import RebasedTitle from './RebasedTitle.vue';
 
 type Props = PageView<typeof dashboardData>;
 
@@ -24,12 +23,7 @@ const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
 
 <PageShell currentPage="dashboard" base={base} userInfo={data.userInfo} lastUpdated={lastUpdated}>
   {Astro.slots.has('controls') && <slot name="controls" slot="controls" />}
-  <PageHeader
-    description="Your year at GitLab, rebased. Discover your contributions, collaborations, and impact."
-    centred
-  >
-    <RebasedTitle slot="title" year={year} />
-  </PageHeader>
+  <PageHeader title="Your year at a glance" />
 
   <div class="gl-flex gl-flex-col gl-gap-5">
     <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />
