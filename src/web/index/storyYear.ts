@@ -4,7 +4,6 @@ import type { StoryFigures, StorySources } from './storyFigures';
 
 const WITHHELD_WITHOUT = {
   diffStats: ['totalLinesAdded', 'totalLinesDeleted'],
-  activityEvents: ['movedSomeoneForward'],
 } as const satisfies Partial<Record<Capability, readonly (keyof StoryFigures)[]>>;
 
 type Withholding = keyof typeof WITHHELD_WITHOUT;

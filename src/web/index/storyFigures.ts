@@ -29,8 +29,6 @@ interface AuthoredAggregates {
 
 interface ReviewedAggregates {
   createdAt: string;
-  mergedAt?: string | null;
-  approvedAt?: string | null;
 }
 
 interface Moments {
@@ -64,7 +62,6 @@ export interface StorySources {
 export interface StoryFigures {
   totalAuthoredMRs: number;
   totalReviewedMRs: number;
-  movedSomeoneForward: number | null;
   totalLinesAdded: number | null;
   totalLinesDeleted: number | null;
   uniqueCollaborators: number;
@@ -94,14 +91,6 @@ const byMergesThenName = (a: ProjectMerges, b: ProjectMerges): number =>
   (a.name ?? '').localeCompare(b.name ?? '');
 
 const DAY_MS = 86_400_000;
-
-const movedSomeoneForward = (reviewed: ReviewedAggregates[]): number | null => {
-  if (reviewed.some((mr) => mr.approvedAt === undefined)) return null;
-  return reviewed.filter(({ approvedAt, mergedAt }) => {
-    const waited = Date.parse(mergedAt ?? '') - Date.parse(approvedAt ?? '');
-    return waited >= 0 && waited <= DAY_MS;
-  }).length;
-};
 
 const TOP_COLLABORATORS = 24;
 
@@ -149,7 +138,6 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
   const figures: StoryFigures = {
     totalAuthoredMRs: authored.length,
     totalReviewedMRs: reviewed.length,
-    movedSomeoneForward: movedSomeoneForward(reviewed),
     totalLinesAdded: authored.reduce((sum, mr) => sum + mr.totalLinesAdded, 0),
     totalLinesDeleted: authored.reduce((sum, mr) => sum + mr.totalLinesDeleted, 0),
     uniqueCollaborators: [...collaborators].filter((name) => isCollaborator(name, username)).length,
