@@ -1,6 +1,7 @@
 ---
 import PageShell from '../components/PageShell.astro';
 import type { PageView } from '../components/pageView';
+import RebasedDashboardHero from '../components/rebased/RebasedDashboardHero.vue';
 import type { dashboardData } from '../projections/dashboardSources';
 import ContributionHeatmap from './activity/ContributionHeatmap.vue';
 import MonthlyMomentum from './activity/MonthlyMomentum.vue';
@@ -22,8 +23,15 @@ const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
 
 <PageShell currentPage="dashboard" base={base} userInfo={data.userInfo} lastUpdated={lastUpdated}>
   {Astro.slots.has('controls') && <slot name="controls" slot="controls" />}
+  <RebasedDashboardHero
+    userInfo={data.userInfo}
+    capabilities={data.capabilities}
+    story={data.story}
+    gitlabYear={year}
+  />
+
   <header class="gl-pb-5">
-    <h1 class="gl-heading-display gl-mb-0">Your year <span class="gl-text-brand-orange-02p">at a glance</span></h1>
+    <h2 class="gl-heading-display gl-mb-0">Your year <span class="gl-text-brand-orange-02p">at a glance</span></h2>
   </header>
 
   <div class="gl-flex gl-flex-col gl-gap-5">
