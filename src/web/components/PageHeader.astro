@@ -1,7 +1,7 @@
 ---
 interface Props {
   title: string;
-  description?: string;
+  description: string;
 }
 
 const { title, description } = Astro.props;
@@ -9,5 +9,5 @@ const { title, description } = Astro.props;
 
 <header class="gl-py-8">
   <h1 class="gl-heading-1 gl-mb-3">{title}</h1>
-  {description && <p class="gl-text-400 gl-leading-24 gl-text-subtle gl-max-w-62">{description}</p>}
+  <p class="gl-text-400 gl-leading-24 gl-text-subtle gl-max-w-62">{description}</p>
 </header>
