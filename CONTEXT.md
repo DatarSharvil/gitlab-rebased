@@ -128,7 +128,7 @@ per report and page with the `PAGES_VERSION` that computed it, and computes it a
 time a page of another version is asked for.
 
 **Dashboard** — every figure of a year on one page, `/dashboard`, its cards in five sections: activity, merge
-requests, issues and epics, code, people. In dark mode its title is the cover's headline.
+requests, issues and epics, code, people.
 
 **Chrome** — what is drawn around a view: the layout, the action bar, the footer. None of it reads a report or an
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
