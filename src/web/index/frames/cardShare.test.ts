@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { cardFileName, type ShareDevice, shareableUrl, shareCard } from './cardShare';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MEASURED } from '~/web/components/measure';
+import { browserDevice, cardFileName, type ShareDevice, shareableUrl, shareCard } from './cardShare';
 
 const IMAGE = new Blob(['png'], { type: 'image/png' });
 const URL_HERE = 'https://rebased.example/2026/';
@@ -101,6 +102,30 @@ describe('sharing the card', () => {
     };
     reader.share = (data) => sharing(data, reader.shared);
     expect(await share(reader)).toBe('Link shared');
+  });
+});
+
+describe('the browser device', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('measures a share once it went through, and not a cancelled one', async () => {
+    const measured: unknown[] = [];
+    const document = new EventTarget();
+    const share = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(abort());
+
+    document.addEventListener(MEASURED, (event) => measured.push((event as CustomEvent).detail));
+    vi.stubGlobal('document', document);
+    vi.stubGlobal('navigator', { share, clipboard: { writeText: () => Promise.resolve() } });
+    const reader = browserDevice();
+
+    await reader.share?.({ url: URL_HERE });
+    await reader.share?.({ url: URL_HERE }).catch(() => undefined);
+    await reader.writeText?.(URL_HERE);
+
+    expect(measured).toEqual([
+      { name: 'share', params: { method: 'native', content_type: 'card' } },
+      { name: 'share', params: { method: 'copy', content_type: 'card' } },
+    ]);
   });
 });
 

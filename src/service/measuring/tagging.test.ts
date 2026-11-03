@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { pageTold } from './tagging';
+import { MEASURED } from '~/web/components/measure';
+import { pageTold, tagThePage } from './tagging';
 
 const SITE = 'https://rebased.gitlab.com';
 
@@ -33,5 +34,34 @@ describe('what Google is told about a page', () => {
     expect(pageTold(`${SITE}/alice/2025`, 'https://www.linkedin.com/in/alice/').page_referrer).toBe(
       'https://www.linkedin.com/',
     );
+  });
+});
+
+describe('what Google is told about a moment', () => {
+  it('sets every allowed key on each push, and pushes only values from its fixed lists', () => {
+    const document = Object.assign(new EventTarget(), {
+      referrer: '',
+      head: { append: () => undefined },
+      createElement: () => ({ setAttribute: () => undefined }),
+    });
+    const page = { location: { href: `${SITE}/alice/2025?traffic_type=internal` }, document, dataLayer: [] };
+    const held = new Map<string, string>();
+    const measured = (name: string, params: Record<string, unknown>) =>
+      document.dispatchEvent(new CustomEvent(MEASURED, { detail: { name, params } }));
+
+    tagThePage(
+      page as unknown as Window,
+      { container: 'GTM-TEST', consentDomain: 'test' },
+      { getItem: (key) => held.get(key) ?? null, setItem: (key, value) => void held.set(key, value) },
+    );
+    measured('share', { method: 'copy', content_type: 'card', username: 'alice' });
+    measured('share', { method: 'alice', content_type: 'card' });
+    measured('/alice/2025', {});
+    measured('page_takedown', { page_location: `${SITE}/alice/2025` });
+
+    expect(page.dataLayer.slice(1)).toStrictEqual([
+      { event: 'rebased.share', method: 'copy', content_type: 'card', traffic_type: 'internal' },
+      { event: 'rebased.page_takedown', method: undefined, content_type: undefined, traffic_type: 'internal' },
+    ]);
   });
 });

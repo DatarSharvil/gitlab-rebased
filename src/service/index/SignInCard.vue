@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { measure } from '~/web/components/measure';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import type { Application } from '../authorising/authorisation';
 import SignedInAs from '../authorising/SignedInAs.vue';
@@ -18,6 +19,11 @@ interface Props {
 const props = defineProps<Props>();
 
 const { viewer, asking, failure, signIn, signOut } = useViewer(() => props.application);
+
+const startSignIn = (): void => {
+  measure('sign_in_start', { method: 'gitlab' });
+  void signIn();
+};
 
 const years = ref<YearHeld[]>();
 
@@ -77,7 +83,7 @@ const LEDE = 'cover-lede max-w-[30ch] text-(--mute)';
     </template>
 
     <div v-else class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-5">
-      <RebasedButton variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
+      <RebasedButton variant="confirm" @click="startSignIn">Sign in with GitLab</RebasedButton>
       <span class="gl-font-monospace gl-text-sm text-(--mute)">read-only, nothing is posted</span>
     </div>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { measure } from '~/web/components/measure';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import { pageUrl } from '~/web/components/sitePages';
 import CardEmblem from './CardEmblem.vue';
@@ -49,7 +50,14 @@ const dashboardUrl = computed(() => pageUrl(props.base, 'dashboard', window.loca
       {{ spoken(clause) }}
     </p>
     <CardShare class="gl-mt-7" :card="card" :year="gitlabYear">
-      <RebasedButton category="tertiary" icon="dashboard" :href="dashboardUrl">Your dashboard</RebasedButton>
+      <RebasedButton
+        category="tertiary"
+        icon="dashboard"
+        :href="dashboardUrl"
+        @click="measure('dashboard_open', { content_type: 'dashboard' })"
+      >
+        Your dashboard
+      </RebasedButton>
       <RebasedButton category="tertiary" @click="emit('replay', $event.detail === 0)">
         Replay <span aria-hidden="true">↑</span>
       </RebasedButton>

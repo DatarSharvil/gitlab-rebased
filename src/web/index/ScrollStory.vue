@@ -7,6 +7,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
+import { measure as measureMoment } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RenderedFrame from './frames/RenderedFrame.vue';
 import StoryCanvas from './StoryCanvas.vue';
@@ -47,6 +48,11 @@ const measure = () => {
 };
 
 watch(reduced, follow);
+watch(
+  () => timeline.value.current === frames.length - 1,
+  () => measureMoment('story_complete', { content_type: 'story' }),
+  { once: true },
+);
 
 const ticks = useTemplateRef<InstanceType<typeof RebasedButton>[]>('ticks');
 const said = ref('');
