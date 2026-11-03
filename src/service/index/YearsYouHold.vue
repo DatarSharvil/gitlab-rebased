@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { measure } from '~/web/components/measure';
 import { buttonClasses } from '~/web/components/rebased/button';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
@@ -33,6 +34,7 @@ const takeDown = async (year: string): Promise<void> => {
   takingDown.value = true;
   try {
     await takeDownYourYear(year);
+    measure('page_takedown', {});
     emit('takenDown', year);
   } catch (cause) {
     failure.value = failureIn(cause);

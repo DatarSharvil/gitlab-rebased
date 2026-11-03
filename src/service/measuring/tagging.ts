@@ -1,3 +1,4 @@
+import { MEASURED, type Measured, MOMENTS } from '~/web/components/measure';
 import { SITE_PAGES } from '~/web/components/sitePages';
 import { holdsAGrant, type Tab } from '../authorising/browser';
 
@@ -19,6 +20,17 @@ const A_YEAR = /^\d{4}$/;
 
 /** Google Ads reads its click ids, and Google's cross-domain linker `_gl`, off the page's address. */
 const AD_PARAMETERS = new Set(['gclid', 'gbraid', 'wbraid', '_gl']);
+
+const ALLOWED: Readonly<Record<string, Readonly<Record<string, readonly unknown[]>>>> = MOMENTS;
+
+/** Tag Manager carries a key over from one push to every later push that leaves it out. */
+const UNSET = Object.fromEntries(
+  Object.values(ALLOWED)
+    .flatMap(Object.keys)
+    .map((key) => [key, undefined]),
+);
+
+const INTERNAL = 'rebased.internal';
 
 export interface Measurement {
   readonly container?: string;
@@ -75,6 +87,14 @@ export const pageTold = (href: string, referrer: string): PageTold => {
   };
 };
 
+const momentOf = ({ name, params }: Measured): Record<string, unknown> | undefined => {
+  if (!Object.hasOwn(ALLOWED, name)) return undefined;
+  const allowed = Object.entries(ALLOWED[name]);
+
+  if (!allowed.every(([key, values]) => values.includes(params[key]))) return undefined;
+  return Object.fromEntries(allowed.map(([key]) => [key, params[key]]));
+};
+
 const appendScript = (document: Document, attributes: Record<string, string>): void => {
   const element = document.createElement('script');
 
@@ -86,15 +106,20 @@ const appendScript = (document: Document, attributes: Record<string, string>): v
 export const tagThePage = (
   page: TaggedWindow,
   { container, consentDomain }: Measurement,
-  tab: Pick<Tab, 'getItem'>,
+  tab: Pick<Tab, 'getItem' | 'setItem'>,
 ): void => {
   if (holdsAGrant(tab)) return;
+  if (new URL(page.location.href).searchParams.get('traffic_type') === 'internal') tab.setItem(INTERNAL, '');
+  const trafficType = tab.getItem(INTERNAL) === null ? undefined : 'internal';
   let told = pageTold(page.location.href, page.document.referrer);
+  const push = (name: string, params: object) => {
+    page.dataLayer ??= [];
+    page.dataLayer.push({ event: `rebased.${name}`, ...UNSET, ...params, traffic_type: trafficType });
+  };
   // A Google tag sends the page's own address and title with every event, unless told otherwise.
   const tell = () => {
     page.gtag?.('set', told);
-    page.dataLayer ??= [];
-    page.dataLayer.push({ event: 'rebased.page_view', ...told });
+    push('page_view', told);
   };
 
   page.document.addEventListener('astro:after-swap', () => {
@@ -121,5 +146,11 @@ export const tagThePage = (
   });
   if (container === undefined) return;
   tell();
+  page.document.addEventListener(MEASURED, (event) => {
+    const { detail } = event as CustomEvent<Measured>;
+    const moment = momentOf(detail);
+
+    if (moment !== undefined) push(detail.name, moment);
+  });
   appendScript(page.document, { async: '', src: `${TAG_MANAGER}/gtm.js?id=${encodeURIComponent(container)}` });
 };

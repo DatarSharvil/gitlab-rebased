@@ -1,3 +1,4 @@
+import { measure } from '~/web/components/measure';
 import type { ArchetypeKey } from '../archetype';
 
 type ShareRoute = 'image' | 'link' | 'copy' | 'message';
@@ -21,10 +22,16 @@ export interface ShareDevice {
   writeText?: (text: string) => Promise<void>;
 }
 
+const shared = (method: 'native' | 'copy') => measure('share', { method, content_type: 'card' });
+
 export const browserDevice = (): ShareDevice => ({
   ...(typeof navigator.canShare === 'function' ? { canShare: (data) => navigator.canShare(data) } : {}),
-  ...(typeof navigator.share === 'function' ? { share: (data) => navigator.share(data) } : {}),
-  ...(navigator.clipboard?.writeText ? { writeText: (text) => navigator.clipboard.writeText(text) } : {}),
+  ...(typeof navigator.share === 'function'
+    ? { share: (data) => navigator.share(data).then(() => shared('native')) }
+    : {}),
+  ...(navigator.clipboard?.writeText
+    ? { writeText: (text) => navigator.clipboard.writeText(text).then(() => shared('copy')) }
+    : {}),
 });
 
 const SHARE_MESSAGES: Record<ShareRoute, string> = {
