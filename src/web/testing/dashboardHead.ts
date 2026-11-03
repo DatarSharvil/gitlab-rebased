@@ -1,12 +1,12 @@
 import { h } from 'vue';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
-import CoverTitle from '../components/CoverTitle.vue';
 import { PAGE_CONTAINER } from '../components/pageContainer';
 import ContributionHeatmap from '../dashboard/activity/ContributionHeatmap.vue';
 import MonthlyMomentum from '../dashboard/activity/MonthlyMomentum.vue';
 import ProductivityStreak from '../dashboard/activity/ProductivityStreak.vue';
 import TimePatterns from '../dashboard/activity/TimePatterns.vue';
 import WeekdayHeatmap from '../dashboard/activity/WeekdayHeatmap.vue';
+import RebasedTitle from '../dashboard/RebasedTitle.vue';
 import type { ActivitySources } from '../figures/activity';
 
 const YEAR = '2026';
@@ -31,7 +31,7 @@ const ACTIVITY: ActivitySources = {
 export const DashboardHead = () =>
   h('div', { class: `gl-min-h-screen gl-pt-11 ${PAGE_CONTAINER}` }, [
     h('header', { class: 'gl-py-8 gl-text-center' }, [
-      h(CoverTitle, { year: YEAR }),
+      h(RebasedTitle, { year: YEAR }),
       h(
         'p',
         { class: 'gl-text-400 gl-leading-24 gl-text-subtle gl-max-w-62 gl-mx-auto gl-mt-5' },
