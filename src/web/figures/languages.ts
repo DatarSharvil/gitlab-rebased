@@ -70,5 +70,3 @@ export const languageOf = (extension: string): Language =>
     name: safeLabel.test(extension.slice(1)) ? extension.slice(1) : 'Other',
     color: UNNAMED,
   };
-
-export const languageName = (extension: string): string => languageOf(extension).name;

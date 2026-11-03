@@ -98,7 +98,11 @@ describe('the story timeline', () => {
     });
 
     it('splitting it into the lead block’s hop, the cells’ arrival and the frame’s own action', () => {
-      expect(stagePhases(pinnedStage(0))).toEqual({ hop: 1, arrive: expect.closeTo(0.361, 3), action: expect.closeTo(0.1996, 4) });
+      expect(stagePhases(pinnedStage(0))).toEqual({
+        hop: 1,
+        arrive: expect.closeTo(0.361, 3),
+        action: expect.closeTo(0.1996, 4),
+      });
       expect(stagePhases(pinnedStage(1))).toEqual({ hop: 1, arrive: 1, action: 1 });
     });
   });

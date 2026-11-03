@@ -1,7 +1,6 @@
 import { formatFigure } from './frameFigure';
 
-export const plural = (count: number, singular: string): string =>
-  Math.abs(count) === 1 ? singular : `${singular}s`;
+export const plural = (count: number, singular: string): string => (Math.abs(count) === 1 ? singular : `${singular}s`);
 
 export const counted = (count: number, singular: string): string => `${formatFigure(count)} ${plural(count, singular)}`;
 

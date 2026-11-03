@@ -111,7 +111,9 @@ const sourcesOf = (year: ReadersYear): Sources => {
     },
     reviewedMergeRequests: {
       publicMergeRequests: [],
-      privateMergeRequests: byMonth(year.reviewedByMonth).map((month) => ({ createdAt: `${monthOf(month)}-15T12:00:00Z` })),
+      privateMergeRequests: byMonth(year.reviewedByMonth).map((month) => ({
+        createdAt: `${monthOf(month)}-15T12:00:00Z`,
+      })),
     },
     issues: { publicIssues: [], privateIssues: [] },
     epics: { publicEpics: [], privateEpics: [] },

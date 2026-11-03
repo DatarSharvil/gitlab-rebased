@@ -10,6 +10,8 @@ interface Props {
 }
 
 const { username, year, instanceUrl, previewImage } = Astro.props;
+const title = `GitLab Rebased ${year} - @${username}`;
+const description = `Check out @${username}'s GitLab year in review for ${year}! See their impact, collaboration stats, and more.`;
 ---
 
 <!doctype html>
@@ -29,14 +31,11 @@ const { username, year, instanceUrl, previewImage } = Astro.props;
 
     <meta name="generator" content={Astro.generator} />
 
-    <title>GitLab Rebased {year} - @{username}</title>
+    <title>{title}</title>
 
     <meta property="og:type" content="website" />
-    <meta property="og:title" content={`GitLab Rebased ${year} - @${username}`} />
-    <meta
-      property="og:description"
-      content={`Check out @${username}'s GitLab year in review for ${year}! See their impact, collaboration stats, and more.`}
-    />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
     {previewImage && (
       <>
         <meta property="og:image" content={previewImage} />
@@ -46,11 +45,8 @@ const { username, year, instanceUrl, previewImage } = Astro.props;
     )}
 
     <meta name="twitter:card" content={previewImage ? 'summary_large_image' : 'summary'} />
-    <meta name="twitter:title" content={`GitLab Rebased ${year} - @${username}`} />
-    <meta
-      name="twitter:description"
-      content={`Check out @${username}'s GitLab year in review for ${year}! See their impact, collaboration stats, and more.`}
-    />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
     {previewImage && <meta name="twitter:image" content={previewImage} />}
 
     <ThemeClass />

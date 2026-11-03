@@ -2,10 +2,13 @@
 import { COST_CLASSES, sourceOf } from '~/cli/interface_map/fetching';
 import census from '~/cli/reference/census.json';
 import dataMap from '../../../doc/generated/DataInterfaceMap.json';
+import { MONTHS } from '../components/charts';
 import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { SITE_PAGES } from '../components/sitePages';
+import { pluralize } from '../components/utils';
 import { CARD_GROUPS, type StoryCardSources, storyCardFigures, WITHHELD } from '../figures/storyCard';
+import { sum } from '../figures/sums';
 import { LISTED_FILES, type publishedFileExamples, recordSetsOf } from '../projections/dataSources';
 
 interface Props {
@@ -29,7 +32,7 @@ const exampleOf = (value: unknown): string | null => {
 };
 
 const requestSources = Object.entries(census.byProcessor)
-  .map(([source, operations]) => [source, Object.values(operations).reduce((sum, count) => sum + count, 0)] as const)
+  .map(([source, operations]) => [source, sum(Object.values(operations))] as const)
   .sort(([, one], [, other]) => other - one);
 
 const sampleRequests: Partial<Record<string, number>> = Object.fromEntries(requestSources);
@@ -55,12 +58,9 @@ const mapRowAt = (key: string) => {
 const readersOn = (key: string, page: string): string[] =>
   (mapRows.get(key)?.readOn ?? []).filter((reader) => reader.page === page).map(({ island }) => island);
 
-const requestsOf = (files: readonly string[]): number =>
-  files.reduce((total, file) => total + (sampleRequests[file] ?? 0), 0);
+const requestsOf = (files: readonly string[]): number => sum(files.map((file) => sampleRequests[file] ?? 0));
 
 const existingCharts = dataMap.islands.filter(({ page, hydrated }) => hydrated && page !== 'data');
-
-const requestCount = (count: number): string => `${count} request${count === 1 ? '' : 's'}`;
 
 const publishedFiles = LISTED_FILES.map((file) => {
   const { records, publicSet, privateSet, collection, readBack } = recordSetsOf(file);
@@ -91,7 +91,7 @@ const publishedFiles = LISTED_FILES.map((file) => {
 const exported = { publishedFiles, storyFigures: figures, about, unavailable: UNAVAILABLE };
 
 const SERIES_LABELS: Record<string, string[]> = {
-  monthsMR: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  monthsMR: MONTHS,
   weekdayCounts: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
   hourCounts: Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0')),
 };
@@ -212,7 +212,7 @@ const row = 'gl-border-t-1 gl-border-default';
                       ))}
                     </div>
                     <div class="gl-mt-2 gl-text-subtle">
-                      {costOf(key).files.join(', ')} · {requestCount(costOf(key).requests)}
+                      {costOf(key).files.join(', ')} · {pluralize(costOf(key).requests, 'request')}
                     </div>
                   </td>
                   <td class={cell}>
@@ -272,7 +272,7 @@ const row = 'gl-border-t-1 gl-border-default';
         file.publicRecords === null
           ? 'One object'
           : `${file.publicRecords} public, ${file.privateRecords ?? 0} private`,
-        file.sampleRunRequests === null ? null : `sample run: ${requestCount(file.sampleRunRequests)}`,
+        file.sampleRunRequests === null ? null : `sample run: ${pluralize(file.sampleRunRequests, 'request')}`,
       ]
         .filter(Boolean)
         .join(' · ')}

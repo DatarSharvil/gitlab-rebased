@@ -49,9 +49,7 @@ describe('storySources', () => {
     expect(keysOf(sources.authoredMergeRequests.privateMergeRequests)).toEqual(
       new Set(['createdAt', 'mergedAt', 'projectId', 'totalLinesAdded', 'totalLinesDeleted']),
     );
-    expect(keysOf(sources.reviewedMergeRequests.privateMergeRequests)).toEqual(
-      new Set(['createdAt']),
-    );
+    expect(keysOf(sources.reviewedMergeRequests.privateMergeRequests)).toEqual(new Set(['createdAt']));
     expect(keysOf(sources.issues.privateIssues)).toEqual(new Set(['createdAt', 'closedAt']));
     expect(keysOf(sources.epics.privateEpics)).toEqual(new Set(['createdAt', 'closedAt']));
   });
