@@ -22,7 +22,6 @@ export interface Backdrop {
   cell: number;
   columns: number;
   rows: number;
-  horizon: number;
   cells: Uint8Array;
   tufts: readonly Tuft[];
 }
@@ -249,8 +248,7 @@ const stampOf = (ground: Ground, roll: number, pick: number): { cells: Shape; in
 const inCopy = (world: World, rooms: readonly WorldRoom[], x: number, y: number): boolean => {
   if (world.mobile) return true;
   const last = rooms.at(-1);
-  if (last && y >= last.row + COPY_BELOW) return true;
-  if (!last) return true;
+  if (!last || y >= last.row + COPY_BELOW) return true;
   const besideCopy = ({ side }: WorldRoom) => (side === 'right' ? x < world.columns / 2 : x >= world.columns / 2);
   return rooms.some(
     (room, at) => (at === 0 || y >= room.row - COPY_ABOVE) && y < room.row + COPY_BELOW && besideCopy(room),
@@ -261,7 +259,6 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
   const world = worldOf(stages, width);
   if (!world.road) return undefined;
   const { columns, roadX, road } = world;
-  const horizon = HORIZON;
   const rows = road.end + TAIL;
   const cells = new Uint8Array(columns * rows);
   const grounds = groundsOf(stages, world);
@@ -269,7 +266,7 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
   const inside = (x: number, y: number) => x >= 0 && x < columns && y >= 0 && y < rows;
 
   for (let x = 0; x < columns; x++) {
-    const top = Math.round(horizon + 2 * (noise(x / 14, 2, 9) * 2 - 1));
+    const top = Math.round(HORIZON + 2 * (noise(x / 14, 2, 9) * 2 - 1));
     for (let y = Math.max(0, top); y < rows; y++) {
       if (y < top + 2 && !checked(x, y)) continue;
       if ((rows - y) / FRAY < threshold(x, y) * 0.85 + hash2(x, y) * 0.15) continue;
@@ -277,7 +274,7 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
     }
   }
 
-  for (let gy = horizon + 1; gy < rows; gy += 5) {
+  for (let gy = HORIZON + 1; gy < rows; gy += 5) {
     for (let gx = 0; gx < columns; gx += 7) {
       const x = gx + Math.floor(hash2(gx, gy + 9) * 4);
       const y = gy + Math.floor(hash2(gx + 8, gy) * 2);
@@ -296,7 +293,7 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
     const centre = roadX(y);
     for (let x = Math.max(0, centre - reach - 2); x <= Math.min(columns - 1, centre + reach + 2); x++) {
       const off = Math.abs(x - centre);
-      if (!inside(x, y) || (off > reach && (off > reach + 1 || !checked(x, y)))) continue;
+      if (off > reach && (off > reach + 1 || !checked(x, y))) continue;
       if (fade < threshold(x, y) * 0.85 + hash2(x, y) * 0.15) continue;
       cells[at(x, y)] = 0;
       cut[at(x, y)] = 1;
@@ -331,9 +328,8 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
   }
 
   const rooms = grounds.placed.map(({ room }) => room);
-  for (let y = horizon - 2; y < rows; y++) {
+  for (let y = HORIZON - 2; y < rows; y++) {
     for (let x = 0; x < columns; x++) {
-      if (!inside(x, y)) continue;
       const ink = cells[at(x, y)] ?? 0;
       const darker = DARKER[ink];
       if (darker !== undefined && inCopy(world, rooms, x, y)) cells[at(x, y)] = darker;
@@ -341,7 +337,7 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
   }
 
   const tufts: Tuft[] = [];
-  for (let gy = horizon + TUFTS.from; gy < rows; gy += TUFTS.down) {
+  for (let gy = HORIZON + TUFTS.from; gy < rows; gy += TUFTS.down) {
     for (let gx = 0; gx < columns; gx += TUFTS.across) {
       const x = gx + Math.floor(hash2(gx + 3, gy + 17) * 10);
       const y = gy + Math.floor(hash2(gx + 23, gy + 5) * 6);
@@ -375,5 +371,5 @@ export const backdropOf = (stages: readonly (FrameStage | undefined)[], width: n
     }
   }
 
-  return { cell: world.cell, columns, rows, horizon, cells, tufts };
+  return { cell: world.cell, columns, rows, cells, tufts };
 };

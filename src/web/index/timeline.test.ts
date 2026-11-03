@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameMoment, frameSection, pinnedStage, timelineAt } from './timeline';
+import { frameSection, pinnedStage, stagePhases, timelineAt } from './timeline';
 
 const VIEWPORT = 1000;
 const SECTIONS = [
@@ -98,8 +98,8 @@ describe('the story timeline', () => {
     });
 
     it('splitting it into the lead block’s hop, the cells’ arrival and the frame’s own action', () => {
-      expect(frameMoment(0)).toEqual({ hop: 1, arrive: expect.closeTo(0.361, 3), action: expect.closeTo(0.1996, 4) });
-      expect(frameMoment(1)).toEqual({ hop: 1, arrive: 1, action: 1 });
+      expect(stagePhases(pinnedStage(0))).toEqual({ hop: 1, arrive: expect.closeTo(0.361, 3), action: expect.closeTo(0.1996, 4) });
+      expect(stagePhases(pinnedStage(1))).toEqual({ hop: 1, arrive: 1, action: 1 });
     });
   });
 });

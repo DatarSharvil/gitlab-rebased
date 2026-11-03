@@ -11,7 +11,6 @@ import {
   stageCentreX,
   stageGrounded,
 } from './stage';
-import type { StoryScene } from './storyPainter';
 import { SETTLED, stagePhases } from './timeline';
 import { type World, worldOf } from './world';
 
@@ -31,7 +30,7 @@ export interface Walk {
   alpha: number;
 }
 
-export interface RoadHead extends GridPoint {
+interface RoadHead extends GridPoint {
   alpha: number;
 }
 
@@ -160,20 +159,8 @@ const walkOf = (
   return walk(lerp(from, to, glide), 1, settled(back));
 };
 
-const headOf = (walk: Walk): RoadHead => ({ x: walk.headColumn, y: walk.headRow, alpha: walk.alpha });
-
-const motionOf = (phases: StageMotion['phases'], x: number, walk: Walk | undefined): StageMotion => ({
-  phases,
-  x,
-  walk,
-  head: walk && walk.alpha > 0 ? headOf(walk) : undefined,
-});
-
 export const headOnScreen = ({ walk, head }: StageMotion, geometry: StageGeometry): GridPoint | undefined =>
   walk && head && worldOnScreen(walk, geometry, head);
-
-export const storyMotion = ({ stages, frame, progress, still }: StoryScene, geometry: StageGeometry): StageMotion =>
-  stageMotion(stages, frame, progress, geometry, still);
 
 export const stageMotion = (
   stages: readonly (FrameStage | undefined)[],
@@ -188,5 +175,7 @@ export const stageMotion = (
   const fromSide = stages[frame - 1]?.side ?? stages[frame]?.side ?? 'right';
   const x = stageCentreX(geometry, fromSide, stages[frame]?.side ?? fromSide, still ? 1 : progress);
   const world = worldOf(stages, geometry.width);
-  return motionOf(phases, x, walkOf(stages, world, frame, geometry, { hop: phases.hop, glide, rest, still }));
+  const walk = walkOf(stages, world, frame, geometry, { hop: phases.hop, glide, rest, still });
+  const head = walk && walk.alpha > 0 ? { x: walk.headColumn, y: walk.headRow, alpha: walk.alpha } : undefined;
+  return { phases, x, walk, head };
 };

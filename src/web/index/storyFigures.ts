@@ -143,11 +143,7 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
     uniqueCollaborators: [...collaborators].filter((name) => isCollaborator(name, username)).length,
     totalMergedMRs: mergedThisYear.length,
     duoReviewedMRs: publicMerged.filter((mr) => mr.reviewerUsernames.some(isDuo)).length,
-    firstMergedOn:
-      mergedThisYear
-        .map((mr) => mr.mergedAt ?? '')
-        .sort()[0]
-        ?.slice(0, 10) ?? null,
+    firstMergedOn: first?.mergedAt?.slice(0, 10) ?? null,
     firstMergedTitle: firstPublic?.title || null,
     contributions: [...days.values()].reduce((sum, count) => sum + count, 0),
     activeDays: days.size,

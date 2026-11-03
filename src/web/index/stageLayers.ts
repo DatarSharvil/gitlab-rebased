@@ -200,9 +200,9 @@ export const stageLayers = (
     const room = walk?.world.rooms[index];
     return {
       geometry,
-      ...(walk && room ? { keysFrom: keysFrom(walk.world, room.row) } : {}),
+      keysFrom: walk && room ? keysFrom(walk.world, room.row) : undefined,
       ...(roomOnScreen(motion, index, stages[index], geometry) ?? { x, y: geometry.middle }),
-      ...(road ? { road } : {}),
+      road,
     };
   };
   const headIn = (index: number) => {
@@ -210,22 +210,19 @@ export const stageLayers = (
     return walk && row !== undefined ? walk.headRow - row : 0;
   };
   const view = viewOf(frame);
-  const roadXIn = (index: number) => {
-    const roadX = roadXInRoom(motion, index, stages[index], geometry);
-    return roadX === undefined ? {} : { roadX };
-  };
+  const roadXIn = (index: number) => roadXInRoom(motion, index, stages[index], geometry);
   const moment: StageMoment = {
     arrive,
     action,
     time: still ? 0 : time,
     head: headIn(frame),
-    ...roadXIn(frame),
+    roadX: roadXIn(frame),
   };
 
   const leaving = 1 - smooth(hop / 0.6);
   if (previous && leaving > 0.01 && !still) {
     const before = viewOf(frame - 1);
-    const settled = { arrive: 1, action: 1, time, head: headIn(frame - 1), ...roadXIn(frame - 1) };
+    const settled = { arrive: 1, action: 1, time, head: headIn(frame - 1), roadX: roadXIn(frame - 1) };
     layers.push(...roomLayers(before, previous, settled, leaving));
     if (previous.key && previous.key !== current?.key) layers.push(keyLayer(before, previous.key, leaving));
   }
