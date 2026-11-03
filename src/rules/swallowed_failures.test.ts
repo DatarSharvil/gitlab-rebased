@@ -63,6 +63,7 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
     handlers: 1,
     why: 'A token that does not open under this key, as after rotating it, is no session',
   },
+  'src/service/stats/tallying.ts': { handlers: 1, why: 'An unreadable body is answered 400' },
   'src/service/years/takingDown.ts': { handlers: 1, why: 'An unreadable body is answered 400' },
 };
 

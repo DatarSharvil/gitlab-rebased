@@ -132,6 +132,7 @@ export interface Store extends Sessions {
   dropSets(subject: string, year: string): Promise<void>;
   closeSeasons(endedBefore: number): Promise<void>;
   season(season: number): Promise<Season>;
+  publishers(season: number): Promise<string[]>;
   count(at: Visited, seen: Seen): Promise<void>;
   counted(): Promise<Counted>;
   reachable(): Promise<void>;
@@ -393,6 +394,13 @@ const SEASON = `
   FROM (SELECT $1::integer AS season) s
   LEFT JOIN season_people p ON p.season = s.season
   LEFT JOIN season_counts c ON c.season = s.season
+`;
+
+const PUBLISHERS = `
+  SELECT DISTINCT ON (r.subject_id) r.username_key AS username
+  FROM season_people p JOIN reports r ON r.subject_id = p.subject_id
+  WHERE p.season = $1 AND p.published_at IS NOT NULL
+  ORDER BY r.subject_id, r.gathered_at DESC
 `;
 
 const CLOSE_SEASONS = `
@@ -673,6 +681,7 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
         takenDown: Number(row?.taken_down),
       };
     },
+    publishers: async (season) => (await asked(PUBLISHERS, [season])).map((row) => String(row.username)),
     open: async ({ accessToken, expiresAt }) => {
       const sealer = sealing();
 
