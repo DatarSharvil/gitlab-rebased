@@ -6,6 +6,7 @@ import type { ActivitySources } from '../figures/activity';
 import type { MergeRequestDurationSource } from '../figures/mergeRequestDurations';
 import { fields } from './fields';
 import { contributionsOf, epicFields, issueFields, itemised, mergeRequestFields, population } from './population';
+import { storySources } from './storySources';
 
 export const activitySources = (data: PublishedData): ActivitySources => ({
   authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, { shared: ['createdAt', 'mergedAt'] }),
@@ -122,6 +123,7 @@ export const dashboardData = (report: PublishedData) => ({
   userInfo: report.user_info,
   capabilities: report.run_capabilities,
   userDetails: report.user_details,
+  story: storySources(report),
   activity: activitySources(report),
   mergeRequestStats: mergeRequestStatSources(report),
   mergeSpeed: mergeSpeedSources(report),

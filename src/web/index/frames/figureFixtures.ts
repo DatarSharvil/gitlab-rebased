@@ -5,7 +5,7 @@ import { storyYear } from '../storyYear';
 
 export const FIXTURE_YEAR = '2026';
 
-const READ_ON = new Date('2027-01-01T00:00:00Z');
+export const READ_ON = new Date('2027-01-01T00:00:00Z');
 
 type UserInfo = z.infer<typeof userInfoSchema>;
 
