@@ -4,7 +4,7 @@ import { leadLayer } from './leadLayer';
 import { skyLayers } from './skyLayer';
 import { type FrameStage, stageGeometry } from './stage';
 import { stageLayers } from './stageLayers';
-import { headOnScreen, storyMotion } from './stageTween';
+import { headOnScreen, stageMotion } from './stageTween';
 
 export interface StoryScene {
   stages: readonly (FrameStage | undefined)[];
@@ -60,7 +60,7 @@ export const storyPainter = (canvases: { ground: HTMLCanvasElement; stage: HTMLC
   return (scene: StoryScene): boolean => {
     const { width, height, ratio, forced, still, time } = scene;
     const geometry = stageGeometry(width, height);
-    const motion = storyMotion(scene, geometry);
+    const motion = stageMotion(scene.stages, scene.frame, scene.progress, geometry, still);
     const heavens = forced ? none : sky(scene, geometry, motion);
     const land = forced ? none : backdrop(scene, geometry, motion);
     const head = headOnScreen(motion, geometry);

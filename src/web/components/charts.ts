@@ -5,7 +5,6 @@ import { html } from './tooltip';
 
 const TOKENS = {
   text: '--gl-text-color-default',
-  link: '--gl-text-color-link',
   axisText: '--gl-chart-axis-text-color',
   axisLine: '--gl-chart-axis-line-color',
   axisPointer: '--gl-chart-axis-pointer-color',
@@ -19,11 +18,7 @@ const TOKENS = {
   neutral: '--gl-color-neutral-400',
   onFill: '--gl-color-neutral-0',
   onFillDark: '--gl-color-neutral-1000',
-  onFillShadow: '--gl-color-alpha-dark-40',
-  statusBrand: '--gl-status-brand-icon-color',
-  statusInfo: '--gl-status-info-icon-color',
   statusSuccess: '--gl-status-success-icon-color',
-  statusWarning: '--gl-status-warning-icon-color',
   statusDanger: '--gl-status-danger-icon-color',
   statusNeutral: '--gl-status-neutral-icon-color',
 } as const;
@@ -160,17 +155,6 @@ export const chartTheme = (colors: ChartColors) => ({
   },
 });
 
-export const toolbox = ({ zoomAxis }: { zoomAxis: 'x' | 'y' }) => ({
-  feature: {
-    dataZoom: { [zoomAxis === 'x' ? 'yAxisIndex' : 'xAxisIndex']: 'none' },
-    restore: {},
-    saveAsImage: {},
-  },
-});
-
-export const legend = ({ place = 'bottom' }: { place?: 'bottom' | 'top-left' } = {}) =>
-  place === 'bottom' ? { bottom: 0 } : { top: 0, left: 0 };
-
 type AxisTooltipRow = { axisValueLabel?: string; seriesName?: string; value?: unknown };
 
 export const asAxisRows = (params: unknown): AxisTooltipRow[] =>
@@ -207,13 +191,16 @@ export const lineTrend = ({
   series: TrendLine[];
 }): EChartsOption => ({
   ...(zoom
-    ? { toolbox: toolbox({ zoomAxis: 'x' }), dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }] }
+    ? {
+        toolbox: { feature: { dataZoom: { yAxisIndex: 'none' }, restore: {}, saveAsImage: {} } },
+        dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
+      }
     : {}),
   tooltip: {
     trigger: 'axis',
     formatter: (params) => axisTooltip(asAxisRows(params), (value) => magnitude(value, unit)),
   },
-  legend: legend(),
+  legend: { bottom: 0 },
   grid: {
     left: valueAxis ? 58 : '3%',
     right: '4%',

@@ -28,15 +28,11 @@ type BarLabelParams = { value: number };
 const mergeTimeStats = computed(() => {
   const mergeTimes = recomputedDurationsInHours(props.authoredMergeRequests);
 
-  if (mergeTimes.length === 0) {
-    return { avg: 0, median: 0, fastest: 0, slowest: 0, count: 0 };
-  }
-
   return {
     avg: mean(mergeTimes),
     median: median(mergeTimes),
-    fastest: mergeTimes[0],
-    slowest: mergeTimes[mergeTimes.length - 1],
+    fastest: mergeTimes[0] ?? 0,
+    slowest: mergeTimes.at(-1) ?? 0,
     count: mergeTimes.length,
   };
 });
@@ -126,23 +122,12 @@ const breakdownOption = computed(() => ({
   series: [
     {
       type: 'bar',
+      itemStyle: { borderRadius: [0, 4, 4, 0] },
       data: [
-        {
-          value: mergeTimeStats.value.fastest,
-          itemStyle: { color: breakdown.value.fastest, borderRadius: [0, 4, 4, 0] },
-        },
-        {
-          value: mergeTimeStats.value.median,
-          itemStyle: { color: breakdown.value.median, borderRadius: [0, 4, 4, 0] },
-        },
-        {
-          value: mergeTimeStats.value.avg,
-          itemStyle: { color: breakdown.value.average, borderRadius: [0, 4, 4, 0] },
-        },
-        {
-          value: mergeTimeStats.value.slowest,
-          itemStyle: { color: breakdown.value.slowest, borderRadius: [0, 4, 4, 0] },
-        },
+        { value: mergeTimeStats.value.fastest, itemStyle: { color: breakdown.value.fastest } },
+        { value: mergeTimeStats.value.median, itemStyle: { color: breakdown.value.median } },
+        { value: mergeTimeStats.value.avg, itemStyle: { color: breakdown.value.average } },
+        { value: mergeTimeStats.value.slowest, itemStyle: { color: breakdown.value.slowest } },
       ],
       barWidth: '50%',
       label: {

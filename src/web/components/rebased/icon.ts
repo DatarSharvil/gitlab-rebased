@@ -10,7 +10,6 @@ export const ICONS = [
   'filter',
   'home',
   'leave',
-  'linkedin',
   'moon',
   'remove',
   'spinner',

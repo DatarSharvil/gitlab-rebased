@@ -245,10 +245,6 @@
               "page": "dashboard"
             },
             {
-              "island": "HomepageStory",
-              "page": "index"
-            },
-            {
               "island": "IssueEpicStats",
               "page": "dashboard"
             },
@@ -1551,10 +1547,6 @@
               "page": "dashboard"
             },
             {
-              "island": "HomepageStory",
-              "page": "index"
-            },
-            {
               "island": "MergeRequestStats",
               "page": "dashboard"
             }
@@ -1914,10 +1906,6 @@
             {
               "island": "DataTables",
               "page": "data"
-            },
-            {
-              "island": "HomepageStory",
-              "page": "index"
             }
           ]
         }
@@ -2878,7 +2866,7 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 28,
+      "fields": 25,
       "requests": 116
     }
   ]

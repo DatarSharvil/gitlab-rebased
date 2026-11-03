@@ -107,20 +107,20 @@ const sparkOf = (cells: readonly EmblemCell[], height: number, built: number) =>
   return top && { at: top, alpha: 1 - smooth((stacked(built) - 0.9) / 0.1) };
 };
 
-const sparkMarks = (spark: ReturnType<typeof sparkOf>, alpha: number): StageMark[] => {
+const sparkMarks = (spark: ReturnType<typeof sparkOf>): StageMark[] => {
   if (!spark || spark.alpha <= 0.01) return [];
   const centre = {
     x: (spark.at.x - EMBLEM.width / 2 + 0.5) * SCALE * ART,
     y: (spark.at.y - EMBLEM.height / 2 + 0.5) * SCALE * ART,
   };
-  const shown = alpha * spark.alpha;
+  const shown = spark.alpha;
   return [
     { kind: 'glow', ...centre, colour: TANUKI_ORANGE, alpha: shown * SPARK.glow, reach: SPARK.reach },
     { kind: 'pixels', x: 0, y: 0, colour: TANUKI_ORANGE, alpha: shown, pixels: block(spark.at, TANUKI_ORANGE, 1) },
   ];
 };
 
-export const emblemMarks = (key: EmblemKey, { built, swept = 0, time = 0 }: EmblemMoment, alpha = 1): StageMark[] => {
+export const emblemMarks = (key: EmblemKey, { built, swept = 0, time = 0 }: EmblemMoment): StageMark[] => {
   const height = stacked(built);
   const { foil, main, ghost, panel } = layers(key);
   const front = swept > 0 ? lerp(SWEEP.from, SWEEP.to, smooth(swept)) : -1;
@@ -147,23 +147,22 @@ export const emblemMarks = (key: EmblemKey, { built, swept = 0, time = 0 }: Embl
       block(cell, along(FOIL, (cell.sweep - drift - FOIL_REACH.from) / (FOIL_REACH.to - FOIL_REACH.from)), 1),
     );
   return [
-    { kind: 'pixels', x: 0, y: 0, colour: INK, alpha, pixels: foiled },
+    { kind: 'pixels', x: 0, y: 0, colour: INK, alpha: 1, pixels: foiled },
     {
       kind: 'pixels',
       x: 0,
       y: 0,
       colour: INK,
-      alpha,
+      alpha: 1,
       pixels: risen(ghost, (cell) => (foil && passed(cell) ? [INKS.foiled, GHOST.foiled] : [INK, GHOST.alpha])),
     },
-    { kind: 'pixels', x: 0, y: 0, colour: INK, alpha, pixels: risen(main, (cell) => [markInk(cell), 1]) },
+    { kind: 'pixels', x: 0, y: 0, colour: INK, alpha: 1, pixels: risen(main, (cell) => [markInk(cell), 1]) },
     ...sparkMarks(
       sparkOf(
         main.filter((cell) => shown(cell) > 0),
         Math.max(...main.map(({ y }) => y)),
         built,
       ),
-      alpha,
     ),
   ];
 };

@@ -3,9 +3,8 @@ import { useChoice } from '../components/composables/useChoice';
 import type { FormSelectOption } from '../components/rebased/formSelect';
 import { projectLabels } from '../components/utils';
 import { type BucketPair, kept, withheld } from '../projections/population';
+import type { MergeRequestRole as Role } from './people/mrCollaborators';
 import { useShowing } from './useShowing';
-
-type Role = 'authored' | 'reviewed' | 'assigned';
 
 const ROLES: readonly FormSelectOption<Role>[] = [
   { value: 'authored', text: 'Authored' },

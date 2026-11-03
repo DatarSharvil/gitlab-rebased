@@ -62,10 +62,6 @@ const chartOption = computed(() => ({
   visualMap: {
     min: 0,
     max: maxValue.value,
-    calculable: false,
-    orient: 'horizontal',
-    left: 'center',
-    bottom: '0%',
     show: false,
     inRange: {
       color: colors.value.contribution,

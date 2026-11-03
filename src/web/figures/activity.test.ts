@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   type ActivitySources,
-  activeDayCount,
   activityDays,
   dayPartOf,
   monthlyFigures,
@@ -89,7 +88,6 @@ describe('activityDays', () => {
       },
     });
 
-    expect(activeDayCount(busy, 2026)).toBe(1);
     expect(activityDays(busy, 2026).get('2026-06-01')).toBe(3);
   });
 
@@ -302,7 +300,6 @@ describe('streakFigures', () => {
       consistencyPercent: 0,
       yearSoFar: false,
       longest: { days: 0, from: '', to: '' },
-      medianDays: null,
       current: { days: 0, from: '', to: '' },
       busiestWeekday: { weekday: 0, contributions: 0 },
       busiestMonth: { month: 0, activeDays: 0 },

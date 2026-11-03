@@ -61,7 +61,7 @@ export const worldOf = (stages: readonly (FrameStage | undefined)[], width: numb
     next += ROOM_ROWS;
     const side = mobile ? 'right' : (stage.side ?? 'right');
     const column = Math.round(columns * ROOM_AT[mobile ? 'narrow' : side]);
-    return { row, side, column, ...(stage.straight ? { straight: stage.straight } : {}) };
+    return { row, side, column, straight: stage.straight };
   });
   const onRoad = rooms.filter((room) => room !== undefined);
   const [first, last] = [onRoad[0], onRoad.at(-1)];

@@ -116,16 +116,16 @@ const boxesOf = (mark: StageMark, geometry: StageGeometry, origin: GridPoint, le
 
 const keyBoxes = (stage: FrameStage, geometry: StageGeometry, origin: GridPoint, from: number): Box[] => {
   const px = TYPE.label[layoutOf(geometry.mobile)];
-  return (stage.key?.lines ?? []).map((line, index) => {
-    return textBox(
+  return (stage.key?.lines ?? []).map((line, index) =>
+    textBox(
       `key “${line}”`,
       line,
       px,
       keyX(line, px, origin.x, geometry.width, from),
       origin.y + KEY.y * geometry.unit + index * px * KEY.apart + px / 2,
       'center',
-    );
-  });
+    ),
+  );
 };
 
 export const trespasses = (
@@ -157,20 +157,13 @@ export const trespasses = (
   const line = ROAD_LINE[layout];
   const rowAt = (y: number) => walk.camera + (y - geometry.middle) / world.cell;
   const found = new Set<string>();
+  const meets = (a: Box, b: Box) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
   const texts = boxes.filter((box) => box.text);
   texts.forEach((box, at) => {
     for (const other of texts.slice(at + 1)) {
-      const meet = box.right > other.left && box.left < other.right && box.bottom > other.top && box.top < other.bottom;
-      if (meet) found.add(`${box.what} over ${other.what}`);
+      if (meets(box, other)) found.add(`${box.what} over ${other.what}`);
     }
-    const figure = figures.find(
-      (other) =>
-        box.phrase &&
-        box.right > other.left &&
-        box.left < other.right &&
-        box.bottom > other.top &&
-        box.top < other.bottom,
-    );
+    const figure = figures.find((other) => box.phrase && meets(box, other));
     if (figure) found.add(`${box.what} over a ${figure.what}`);
   });
   for (const box of boxes) {

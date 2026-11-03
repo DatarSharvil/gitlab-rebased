@@ -47,8 +47,6 @@ export const SETTLED = stagePhases(1);
 export const pinnedStage = (progress: number, length = SECTION_LENGTH): number =>
   (LEAD_IN + clamp(progress) * length) / (LEAD_IN + length);
 
-export const frameMoment = (progress: number) => stagePhases(pinnedStage(progress));
-
 export const timelineAt = (
   scroll: number,
   sections: readonly Section[],

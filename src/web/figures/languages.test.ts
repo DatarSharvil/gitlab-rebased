@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { extensionOf } from '~/shared/fileExtension';
-import { LANGUAGES, languageName, languageOf } from './languages';
+import { LANGUAGES, languageOf } from './languages';
 
 describe('the language table', () => {
   it('keys every row the way the parser spells it', () => {
@@ -22,13 +22,13 @@ describe('languageOf', () => {
   });
 
   it('labels the empty extension, which is what a file with no extension buckets under', () => {
-    expect(languageName('')).toBe('Other');
+    expect(languageOf('').name).toBe('Other');
   });
 
   it('refuses an extension that could be read as markup', () => {
-    expect(languageName('.<img src=a onerror=alert(1)>')).toBe('Other');
-    expect(languageName('.a"b')).toBe('Other');
-    expect(languageName(".a'b")).toBe('Other');
-    expect(languageName('.a&b')).toBe('Other');
+    expect(languageOf('.<img src=a onerror=alert(1)>').name).toBe('Other');
+    expect(languageOf('.a"b').name).toBe('Other');
+    expect(languageOf(".a'b").name).toBe('Other');
+    expect(languageOf('.a&b').name).toBe('Other');
   });
 });

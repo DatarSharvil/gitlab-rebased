@@ -49,9 +49,7 @@ describe('storySources', () => {
     expect(keysOf(sources.authoredMergeRequests.privateMergeRequests)).toEqual(
       new Set(['createdAt', 'mergedAt', 'projectId', 'totalLinesAdded', 'totalLinesDeleted']),
     );
-    expect(keysOf(sources.reviewedMergeRequests.privateMergeRequests)).toEqual(
-      new Set(['createdAt', 'mergedAt', 'approvedAt']),
-    );
+    expect(keysOf(sources.reviewedMergeRequests.privateMergeRequests)).toEqual(new Set(['createdAt']));
     expect(keysOf(sources.issues.privateIssues)).toEqual(new Set(['createdAt', 'closedAt']));
     expect(keysOf(sources.epics.privateEpics)).toEqual(new Set(['createdAt', 'closedAt']));
   });
@@ -75,7 +73,7 @@ describe('storySources', () => {
       ]),
     );
     expect(keysOf(sources.reviewedMergeRequests.publicMergeRequests)).toEqual(
-      new Set(['createdAt', 'mergedAt', 'approvedAt', 'commentCounts', 'authorUsername']),
+      new Set(['createdAt', 'commentCounts', 'authorUsername']),
     );
     expect(keysOf(sources.issues.publicIssues)).toEqual(new Set(['createdAt', 'closedAt', 'commentCounts']));
     expect(keysOf(sources.epics.publicEpics)).toEqual(new Set(['createdAt', 'closedAt', 'commentCounts']));
@@ -85,10 +83,7 @@ describe('storySources', () => {
     const { reader, capabilities: handed } = storyData(corpus);
 
     expect(Object.keys(reader).sort()).toEqual(['avatarUrl', 'joinedAt', 'username']);
-    expect(handed).toEqual({
-      diffStats: corpus.run_capabilities.diffStats,
-      activityEvents: corpus.run_capabilities.activityEvents,
-    });
+    expect(handed).toEqual({ diffStats: corpus.run_capabilities.diffStats });
   });
 
   it('takes every public-only field from the public record it belongs to', () => {

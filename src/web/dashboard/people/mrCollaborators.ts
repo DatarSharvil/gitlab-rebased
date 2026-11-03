@@ -1,5 +1,5 @@
 import { isCollaborator, rankPeople } from '../../figures/people';
-import { sumBy } from '../../figures/sums';
+import { sum, sumBy } from '../../figures/sums';
 
 export interface CommittedMergeRequest {
   authorUsername: string;
@@ -15,9 +15,9 @@ const creditedBy = (mr: CommittedMergeRequest, reader: string, role: MergeReques
     if (!isCollaborator(mr.authorUsername, reader)) {
       return new Map();
     }
-    const ownCommits = mr.commitCounts
-      .filter((commit) => commit.author === mr.authorUsername)
-      .reduce((total, commit) => total + commit.numberOfCommits, 0);
+    const ownCommits = sum(
+      mr.commitCounts.filter((commit) => commit.author === mr.authorUsername).map((commit) => commit.numberOfCommits),
+    );
     return new Map([[mr.authorUsername, ownCommits]]);
   }
 

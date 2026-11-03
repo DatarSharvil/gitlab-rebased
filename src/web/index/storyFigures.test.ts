@@ -95,46 +95,6 @@ describe('the line counts', () => {
   });
 });
 
-describe('the reviews that moved someone forward', () => {
-  const APPROVED = '2026-03-01T10:00:00Z';
-  const approved = (approvedAt: string | null, mergedAt: string | null = null) => ({
-    createdAt: '2026-02-01T00:00:00Z',
-    approvedAt,
-    mergedAt,
-  });
-
-  it('counts what merged within a day of the reader’s approval, private work included', () => {
-    const counted = figures(
-      reviewed(
-        [reviewedMR(approved(APPROVED, '2026-03-02T10:00:00Z'))],
-        [
-          approved(APPROVED, '2026-03-01T11:00:00Z'),
-          approved(APPROVED, '2026-03-02T10:00:01Z'),
-          approved(APPROVED),
-          approved(null, '2026-03-01T11:00:00Z'),
-        ],
-      ),
-    );
-
-    expect(counted.movedSomeoneForward).toBe(2);
-  });
-
-  it('is withheld, not zero, where a reviewed merge request was never read against the approvals', () => {
-    const { approvedAt: _, ...unread } = approved(null, '2026-03-01T11:00:00Z');
-
-    expect(figures(reviewed([], [approved(APPROVED, APPROVED), unread])).movedSomeoneForward).toBeNull();
-  });
-
-  it('is withheld, not zero, from a run that read no activity events', () => {
-    const counted = figures(reviewed([], [approved(APPROVED, APPROVED)]), 2026, {
-      diffStats: true,
-      activityEvents: false,
-    });
-
-    expect(counted.movedSomeoneForward).toBeNull();
-  });
-});
-
 describe('the collaborator count', () => {
   it('counts reviewers, commit authors and the authors of what the reader reviewed', () => {
     const counted = figures({

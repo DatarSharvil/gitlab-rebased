@@ -39,7 +39,6 @@ const presence = computed(() => copyPresence(progress, reducedMotion.value));
           <span v-else class="gl-font-semibold gl-tabular-nums text-(--ink)">{{ phrase.text }}</span>
         </template>
       </p>
-      <slot />
     </div>
   </FrameShell>
 </template>

@@ -7,29 +7,24 @@ interface Props {
   bio?: string | null;
   jobTitle?: string | null;
   organization?: string | null;
-  createdAt?: string;
+  createdAt: string;
   groupCount?: number | null;
   avatarUrl?: string | null;
   show: boolean;
-  x?: number;
-  y?: number;
+  x: number;
+  y: number;
 }
 
 const props = defineProps<Props>();
 
-const formattedDate = computed(() => (props.createdAt ? new Date(props.createdAt).toLocaleDateString() : null));
-
-const tooltipStyle = computed(() => {
-  if (!props.x || !props.y) return {};
-  return {
-    position: 'fixed' as const,
-    left: `${props.x}px`,
-    top: `${props.y}px`,
-    zIndex: 50,
-    transform: 'translate(-50%, -100%)',
-    marginTop: '-8px',
-  };
-});
+const tooltipStyle = computed(() => ({
+  position: 'fixed' as const,
+  left: `${props.x}px`,
+  top: `${props.y}px`,
+  zIndex: 50,
+  transform: 'translate(-50%, -100%)',
+  marginTop: '-8px',
+}));
 </script>
 
 <template>
@@ -63,7 +58,7 @@ const tooltipStyle = computed(() => {
 
         <div class="gl-space-y-2 gl-text-subtle">
           <div v-if="groupCount"><span class="gl-font-semibold">{{ groupCount }}</span> GitLab groups</div>
-          <div v-if="createdAt">Joined {{ formattedDate }}</div>
+          <div>Joined {{ new Date(createdAt).toLocaleDateString() }}</div>
         </div>
       </div>
     </div>

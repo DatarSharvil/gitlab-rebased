@@ -55,32 +55,25 @@ const CLEARING = { up: 56 * ART, down: 6 } as const;
 
 const fromTent = ({ x, y }: GridPoint) => Math.hypot(x, (y - GROUND) * 1.2);
 
-const clearing = (name: string) => {
+type Box = { left: number; right: number; top: number; bottom: number };
+
+const clearing = (name: string): Box => {
   const half = Math.max(TENT[0].length * ART * 0.5, name.length * CHAR * 0.5) + 0.4;
   return { left: -half, right: half, top: LABELS.name - 0.7, bottom: GROUND + 0.3 };
 };
 
-const overlaps = (base: GridPoint, box: ReturnType<typeof clearing>) =>
-  base.x + TREE.right > box.left &&
-  base.x + TREE.left < box.right &&
-  base.y > box.top &&
-  base.y - TREE.height < box.bottom;
-
-type Box = { left: number; right: number; top: number; bottom: number };
+const overlaps = (base: GridPoint, box: Box, margin = 0) =>
+  base.x + TREE.right > box.left - margin &&
+  base.x + TREE.left < box.right + margin &&
+  base.y > box.top - margin &&
+  base.y - TREE.height < box.bottom + margin;
 
 const CLIMB_BOXES: readonly Box[] = [
   { left: -ART, right: ART, top: GROUND, bottom: ROAD_LEVEL },
   { left: -SIDE - TREE.right, right: ART, top: ROAD_LEVEL - CLIMB.width * ART, bottom: ROAD_LEVEL },
 ];
 
-const onClimb = (base: GridPoint) =>
-  CLIMB_BOXES.some(
-    (box) =>
-      base.x + TREE.right > box.left - CLIMB.margin &&
-      base.x + TREE.left < box.right + CLIMB.margin &&
-      base.y > box.top - CLIMB.margin &&
-      base.y - TREE.height < box.bottom + CLIMB.margin,
-  );
+const onClimb = (base: GridPoint) => CLIMB_BOXES.some((box) => overlaps(base, box, CLIMB.margin));
 
 const reachFor = (count: number) => (count > 30 ? 8 : 6.5);
 
@@ -166,7 +159,7 @@ const camp =
 
 const treeKey = (unit: number) => (unit === 1 ? 'One tree = one change' : `One tree = ${formatFigure(unit)} changes`);
 
-export const campStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges' | 'totalMergedMRs'>): FrameStage => {
+export const campStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges'>): FrameStage => {
   const top = projectMerges[0];
   const base = {
     road: ROAD_LEVEL,
@@ -175,12 +168,14 @@ export const campStage = ({ projectMerges }: Pick<StoryFigures, 'projectMerges' 
     focus: () => DOOR,
   };
   if (!top || top.merged <= 0) return { ...base, label: 'An empty clearing, no camp pitched yet' };
-  const name = shortened(campName(top.name), LONGEST_NAME);
+  const fullName = campName(top.name);
+  const changes = counted(top.merged, 'change');
+  const name = shortened(fullName, LONGEST_NAME);
   return {
     ...base,
-    label: `A tent in ${campName(top.name)}, ringed by trees for ${counted(top.merged, 'change')}`,
+    label: `A tent in ${fullName}, ringed by trees for ${changes}`,
     key: { lines: [treeKey(treeUnit(top.merged))] },
     clearing: CLEARING,
-    marks: camp(name, counted(top.merged, 'change'), pinesAround(treesFor(top.merged), name)),
+    marks: camp(name, changes, pinesAround(treesFor(top.merged), name)),
   };
 };

@@ -45,7 +45,6 @@ export const drawRows = (
   cell: number,
   { from, rows, y }: RowSlice,
 ): void => {
-  if (rows <= 0) return;
   context.imageSmoothingEnabled = false;
   context.drawImage(image, 0, from, columns, rows, 0, y, columns * cell, rows * cell);
 };

@@ -1,6 +1,7 @@
 import { LAND } from './backdrop';
 import type { Rgb } from './palette';
 import { checked, type GridPoint, layoutOf } from './stage';
+import { rng } from './stageLayouts';
 import { HORIZON, type World } from './world';
 
 const BELOW_CAMERA = { wide: 50, narrow: 30 };
@@ -120,17 +121,6 @@ export const coverOf = ({ columns, mobile }: World): Cover => {
   };
 };
 
-export const seeded = (seed: number) => {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
-
 interface Painting {
   columns: number;
   rows: number;
@@ -164,7 +154,7 @@ const paintSun = ({ put }: Painting, sunX: number, radius: number) => {
 };
 
 const paintCloud = ({ put }: Painting, cx: number, cy: number, width: number, inks: readonly Rgb[], seed: number) => {
-  const random = seeded(seed);
+  const random = rng(seed);
   const puffs = 4 + Math.floor(random() * 3);
   const shapes: [number, number, number, number][] = [];
   for (let puff = 0; puff < puffs; puff++) {
@@ -198,7 +188,7 @@ const paintCloud = ({ put }: Painting, cx: number, cy: number, width: number, in
 };
 
 const paintStreak = ({ put }: Painting, cx: number, cy: number, length: number, inks: readonly Rgb[], seed: number) => {
-  const random = seeded(seed);
+  const random = rng(seed);
   for (let row = 0; row < 2; row++) {
     const ink = inks[row];
     let x = cx - length / 2 + row * 3;
@@ -235,7 +225,7 @@ const paintPlanet = ({ put }: Painting, cx: number, cy: number, radius: number) 
 };
 
 const paintTreeline = ({ columns, rows, put }: Painting, sunX: number, radius: number, mobile: boolean) => {
-  const random = seeded(31);
+  const random = rng(31);
   const tops = new Array<number>(columns).fill(rows);
   for (let x = 0; x < columns; x += 1 + Math.floor(random() * 3)) {
     const fromSun = Math.abs(x - sunX);
@@ -257,7 +247,7 @@ const paintTreeline = ({ columns, rows, put }: Painting, sunX: number, radius: n
 };
 
 const starsOf = (columns: number, mobile: boolean, sunX: number, radius: number): Star[] => {
-  const random = seeded(77);
+  const random = rng(77);
   const lowest = HORIZON - Math.round(SPAN[layoutOf(mobile)] * 0.28);
   const wanted = Math.round((columns * lowest) / STAR_EVERY);
   const copy = {
@@ -280,7 +270,7 @@ const starsOf = (columns: number, mobile: boolean, sunX: number, radius: number)
 };
 
 const haloOf = (mobile: boolean, sunX: number, radius: number): Glint[] => {
-  const random = seeded(78);
+  const random = rng(78);
   return Array.from({ length: HALO[layoutOf(mobile)] }, () => {
     const angle = Math.PI * (0.04 + random() * 0.92);
     const out = radius + 2 + random() * 12;

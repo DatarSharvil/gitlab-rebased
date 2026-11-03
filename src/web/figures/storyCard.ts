@@ -2,7 +2,7 @@ import type { Capability, RunCapabilities } from '~/shared/capabilities';
 import { type StorySources, storyFigures } from '../index/storyFigures';
 import { storyYear } from '../index/storyYear';
 import { itemised, type MergeRequestBuckets, population, withheld } from '../projections/population';
-import { activeDayCount, streakFigures, timeOfDayFigures, weekdayFigures } from './activity';
+import { streakFigures, timeOfDayFigures, weekdayFigures } from './activity';
 import { longestOpen } from './mergeRequestDurations';
 import { sum, sumBy } from './sums';
 
@@ -171,7 +171,7 @@ export const storyCardFigures = (sources: StoryCardSources, year: string) => {
     },
     reviewsGiven: story.totalReviewedMRs,
     reviewsReceived: sum(publicAuthored.map((mr) => mr.reviewerUsernames.filter((name) => name !== username).length)),
-    activeDays: activeDayCount(sources, year),
+    activeDays: streak.activeDays,
     longestStreak: { len: streak.longest.days, start: streak.longest.from || null, end: streak.longest.to || null },
     projects: new Set([...authored, ...population(reviewedMergeRequests)].map((mr) => mr.projectId)).size,
     topProject: { name: leadingProject?.[0] ?? null, mrs: leadingProject?.[1] ?? 0 },

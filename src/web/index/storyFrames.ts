@@ -95,7 +95,7 @@ const content = <K extends keyof StoryFigures>({
       kind: 'copy',
       copy: copy(read),
       stage: part === undefined ? built : { ...built, part },
-      ...(length === undefined ? {} : { length }),
+      length,
     };
   },
 });
