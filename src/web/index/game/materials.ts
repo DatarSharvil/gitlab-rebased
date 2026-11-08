@@ -199,3 +199,45 @@ export const padDraw = (g: G2, x: number, y: number, w: number) => {
   hazard(g, x - 3, y + 4, w + 6, 2, Vb[4], Vb[1]);
   for (let k = 0; k < 4; k++) rect(g, x + 2 + k * Math.round((w - 4) / 3), y + 1, 1, 1, Vb[8]);
 };
+
+export interface RockTone {
+  base?: Hex;
+  lite?: Hex;
+  dark?: Hex;
+  moss?: number;
+}
+
+export const rock = (g: G2, x: number, y: number, w: number, h: number, seed: number, opt: RockTone = {}) => {
+  const r = rng(seed);
+  const base = opt.base ?? Vb[0];
+  const lite = opt.lite ?? Vb[2];
+  const dark = opt.dark ?? '#050518';
+  rect(g, x, y, w, h, base);
+  for (let yy = y; yy < y + h; yy += 6) {
+    const off = Math.floor(r() * 9);
+    for (let xx = x - off; xx < x + w; xx += 9 + Math.floor(r() * 6)) {
+      const bw = 7 + Math.floor(r() * 6);
+      const bx = Math.max(x, xx);
+      const bw2 = Math.min(x + w, xx + bw) - bx;
+      if (bw2 <= 0) continue;
+      rect(g, bx, yy, bw2, 1, r() < 0.5 ? dark : base);
+      if (r() < 0.35) rect(g, bx, yy + 1, 1, 5, dark);
+      if (r() < 0.18) rect(g, bx + 1, yy + 1, bw2 - 1, 1, lite);
+      if (r() < (opt.moss ?? 0.12)) {
+        const mx = bx + 1 + Math.floor(r() * Math.max(1, bw2 - 2));
+        const my = yy + 2 + Math.floor(r() * 3);
+        rect(g, mx, my, 1 + Math.floor(r() * 2), 1, MOSS[Math.floor(r() * 3)] ?? MOSS[0]);
+      }
+    }
+  }
+};
+
+export const jag = (g: G2, x0: number, x1: number, y: number, amp: number, seed: number, col: Hex, down = true) => {
+  const r = rng(seed);
+  let h = amp * 0.5;
+  for (let x = x0; x < x1; x += 2) {
+    h = clamp(h + (r() - 0.5) * amp * 0.5, amp * 0.2, amp);
+    const hh = Math.round(h);
+    rect(g, x, down ? y : y - hh, 2, hh, col);
+  }
+};
