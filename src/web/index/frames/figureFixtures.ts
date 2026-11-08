@@ -30,6 +30,7 @@ interface ReadersYear {
   streak: { from: string; days: number; usual: number };
   coauthors: number;
   comments: Record<string, number>;
+  duoReviewed?: number;
 }
 
 const HOUR_MS = 3_600_000;
@@ -58,6 +59,8 @@ const activeDays = ({ from, days, usual }: ReadersYear['streak']): string[] => {
 };
 
 const NO_LINES = { totalLinesAdded: 0, totalLinesDeleted: 0 };
+
+const DUO = 'gitlabduo';
 
 const publicProject = (name: string) => ({
   projectId: name,
@@ -88,7 +91,9 @@ const sourcesOf = (year: ReadersYear): Sources => {
     createdAt: `${FIXTURE_YEAR}-06-15T12:00:00Z`,
     mergedAt: null,
   });
-  const [first, ...rest] = [...merged, ...opened].filter((mr) => 'projectName' in mr);
+  const [first, ...rest] = [...merged, ...opened]
+    .filter((mr) => 'projectName' in mr)
+    .map((mr, index) => (index < (year.duoReviewed ?? 0) ? { ...mr, reviewerUsernames: [DUO] } : mr));
   const commenters = Object.keys(year.comments);
   const coauthors = Array.from({ length: year.coauthors }, (_, index) => commenters[index] ?? `coauthor-${index}`);
 
@@ -486,4 +491,14 @@ const guardianWith = (year: Partial<ReadersYear>): StoryFigures =>
 
 export const EDGE_CASES = {
   nothingMerged: guardianWith({ merged: {}, mergedByMonth: repeated(12, 0) }),
+} satisfies Record<string, StoryFigures>;
+
+export const DUO_CASES = {
+  once: guardianWith({ duoReviewed: 1 }),
+  reviewed: guardianWith({ duoReviewed: 12 }),
+  heavy: guardianWith({
+    merged: { gitlab: 140 },
+    mergedByMonth: [12, 12, 12, 12, 12, 12, 12, 12, 11, 11, 11, 11],
+    duoReviewed: 140,
+  }),
 } satisfies Record<string, StoryFigures>;
