@@ -10,7 +10,13 @@ import type { StoryFigures } from './storyFigures';
 export interface LevelCounter {
   total: number;
   unit: string;
+  per?: string;
 }
+
+export const counterLine = (counter: LevelCounter | undefined, done: number): string =>
+  counter
+    ? `${formatFigure(done)} of ${formatFigure(counter.total)} ${counter.unit}${counter.per ? `, ${counter.per}` : ''}`
+    : '';
 
 export interface LevelCopy {
   arrival: FrameCopyText;
