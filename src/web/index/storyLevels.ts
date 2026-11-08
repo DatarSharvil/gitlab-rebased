@@ -45,6 +45,7 @@ interface LevelBase {
   hud: { number: number; total: number };
   copy: LevelCopy;
   objects?: LevelObjects;
+  sign?: string;
 }
 
 export type StoryLevel = LevelBase &
@@ -64,6 +65,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   code: (figures: Pick<StoryFigures, K>) => string;
   copy: (figures: Pick<StoryFigures, K>, run: Run) => LevelCopy;
   objects?: (figures: Pick<StoryFigures, K>) => Counted;
+  sign?: (figures: Pick<StoryFigures, K>) => string;
 }
 
 interface Counted {
@@ -97,6 +99,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       code: spec.code(own),
       copy: counted ? bundled(copy, counted.bundle) : copy,
       ...(counted && { objects: counted.objects }),
+      ...(spec.sign && { sign: spec.sign(own) }),
     };
   },
 });
@@ -221,6 +224,7 @@ const LEVELS: LevelBuilder[] = [
       const lit = Math.ceil((projectMerges[0]?.merged ?? 0) / blocks.per);
       return { objects: { blocks: { ...blocks, lit } }, bundle: { per: blocks.per, object: 'block' } };
     },
+    sign: ({ projectMerges }) => projectMerges[0]?.name ?? '',
   }),
   level({
     id: 'beacons',

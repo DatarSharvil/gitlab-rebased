@@ -1,5 +1,17 @@
 import { rng } from '../stageLayouts';
-import { AMB, clamp, type Hex, type LightKey, type Material, MOSS, mixc, STONE, Vb } from './kitPalette';
+import {
+  AMB,
+  B,
+  clamp,
+  type Foliage,
+  type Hex,
+  type LightKey,
+  type Material,
+  MOSS,
+  mixc,
+  STONE,
+  Vb,
+} from './kitPalette';
 import { type G2, rect } from './paint';
 
 export const MK = 4;
@@ -198,4 +210,96 @@ export const padDraw = (g: G2, x: number, y: number, w: number) => {
   rect(g, x - 1, y + 1, w + 2, 1, Vb[1]);
   hazard(g, x - 3, y + 4, w + 6, 2, Vb[4], Vb[1]);
   for (let k = 0; k < 4; k++) rect(g, x + 2 + k * Math.round((w - 4) / 3), y + 1, 1, 1, Vb[8]);
+};
+
+export interface RockTone {
+  base?: Hex;
+  lite?: Hex;
+  dark?: Hex;
+  moss?: number;
+}
+
+export const rock = (g: G2, x: number, y: number, w: number, h: number, seed: number, opt: RockTone = {}) => {
+  const r = rng(seed);
+  const base = opt.base ?? Vb[0];
+  const lite = opt.lite ?? Vb[2];
+  const dark = opt.dark ?? '#050518';
+  rect(g, x, y, w, h, base);
+  for (let yy = y; yy < y + h; yy += 6) {
+    const off = Math.floor(r() * 9);
+    for (let xx = x - off; xx < x + w; xx += 9 + Math.floor(r() * 6)) {
+      const bw = 7 + Math.floor(r() * 6);
+      const bx = Math.max(x, xx);
+      const bw2 = Math.min(x + w, xx + bw) - bx;
+      if (bw2 <= 0) continue;
+      rect(g, bx, yy, bw2, 1, r() < 0.5 ? dark : base);
+      if (r() < 0.35) rect(g, bx, yy + 1, 1, 5, dark);
+      if (r() < 0.18) rect(g, bx + 1, yy + 1, bw2 - 1, 1, lite);
+      if (r() < (opt.moss ?? 0.12))
+        rect(
+          g,
+          bx + 1 + Math.floor(r() * Math.max(1, bw2 - 2)),
+          yy + 2 + Math.floor(r() * 3),
+          1 + Math.floor(r() * 2),
+          1,
+          MOSS[Math.floor(r() * 3)] ?? MOSS[0],
+        );
+    }
+  }
+};
+
+export const jag = (g: G2, x0: number, x1: number, y: number, amp: number, seed: number, col: Hex, down = true) => {
+  const r = rng(seed);
+  let h = amp * 0.5;
+  for (let x = x0; x < x1; x += 2) {
+    h = clamp(h + (r() - 0.5) * amp * 0.5, amp * 0.2, amp);
+    const hh = Math.round(h);
+    rect(g, x, down ? y : y - hh, 2, hh, col);
+  }
+};
+
+export const wrapVine = (g: G2, x: number, y: number, w: number, h: number, seed: number, p: Foliage) => {
+  const r = rng(seed);
+  let yy = y + h;
+  let xx = x + Math.floor(r() * w);
+  let dir = 1;
+  while (yy > y) {
+    rect(g, xx, yy, 1, 1, p.d);
+    if (r() < 0.6) xx += dir;
+    if (xx <= x || xx >= x + w - 1) dir = -dir;
+    if (yy % 5 === 0) {
+      rect(g, xx + dir, yy, 2, 1, p.m);
+      rect(g, xx + dir * 2, yy - 1, 1, 1, p.l);
+    }
+    yy--;
+  }
+};
+
+export const lantern = (g: G2, x: number, y: number, on = true) => {
+  rect(g, x, y - 16, 2, 16, Vb[3]);
+  rect(g, x, y - 16, 1, 16, Vb[5]);
+  rect(g, x - 3, y - 23, 8, 8, Vb[2]);
+  rect(g, x - 2, y - 22, 6, 6, on ? AMB.a : Vb[1]);
+  if (on) rect(g, x - 1, y - 21, 4, 2, AMB.b);
+  rect(g, x - 3, y - 15, 8, 1, Vb[3]);
+};
+
+export interface Fire {
+  a: Hex;
+  b: Hex;
+  c: Hex;
+}
+
+export const FIRE: Fire = { b: '#fada9c', a: '#f7b951', c: B.o500 };
+export const FIRE_O: Fire = { b: '#fdb48e', a: B.o500, c: '#c52042' };
+
+export const flame = (g: G2, x: number, y: number, time: number, seed: number, scale = 1, p: Fire = FIRE) => {
+  const r = rng(seed + Math.floor(time * 14));
+  const h = Math.round((6 + r() * 4) * scale);
+  for (let i = 0; i < h; i++) {
+    const w = Math.max(1, Math.round((h - i) * 0.55 * scale));
+    const c = i < h * 0.3 ? p.b : i < h * 0.75 ? p.a : p.c;
+    rect(g, x - w / 2 + (r() < 0.3 ? 1 : 0), y - i, w, 1, c);
+  }
+  rect(g, x, y - h - 1 - (r() < 0.5 ? 1 : 0), 1, 1, p.b);
 };

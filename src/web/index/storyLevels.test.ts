@@ -272,6 +272,11 @@ describe('the level copy', () => {
     ]);
   });
 
+  it('hangs the top project’s name on the camp sign, and leaves a private camp’s sign blank', () => {
+    expect(levelOf(guardian, 'camp').sign).toBe('gitlab-rebased');
+    expect(levelOf({ ...guardian, projectMerges: [{ name: null, merged: 34 }] }, 'camp').sign).toBe('');
+  });
+
   it('lights a beacon for each other project, the busiest named', () => {
     const beacons = levelOf(guardian, 'beacons');
     expect(read(beacons.copy.arrival)).toEqual([
