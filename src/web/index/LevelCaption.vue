@@ -6,16 +6,11 @@ import type { StoryLevel } from './storyLevels';
 const {
   story,
   done,
-  progress = null,
+  counted = undefined,
   band = false,
-} = defineProps<{
-  story: StoryLevel;
-  done: boolean;
-  progress?: number | null;
-  band?: boolean;
-}>();
+} = defineProps<{ story: StoryLevel; done: boolean; counted?: number; band?: boolean }>();
 
-const caption = computed(() => captionOf(story, done, progress ?? undefined));
+const caption = computed(() => captionOf(story, done, counted));
 </script>
 
 <template>

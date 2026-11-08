@@ -73,10 +73,10 @@ describe('First light', () => {
   it('counts the hours read so far for the counter line', () => {
     const level = firstLight(story(12));
     createPlay(level);
-    expect(level.progress).toBe(0);
+    expect(level.counted).toBe(0);
 
     playLevel(level, firstLightRoute(), 40);
-    expect(level.progress).toBe(24);
+    expect(level.counted).toBe(24);
   });
 
   it('puts a runner who falls through a break in the terrace back on the stone before it', () => {

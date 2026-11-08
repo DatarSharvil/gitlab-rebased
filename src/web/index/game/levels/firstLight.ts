@@ -37,7 +37,7 @@ export interface FirstLightLevel extends Level {
   pillar: { x: number; w: number; h: number };
   fallen: Plat;
   posts: number[];
-  progress: number;
+  counted: number;
   scene: Scene | null;
 }
 
@@ -176,7 +176,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
     pillar: { x: 0, w: 0, h: 0 },
     fallen: { x: 0, w: 0, y: 0 },
     posts: [],
-    progress: 0,
+    counted: 0,
     scene: null,
     motes: [],
     done: false,
@@ -214,7 +214,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
       }
       const posts: number[] = [];
       for (let px = 70; px < LW - 100; px += 74) posts.push(px);
-      Object.assign(level, { dial, breaks, fallen, pillar, notches, posts, progress: 0, scene: null });
+      Object.assign(level, { dial, breaks, fallen, pillar, notches, posts, counted: 0, scene: null });
       level.geometry = {
         LW,
         LH: H,
@@ -250,7 +250,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
       const p = clamp((play.runner.x - (Dl.x - Dl.r - 20)) / (Dl.r * 2 + 40));
       Dl.sweep = Math.max(Dl.sweep, p * 24);
       for (const n of level.notches) if (n.i <= Dl.sweep) n.lit = Math.min(1, n.lit + dt * 2);
-      level.progress = Math.floor(Dl.sweep);
+      level.counted = Math.floor(Dl.sweep);
       if (!level.done && Dl.sweep >= readBy) {
         level.done = true;
         glitch(play, 2);
