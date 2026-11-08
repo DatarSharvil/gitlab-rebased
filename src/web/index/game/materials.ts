@@ -1,17 +1,5 @@
 import { rng } from '../stageLayouts';
-import {
-  AMB,
-  B,
-  clamp,
-  type Foliage,
-  type Hex,
-  type LightKey,
-  type Material,
-  MOSS,
-  mixc,
-  STONE,
-  Vb,
-} from './kitPalette';
+import { AMB, clamp, type Foliage, type Hex, type LightKey, type Material, MOSS, mixc, STONE, Vb } from './kitPalette';
 import { type G2, rect } from './paint';
 
 export const MK = 4;
@@ -282,7 +270,7 @@ export interface Fire {
 }
 
 export const FIRE_V: Fire = { b: '#e1d8f9', a: '#a997e1', c: '#5b46b8' };
-export const FIRE_O: Fire = { b: '#fdb48e', a: B.o500, c: '#c52042' };
+export const FIRE_G: Fire = { b: '#fada9c', a: '#f7b951', c: '#e95f21' };
 
 export const lantern = (g: G2, x: number, y: number, on: boolean) => {
   rect(g, x, y - 16, 2, 16, Vb[3]);

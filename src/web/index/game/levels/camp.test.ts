@@ -6,25 +6,26 @@ import { driven, playLevel } from '../playLevel';
 import { type CampStory, camp } from './camp';
 import { campRoute } from './campRoute';
 
-const story = (count: number, lit: number, per = 1, sign = 'gitlab-rebased'): CampStory => ({
+const story = (count: number, lit: number, here: number, per = 1, sign = 'gitlab-rebased'): CampStory => ({
   id: 'camp',
   name: 'Camp',
   sign,
   objects: { blocks: { per, count, lit } },
+  copy: { arrival: { headline: [], body: [] }, counter: { total: here, unit: 'lit here' } },
 });
 
 const SHAPES = {
-  minimum: story(1, 1, 1, 'handbook'),
-  sparse: story(21, 8, 1, 'gitlab-docs'),
-  maximum: story(28, 12, 50, 'frontend-platform-design-system-component-library-migration-tooling'),
-  guardian: story(34, 18),
-  mentor: story(33, 18, 2, 'gitlab'),
-  engine: story(26, 12, 10, 'gitaly'),
-  pioneer: story(30, 14, 2, 'gitlab-ui'),
-  refactorer: story(27, 15, 2, 'gitlab'),
-  artisan: story(45, 20, 1, 'gitlab-runner'),
-  privateCamp: story(34, 34, 1, ''),
-  atTheCeiling: story(48, 48),
+  minimum: story(1, 1, 1, 1, 'handbook'),
+  sparse: story(21, 8, 8, 1, 'gitlab-docs'),
+  maximum: story(28, 12, 590, 50, 'frontend-platform-design-system-component-library-migration-tooling'),
+  guardian: story(34, 18, 18),
+  mentor: story(33, 18, 35, 2, 'gitlab'),
+  engine: story(26, 12, 114, 10, 'gitaly'),
+  pioneer: story(30, 14, 27, 2, 'gitlab-ui'),
+  refactorer: story(27, 15, 29, 2, 'gitlab'),
+  artisan: story(45, 20, 20, 1, 'gitlab-runner'),
+  privateCamp: story(34, 34, 34, 1, ''),
+  atTheCeiling: story(48, 48, 48),
 };
 
 const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
@@ -48,6 +49,23 @@ describe('Camp', () => {
       expect(toasts(play)).toEqual(['Camp made', 'Camp key · 1 of 8']);
     },
   );
+
+  it('counts the top project’s changes up as its blocks light, from none before the fire', () => {
+    const level = camp(SHAPES.mentor);
+    const counts: number[] = [];
+    playLevel(
+      level,
+      (now) => {
+        if (counts.at(-1) !== now.level.counted) counts.push(now.level.counted ?? -1);
+        return campRoute()(now);
+      },
+      40,
+    );
+
+    expect(counts[0]).toBe(0);
+    expect(counts.at(-1)).toBe(35);
+    expect(counts).toEqual([...counts].sort((a, b) => a - b));
+  });
 
   it('builds the cabin twelve blocks a row, the door column left clear', () => {
     const level = camp(SHAPES.artisan);
