@@ -16,6 +16,7 @@ import {
   firstLightCopy,
   glowWaterCopy,
   type LevelCopy,
+  STREAK_NAMED,
   stiltVillageCopy,
   totalExchanges,
   yourClassCopy,
@@ -49,11 +50,22 @@ interface LevelBase {
   hours?: Hours;
   stone?: string;
   sign?: string;
+  scene?: LevelScene;
 }
 
 export interface Hours {
   from: number;
   to: number;
+}
+
+export interface GlowBud {
+  day: number;
+  units: number;
+  streak: boolean;
+}
+
+export interface LevelScene {
+  glow?: { buds: GlowBud[] };
 }
 
 export type StoryLevel = LevelBase &
@@ -76,6 +88,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   hours?: (figures: Pick<StoryFigures, K>) => Hours;
   stone?: (figures: Pick<StoryFigures, K>) => string;
   sign?: (figures: Pick<StoryFigures, K>) => string;
+  scene?: (figures: Pick<StoryFigures, K>, objects: LevelObjects | undefined) => LevelScene;
 }
 
 interface Counted {
@@ -102,6 +115,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
     const own = read(figures, spec.reads);
     const counted = spec.objects?.(own);
     const copy = spec.copy(own, run);
+    const scene = spec.scene?.(own, counted?.objects);
     return {
       id: spec.id,
       name: spec.name,
@@ -112,6 +126,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       ...(spec.hours && { hours: spec.hours(own) }),
       ...(spec.stone && { stone: spec.stone(own) }),
       ...(spec.sign && { sign: spec.sign(own) }),
+      ...(scene && { scene }),
     };
   },
 });
@@ -128,6 +143,19 @@ const monthLinesOf = (monthlyMerges: readonly number[], { per, count }: Bundle):
 const PART_FROM: Record<DayPart, number> = { night: 0, morning: 6, afternoon: 12, evening: 18 };
 
 const padded = (count: number, width = 3): string => String(count).padStart(width, '0');
+
+const glowBuds = (
+  { dailyContributions, longestStreak }: Pick<StoryFigures, 'dailyContributions' | 'longestStreak'>,
+  { per }: Bundle,
+): GlowBud[] => {
+  const days = dailyContributions.flatMap((count, day) => (count > 0 ? [day] : []));
+  const from = longestStreak && longestStreak.days >= STREAK_NAMED ? dayOfYear(longestStreak.from) - 1 : -1;
+  const inStreak = (day: number) => longestStreak !== null && day >= from && day < from + longestStreak.days;
+  return Array.from({ length: Math.ceil(days.length / per) }, (_, i) => {
+    const bundle = days.slice(i * per, i * per + per);
+    return { day: bundle[0] ?? 0, units: bundle.length, streak: from >= 0 && bundle.some(inStreak) };
+  });
+};
 
 const CLASS_CODES: Record<ArchetypeKey, string> = {
   guardian: 'GRD',
@@ -201,7 +229,7 @@ const LEVELS: LevelBuilder[] = [
     id: 'glow-water',
     name: 'Glow water',
     objective: 'Light the glow water',
-    reads: ['contributions', 'activeDays', 'longestStreak'],
+    reads: ['contributions', 'activeDays', 'longestStreak', 'dailyContributions'],
     shown: ({ contributions, activeDays }) => contributions > 0 && activeDays > 0,
     code: ({ contributions }) => `CTB/${padded(contributions)}`,
     copy: glowWaterCopy,
@@ -209,6 +237,7 @@ const LEVELS: LevelBuilder[] = [
       const lights = objectsOf('light', activeDays);
       return { objects: { lights }, bundle: { per: lights.per, object: 'light', unit: plural(activeDays, 'day') } };
     },
+    scene: (figures, objects) => ({ glow: { buds: glowBuds(figures, objects?.lights ?? { per: 1, count: 0 }) } }),
   }),
   level({
     id: 'duo-bay',
