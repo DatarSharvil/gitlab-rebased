@@ -62,6 +62,45 @@ export const vineL = (g: G2, x: number, y: number, len: number, seed: number, p:
   rect(g, xx, y + len, 1, 2, p.l);
 };
 
+export const tree = (g: G2, x: number, y: number, h: number, seed: number, p: Foliage, tk: Trunk, lit = 1) => {
+  const r = rng(seed);
+  const tw = 2 + Math.round(h * 0.045);
+  const top = y - h * 0.58;
+  for (let yy = y; yy > top; yy--) {
+    const t = (y - yy) / (y - top);
+    const w = Math.max(2, Math.round(tw * (1 - t * 0.5)));
+    rect(g, x - w / 2, yy, w, 1, tk.d);
+    rect(g, x - w / 2, yy, 1, 1, tk.o);
+    if (yy % 7 === 0) rect(g, x + w / 2 - 2, yy, 1, 1, tk.m);
+  }
+  rect(g, x - tw, y - 2, tw * 2, 2, tk.o);
+  const tiers = 4 + Math.floor(r() * 2);
+  const span = h * 0.46;
+  let ty = top + h * 0.16;
+  for (let i = 0; i < tiers; i++) {
+    const k = i / tiers;
+    const w = span * (1 - k * 0.68);
+    const th = Math.round(h * 0.1 * (1 - k * 0.3));
+    const lean = (r() - 0.5) * w * 0.3;
+    for (let j = 0; j < th; j++) {
+      const u = j / th;
+      const ww = Math.max(3, w * (1 - u * 0.5) + (r() - 0.5) * 3);
+      const x0 = Math.round(x - ww / 2 + lean * u);
+      rect(g, x0, ty - j, ww, 1, j === th - 1 ? p.l : u > 0.55 ? p.m : u < 0.25 ? p.o : p.d);
+      rect(g, x0, ty - j, 1, 1, p.o);
+      rect(g, x0 + ww - 1, ty - j, 1, 1, p.o);
+    }
+    for (let q = 0; q < w * 0.3 * lit; q++)
+      rect(g, x - w / 2 + r() * w * 0.9, ty - th + 1 + r() * 3, 1, 1, r() < 0.4 ? p.t : p.l);
+    for (let q = 0; q < w * 0.3; q++) rect(g, x - w / 2 + r() * w, ty + 1 - r() * 3, 1, 2, p.o);
+    if (i < tiers - 1) {
+      const dir = r() < 0.5 ? -1 : 1;
+      for (let k2 = 0; k2 < w * 0.16; k2++) rect(g, x + dir * k2, ty - th - k2 * 0.4, 2, 1, tk.d);
+    }
+    ty -= th - 2;
+  }
+};
+
 export const treeSil = (g: G2, x: number, y: number, h: number, seed: number, col: Hex) => {
   const r = rng(seed);
   const tw = 2 + Math.round(h * 0.04);
@@ -77,7 +116,7 @@ export const grass = (
   x1: number,
   y: number,
   seed: number,
-  p: Foliage,
+  p: Pick<Foliage, 'd' | 'l'>,
   dens = 0.5,
   fl: Hex | null = null,
 ) => {
@@ -173,4 +212,13 @@ export const monuments = (
     }
     x += w + 30 + Math.floor(r() * 70);
   }
+};
+
+export const mega = (g: G2, x: number, yb: number, w: number, h: number, col: Hex, hl: Hex) => {
+  rect(g, x, yb - h, w, h, col);
+  rect(g, x, yb - h, w, 1, hl);
+  rect(g, x, yb - h, 1, h, hl);
+  rect(g, x + Math.round(w * 0.3), yb - h - Math.round(h * 0.12), Math.round(w * 0.4), Math.round(h * 0.12), col);
+  for (let y = yb - h + 6; y < yb - 4; y += 9) rect(g, x + 3, y, w - 6, 1, mixc(col, '#050518', 0.25));
+  for (let y = yb - h + 10; y < yb - 4; y += 18) rect(g, x + w - 5, y, 2, 2, hl);
 };

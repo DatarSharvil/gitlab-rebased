@@ -4,6 +4,7 @@ import { type CanvasOf, contextOf } from './kitDither';
 import { clamp, rgba, Vb } from './kitPalette';
 import type { Frame, Paint } from './level';
 import { atmTeleport, drawArt, drawChar, drawPickup, padGlow, padLights, visorLight } from './runner';
+import { reflect } from './scenery';
 
 export interface Surface {
   canvas: HTMLCanvasElement;
@@ -32,6 +33,7 @@ export const drawPlay = (surface: Surface, play: Play) => {
   LX.clearRect(0, 0, W, H);
   level.back(frame);
   if (level.built.mid) X.drawImage(level.built.mid, -cx, -cy);
+  if (level.built.wat && level.built.mid) reflect(frame, level.built.mid, level.geometry.PY);
   if (level.dimK > 0) {
     X.fillStyle = rgba(Vb[0], 0.8 * level.dimK);
     X.fillRect(0, 0, W, H);

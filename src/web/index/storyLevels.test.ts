@@ -187,6 +187,11 @@ describe('the level copy', () => {
     expect(tally(first)).toBe('Merge request · day 8 of 365 · “Ship the next piece of gitlab-rebased”');
   });
 
+  it('cuts the first merge’s month and day into First commit’s stone', () => {
+    expect(levelOf(guardian, 'first-commit').stone).toBe('01/08');
+    expect(levelOf(FIXTURES.minimum.figures, 'first-commit').stone).toBe('10/02');
+  });
+
   it('drops the first merge’s title from the counter line when it was private', () => {
     expect(tally(levelOf({ ...guardian, firstMergedTitle: null }, 'first-commit'))).toBe(
       'Merge request · day 8 of 365',

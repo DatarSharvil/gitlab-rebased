@@ -47,6 +47,7 @@ interface LevelBase {
   copy: LevelCopy;
   objects?: LevelObjects;
   hours?: Hours;
+  stone?: string;
 }
 
 export interface Hours {
@@ -72,6 +73,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   copy: (figures: Pick<StoryFigures, K>, run: Run) => LevelCopy;
   objects?: (figures: Pick<StoryFigures, K>) => Counted;
   hours?: (figures: Pick<StoryFigures, K>) => Hours;
+  stone?: (figures: Pick<StoryFigures, K>) => string;
 }
 
 interface Counted {
@@ -106,6 +108,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       copy: counted ? bundled(copy, counted.bundle) : copy,
       ...(counted && { objects: counted.objects }),
       ...(spec.hours && { hours: spec.hours(own) }),
+      ...(spec.stone && { stone: spec.stone(own) }),
     };
   },
 });
@@ -164,6 +167,7 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ firstMergedOn, totalMergedMRs }) => firstMergedOn !== null && totalMergedMRs > 0,
     code: ({ firstMergedOn }) => `EVT/DAY-${padded(firstMergedOn ? dayOfYear(firstMergedOn) : 0)}`,
     copy: ({ firstMergedOn, firstMergedTitle }) => firstCommitCopy(firstMergedOn ?? '', firstMergedTitle),
+    stone: ({ firstMergedOn }) => (firstMergedOn ?? '').slice(5).replace('-', '/'),
   }),
   level({
     id: 'boardwalk',

@@ -8,9 +8,9 @@ import { bay, type CanvasOf, contextOf, ditherV } from '../kitDither';
 import { B, clamp, DAWN, DAWN_V, eo, type Foliage, MOSS, mixc, rgba, TERR, TRK_D, type Trunk, Vb } from '../kitPalette';
 import type { Frame, LevelGeometry, Plat } from '../level';
 import { jag, masonry, padDraw, rock, slab } from '../materials';
-import { type G2, rect, wrapX } from '../paint';
+import { type G2, rect } from '../paint';
 import { digits } from '../pixelType';
-import { drawFar, drawShimmer, type Far, farPlanes, type Sky, skyBuild, washAll } from '../scenery';
+import { drawFar, drawShimmer, type Far, farPlanes, type Sky, skyBuild, washAll, wrapX } from '../scenery';
 import { RW } from '../view';
 import { drawSplash, waterFall } from '../water';
 
@@ -72,11 +72,11 @@ const ring = (g: G2, dial: { x: number }, PY: number, rad: number, col: string, 
 
 const buildScene = (level: FirstLightLevel, canvasOf: CanvasOf, W: number, H: number): Scene => {
   const { HOR, PY } = level.geometry;
-  const sky = skyBuild(canvasOf, level.kitId, W, HOR + 1, SKY);
+  const sky = skyBuild(canvasOf, level.kitId, W, SKY, HOR + 1, null, null);
   const sg = contextOf(sky.sky);
   for (let x = 0; x < W; x += 2)
     if (bay(x, 0) < 0.6) rect(sg, x, HOR - 1 - Math.floor(bay(x + 1, 2) * 4), 2, 1, mixc(DAWN.b, DAWN.a, 0.5));
-  const far = farPlanes(canvasOf, { kitId: level.kitId, W, H }, 886, HAZE, HOR);
+  const far = farPlanes(canvasOf, level.kitId, { W, H }, 886, HAZE, HOR, false);
   const cloud = ditherV(
     canvasOf,
     W,
@@ -264,7 +264,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
       const scene = level.scene;
       if (!scene) return;
       X.drawImage(scene.sky.sky, 0, 0);
-      drawShimmer(frame, scene.sky.shimmer, cx, 0);
+      drawShimmer(frame, scene.sky.shm, cx, 0);
       stars(frame, scene.sky.stars, 0);
       drawFar(frame, scene.far, cx, HOR, PY, scene.sky.horizon);
       X.drawImage(scene.cloud, 0, PY + 8);
