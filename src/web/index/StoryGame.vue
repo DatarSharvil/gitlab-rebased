@@ -1,0 +1,439 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref, shallowRef, useTemplateRef } from 'vue';
+import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
+import GameHud from './GameHud.vue';
+import { drawPlay, type Surface, surfaceFor } from './game/draw';
+import { activeTip, enter, type Level, type Play, pressJump, resizePlay, restart, skip, stepPlay } from './game/engine';
+import { COARSE, controlOf, PORTRAIT_TOUCH } from './game/input';
+import { arrivalAnnouncement } from './game/levelText';
+import { atMoment, type KeyScript, type Moment } from './game/playLevel';
+import { type View, viewOf } from './game/view';
+import LevelCaption from './LevelCaption.vue';
+import { rng } from './stageLayouts';
+import type { StoryLevel } from './storyLevels';
+import TouchPad from './TouchPad.vue';
+
+const { story, level, moment, route } = defineProps<{
+  story: StoryLevel;
+  level: Level;
+  moment: Moment;
+  route: KeyScript;
+}>();
+
+const BEAT_AFTER_BEAM_OUT = 900;
+const GRAIN_TILE = 220;
+
+const root = useTemplateRef<HTMLElement>('root');
+const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
+const grain = useTemplateRef<HTMLCanvasElement>('grain');
+
+const done = ref(false);
+const carried = ref<boolean[]>([]);
+const toast = ref<{ text: string; key: number } | null>(null);
+const spokenText = ref('');
+const tip = shallowRef<{ id: string; key: string; text: string; x: number; y: number } | null>(null);
+const canvasSize = ref({ width: '0px', height: '0px' });
+
+let play: Play | undefined;
+let surface: Surface | undefined;
+let view: View = { W: 480, H: 300, S: 1 };
+let looping = 0;
+let last = 0;
+let toasts = 0;
+let speaking = 0;
+let coarse: MediaQueryList | undefined;
+let portrait: MediaQueryList | undefined;
+
+const canvasOf = (width: number, height: number) =>
+  Object.assign(document.createElement('canvas'), { width: Math.max(1, width | 0), height: Math.max(1, height | 0) });
+
+const speak = (text: string) => {
+  clearTimeout(speaking);
+  speaking = window.setTimeout(() => {
+    spokenText.value = '';
+    requestAnimationFrame(() => {
+      spokenText.value = text;
+    });
+  }, 80);
+};
+
+const placeTip = (now: Play) => {
+  const active = activeTip(now);
+  const element = root.value;
+  if (!active || !element) {
+    tip.value = null;
+    return;
+  }
+  const left = (element.clientWidth - view.W * view.S) / 2;
+  const top = (element.clientHeight - view.H * view.S) / 2;
+  tip.value = {
+    id: active.id,
+    key: coarse?.matches ? active.touchKey : active.key,
+    text: active.text,
+    x: Math.round(left + (active.x - Math.round(now.cam)) * view.S),
+    y: Math.round(top + (active.y - Math.round(now.camY)) * view.S),
+  };
+};
+
+const sync = (now: Play, live: boolean) => {
+  done.value = now.level.done;
+  carried.value = [...now.got];
+  for (const event of now.events.splice(0)) {
+    if (event.kind === 'toast') {
+      toast.value = { text: event.text, key: ++toasts };
+      if (live) speak(event.text);
+    } else if (live && event.kind === 'announce') speak(event.text);
+    else if (live && event.kind === 'entered') speak(arrivalAnnouncement(story));
+    else if (live && event.kind === 'beamed-out') window.setTimeout(() => enter(now, now.level), BEAT_AFTER_BEAM_OUT);
+  }
+  placeTip(now);
+};
+
+const paintGrain = () => {
+  const element = grain.value;
+  const holder = root.value;
+  if (!element || !holder) return;
+  element.width = holder.clientWidth + 120;
+  element.height = holder.clientHeight + 120;
+  const tile = canvasOf(GRAIN_TILE, GRAIN_TILE);
+  const g = tile.getContext('2d');
+  const context = element.getContext('2d');
+  if (!g || !context) return;
+  const image = g.createImageData(GRAIN_TILE, GRAIN_TILE);
+  const random = rng(7);
+  for (let i = 0; i < image.data.length; i += 4) {
+    const value = Math.round(random() * 255);
+    image.data.fill(value, i, i + 3);
+    image.data[i + 3] = 255;
+  }
+  g.putImageData(image, 0, 0);
+  const pattern = context.createPattern(tile, 'repeat');
+  if (!pattern) return;
+  context.fillStyle = pattern;
+  context.fillRect(0, 0, element.width, element.height);
+};
+
+const fitView = () => {
+  const element = root.value;
+  const target = canvas.value;
+  if (!element || !target) return;
+  view = viewOf(element.clientWidth, element.clientHeight, window.devicePixelRatio || 1);
+  surface = surfaceFor(target, canvasOf, view.W, view.H);
+  canvasSize.value = { width: `${view.W * view.S}px`, height: `${view.H * view.S}px` };
+  paintGrain();
+};
+
+const draw = () => {
+  if (!play || !surface) return;
+  drawPlay(surface, play);
+  sync(play, looping !== 0);
+};
+
+const frame = (time: number) => {
+  if (!play) return;
+  const dt = Math.min(0.05, (time - last) / 1000 || 0);
+  last = time;
+  play.paused = portrait?.matches ?? false;
+  stepPlay(play, dt);
+  draw();
+  looping = requestAnimationFrame(frame);
+};
+
+const live = () => {
+  if (looping || !play) return;
+  last = performance.now();
+  looping = requestAnimationFrame(frame);
+};
+
+const start = () => {
+  fitView();
+  play = atMoment(level, moment, route, {
+    view: { W: view.W, H: view.H },
+    still: window.matchMedia(REDUCED_MOTION).matches,
+  });
+  draw();
+  if (moment === 'playable') live();
+};
+
+const refit = () => {
+  if (!play) return;
+  if (!looping) {
+    start();
+    return;
+  }
+  fitView();
+  resizePlay(play, { W: view.W, H: view.H });
+};
+
+const typing = (event: KeyboardEvent) =>
+  event.key === ' ' && event.target instanceof HTMLElement && /BUTTON|INPUT|A/.test(event.target.tagName);
+
+const keyDown = (event: KeyboardEvent) => {
+  const control = controlOf(event.key);
+  if (!control || !play || typing(event)) return;
+  event.preventDefault();
+  live();
+  if (control === 'restart') {
+    if (!event.repeat) restart(play);
+    return;
+  }
+  play.held[control] = true;
+  if (control === 'jump' && !event.repeat) pressJump(play);
+};
+
+const keyUp = (event: KeyboardEvent) => {
+  const control = controlOf(event.key);
+  if (!play || !control || control === 'restart') return;
+  play.held[control] = false;
+};
+
+const letGo = () => {
+  if (!play) return;
+  play.held = { left: false, right: false, jump: false };
+  play.touchDir = 0;
+};
+
+const hold = (thumb: 'left' | 'right' | 'jump', down: boolean) => {
+  if (!play) return;
+  live();
+  if (thumb === 'jump') {
+    if (down) pressJump(play);
+    play.held.jump = down;
+  } else play.touchDir = down ? (thumb === 'left' ? -1 : 1) : 0;
+};
+
+const onSkip = () => {
+  if (!play) return;
+  live();
+  skip(play);
+};
+
+const onRestart = () => {
+  if (!play) return;
+  live();
+  restart(play);
+};
+
+const orientationChanged = () => window.setTimeout(refit, 350);
+
+const viewportChanged = () => {
+  const height = window.visualViewport?.height ?? 0;
+  if (Math.abs(height - view.H * view.S) > 8) refit();
+};
+
+onMounted(() => {
+  coarse = window.matchMedia(COARSE);
+  portrait = window.matchMedia(PORTRAIT_TOUCH);
+  start();
+  window.addEventListener('keydown', keyDown);
+  window.addEventListener('keyup', keyUp);
+  window.addEventListener('blur', letGo);
+  window.addEventListener('resize', refit);
+  window.addEventListener('orientationchange', orientationChanged);
+  window.visualViewport?.addEventListener('resize', viewportChanged);
+});
+
+onUnmounted(() => {
+  cancelAnimationFrame(looping);
+  clearTimeout(speaking);
+  window.removeEventListener('keydown', keyDown);
+  window.removeEventListener('keyup', keyUp);
+  window.removeEventListener('blur', letGo);
+  window.removeEventListener('resize', refit);
+  window.removeEventListener('orientationchange', orientationChanged);
+  window.visualViewport?.removeEventListener('resize', viewportChanged);
+});
+</script>
+
+<template>
+  <div ref="root" class="story-game gl-dark-scope">
+    <canvas ref="canvas" class="world" aria-hidden="true" :style="canvasSize" />
+    <canvas ref="grain" class="grain" aria-hidden="true" />
+    <div class="vignette" aria-hidden="true"></div>
+    <GameHud :story="story" :done="done" :carried="carried" :toast="toast" @skip="onSkip" @restart="onRestart" />
+    <div class="tips" aria-hidden="true">
+      <div
+        v-if="tip"
+        :key="tip.id"
+        class="tip"
+        :style="{ transform: `translate(${tip.x}px, ${tip.y}px) translate(-50%, calc(-100% - 30px))` }"
+      >
+        <kbd v-if="tip.key">{{ tip.key }}</kbd><span>{{ tip.text }}</span><i></i>
+      </div>
+    </div>
+    <LevelCaption :key="story.id" :story="story" :done="done" />
+    <div class="rotate" role="status">
+      <div><i></i><b>Turn your phone sideways</b><span>Rebased plays in landscape</span></div>
+    </div>
+    <TouchPad @hold="hold" />
+    <p class="gl-sr-only" aria-live="polite">{{ spokenText }}</p>
+  </div>
+</template>
+
+<style scoped>
+.story-game {
+  --bg: #1d2153;
+  --ink: #0b0c22;
+  --fg: #f7f7f5;
+  --fg2: rgba(247, 247, 245, 0.62);
+  --fg3: rgba(247, 247, 245, 0.22);
+  --acc: #fb8017;
+  --f-sans: "GitLab Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --f-mono: "GitLab Mono", "JetBrains Mono", ui-monospace, monospace;
+  --st: env(safe-area-inset-top, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--fg);
+  font-family: var(--f-mono);
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.story-game :deep(kbd) {
+  font: inherit;
+  padding: 2px 5px 1px;
+  border: 1px solid var(--fg3);
+  border-bottom-width: 2px;
+  color: var(--fg);
+  background: rgba(11, 12, 34, 0.6);
+}
+.world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  image-rendering: pixelated;
+  display: block;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.grain {
+  position: absolute;
+  inset: -60px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+}
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(130% 95% at 50% 45%, transparent 58%, rgba(0, 0, 0, 0.32));
+}
+.tips {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  background: rgba(11, 12, 34, 0.78);
+  border: 1px solid var(--fg3);
+  font: 500 12px / 1.3 var(--f-mono);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.tip kbd {
+  background: var(--fg);
+  color: var(--bg);
+  border: 0;
+  padding: 3px 6px 2px;
+  font-weight: 600;
+}
+.tip i {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: 26px;
+  background: linear-gradient(var(--fg2), transparent);
+}
+.tip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 26px);
+  width: 3px;
+  height: 3px;
+  margin-left: -1px;
+  background: var(--fg);
+}
+.rotate {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: none;
+  place-items: center;
+  padding: 24px;
+  background: #050408;
+  text-align: center;
+  font: 500 11px / 1.5 var(--f-mono);
+  letter-spacing: 0.08em;
+}
+.rotate i {
+  display: block;
+  width: 26px;
+  height: 46px;
+  border: 2px solid var(--fg);
+  margin: 0 auto;
+  animation: rotate 2s steps(1, end) infinite;
+}
+.rotate b {
+  display: block;
+  margin: 22px 0 8px;
+  font: 600 clamp(26px, 8vw, 40px) / 1.05 var(--f-sans);
+  letter-spacing: -0.04em;
+}
+.rotate span {
+  color: var(--fg2);
+}
+@keyframes rotate {
+  0%,
+  45% {
+    transform: rotate(0);
+  }
+  50%,
+  95% {
+    transform: rotate(90deg);
+  }
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate {
+    display: grid;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rotate i {
+    animation: none;
+    transform: rotate(90deg);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .tip {
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+}
+@media (max-height: 330px) and (orientation: landscape) {
+  .tip {
+    font-size: 10px;
+    padding: 5px 7px;
+  }
+}
+</style>

@@ -1,0 +1,303 @@
+<script setup lang="ts">
+import RebasedButton from '../components/rebased/RebasedButton.vue';
+import GameLockup from './game/GameLockup.vue';
+import { padded } from './game/levelText';
+import type { StoryLevel } from './storyLevels';
+
+defineProps<{
+  story: StoryLevel;
+  done: boolean;
+  carried: readonly boolean[];
+  toast: { text: string; key: number } | null;
+}>();
+
+defineEmits<{ skip: []; restart: [] }>();
+</script>
+
+<template>
+  <div class="hud">
+    <div class="top-left" aria-hidden="true"><GameLockup /></div>
+    <div class="top-right" aria-hidden="true">
+      {{ padded(story.hud.number) }}<i> / {{ story.hud.total }}</i>
+    </div>
+    <div :class="['objective', { done }]" aria-hidden="true">
+      <s></s><span>{{ story.objective }}</span>
+    </div>
+    <div v-if="toast" :key="toast.key" class="toast" aria-hidden="true">{{ toast.text }}</div>
+    <div class="bottom-left" aria-hidden="true">
+      <div class="label">
+        <span>Artifacts</span><b>{{ padded(carried.filter(Boolean).length) }}</b><i>/ {{ padded(carried.length) }}</i>
+      </div>
+      <ul class="slots">
+        <li v-for="(got, index) in carried" :key="index" :class="{ got }"></li>
+      </ul>
+    </div>
+    <div class="bottom-right">
+      <RebasedButton
+        category="tertiary"
+        size="small"
+        class="control"
+        aria-label="Skip this level and beam to the next"
+        @click="$emit('skip')"
+        >Skip level</RebasedButton
+      >
+      <RebasedButton category="tertiary" size="small" class="control" @click="$emit('restart')"
+        >Restart <kbd aria-hidden="true">R</kbd></RebasedButton
+      >
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.hud {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  font: 500 11px / 1 var(--f-mono);
+  letter-spacing: 0.06em;
+  color: var(--fg);
+}
+.top-left {
+  position: absolute;
+  left: max(24px, var(--sl));
+  top: calc(24px + var(--st));
+  height: 20px;
+}
+.top-right {
+  position: absolute;
+  right: max(24px, var(--sr));
+  top: calc(28px + var(--st));
+  font: 500 12px / 1 var(--f-mono);
+  letter-spacing: 0.08em;
+}
+.top-right i {
+  font-style: normal;
+  color: var(--fg2);
+}
+.objective {
+  position: absolute;
+  left: 50%;
+  top: calc(28px + var(--st));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  white-space: nowrap;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--fg2);
+  text-shadow:
+    0 1px 0 rgba(11, 12, 34, 0.6),
+    0 0 8px rgba(11, 12, 34, 0.6);
+}
+.objective s {
+  text-decoration: none;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--fg2);
+}
+.objective.done s {
+  background: var(--fg);
+  border-color: var(--fg);
+}
+.objective.done span {
+  color: var(--fg3);
+  text-decoration: line-through;
+}
+.toast {
+  position: absolute;
+  left: 50%;
+  top: calc(52px + var(--st));
+  transform: translateX(-50%);
+  font: 500 11px / 1 var(--f-mono);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  opacity: 0;
+  animation: toast 2.6s steps(8) both;
+}
+.toast::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  background: var(--acc);
+  margin-right: 10px;
+  vertical-align: middle;
+}
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -4px);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  20% {
+    opacity: 0.4;
+  }
+  28%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.bottom-left {
+  position: absolute;
+  left: max(24px, var(--sl));
+  bottom: calc(24px + var(--sb));
+}
+.label {
+  display: flex;
+  gap: 0.6em;
+  align-items: baseline;
+  margin-bottom: 9px;
+  color: var(--fg2);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.label b {
+  color: var(--fg);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.label i {
+  font-style: normal;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.slots {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.slots li {
+  width: 4px;
+  height: 4px;
+  background: var(--fg3);
+}
+.slots li.got {
+  background: var(--fg);
+}
+.bottom-right {
+  position: absolute;
+  right: max(24px, var(--sr));
+  bottom: calc(24px + var(--sb));
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.control {
+  pointer-events: auto;
+  font: 500 10px / 1 var(--f-mono);
+  letter-spacing: 0.08em;
+  color: var(--fg2);
+}
+.control kbd {
+  font-size: 10px;
+  padding: 2px 4px 1px;
+}
+@media (max-width: 759px) {
+  .label {
+    display: none;
+  }
+  .toast {
+    top: calc(48px + var(--st));
+    font-size: 10px;
+  }
+  .objective {
+    display: none;
+  }
+  .top-right i {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+}
+@media (pointer: coarse) {
+  .bottom-left,
+  .bottom-right {
+    bottom: calc(96px + var(--sb));
+  }
+  .control {
+    min-height: 44px;
+    padding: 10px 6px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .top-left {
+    left: max(18px, var(--sl));
+    top: calc(14px + var(--st));
+    height: 15px;
+  }
+  .top-right {
+    right: max(18px, var(--sr));
+    top: calc(15px + var(--st));
+    font-size: 11px;
+  }
+  .top-right i {
+    display: inline;
+  }
+  .objective {
+    top: calc(15px + var(--st));
+    font-size: 9px;
+    display: flex;
+  }
+  .toast {
+    top: calc(36px + var(--st));
+    font-size: 10px;
+  }
+  .bottom-left {
+    left: auto;
+    right: max(18px, var(--sr));
+    top: calc(36px + var(--st));
+    bottom: auto;
+    text-align: right;
+  }
+  .label {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 6px;
+    font-size: 9px;
+  }
+  .label b,
+  .label i {
+    font-size: 11px;
+  }
+  .slots {
+    justify-content: flex-end;
+  }
+  .bottom-right {
+    left: 50%;
+    right: auto;
+    bottom: calc(22px + var(--sb));
+    transform: translateX(-50%);
+    gap: 14px;
+  }
+  .bottom-right kbd {
+    display: none;
+  }
+}
+@media (max-height: 330px) and (orientation: landscape) {
+  .bottom-right {
+    bottom: calc(16px + var(--sb));
+  }
+  .bottom-left,
+  .toast {
+    top: calc(32px + var(--st));
+  }
+}
+</style>

@@ -36,3 +36,21 @@ export const driven = (play: Play, keys: KeyScript, seconds: number, until?: (pl
 
 export const playLevel = (level: Level, keys: KeyScript, seconds: number, options: PlayOptions = {}): Play =>
   driven(createPlay(level, options), keys, seconds);
+
+export type Moment = 'arrival' | 'payoff' | 'playable';
+
+export const MOMENTS: readonly Moment[] = ['arrival', 'payoff', 'playable'];
+
+const BEAM_IN = 1.3;
+const PAYOFF_WITHIN = 120;
+const PAYOFF_SETTLES = 2;
+const idle: KeyScript = () => ({});
+
+export const atMoment = (level: Level, moment: Moment, route: KeyScript, options: PlayOptions = {}): Play => {
+  const play = createPlay(level, options);
+  if (moment === 'playable') return play;
+  driven(play, idle, BEAM_IN);
+  if (moment === 'arrival') return play;
+  driven(play, route, PAYOFF_WITHIN, (now) => now.level.done);
+  return driven(play, idle, PAYOFF_SETTLES);
+};

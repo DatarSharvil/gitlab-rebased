@@ -28,6 +28,8 @@ const preview: Preview = {
             'Your builder type',
             'Your card',
           ],
+          'Levels',
+          ['Boot'],
           'Homepage story',
           'Dashboard',
           'Components',

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { type StorybookIndex, visualShots } from './visualShots';
 
-const indexOf = (...stories: [id: string, title: string][]): StorybookIndex => ({
-  entries: Object.fromEntries(stories.map(([id, title]) => [id, { type: 'story', id, title }])),
+const indexOf = (...stories: [id: string, title: string, tags?: string[]][]): StorybookIndex => ({
+  entries: Object.fromEntries(stories.map(([id, title, tags = []]) => [id, { type: 'story', id, title, tags }])),
 });
 
 describe('visualShots', () => {
@@ -22,6 +22,16 @@ describe('visualShots', () => {
       'frames-your-card--guardian',
       'frames-your-card-imprint-card--pioneer',
     ]);
+  });
+
+  it("shoots every level's stories but the playable ones, which never hold still", () => {
+    const index = indexOf(
+      ['levels-boot--guardian', 'Levels/Boot'],
+      ['levels-boot--arrival', 'Levels/Boot'],
+      ['levels-boot--playable', 'Levels/Boot', ['live']],
+    );
+
+    expect(visualShots(index)).toEqual(['levels-boot--arrival', 'levels-boot--guardian']);
   });
 
   it('shoots a story only one build has once, so one renamed or dropped is a difference rather than skipped', () => {
