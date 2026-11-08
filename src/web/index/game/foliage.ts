@@ -213,3 +213,12 @@ export const monuments = (
     x += w + 30 + Math.floor(r() * 70);
   }
 };
+
+export const mega = (g: G2, x: number, yb: number, w: number, h: number, col: Hex, hl: Hex) => {
+  rect(g, x, yb - h, w, h, col);
+  rect(g, x, yb - h, w, 1, hl);
+  rect(g, x, yb - h, 1, h, hl);
+  rect(g, x + Math.round(w * 0.3), yb - h - Math.round(h * 0.12), Math.round(w * 0.4), Math.round(h * 0.12), col);
+  for (let y = yb - h + 6; y < yb - 4; y += 9) rect(g, x + 3, y, w - 6, 1, mixc(col, '#050518', 0.25));
+  for (let y = yb - h + 10; y < yb - 4; y += 18) rect(g, x + w - 5, y, 2, 2, hl);
+};

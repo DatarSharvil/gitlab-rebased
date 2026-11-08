@@ -5,7 +5,7 @@ import { glowAt, mist, puff, shade, soft, stars } from '../atmosphere';
 import { glitch, type Level, type Play, toast } from '../engine';
 import { bush, canopy, grass, vineL } from '../foliage';
 import { contextOf } from '../kitDither';
-import { AMB, B, eo, GROUND, MOSS, mixc, NIGHT_V, SKY_N2, TERR, TRK_N, Vb, wrapX } from '../kitPalette';
+import { AMB, B, eo, GROUND, MOSS, mixc, NIGHT_V, TERR, TRK_N, Vb } from '../kitPalette';
 import type { Frame, LevelGeometry } from '../level';
 import { FIRE_O, flame, jag, lantern, masonry, PLATE, padDraw, plating, rock, slab, wrapVine } from '../materials';
 import { type G2, rect } from '../paint';
@@ -21,8 +21,11 @@ import {
   skyBuild,
   undergrowth,
   washAll,
+  wrapX,
 } from '../scenery';
 import { RW } from '../view';
+
+const SKY_N2 = ['#15163e', '#1d2153', '#362676', '#5b46b8', '#7862c8', '#a997e1'] as const;
 
 export type CampStory = Pick<StoryLevel, 'id' | 'name' | 'objects' | 'sign'>;
 
@@ -153,12 +156,16 @@ export const camp = (story: CampStory): CampLevel => {
     build(canvasOf, { W, H }) {
       const { LW, LH, HOR, PY, pad } = level.geometry;
       const V = NIGHT_V;
-      const sky = skyBuild(canvasOf, level.kitId, W, HOR + 1, SKY_N2, [
-        Math.round(W * 0.74),
-        Math.round(HOR * 0.3),
-        Math.round(Math.min(W, H) * 0.05),
-      ]);
-      const far = farPlanes(canvasOf, { kitId: level.kitId, W, H, HOR }, 887, '#3a2e6a');
+      const sky = skyBuild(
+        canvasOf,
+        level.kitId,
+        W,
+        SKY_N2,
+        HOR + 1,
+        [Math.round(W * 0.74), Math.round(HOR * 0.3), Math.round(Math.min(W, H) * 0.05)],
+        null,
+      );
+      const far = farPlanes(canvasOf, level.kitId, { W, H }, 887, '#3a2e6a', HOR, false);
       const mid = canvasOf(LW, H);
       const g = contextOf(mid);
       cliff(g, 0, 36, LH, 71, false, V);
@@ -302,7 +309,7 @@ export const camp = (story: CampStory): CampLevel => {
       const scene = level.scene;
       if (!scene) return;
       X.drawImage(scene.sky.sky, 0, 0);
-      drawShimmer(frame, scene.sky, cx, 0);
+      drawShimmer(frame, scene.sky.shm, cx, 0);
       stars(frame, scene.sky.stars, 0);
       drawFar(frame, scene.far, cx, HOR, PY, scene.sky.horizon);
       X.fillStyle = Vb[0];

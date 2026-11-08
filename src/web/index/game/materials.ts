@@ -212,14 +212,14 @@ export const padDraw = (g: G2, x: number, y: number, w: number) => {
   for (let k = 0; k < 4; k++) rect(g, x + 2 + k * Math.round((w - 4) / 3), y + 1, 1, 1, Vb[8]);
 };
 
-export interface RockTone {
+export interface Rock {
   base?: Hex;
   lite?: Hex;
   dark?: Hex;
   moss?: number;
 }
 
-export const rock = (g: G2, x: number, y: number, w: number, h: number, seed: number, opt: RockTone = {}) => {
+export const rock = (g: G2, x: number, y: number, w: number, h: number, seed: number, opt: Rock = {}) => {
   const r = rng(seed);
   const base = opt.base ?? Vb[0];
   const lite = opt.lite ?? Vb[2];
@@ -275,7 +275,16 @@ export const wrapVine = (g: G2, x: number, y: number, w: number, h: number, seed
   }
 };
 
-export const lantern = (g: G2, x: number, y: number, on = true) => {
+export interface Fire {
+  a: Hex;
+  b: Hex;
+  c: Hex;
+}
+
+export const FIRE_V: Fire = { b: '#e1d8f9', a: '#a997e1', c: '#5b46b8' };
+export const FIRE_O: Fire = { b: '#fdb48e', a: B.o500, c: '#c52042' };
+
+export const lantern = (g: G2, x: number, y: number, on: boolean) => {
   rect(g, x, y - 16, 2, 16, Vb[3]);
   rect(g, x, y - 16, 1, 16, Vb[5]);
   rect(g, x - 3, y - 23, 8, 8, Vb[2]);
@@ -284,16 +293,7 @@ export const lantern = (g: G2, x: number, y: number, on = true) => {
   rect(g, x - 3, y - 15, 8, 1, Vb[3]);
 };
 
-export interface Fire {
-  a: Hex;
-  b: Hex;
-  c: Hex;
-}
-
-export const FIRE: Fire = { b: '#fada9c', a: '#f7b951', c: B.o500 };
-export const FIRE_O: Fire = { b: '#fdb48e', a: B.o500, c: '#c52042' };
-
-export const flame = (g: G2, x: number, y: number, time: number, seed: number, scale = 1, p: Fire = FIRE) => {
+export const flame = (g: G2, x: number, y: number, time: number, seed: number, scale: number, p: Fire) => {
   const r = rng(seed + Math.floor(time * 14));
   const h = Math.round((6 + r() * 4) * scale);
   for (let i = 0; i < h; i++) {

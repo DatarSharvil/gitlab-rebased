@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { archetype } from '../archetype';
-import { FIXTURES, type StoryFixture } from './figureFixtures';
+import { DUO_CASES, FIXTURES, type StoryFixture } from './figureFixtures';
+
+const repeated = <T>(count: number, value: T): T[] => Array.from({ length: count }, () => value);
 
 describe('the story fixtures', () => {
   it.each([
@@ -43,5 +45,11 @@ describe('the story fixtures', () => {
     expect(projectMerges).toHaveLength(60);
     const nameLength = ({ figures }: StoryFixture) => figures.projectMerges[0]?.name?.length ?? 0;
     expect(nameLength(FIXTURES.maximum)).toBe(Math.max(...Object.values(FIXTURES).map(nameLength)));
+  });
+
+  it('give no reader Duo reviews except the Duo shapes, one of them past the Duo letters ceiling', () => {
+    expect(Object.values(FIXTURES).map(({ figures }) => figures.duoReviewedMRs)).toEqual(repeated(9, 0));
+    expect(Object.values(DUO_CASES).map(({ duoReviewedMRs }) => duoReviewedMRs)).toEqual([1, 12, 140]);
+    expect(DUO_CASES.heavy.uniqueCollaborators).toBe(FIXTURES.guardian.figures.uniqueCollaborators);
   });
 });

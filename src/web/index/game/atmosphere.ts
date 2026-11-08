@@ -117,10 +117,10 @@ export interface Star {
   p: number;
 }
 
-export const stars = (paint: Paint, list: readonly Star[], cy: number) => {
+export const stars = (paint: Paint, field: readonly Star[], cy: number) => {
   const { X, T } = paint;
   const o = -cy * 0.1;
-  for (const s of list) {
+  for (const s of field) {
     X.fillStyle = rgba(Vb[11], 0.2 + 0.3 * Math.sin(T * 1.3 + s.p));
     X.fillRect(s.x, Math.round(s.y + o), 1, 1);
   }

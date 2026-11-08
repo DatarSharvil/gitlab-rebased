@@ -6,8 +6,6 @@ export const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.m
 
 export const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 
-export const wrapX = (x: number, w: number) => (((x % w) + w) % w) - w;
-
 export const eo = (t: number) => 1 - (1 - clamp(t)) ** 3;
 
 export const hexRGB = (hex: Hex): [number, number, number] => {
@@ -153,8 +151,6 @@ export interface Trunk {
 export const NIGHT_V: Foliage = { o: '#090a1e', d: '#10163a', m: '#192756', l: '#28407a', t: '#4f7cae' };
 export const TRK_N: Trunk = { o: '#07081c', d: '#111334', m: '#1f2350' };
 export const DAWN_V: Foliage = { o: '#1a1430', d: '#352452', m: '#56397a', l: '#8a5c96', t: '#d08aa0' };
-export const SKY_N2 = ['#15163e', '#1d2153', '#362676', '#5b46b8', '#7862c8', '#a997e1'] as const;
-
 export const TRK_D: Trunk = { o: '#140e26', d: '#221a3a', m: '#3a2e52' };
 
 export const B = {
