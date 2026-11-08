@@ -459,6 +459,10 @@ describe('the objects a counting level draws', () => {
     expect(counterLine(village.copy.counter, 9)).toBe('9 of 59 exchanges lit, five per window');
   });
 
+  it('names the closest teammate for the brightest house in Stilt village', () => {
+    expect(levelOf(guardian, 'stilt-village').closest).toEqual({ username: 'mkhalil', exchanges: 64 });
+  });
+
   it('keeps one window per exchange while the busiest house fits', () => {
     const topCollaborators = [
       { username: 'ada', exchanges: 16 },

@@ -48,6 +48,12 @@ interface LevelBase {
   objects?: LevelObjects;
   hours?: Hours;
   stone?: string;
+  closest?: Closest;
+}
+
+export interface Closest {
+  username: string;
+  exchanges: number;
 }
 
 export interface Hours {
@@ -74,6 +80,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   objects?: (figures: Pick<StoryFigures, K>) => Counted;
   hours?: (figures: Pick<StoryFigures, K>) => Hours;
   stone?: (figures: Pick<StoryFigures, K>) => string;
+  closest?: (figures: Pick<StoryFigures, K>) => Closest | undefined;
 }
 
 interface Counted {
@@ -109,6 +116,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       ...(counted && { objects: counted.objects }),
       ...(spec.hours && { hours: spec.hours(own) }),
       ...(spec.stone && { stone: spec.stone(own) }),
+      ...(spec.closest?.(own) && { closest: spec.closest(own) }),
     };
   },
 });
@@ -281,6 +289,7 @@ const LEVELS: LevelBuilder[] = [
       const counts = topCollaborators.map(({ exchanges }) => Math.ceil(exchanges / per));
       return { objects: { houses, windows: { per, counts } }, bundle: { per, object: 'window' } };
     },
+    closest: ({ topCollaborators: [top] }) => top && { username: top.username, exchanges: top.exchanges },
   }),
   level({
     id: 'complex',
