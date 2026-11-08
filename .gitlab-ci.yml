@@ -102,9 +102,9 @@ build:
 container:
   stage: build
   needs: []
-  image: docker:29.9.2-cli
+  image: docker:29.9.3-cli
   services:
-    - docker:29.9.2-dind
+    - docker:29.9.3-dind
   variables:
     DOCKER_HOST: tcp://docker:2376
     DOCKER_TLS_CERTDIR: /certs
