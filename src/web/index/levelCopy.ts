@@ -91,7 +91,7 @@ export const boardwalkCopy = (merged: number): LevelCopy => ({
   counter: { total: merged, unit: 'planks laid' },
 });
 
-const STREAK_NAMED = 3;
+export const STREAK_NAMED = 3;
 
 const article = (count: number): string => (/^(8|11$|18$)/.test(String(count)) ? 'an' : 'a');
 const LONG_ROAD = 60;

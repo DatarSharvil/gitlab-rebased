@@ -26,6 +26,17 @@ describe('captionOf', () => {
       /^mount runner · ok · link gitlab · ok · load fy\d\d · 36[56] days · ok$/,
     );
   });
+
+  it('counts a counting level up against its total as the level fills, the bundle named', () => {
+    const glow = storyLevels(FIXTURES.maximum.figures, {
+      reader: FIXTURES.maximum.subject,
+      gitlabYear: FIXTURE_YEAR,
+    }).find(({ id }) => id === 'glow-water');
+    if (!glow) throw new Error('Glow water is not in the run');
+
+    expect(captionOf(glow, false, 0).counter).toBe('0 of 105 days, two per light');
+    expect(captionOf(glow, true, 105).counter).toBe('105 of 105 days, two per light');
+  });
 });
 
 describe('arrivalAnnouncement', () => {

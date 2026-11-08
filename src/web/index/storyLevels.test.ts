@@ -452,3 +452,54 @@ describe('the objects a counting level draws', () => {
     expect(levelOf(maximum, 'complex').objects).toBeUndefined();
   });
 });
+
+describe('Glow water’s buds', () => {
+  const daily = (active: Record<number, number>) => Array.from({ length: 365 }, (_, day) => active[day] ?? 0);
+
+  it('sets one bud on each real active day, the longest streak marked for coral', () => {
+    const figures = {
+      ...guardian,
+      contributions: 9,
+      activeDays: 5,
+      dailyContributions: daily({ 0: 1, 5: 2, 6: 3, 7: 1, 40: 2 }),
+      longestStreak: { days: 3, from: '2026-01-06', to: '2026-01-08' },
+    };
+    expect(levelOf(figures, 'glow-water').scene?.glow?.buds).toEqual([
+      { day: 0, units: 1, streak: false },
+      { day: 5, units: 1, streak: true },
+      { day: 6, units: 1, streak: true },
+      { day: 7, units: 1, streak: true },
+      { day: 40, units: 1, streak: false },
+    ]);
+  });
+
+  it('marks no streak too short for the copy to name', () => {
+    const figures = {
+      ...guardian,
+      contributions: 2,
+      activeDays: 2,
+      dailyContributions: daily({ 10: 1, 11: 1 }),
+      longestStreak: { days: 2, from: '2026-01-11', to: '2026-01-12' },
+    };
+    expect(levelOf(figures, 'glow-water').scene?.glow?.buds.map(({ streak }) => streak)).toEqual([false, false]);
+  });
+
+  it('bundles the active days in order, a bud for each bundle, coral where it holds a streak day', () => {
+    const active = Object.fromEntries(Array.from({ length: 61 }, (_, i) => [i * 2, 1]));
+    const figures = {
+      ...guardian,
+      contributions: 61,
+      activeDays: 61,
+      dailyContributions: daily(active),
+      longestStreak: { days: 3, from: '2026-01-05', to: '2026-01-07' },
+    };
+    const buds = levelOf(figures, 'glow-water').scene?.glow?.buds ?? [];
+    expect(buds).toHaveLength(31);
+    expect(buds.slice(0, 3)).toEqual([
+      { day: 0, units: 2, streak: false },
+      { day: 4, units: 2, streak: true },
+      { day: 8, units: 2, streak: false },
+    ]);
+    expect(buds.at(-1)).toEqual({ day: 120, units: 1, streak: false });
+  });
+});

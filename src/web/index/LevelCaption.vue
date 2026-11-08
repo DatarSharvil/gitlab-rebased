@@ -3,9 +3,9 @@ import { computed } from 'vue';
 import { captionOf, padded } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
 
-const { story, done } = defineProps<{ story: StoryLevel; done: boolean }>();
+const { story, done, count } = defineProps<{ story: StoryLevel; done: boolean; count: number | null }>();
 
-const caption = computed(() => captionOf(story, done));
+const caption = computed(() => captionOf(story, done, count));
 </script>
 
 <template>
