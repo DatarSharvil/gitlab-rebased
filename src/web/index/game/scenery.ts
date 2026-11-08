@@ -1,11 +1,11 @@
 import { rng } from '../stageLayouts';
-import { keyWash } from './atmosphere';
-import { vineL } from './foliage';
-import { type CanvasOf, ditherV } from './kitDither';
-import { AMB, B, FAM, type Foliage, MOSS, mixc, rgba, TAU, TERR, Vb } from './kitPalette';
+import { keyWash, type Star } from './atmosphere';
+import { monuments, treeSil, vineL } from './foliage';
+import { bay, type CanvasOf, contextOf, ditherV, makeShimmer } from './kitDither';
+import { AMB, B, clamp, FAM, type Foliage, type Hex, MOSS, mixc, mixLCH, rgba, TAU, TERR, Vb } from './kitPalette';
 import type { Built, Paint } from './level';
 import { concrete, masonry, PLATE, plating, slab } from './materials';
-import { type G2, rect } from './paint';
+import { type G2, rect, wrapX } from './paint';
 
 export interface Room {
   kitId: number;
@@ -119,6 +119,102 @@ export const interior = (
 export const intBack = ({ X, W, H }: Paint) => {
   X.fillStyle = Vb[0];
   X.fillRect(0, 0, W, H);
+};
+
+export interface Sky {
+  sky: HTMLCanvasElement;
+  horizon: Hex;
+  wash: Hex;
+  shimmer: HTMLCanvasElement;
+  stars: Star[];
+}
+
+export const skyBuild = (canvasOf: CanvasOf, kitId: number, W: number, h: number, fallback: readonly Hex[]): Sky => {
+  const family = FAM[kitId];
+  const stops = family?.sky ?? fallback;
+  const horizon = family?.horizon ?? stops[stops.length - 1] ?? Vb[3];
+  const middle = stops[Math.floor(stops.length / 2)] ?? horizon;
+  const r = rng(5);
+  return {
+    sky: ditherV(canvasOf, W, h, stops, 8, 2),
+    horizon,
+    wash: mixc(family?.wash ?? mixLCH(horizon, middle, 0.55), Vb[3], 0.3),
+    shimmer: makeShimmer(canvasOf, Math.round(W * 1.6), h, mixc(horizon, '#ffffff', 0.3)),
+    stars: Array.from({ length: Math.round((W * h) / 1500) }, () => ({
+      x: Math.floor(r() * W),
+      y: Math.floor(r() * h * 0.8),
+      p: r() * TAU,
+    })),
+  };
+};
+
+export const drawShimmer = ({ X, W }: Paint, shimmer: HTMLCanvasElement, cx: number, cy: number) => {
+  const o = -((cx * 0.05) % (W * 0.6));
+  X.drawImage(shimmer, Math.round(o), Math.round(-cy * 0.5));
+  if (o + shimmer.width < W) X.drawImage(shimmer, Math.round(o + shimmer.width), Math.round(-cy * 0.5));
+};
+
+export interface Far {
+  haze: Hex;
+  city: HTMLCanvasElement;
+  ridges: HTMLCanvasElement[];
+  scrub: HTMLCanvasElement;
+}
+
+export const farPlanes = (
+  canvasOf: CanvasOf,
+  { kitId, W, H }: { kitId: number; W: number; H: number },
+  seed: number,
+  hazeCol: Hex,
+  HOR: number,
+): Far => {
+  const haze = FAM[kitId]?.haze ?? hazeCol;
+  const city = canvasOf(W * 2, HOR + 1);
+  const cg = contextOf(city);
+  const mc = mixc(Vb[2], haze, 0.42);
+  monuments(cg, 0, W * 2, HOR + 1, HOR * 0.72, seed, mc, mixc(mc, '#ffffff', 0.16));
+  monuments(cg, W * 0.3, W * 2, HOR + 1, HOR * 0.42, seed + 2, mixc(Vb[1], haze, 0.22), mixc(Vb[1], haze, 0.32));
+  const ridges = [0, 1].map((i) => {
+    const c = canvasOf(W * 2, HOR + 1);
+    const g = contextOf(c);
+    const rr = rng(seed + 31 + i);
+    const col = [mixc(Vb[2], haze, 0.3), mixc(Vb[1], haze, 0.35)][i] ?? haze;
+    let h = HOR * 0.2;
+    for (let x = 0; x < W * 2; x += 2) {
+      h = clamp(h + (rr() - 0.5) * 4, HOR * 0.08, HOR * (0.3 + i * 0.15));
+      rect(g, x, HOR - h, 2, h + 1, col);
+    }
+    return c;
+  });
+  const scrub = canvasOf(W * 2, Math.round(H * 0.12));
+  const sb = contextOf(scrub);
+  const rs = rng(seed + 88);
+  const fcol = mixc(Vb[1], haze, 0.55);
+  for (let x = 0; x < W * 2; x += 10 + Math.floor(rs() * 26))
+    treeSil(sb, x, scrub.height, Math.round(scrub.height * (0.5 + rs() * 0.7)), seed + 600 + x, fcol);
+  for (let x = 0; x < W * 2; x += 3) {
+    const h = 2 + Math.floor(rs() * 5);
+    rect(sb, x, scrub.height - h, 2, h, fcol);
+  }
+  return { haze, city, ridges, scrub };
+};
+
+const twice = ({ X }: Paint, c: HTMLCanvasElement, o: number, W: number, y = 0) => {
+  X.drawImage(c, Math.round(o), y);
+  X.drawImage(c, Math.round(o + W * 2), y);
+};
+
+export const drawFar = (paint: Paint, far: Far, cx: number, HOR: number, PY: number, horizon: Hex) => {
+  const { X, W } = paint;
+  twice(paint, far.city, wrapX(-cx * 0.08, W * 2), W);
+  far.ridges.forEach((c, i) => {
+    twice(paint, c, wrapX(-cx * (i ? 0.26 : 0.14), W * 2), W);
+  });
+  X.fillStyle = mixc(Vb[2], horizon, 0.4);
+  X.fillRect(0, HOR, W, PY + 8 - HOR);
+  X.fillStyle = mixc(Vb[3], horizon, 0.4);
+  for (let x = 0; x < W; x += 2) if (bay(x, HOR) < 0.5) X.fillRect(x, HOR, 2, 3);
+  twice(paint, far.scrub, wrapX(-cx * 0.45, W * 2), W, HOR + 3);
 };
 
 export const washAll = (built: Built) => {
