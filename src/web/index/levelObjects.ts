@@ -24,7 +24,7 @@ export interface Beacon {
 }
 
 export interface LevelObjects {
-  planks?: Bundle;
+  planks?: Bundle & { monthLines: number[] };
   lights?: Bundle;
   letters?: Bundle;
   blocks?: Bundle & { lit: number };

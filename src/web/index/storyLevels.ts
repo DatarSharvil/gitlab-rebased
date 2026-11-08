@@ -20,7 +20,7 @@ import {
   totalExchanges,
   yourClassCopy,
 } from './levelCopy';
-import { beaconsOf, type LevelObjects, objectsOf } from './levelObjects';
+import { type Bundle, beaconsOf, type LevelObjects, objectsOf } from './levelObjects';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext } from './storyFrames';
 
@@ -113,6 +113,15 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
   },
 });
 
+const monthLinesOf = (monthlyMerges: readonly number[], { per, count }: Bundle): number[] => {
+  let merged = 0;
+  const lines = monthlyMerges.map((month) => {
+    merged += month;
+    return Math.ceil(merged / per);
+  });
+  return [...new Set(lines)].filter((line) => line > 0 && line < count);
+};
+
 const PART_FROM: Record<DayPart, number> = { night: 0, morning: 6, afternoon: 12, evening: 18 };
 
 const padded = (count: number, width = 3): string => String(count).padStart(width, '0');
@@ -173,14 +182,14 @@ const LEVELS: LevelBuilder[] = [
     id: 'boardwalk',
     name: 'Boardwalk',
     objective: 'Lay the boardwalk',
-    reads: ['totalMergedMRs'],
+    reads: ['totalMergedMRs', 'monthlyMerges'],
     shown: ({ totalMergedMRs }) => totalMergedMRs > 0,
     code: ({ totalMergedMRs }) => `MR/${padded(totalMergedMRs)}`,
     copy: ({ totalMergedMRs }) => boardwalkCopy(totalMergedMRs),
-    objects: ({ totalMergedMRs }) => {
+    objects: ({ totalMergedMRs, monthlyMerges }) => {
       const planks = objectsOf('plank', totalMergedMRs);
       return {
-        objects: { planks },
+        objects: { planks: { ...planks, monthLines: monthLinesOf(monthlyMerges, planks) } },
         bundle: { per: planks.per, object: 'plank', unit: plural(totalMergedMRs, 'change') },
       };
     },
