@@ -136,3 +136,16 @@ export const keyWash = (canvas: HTMLCanvasElement | undefined, col: Hex, amount:
   }
   g.putImageData(image, 0, 0);
 };
+
+export const shade = (paint: Paint, x: number, y: number, w: number, h: number, col: Hex, a: number, dir: string) => {
+  const { X } = paint;
+  X.save();
+  X.globalCompositeOperation = 'source-over';
+  const n = 4;
+  for (let k = 0; k < n; k++) {
+    X.fillStyle = rgba(col, a * (1 - k / n));
+    if (dir === 'down') X.fillRect(Math.round(x), Math.round(y + (h * k) / n), Math.round(w), Math.ceil(h / n));
+    else X.fillRect(Math.round(x + (w * k) / n), Math.round(y), Math.ceil(w / n), Math.round(h));
+  }
+  X.restore();
+};

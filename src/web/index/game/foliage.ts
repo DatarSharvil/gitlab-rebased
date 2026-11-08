@@ -1,5 +1,5 @@
 import { rng } from '../stageLayouts';
-import type { Foliage, Hex } from './kitPalette';
+import { type Foliage, type Hex, mixc, type Trunk } from './kitPalette';
 import { type G2, rect } from './paint';
 
 export const blob = (g: G2, cx0: number, cy0: number, r0: number, col: Hex) => {
@@ -60,4 +60,126 @@ export const vineL = (g: G2, x: number, y: number, len: number, seed: number, p:
     }
   }
   rect(g, xx, y + len, 1, 2, p.l);
+};
+
+export const treeSil = (g: G2, x: number, y: number, h: number, seed: number, col: Hex) => {
+  const r = rng(seed);
+  const tw = 2 + Math.round(h * 0.04);
+  rect(g, x - tw / 2, y - h * 0.6, tw, h * 0.6, col);
+  const n = 3 + Math.floor(r() * 3);
+  for (let i = 0; i < n; i++)
+    blob(g, x + (r() - 0.5) * h * 0.6, y - h * 0.6 - r() * h * 0.3, h * 0.16 + r() * h * 0.16, col);
+};
+
+export const grass = (
+  g: G2,
+  x0: number,
+  x1: number,
+  y: number,
+  seed: number,
+  p: Pick<Foliage, 'd' | 'l'>,
+  dens = 0.5,
+  fl: Hex | null = null,
+) => {
+  const r = rng(seed);
+  for (let x = x0; x < x1; x += 2) {
+    if (r() > dens) continue;
+    const h = 2 + Math.floor(r() * 4);
+    const lean = r() < 0.5 ? -1 : 1;
+    for (let k = 0; k < h; k++) rect(g, x + (k > h - 2 ? lean : 0), y - 1 - k, 1, 1, k === h - 1 ? p.l : p.d);
+    if (fl && r() < 0.08) rect(g, x + lean, y - h - 1, 1, 1, fl);
+  }
+};
+
+export const canopy = (g: G2, x0: number, x1: number, depth: number, seed: number, p: Foliage, tk: Trunk) => {
+  const r = rng(seed);
+  for (let x = x0; x < x1; x += 10 + r() * 14) {
+    const d = depth * (0.5 + r() * 0.6);
+    const rr = d * 0.32;
+    blob(g, x, d - rr - 2, rr + 2, p.o);
+    blob(g, x, d - rr - 2, rr, p.d);
+    blob(g, x + rr * 0.2, d - rr - 4, rr * 0.6, p.m);
+    if (r() < 0.5) blob(g, x - rr * 0.3, d - rr * 1.2, rr * 0.35, p.l);
+  }
+  for (let x = x0; x < x1; x += 3) {
+    const d = depth * (0.45 + r() * 0.5);
+    for (let k = 0; k < 3; k++) if (r() < 0.6) rect(g, x + k, d + Math.floor(r() * 4), 1, 1, p.o);
+    if (r() < 0.3) rect(g, x, d - 2, 1, 1, p.l);
+  }
+  for (let x = x0 + 6; x < x1; x += 26 + r() * 40) rect(g, x, 0, 3, depth * 0.4, tk.d);
+  for (let x = x0 + 10; x < x1; x += 18 + r() * 30)
+    vineL(g, x, depth * 0.6, 8 + Math.floor(r() * depth * 0.9), seed + Math.floor(x), p);
+};
+
+export const monuments = (
+  g: G2,
+  x0: number,
+  x1: number,
+  base: number,
+  maxH: number,
+  seed: number,
+  col: Hex,
+  hl: Hex,
+) => {
+  const r = rng(seed);
+  const dk = mixc(col, '#050518', 0.18);
+  let x = x0;
+  while (x < x1) {
+    const k = r();
+    const w = 24 + Math.floor(r() * 50);
+    const h = maxH * (0.3 + r() * 0.7);
+    if (k < 0.3) {
+      rect(g, x, base - h, w, h, col);
+      rect(g, x, base - h, w, 2, hl);
+      const cw = Math.round(w * (0.3 + r() * 0.4));
+      const cx = x + (r() < 0.5 ? -cw * 0.4 : w - cw * 0.6);
+      const cy = base - h + h * (0.1 + r() * 0.3);
+      rect(g, cx, cy, cw, Math.round(h * 0.08), col);
+      rect(g, cx, cy, cw, 1, hl);
+    } else if (k < 0.5) {
+      const n = 3 + Math.floor(r() * 3);
+      for (let i = 0; i < n; i++) {
+        const ww = w * (1 - (i / n) * 0.7);
+        const hh = h / n;
+        rect(g, x + (w - ww) / 2, base - hh * (i + 1), ww, hh, col);
+        rect(g, x + (w - ww) / 2, base - hh * (i + 1), ww, 1, hl);
+      }
+    } else if (k < 0.65) {
+      rect(g, x, base - h, w, h, col);
+      g.fillStyle = dk;
+      g.fillRect(x + Math.round(w * 0.25), base - Math.round(h * 0.6), Math.round(w * 0.5), Math.round(h * 0.6));
+      g.beginPath();
+      g.arc(x + w / 2, base - Math.round(h * 0.6), Math.round(w * 0.25), Math.PI, 0);
+      g.fill();
+      rect(g, x, base - h, w, 2, hl);
+    } else if (k < 0.82) {
+      const bw = w * 2.2;
+      const bh = Math.max(3, Math.round(h * 0.1));
+      const by = base - h * 0.7;
+      rect(g, x, by, bw, bh, col);
+      rect(g, x, by, bw, 1, hl);
+      for (let px = x + 6; px < x + bw - 4; px += 18 + Math.floor(r() * 14))
+        rect(g, px, by + bh, 4, base - by - bh, col);
+      x += bw - w;
+    } else {
+      const rr = Math.round(w * 0.6);
+      g.fillStyle = col;
+      g.beginPath();
+      g.arc(x + w / 2, base, rr, Math.PI, 0);
+      g.fill();
+      rect(g, x + w / 2 - 1, base - rr - 6, 2, 6, col);
+      for (let a = 0.3; a < Math.PI - 0.3; a += 0.4)
+        rect(g, x + w / 2 + Math.cos(a) * (rr - 1) - 1, base - Math.sin(a) * (rr - 1), 2, 1, hl);
+    }
+    x += w + 30 + Math.floor(r() * 70);
+  }
+};
+
+export const mega = (g: G2, x: number, yb: number, w: number, h: number, col: Hex, hl: Hex) => {
+  rect(g, x, yb - h, w, h, col);
+  rect(g, x, yb - h, w, 1, hl);
+  rect(g, x, yb - h, 1, h, hl);
+  rect(g, x + Math.round(w * 0.3), yb - h - Math.round(h * 0.12), Math.round(w * 0.4), Math.round(h * 0.12), col);
+  for (let y = yb - h + 6; y < yb - 4; y += 9) rect(g, x + 3, y, w - 6, 1, mixc(col, '#050518', 0.25));
+  for (let y = yb - h + 10; y < yb - 4; y += 18) rect(g, x + w - 5, y, 2, 2, hl);
 };

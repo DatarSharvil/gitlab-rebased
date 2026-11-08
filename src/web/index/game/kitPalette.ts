@@ -8,6 +8,13 @@ export const lerp = (from: number, to: number, t: number) => from + (to - from) 
 
 export const eo = (t: number) => 1 - (1 - clamp(t)) ** 3;
 
+export const eback = (t0: number) => {
+  const t = clamp(t0);
+  return 1 + 2.25 * (t - 1) ** 3 + 1.25 * (t - 1) ** 2;
+};
+
+export const wrapX = (x: number, w: number) => (((x % w) + w) % w) - w;
+
 export const hexRGB = (hex: Hex): [number, number, number] => {
   const n = Number.parseInt(hex.slice(1), 16);
   return [n >> 16, (n >> 8) & 255, n & 255];
@@ -151,6 +158,7 @@ export interface Trunk {
 export const NIGHT_V: Foliage = { o: '#090a1e', d: '#10163a', m: '#192756', l: '#28407a', t: '#4f7cae' };
 export const TRK_N: Trunk = { o: '#07081c', d: '#111334', m: '#1f2350' };
 export const DAWN_V: Foliage = { o: '#1a1430', d: '#352452', m: '#56397a', l: '#8a5c96', t: '#d08aa0' };
+export const SKY_N2 = ['#15163e', '#1d2153', '#362676', '#5b46b8', '#7862c8', '#a997e1'] as const;
 export const TRK_D: Trunk = { o: '#140e26', d: '#221a3a', m: '#3a2e52' };
 
 export const B = {
