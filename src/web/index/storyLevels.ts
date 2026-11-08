@@ -1,5 +1,5 @@
 import { type Archetype, type ArchetypeKey, archetype } from './archetype';
-import type { FrameCopyText, Phrase } from './frames/frameCopy';
+import { type FrameCopyText, inWords, type Phrase, plural } from './frames/frameCopy';
 import {
   beaconsCopy,
   bigClimbCopy,
@@ -19,6 +19,7 @@ import {
   totalExchanges,
   yourClassCopy,
 } from './levelCopy';
+import { type LevelObjects, objectsOf } from './levelObjects';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext } from './storyFrames';
 
@@ -43,6 +44,7 @@ interface LevelBase {
   objective: string;
   hud: { number: number; total: number };
   copy: LevelCopy;
+  objects?: LevelObjects;
 }
 
 export type StoryLevel = LevelBase &
@@ -61,7 +63,18 @@ interface LevelSpec<K extends keyof StoryFigures> {
   shown?: (figures: Pick<StoryFigures, K>) => boolean;
   code: (figures: Pick<StoryFigures, K>) => string;
   copy: (figures: Pick<StoryFigures, K>, run: Run) => LevelCopy;
+  objects?: (figures: Pick<StoryFigures, K>) => Counted;
 }
+
+interface Counted {
+  objects: LevelObjects;
+  bundle: { per: number; object: string; unit?: string };
+}
+
+const bundled = (copy: LevelCopy, { per, object, unit }: Counted['bundle']): LevelCopy =>
+  per > 1 && copy.counter
+    ? { ...copy, counter: { ...copy.counter, unit: unit ?? copy.counter.unit, per: `${inWords(per)} per ${object}` } }
+    : copy;
 
 interface LevelBuilder {
   shown: (figures: StoryFigures) => boolean;
@@ -75,7 +88,16 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
   shown: (figures) => spec.shown?.(read(figures, spec.reads)) ?? true,
   build: (figures, run) => {
     const own = read(figures, spec.reads);
-    return { id: spec.id, name: spec.name, objective: spec.objective, code: spec.code(own), copy: spec.copy(own, run) };
+    const counted = spec.objects?.(own);
+    const copy = spec.copy(own, run);
+    return {
+      id: spec.id,
+      name: spec.name,
+      objective: spec.objective,
+      code: spec.code(own),
+      copy: counted ? bundled(copy, counted.bundle) : copy,
+      ...(counted && { objects: counted.objects }),
+    };
   },
 });
 
@@ -140,6 +162,13 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ totalMergedMRs }) => totalMergedMRs > 0,
     code: ({ totalMergedMRs }) => `MR/${padded(totalMergedMRs)}`,
     copy: ({ totalMergedMRs }) => boardwalkCopy(totalMergedMRs),
+    objects: ({ totalMergedMRs }) => {
+      const planks = objectsOf('plank', totalMergedMRs);
+      return {
+        objects: { planks },
+        bundle: { per: planks.per, object: 'plank', unit: plural(totalMergedMRs, 'change') },
+      };
+    },
   }),
   level({
     id: 'glow-water',
@@ -149,6 +178,10 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ contributions, activeDays }) => contributions > 0 && activeDays > 0,
     code: ({ contributions }) => `CTB/${padded(contributions)}`,
     copy: glowWaterCopy,
+    objects: ({ activeDays }) => {
+      const lights = objectsOf('light', activeDays);
+      return { objects: { lights }, bundle: { per: lights.per, object: 'light', unit: plural(activeDays, 'day') } };
+    },
   }),
   level({
     id: 'duo-bay',
@@ -158,6 +191,10 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ duoReviewedMRs }) => duoReviewedMRs >= 1,
     code: ({ duoReviewedMRs }) => `DUO/${padded(duoReviewedMRs)}`,
     copy: ({ duoReviewedMRs }) => duoBayCopy(duoReviewedMRs),
+    objects: ({ duoReviewedMRs }) => {
+      const letters = objectsOf('letter', duoReviewedMRs);
+      return { objects: { letters }, bundle: { per: letters.per, object: 'letter' } };
+    },
   }),
   level({
     id: 'first-light',
@@ -179,6 +216,11 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ projectMerges, totalMergedMRs }) => (projectMerges[0]?.merged ?? 0) > 0 && totalMergedMRs > 0,
     code: ({ projectMerges }) => `BASE/${padded(projectMerges[0]?.merged ?? 0)}`,
     copy: campCopy,
+    objects: ({ projectMerges, totalMergedMRs }) => {
+      const blocks = objectsOf('block', totalMergedMRs);
+      const lit = Math.ceil((projectMerges[0]?.merged ?? 0) / blocks.per);
+      return { objects: { blocks: { ...blocks, lit } }, bundle: { per: blocks.per, object: 'block' } };
+    },
   }),
   level({
     id: 'beacons',
@@ -188,6 +230,13 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ projectMerges }) => projectMerges.length > 1,
     code: ({ projectMerges }) => `PRJ/${padded(projectMerges.length - 1)}`,
     copy: ({ projectMerges }) => beaconsCopy(projectMerges.slice(1)),
+    objects: ({ projectMerges }) => {
+      const pillars = objectsOf('pillar', projectMerges.length - 1);
+      return {
+        objects: { pillars },
+        bundle: { per: pillars.per, object: 'beacon', unit: plural(projectMerges.length - 1, 'project') },
+      };
+    },
   }),
   level({
     id: 'big-climb',
@@ -207,6 +256,12 @@ const LEVELS: LevelBuilder[] = [
       uniqueCollaborators > 0 && totalExchanges(topCollaborators) > 0,
     code: ({ topCollaborators }) => `RV/${padded(totalExchanges(topCollaborators))}`,
     copy: stiltVillageCopy,
+    objects: ({ topCollaborators }) => {
+      const houses = objectsOf('house', topCollaborators.length);
+      const { per } = objectsOf('window', Math.max(0, ...topCollaborators.map(({ exchanges }) => exchanges)));
+      const counts = topCollaborators.map(({ exchanges }) => Math.ceil(exchanges / per));
+      return { objects: { houses, windows: { per, counts } }, bundle: { per, object: 'window' } };
+    },
   }),
   level({
     id: 'complex',
