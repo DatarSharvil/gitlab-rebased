@@ -119,6 +119,7 @@ export interface LevelPlay<P> {
   readonly kitId: number;
   readonly name: string;
   readonly moteN: number;
+  readonly paleSky?: boolean;
   geometry: LevelGeometry;
   motes: Mote[];
   done: boolean;
