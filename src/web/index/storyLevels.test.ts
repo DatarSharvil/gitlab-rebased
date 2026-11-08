@@ -389,13 +389,21 @@ describe('the objects a counting level draws', () => {
 
   it('lays one plank per change up to the ceiling, and its counter names no bundle', () => {
     const boardwalk = levelOf(guardian, 'boardwalk');
-    expect(boardwalk.objects).toEqual({ planks: { per: 1, count: 34 } });
+    expect(boardwalk.objects).toEqual({
+      planks: { per: 1, count: 34, monthLines: [2, 5, 13, 17, 20, 22, 23, 26, 30, 32, 33] },
+    });
     expect(counterLine(boardwalk.copy.counter, 20)).toBe('20 of 34 planks laid');
+  });
+
+  it('draws no month line where a year’s merges all fall in one month', () => {
+    expect(levelOf(FIXTURES.minimum.figures, 'boardwalk').objects).toEqual({
+      planks: { per: 1, count: 1, monthLines: [] },
+    });
   });
 
   it('bundles a heavy year’s planks so the boardwalk stays walkable, and the counter names the bundle', () => {
     const boardwalk = levelOf({ ...guardian, totalMergedMRs: 390 }, 'boardwalk');
-    expect(boardwalk.objects).toEqual({ planks: { per: 10, count: 39 } });
+    expect(boardwalk.objects?.planks).toMatchObject({ per: 10, count: 39 });
     expect(counterLine(boardwalk.copy.counter, 37)).toBe('37 of 390 changes, ten per plank');
   });
 
@@ -404,7 +412,7 @@ describe('the objects a counting level draws', () => {
       levelsOf(maximum).flatMap(({ id, objects }) => (objects ? [[id, objects]] : [])),
     );
     expect(objects).toEqual({
-      boardwalk: { planks: { per: 25, count: 55 } },
+      boardwalk: { planks: { per: 25, count: 55, monthLines: [5, 9, 17, 22, 26, 30, 34, 38, 43, 48, 52] } },
       'glow-water': { lights: { per: 2, count: 53 } },
       'duo-bay': { letters: { per: 5, count: 60 } },
       camp: { blocks: { per: 50, count: 28, lit: 12 } },

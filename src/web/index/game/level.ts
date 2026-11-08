@@ -122,6 +122,7 @@ export interface LevelPlay<P> {
   geometry: LevelGeometry;
   motes: Mote[];
   done: boolean;
+  counted?: number;
   fall: number;
   fT: number;
   splash: Splash | null;

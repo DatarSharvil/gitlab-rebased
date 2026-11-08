@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { captionOf, padded } from './game/levelText';
-import type { StoryLevel } from './storyLevels';
+import type { LevelId, StoryLevel } from './storyLevels';
 
-const { story, done } = defineProps<{ story: StoryLevel; done: boolean }>();
+const { story, done, counted } = defineProps<{ story: StoryLevel; done: boolean; counted: number | undefined }>();
 
-const caption = computed(() => captionOf(story, done));
+const PALE_SKY: ReadonlySet<LevelId> = new Set(['boardwalk']);
+
+const caption = computed(() => captionOf(story, done, counted));
 </script>
 
 <template>
-  <div class="caption">
+  <div class="caption" :class="{ banded: PALE_SKY.has(story.id) }">
     <p class="eyebrow">
       <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em>{{ story.code }}</em>
     </p>
@@ -87,6 +89,11 @@ p.counter {
 p.counter {
   margin-top: 10px;
   color: var(--fg2);
+}
+.banded {
+  margin: -14px 0 0 -16px;
+  padding: 14px 16px;
+  background: rgba(11, 12, 34, 0.78);
 }
 @keyframes caption-in {
   0% {

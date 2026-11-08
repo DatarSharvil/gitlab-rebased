@@ -18,7 +18,7 @@ export const bundleOf = (units: number, ceiling: number): Bundle => {
 };
 
 export interface LevelObjects {
-  planks?: Bundle;
+  planks?: Bundle & { monthLines: number[] };
   lights?: Bundle;
   letters?: Bundle;
   blocks?: Bundle & { lit: number };

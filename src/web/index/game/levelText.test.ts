@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_YEAR, FIXTURES } from '../frames/figureFixtures';
-import { storyLevels } from '../storyLevels';
+import { type LevelId, storyLevels } from '../storyLevels';
 import { arrivalAnnouncement, captionOf } from './levelText';
 
-const bootOf = () => {
-  const [first] = storyLevels(FIXTURES.guardian.figures, {
-    reader: FIXTURES.guardian.subject,
-    gitlabYear: FIXTURE_YEAR,
-  });
-  if (!first) throw new Error('the run has no first level');
-  return first;
+const levelOf = (id: LevelId, figures = FIXTURES.guardian.figures) => {
+  const found = storyLevels(figures, { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR }).find(
+    (level) => level.id === id,
+  );
+  if (!found) throw new Error(`the run has no ${id} level`);
+  return found;
 };
+
+const bootOf = () => levelOf('boot');
 
 describe('captionOf', () => {
   it('captions Boot with its arrival copy and no counter line until the terminal boots', () => {
@@ -25,6 +26,16 @@ describe('captionOf', () => {
     expect(captionOf(bootOf(), true).counter).toMatch(
       /^mount runner · ok · link gitlab · ok · load fy\d\d · 36[56] days · ok$/,
     );
+  });
+
+  it('counts a counting level up in its counter line as the world fills in', () => {
+    expect(captionOf(levelOf('boardwalk'), false, 20).counter).toBe('20 of 34 planks laid');
+    expect(captionOf(levelOf('boardwalk'), true, 34).counter).toBe('34 of 34 planks laid');
+  });
+
+  it('names the bundle in a heavy year’s counter line', () => {
+    const heavy = levelOf('boardwalk', { ...FIXTURES.guardian.figures, totalMergedMRs: 390 });
+    expect(captionOf(heavy, false, 370).counter).toBe('370 of 390 changes, ten per plank');
   });
 });
 
