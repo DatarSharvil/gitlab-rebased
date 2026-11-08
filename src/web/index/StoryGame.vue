@@ -28,6 +28,7 @@ const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 const grain = useTemplateRef<HTMLCanvasElement>('grain');
 
 const done = ref(false);
+const counted = ref<number>();
 const carried = ref<boolean[]>([]);
 const toast = ref<{ text: string; key: number } | null>(null);
 const spokenText = ref('');
@@ -77,6 +78,7 @@ const placeTip = (now: Play) => {
 
 const sync = (now: Play, live: boolean) => {
   done.value = now.level.done;
+  counted.value = now.level.counted;
   carried.value = [...now.got];
   for (const event of now.events.splice(0)) {
     if (event.kind === 'toast') {
@@ -261,7 +263,7 @@ onUnmounted(() => {
         <kbd v-if="tip.key">{{ tip.key }}</kbd><span>{{ tip.text }}</span><i></i>
       </div>
     </div>
-    <LevelCaption :key="story.id" :story="story" :done="done" />
+    <LevelCaption :key="story.id" :story="story" :done="done" :counted="counted" />
     <div class="rotate" role="status">
       <div><i></i><b>Turn your phone sideways</b><span>Rebased plays in landscape</span></div>
     </div>

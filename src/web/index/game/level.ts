@@ -127,6 +127,7 @@ export interface LevelPlay<P> {
   splash: Splash | null;
   dimK: number;
   built: Built | null;
+  counted?: number;
   layout: (H: number) => void;
   build: (canvasOf: CanvasOf, view: { W: number; H: number }) => Built;
   step: (dt: number, play: P) => void;
