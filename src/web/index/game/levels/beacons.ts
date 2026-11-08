@@ -6,7 +6,7 @@ import { glowAt, mist, shade, soft, stars } from '../atmosphere';
 import { glitch, type Level, type Play, toast } from '../engine';
 import { bush, canopy, grass } from '../foliage';
 import { contextOf } from '../kitDither';
-import { AMB, B, eo, type Foliage, MOSS, mixc, NIGHT_V, rgba, TAU, TERR, type Trunk, Vb } from '../kitPalette';
+import { AMB, B, eo, type Foliage, MOSS, mixc, NIGHT_V, rgba, SKY_N2, TAU, TERR, type Trunk, Vb } from '../kitPalette';
 import type { Frame, LevelGeometry } from '../level';
 import {
   type Fire,
@@ -66,7 +66,6 @@ interface Scene {
   fgc: HTMLCanvasElement;
 }
 
-const SKY_N2 = ['#15163e', '#1d2153', '#362676', '#5b46b8', '#7862c8', '#a997e1'] as const;
 const HAZE = '#5a3a6e';
 const FIRE_G: Fire = { b: '#fada9c', a: '#f7b951', c: '#e95f21' };
 const FG_V: Foliage = { o: '#04040f', d: '#060612', m: '#080816', l: '#0a0a1c', t: '#0a0a1c' };

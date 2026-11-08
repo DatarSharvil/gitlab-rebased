@@ -48,6 +48,7 @@ interface LevelBase {
   objects?: LevelObjects;
   hours?: Hours;
   stone?: string;
+  sign?: string;
 }
 
 export interface Hours {
@@ -74,6 +75,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   objects?: (figures: Pick<StoryFigures, K>) => Counted;
   hours?: (figures: Pick<StoryFigures, K>) => Hours;
   stone?: (figures: Pick<StoryFigures, K>) => string;
+  sign?: (figures: Pick<StoryFigures, K>) => string;
 }
 
 interface Counted {
@@ -109,6 +111,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       ...(counted && { objects: counted.objects }),
       ...(spec.hours && { hours: spec.hours(own) }),
       ...(spec.stone && { stone: spec.stone(own) }),
+      ...(spec.sign && { sign: spec.sign(own) }),
     };
   },
 });
@@ -249,6 +252,7 @@ const LEVELS: LevelBuilder[] = [
       const lit = Math.ceil((projectMerges[0]?.merged ?? 0) / blocks.per);
       return { objects: { blocks: { ...blocks, lit } }, bundle: { per: blocks.per, object: 'block' } };
     },
+    sign: ({ projectMerges }) => projectMerges[0]?.name ?? '',
   }),
   level({
     id: 'beacons',
