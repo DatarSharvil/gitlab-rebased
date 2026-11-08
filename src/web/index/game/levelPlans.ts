@@ -3,6 +3,8 @@ import type { LevelId, StoryLevel } from '../storyLevels';
 import type { Level } from './engine';
 import { beacons } from './levels/beacons';
 import { beaconsRoute } from './levels/beaconsRoute';
+import { bigClimb } from './levels/bigClimb';
+import { bigClimbRoute } from './levels/bigClimbRoute';
 import { boardwalk } from './levels/boardwalk';
 import { boardwalkRoute } from './levels/boardwalkRoute';
 import { boot } from './levels/boot';
@@ -34,6 +36,7 @@ export const LEVEL_PLANS: readonly LevelPlan[] = [
   { id: 'first-light', build: firstLight, route: firstLightRoute },
   { id: 'camp', build: camp, route: campRoute },
   { id: 'beacons', build: beacons, route: beaconsRoute },
+  { id: 'big-climb', build: bigClimb, route: bigClimbRoute },
 ];
 
 export interface RunLevel {
