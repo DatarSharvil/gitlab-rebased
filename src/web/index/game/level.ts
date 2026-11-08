@@ -119,6 +119,8 @@ export interface LevelPlay<P> {
   readonly kitId: number;
   readonly name: string;
   readonly moteN: number;
+  readonly captionBand?: boolean;
+  progress?: number;
   geometry: LevelGeometry;
   motes: Mote[];
   done: boolean;
