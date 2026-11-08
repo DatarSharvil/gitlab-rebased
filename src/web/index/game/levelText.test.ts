@@ -39,6 +39,25 @@ describe('captionOf', () => {
   });
 });
 
+describe('captionOf on a counted level', () => {
+  const firstLight = () => {
+    const found = storyLevels(FIXTURES.guardian.figures, {
+      reader: FIXTURES.guardian.subject,
+      gitlabYear: FIXTURE_YEAR,
+    }).find((level) => level.id === 'first-light');
+    if (!found) throw new Error('the run has no First light');
+    return found;
+  };
+
+  it('counts what the runner has read so far until the moment lands', () => {
+    expect(captionOf(firstLight(), false, 9).counter).toBe('9 of 24 hours read');
+  });
+
+  it('swaps the count for the tally once the moment lands', () => {
+    expect(captionOf(firstLight(), true, 24).counter).toBe('12 to 18 lit · your most active hours');
+  });
+});
+
 describe('arrivalAnnouncement', () => {
   it('announces the level number, name and copy', () => {
     expect(arrivalAnnouncement(bootOf())).toMatch(/^Level 1, Boot\. Rebased \d{4}\. @.+, you wake/);

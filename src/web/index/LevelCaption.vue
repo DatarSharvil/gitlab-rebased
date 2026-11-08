@@ -3,13 +3,18 @@ import { computed } from 'vue';
 import { captionOf, padded } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
 
-const { story, done, counted = undefined } = defineProps<{ story: StoryLevel; done: boolean; counted?: number }>();
+const {
+  story,
+  done,
+  counted = undefined,
+  band = false,
+} = defineProps<{ story: StoryLevel; done: boolean; counted?: number; band?: boolean }>();
 
 const caption = computed(() => captionOf(story, done, counted));
 </script>
 
 <template>
-  <div class="caption">
+  <div class="caption" :class="{ band }">
     <p class="eyebrow">
       <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em>{{ story.code }}</em>
     </p>
@@ -35,6 +40,11 @@ const caption = computed(() => captionOf(story, done, counted));
   pointer-events: none;
   color: var(--fg);
   animation: caption-in 0.32s steps(4) both;
+}
+.caption.band {
+  margin: -12px 0 0 -14px;
+  padding: 12px 14px 14px;
+  background: rgba(11, 12, 34, 0.8);
 }
 .eyebrow {
   display: flex;

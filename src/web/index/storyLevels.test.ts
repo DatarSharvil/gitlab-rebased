@@ -250,6 +250,23 @@ describe('the level copy', () => {
       'After noon the stones stay dark.',
     ]);
     expect(tally(morning)).toBe('06 to 12 lit · your most active hours');
+    expect(morning.hours).toEqual({ from: 6, to: 12 });
+  });
+
+  it('hands First light the evening’s hours when the evening is busiest', () => {
+    const evening = levelOf(
+      {
+        ...guardian,
+        dayParts: [
+          { part: 'night', contributions: 1 },
+          { part: 'morning', contributions: 2 },
+          { part: 'afternoon', contributions: 4 },
+          { part: 'evening', contributions: 9 },
+        ],
+      },
+      'first-light',
+    );
+    expect(evening.hours).toEqual({ from: 18, to: 24 });
   });
 
   it('makes camp in the top project, against all of the reader’s merges', () => {
@@ -418,7 +435,7 @@ describe('the objects a counting level draws', () => {
       'glow-water': { lights: { per: 2, count: 53 } },
       'duo-bay': { letters: { per: 5, count: 60 } },
       camp: { blocks: { per: 50, count: 28, lit: 12 } },
-      beacons: { pillars: { per: 5, count: 12 } },
+      beacons: expect.objectContaining({ pillars: { per: 5, count: 12 } }),
       'stilt-village': expect.objectContaining({ houses: { per: 1, count: 9 } }),
     });
   });
@@ -455,6 +472,26 @@ describe('the objects a counting level draws', () => {
     const village = levelOf({ ...guardian, topCollaborators }, 'stilt-village');
     expect(village.objects).toEqual({ houses: { per: 1, count: 2 }, windows: { per: 1, counts: [16, 2] } });
     expect(counterLine(village.copy.counter, 18)).toBe('18 of 18 exchanges lit');
+  });
+
+  it('raises a beacon for each other project, named for it and as tall as its changes', () => {
+    expect(levelOf(guardian, 'beacons').objects?.beacons).toEqual([
+      { name: 'gitlab', merged: 5, projects: 1 },
+      { name: 'gitlab-ui', merged: 3, projects: 1 },
+      { name: 'gitlab-docs', merged: 2, projects: 1 },
+      { name: 'gitlab-svgs', merged: 2, projects: 1 },
+      { name: 'gitlab-development-kit', merged: 1, projects: 1 },
+      { name: 'handbook', merged: 1, projects: 1 },
+      { name: 'pajamas', merged: 1, projects: 1 },
+      { name: 'pajamas-adoption-scanner', merged: 1, projects: 1 },
+    ]);
+  });
+
+  it('gathers a wide year’s projects into beacons of the bundle, each named for its busiest', () => {
+    const beacons = levelOf(maximum, 'beacons').objects?.beacons ?? [];
+    expect(beacons).toHaveLength(12);
+    expect(beacons[0]).toEqual({ name: 'gitlab', merged: 483, projects: 5 });
+    expect(beacons.at(-1)).toEqual({ name: 'secret-detection', merged: 4, projects: 4 });
   });
 
   it('bundles nothing on a level whose list sizes its objects rather than counts them', () => {

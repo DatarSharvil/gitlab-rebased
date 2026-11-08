@@ -17,14 +17,31 @@ export const bundleOf = (units: number, ceiling: number): Bundle => {
   return { per, count: Math.ceil(units / per) };
 };
 
+export interface Beacon {
+  name: string | null;
+  merged: number;
+  projects: number;
+}
+
 export interface LevelObjects {
   planks?: Bundle;
   lights?: Bundle;
   letters?: Bundle;
   blocks?: Bundle & { lit: number };
   pillars?: Bundle;
+  beacons?: Beacon[];
   houses?: Bundle;
   windows?: { per: number; counts: number[] };
 }
 
 export const objectsOf = (kind: ObjectKind, units: number): Bundle => bundleOf(units, CEILINGS[kind]);
+
+export const beaconsOf = (others: readonly { name: string | null; merged: number }[], per: number): Beacon[] =>
+  Array.from({ length: Math.ceil(others.length / per) }, (_, i) => {
+    const bundle = others.slice(i * per, i * per + per);
+    return {
+      name: bundle[0]?.name ?? null,
+      merged: bundle.reduce((sum, { merged }) => sum + merged, 0),
+      projects: bundle.length,
+    };
+  });
