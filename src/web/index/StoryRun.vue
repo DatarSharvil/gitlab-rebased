@@ -86,7 +86,11 @@ const canvasOf: CanvasOf = (width, height) =>
 
 const gated = computed(() => !chrome.value && phase.value !== 'ended');
 
-const playingOf = ({ story, plan }: RunLevel): Playing => ({ story, level: plan.build(story), route: plan.route() });
+const playingOf = ({ story, plan }: RunLevel): Playing => ({
+  story,
+  level: plan.build(story, context),
+  route: plan.route(),
+});
 
 const firstLevel = () => {
   const [opening] = levels;

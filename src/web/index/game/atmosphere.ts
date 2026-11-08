@@ -1,6 +1,6 @@
 import { rng } from '../stageLayouts';
 import { bay, contextOf } from './kitDither';
-import { clamp, type Hex, hexRGB, rgba, TAU } from './kitPalette';
+import { clamp, type Hex, hexRGB, rgba, TAU, Vb } from './kitPalette';
 import type { Mote, Paint } from './level';
 
 export const glowSprite = (paint: Paint, r: number, col: Hex): HTMLCanvasElement => {
@@ -96,6 +96,34 @@ export const beam = (paint: Paint, x: number, y0: number, y1: number, w: number,
   X.fillStyle = rgba(col, a);
   X.fillRect(Math.round(x), Math.round(y0), 1, Math.round(y1 - y0));
   X.restore();
+};
+
+export const shade = (paint: Paint, x: number, y: number, w: number, h: number, col: Hex, a: number, dir: string) => {
+  const { X } = paint;
+  X.save();
+  X.globalCompositeOperation = 'source-over';
+  const n = 4;
+  for (let k = 0; k < n; k++) {
+    X.fillStyle = rgba(col, a * (1 - k / n));
+    if (dir === 'down') X.fillRect(Math.round(x), Math.round(y + (h * k) / n), Math.round(w), Math.ceil(h / n));
+    else X.fillRect(Math.round(x + (w * k) / n), Math.round(y), Math.ceil(w / n), Math.round(h));
+  }
+  X.restore();
+};
+
+export interface Star {
+  x: number;
+  y: number;
+  p: number;
+}
+
+export const stars = (paint: Paint, field: readonly Star[], cy: number) => {
+  const { X, T } = paint;
+  const o = -cy * 0.1;
+  for (const s of field) {
+    X.fillStyle = rgba(Vb[11], 0.2 + 0.3 * Math.sin(T * 1.3 + s.p));
+    X.fillRect(s.x, Math.round(s.y + o), 1, 1);
+  }
 };
 
 export const drawGlitch = (paint: Paint, source: CanvasImageSource, frames: number) => {

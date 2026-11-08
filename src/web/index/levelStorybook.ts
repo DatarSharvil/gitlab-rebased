@@ -6,6 +6,7 @@ import type { LevelPlan } from './game/levelPlans';
 import { MOMENTS, type Moment } from './game/playLevel';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
+import type { StoryContext } from './storyFrames';
 import { storyLevels } from './storyLevels';
 
 export type { LevelPlan };
@@ -20,11 +21,17 @@ export const levelMeta = (plan: LevelPlan): Meta<LevelArgs> => ({
   args: { moment: 'payoff' },
   render: (args, { parameters }) => {
     const figures: StoryFigures = parameters.figures ?? FIXTURES.guardian.figures;
-    const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
+    const context: StoryContext = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
     const story = storyLevels(figures, context).find((each) => each.id === plan.id);
     if (!story) throw new Error(`these figures leave the ${plan.id} level out of the run`);
     return () =>
-      h(StoryGame, { key: args.moment, story, level: plan.build(story), moment: args.moment, route: plan.route() });
+      h(StoryGame, {
+        key: args.moment,
+        story,
+        level: plan.build(story, context),
+        moment: args.moment,
+        route: plan.route(),
+      });
   },
 });
 
