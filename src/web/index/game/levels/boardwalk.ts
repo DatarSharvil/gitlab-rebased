@@ -94,6 +94,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
     kitId: 3,
     name: story.name,
     moteN: 0.5,
+    captionBand: true,
     geometry: empty,
     planks: [],
     lamps: [],

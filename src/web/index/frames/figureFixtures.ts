@@ -502,3 +502,7 @@ export const DUO_CASES = {
     duoReviewed: 140,
   }),
 } satisfies Record<string, StoryFigures>;
+
+export const BEACON_CASES = {
+  single: guardianWith({ merged: { 'gitlab-rebased': 29, gitlab: 5 } }),
+} satisfies Record<string, StoryFigures>;

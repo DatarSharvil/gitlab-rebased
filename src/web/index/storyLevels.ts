@@ -1,3 +1,4 @@
+import type { DayPart } from '../figures/activity';
 import { type Archetype, type ArchetypeKey, archetype } from './archetype';
 import { type FrameCopyText, inWords, type Phrase, plural } from './frames/frameCopy';
 import {
@@ -19,7 +20,7 @@ import {
   totalExchanges,
   yourClassCopy,
 } from './levelCopy';
-import { type Bundle, type LevelObjects, objectsOf } from './levelObjects';
+import { type Bundle, beaconsOf, type LevelObjects, objectsOf } from './levelObjects';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext } from './storyFrames';
 
@@ -45,7 +46,13 @@ interface LevelBase {
   hud: { number: number; total: number };
   copy: LevelCopy;
   objects?: LevelObjects;
+  hours?: Hours;
   stone?: string;
+}
+
+export interface Hours {
+  from: number;
+  to: number;
 }
 
 export type StoryLevel = LevelBase &
@@ -65,6 +72,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   code: (figures: Pick<StoryFigures, K>) => string;
   copy: (figures: Pick<StoryFigures, K>, run: Run) => LevelCopy;
   objects?: (figures: Pick<StoryFigures, K>) => Counted;
+  hours?: (figures: Pick<StoryFigures, K>) => Hours;
   stone?: (figures: Pick<StoryFigures, K>) => string;
 }
 
@@ -99,6 +107,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       code: spec.code(own),
       copy: counted ? bundled(copy, counted.bundle) : copy,
       ...(counted && { objects: counted.objects }),
+      ...(spec.hours && { hours: spec.hours(own) }),
       ...(spec.stone && { stone: spec.stone(own) }),
     };
   },
@@ -112,6 +121,8 @@ const monthLinesOf = (monthlyMerges: readonly number[], { per, count }: Bundle):
   });
   return [...new Set(lines)].filter((line) => line > 0 && line < count);
 };
+
+const PART_FROM: Record<DayPart, number> = { night: 0, morning: 6, afternoon: 12, evening: 18 };
 
 const padded = (count: number, width = 3): string => String(count).padStart(width, '0');
 
@@ -220,6 +231,10 @@ const LEVELS: LevelBuilder[] = [
       return `CLK/${part === 'night' || part === 'morning' ? 'AM' : 'PM'}`;
     },
     copy: ({ dayParts }) => firstLightCopy(busiestPartOf(dayParts) ?? 'morning'),
+    hours: ({ dayParts }) => {
+      const from = PART_FROM[busiestPartOf(dayParts) ?? 'morning'];
+      return { from, to: from + 6 };
+    },
   }),
   level({
     id: 'camp',
@@ -246,7 +261,7 @@ const LEVELS: LevelBuilder[] = [
     objects: ({ projectMerges }) => {
       const pillars = objectsOf('pillar', projectMerges.length - 1);
       return {
-        objects: { pillars },
+        objects: { pillars, beacons: beaconsOf(projectMerges.slice(1), pillars.per) },
         bundle: { per: pillars.per, object: 'beacon', unit: plural(projectMerges.length - 1, 'project') },
       };
     },

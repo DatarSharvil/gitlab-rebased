@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { captionOf, padded } from './game/levelText';
-import type { LevelId, StoryLevel } from './storyLevels';
+import type { StoryLevel } from './storyLevels';
 
-const { story, done, counted = undefined } = defineProps<{ story: StoryLevel; done: boolean; counted?: number }>();
-
-const PALE_SKY: ReadonlySet<LevelId> = new Set(['boardwalk']);
+const {
+  story,
+  done,
+  counted = undefined,
+  band = false,
+} = defineProps<{ story: StoryLevel; done: boolean; counted?: number; band?: boolean }>();
 
 const caption = computed(() => captionOf(story, done, counted));
 </script>
 
 <template>
-  <div class="caption" :class="{ banded: PALE_SKY.has(story.id) }">
+  <div class="caption" :class="{ band }">
     <p class="eyebrow">
       <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em>{{ story.code }}</em>
     </p>
@@ -37,6 +40,11 @@ const caption = computed(() => captionOf(story, done, counted));
   pointer-events: none;
   color: var(--fg);
   animation: caption-in 0.32s steps(4) both;
+}
+.caption.band {
+  margin: -12px 0 0 -14px;
+  padding: 12px 14px 14px;
+  background: rgba(11, 12, 34, 0.8);
 }
 .eyebrow {
   display: flex;
@@ -89,11 +97,6 @@ p.counter {
 p.counter {
   margin-top: 10px;
   color: var(--fg2);
-}
-.banded {
-  margin: -14px 0 0 -16px;
-  padding: 14px 16px;
-  background: rgba(11, 12, 34, 0.78);
 }
 @keyframes caption-in {
   0% {
