@@ -1,0 +1,164 @@
+// Ported from kit 2026-11-08: the loader, the warp and the wipe between levels (game.js 1153-1161, 1395-1412).
+import type { StoryFigures } from '../storyFigures';
+import { clamp } from './kitPalette';
+
+export type RunPhase = 'loading' | 'ready' | 'gathering' | 'opening' | 'playing' | 'wiping' | 'ended';
+
+export interface LoaderStep {
+  label: string;
+  value: string;
+}
+
+export interface Wipe {
+  t: number;
+  to: number;
+  card: boolean;
+  swapped: boolean;
+}
+
+export type RunEvent = { kind: 'ready' } | { kind: 'entered'; index: number } | { kind: 'ended' };
+
+export interface Run {
+  phase: RunPhase;
+  still: boolean;
+  levels: number;
+  index: number;
+  steps: LoaderStep[];
+  loader: { t: number; u: number; step: number; word: string };
+  warp: number;
+  wipe: Wipe | null;
+  chrome: boolean;
+}
+
+export interface RunOptions {
+  figures: StoryFigures;
+  levels: number;
+  still?: boolean;
+}
+
+const LOAD = { full: 5.6, short: 1.2 } as const;
+const STEP = { full: 0.6, short: 0.12 } as const;
+const WIPE = { full: 2.8, short: 1.2 } as const;
+const GATHER = 0.85;
+const OPEN = 1.5;
+const CHROME_AT = 0.8;
+export const CARD_FROM = 0.2;
+export const SWAP_AT = 0.5;
+export const CARD_UNTIL = 0.84;
+
+export const stepSeconds = (run: Pick<Run, 'still'>) => (run.still ? STEP.short : STEP.full);
+
+export const wipeSeconds = (run: Pick<Run, 'still'>) => (run.still ? WIPE.short : WIPE.full);
+
+const counted = (value: number) => value.toLocaleString('en-US');
+
+export const loaderSteps = (figures: StoryFigures): LoaderStep[] => [
+  { label: 'reading merge requests', value: counted(figures.totalMergedMRs) },
+  { label: 'reading contribution graph', value: counted(figures.contributions) },
+  { label: 'counting reviews given', value: counted(figures.totalReviewedMRs) },
+  { label: 'syncing duo history', value: counted(figures.duoReviewedMRs) },
+  { label: 'mapping projects', value: counted(figures.projectMerges.length) },
+  { label: 'plotting monthly load', value: '12 mo' },
+  { label: 'finding your class', value: 'sealed' },
+];
+
+const wordOf = (u: number) =>
+  u >= 1 ? 'Ready' : u > 0.62 ? `${Math.round(u * 100)}%` : u > 0.36 ? 'Syncing' : 'Loading';
+
+export const createRun = ({ figures, levels, still = false }: RunOptions): Run => ({
+  phase: 'loading',
+  still,
+  levels,
+  index: -1,
+  steps: loaderSteps(figures),
+  loader: { t: 0, u: 0, step: 0, word: wordOf(0) },
+  warp: 0,
+  wipe: null,
+  chrome: false,
+});
+
+const enterLevel = (run: Run, index: number): RunEvent => {
+  run.index = index;
+  return { kind: 'entered', index };
+};
+
+export const startRun = (run: Run): RunEvent[] => {
+  if (run.phase !== 'ready') return [];
+  run.warp = 0;
+  if (!run.still) {
+    run.phase = 'gathering';
+    return [];
+  }
+  run.phase = 'playing';
+  run.chrome = true;
+  return [enterLevel(run, 0)];
+};
+
+export const beamedOut = (run: Run) => {
+  if (run.phase !== 'playing' && run.phase !== 'opening') return;
+  run.phase = 'wiping';
+  run.chrome = true;
+  run.wipe = { t: 0, to: run.index + 1, card: false, swapped: false };
+};
+
+export const restartRun = (run: Run): RunEvent[] => {
+  if (run.index < 0) return [];
+  run.phase = 'playing';
+  run.wipe = null;
+  run.chrome = true;
+  return [enterLevel(run, 0)];
+};
+
+const stepLoader = (run: Run, dt: number): RunEvent[] => {
+  const loader = run.loader;
+  loader.t += dt;
+  loader.u = clamp(loader.t / (run.still ? LOAD.short : LOAD.full));
+  loader.step = Math.min(run.steps.length, Math.floor(loader.t / stepSeconds(run)));
+  loader.word = wordOf(loader.u);
+  if (loader.u < 1) return [];
+  loader.step = run.steps.length;
+  run.phase = 'ready';
+  return [{ kind: 'ready' }];
+};
+
+const stepWipe = (run: Run, wipe: Wipe, dt: number): RunEvent[] => {
+  const events: RunEvent[] = [];
+  wipe.t += dt / wipeSeconds(run);
+  wipe.card = wipe.t >= CARD_FROM && wipe.t < CARD_UNTIL;
+  if (wipe.t >= SWAP_AT && !wipe.swapped) {
+    wipe.swapped = true;
+    if (wipe.to < run.levels) events.push(enterLevel(run, wipe.to));
+    else {
+      run.phase = 'ended';
+      run.wipe = null;
+      return [{ kind: 'ended' }];
+    }
+  }
+  if (wipe.t >= 1) {
+    run.wipe = null;
+    run.phase = 'playing';
+  }
+  return events;
+};
+
+export const stepRun = (run: Run, dt: number): RunEvent[] => {
+  switch (run.phase) {
+    case 'loading':
+      return stepLoader(run, dt);
+    case 'gathering':
+      run.warp += dt;
+      if (run.warp < GATHER) return [];
+      run.phase = 'opening';
+      run.warp = 0;
+      return [enterLevel(run, 0)];
+    case 'opening':
+      run.warp += dt;
+      run.chrome = run.warp >= CHROME_AT;
+      if (run.warp >= OPEN) run.phase = 'playing';
+      return [];
+    case 'wiping':
+      return run.wipe ? stepWipe(run, run.wipe, dt) : [];
+    default:
+      return [];
+  }
+};

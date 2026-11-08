@@ -2,18 +2,14 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import { LIVE } from '../testing/visualShots';
 import { FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
-import type { Level } from './game/engine';
-import { type KeyScript, MOMENTS, type Moment } from './game/playLevel';
+import type { LevelPlan } from './game/levelPlans';
+import { MOMENTS, type Moment } from './game/playLevel';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext } from './storyFrames';
-import { type LevelId, type StoryLevel, storyLevels } from './storyLevels';
+import { storyLevels } from './storyLevels';
 
-export interface LevelPlan {
-  id: LevelId;
-  build: (story: StoryLevel, context: StoryContext) => Level;
-  route: () => KeyScript;
-}
+export type { LevelPlan };
 
 export interface LevelArgs {
   moment: Moment;

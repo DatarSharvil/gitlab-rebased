@@ -1,6 +1,7 @@
 import { rng } from '../stageLayouts';
 import { glitch, type Play, toast } from './engine';
-import { Vb } from './kitPalette';
+import { tree } from './foliage';
+import { type Foliage, type Trunk, Vb } from './kitPalette';
 import type { Frame } from './level';
 import { type G2, rect } from './paint';
 
@@ -47,4 +48,15 @@ export const drawSplash = (g: G2, { play, T }: Frame<Play>, y: number) => {
     const yy = y - Math.sin(Math.min(1, u * 1.6) * Math.PI) * (10 + (k % 4) * 3) + r() * 2;
     rect(g, x, yy, 1, 1, k % 3 ? Vb[9] : Vb[11]);
   }
+};
+
+export const mangrove = (g: G2, x: number, wy: number, h: number, seed: number, p: Foliage, tk: Trunk) => {
+  const r = rng(seed);
+  for (let i = 0; i < 4; i++) {
+    const dir = i % 2 ? 1 : -1;
+    const len = 6 + Math.floor(r() * 8);
+    for (let k = 0; k < len; k++) rect(g, x + dir * k * 0.8 - 1, wy - len * 0.9 + k * 0.9, 2, 1, tk.d);
+  }
+  tree(g, x, wy - 4, h, seed, p, tk, 0.6);
+  rect(g, x - 2, wy - 5, 5, 2, tk.o);
 };

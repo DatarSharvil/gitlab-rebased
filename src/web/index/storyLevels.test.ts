@@ -294,6 +294,11 @@ describe('the level copy', () => {
     ]);
   });
 
+  it('hangs the top project’s name on the camp sign, and leaves a private camp’s sign blank', () => {
+    expect(levelOf(guardian, 'camp').sign).toBe('gitlab-rebased');
+    expect(levelOf({ ...guardian, projectMerges: [{ name: null, merged: 34 }] }, 'camp').sign).toBe('');
+  });
+
   it('lights a beacon for each other project, the busiest named', () => {
     const beacons = levelOf(guardian, 'beacons');
     expect(read(beacons.copy.arrival)).toEqual([
@@ -411,13 +416,21 @@ describe('the objects a counting level draws', () => {
 
   it('lays one plank per change up to the ceiling, and its counter names no bundle', () => {
     const boardwalk = levelOf(guardian, 'boardwalk');
-    expect(boardwalk.objects).toEqual({ planks: { per: 1, count: 34 } });
+    expect(boardwalk.objects).toEqual({
+      planks: { per: 1, count: 34, monthLines: [2, 5, 13, 17, 20, 22, 23, 26, 30, 32, 33] },
+    });
     expect(counterLine(boardwalk.copy.counter, 20)).toBe('20 of 34 planks laid');
+  });
+
+  it('draws no month line where a year’s merges all fall in one month', () => {
+    expect(levelOf(FIXTURES.minimum.figures, 'boardwalk').objects).toEqual({
+      planks: { per: 1, count: 1, monthLines: [] },
+    });
   });
 
   it('bundles a heavy year’s planks so the boardwalk stays walkable, and the counter names the bundle', () => {
     const boardwalk = levelOf({ ...guardian, totalMergedMRs: 390 }, 'boardwalk');
-    expect(boardwalk.objects).toEqual({ planks: { per: 10, count: 39 } });
+    expect(boardwalk.objects?.planks).toMatchObject({ per: 10, count: 39 });
     expect(counterLine(boardwalk.copy.counter, 37)).toBe('37 of 390 changes, ten per plank');
   });
 
@@ -426,11 +439,11 @@ describe('the objects a counting level draws', () => {
       levelsOf(maximum).flatMap(({ id, objects }) => (objects ? [[id, objects]] : [])),
     );
     expect(objects).toEqual({
-      boardwalk: { planks: { per: 25, count: 55 } },
+      boardwalk: { planks: { per: 25, count: 55, monthLines: [5, 9, 17, 22, 26, 30, 34, 38, 43, 48, 52] } },
       'glow-water': { lights: { per: 2, count: 53 } },
       'duo-bay': { letters: { per: 5, count: 60 } },
       camp: { blocks: { per: 50, count: 28, lit: 12 } },
-      beacons: { pillars: { per: 5, count: 12 } },
+      beacons: expect.objectContaining({ pillars: { per: 5, count: 12 } }),
       'stilt-village': expect.objectContaining({ houses: { per: 1, count: 9 } }),
     });
   });
@@ -473,8 +486,79 @@ describe('the objects a counting level draws', () => {
     expect(counterLine(village.copy.counter, 18)).toBe('18 of 18 exchanges lit');
   });
 
+  it('raises a beacon for each other project, named for it and as tall as its changes', () => {
+    expect(levelOf(guardian, 'beacons').objects?.beacons).toEqual([
+      { name: 'gitlab', merged: 5, projects: 1 },
+      { name: 'gitlab-ui', merged: 3, projects: 1 },
+      { name: 'gitlab-docs', merged: 2, projects: 1 },
+      { name: 'gitlab-svgs', merged: 2, projects: 1 },
+      { name: 'gitlab-development-kit', merged: 1, projects: 1 },
+      { name: 'handbook', merged: 1, projects: 1 },
+      { name: 'pajamas', merged: 1, projects: 1 },
+      { name: 'pajamas-adoption-scanner', merged: 1, projects: 1 },
+    ]);
+  });
+
+  it('gathers a wide year’s projects into beacons of the bundle, each named for its busiest', () => {
+    const beacons = levelOf(maximum, 'beacons').objects?.beacons ?? [];
+    expect(beacons).toHaveLength(12);
+    expect(beacons[0]).toEqual({ name: 'gitlab', merged: 483, projects: 5 });
+    expect(beacons.at(-1)).toEqual({ name: 'secret-detection', merged: 4, projects: 4 });
+  });
+
   it('bundles nothing on a level whose list sizes its objects rather than counts them', () => {
     expect(levelOf(maximum, 'big-climb').objects).toBeUndefined();
     expect(levelOf(maximum, 'complex').objects).toBeUndefined();
+  });
+});
+
+describe('Glow water’s buds', () => {
+  const daily = (active: Record<number, number>) => Array.from({ length: 365 }, (_, day) => active[day] ?? 0);
+
+  it('sets one bud on each real active day, the longest streak marked for coral', () => {
+    const figures = {
+      ...guardian,
+      contributions: 9,
+      activeDays: 5,
+      dailyContributions: daily({ 0: 1, 5: 2, 6: 3, 7: 1, 40: 2 }),
+      longestStreak: { days: 3, from: '2026-01-06', to: '2026-01-08' },
+    };
+    expect(levelOf(figures, 'glow-water').scene?.glow?.buds).toEqual([
+      { day: 0, units: 1, streak: false },
+      { day: 5, units: 1, streak: true },
+      { day: 6, units: 1, streak: true },
+      { day: 7, units: 1, streak: true },
+      { day: 40, units: 1, streak: false },
+    ]);
+  });
+
+  it('marks no streak too short for the copy to name', () => {
+    const figures = {
+      ...guardian,
+      contributions: 2,
+      activeDays: 2,
+      dailyContributions: daily({ 10: 1, 11: 1 }),
+      longestStreak: { days: 2, from: '2026-01-11', to: '2026-01-12' },
+    };
+    expect(levelOf(figures, 'glow-water').scene?.glow?.buds.map(({ streak }) => streak)).toEqual([false, false]);
+  });
+
+  it('bundles the active days in order, a bud for each bundle, coral where it holds a streak day', () => {
+    const active = Object.fromEntries(Array.from({ length: 61 }, (_, i) => [i * 2, 1]));
+    const figures = {
+      ...guardian,
+      contributions: 61,
+      activeDays: 61,
+      dailyContributions: daily(active),
+      longestStreak: { days: 3, from: '2026-01-05', to: '2026-01-07' },
+    };
+    const buds = levelOf(figures, 'glow-water').scene?.glow?.buds ?? [];
+    expect(buds).toHaveLength(31);
+    expect(buds.slice(0, 3)).toEqual([
+      { day: 0, units: 2, streak: false },
+      { day: 4, units: 2, streak: true },
+      { day: 8, units: 2, streak: false },
+    ]);
+    expect(buds.at(-1)).toEqual({ day: 120, units: 1, streak: false });
   });
 });

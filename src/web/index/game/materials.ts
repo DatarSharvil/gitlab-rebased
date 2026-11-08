@@ -270,6 +270,16 @@ export interface Fire {
 }
 
 export const FIRE_V: Fire = { b: '#e1d8f9', a: '#a997e1', c: '#5b46b8' };
+export const FIRE_G: Fire = { b: '#fada9c', a: '#f7b951', c: '#e95f21' };
+
+export const lantern = (g: G2, x: number, y: number, on = true) => {
+  rect(g, x, y - 16, 2, 16, Vb[3]);
+  rect(g, x, y - 16, 1, 16, Vb[5]);
+  rect(g, x - 3, y - 23, 8, 8, Vb[2]);
+  rect(g, x - 2, y - 22, 6, 6, on ? AMB.a : Vb[1]);
+  if (on) rect(g, x - 1, y - 21, 4, 2, AMB.b);
+  rect(g, x - 3, y - 15, 8, 1, Vb[3]);
+};
 
 export const flame = (g: G2, x: number, y: number, time: number, seed: number, scale: number, p: Fire) => {
   const r = rng(seed + Math.floor(time * 14));
