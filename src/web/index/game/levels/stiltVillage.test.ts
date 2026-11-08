@@ -34,7 +34,7 @@ describe('Stilt village', () => {
       done: level.done,
       beamedOut: play.beamedOut,
     }).toEqual({ houses: [13, 11, 8, 6, 5, 4, 3, 2, 1], lit: 53, counted: 244, done: true, beamedOut: true });
-    expect(toasts(play)).toEqual(['@mkhalil · 64 exchanges', 'Village lit']);
+    expect(toasts(play)).toEqual(['@mkhalil · 64 exchanges', 'Village lit', 'Heart · 1 of 8']);
   });
 
   it('reaches the pad and lands the moment for every fixture that shows Stilt village', () => {
@@ -91,16 +91,7 @@ describe('Stilt village', () => {
 
   it('puts the Heart on a roof the runner can climb to and take', () => {
     const level = levelOf(FIXTURES.guardian.figures);
-    const route = stiltVillageRoute();
-    const play = playLevel(
-      level,
-      (now) => {
-        const art = now.level.geometry.art;
-        if (!art || art.got || now.runner.x < art.x - 40) return route(now);
-        return { right: now.runner.x < art.x, jump: !now.runner.air && Math.abs(now.runner.x - art.x) < 6 };
-      },
-      40,
-    );
+    const play = playLevel(level, stiltVillageRoute(), 40);
 
     expect(collected(play)).toBe(1);
     expect(play.beamedOut).toBe(true);

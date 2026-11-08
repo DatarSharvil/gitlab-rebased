@@ -4,6 +4,8 @@ import { boardwalk } from '../game/levels/boardwalk';
 import { boardwalkRoute } from '../game/levels/boardwalkRoute';
 import { boot } from '../game/levels/boot';
 import { bootRoute } from '../game/levels/bootRoute';
+import { stiltVillage } from '../game/levels/stiltVillage';
+import { stiltVillageRoute } from '../game/levels/stiltVillageRoute';
 import { playLevel } from '../game/playLevel';
 import type { LevelPlan } from '../levelStorybook';
 import { storyLevels } from '../storyLevels';
@@ -13,6 +15,7 @@ const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
 const PLANS: LevelPlan[] = [
   { id: 'boot', build: boot, route: bootRoute },
   { id: 'boardwalk', build: boardwalk, route: boardwalkRoute },
+  { id: 'stilt-village', build: stiltVillage, route: stiltVillageRoute },
 ];
 
 const YEARS = {

@@ -9,6 +9,8 @@ import { firstCommit } from './levels/firstCommit';
 import { firstCommitRoute } from './levels/firstCommitRoute';
 import { firstLight } from './levels/firstLight';
 import { firstLightRoute } from './levels/firstLightRoute';
+import { stiltVillage } from './levels/stiltVillage';
+import { stiltVillageRoute } from './levels/stiltVillageRoute';
 import type { KeyScript } from './playLevel';
 
 export interface LevelPlan {
@@ -22,6 +24,7 @@ export const LEVEL_PLANS: readonly LevelPlan[] = [
   { id: 'first-commit', build: firstCommit, route: firstCommitRoute },
   { id: 'duo-bay', build: duoBay, route: duoBayRoute },
   { id: 'first-light', build: firstLight, route: firstLightRoute },
+  { id: 'stilt-village', build: stiltVillage, route: stiltVillageRoute },
 ];
 
 export interface RunLevel {
