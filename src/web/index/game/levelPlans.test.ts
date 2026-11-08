@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { FIXTURE_YEAR, FIXTURES } from '../frames/figureFixtures';
+import { storyLevels } from '../storyLevels';
+import { LEVEL_PLANS, runLevels } from './levelPlans';
+
+const stories = () =>
+  storyLevels(FIXTURES.guardian.figures, { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR });
+
+describe('runLevels', () => {
+  it('plays the built levels in run order, opening on Boot', () => {
+    const run = runLevels(stories());
+    expect(run[0]?.story.id).toBe('boot');
+    const order = stories().map(({ id }) => id);
+    const ids = run.map(({ story }) => story.id);
+    expect(ids).toEqual(order.filter((id) => ids.includes(id)));
+  });
+
+  it('plays only the levels built so far', () => {
+    expect(runLevels(stories()).length).toBe(
+      stories().filter(({ id }) => LEVEL_PLANS.some((plan) => plan.id === id)).length,
+    );
+  });
+
+  it('numbers the HUD across the levels it plays, so the count is honest', () => {
+    const run = runLevels(stories());
+    expect(run.map(({ story }) => story.hud)).toEqual(
+      run.map((_, index) => ({ number: index + 1, total: run.length })),
+    );
+  });
+});
