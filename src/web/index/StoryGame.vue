@@ -263,7 +263,7 @@ onUnmounted(() => {
         <kbd v-if="tip.key">{{ tip.key }}</kbd><span>{{ tip.text }}</span><i></i>
       </div>
     </div>
-    <LevelCaption :key="story.id" :story="story" :done="done" :counted="counted" />
+    <LevelCaption :key="story.id" :story="story" :done="done" :counted="counted" :band="level.captionBand" />
     <div class="rotate" role="status">
       <div><i></i><b>Turn your phone sideways</b><span>Rebased plays in landscape</span></div>
     </div>

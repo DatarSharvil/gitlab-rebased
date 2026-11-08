@@ -1,3 +1,4 @@
+import type { DayPart } from '../figures/activity';
 import { type Archetype, type ArchetypeKey, archetype } from './archetype';
 import { type FrameCopyText, inWords, type Phrase, plural } from './frames/frameCopy';
 import {
@@ -45,6 +46,13 @@ interface LevelBase {
   hud: { number: number; total: number };
   copy: LevelCopy;
   objects?: LevelObjects;
+  hours?: Hours;
+  stone?: string;
+}
+
+export interface Hours {
+  from: number;
+  to: number;
 }
 
 export type StoryLevel = LevelBase &
@@ -64,6 +72,8 @@ interface LevelSpec<K extends keyof StoryFigures> {
   code: (figures: Pick<StoryFigures, K>) => string;
   copy: (figures: Pick<StoryFigures, K>, run: Run) => LevelCopy;
   objects?: (figures: Pick<StoryFigures, K>) => Counted;
+  hours?: (figures: Pick<StoryFigures, K>) => Hours;
+  stone?: (figures: Pick<StoryFigures, K>) => string;
 }
 
 interface Counted {
@@ -97,9 +107,13 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       code: spec.code(own),
       copy: counted ? bundled(copy, counted.bundle) : copy,
       ...(counted && { objects: counted.objects }),
+      ...(spec.hours && { hours: spec.hours(own) }),
+      ...(spec.stone && { stone: spec.stone(own) }),
     };
   },
 });
+
+const PART_FROM: Record<DayPart, number> = { night: 0, morning: 6, afternoon: 12, evening: 18 };
 
 const padded = (count: number, width = 3): string => String(count).padStart(width, '0');
 
@@ -153,6 +167,7 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ firstMergedOn, totalMergedMRs }) => firstMergedOn !== null && totalMergedMRs > 0,
     code: ({ firstMergedOn }) => `EVT/DAY-${padded(firstMergedOn ? dayOfYear(firstMergedOn) : 0)}`,
     copy: ({ firstMergedOn, firstMergedTitle }) => firstCommitCopy(firstMergedOn ?? '', firstMergedTitle),
+    stone: ({ firstMergedOn }) => (firstMergedOn ?? '').slice(5).replace('-', '/'),
   }),
   level({
     id: 'boardwalk',
@@ -207,6 +222,10 @@ const LEVELS: LevelBuilder[] = [
       return `CLK/${part === 'night' || part === 'morning' ? 'AM' : 'PM'}`;
     },
     copy: ({ dayParts }) => firstLightCopy(busiestPartOf(dayParts) ?? 'morning'),
+    hours: ({ dayParts }) => {
+      const from = PART_FROM[busiestPartOf(dayParts) ?? 'morning'];
+      return { from, to: from + 6 };
+    },
   }),
   level({
     id: 'camp',

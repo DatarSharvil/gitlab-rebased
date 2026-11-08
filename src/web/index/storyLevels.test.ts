@@ -187,6 +187,11 @@ describe('the level copy', () => {
     expect(tally(first)).toBe('Merge request · day 8 of 365 · “Ship the next piece of gitlab-rebased”');
   });
 
+  it('cuts the first merge’s month and day into First commit’s stone', () => {
+    expect(levelOf(guardian, 'first-commit').stone).toBe('01/08');
+    expect(levelOf(FIXTURES.minimum.figures, 'first-commit').stone).toBe('10/02');
+  });
+
   it('drops the first merge’s title from the counter line when it was private', () => {
     expect(tally(levelOf({ ...guardian, firstMergedTitle: null }, 'first-commit'))).toBe(
       'Merge request · day 8 of 365',
@@ -245,6 +250,23 @@ describe('the level copy', () => {
       'After noon the stones stay dark.',
     ]);
     expect(tally(morning)).toBe('06 to 12 lit · your most active hours');
+    expect(morning.hours).toEqual({ from: 6, to: 12 });
+  });
+
+  it('hands First light the evening’s hours when the evening is busiest', () => {
+    const evening = levelOf(
+      {
+        ...guardian,
+        dayParts: [
+          { part: 'night', contributions: 1 },
+          { part: 'morning', contributions: 2 },
+          { part: 'afternoon', contributions: 4 },
+          { part: 'evening', contributions: 9 },
+        ],
+      },
+      'first-light',
+    );
+    expect(evening.hours).toEqual({ from: 18, to: 24 });
   });
 
   it('makes camp in the top project, against all of the reader’s merges', () => {
