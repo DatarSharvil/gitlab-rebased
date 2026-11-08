@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { captionOf, padded } from './game/levelText';
 import type { LevelId, StoryLevel } from './storyLevels';
 
-const { story, done, counted } = defineProps<{ story: StoryLevel; done: boolean; counted: number | undefined }>();
+const { story, done, counted = undefined } = defineProps<{ story: StoryLevel; done: boolean; counted?: number }>();
 
 const PALE_SKY: ReadonlySet<LevelId> = new Set(['boardwalk']);
 

@@ -8,6 +8,8 @@ import { playLevel } from '../game/playLevel';
 import type { LevelPlan } from '../levelStorybook';
 import { storyLevels } from '../storyLevels';
 
+const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
+
 const PLANS: LevelPlan[] = [
   { id: 'boot', build: boot, route: bootRoute },
   { id: 'boardwalk', build: boardwalk, route: boardwalkRoute },
@@ -20,16 +22,14 @@ const YEARS = {
 
 const runs = PLANS.flatMap((plan) =>
   Object.entries(YEARS).flatMap(([year, figures]) => {
-    const story = storyLevels(figures, { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR }).find(
-      (level) => level.id === plan.id,
-    );
+    const story = storyLevels(figures, CONTEXT).find((level) => level.id === plan.id);
     return story ? [{ name: `${story.name} on the ${year} year`, plan, story }] : [];
   }),
 );
 
 describe('every level shown in a run', () => {
   it.each(runs)('$name lands its moment, gives up its collectible and beams out from the pad', ({ plan, story }) => {
-    const level = plan.build(story);
+    const level = plan.build(story, CONTEXT);
     const play = playLevel(level, plan.route(), 60);
 
     expect({ done: level.done, collected: level.geometry.art?.got ?? true, beamedOut: play.beamedOut }).toEqual({

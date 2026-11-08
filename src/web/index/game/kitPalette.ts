@@ -13,8 +13,6 @@ export const eback = (t0: number) => {
   return 1 + 2.25 * (t - 1) ** 3 + 1.25 * (t - 1) ** 2;
 };
 
-export const wrapX = (x: number, w: number) => (((x % w) + w) % w) - w;
-
 export const hexRGB = (hex: Hex): [number, number, number] => {
   const n = Number.parseInt(hex.slice(1), 16);
   return [n >> 16, (n >> 8) & 255, n & 255];

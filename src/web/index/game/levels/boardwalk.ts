@@ -1,28 +1,29 @@
 // Ported from kit 2026-11-08: level 3, Boardwalk (game.js 411-454).
 import { rng } from '../../stageLayouts';
 import type { StoryLevel } from '../../storyLevels';
-import { glowAt, mist, shade, soft } from '../atmosphere';
+import { glowAt, mist, shade, soft, stars } from '../atmosphere';
 import { glitch, type Level, type Play, toast } from '../engine';
 import { bush } from '../foliage';
 import { contextOf } from '../kitDither';
-import { AMB, B, eback, eo, GROUND, lerp, mixc, NIGHT_V, rgba, SKY_N2, TRK_N, Vb, WOOD, wrapX } from '../kitPalette';
+import { AMB, B, eback, eo, GROUND, lerp, mixc, NIGHT_V, rgba, SKY_N2, TRK_N, Vb, WOOD } from '../kitPalette';
 import type { Frame, LevelGeometry, Plat } from '../level';
-import { flame, hazard, lantern, PLATE, padDraw, plating, rock, slab } from '../materials';
+import { FIRE_G, flame, hazard, lantern, PLATE, padDraw, plating, rock, slab } from '../materials';
 import { type G2, rect } from '../paint';
 import {
   cliff,
   drawFar,
   drawShimmer,
+  type Far,
   farPlanes,
   nearBank,
-  type Outdoor,
   overhang,
+  type Sky,
   shore,
   skyBuild,
-  stars,
   undergrowth,
   washAll,
   waterC,
+  wrapX,
 } from '../scenery';
 import { RW } from '../view';
 import { drawSplash } from '../water';
@@ -87,6 +88,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
   const per = story.objects?.planks?.per ?? 1;
   const lines = story.objects?.planks?.monthLines ?? [];
   const total = story.copy.counter?.total ?? count;
+  let scene: { sky: Sky; far: Far; bank: HTMLCanvasElement } | null = null;
   const level: BoardwalkLevel = {
     id: story.id,
     kitId: 3,
@@ -151,15 +153,16 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
     },
     build(canvasOf, { W, H }) {
       const { LW, HOR, PY, pad, plats } = level.geometry;
-      const outside = { canvasOf, kitId: level.kitId, W, H };
       const sky = skyBuild(
-        outside,
+        canvasOf,
+        level.kitId,
+        W,
         SKY_N2,
         HOR + 1,
         [Math.round(W * 0.6), Math.round(HOR * 0.36), Math.round(Math.min(W, H) * 0.06)],
         null,
       );
-      const far = farPlanes(outside, 883, '#3a2e7a', HOR, true);
+      const far = farPlanes(canvasOf, level.kitId, { W, H }, 883, '#3a2e7a', HOR, true);
       const mid = canvasOf(LW, H);
       const g = contextOf(mid);
       cliff(g, 0, 36, H, 21, false, NIGHT_V);
@@ -202,12 +205,11 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
       rect(g, ld.x, PY - ld.h, ld.w, 1, Vb[9]);
       hazard(g, ld.x + ld.w / 2 - 5, PY - ld.h + 7, 10, 2, Vb[4], Vb[1]);
       padDraw(g, pad.x, PY, pad.w);
-      const built: Outdoor = { ...sky, ...far, mid, stacks, under };
+      const built = { mid, stacks, under, horizon: sky.horizon, wash: sky.wash };
       washAll(built);
       for (const p of level.planks) if (p.t >= 1) bake(g, p, PY);
-      built.wat = waterC(canvasOf, W, H, PY, '#3a2f6e');
-      built.bank = nearBank(canvasOf, W, H, 39);
-      return built;
+      scene = { sky, far, bank: nearBank(canvasOf, W, H, 39) };
+      return { ...built, wat: waterC(canvasOf, { W, H }, PY, '#3a2f6e') };
     },
     step(dt, play) {
       const { PY, plats } = level.geometry;
@@ -257,12 +259,14 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
     },
     back(frame) {
       const { X, cx } = frame;
-      const built = level.built as Outdoor;
+      const built = level.built;
+      if (!scene || !built) return;
+      const { sky, far } = scene;
       const { HOR, PY } = level.geometry;
-      X.drawImage(built.sky, 0, 0);
-      drawShimmer(frame, built.shm, cx, 0);
-      stars(frame, built.stars, 0);
-      drawFar(frame, built, cx, HOR, PY);
+      X.drawImage(sky.sky, 0, 0);
+      drawShimmer(frame, sky.shm, cx, 0);
+      stars(frame, sky.stars, 0);
+      drawFar(frame, far, cx, HOR, PY, sky.horizon);
       if (built.wat) X.drawImage(built.wat, 0, PY + 8);
       if (built.stacks) X.drawImage(built.stacks, Math.round(-cx * 0.6), 0);
       if (built.under) X.drawImage(built.under, Math.round(-cx * 0.8), 0);
@@ -289,7 +293,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
         g.fillRect(lx - 2, PY - 22, 6, 6);
         g.fillStyle = AMB.b;
         g.fillRect(lx - 1, PY - 21, 4, 2);
-        flame(g, lx + 1, PY - 20, T, lx, 0.5);
+        flame(g, lx + 1, PY - 20, T, lx, 0.5, FIRE_G);
       }
       drawSplash(g, frame, PY + 6);
     },
@@ -307,7 +311,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
       glowAt(frame, pad.x + pad.w / 2 - cx, PY + 2, Math.round(W * 0.04), Vb[10], 0.16);
     },
     fg({ X, W, cx }) {
-      const bank = (level.built as Outdoor).bank;
+      const bank = scene?.bank;
       if (!bank) return;
       const o = wrapX(-cx * 1.4, W * 2);
       X.drawImage(bank, Math.round(o), 0);
@@ -316,7 +320,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
     atm(frame) {
       const { X, W, H, cx } = frame;
       const { HOR, PY, pad } = level.geometry;
-      const moon = (level.built as Outdoor).moon;
+      const moon = scene?.sky.moon;
       shade(frame, 0, HOR - H * 0.06, W, H * 0.14, '#5a4f9e', 0.2, 'down');
       mist(frame, cx, PY + 6, 10, '#8a7fd0', 0.16, 3, 71, 0.6);
       mist(frame, cx, PY + 18, 9, '#5a5fa0', 0.16, 5, 72, 0.9);

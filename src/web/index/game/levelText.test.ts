@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { FIXTURE_YEAR, FIXTURES } from '../frames/figureFixtures';
-import { type LevelId, storyLevels } from '../storyLevels';
+import { DUO_CASES, FIXTURE_YEAR, FIXTURES } from '../frames/figureFixtures';
+import { storyLevels } from '../storyLevels';
 import { arrivalAnnouncement, captionOf } from './levelText';
 
-const levelOf = (id: LevelId, figures = FIXTURES.guardian.figures) => {
-  const found = storyLevels(figures, { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR }).find(
-    (level) => level.id === id,
-  );
-  if (!found) throw new Error(`the run has no ${id} level`);
-  return found;
+const bootOf = () => {
+  const [first] = storyLevels(FIXTURES.guardian.figures, {
+    reader: FIXTURES.guardian.subject,
+    gitlabYear: FIXTURE_YEAR,
+  });
+  if (!first) throw new Error('the run has no first level');
+  return first;
 };
-
-const bootOf = () => levelOf('boot');
 
 describe('captionOf', () => {
   it('captions Boot with its arrival copy and no counter line until the terminal boots', () => {
@@ -28,14 +27,15 @@ describe('captionOf', () => {
     );
   });
 
-  it('counts a counting level up in its counter line as the world fills in', () => {
-    expect(captionOf(levelOf('boardwalk'), false, 20).counter).toBe('20 of 34 planks laid');
-    expect(captionOf(levelOf('boardwalk'), true, 34).counter).toBe('34 of 34 planks laid');
-  });
-
-  it('names the bundle in a heavy year’s counter line', () => {
-    const heavy = levelOf('boardwalk', { ...FIXTURES.guardian.figures, totalMergedMRs: 390 });
-    expect(captionOf(heavy, false, 370).counter).toBe('370 of 390 changes, ten per plank');
+  it("counts a counting level's objects in the counter line as they light, bundle and all", () => {
+    const duo = storyLevels(DUO_CASES.heavy, { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR }).find(
+      ({ id }) => id === 'duo-bay',
+    );
+    if (!duo) throw new Error('no Duo bay');
+    expect([captionOf(duo, false, 0).counter, captionOf(duo, true, 140).counter]).toEqual([
+      '0 of 140 reviewed with Duo, five per letter',
+      '140 of 140 reviewed with Duo, five per letter',
+    ]);
   });
 });
 

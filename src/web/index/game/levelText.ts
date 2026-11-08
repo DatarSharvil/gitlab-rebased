@@ -13,10 +13,11 @@ const clauseText = (phrases: readonly ShownPhrase[]) => spoken(phrases);
 export const captionOf = ({ copy }: Pick<StoryLevel, 'copy'>, done: boolean, counted?: number): CaptionText => {
   const shown = shownCopy(done && copy.payoff ? copy.payoff : copy.arrival);
   const tally = done && copy.tally ? shownCopy({ headline: [], body: copy.tally }).body : [];
+  const counting = tally.length === 0 && counted !== undefined;
   return {
     headline: shown.headline,
     body: shown.body.map(clauseText).join(' '),
-    counter: counted === undefined ? tally.map(clauseText).join(' · ') : counterLine(copy.counter, counted),
+    counter: counting ? counterLine(copy.counter, counted) : tally.map(clauseText).join(' · '),
   };
 };
 
