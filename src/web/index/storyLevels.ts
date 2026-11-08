@@ -46,6 +46,7 @@ interface LevelBase {
   copy: LevelCopy;
   objects?: LevelObjects;
   stone?: string;
+  months?: readonly number[];
 }
 
 export type StoryLevel = LevelBase &
@@ -66,6 +67,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   copy: (figures: Pick<StoryFigures, K>, run: Run) => LevelCopy;
   objects?: (figures: Pick<StoryFigures, K>) => Counted;
   stone?: (figures: Pick<StoryFigures, K>) => string;
+  months?: (figures: Pick<StoryFigures, K>) => readonly number[];
 }
 
 interface Counted {
@@ -100,6 +102,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       copy: counted ? bundled(copy, counted.bundle) : copy,
       ...(counted && { objects: counted.objects }),
       ...(spec.stone && { stone: spec.stone(own) }),
+      ...(spec.months && { months: spec.months(own) }),
     };
   },
 });
@@ -250,6 +253,7 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ monthlyMerges }) => monthlyMerges.some((merged) => merged > 0),
     code: ({ monthlyMerges }) => `PK/${padded(monthlyMerges.indexOf(Math.max(...monthlyMerges)) + 1, 2)}`,
     copy: ({ monthlyMerges }) => bigClimbCopy(monthlyMerges),
+    months: ({ monthlyMerges }) => monthlyMerges,
   }),
   level({
     id: 'stilt-village',
