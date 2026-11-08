@@ -19,7 +19,7 @@ import {
   totalExchanges,
   yourClassCopy,
 } from './levelCopy';
-import { type LevelObjects, objectsOf } from './levelObjects';
+import { beaconsOf, type LevelObjects, objectsOf } from './levelObjects';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext } from './storyFrames';
 
@@ -233,7 +233,7 @@ const LEVELS: LevelBuilder[] = [
     objects: ({ projectMerges }) => {
       const pillars = objectsOf('pillar', projectMerges.length - 1);
       return {
-        objects: { pillars },
+        objects: { pillars, beacons: beaconsOf(projectMerges.slice(1), pillars.per) },
         bundle: { per: pillars.per, object: 'beacon', unit: plural(projectMerges.length - 1, 'project') },
       };
     },
