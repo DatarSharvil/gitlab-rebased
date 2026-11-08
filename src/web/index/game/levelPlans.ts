@@ -1,14 +1,22 @@
 import type { StoryContext } from '../storyFrames';
 import type { LevelId, StoryLevel } from '../storyLevels';
 import type { Level } from './engine';
+import { beacons } from './levels/beacons';
+import { beaconsRoute } from './levels/beaconsRoute';
+import { boardwalk } from './levels/boardwalk';
+import { boardwalkRoute } from './levels/boardwalkRoute';
 import { boot } from './levels/boot';
 import { bootRoute } from './levels/bootRoute';
+import { camp } from './levels/camp';
+import { campRoute } from './levels/campRoute';
 import { duoBay } from './levels/duoBay';
 import { duoBayRoute } from './levels/duoBayRoute';
 import { firstCommit } from './levels/firstCommit';
 import { firstCommitRoute } from './levels/firstCommitRoute';
 import { firstLight } from './levels/firstLight';
 import { firstLightRoute } from './levels/firstLightRoute';
+import { glowRoute } from './levels/glowRoute';
+import { glowWater } from './levels/glowWater';
 import type { KeyScript } from './playLevel';
 
 export interface LevelPlan {
@@ -20,8 +28,12 @@ export interface LevelPlan {
 export const LEVEL_PLANS: readonly LevelPlan[] = [
   { id: 'boot', build: boot, route: bootRoute },
   { id: 'first-commit', build: firstCommit, route: firstCommitRoute },
+  { id: 'boardwalk', build: boardwalk, route: boardwalkRoute },
+  { id: 'glow-water', build: glowWater, route: glowRoute },
   { id: 'duo-bay', build: duoBay, route: duoBayRoute },
   { id: 'first-light', build: firstLight, route: firstLightRoute },
+  { id: 'camp', build: camp, route: campRoute },
+  { id: 'beacons', build: beacons, route: beaconsRoute },
 ];
 
 export interface RunLevel {
