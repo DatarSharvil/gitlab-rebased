@@ -25,6 +25,28 @@ describe('the game', () => {
     expect(naming(/var\(--acc\)/), 'Only the HUD’s toast marker uses --acc.').toEqual(['src/web/index/GameHud.vue']);
   });
 
+  it('holds brand orange in no constant but ORANGE and the runner’s own, whatever it is called', () => {
+    const modules = import.meta.glob<Record<string, unknown>>(
+      ['../web/index/game/**/*.ts', '!../web/index/game/**/*.test.ts'],
+      { eager: true },
+    );
+    const found: string[] = [];
+    const walk = (value: unknown, path: string, seen: Set<unknown>) => {
+      if (typeof value === 'string' && value.toLowerCase() === '#fb8017') found.push(path);
+      if (typeof value !== 'object' || value === null || seen.has(value)) return;
+      seen.add(value);
+      for (const [key, inner] of Object.entries(value)) walk(inner, `${path}.${key}`, seen);
+    };
+    for (const [file, exports] of Object.entries(modules))
+      for (const [name, value] of Object.entries(exports))
+        walk(value, `${file.replace('../web/index/game/', '')} ${name}`, new Set());
+
+    expect(
+      found.filter((path) => path !== 'kitPalette.ts ORANGE' && !path.startsWith('runner.ts ')),
+      'Light the world in gold or AMB; brand orange is the runner’s, the collectible glow’s and the HUD marker’s.',
+    ).toEqual([]);
+  });
+
   it('lays every level out from the reference width, never the viewport', () => {
     expect(levels.length).toBeGreaterThan(0);
     expect(

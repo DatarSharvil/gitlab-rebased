@@ -1,3 +1,4 @@
+import type { DayPart } from '../figures/activity';
 import { type Archetype, type ArchetypeKey, archetype } from './archetype';
 import { type FrameCopyText, inWords, type Phrase, plural } from './frames/frameCopy';
 import {
@@ -15,11 +16,12 @@ import {
   firstLightCopy,
   glowWaterCopy,
   type LevelCopy,
+  STREAK_NAMED,
   stiltVillageCopy,
   totalExchanges,
   yourClassCopy,
 } from './levelCopy';
-import { type LevelObjects, objectsOf } from './levelObjects';
+import { type Bundle, beaconsOf, type LevelObjects, objectsOf } from './levelObjects';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext } from './storyFrames';
 
@@ -45,8 +47,26 @@ interface LevelBase {
   hud: { number: number; total: number };
   copy: LevelCopy;
   objects?: LevelObjects;
+  hours?: Hours;
   stone?: string;
   months?: readonly number[];
+  sign?: string;
+  scene?: LevelScene;
+}
+
+export interface Hours {
+  from: number;
+  to: number;
+}
+
+export interface GlowBud {
+  day: number;
+  units: number;
+  streak: boolean;
+}
+
+export interface LevelScene {
+  glow?: { buds: GlowBud[] };
 }
 
 export type StoryLevel = LevelBase &
@@ -66,8 +86,11 @@ interface LevelSpec<K extends keyof StoryFigures> {
   code: (figures: Pick<StoryFigures, K>) => string;
   copy: (figures: Pick<StoryFigures, K>, run: Run) => LevelCopy;
   objects?: (figures: Pick<StoryFigures, K>) => Counted;
+  hours?: (figures: Pick<StoryFigures, K>) => Hours;
   stone?: (figures: Pick<StoryFigures, K>) => string;
   months?: (figures: Pick<StoryFigures, K>) => readonly number[];
+  sign?: (figures: Pick<StoryFigures, K>) => string;
+  scene?: (figures: Pick<StoryFigures, K>, objects: LevelObjects | undefined) => LevelScene;
 }
 
 interface Counted {
@@ -94,6 +117,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
     const own = read(figures, spec.reads);
     const counted = spec.objects?.(own);
     const copy = spec.copy(own, run);
+    const scene = spec.scene?.(own, counted?.objects);
     return {
       id: spec.id,
       name: spec.name,
@@ -101,13 +125,40 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       code: spec.code(own),
       copy: counted ? bundled(copy, counted.bundle) : copy,
       ...(counted && { objects: counted.objects }),
+      ...(spec.hours && { hours: spec.hours(own) }),
       ...(spec.stone && { stone: spec.stone(own) }),
       ...(spec.months && { months: spec.months(own) }),
+      ...(spec.sign && { sign: spec.sign(own) }),
+      ...(scene && { scene }),
     };
   },
 });
 
+const monthLinesOf = (monthlyMerges: readonly number[], { per, count }: Bundle): number[] => {
+  let merged = 0;
+  const lines = monthlyMerges.map((month) => {
+    merged += month;
+    return Math.ceil(merged / per);
+  });
+  return [...new Set(lines)].filter((line) => line > 0 && line < count);
+};
+
+const PART_FROM: Record<DayPart, number> = { night: 0, morning: 6, afternoon: 12, evening: 18 };
+
 const padded = (count: number, width = 3): string => String(count).padStart(width, '0');
+
+const glowBuds = (
+  { dailyContributions, longestStreak }: Pick<StoryFigures, 'dailyContributions' | 'longestStreak'>,
+  { per }: Bundle,
+): GlowBud[] => {
+  const days = dailyContributions.flatMap((count, day) => (count > 0 ? [day] : []));
+  const from = longestStreak && longestStreak.days >= STREAK_NAMED ? dayOfYear(longestStreak.from) - 1 : -1;
+  const inStreak = (day: number) => longestStreak !== null && day >= from && day < from + longestStreak.days;
+  return Array.from({ length: Math.ceil(days.length / per) }, (_, i) => {
+    const bundle = days.slice(i * per, i * per + per);
+    return { day: bundle[0] ?? 0, units: bundle.length, streak: from >= 0 && bundle.some(inStreak) };
+  });
+};
 
 const CLASS_CODES: Record<ArchetypeKey, string> = {
   guardian: 'GRD',
@@ -165,14 +216,14 @@ const LEVELS: LevelBuilder[] = [
     id: 'boardwalk',
     name: 'Boardwalk',
     objective: 'Lay the boardwalk',
-    reads: ['totalMergedMRs'],
+    reads: ['totalMergedMRs', 'monthlyMerges'],
     shown: ({ totalMergedMRs }) => totalMergedMRs > 0,
     code: ({ totalMergedMRs }) => `MR/${padded(totalMergedMRs)}`,
     copy: ({ totalMergedMRs }) => boardwalkCopy(totalMergedMRs),
-    objects: ({ totalMergedMRs }) => {
+    objects: ({ totalMergedMRs, monthlyMerges }) => {
       const planks = objectsOf('plank', totalMergedMRs);
       return {
-        objects: { planks },
+        objects: { planks: { ...planks, monthLines: monthLinesOf(monthlyMerges, planks) } },
         bundle: { per: planks.per, object: 'plank', unit: plural(totalMergedMRs, 'change') },
       };
     },
@@ -181,7 +232,7 @@ const LEVELS: LevelBuilder[] = [
     id: 'glow-water',
     name: 'Glow water',
     objective: 'Light the glow water',
-    reads: ['contributions', 'activeDays', 'longestStreak'],
+    reads: ['contributions', 'activeDays', 'longestStreak', 'dailyContributions'],
     shown: ({ contributions, activeDays }) => contributions > 0 && activeDays > 0,
     code: ({ contributions }) => `CTB/${padded(contributions)}`,
     copy: glowWaterCopy,
@@ -189,6 +240,7 @@ const LEVELS: LevelBuilder[] = [
       const lights = objectsOf('light', activeDays);
       return { objects: { lights }, bundle: { per: lights.per, object: 'light', unit: plural(activeDays, 'day') } };
     },
+    scene: (figures, objects) => ({ glow: { buds: glowBuds(figures, objects?.lights ?? { per: 1, count: 0 }) } }),
   }),
   level({
     id: 'duo-bay',
@@ -214,6 +266,10 @@ const LEVELS: LevelBuilder[] = [
       return `CLK/${part === 'night' || part === 'morning' ? 'AM' : 'PM'}`;
     },
     copy: ({ dayParts }) => firstLightCopy(busiestPartOf(dayParts) ?? 'morning'),
+    hours: ({ dayParts }) => {
+      const from = PART_FROM[busiestPartOf(dayParts) ?? 'morning'];
+      return { from, to: from + 6 };
+    },
   }),
   level({
     id: 'camp',
@@ -228,6 +284,7 @@ const LEVELS: LevelBuilder[] = [
       const lit = Math.ceil((projectMerges[0]?.merged ?? 0) / blocks.per);
       return { objects: { blocks: { ...blocks, lit } }, bundle: { per: blocks.per, object: 'block' } };
     },
+    sign: ({ projectMerges }) => projectMerges[0]?.name ?? '',
   }),
   level({
     id: 'beacons',
@@ -240,7 +297,7 @@ const LEVELS: LevelBuilder[] = [
     objects: ({ projectMerges }) => {
       const pillars = objectsOf('pillar', projectMerges.length - 1);
       return {
-        objects: { pillars },
+        objects: { pillars, beacons: beaconsOf(projectMerges.slice(1), pillars.per) },
         bundle: { per: pillars.per, object: 'beacon', unit: plural(projectMerges.length - 1, 'project') },
       };
     },

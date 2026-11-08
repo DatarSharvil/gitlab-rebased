@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, shallowRef, useTemplateRef } from 'vue';
+import { onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
 import GameHud from './GameHud.vue';
 import { drawPlay, type Surface, surfaceFor } from './game/draw';
@@ -13,11 +13,20 @@ import { rng } from './stageLayouts';
 import type { StoryLevel } from './storyLevels';
 import TouchPad from './TouchPad.vue';
 
-const { story, level, moment, route } = defineProps<{
+const {
+  story,
+  level,
+  moment,
+  route,
+  onBeamedOut = undefined,
+  onRestarted = undefined,
+} = defineProps<{
   story: StoryLevel;
   level: Level;
   moment: Moment;
   route: KeyScript;
+  onBeamedOut?: () => void;
+  onRestarted?: () => void;
 }>();
 
 const BEAT_AFTER_BEAM_OUT = 900;
@@ -86,6 +95,7 @@ const sync = (now: Play, live: boolean) => {
       if (live) speak(event.text);
     } else if (live && event.kind === 'announce') speak(event.text);
     else if (live && event.kind === 'entered') speak(arrivalAnnouncement(story));
+    else if (live && event.kind === 'beamed-out' && onBeamedOut) onBeamedOut();
     else if (live && event.kind === 'beamed-out') window.setTimeout(() => enter(now, now.level), BEAT_AFTER_BEAM_OUT);
   }
   placeTip(now);
@@ -176,7 +186,7 @@ const keyDown = (event: KeyboardEvent) => {
   event.preventDefault();
   live();
   if (control === 'restart') {
-    if (!event.repeat) restart(play);
+    if (!event.repeat) onRestart();
     return;
   }
   play.held[control] = true;
@@ -214,7 +224,17 @@ const onRestart = () => {
   if (!play) return;
   live();
   restart(play);
+  onRestarted?.();
 };
+
+watch(
+  () => level,
+  (next) => {
+    if (!play || play.level === next) return;
+    enter(play, next);
+    draw();
+  },
+);
 
 const orientationChanged = () => window.setTimeout(refit, 350);
 
@@ -263,7 +283,7 @@ onUnmounted(() => {
         <kbd v-if="tip.key">{{ tip.key }}</kbd><span>{{ tip.text }}</span><i></i>
       </div>
     </div>
-    <LevelCaption :key="story.id" :story="story" :done="done" :counted="counted" :band="level.paleSky" />
+    <LevelCaption :key="story.id" :story="story" :done="done" :counted="counted" :band="level.captionBand" />
     <div class="rotate" role="status">
       <div><i></i><b>Turn your phone sideways</b><span>Rebased plays in landscape</span></div>
     </div>

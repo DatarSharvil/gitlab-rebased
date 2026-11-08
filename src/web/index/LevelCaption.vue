@@ -42,9 +42,9 @@ const caption = computed(() => captionOf(story, done, counted));
   animation: caption-in 0.32s steps(4) both;
 }
 .caption.band {
-  margin: -14px 0 0 -16px;
-  padding: 14px 16px 16px;
-  background: rgba(11, 12, 34, 0.78);
+  margin: -12px 0 0 -14px;
+  padding: 12px 14px 14px;
+  background: rgba(11, 12, 34, 0.8);
 }
 .eyebrow {
   display: flex;

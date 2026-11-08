@@ -118,7 +118,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
     kitId: 9,
     name: story.name,
     moteN: 1,
-    paleSky: true,
+    captionBand: true,
     geometry: empty,
     stones: [],
     peak: { ...stoneAt(0, 0), rest: 0, top: 0, cur: 0, lift: 0, ride: 0 },
