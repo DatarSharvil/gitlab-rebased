@@ -113,7 +113,7 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): Glo
     WY: 0,
     motes: [],
     done: false,
-    count: 0,
+    counted: 0,
     fall: 0,
     fT: 0,
     splash: null,
@@ -151,7 +151,7 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): Glo
       level.ledge = ledge;
       level.buds = lilies(buds, WY, LW);
       level.litN = 0;
-      level.count = 0;
+      level.counted = 0;
       level.geometry = {
         LW,
         LH: H,
@@ -171,12 +171,12 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): Glo
     build(canvasOf, { W, H }) {
       const { LW, HOR, PY, pad, plats } = level.geometry;
       const { WY, ledge: ld, stones } = level;
-      const sky = skyBuild(canvasOf, { W, kitId: level.kitId }, SKY, HOR + 1);
-      const far = farPlanes(canvasOf, { W, H, kitId: level.kitId }, 884, '#2566b5', HOR, false);
+      const sky = skyBuild(canvasOf, level.kitId, W, SKY, HOR + 1, null, null);
+      const far = farPlanes(canvasOf, level.kitId, { W, H }, 884, '#2566b5', HOR, false);
       const mid = canvasOf(LW, H);
       const g = mid.getContext('2d') as G2;
-      cliff(g, 0, 36, { LH: H }, 41, false, V);
-      cliff(g, LW - 60, 60, { LH: H }, 42, false, V);
+      cliff(g, 0, 36, H, 41, false, V);
+      cliff(g, LW - 60, 60, H, 42, false, V);
       overhang(g, 36, 36 + Math.round(LW * 0.34), Math.round(H * 0.17), 43, V, TK);
       overhang(g, Math.round(LW * 0.58), LW - 60, Math.round(H * 0.14), 47, V, TK);
       const rm = rng(45);
@@ -226,7 +226,7 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): Glo
       washAll(built);
       const water = [mixc(sky.horizon, B.b700, 0.4), B.b700, B.b900, B.ultra, '#121640'];
       const wat = ditherV(canvasOf, W, Math.max(1, H - WY), water, 8, 2);
-      const bank = nearBank(canvasOf, { W, H }, 49);
+      const bank = nearBank(canvasOf, W, H, 49);
       marsh = { sky: sky.sky, shm: sky.shm, stars: sky.stars, horizon: sky.horizon, far, wat, stacks, bank };
       return { ...built, wat };
     },
@@ -236,7 +236,7 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): Glo
         if (!L.on && (inCone(play, L.x, L.y) || Math.abs(ch.x - L.x) < 16)) {
           L.on = true;
           level.litN++;
-          level.count = (level.count ?? 0) + L.units;
+          level.counted = (level.counted ?? 0) + L.units;
         }
         if (L.on) L.lit = Math.min(1, L.lit + dt * 1.8);
       }
@@ -254,7 +254,7 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): Glo
       X.drawImage(marsh.sky, 0, 0);
       drawShimmer(frame, marsh.shm, cx, 0);
       stars(frame, marsh.stars, 0);
-      drawFar(frame, marsh.far, cx, HOR, marsh.horizon, PY);
+      drawFar(frame, marsh.far, cx, HOR, PY, marsh.horizon);
       X.drawImage(marsh.wat, 0, level.WY);
       X.drawImage(marsh.stacks, Math.round(-cx * 0.6), 0);
     },

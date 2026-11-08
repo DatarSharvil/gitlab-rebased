@@ -51,7 +51,7 @@ describe('Glow water', () => {
 
       expect({
         lit: level.buds.filter((bud) => bud.on).length,
-        counter: counterLine(story.copy.counter, level.count ?? 0),
+        counter: counterLine(story.copy.counter, level.counted ?? 0),
         collected: level.geometry.art?.got,
         done: level.done,
         beamedOut: play.beamedOut,
@@ -72,9 +72,9 @@ describe('Glow water', () => {
     const play = createPlay(level);
     driven(play, glowRoute(), 60, (now) => now.runner.x > level.geometry.LW * 0.3);
 
-    expect(level.count).toBeGreaterThan(0);
-    expect(level.count).toBeLessThan(105);
-    expect(level.count).toBe(level.buds.filter((bud) => bud.on).length * 2);
+    expect(level.counted).toBeGreaterThan(0);
+    expect(level.counted).toBeLessThan(105);
+    expect(level.counted).toBe(level.buds.filter((bud) => bud.on).length * 2);
     expect(level.done).toBe(false);
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIXTURE_YEAR, FIXTURES } from '../frames/figureFixtures';
+import { DUO_CASES, FIXTURE_YEAR, FIXTURES } from '../frames/figureFixtures';
 import { storyLevels } from '../storyLevels';
 import { arrivalAnnouncement, captionOf } from './levelText';
 
@@ -27,15 +27,15 @@ describe('captionOf', () => {
     );
   });
 
-  it('counts a counting level up against its total as the level fills, the bundle named', () => {
-    const glow = storyLevels(FIXTURES.maximum.figures, {
-      reader: FIXTURES.maximum.subject,
-      gitlabYear: FIXTURE_YEAR,
-    }).find(({ id }) => id === 'glow-water');
-    if (!glow) throw new Error('Glow water is not in the run');
-
-    expect(captionOf(glow, false, 0).counter).toBe('0 of 105 days, two per light');
-    expect(captionOf(glow, true, 105).counter).toBe('105 of 105 days, two per light');
+  it("counts a counting level's objects in the counter line as they light, bundle and all", () => {
+    const duo = storyLevels(DUO_CASES.heavy, { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR }).find(
+      ({ id }) => id === 'duo-bay',
+    );
+    if (!duo) throw new Error('no Duo bay');
+    expect([captionOf(duo, false, 0).counter, captionOf(duo, true, 140).counter]).toEqual([
+      '0 of 140 reviewed with Duo, five per letter',
+      '140 of 140 reviewed with Duo, five per letter',
+    ]);
   });
 });
 

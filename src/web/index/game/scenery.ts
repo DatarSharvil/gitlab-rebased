@@ -1,6 +1,7 @@
 import { rng } from '../stageLayouts';
 import { keyWash, type Star } from './atmosphere';
-import { canopy, grass, monuments, treeSil, vineL } from './foliage';
+import { type Play, SH, SW } from './engine';
+import { bush, canopy, grass, mega, monuments, tree, treeSil, vineL } from './foliage';
 import { bay, type CanvasOf, contextOf, ditherV, makeShimmer } from './kitDither';
 import {
   AMB,
@@ -9,7 +10,10 @@ import {
   DAWN,
   FAM,
   type Foliage,
+  GROUND,
   type Hex,
+  type LightKey,
+  lerp,
   MOSS,
   mixc,
   mixLCH,
@@ -17,11 +21,13 @@ import {
   TAU,
   TERR,
   type Trunk,
+  toLCH,
   Vb,
 } from './kitPalette';
-import type { Built, Paint } from './level';
+import type { Built, Frame, Paint } from './level';
 import { concrete, jag, masonry, PLATE, plating, rock, slab } from './materials';
 import { type G2, rect } from './paint';
+import { SC, sprPx } from './runner';
 
 export interface Room {
   kitId: number;
@@ -146,42 +152,56 @@ export const washAll = (built: Built) => {
 
 export const wrapX = (x: number, w: number) => (((x % w) + w) % w) - w;
 
-type Disc = [x: number, y: number, r: number];
+type Disc = readonly [x: number, y: number, r: number];
 
 export interface Sky {
   sky: HTMLCanvasElement;
   horizon: Hex;
   wash: Hex;
   shm: HTMLCanvasElement;
+  starA: number;
   stars: Star[];
+  moon?: Disc;
+  sun?: Disc;
 }
 
 const MOON = '#e8e4f8';
 
 export const skyBuild = (
   canvasOf: CanvasOf,
-  { W, kitId }: { W: number; kitId: number },
-  stops0: readonly Hex[],
+  kitId: number,
+  W: number,
+  fallback: readonly Hex[],
   h: number,
-  moon: Disc | null = null,
-  sun: Disc | null = null,
+  moon: Disc | null,
+  sun: Disc | null,
 ): Sky => {
   const family = FAM[kitId];
-  const stops = family?.sky ?? stops0;
+  const stops = family?.sky ?? fallback;
   const sky = ditherV(canvasOf, W, h, stops, 8, 2);
-  const horizon = family?.horizon ?? stops[stops.length - 1] ?? Vb[2];
-  const middle = stops[Math.floor(stops.length / 2)] ?? horizon;
-  const wash = mixc(family?.wash ?? mixLCH(horizon, middle, 0.55), Vb[3], 0.3);
+  const horizon = family?.horizon ?? stops[stops.length - 1] ?? Vb[0];
+  const wash = mixc(family?.wash ?? mixLCH(horizon, stops[Math.floor(stops.length / 2)] ?? horizon, 0.55), Vb[3], 0.3);
   const shm = makeShimmer(canvasOf, Math.round(W * 1.6), h, mixc(horizon, '#ffffff', 0.3));
+  const starA = 1 - clamp((toLCH(stops[0] ?? Vb[0])[0] - 0.25) / 0.4);
   const g = contextOf(sky);
   if (moon) {
     const [mx, my, mr] = moon;
     for (let y = -mr; y <= mr; y++)
       for (let x = -mr; x <= mr; x++) {
         const q = Math.hypot(x, y) / mr;
-        if (q >= 1) continue;
-        const k = q > 0.88 ? 0.25 : bay(x, y) < 0.15 && q > 0.4 ? 0.5 : 0.32;
-        rect(g, mx + x, my + y, 1, 1, mixc(MOON, Vb[6], k));
+        if (q < 1)
+          rect(
+            g,
+            mx + x,
+            my + y,
+            1,
+            1,
+            q > 0.88
+              ? mixc(MOON, Vb[6], 0.25)
+              : bay(x, y) < 0.15 && q > 0.4
+                ? mixc(MOON, Vb[6], 0.5)
+                : mixc(MOON, Vb[6], 0.32),
+          );
       }
   }
   if (sun) {
@@ -195,12 +215,12 @@ export const skyBuild = (
       }
   }
   const r = rng(5);
-  const stars = Array.from({ length: Math.round((W * h) / (sun ? 5000 : 1500)) }, () => ({
+  const field = Array.from({ length: Math.round((W * h) / (sun ? 5000 : 1500)) }, () => ({
     x: Math.floor(r() * W),
     y: Math.floor(r() * h * (sun ? 0.4 : 0.8)),
     p: r() * TAU,
   }));
-  return { sky, horizon, wash, shm, stars };
+  return { sky, horizon, wash, shm, starA, stars: field, ...(moon && { moon }), ...(sun && { sun }) };
 };
 
 export const drawShimmer = ({ X, W }: Paint, shm: HTMLCanvasElement, cx: number, cy: number) => {
@@ -210,100 +230,90 @@ export const drawShimmer = ({ X, W }: Paint, shm: HTMLCanvasElement, cx: number,
 };
 
 export interface Far {
-  hazeCol: Hex;
-  city: HTMLCanvasElement;
-  ridges: HTMLCanvasElement[];
+  cityc: HTMLCanvasElement;
+  far: HTMLCanvasElement[];
   scrub: HTMLCanvasElement;
+  hazeCol: Hex;
 }
-
-const mega = (g: G2, x: number, yb: number, w: number, h: number, col: Hex, hl: Hex) => {
-  rect(g, x, yb - h, w, h, col);
-  rect(g, x, yb - h, w, 1, hl);
-  rect(g, x, yb - h, 1, h, hl);
-  rect(g, x + Math.round(w * 0.3), yb - h - Math.round(h * 0.12), Math.round(w * 0.4), Math.round(h * 0.12), col);
-  for (let y = yb - h + 6; y < yb - 4; y += 9) rect(g, x + 3, y, w - 6, 1, mixc(col, '#050518', 0.25));
-  for (let y = yb - h + 10; y < yb - 4; y += 18) rect(g, x + w - 5, y, 2, 2, hl);
-};
 
 export const farPlanes = (
   canvasOf: CanvasOf,
-  { W, H, kitId }: { W: number; H: number; kitId: number },
+  kitId: number,
+  { W, H }: { W: number; H: number },
   seed: number,
-  haze: Hex,
+  fallbackHaze: Hex,
   HOR: number,
   megaOn: boolean,
 ): Far => {
-  const hazeCol = FAM[kitId]?.haze ?? haze;
-  const city = canvasOf(W * 2, HOR + 1);
-  const cg = contextOf(city);
+  const hazeCol = FAM[kitId]?.haze ?? fallbackHaze;
+  const cityc = canvasOf(W * 2, HOR + 1);
+  const CG = contextOf(cityc);
   if (megaOn) {
     const mc = mixc(Vb[2], hazeCol, 0.45);
     const hl = mixc(mc, '#ffffff', 0.18);
-    mega(cg, W * 0.62, HOR + 1, 54, HOR * 0.72, mc, hl);
-    mega(cg, W * 0.72, HOR + 1, 30, HOR * 0.5, mc, hl);
-    mega(cg, W * 1.5, HOR + 1, 70, HOR * 0.85, mc, hl);
-    mega(cg, W * 1.62, HOR + 1, 26, HOR * 0.44, mc, hl);
-    rect(cg, W * 0.62, HOR * 0.42, W * 0.16, 2, mc);
-    rect(cg, W * 0.62, HOR * 0.42, W * 0.16, 1, hl);
+    mega(CG, W * 0.62, HOR + 1, 54, HOR * 0.72, mc, hl);
+    mega(CG, W * 0.72, HOR + 1, 30, HOR * 0.5, mc, hl);
+    mega(CG, W * 1.5, HOR + 1, 70, HOR * 0.85, mc, hl);
+    mega(CG, W * 1.62, HOR + 1, 26, HOR * 0.44, mc, hl);
+    rect(CG, W * 0.62, HOR * 0.42, W * 0.16, 2, mc);
+    rect(CG, W * 0.62, HOR * 0.42, W * 0.16, 1, hl);
     for (let k = 0; k < 4; k++) {
       const x = W * (1.1 + k * 0.08);
       const h = HOR * (0.3 + (k % 2) * 0.1);
-      rect(cg, x, HOR + 1 - h, 12, h, mc);
-      rect(cg, x, HOR + 1 - h, 12, 1, hl);
+      rect(CG, x, HOR + 1 - h, 12, h, mc);
+      rect(CG, x, HOR + 1 - h, 12, 1, hl);
     }
   }
   const mc = mixc(Vb[2], hazeCol, 0.42);
-  monuments(cg, 0, W * 2, HOR + 1, HOR * 0.72, seed, mc, mixc(mc, '#ffffff', 0.16));
-  monuments(cg, W * 0.3, W * 2, HOR + 1, HOR * 0.42, seed + 2, mixc(Vb[1], hazeCol, 0.22), mixc(Vb[1], hazeCol, 0.32));
-  const ridges = [0, 1].map((i) => {
+  monuments(CG, 0, W * 2, HOR + 1, HOR * 0.72, seed, mc, mixc(mc, '#ffffff', 0.16));
+  monuments(CG, W * 0.3, W * 2, HOR + 1, HOR * 0.42, seed + 2, mixc(Vb[1], hazeCol, 0.22), mixc(Vb[1], hazeCol, 0.32));
+  const ridges = [mixc(Vb[2], hazeCol, 0.3), mixc(Vb[1], hazeCol, 0.35)];
+  const far = ridges.map((col, i) => {
     const c = canvasOf(W * 2, HOR + 1);
-    const g = contextOf(c);
+    const G = contextOf(c);
     const rr = rng(seed + 31 + i);
-    const col = i ? mixc(Vb[1], hazeCol, 0.35) : mixc(Vb[2], hazeCol, 0.3);
     let h = HOR * 0.2;
     for (let x = 0; x < W * 2; x += 2) {
       h = clamp(h + (rr() - 0.5) * 4, HOR * 0.08, HOR * (0.3 + i * 0.15));
-      rect(g, x, HOR - h, 2, h + 1, col);
+      rect(G, x, HOR - h, 2, h + 1, col);
     }
     return c;
   });
   const scrub = canvasOf(W * 2, Math.round(H * 0.12));
-  const sg = contextOf(scrub);
-  const rs = rng(seed + 88);
+  const SB = contextOf(scrub);
+  const rs2 = rng(seed + 88);
   const fcol = mixc(Vb[1], hazeCol, 0.55);
-  for (let x = 0; x < W * 2; x += 10 + Math.floor(rs() * 26))
-    treeSil(sg, x, scrub.height, Math.round(scrub.height * (0.5 + rs() * 0.7)), seed + 600 + x, fcol);
+  for (let x = 0; x < W * 2; x += 10 + Math.floor(rs2() * 26))
+    treeSil(SB, x, scrub.height, Math.round(scrub.height * (0.5 + rs2() * 0.7)), seed + 600 + x, fcol);
   for (let x = 0; x < W * 2; x += 3) {
-    const h = 2 + Math.floor(rs() * 5);
-    rect(sg, x, scrub.height - h, 2, h, fcol);
+    const h = 2 + Math.floor(rs2() * 5);
+    rect(SB, x, scrub.height - h, 2, h, fcol);
   }
-  return { hazeCol, city, ridges, scrub };
+  return { cityc, far, scrub, hazeCol };
 };
 
-const twice = (X: G2, c: HTMLCanvasElement, o: number, W: number, y = 0) => {
-  X.drawImage(c, Math.round(o), y);
-  X.drawImage(c, Math.round(o + W * 2), y);
+const PARALLAX = [0.14, 0.26] as const;
+
+const drawWrapped = ({ X, W }: Paint, image: HTMLCanvasElement, cx: number, k: number, y: number) => {
+  const o = wrapX(-cx * k, W * 2);
+  X.drawImage(image, Math.round(o), y);
+  X.drawImage(image, Math.round(o + W * 2), y);
 };
 
-export const drawFar = ({ X, W }: Paint, far: Far, cx: number, HOR: number, horizon: Hex, PY: number) => {
-  twice(X, far.city, wrapX(-cx * 0.08, W * 2), W);
-  for (const [i, c] of far.ridges.entries()) twice(X, c, wrapX(-cx * (i ? 0.26 : 0.14), W * 2), W);
+export const drawFar = (paint: Paint, far: Far, cx: number, HOR: number, PY: number, horizon: Hex) => {
+  const { X, W } = paint;
+  drawWrapped(paint, far.cityc, cx, 0.08, 0);
+  far.far.forEach((c, i) => {
+    drawWrapped(paint, c, cx, PARALLAX[i] ?? 0, 0);
+  });
   X.fillStyle = mixc(Vb[2], horizon, 0.4);
   X.fillRect(0, HOR, W, PY + 8 - HOR);
   X.fillStyle = mixc(Vb[3], horizon, 0.4);
   for (let x = 0; x < W; x += 2) if (bay(x, HOR) < 0.5) X.fillRect(x, HOR, 2, 3);
-  twice(X, far.scrub, wrapX(-cx * 0.45, W * 2), W, HOR + 3);
+  drawWrapped(paint, far.scrub, cx, 0.45, HOR + 3);
 };
 
-export const cliff = (
-  g: G2,
-  x: number,
-  w: number,
-  { LH }: { LH: number },
-  seed: number,
-  plate: boolean,
-  v: Foliage,
-) => {
+export const cliff = (g: G2, x: number, w: number, LH: number, seed: number, plate: boolean, v: Foliage) => {
   if (plate)
     plating(g, x, 0, w, LH, seed, {
       base: Vb[1],
@@ -325,16 +335,85 @@ export const overhang = (g: G2, x0: number, x1: number, d: number, seed: number,
   jag(g, x0, x1, d, 9, seed + 1, Vb[1]);
   canopy(g, x0, x1, d * 0.9, seed + 2, v, tk);
   const r = rng(seed + 3);
-  for (let i = 0; i < (x1 - x0) / 40; i++)
-    vineL(g, x0 + Math.floor(r() * (x1 - x0)), d + 2, 8 + Math.floor(r() * 18), seed + 40 + i, v);
+  for (let i = 0; i < (x1 - x0) / 40; i++) {
+    const x = x0 + Math.floor(r() * (x1 - x0));
+    vineL(g, x, d + 2, 8 + Math.floor(r() * 18), seed + 40 + i, v);
+  }
 };
 
-const BANK_V: Foliage = { o: '#04040f', d: '#060612', m: '#080816', l: '#0a0a1c', t: '#0a0a1c' };
-const BANK_T: Trunk = { o: '#04040f', d: '#060612', m: '#080816' };
+export const shore = (g: G2, PY: number, seed: number, v: Foliage, x0: number, x1: number) => {
+  slab(g, x0, PY, x1 - x0, 12, 3, 0, AMB, GROUND);
+  masonry(g, x0, PY + 3, x1 - x0, 9, seed, { base: Vb[4], dark: Vb[3], lite: Vb[5], moss: null });
+  rect(g, x0, PY, x1 - x0, 1, Vb[8]);
+  const r = rng(seed + 1);
+  for (let x = x0 + 4; x < x1 - 4; x += 3)
+    if (r() < 0.3) rect(g, x, PY - 1, 1 + Math.floor(r() * 2), 1, MOSS[Math.floor(r() * 2)] ?? MOSS[0]);
+  grass(g, x0 + 4, x1 - 4, PY, seed + 2, v, 0.5, '#b3ade2');
+  for (let x = x0 + 4; x < x1 - 4; x += 4)
+    if (r() < 0.2) {
+      const h = 3 + Math.floor(r() * 7);
+      rect(g, x, PY + 8 - h, 1, h, Vb[2]);
+      if (r() < 0.5) rect(g, x, PY + 8 - h, 1, 1, MOSS[1]);
+    }
+};
 
-export const nearBank = (canvasOf: CanvasOf, { W, H }: { W: number; H: number }, seed: number) => {
-  const bank = canvasOf(W * 2, H);
-  const g = contextOf(bank);
+const GROWTH = [
+  [0.08, 0.36],
+  [0.2, 0.44],
+  [0.38, 0.3],
+  [0.55, 0.4],
+  [0.7, 0.32],
+  [0.88, 0.38],
+] as const;
+
+export interface Ground {
+  PY: number;
+  H: number;
+}
+
+export const growth = (
+  g: G2,
+  { PY, H }: Ground,
+  seed: number,
+  v: Foliage,
+  tk: Trunk,
+  x0: number,
+  x1: number,
+  lit: number,
+  skip?: (x: number) => boolean,
+) => {
+  const r = rng(seed);
+  GROWTH.forEach(([u, hh], i) => {
+    const x = Math.round(lerp(x0, x1, u));
+    if (skip?.(x)) return;
+    tree(g, x, PY, Math.round(H * hh), seed + 1 + i, v, tk, lit * (0.8 + 0.2 * (i % 2)));
+  });
+  for (let x = x0 + 8; x < x1 - 30; x += 22 + Math.floor(r() * 40)) {
+    if (skip?.(x)) continue;
+    const w = 14 + Math.floor(r() * 22);
+    const h = 8 + Math.floor(r() * 12);
+    bush(g, x, PY, w, h, seed + 10 + x, v, lit);
+  }
+};
+
+export const undergrowth = (canvasOf: CanvasOf, LW: number, PY: number, seed: number, uv: Foliage) => {
+  const uc = canvasOf(LW, PY + 6);
+  const UG = contextOf(uc);
+  const ru = rng(seed);
+  for (let x = -10; x < LW; x += 10 + Math.floor(ru() * 16)) {
+    const w = 12 + Math.floor(ru() * 18);
+    const h = 10 + Math.floor(ru() * 16);
+    bush(UG, x, PY + 4, w, h, seed + x, uv, 0.5);
+  }
+  return uc;
+};
+
+const FGV: Foliage = { o: '#04040f', d: '#060612', m: '#080816', l: '#0a0a1c', t: '#0a0a1c' };
+const FGT: Trunk = { o: '#04040f', d: '#060612', m: '#080816' };
+
+export const nearBank = (canvasOf: CanvasOf, W: number, H: number, seed: number) => {
+  const fb = canvasOf(W * 2, H);
+  const FB = contextOf(fb);
   const rb = rng(seed);
   let top = H * 0.86;
   const pts: [number, number][] = [];
@@ -342,18 +421,57 @@ export const nearBank = (canvasOf: CanvasOf, { W, H }: { W: number; H: number },
     top = clamp(top + (rb() - 0.5) * 3, H * 0.82, H * 0.9);
     pts.push([x, Math.round(top)]);
   }
-  g.fillStyle = Vb[0];
-  g.beginPath();
-  g.moveTo(0, H + 2);
-  for (const [x, y] of pts) g.lineTo(x, y);
-  g.lineTo(W * 2, H + 2);
-  g.closePath();
-  g.fill();
+  FB.fillStyle = Vb[0];
+  FB.beginPath();
+  FB.moveTo(0, H + 2);
+  for (const [x, y] of pts) FB.lineTo(x, y);
+  FB.lineTo(W * 2, H + 2);
+  FB.closePath();
+  FB.fill();
   for (const [x, y] of pts) {
-    if (rb() < 0.3) rect(g, x, y - 1 - Math.floor(rb() * 4), 1, 1 + Math.floor(rb() * 4), Vb[0]);
-    if (rb() < 0.12) rect(g, x, y - 1, 1, 1, MOSS[1]);
+    if (rb() < 0.3) rect(FB, x, y - 1 - Math.floor(rb() * 4), 1, 1 + Math.floor(rb() * 4), Vb[0]);
+    if (rb() < 0.12) rect(FB, x, y - 1, 1, 1, MOSS[1]);
   }
-  grass(g, 0, W * 2, (pts[0]?.[1] ?? H) + 1, seed + 1, { d: Vb[0], l: '#13153a' }, 0.7);
-  for (let k = 0; k < W * 2; k += W * 0.9) canopy(g, k + W * 0.3, k + W * 0.75, H * 0.12, seed + 2 + k, BANK_V, BANK_T);
-  return bank;
+  grass(FB, 0, W * 2, (pts[0]?.[1] ?? 0) + 1, seed + 1, { d: Vb[0], l: '#13153a' }, 0.7);
+  for (let k = 0; k < W * 2; k += W * 0.9) canopy(FB, k + W * 0.3, k + W * 0.75, H * 0.12, seed + 2 + k, FGV, FGT);
+  return fb;
+};
+
+export const waterC = (canvasOf: CanvasOf, { W, H }: { W: number; H: number }, PY: number, col: Hex) =>
+  ditherV(canvasOf, W, Math.max(1, H - PY - 8), [mixc(col, Vb[2], 0.5), Vb[2], Vb[1], Vb[1], Vb[0]], 8);
+
+export const ledge = (g: G2, x: number, y: number, w: number, key: LightKey, PY: number) => {
+  slab(g, x, y, w, 6, 2, 0, key, GROUND);
+  rect(g, x + w / 2 - 1, y + 6, 3, PY - y - 6, Vb[3]);
+  rect(g, x + w / 2 - 1, y + 6, 1, PY - y - 6, Vb[5]);
+  for (let k = 0; k < w; k += 5) rect(g, x + k, y, 1, 1, MOSS[1]);
+};
+
+export const reflect = (frame: Frame<Play>, mid: HTMLCanvasElement, PY: number, tint: Hex = Vb[2]) => {
+  const { X, W, H, T, cx, play } = frame;
+  const y0 = PY + 13;
+  const n = Math.min(H - y0, Math.round(H * 0.26));
+  X.globalAlpha = 0.38;
+  for (let i = 0; i < n; i++) {
+    if ((i + Math.floor(T * 4)) % 5 === 0) continue;
+    const sh = Math.round(Math.sin(i * 0.45 + T * 2.2) * (1 + i * 0.05));
+    const sy = PY - 1 - Math.floor(i * 1.15);
+    if (sy < 0) break;
+    X.drawImage(mid, cx, sy, W, 1, sh, y0 + i, W, 1);
+  }
+  X.globalAlpha = 1;
+  X.fillStyle = rgba(tint, 0.32);
+  X.fillRect(0, y0, W, n);
+  const ch = play.runner;
+  if (ch.hidden) return;
+  const fx = Math.round(ch.x) - cx;
+  const fy = Math.round(ch.y);
+  const ox = fx - Math.floor(SW / 2);
+  X.globalAlpha = 0.4;
+  for (const [x, y, c] of sprPx(play, 0, ch.face, ch.air > 0, 0)) {
+    if (c === SC.o || (y + Math.floor(T * 4)) % 5 === 0) continue;
+    X.fillStyle = mixc(c, Vb[3], 0.5);
+    X.fillRect(ox + x + Math.round(Math.sin(y * 0.5 + T * 2.2)), y0 + (SH - 1 - y) - (PY - fy), 1, 1);
+  }
+  X.globalAlpha = 1;
 };

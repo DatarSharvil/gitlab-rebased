@@ -46,6 +46,7 @@ interface LevelBase {
   hud: { number: number; total: number };
   copy: LevelCopy;
   objects?: LevelObjects;
+  stone?: string;
   scene?: LevelScene;
 }
 
@@ -76,6 +77,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   code: (figures: Pick<StoryFigures, K>) => string;
   copy: (figures: Pick<StoryFigures, K>, run: Run) => LevelCopy;
   objects?: (figures: Pick<StoryFigures, K>) => Counted;
+  stone?: (figures: Pick<StoryFigures, K>) => string;
   scene?: (figures: Pick<StoryFigures, K>, objects: LevelObjects | undefined) => LevelScene;
 }
 
@@ -111,6 +113,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       code: spec.code(own),
       copy: counted ? bundled(copy, counted.bundle) : copy,
       ...(counted && { objects: counted.objects }),
+      ...(spec.stone && { stone: spec.stone(own) }),
       ...(scene && { scene }),
     };
   },
@@ -181,6 +184,7 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ firstMergedOn, totalMergedMRs }) => firstMergedOn !== null && totalMergedMRs > 0,
     code: ({ firstMergedOn }) => `EVT/DAY-${padded(firstMergedOn ? dayOfYear(firstMergedOn) : 0)}`,
     copy: ({ firstMergedOn, firstMergedTitle }) => firstCommitCopy(firstMergedOn ?? '', firstMergedTitle),
+    stone: ({ firstMergedOn }) => (firstMergedOn ?? '').slice(5).replace('-', '/'),
   }),
   level({
     id: 'boardwalk',
