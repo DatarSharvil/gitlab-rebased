@@ -1,0 +1,384 @@
+import { describe, expect, it } from 'vitest';
+import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from './frames/figureFixtures';
+import { type FrameCopyText, type Phrase, shownCopy, spoken } from './frames/frameCopy';
+import type { StoryFigures } from './storyFigures';
+import { type LevelId, type StoryLevel, storyLevels } from './storyLevels';
+
+const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
+
+const guardian = FIXTURES.guardian.figures;
+
+const duoReviewed = { ...guardian, duoReviewedMRs: 42 };
+
+const levelsOf = (figures: StoryFigures) => storyLevels(figures, context);
+
+const levelOf = (figures: StoryFigures, id: LevelId): StoryLevel => {
+  const found = levelsOf(figures).find((level) => level.id === id);
+  if (!found) throw new Error(`${id} is not in the run`);
+  return found;
+};
+
+const read = (copy: FrameCopyText | undefined): string[] => {
+  if (!copy) return [];
+  const { headline, body } = shownCopy(copy);
+  return [spoken(headline), ...body.map(spoken)];
+};
+
+const tally = (level: StoryLevel): string =>
+  (level.copy.tally ?? []).map((clause) => spoken(shownCopy({ headline: clause, body: [] }).headline)).join(' · ');
+
+const keyed = (phrases: readonly Phrase[]) =>
+  phrases.flatMap((phrase) => (typeof phrase !== 'string' && phrase.key ? [phrase.figure] : []));
+
+describe('the levels of a run', () => {
+  it('runs the kit’s thirteen levels in its order when every figure is there', () => {
+    expect(levelsOf(duoReviewed).map(({ name }) => name)).toEqual([
+      'Boot',
+      'First commit',
+      'Boardwalk',
+      'Glow water',
+      'Duo bay',
+      'First light',
+      'Camp',
+      'Beacons',
+      'The big climb',
+      'Stilt village',
+      'The complex',
+      'The canal',
+      'Your class',
+    ]);
+  });
+
+  it('numbers the HUD across every level shown', () => {
+    expect(levelsOf(duoReviewed).map(({ hud }) => `${hud.number} / ${hud.total}`)).toEqual(
+      Array.from({ length: 13 }, (_, index) => `${index + 1} / 13`),
+    );
+  });
+
+  it('gives each level the kit’s objective and HUD code', () => {
+    expect(levelsOf(duoReviewed).map(({ objective, code }) => [objective, code])).toEqual([
+      ['Boot the runner', 'SYS/BOOT'],
+      ['Trace the first signal', 'EVT/DAY-008'],
+      ['Lay the boardwalk', 'MR/034'],
+      ['Light the glow water', 'CTB/018'],
+      ['Watch Duo work', 'DUO/042'],
+      ['Read the clock', 'CLK/PM'],
+      ['Make camp', 'BASE/018'],
+      ['Light the beacons', 'PRJ/008'],
+      ['Find the peak month', 'PK/03'],
+      ['Light the village', 'RV/244'],
+      ['Light the network', 'NET/031'],
+      ['Follow the canal', 'MAIN/HEAD'],
+      ['Receive your reading', 'CLS/GRD'],
+    ]);
+  });
+});
+
+describe('Boot', () => {
+  it('wakes the reader by name in the lab, and boots their year', () => {
+    const boot = levelOf(guardian, 'boot');
+    expect(read(boot.copy.arrival)).toEqual([
+      'Rebased 2026',
+      '@priya.raman, you wake in the lab under the old world.',
+      'One year of your work, twelve levels.',
+      'The way out is up.',
+    ]);
+    expect(tally(boot)).toBe('mount runner · ok · link gitlab · ok · load fy26 · 365 days · ok');
+  });
+});
+
+describe('a short run', () => {
+  const run = levelsOf(EDGE_CASES.nothingMerged);
+
+  it('leaves out every level about merges when nothing was merged, Boot and Your class standing', () => {
+    expect(run.map(({ id }) => id)).toEqual(['boot', 'glow-water', 'first-light', 'stilt-village', 'your-class']);
+  });
+
+  it('counts only the levels shown, in the HUD and in Boot’s copy', () => {
+    expect(run.map(({ hud }) => `${hud.number} / ${hud.total}`)).toEqual(['1 / 5', '2 / 5', '3 / 5', '4 / 5', '5 / 5']);
+    expect(read(run[0]?.copy.arrival)).toContain('One year of your work, five levels.');
+  });
+
+  it('never tells a zero in Your class’s counter line', () => {
+    expect(tally(levelOf(EDGE_CASES.nothingMerged, 'your-class'))).toBe('103 reviews');
+  });
+
+  it('keeps only Boot and Your class for a year with nothing in it', () => {
+    const empty: StoryFigures = {
+      ...EDGE_CASES.nothingMerged,
+      contributions: 0,
+      activeDays: 0,
+      dailyContributions: [],
+      dayParts: [],
+      longestStreak: null,
+      uniqueCollaborators: 0,
+      topCollaborators: [],
+    };
+    expect(levelsOf(empty).map(({ id, hud }) => [id, hud.number, hud.total])).toEqual([
+      ['boot', 1, 2],
+      ['your-class', 2, 2],
+    ]);
+  });
+});
+
+describe('Duo bay', () => {
+  it('is left out for a reader Duo never reviewed for', () => {
+    expect(levelsOf(guardian).map(({ id }) => id)).not.toContain('duo-bay');
+  });
+
+  it('stands after Glow water once Duo reviewed one change, the singular in its copy', () => {
+    const run = levelsOf({ ...guardian, duoReviewedMRs: 1 });
+    expect(run.map(({ id }) => id).slice(3, 6)).toEqual(['glow-water', 'duo-bay', 'first-light']);
+    const duo = levelOf({ ...guardian, duoReviewedMRs: 1 }, 'duo-bay');
+    expect(read(duo.copy.arrival)).toEqual([
+      '1 change reviewed with Duo',
+      'Duo read it first.',
+      'You still had the final say.',
+    ]);
+  });
+
+  it('says the kit’s words at arrival and payoff, with the count it fills to', () => {
+    const duo = levelOf(duoReviewed, 'duo-bay');
+    expect(read(duo.copy.arrival)).toEqual([
+      '42 changes reviewed with Duo',
+      'Duo read them first.',
+      'You still had the final say.',
+    ]);
+    expect(read(duo.copy.payoff)).toEqual([
+      '42 times Duo read first',
+      'Every one came back to you for the call.',
+      'Reviewed by machine.',
+      'Cleared by you.',
+    ]);
+    expect(duo.copy.counter).toEqual({ total: 42, unit: 'reviewed with Duo' });
+  });
+});
+
+describe('the level copy', () => {
+  it('sets each headline’s key figure for orange', () => {
+    const headlines = Object.fromEntries(
+      levelsOf(duoReviewed).map(({ id, copy }) => [id, keyed((copy.payoff ?? copy.arrival).headline)]),
+    );
+    expect(headlines).toEqual({
+      boot: ['2026'],
+      'first-commit': ['Jan 8'],
+      boardwalk: [34],
+      'glow-water': [18],
+      'duo-bay': [42],
+      'first-light': ['12 to 18'],
+      camp: [18],
+      beacons: ['8 beacons'],
+      'big-climb': ['March'],
+      'stilt-village': [244],
+      complex: ['9 projects'],
+      canal: ['main'],
+      'your-class': ['the Guardian'],
+    });
+  });
+
+  it('dates First commit by the first merge, and calls it a merge request', () => {
+    const first = levelOf(guardian, 'first-commit');
+    expect(read(first.copy.arrival)).toEqual([
+      'Your journey began on Jan 8',
+      'Your first step was one merge request.',
+      'Everything after traces back to it.',
+    ]);
+    expect(tally(first)).toBe('Merge request · day 8 of 365 · “Ship the next piece of gitlab-rebased”');
+  });
+
+  it('drops the first merge’s title from the counter line when it was private', () => {
+    expect(tally(levelOf({ ...guardian, firstMergedTitle: null }, 'first-commit'))).toBe(
+      'Merge request · day 8 of 365',
+    );
+  });
+
+  it('lays the Boardwalk with one plank per merged change', () => {
+    const boardwalk = levelOf(guardian, 'boardwalk');
+    expect(read(boardwalk.copy.arrival)).toEqual([
+      'You shipped 34 changes',
+      'Each one went through review and landed.',
+      'One plank each, all the way across.',
+    ]);
+    expect(read(boardwalk.copy.payoff)).toEqual([
+      'You shipped 34 changes',
+      'Every one of them merged.',
+      'Behind you, the way is lit.',
+    ]);
+    expect(boardwalk.copy.counter).toEqual({ total: 34, unit: 'planks laid' });
+  });
+
+  it('names the streak in Glow water with its month, and its article', () => {
+    expect(read(levelOf(FIXTURES.artisan.figures, 'glow-water').copy.arrival)).toEqual([
+      'You made 12 contributions',
+      '12 days, one light each, with an 8-day streak in April.',
+    ]);
+    expect(read(levelOf(guardian, 'glow-water').copy.payoff)).toEqual([
+      '18 days, one light each',
+      '18 contributions.',
+      'The 14 coral ones are your March streak, lit every day in a row.',
+    ]);
+  });
+
+  it('reads First light’s hours off the busiest part of the reader’s day', () => {
+    const morning = levelOf(
+      {
+        ...guardian,
+        dayParts: [
+          { part: 'night', contributions: 1 },
+          { part: 'morning', contributions: 9 },
+          { part: 'afternoon', contributions: 4 },
+          { part: 'evening', contributions: 2 },
+        ],
+      },
+      'first-light',
+    );
+    expect(morning.code).toBe('CLK/AM');
+    expect(read(morning.copy.arrival)).toEqual([
+      'Your energy peaks in the morning',
+      'A fresh start is when you make the most progress.',
+      'The mist burns off by nine.',
+    ]);
+    expect(read(morning.copy.payoff)).toEqual([
+      'Most active 06 to 12',
+      'The first six hours of light carry the year.',
+      'After noon the stones stay dark.',
+    ]);
+    expect(tally(morning)).toBe('06 to 12 lit · your most active hours');
+  });
+
+  it('makes camp in the top project, against all of the reader’s merges', () => {
+    const camp = levelOf(guardian, 'camp');
+    expect(read(camp.copy.arrival)).toEqual([
+      'You made camp in gitlab-rebased',
+      '18 of your 34 changes happened here.',
+    ]);
+    expect(read(camp.copy.payoff)).toEqual([
+      '18 of 34 changes landed here',
+      'gitlab-rebased is where you did most of the year’s work.',
+      'The dark blocks went elsewhere.',
+    ]);
+  });
+
+  it('names a private camp without its name', () => {
+    const camp = levelOf({ ...guardian, projectMerges: [{ name: null, merged: 34 }] }, 'camp');
+    expect(read(camp.copy.arrival)).toEqual([
+      'You made camp in a private project',
+      'Every one of your 34 changes happened here.',
+    ]);
+    expect(read(camp.copy.payoff)).toEqual([
+      '34 of 34 changes landed here',
+      'A private project is where you did most of the year’s work.',
+    ]);
+  });
+
+  it('lights a beacon for each other project, the busiest named', () => {
+    const beacons = levelOf(guardian, 'beacons');
+    expect(read(beacons.copy.arrival)).toEqual([
+      '8 more projects',
+      'A beacon for each place you worked.',
+      'gitlab burns brightest, with 5 changes.',
+    ]);
+    expect(read(beacons.copy.payoff)).toEqual([
+      '8 beacons, all lit',
+      'Every project you walked into this year, burning as tall as the work you left in it.',
+    ]);
+  });
+
+  it('leaves Beacons out for a reader with one project, and keeps The complex as home', () => {
+    const run = levelsOf(FIXTURES.minimum.figures);
+    expect(run.map(({ id }) => id)).not.toContain('beacons');
+    expect(read(levelOf(FIXTURES.minimum.figures, 'complex').copy.payoff)).toEqual([
+      'One project, all of it home.',
+      '1 person lit in the windows.',
+    ]);
+  });
+
+  it('finds the big climb in the peak month, against the reader’s usual pace', () => {
+    expect(read(levelOf(guardian, 'big-climb').copy.payoff)).toEqual([
+      'Then came March, your big climb',
+      '8 changes, 3.4× your usual pace.',
+      'Every other month fits in its shadow.',
+    ]);
+  });
+
+  it('lights Stilt village by exchanges, not reviews, the closest teammate’s house brightest', () => {
+    const village = levelOf(guardian, 'stilt-village');
+    expect(read(village.copy.arrival)).toEqual([
+      'You helped 22 teammates keep going',
+      '244 exchanges, each one a light in a window.',
+      '@mkhalil got 64 of them.',
+    ]);
+    expect(read(village.copy.payoff)).toEqual([
+      '244 exchanges, every window lit',
+      '22 teammates moved faster because of them.',
+      'The brightest house is @mkhalil’s.',
+    ]);
+    expect(village.copy.counter).toEqual({ total: 244, unit: 'exchanges lit' });
+  });
+
+  it('links The complex’s projects and people', () => {
+    const complex = levelOf(guardian, 'complex');
+    expect(read(complex.copy.arrival)).toEqual([
+      '9 projects. 22 people.',
+      'All of it linked by what you shipped and reviewed.',
+    ]);
+    expect(read(complex.copy.payoff)).toEqual([
+      '9 projects, one network',
+      '22 people lit in the windows.',
+      'Every line runs back to home.',
+    ]);
+  });
+
+  it('waits on The canal’s headline until it is all on main, and counts no branches', () => {
+    const canal = levelOf(guardian, 'canal');
+    expect(read(canal.copy.arrival)).toEqual(['']);
+    expect(read(canal.copy.payoff)).toEqual([
+      'Everything flows to main',
+      '18 contributions in one channel.',
+      'March is where it runs deepest, pressing up under the walk and draining through every break in it.',
+    ]);
+    expect(tally(canal)).toBe('34 changes · one head');
+  });
+});
+
+describe('Your class', () => {
+  it.each([
+    ['minimum', 'pioneer', 'You’re the Pioneer'],
+    ['sparse', null, 'You’re a builder'],
+    ['maximum', 'engine', 'You’re the Engine'],
+    ['guardian', 'guardian', 'You’re the Guardian'],
+    ['mentor', 'mentor', 'You’re the Mentor'],
+    ['engine', 'engine', 'You’re the Engine'],
+    ['pioneer', 'pioneer', 'You’re the Pioneer'],
+    ['refactorer', 'refactorer', 'You’re the Refactorer'],
+    ['artisan', 'artisan', 'You’re the Artisan'],
+  ] as const)('reads the %s reader by the archetype rule', (fixture, key, headline) => {
+    const reading = levelOf(FIXTURES[fixture].figures, 'your-class');
+    expect(reading.id === 'your-class' && reading.archetype?.key).toBe(key ?? undefined);
+    expect(read(reading.copy.payoff)[0]).toBe(headline);
+  });
+
+  it('carries the reading’s line, then the way out', () => {
+    expect(read(levelOf(guardian, 'your-class').copy.payoff)).toEqual([
+      'You’re the Guardian',
+      'Nearly 3 in 4 of the changes you touched were someone else’s, and you looked after them.',
+      'The way out is ahead.',
+    ]);
+    expect(tally(levelOf(guardian, 'your-class'))).toBe('103 reviews · 34 changes · 3.0 to 1');
+  });
+
+  it('reads no archetype when the run withheld the reader’s lines', () => {
+    const reading = levelOf(linesWithheld(FIXTURES.guardian).figures, 'your-class');
+    expect(reading).toMatchObject({ archetype: null, code: 'CLS/BLD' });
+    expect(read(reading.copy.payoff)).toEqual([
+      'You’re a builder',
+      'Every change, review and comment shaped your year.',
+      'The way out is ahead.',
+    ]);
+  });
+
+  it('drops a clause of the reading whose figure was withheld, rather than filling it', () => {
+    const reading = levelOf({ ...FIXTURES.pioneer.figures, totalLinesDeleted: 0 }, 'your-class');
+    expect(read(reading.copy.payoff)).toEqual(['You’re the Pioneer', 'The way out is ahead.']);
+  });
+});
