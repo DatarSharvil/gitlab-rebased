@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { builderTypeCopy } from '../archetypeCopy';
 import { peakOf } from '../peakMonth';
-import { type FrameCopyText, shownCopy, spoken } from '../phrases';
+import { type LevelCopyText, shownCopy, spoken } from '../phrases';
 import { bridgeCopy } from './bridgeFrame';
 import { buildWithGitLabCopy } from './buildWithGitLabFrame';
 import { campCopy } from './campFrame';
@@ -13,12 +13,12 @@ import { meadowCopy, rhythmOf } from './meadowFrame';
 import { mineCopy } from './mineFrame';
 import { startCopy } from './startFrame';
 
-const said = (copy: FrameCopyText) => {
+const said = (copy: LevelCopyText) => {
   const { headline, body } = shownCopy(copy);
   return [spoken(headline), ...body.map(spoken)];
 };
 
-const keyOf = (copy: FrameCopyText) =>
+const keyOf = (copy: LevelCopyText) =>
   shownCopy(copy).headline.flatMap((phrase) => (typeof phrase !== 'string' && phrase.key ? [phrase.text] : []));
 
 describe('the start', () => {

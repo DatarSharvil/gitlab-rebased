@@ -49,7 +49,7 @@ export interface BeaconsLevel extends Level {
   counted: number;
 }
 
-interface Scene {
+interface Backdrop {
   sky: Sky;
   far: Far;
   fgc: HTMLCanvasElement;
@@ -69,7 +69,7 @@ const empty: LevelGeometry = {
   plats: [],
   spawn: { x: 0, y: 0 },
   pad: { x: 0, y: 0, w: 0 },
-  art: null,
+  collectible: null,
   emit: [],
 };
 
@@ -83,7 +83,7 @@ const labelOf = ({ name, merged, projects }: Beacon, i: number) => {
 export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'copy'>): BeaconsLevel => {
   const rows = story.objects?.beacons ?? [];
   const projects = story.copy.counter?.total ?? rows.reduce((sum, row) => sum + row.projects, 0);
-  let scene: Scene | null = null;
+  let backdrop: Backdrop | null = null;
   const level: BeaconsLevel = {
     id: story.id,
     kitId: 8,
@@ -139,7 +139,7 @@ export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'cop
           { x: 36, w: LW - 96, y: PY, g: true },
           { x: ld.x, w: ld.w, y: PY - ld.h },
         ],
-        art: null,
+        collectible: null,
         emit: [{ x: pad.x + 15, y: PY - 6, r: 12, rate: 1.1, c: Vb[10] }],
       };
     },
@@ -184,7 +184,7 @@ export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'cop
       canopy(contextOf(fgc), 0, W * 2, H * 0.1, 880, FG_V, FG_T);
       const built = { mid, horizon: sky.horizon, wash: sky.wash };
       washAll(built);
-      scene = { sky, far, fgc };
+      backdrop = { sky, far, fgc };
       return built;
     },
     step(dt, play: Play) {
@@ -209,13 +209,13 @@ export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'cop
       }
     },
     back(frame) {
-      if (!scene) return;
+      if (!backdrop) return;
       const { X, W, H, cx } = frame;
       const { HOR, PY } = level.geometry;
-      X.drawImage(scene.sky.sky, 0, 0);
-      drawShimmer(frame, scene.sky.shm, cx, 0);
-      stars(frame, scene.sky.stars, 0);
-      drawFar(frame, scene.far, cx, HOR, PY, scene.sky.horizon);
+      X.drawImage(backdrop.sky.sky, 0, 0);
+      drawShimmer(frame, backdrop.sky.shm, cx, 0);
+      stars(frame, backdrop.sky.stars, 0);
+      drawFar(frame, backdrop.far, cx, HOR, PY, backdrop.sky.horizon);
       X.fillStyle = Vb[0];
       X.fillRect(0, PY + 8, W, H);
     },
@@ -247,10 +247,10 @@ export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'cop
       glowAt(frame, pad.x + 15 - cx, PY + 2, Math.round(W * 0.04), Vb[10], 0.16);
     },
     fg({ X, W, cx }) {
-      if (!scene) return;
+      if (!backdrop) return;
       const o = wrapX(-cx * 1.4, W * 2);
-      X.drawImage(scene.fgc, Math.round(o), 0);
-      X.drawImage(scene.fgc, Math.round(o + W * 2), 0);
+      X.drawImage(backdrop.fgc, Math.round(o), 0);
+      X.drawImage(backdrop.fgc, Math.round(o + W * 2), 0);
     },
     atm(frame) {
       const { X, W, H, cx } = frame;

@@ -32,7 +32,7 @@ describe('Boardwalk', () => {
       expect({
         laid: level.planks.filter((plank) => plank.t >= 1).length,
         counted: level.counted,
-        collected: level.geometry.art?.got,
+        collected: level.geometry.collectible?.got,
         done: level.done,
         beamedOut: play.beamedOut,
       }).toEqual({

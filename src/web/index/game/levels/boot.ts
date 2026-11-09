@@ -70,13 +70,13 @@ const tipsOf = (level: BootLevel, PY: number, spawnX: number, pad: { x: number }
       done: () => level.glideDone,
     },
     {
-      id: 'art',
+      id: 'collectible',
       x: ld.x + 13,
       y: PY - ld.h - 50,
       key: '',
       touchKey: '',
       text: 'An artifact. Collect it, your light grows',
-      done: () => level.geometry.art?.got ?? true,
+      done: () => level.geometry.collectible?.got ?? true,
     },
     {
       id: 'boot',
@@ -107,7 +107,7 @@ const empty: LevelGeometry = {
   plats: [],
   spawn: { x: 0, y: 0 },
   pad: { x: 0, y: 0, w: 0 },
-  art: null,
+  collectible: null,
   emit: [],
 };
 
@@ -180,7 +180,7 @@ export const boot = (story: Pick<StoryLevel, 'id' | 'name'>): BootLevel => {
           { x: pt.x + pt.w, w: LW - 60 - (pt.x + pt.w), y: PY, g: true },
           { x: ld.x, w: ld.w, y: PY - ld.h },
         ],
-        art: { x: ld.x + 13, y: PY - ld.h - 13, ledgeY: PY - ld.h, seed: 0, got: false, seen: 0, i: 0 },
+        collectible: { x: ld.x + 13, y: PY - ld.h - 13, ledgeY: PY - ld.h, seed: 0, got: false, seen: 0, i: 0 },
         emit: [
           { x: LW * 0.14, y: PY - 40, r: 30, rate: 0.5, c: '#9dc8f2' },
           { x: pt.x + pt.w / 2, y: PY + 10, r: pt.w / 2, rate: 1.2, c: B.b300 },

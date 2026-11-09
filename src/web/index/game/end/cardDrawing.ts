@@ -2,9 +2,9 @@
 import { bay, fbm } from '../kitDither';
 import { clamp, hexRGB, mixc } from '../kitPalette';
 import { GR, GSTOPS, LUT_SIZE, lutOf } from '../loader';
+import { cardPanel, cardPanelArgs } from './cardPanel';
 import { type CardFont, type Drawing, type Measure, type Op, type Raster, textWidth } from './drawList';
 import { type EndCard, STAT_LABELS, type StatKey } from './endCard';
-import { imprint, imprintArgs } from './imprint';
 
 export const CARD_SIZE = { width: 900, height: 1240 } as const;
 export const BANNER_SIZE = { width: 1200, height: 630 } as const;
@@ -148,7 +148,7 @@ export const cardDrawing = (card: EndCard, picks: readonly StatKey[], measure: M
   const label = `rebased ${card.year}`;
   const ops: Op[] = [
     { kind: 'fill', colour: NIGHT, x: 0, y: 0, w: cw, h: chh },
-    imprint(ax, ay, aw, imprintArgs(look, card.monthly, card.changes)),
+    cardPanel(ax, ay, aw, cardPanelArgs(look, card.monthly, card.changes)),
     {
       kind: 'fill',
       colour: look.labbg,
@@ -199,7 +199,7 @@ export const bannerDrawing = (card: EndCard, picks: readonly StatKey[], measure:
   const role = card.role;
   const ops: Op[] = [
     { kind: 'fill', colour: NIGHT, x: 0, y: 0, ...{ w: BANNER_SIZE.width, h: BANNER_SIZE.height } },
-    imprint(620, 45, 540, imprintArgs(look, card.monthly, card.changes)),
+    cardPanel(620, 45, 540, cardPanelArgs(look, card.monthly, card.changes)),
     ...monoText(measure, `Rebased ${card.year} · ${card.handle}`, 64, 78, 15, DIM, 0.08),
     { kind: 'text', text: 'The', x: 64, y: 220, font: sans(500, 110), colour: BONE, spacing: 0 },
     { kind: 'text', text: role, x: 64, y: 330, font: sans(500, 110), colour: BONE, spacing: 0 },

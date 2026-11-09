@@ -77,7 +77,7 @@ const empty: LevelGeometry = {
   plats: [],
   spawn: { x: 0, y: 0 },
   pad: { x: 0, y: 0, w: 0 },
-  art: null,
+  collectible: null,
   emit: [],
 };
 
@@ -96,8 +96,8 @@ const lilies = (buds: readonly GlowBud[], WY: number, LW: number): Lily[] => {
   });
 };
 
-export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): GlowLevel => {
-  const buds = story.scene?.glow?.buds ?? [];
+export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): GlowLevel => {
+  const buds = story.place?.glow?.buds ?? [];
   let marsh: Marsh | null = null;
   const level: GlowLevel = {
     id: story.id,
@@ -161,7 +161,15 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): Glo
         pad,
         padRun: { x0: pad.x - 140, x1: pad.x, y: PY },
         plats,
-        art: { x: ledge.x + 13, y: PY - ledge.h - 13, ledgeY: PY - ledge.h, seed: 0, got: false, seen: 0, i: 0 },
+        collectible: {
+          x: ledge.x + 13,
+          y: PY - ledge.h - 13,
+          ledgeY: PY - ledge.h,
+          seed: 0,
+          got: false,
+          seen: 0,
+          i: 0,
+        },
         emit: [
           { x: LW * 0.5, y: WY - 14, r: LW * 0.5, rate: 1.6, c: GRN.a },
           { x: pad.x + 15, y: PY - 6, r: 12, rate: 1.1, c: Vb[10] },

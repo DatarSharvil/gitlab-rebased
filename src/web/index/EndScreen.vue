@@ -7,6 +7,7 @@ import type { ArchetypeKey } from './archetype';
 import EnterMark from './game/EnterMark.vue';
 import { bento } from './game/end/bento';
 import { cardDrawing, cardLabel } from './game/end/cardDrawing';
+import { type ArchetypeLook, cardPanel, cardPanelArgs, LOOKS } from './game/end/cardPanel';
 import {
   cardLine,
   type EndCardSources,
@@ -17,7 +18,6 @@ import {
   togglePick,
 } from './game/end/endCard';
 import { paintEndField } from './game/end/endField';
-import { type ArchetypeLook, imprint, imprintArgs, LOOKS } from './game/end/imprint';
 import { canvasMeasure, paintDrawing } from './game/end/paintCard';
 import {
   browserSaveDevice,
@@ -29,7 +29,7 @@ import {
 } from './game/end/sharing';
 import GameLockup from './game/GameLockup.vue';
 import { eo } from './game/kitPalette';
-import { ART } from './game/level';
+import { COLLECTIBLES } from './game/level';
 
 const {
   figures,
@@ -61,7 +61,9 @@ const card = computed(() => endCard(figures, username, year));
 const picks = ref<StatKey[]>([...FIRST_PICKS]);
 const viewing = ref<ArchetypeKey | null>(null);
 const shown = computed(() => (viewing.value ? sampleCard(card.value, viewing.value) : card.value));
-const tiles = computed(() => bento({ card: card.value, duo: figures.duoReviewedMRs, got, artifacts: ART.length }));
+const tiles = computed(() =>
+  bento({ card: card.value, duo: figures.duoReviewedMRs, got, collectibles: COLLECTIBLES.length }),
+);
 const counted = ref<number[]>([]);
 const archOpen = ref(false);
 const note = ref('');
@@ -101,7 +103,7 @@ const thumb = (element: unknown, look: ArchetypeLook) => {
   const drawing = {
     width: 140,
     height: 140,
-    ops: [imprint(0, 0, 140, imprintArgs(look, card.value.monthly, card.value.changes))],
+    ops: [cardPanel(0, 0, 140, cardPanelArgs(look, card.value.monthly, card.value.changes))],
   };
   paintDrawing(element, drawing, canvasOf);
 };

@@ -46,7 +46,7 @@ describe('Your class', () => {
       printed: level.asm,
       done: level.done,
       open: level.gate.open > 0.6,
-      collectible: level.geometry.art,
+      collectible: level.geometry.collectible,
       beamedOut: play.beamedOut,
     }).toEqual({ printed: 1, done: true, open: true, collectible: null, beamedOut: true });
   });

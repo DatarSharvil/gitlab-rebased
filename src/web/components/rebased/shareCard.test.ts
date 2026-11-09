@@ -21,7 +21,7 @@ describe('shareCard', () => {
     expect(cardImageSvg(GUARDIAN, assets)).not.toMatch(/<text\b/);
   });
 
-  it('lays the imprint on the archetype’s material, so two archetypes draw two cards', () => {
+  it('lays the card’s art panel on the archetype’s material, so two archetypes draw two cards', () => {
     expect(cardImageSvg(cardOf(FIXTURES.mentor), assets)).not.toBe(cardImageSvg(cardOf(FIXTURES.engine), assets));
   });
 

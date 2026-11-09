@@ -4,7 +4,7 @@ import type { Archetype } from './archetype';
 import { builderTypeCopy } from './archetypeCopy';
 import { formatFigure } from './figureFormat';
 import { MONTHS, peakOf } from './peakMonth';
-import { counted, type Figure, type FrameCopyText, inWords, type Phrase, plural } from './phrases';
+import { counted, type Figure, inWords, type LevelCopyText, type Phrase, plural } from './phrases';
 import type { StoryFigures } from './storyFigures';
 
 export interface LevelCounter {
@@ -21,8 +21,8 @@ export const counterLine = (counter: LevelCounter | undefined, done: number): st
 };
 
 export interface LevelCopy {
-  arrival: FrameCopyText;
-  payoff?: FrameCopyText;
+  arrival: LevelCopyText;
+  payoff?: LevelCopyText;
   counter?: LevelCounter;
   tally?: readonly (readonly Phrase[])[];
 }

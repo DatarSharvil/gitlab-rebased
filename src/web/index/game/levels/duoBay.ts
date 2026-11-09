@@ -58,7 +58,7 @@ const empty: LevelGeometry = {
   plats: [],
   spawn: { x: 0, y: 0 },
   pad: { x: 0, y: 0, w: 0 },
-  art: null,
+  collectible: null,
   emit: [],
 };
 
@@ -119,7 +119,7 @@ export const duoBay = (
         pad,
         padRun: { x0: (level.cons[4] as Construct).x + 30, x1: pad.x, y: PY },
         plats: [{ x: 30, w: LW - 90, y: PY, g: true }, ...level.cons.map((c) => ({ x: c.x - 11, w: 22, y: PY - c.h }))],
-        art: { x: a.x, y: PY - a.h - 13, ledgeY: PY - a.h, seed: 0, got: false, seen: 0, i: 0 },
+        collectible: { x: a.x, y: PY - a.h - 13, ledgeY: PY - a.h, seed: 0, got: false, seen: 0, i: 0 },
         emit: [
           { x: LW * 0.5, y: H * 0.2, r: LW * 0.5, rate: 1.2, c: LILAC },
           { x: pad.x + 15, y: PY - 6, r: 12, rate: 1.1, c: Vb[10] },

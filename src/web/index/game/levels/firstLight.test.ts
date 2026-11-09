@@ -24,10 +24,10 @@ describe('First light', () => {
     const level = firstLight(story(12));
     const play = playLevel(level, firstLightRoute(), 40);
 
-    expect({ done: level.done, beamedOut: play.beamedOut, art: level.geometry.art }).toEqual({
+    expect({ done: level.done, beamedOut: play.beamedOut, collectible: level.geometry.collectible }).toEqual({
       done: true,
       beamedOut: true,
-      art: null,
+      collectible: null,
     });
     expect(litHours(level)).toEqual([12, 13, 14, 15, 16, 17, 18]);
     expect(toasts(play)).toEqual(['Afternoon read']);

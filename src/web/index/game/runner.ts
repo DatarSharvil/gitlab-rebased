@@ -315,36 +315,36 @@ export const visorLight = (frame: Frame<Play>) => {
   }
   glowAt(frame, lx, ly, 5, RUN.glow, 0.55 * flicker);
   glowAt(frame, Math.round(ch.x) - cx - ch.face * 2, Math.round(ch.y) - cy - 1, 7, RUN.acc, 0.18 * flicker);
-  const art = play.level.geometry.art;
-  if (art && !art.got)
+  const collectible = play.level.geometry.collectible;
+  if (collectible && !collectible.got)
     glowAt(
       frame,
-      Math.round(art.x) - cx,
-      Math.round(art.y) - cy,
+      Math.round(collectible.x) - cx,
+      Math.round(collectible.y) - cy,
       Math.round(W * 0.03),
       HC(4, T),
-      (0.3 + 0.08 * Math.sin(T * 3)) * eo(art.seen),
+      (0.3 + 0.08 * Math.sin(T * 3)) * eo(collectible.seen),
     );
 };
 
 export const drawArt = (g: G2, play: Play) => {
-  const art = play.level.geometry.art;
-  if (!art || art.got) return;
+  const collectible = play.level.geometry.collectible;
+  if (!collectible || collectible.got) return;
   const T = play.T;
-  const seen = eo(art.seen);
-  const bob = Math.sin(T * 2.2 + art.x) * 1.5;
-  const ax = Math.round(art.x);
-  const ay = Math.round(art.y + bob);
-  const cells = glyph(art.seed);
+  const seen = eo(collectible.seen);
+  const bob = Math.sin(T * 2.2 + collectible.x) * 1.5;
+  const ax = Math.round(collectible.x);
+  const ay = Math.round(collectible.y + bob);
+  const cells = glyph(collectible.seed);
   for (let k = 0; k < 3; k++) {
     const w = 10 - k * 3;
-    rect(g, ax - w / 2, art.ledgeY - 1 - k * 2, w, 2, k === 2 ? Vb[7] : Vb[4]);
-    rect(g, ax - w / 2, art.ledgeY - 1 - k * 2, w, 1, Vb[8]);
+    rect(g, ax - w / 2, collectible.ledgeY - 1 - k * 2, w, 2, k === 2 ? Vb[7] : Vb[4]);
+    rect(g, ax - w / 2, collectible.ledgeY - 1 - k * 2, w, 1, Vb[8]);
   }
   g.fillStyle = rgba(HC(6, T * 0.5), 0.12 + 0.1 * seen);
-  g.fillRect(ax - 6, art.ledgeY - 6 - 22, 12, 22);
+  g.fillRect(ax - 6, collectible.ledgeY - 6 - 22, 12, 22);
   g.fillStyle = rgba(HC(10, T * 0.5), 0.25);
-  for (let y = art.ledgeY - 6; y > art.ledgeY - 28; y -= 3)
+  for (let y = collectible.ledgeY - 6; y > collectible.ledgeY - 28; y -= 3)
     if (bay(ax, y + Math.floor(T * 6)) < 0.5) g.fillRect(ax - 1, y, 2, 1);
   for (let r = 0; r < 7; r++)
     for (let q = 0; q < 7; q++)

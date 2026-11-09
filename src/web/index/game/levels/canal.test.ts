@@ -33,7 +33,7 @@ describe('The canal', () => {
 
     expect({
       counter: counterLine(story.copy.counter, level.counted),
-      collected: level.geometry.art?.got,
+      collected: level.geometry.collectible?.got,
       done: level.done,
       beamedOut: play.beamedOut,
     }).toEqual({ counter: '12 of 12 months flowing', collected: true, done: true, beamedOut: true });

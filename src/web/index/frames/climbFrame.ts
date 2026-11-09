@@ -1,8 +1,8 @@
 import { MONTHS, peakOf } from '../peakMonth';
-import { type FrameCopyText, plural } from '../phrases';
+import { type LevelCopyText, plural } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
 
-export const climbCopy = ({ monthlyMerges }: Pick<StoryFigures, 'monthlyMerges'>): FrameCopyText => {
+export const climbCopy = ({ monthlyMerges }: Pick<StoryFigures, 'monthlyMerges'>): LevelCopyText => {
   const peak = peakOf(monthlyMerges);
   if (!peak) {
     return {

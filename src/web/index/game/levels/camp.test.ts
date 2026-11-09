@@ -42,7 +42,7 @@ describe('Camp', () => {
       expect({
         fire: level.fire.on,
         lit: level.blocks.filter((block) => block.on).length,
-        collected: level.geometry.art?.got,
+        collected: level.geometry.collectible?.got,
         done: level.done,
         beamedOut: play.beamedOut,
       }).toEqual({ fire: true, lit: shape.objects?.blocks?.lit, collected: true, done: true, beamedOut: true });

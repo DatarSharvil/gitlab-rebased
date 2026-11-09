@@ -22,7 +22,7 @@ import {
   yourClassCopy,
 } from './levelCopy';
 import { type Bundle, beaconsOf, type LevelObjects, objectsOf } from './levelObjects';
-import { type FrameCopyText, inWords, type Phrase, plural } from './phrases';
+import { inWords, type LevelCopyText, type Phrase, plural } from './phrases';
 import type { StoryFigures } from './storyFigures';
 
 export type LevelId =
@@ -51,7 +51,7 @@ interface LevelBase {
   stone?: string;
   months?: readonly number[];
   sign?: string;
-  scene?: LevelScene;
+  place?: LevelPlace;
   closest?: Closest;
 }
 
@@ -71,7 +71,7 @@ export interface GlowBud {
   streak: boolean;
 }
 
-export interface LevelScene {
+export interface LevelPlace {
   glow?: { buds: GlowBud[] };
   network?: { towers: number; people: number };
   canal?: { depths: number[] };
@@ -104,7 +104,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   stone?: (figures: Pick<StoryFigures, K>) => string;
   months?: (figures: Pick<StoryFigures, K>) => readonly number[];
   sign?: (figures: Pick<StoryFigures, K>) => string;
-  scene?: (figures: Pick<StoryFigures, K>, objects: LevelObjects | undefined) => LevelScene;
+  place?: (figures: Pick<StoryFigures, K>, objects: LevelObjects | undefined) => LevelPlace;
   closest?: (figures: Pick<StoryFigures, K>) => Closest | undefined;
 }
 
@@ -132,7 +132,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
     const own = read(figures, spec.reads);
     const counted = spec.objects?.(own);
     const copy = spec.copy(own, run);
-    const scene = spec.scene?.(own, counted?.objects);
+    const place = spec.place?.(own, counted?.objects);
     return {
       id: spec.id,
       name: spec.name,
@@ -144,7 +144,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       ...(spec.stone && { stone: spec.stone(own) }),
       ...(spec.months && { months: spec.months(own) }),
       ...(spec.sign && { sign: spec.sign(own) }),
-      ...(scene && { scene }),
+      ...(place && { place }),
       ...(spec.closest?.(own) && { closest: spec.closest(own) }),
     };
   },
@@ -256,7 +256,7 @@ const LEVELS: LevelBuilder[] = [
       const lights = objectsOf('light', activeDays);
       return { objects: { lights }, bundle: { per: lights.per, object: 'light', unit: plural(activeDays, 'day') } };
     },
-    scene: (figures, objects) => ({ glow: { buds: glowBuds(figures, objects?.lights ?? { per: 1, count: 0 }) } }),
+    place: (figures, objects) => ({ glow: { buds: glowBuds(figures, objects?.lights ?? { per: 1, count: 0 }) } }),
   }),
   level({
     id: 'duo-bay',
@@ -353,7 +353,7 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ projectMerges }) => projectMerges.length > 0,
     code: ({ projectMerges, uniqueCollaborators }) => `NET/${padded(projectMerges.length + uniqueCollaborators)}`,
     copy: complexCopy,
-    scene: ({ projectMerges, uniqueCollaborators }) => ({
+    place: ({ projectMerges, uniqueCollaborators }) => ({
       network: { towers: projectMerges.length - 1, people: uniqueCollaborators },
     }),
   }),
@@ -365,7 +365,7 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ monthlyMerges }) => monthlyMerges.some((merged) => merged > 0),
     code: () => 'MAIN/HEAD',
     copy: canalCopy,
-    scene: ({ monthlyMerges }) => {
+    place: ({ monthlyMerges }) => {
       const peak = Math.max(...monthlyMerges);
       return { canal: { depths: monthlyMerges.map((merged) => merged / peak) } };
     },
@@ -376,7 +376,7 @@ const LEVELS: LevelBuilder[] = [
 const shownClause = (clause: readonly Phrase[]): boolean =>
   clause.every((phrase) => typeof phrase === 'string' || phrase.figure !== undefined);
 
-const withheldDropped = ({ headline, body }: FrameCopyText): FrameCopyText => ({
+const withheldDropped = ({ headline, body }: LevelCopyText): LevelCopyText => ({
   headline: shownClause(headline) ? headline : [],
   body: body.filter(shownClause),
 });

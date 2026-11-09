@@ -54,7 +54,7 @@ describe('The big climb', () => {
     const play = playLevel(level, bigClimbRoute(), 60);
 
     expect({
-      collected: level.geometry.art?.got,
+      collected: level.geometry.collectible?.got,
       lifted: level.peak.lift,
       done: level.done,
       counted: level.counted,

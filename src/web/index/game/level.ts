@@ -107,7 +107,7 @@ export interface LevelGeometry {
   spawn: Point;
   pad: Pad;
   padRun?: PadRun;
-  art: Collectible | null;
+  collectible: Collectible | null;
   emit: Emitter[];
   tips?: Tip[];
   xmax?: number;
@@ -141,7 +141,7 @@ export interface LevelPlay<P> {
   atm: (frame: Frame<P>) => void;
 }
 
-export const ART = [
+export const COLLECTIBLES = [
   { name: 'Boot chip', seed: 13, kitId: 1 },
   { name: 'Issue stub', seed: 21, kitId: 2 },
   { name: 'Merge plank', seed: 34, kitId: 3 },
@@ -152,7 +152,7 @@ export const ART = [
   { name: 'Main drop', seed: 126, kitId: 12 },
 ] as const;
 
-export const artIndex = (kitId: number) => ART.findIndex((art) => art.kitId === kitId);
+export const collectibleIndex = (kitId: number) => COLLECTIBLES.findIndex((collectible) => collectible.kitId === kitId);
 
 export const floorBelow = (plats: readonly Plat[], x: number, y0: number, y1: number): number | null => {
   let best: number | null = null;

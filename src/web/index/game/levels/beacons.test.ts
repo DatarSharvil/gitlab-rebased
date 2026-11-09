@@ -54,7 +54,7 @@ describe('Beacons', () => {
         lit: level.beacons.filter(({ on }) => on).length,
         counted: level.counted,
         done: level.done,
-        collectible: level.geometry.art,
+        collectible: level.geometry.collectible,
         beamedOut: play.beamedOut,
       }).toEqual({ pillars, lit: pillars, counted, done: true, collectible: null, beamedOut: true });
     },

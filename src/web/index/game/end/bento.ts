@@ -21,10 +21,10 @@ export interface BentoInputs {
   card: EndCard;
   duo: number;
   got: number;
-  artifacts: number;
+  collectibles: number;
 }
 
-export const bento = ({ card, duo, got, artifacts }: BentoInputs): Tile[] => {
+export const bento = ({ card, duo, got, collectibles }: BentoInputs): Tile[] => {
   const { mrs, reviews, contrib, days, projects, people } = card.stats;
   const max = Math.max(mrs, reviews, contrib / 4, days, people * 3, duo, 1);
   const tiles: Weighed[] = [
@@ -35,7 +35,7 @@ export const bento = ({ card, duo, got, artifacts }: BentoInputs): Tile[] => {
     { key: 'projects', label: 'projects', value: projects, weight: people * 3 },
     { key: 'people', label: 'people you built with', value: people, weight: people * 3 },
     { label: 'through Duo', value: duo, weight: duo },
-    { label: 'artifacts', value: `${got}/${artifacts}`, weight: (got / Math.max(1, artifacts)) * max },
+    { label: 'artifacts', value: `${got}/${collectibles}`, weight: (got / Math.max(1, collectibles)) * max },
   ];
   const ranked = tiles.slice().sort((a, b) => b.weight - a.weight);
   const [large, medium] = ranked;

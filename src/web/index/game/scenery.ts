@@ -29,7 +29,7 @@ import { concrete, jag, masonry, PLATE, plating, rock, slab } from './materials'
 import { type G2, rect } from './paint';
 import { SC, sprPx } from './runner';
 
-export interface Room {
+export interface LevelSpan {
   kitId: number;
   LW: number;
   PY: number;
@@ -38,7 +38,7 @@ export interface Room {
 
 export const interior = (
   canvasOf: CanvasOf,
-  { kitId, LW, PY, H }: Room,
+  { kitId, LW, PY, H }: LevelSpan,
   g: G2,
   seed: number,
   v: Foliage,

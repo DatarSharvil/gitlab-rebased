@@ -7,7 +7,7 @@ import { beam, glowAt, mist, rays, soft } from '../atmosphere';
 import { announce, collected, glitch, type Level, type Play, toast } from '../engine';
 import { bay, contextOf, ditherV } from '../kitDither';
 import { AMB, ARCH_ACCENT, B, COLD, clamp, eo, HC, type Hex, mixc, NIGHT_V, rgba, STONE, TAU, Vb } from '../kitPalette';
-import { ART, type Frame, type LevelGeometry } from '../level';
+import { COLLECTIBLES, type Frame, type LevelGeometry } from '../level';
 import { captionOf } from '../levelText';
 import { concrete, hazard, m4, PLATE, PT, padDraw, plating, slab } from '../materials';
 import { type G2, rect } from '../paint';
@@ -55,7 +55,7 @@ interface Led {
   ph: number;
 }
 
-interface Scene {
+interface Backdrop {
   leds: Led[];
   cabs: Cabinet[];
   frame: { x: number; y: number };
@@ -123,7 +123,7 @@ const empty: LevelGeometry = {
   plats: [],
   spawn: { x: 0, y: 0 },
   pad: { x: 0, y: 0, w: 0 },
-  art: null,
+  collectible: null,
   emit: [],
 };
 
@@ -133,7 +133,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
   const ink = relicInks(archetype);
   const reviews = figureOf(story.copy.tally?.[0]);
   const changes = figureOf(story.copy.tally?.[1]);
-  let scene: Scene | null = null;
+  let backdrop: Backdrop | null = null;
   const level: YourClassLevel = {
     id: story.id,
     kitId: 13,
@@ -200,7 +200,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
           { x: 30, w: LW - 90, y: PY, g: true },
           { x: ld.x, w: ld.w, y: PY - ld.h },
         ],
-        art: null,
+        collectible: null,
         emit: [
           { x: level.plinth.x, y: PY - 60, r: 30, rate: 0, c: ink.X },
           { x: pad.x + 15, y: PY - 6, r: 12, rate: 0, c: Vb[10] },
@@ -322,7 +322,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
         rect(dg, Gt.w / 2 + 4, yy, Gt.w / 2 - 10, 2, Vb[0]);
       }
       padDraw(g, pad.x, PY, pad.w);
-      scene = {
+      backdrop = {
         leds,
         cabs,
         frame: { x: fx, y: base - 12 - rh },
@@ -393,9 +393,9 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       intBack(frame);
     },
     live(g: G2, { T, play }: Frame<Play>) {
-      if (!scene) return;
+      if (!backdrop) return;
       const { PY, pad } = level.geometry;
-      const F = scene.frame;
+      const F = backdrop.frame;
       const rows = RELIC.length;
       const cols = RELIC[0].length;
       const q = level.asm * rows;
@@ -440,13 +440,13 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
         rect(g, x2 - 2, y2 - 2, 4, 4, Vb[4]);
         rect(g, x2 - 1, y2 - 1, 2, 2, HC(a.s * 20, T));
       }
-      for (const cb of scene.cabs) {
+      for (const cb of backdrop.cabs) {
         const r = rng(Math.floor(T * 4) + cb.s);
         for (let i = 0; i < 4; i++)
           for (let j = 0; j < 3; j++)
             if (r() < 0.5) rect(g, cb.x + 3 + i * 5, cb.y + 3 + j * 5, 3, 3, r() < 0.8 ? Vb[4] : B.v300);
       }
-      for (const l of scene.leds) rect(g, l.x, l.y, 2, 2, Math.sin(T * 3 + l.ph) > 0 ? B.mint : Vb[2]);
+      for (const l of backdrop.leds) rect(g, l.x, l.y, 2, 2, Math.sin(T * 3 + l.ph) > 0 ? B.mint : Vb[2]);
       for (let y = 0; y < rows; y++) {
         const li = rows - 1 - y;
         if (li > layer) continue;
@@ -460,7 +460,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
           if (li === layer && !done) rect(g, F.x + x * PS, F.y + y * PS, PS, 1, B.bone);
         }
       }
-      const R = scene.rail;
+      const R = backdrop.rail;
       const hx = done ? R.x0 + (Math.sin(T * 0.8) * 0.5 + 0.5) * (R.x1 - R.x0) : Math.round(R.x0 + f * (R.x1 - R.x0));
       const ly = F.y + (rows - 1 - Math.min(layer, rows - 1)) * PS;
       rect(g, hx - 7, R.y, 14, 8, Vb[4]);
@@ -477,7 +477,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
         for (let k = 0; k < 7; k++)
           rect(g, hx - 5 + Math.floor(rs() * 11), ly - 2 - Math.floor(rs() * 8), 1, 1, k % 2 ? HC(k * 7, T) : B.bone);
       }
-      const pn = scene.panel;
+      const pn = backdrop.panel;
       const pct = Math.round(level.asm * 100);
       digits(g, String(pct).padStart(3, ' '), pn.x + 4, pn.y + 5, 2, done ? HC(0, T) : B.v200);
       rect(g, pn.x + 30, pn.y + 5, 1, 10, Vb[3]);
@@ -493,9 +493,9 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
           3,
           i < shown ? (i === shown - 1 && Math.floor(T * 6) % 2 ? B.bone : B.v300) : Vb[2],
         );
-      for (let i = 0; i < ART.length; i++)
+      for (let i = 0; i < COLLECTIBLES.length; i++)
         m4(g, pn.x + 4 + i * (PT + 1), pn.y + 30, play.got[i] ? HC(i * 8, T * 0.5) : Vb[2]);
-      const got = `${String(collected(play)).padStart(2, '0')}/${String(ART.length).padStart(2, '0')}`;
+      const got = `${String(collected(play)).padStart(2, '0')}/${String(COLLECTIBLES.length).padStart(2, '0')}`;
       digits(g, got, pn.x + 4, pn.y + 40, 1, Vb[7]);
       digits(g, done ? 'DONE' : 'BUILD', pn.x + 4, pn.y + 50, 1, done ? HC(10, T) : B.v200);
       if (!done) {
@@ -507,11 +507,11 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       const half = Gt.w / 2;
       const sl = Math.round(half * op);
       if (half - sl > 0) {
-        g.drawImage(scene.doors, 0, 0, half - sl, Gt.h, Gt.x, PY - Gt.h, half - sl, Gt.h);
-        g.drawImage(scene.doors, half + sl, 0, half - sl, Gt.h, Gt.x + half + sl, PY - Gt.h, half - sl, Gt.h);
+        g.drawImage(backdrop.doors, 0, 0, half - sl, Gt.h, Gt.x, PY - Gt.h, half - sl, Gt.h);
+        g.drawImage(backdrop.doors, half + sl, 0, half - sl, Gt.h, Gt.x + half + sl, PY - Gt.h, half - sl, Gt.h);
       }
       const on = Math.round(op * TILES);
-      scene.tiles.forEach((tile, i) => {
+      backdrop.tiles.forEach((tile, i) => {
         rect(g, tile.x, tile.y, 5, 6, i < on ? mixc(Vb[1], B.o500, 0.8 + 0.2 * Math.sin(T * 3 + i)) : Vb[1]);
         if (i < on) rect(g, tile.x + 1, tile.y + 1, 3, 1, B.o300);
       });
@@ -526,8 +526,8 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       const { PY, pad } = level.geometry;
       const { plinth: P, gate: Gt } = level;
       glowAt(frame, P.x - cx, PY - P.h - 30, Math.round(W * 0.09), ink.X, 0.12 + 0.3 * level.asm + 0.2 * level.rev);
-      if (scene) {
-        const pn = scene.panel;
+      if (backdrop) {
+        const pn = backdrop.panel;
         glowAt(frame, pn.x + pn.w / 2 - cx, pn.y + pn.h / 2, Math.round(W * 0.04), B.v300, 0.16);
       }
       for (const a of level.arms) glowAt(frame, a.x - cx, PY - 40, 8, B.v300, 0.08);

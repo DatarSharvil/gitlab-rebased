@@ -48,7 +48,7 @@ interface Ledge {
   h: number;
 }
 
-interface Scene {
+interface Backdrop {
   sky: Sky;
   far: Far;
   fg: HTMLCanvasElement;
@@ -62,7 +62,7 @@ export interface CampLevel extends Level {
   blocks: Block[];
   litN: number;
   counted: number;
-  scene: Scene | null;
+  backdrop: Backdrop | null;
 }
 
 const B7 = 7;
@@ -79,7 +79,7 @@ const empty: LevelGeometry = {
   plats: [],
   spawn: { x: 0, y: 0 },
   pad: { x: 0, y: 0, w: 0 },
-  art: null,
+  collectible: null,
   emit: [],
 };
 
@@ -108,7 +108,7 @@ export const camp = (story: CampStory): CampLevel => {
     blocks: [],
     litN: 0,
     counted: 0,
-    scene: null,
+    backdrop: null,
     motes: [],
     done: false,
     fall: 0,
@@ -149,7 +149,15 @@ export const camp = (story: CampStory): CampLevel => {
           ...level.ledges.map((l) => ({ x: l.x, w: l.w, y: PY - l.h })),
           { x: hut.x - 2, w: hut.w + 4, y: hut.roofY },
         ],
-        art: { x: hut.x + hut.w - 14, y: hut.roofY - 13, ledgeY: hut.roofY, seed: 0, got: false, seen: 0, i: 0 },
+        collectible: {
+          x: hut.x + hut.w - 14,
+          y: hut.roofY - 13,
+          ledgeY: hut.roofY,
+          seed: 0,
+          got: false,
+          seen: 0,
+          i: 0,
+        },
         emit: [
           { x: level.fire.x, y: PY - 14, r: 5, rate: 0, c: AMB.b },
           { x: pad.x + 15, y: PY - 6, r: 12, rate: 1.1, c: Vb[10] },
@@ -279,7 +287,7 @@ export const camp = (story: CampStory): CampLevel => {
         const h = 4 + Math.floor(r() * 10);
         rect(fgg, x, H - h, 4, h, '#04040f');
       }
-      level.scene = { sky, far, fg };
+      level.backdrop = { sky, far, fg };
       const built = { mid, under, horizon: sky.horizon, wash: sky.wash };
       washAll(built);
       return built;
@@ -310,12 +318,12 @@ export const camp = (story: CampStory): CampLevel => {
     back(frame) {
       const { X, W, H, cx } = frame;
       const { HOR, PY } = level.geometry;
-      const scene = level.scene;
-      if (!scene) return;
-      X.drawImage(scene.sky.sky, 0, 0);
-      drawShimmer(frame, scene.sky.shm, cx, 0);
-      stars(frame, scene.sky.stars, 0);
-      drawFar(frame, scene.far, cx, HOR, PY, scene.sky.horizon);
+      const backdrop = level.backdrop;
+      if (!backdrop) return;
+      X.drawImage(backdrop.sky.sky, 0, 0);
+      drawShimmer(frame, backdrop.sky.shm, cx, 0);
+      stars(frame, backdrop.sky.stars, 0);
+      drawFar(frame, backdrop.far, cx, HOR, PY, backdrop.sky.horizon);
       X.fillStyle = Vb[0];
       X.fillRect(0, PY + 8, W, H);
       if (level.built?.under) X.drawImage(level.built.under, Math.round(-cx * 0.8), 0);
@@ -357,7 +365,7 @@ export const camp = (story: CampStory): CampLevel => {
       glowAt(frame, pad.x + pad.w / 2 - cx, PY + 2, Math.round(W * 0.04), Vb[10], 0.16);
     },
     fg({ X, W, cx }) {
-      const fg = level.scene?.fg;
+      const fg = level.backdrop?.fg;
       if (!fg) return;
       const o = wrapX(-cx * 1.4, W * 2);
       X.drawImage(fg, Math.round(o), 0);
@@ -371,7 +379,7 @@ export const camp = (story: CampStory): CampLevel => {
       shade(frame, 0, HOR - H * 0.06, W, H * 0.14, '#4a3f7e', 0.22, 'down');
       mist(frame, cx, PY - 4, 10, '#6a5f9a', 0.16, 2, 101, 0.6);
       mist(frame, cx, H * 0.9, 10, '#2a2448', 0.2, 2, 102, 1.2);
-      const moon = level.scene?.sky.moon;
+      const moon = level.backdrop?.sky.moon;
       if (moon) soft(frame, moon[0], moon[1], Math.min(W, H) * 0.2, '#b0a6e8', 0.14);
       X.globalCompositeOperation = 'lighter';
       if (F.on) {

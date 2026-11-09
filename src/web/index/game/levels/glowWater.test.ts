@@ -52,11 +52,11 @@ describe('Glow water', () => {
       expect({
         lit: level.buds.filter((bud) => bud.on).length,
         counter: counterLine(story.copy.counter, level.counted ?? 0),
-        collected: level.geometry.art?.got,
+        collected: level.geometry.collectible?.got,
         done: level.done,
         beamedOut: play.beamedOut,
       }).toEqual({
-        lit: story.scene?.glow?.buds.length,
+        lit: story.place?.glow?.buds.length,
         counter: counterLine(story.copy.counter, figures.activeDays),
         collected: true,
         done: true,

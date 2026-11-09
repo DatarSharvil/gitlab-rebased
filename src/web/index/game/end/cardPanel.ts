@@ -1,4 +1,4 @@
-// Ported from kit 2026-11-08: the imprint, the card's art panel (game.js 988-1137).
+// Ported from kit 2026-11-08: the card's art panel, the kit's imprint (game.js 988-1137).
 import type { ArchetypeKey } from '../../archetype';
 import { rng } from '../../seededRandom';
 import type { Blend, Op, Raster } from './drawList';
@@ -73,14 +73,14 @@ export const LOOKS: readonly ArchetypeLook[] = [
 
 export const lookOf = (key: ArchetypeKey): ArchetypeLook => LOOKS.find((look) => look.key === key) ?? GUARDIAN;
 
-export interface ImprintArgs {
+export interface CardPanelArgs {
   look: ArchetypeLook;
   ship: number[];
   rev: number[];
   budget: number;
 }
 
-export const imprintArgs = (look: ArchetypeLook, monthly: readonly number[], changes: number): ImprintArgs => {
+export const cardPanelArgs = (look: ArchetypeLook, monthly: readonly number[], changes: number): CardPanelArgs => {
   const peak = Math.max(1, ...monthly);
   return {
     look,
@@ -493,7 +493,7 @@ const cellsOf = ([x, y]: Cell, kind: Kind): Cell[] => {
 
 const SIZE: Record<Kind, number> = { sq: 4, x: 5, dot: 1, none: 0 };
 
-const buildRing = (S: CellSet, { look, ship, rev }: ImprintArgs, budget: number): Cell[] => {
+const buildRing = (S: CellSet, { look, ship, rev }: CardPanelArgs, budget: number): Cell[] => {
   const tilt = look.tilt;
   const rx = 12.8;
   const ry = 7.4;
@@ -561,13 +561,13 @@ const buildRing = (S: CellSet, { look, ship, rev }: ImprintArgs, budget: number)
   return out;
 };
 
-export interface ImprintCell {
+export interface CardPanelCell {
   gx: number;
   gy: number;
   ring: boolean;
 }
 
-export const imprintCells = (args: ImprintArgs): ImprintCell[] => {
+export const cardPanelCells = (args: CardPanelArgs): CardPanelCell[] => {
   const S = cellSet();
   SYMBOLS[args.look.key](S);
   const symbol = S.list();
@@ -575,14 +575,14 @@ export const imprintCells = (args: ImprintArgs): ImprintCell[] => {
   return [...symbol.map(([gx, gy]) => ({ gx, gy, ring: false })), ...ring.map(([gx, gy]) => ({ gx, gy, ring: true }))];
 };
 
-export const imprint = (x: number, y: number, size: number, args: ImprintArgs): Op => ({
+export const cardPanel = (x: number, y: number, size: number, args: CardPanelArgs): Op => ({
   kind: 'group',
   x,
   y,
   scale: size / SIDE,
   ops: [
     ...material(args.look.key),
-    ...imprintCells(args).map(({ gx, gy, ring }): Op => {
+    ...cardPanelCells(args).map(({ gx, gy, ring }): Op => {
       const cz = ring ? CC * 0.62 : CC;
       return fill(
         ring ? args.look.ink : args.look.accent,

@@ -43,7 +43,7 @@ export type Figure = number | string | undefined;
 
 export type Phrase = string | { figure: Figure; key?: boolean; dim?: boolean };
 
-export interface FrameCopyText {
+export interface LevelCopyText {
   headline: readonly Phrase[];
   body: readonly (readonly Phrase[])[];
 }
@@ -72,7 +72,7 @@ const shownClause = (clause: readonly Phrase[]): ShownPhrase[] | undefined => {
   return shown;
 };
 
-export const shownCopy = ({ headline, body }: FrameCopyText): ShownCopy => ({
+export const shownCopy = ({ headline, body }: LevelCopyText): ShownCopy => ({
   headline: shownClause(headline) ?? [],
   body: body.map(shownClause).filter((clause) => clause !== undefined),
 });

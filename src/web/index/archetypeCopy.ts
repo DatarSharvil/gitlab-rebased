@@ -1,5 +1,5 @@
 import { type ArchetypeFigures, archetype } from './archetype';
-import type { FrameCopyText, Phrase } from './phrases';
+import type { LevelCopyText, Phrase } from './phrases';
 
 const share = (ratio: number): string =>
   ratio >= 0.8 ? 'Around 4 in 5' : ratio >= 0.7 ? 'Nearly 3 in 4' : ratio >= 0.6 ? 'About 3 in 5' : 'More than half';
@@ -7,7 +7,7 @@ const share = (ratio: number): string =>
 const times = (over: number, under: number): string | undefined =>
   under > 0 ? `${(over / under).toFixed(1)}×` : undefined;
 
-export const builderTypeCopy = (figures: ArchetypeFigures): FrameCopyText => {
+export const builderTypeCopy = (figures: ArchetypeFigures): LevelCopyText => {
   const type = archetype(figures);
   if (!type) {
     return {

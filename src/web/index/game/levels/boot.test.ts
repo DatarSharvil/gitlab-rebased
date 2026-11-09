@@ -33,7 +33,7 @@ describe('Boot', () => {
       jumped: play.jumped,
       doubleJumped: level.djDone,
       glided: level.glideDone,
-      collected: level.geometry.art?.got,
+      collected: level.geometry.collectible?.got,
       booted: level.booted,
       done: level.done,
       beamedOut: play.beamedOut,
@@ -50,10 +50,18 @@ describe('Boot', () => {
     expect(toasts(play)).toEqual(['Boot chip · 1 of 8', 'Runner online']);
   });
 
-  it('shows its in-world tips in the order the room teaches them, each gone once the move is made', () => {
+  it('shows its in-world tips in the order the level teaches them, each gone once the move is made', () => {
     const route = bootRoute();
     const readerWaits: KeyScript = (now) => (now.T < 2 ? {} : route(now));
-    expect(tipsSeen(boot(STORY), readerWaits, 40)).toEqual(['run', 'jump', 'dj', 'glide', 'art', 'boot', 'pad']);
+    expect(tipsSeen(boot(STORY), readerWaits, 40)).toEqual([
+      'run',
+      'jump',
+      'dj',
+      'glide',
+      'collectible',
+      'boot',
+      'pad',
+    ]);
   });
 
   it('puts a runner who falls into the pit back on the last solid footing before it', () => {
@@ -101,13 +109,13 @@ describe('Boot', () => {
     expect({
       x: again.runner.x,
       got: again.got.some(Boolean),
-      collectible: level.geometry.art?.got,
+      collectible: level.geometry.collectible?.got,
       done: level.done,
       booted: level.booted,
     }).toEqual({ x: level.geometry.spawn.x, got: false, collectible: false, done: false, booted: false });
   });
 
-  it('lays the room out from the 480 pixel reference width, whatever the width of the screen', () => {
+  it('lays the level out from the 480 pixel reference width, whatever the width of the screen', () => {
     const placed = (W: number) => {
       const { tips, ...geometry } = createPlay(boot(STORY), { view: { W, H: 300 } }).level.geometry;
       return { ...geometry, tips: tips?.map(({ id, x, y }) => ({ id, x, y })) };

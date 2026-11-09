@@ -188,13 +188,13 @@ const start = () => {
   sync();
 };
 
-const CARD = { wide: 860, gap: 56, width: 420, room: 1120, top: 48, aspect: 1240 / 900 } as const;
+const CARD = { wide: 860, gap: 56, width: 420, widest: 1120, top: 48, aspect: 1240 / 900 } as const;
 
 const cardPoint = (): Point => {
   const element = root.value;
   if (!element) return { x: view.W / 2, y: view.H / 2 };
   const [w, h] = [element.clientWidth, element.clientHeight];
-  const ex = Math.min(w * 0.94, CARD.room);
+  const ex = Math.min(w * 0.94, CARD.widest);
   const css =
     w > CARD.wide
       ? { x: (w - ex) / 2 + ex - CARD.width / 2, y: h * 0.05 + CARD.top + (CARD.width * CARD.aspect) / 2 }

@@ -44,7 +44,7 @@ export interface StiltVillageLevel extends Level {
   counted: number;
 }
 
-interface Scene {
+interface Backdrop {
   sky: Sky;
   far: Far;
   bank: HTMLCanvasElement;
@@ -64,7 +64,7 @@ const empty: LevelGeometry = {
   plats: [],
   spawn: { x: 0, y: 0 },
   pad: { x: 0, y: 0, w: 0 },
-  art: null,
+  collectible: null,
   emit: [],
 };
 
@@ -91,7 +91,7 @@ export const stiltVillage = (
   const windows = story.objects?.windows ?? { per: 1, counts: [story.copy.counter?.total ?? 1] };
   const total = story.copy.counter?.total ?? windows.counts.reduce((sum, v) => sum + v, 0) * windows.per;
   const panes = windows.counts.reduce((sum, v) => sum + v, 0);
-  let scene: Scene | null = null;
+  let backdrop: Backdrop | null = null;
   const level: StiltVillageLevel = {
     id: story.id,
     kitId: 10,
@@ -152,7 +152,15 @@ export const stiltVillage = (
         pad,
         padRun: { x0: term.x - 40, x1: pad.x, y: PY },
         plats,
-        art: { x: hr.x + hr.w / 2, y: PY - hr.h - 8 - 13, ledgeY: PY - hr.h - 8, seed: 0, got: false, seen: 0, i: 0 },
+        collectible: {
+          x: hr.x + hr.w / 2,
+          y: PY - hr.h - 8 - 13,
+          ledgeY: PY - hr.h - 8,
+          seed: 0,
+          got: false,
+          seen: 0,
+          i: 0,
+        },
         emit: [{ x: pad.x + 15, y: PY - 6, r: 12, rate: 1.1, c: Vb[10] }],
       };
     },
@@ -229,7 +237,7 @@ export const stiltVillage = (
       padDraw(g, pad.x, PY, pad.w);
       const built = { mid, stacks, horizon: sky.horizon, wash: sky.wash };
       washAll(built);
-      scene = { sky, far, bank: nearBank(canvasOf, W, H, 105) };
+      backdrop = { sky, far, bank: nearBank(canvasOf, W, H, 105) };
       return { ...built, wat: waterC(canvasOf, view, PY, '#5a3a6e') };
     },
     step(dt, play) {
@@ -258,10 +266,10 @@ export const stiltVillage = (
       waterFall(play, dt, level.geometry.PY + 12);
     },
     back(frame) {
-      if (!scene) return;
+      if (!backdrop) return;
       const { X, cx } = frame;
       const { HOR, PY } = level.geometry;
-      const { sky, far } = scene;
+      const { sky, far } = backdrop;
       X.drawImage(sky.sky, 0, 0);
       drawShimmer(frame, sky.shm, cx, 0);
       stars(frame, sky.stars, 0);
@@ -307,10 +315,10 @@ export const stiltVillage = (
       glowAt(frame, pad.x + 15 - cx, PY + 2, Math.round(W * 0.04), Vb[10], 0.16);
     },
     fg({ X, W, cx }) {
-      if (!scene) return;
+      if (!backdrop) return;
       const o = wrapX(-cx * 1.4, W * 2);
-      X.drawImage(scene.bank, Math.round(o), 0);
-      X.drawImage(scene.bank, Math.round(o + W * 2), 0);
+      X.drawImage(backdrop.bank, Math.round(o), 0);
+      X.drawImage(backdrop.bank, Math.round(o + W * 2), 0);
     },
     atm(frame) {
       const { X, W, H, cx } = frame;
@@ -319,7 +327,7 @@ export const stiltVillage = (
       mist(frame, cx, PY + 6, 10, '#9a7fb0', 0.16, 3, 141, 0.6);
       mist(frame, cx, PY + 18, 9, '#5a4f90', 0.16, 5, 142, 0.9);
       mist(frame, cx, H * 0.84, 10, '#2a2448', 0.2, 2, 143, 1.2);
-      const moon = scene?.sky.moon;
+      const moon = backdrop?.sky.moon;
       if (moon) soft(frame, moon[0], moon[1], Math.min(W, H) * 0.2, '#d0a0b0', 0.14);
       X.globalCompositeOperation = 'lighter';
       for (const h of level.houses) {

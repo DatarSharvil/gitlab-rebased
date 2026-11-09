@@ -27,7 +27,7 @@ describe('First commit', () => {
     const play = playLevel(level, firstCommitRoute(), 30);
 
     expect({
-      collected: level.geometry.art?.got,
+      collected: level.geometry.collectible?.got,
       traced: level.traced,
       lit: level.lit,
       done: level.done,

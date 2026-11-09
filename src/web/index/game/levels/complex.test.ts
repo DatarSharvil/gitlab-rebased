@@ -53,7 +53,7 @@ describe('The complex', () => {
         linked: level.towers.filter(({ on }) => on).length,
         counted: level.counted,
         done: level.done,
-        collectible: level.geometry.art,
+        collectible: level.geometry.collectible,
         beamedOut: play.beamedOut,
         toasts: toasts(play),
       }).toEqual({

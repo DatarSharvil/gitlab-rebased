@@ -38,7 +38,7 @@ describe('Duo bay', () => {
         punched: level.punched,
         counted: level.counted,
         done: level.done,
-        collectible: level.geometry.art,
+        collectible: level.geometry.collectible,
         beamedOut: play.beamedOut,
       }).toEqual({ tape: letters, punched: letters, counted, done: true, collectible: null, beamedOut: true });
       expect(toasts(play)).toEqual(['Chorus read']);

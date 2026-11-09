@@ -54,7 +54,7 @@ export interface BigClimbLevel extends Level {
   counted: number;
 }
 
-interface Scene {
+interface Backdrop {
   sky: Sky;
   far: HTMLCanvasElement;
   back: HTMLCanvasElement;
@@ -92,7 +92,7 @@ const empty: LevelGeometry = {
   plats: [],
   spawn: { x: 0, y: 0 },
   pad: { x: 0, y: 0, w: 0 },
-  art: null,
+  collectible: null,
   emit: [],
 };
 
@@ -112,7 +112,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
   const peakIndex = monthly.indexOf(most);
   // Months drive stone size, not count: a heavy year is scaled so its tallest stone still fits the gorge.
   const scale = Math.min(1, TALLEST / Math.max(1, most));
-  let scene: Scene | null = null;
+  let backdrop: Backdrop | null = null;
   const level: BigClimbLevel = {
     id: story.id,
     kitId: 9,
@@ -206,7 +206,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
         plats,
         pad,
         padRun: { x0: summit.x - 6, x1: pad.x, y: summit.y },
-        art: { x: ledge.x + 15, y: ledge.y - 13, ledgeY: ledge.y, seed: 0, got: false, seen: 0, i: 0 },
+        collectible: { x: ledge.x + 15, y: ledge.y - 13, ledgeY: ledge.y, seed: 0, got: false, seen: 0, i: 0 },
         emit: [
           { x: LW * 0.5, y: summit.y - 40, r: LW * 0.4, rate: 2, c: DAWN.a },
           { x: LW * 0.5, y: PY - 60, r: LW * 0.3, rate: 0.4, c: '#8ec8c0' },
@@ -402,7 +402,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
       const cover = canvasOf(W * 2, H);
       const shadow = { o: '#08060f', d: '#0a0814', m: '#0d0a18', l: '#100c1c', t: '#100c1c' };
       canopy(contextOf(cover), 0, W * 2, H * 0.1, 950, shadow, { o: '#08060f', d: '#0a0814', m: '#0d0a18' });
-      scene = { sky, far, back, canopy: cover };
+      backdrop = { sky, far, back, canopy: cover };
       return { mid, horizon: sky.horizon, wash: sky.wash };
     },
     step(dt, play) {
@@ -472,26 +472,26 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
       if (pk.on) level.flag = Math.min(1, level.flag + dt * 1.2);
     },
     back(frame) {
-      if (!scene) return;
+      if (!backdrop) return;
       const { X, W, H, cx, cy } = frame;
       const { LH } = level.geometry;
-      X.drawImage(scene.sky.sky, 0, Math.round(-cy * 0.5));
-      drawShimmer(frame, scene.sky.shm, cx, cy);
-      stars(frame, scene.sky.stars, cy * 0.5);
-      const FH = scene.far.height;
+      X.drawImage(backdrop.sky.sky, 0, Math.round(-cy * 0.5));
+      drawShimmer(frame, backdrop.sky.shm, cx, cy);
+      stars(frame, backdrop.sky.stars, cy * 0.5);
+      const FH = backdrop.far.height;
       const fy = Math.round(LH * 0.42 - cy * 0.72) - Math.round(FH * 0.55);
       const fo = wrapX(-cx * 0.1, W * 2);
-      X.drawImage(scene.far, Math.round(fo), fy);
-      X.drawImage(scene.far, Math.round(fo + W * 2), fy);
+      X.drawImage(backdrop.far, Math.round(fo), fy);
+      X.drawImage(backdrop.far, Math.round(fo + W * 2), fy);
       if (fy + FH < H) {
         X.fillStyle = Vb[2];
         X.fillRect(0, fy + FH, W, H - fy - FH);
       }
-      const Hb = scene.back.height;
+      const Hb = backdrop.back.height;
       const by = Math.round(LH * 0.42 - cy * 0.62);
       const bo = wrapX(-cx * 0.5, W * 2);
-      X.drawImage(scene.back, Math.round(bo), by);
-      X.drawImage(scene.back, Math.round(bo + W * 2), by);
+      X.drawImage(backdrop.back, Math.round(bo), by);
+      X.drawImage(backdrop.back, Math.round(bo + W * 2), by);
       if (by + Hb < H) {
         X.fillStyle = Vb[0];
         X.fillRect(0, by + Hb, W, H - by - Hb);
@@ -580,19 +580,19 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
         run ? B.gold : B.sand,
         run ? 0.35 : 0.14,
       );
-      const sun = scene?.sky.sun;
+      const sun = backdrop?.sky.sun;
       if (sun) glowAt(frame, sun[0], sun[1] - cy * 0.5, Math.round(W * 0.24), DAWN.b, 0.3);
       const { pad } = level.geometry;
       glowAt(frame, pad.x + pad.w / 2 - cx, pad.y - cy + 2, Math.round(W * 0.04), DAWN.b, 0.2);
     },
     fg({ X, W, H, cx, cy }) {
-      if (!scene) return;
+      if (!backdrop) return;
       const hi = clamp(1 - cy / (level.geometry.LH - H));
       if (hi > 0.5) {
         const o = wrapX(-cx * 1.4, W * 2);
         X.globalAlpha = (hi - 0.5) * 2;
-        X.drawImage(scene.canopy, Math.round(o), 0);
-        X.drawImage(scene.canopy, Math.round(o + W * 2), 0);
+        X.drawImage(backdrop.canopy, Math.round(o), 0);
+        X.drawImage(backdrop.canopy, Math.round(o + W * 2), 0);
         X.globalAlpha = 1;
       }
       X.fillStyle = Vb[0];
@@ -606,7 +606,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
       const hi = clamp(1 - cy / (LH - H));
       shade(frame, 0, 0, W, H, '#0d0e2c', 0.4 * (1 - hi), 'down');
       mist(frame, cx, H * 0.9 - cy * 0.2, H * 0.09, '#4a4f8e', 0.2 * (1 - hi * 0.5), 2, 97, 0.5);
-      const sun = scene?.sky.sun;
+      const sun = backdrop?.sky.sun;
       if (sun) {
         const [sx, sy] = sun;
         const y = sy - cy * 0.5;

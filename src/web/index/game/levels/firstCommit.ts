@@ -52,7 +52,7 @@ export interface FirstCommitLevel extends Level {
   lit: number;
 }
 
-interface Scene {
+interface Backdrop {
   sky: Sky;
   far: Far;
   bank: HTMLCanvasElement;
@@ -69,12 +69,12 @@ const empty: LevelGeometry = {
   plats: [],
   spawn: { x: 0, y: 0 },
   pad: { x: 0, y: 0, w: 0 },
-  art: null,
+  collectible: null,
   emit: [],
 };
 
 export const firstCommit = (story: Pick<StoryLevel, 'id' | 'name' | 'stone'>): FirstCommitLevel => {
-  let scene: Scene | null = null;
+  let backdrop: Backdrop | null = null;
   const level: FirstCommitLevel = {
     id: story.id,
     kitId: 2,
@@ -132,7 +132,7 @@ export const firstCommit = (story: Pick<StoryLevel, 'id' | 'name' | 'stone'>): F
           { x: st.x + st.w, w: LW - 60 - (st.x + st.w), y: PY, g: true },
           { x: ld.x, w: ld.w, y: PY - ld.h },
         ],
-        art: { x: ld.x + ld.w / 2, y: PY - ld.h - 13, ledgeY: PY - ld.h, seed: 0, got: false, seen: 0, i: 0 },
+        collectible: { x: ld.x + ld.w / 2, y: PY - ld.h - 13, ledgeY: PY - ld.h, seed: 0, got: false, seen: 0, i: 0 },
         emit: [
           { x: cairn, y: PY - 20, r: 10, rate: 0.5, c: Vb[10] },
           { x: LW * 0.2, y: PY - 30, r: 60, rate: 0.3, c: '#8ec8c0' },
@@ -230,7 +230,7 @@ export const firstCommit = (story: Pick<StoryLevel, 'id' | 'name' | 'stone'>): F
       padDraw(g, pad.x, PY, pad.w);
       const built = { mid, under, stacks, horizon: sky.horizon, wash: sky.wash };
       washAll(built);
-      scene = { sky, far, bank: nearBank(canvasOf, W, H, 37) };
+      backdrop = { sky, far, bank: nearBank(canvasOf, W, H, 37) };
       return { ...built, wat: waterC(canvasOf, view, PY, '#3a2f6e') };
     },
     step(dt, play) {
@@ -245,10 +245,10 @@ export const firstCommit = (story: Pick<StoryLevel, 'id' | 'name' | 'stone'>): F
       if (level.traced) level.lit = Math.min(1, level.lit + dt * 0.9);
     },
     back(frame) {
-      if (!scene) return;
+      if (!backdrop) return;
       const { X, cx } = frame;
       const { HOR, PY } = level.geometry;
-      const { sky, far } = scene;
+      const { sky, far } = backdrop;
       X.drawImage(sky.sky, 0, 0);
       drawShimmer(frame, sky.shm, cx, 0);
       stars(frame, sky.stars, 0);
@@ -293,10 +293,10 @@ export const firstCommit = (story: Pick<StoryLevel, 'id' | 'name' | 'stone'>): F
       glowAt(frame, pad.x + pad.w / 2 - cx, PY + 2, Math.round(W * 0.04), Vb[10], 0.16);
     },
     fg({ X, W, cx }) {
-      if (!scene) return;
+      if (!backdrop) return;
       const o = wrapX(-cx * 1.4, W * 2);
-      X.drawImage(scene.bank, Math.round(o), 0);
-      X.drawImage(scene.bank, Math.round(o + W * 2), 0);
+      X.drawImage(backdrop.bank, Math.round(o), 0);
+      X.drawImage(backdrop.bank, Math.round(o + W * 2), 0);
     },
     atm(frame) {
       const { X, W, H, T, cx } = frame;
@@ -306,7 +306,7 @@ export const firstCommit = (story: Pick<StoryLevel, 'id' | 'name' | 'stone'>): F
       mist(frame, cx, PY + 6, 10, '#7a7fc0', 0.18, 3, 61, 0.6);
       mist(frame, cx, PY + 16, 9, '#5a5fa0', 0.16, 5, 62, 0.9);
       mist(frame, cx, H * 0.84, 10, '#3a3f7a', 0.2, 2, 63, 1.2);
-      const moon = scene?.sky.moon;
+      const moon = backdrop?.sky.moon;
       if (moon) soft(frame, moon[0], moon[1], Math.min(W, H) * 0.18, '#9a95d0', 0.14);
       const ovh = H * 0.2;
       shade(frame, 36 - cx, ovh, Math.round(LW * 0.26), H * 0.14, '#06071a', 0.5, 'down');

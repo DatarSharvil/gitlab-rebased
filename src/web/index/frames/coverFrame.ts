@@ -1,7 +1,7 @@
-import type { FrameCopyText } from '../phrases';
+import type { LevelCopyText } from '../phrases';
 import { smooth } from '../stage';
 
-export const coverFrameCopy = (username: string, gitlabYear: string): FrameCopyText => ({
+export const coverFrameCopy = (username: string, gitlabYear: string): LevelCopyText => ({
   headline: ['Rebased ', { figure: gitlabYear, dim: true }],
   body: [
     username

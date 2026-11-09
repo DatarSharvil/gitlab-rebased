@@ -51,7 +51,7 @@ const empty: LevelGeometry = {
   plats: [],
   spawn: { x: 0, y: 0 },
   pad: { x: 0, y: 0, w: 0 },
-  art: null,
+  collectible: null,
   emit: [],
 };
 
@@ -61,9 +61,9 @@ const WIDEST = 28;
 const shares = (others: number, n: number) =>
   Array.from({ length: n }, (_, i) => Math.round(((i + 1) * others) / n) - Math.round((i * others) / n));
 
-export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): ComplexLevel => {
-  const others = Math.max(0, story.scene?.network?.towers ?? 0);
-  const collab = story.scene?.network?.people ?? 0;
+export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): ComplexLevel => {
+  const others = Math.max(0, story.place?.network?.towers ?? 0);
+  const collab = story.place?.network?.people ?? 0;
   const n = Math.min(others, CEILINGS.pillar);
   const projects = shares(others, n);
   const people = Math.min(CEILINGS.window, Math.max(1, Math.round(collab / Math.max(1, n))));
@@ -130,7 +130,7 @@ export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): Compl
         pad,
         padRun: { x0: term.x - 20, x1: pad.x, y: PY },
         plats: [{ x: 30, w: LW - 90, y: PY, g: true }, ...level.steps.map((s) => ({ x: s.x, w: s.w, y: PY - s.h }))],
-        art: null,
+        collectible: null,
         emit: [{ x: pad.x + 15, y: PY - 6, r: 12, rate: 1.1, c: Vb[10] }],
       };
     },

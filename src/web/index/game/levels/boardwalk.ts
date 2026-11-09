@@ -65,7 +65,7 @@ const empty: LevelGeometry = {
   plats: [],
   spawn: { x: 0, y: 0 },
   pad: { x: 0, y: 0, w: 0 },
-  art: null,
+  collectible: null,
   emit: [],
 };
 
@@ -88,7 +88,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
   const per = story.objects?.planks?.per ?? 1;
   const lines = story.objects?.planks?.monthLines ?? [];
   const total = story.copy.counter?.total ?? count;
-  let scene: { sky: Sky; far: Far; bank: HTMLCanvasElement } | null = null;
+  let backdrop: { sky: Sky; far: Far; bank: HTMLCanvasElement } | null = null;
   const level: BoardwalkLevel = {
     id: story.id,
     kitId: 3,
@@ -145,7 +145,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
         pad,
         padRun: { x0: (plats[1]?.x ?? 0) + 6, x1: pad.x, y: PY },
         plats,
-        art: { x: ld.x + ld.w / 2, y: PY - ld.h - 13, ledgeY: PY - ld.h, seed: 0, got: false, seen: 0, i: 0 },
+        collectible: { x: ld.x + ld.w / 2, y: PY - ld.h - 13, ledgeY: PY - ld.h, seed: 0, got: false, seen: 0, i: 0 },
         emit: [
           ...level.lamps.map((p) => ({ x: p.x + p.w - 4, y: PY - 22, r: 8, rate: 0.5, c: AMB.b })),
           { x: pad.x + 15, y: PY - 6, r: 12, rate: 1.1, c: Vb[10] },
@@ -209,7 +209,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
       const built = { mid, stacks, under, horizon: sky.horizon, wash: sky.wash };
       washAll(built);
       for (const p of level.planks) if (p.t >= 1) bake(g, p, PY);
-      scene = { sky, far, bank: nearBank(canvasOf, W, H, 39) };
+      backdrop = { sky, far, bank: nearBank(canvasOf, W, H, 39) };
       return { ...built, wat: waterC(canvasOf, { W, H }, PY, '#3a2f6e') };
     },
     step(dt, play) {
@@ -261,8 +261,8 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
     back(frame) {
       const { X, cx } = frame;
       const built = level.built;
-      if (!scene || !built) return;
-      const { sky, far } = scene;
+      if (!backdrop || !built) return;
+      const { sky, far } = backdrop;
       const { HOR, PY } = level.geometry;
       X.drawImage(sky.sky, 0, 0);
       drawShimmer(frame, sky.shm, cx, 0);
@@ -312,7 +312,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
       glowAt(frame, pad.x + pad.w / 2 - cx, PY + 2, Math.round(W * 0.04), Vb[10], 0.16);
     },
     fg({ X, W, cx }) {
-      const bank = scene?.bank;
+      const bank = backdrop?.bank;
       if (!bank) return;
       const o = wrapX(-cx * 1.4, W * 2);
       X.drawImage(bank, Math.round(o), 0);
@@ -321,7 +321,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
     atm(frame) {
       const { X, W, H, cx } = frame;
       const { HOR, PY, pad } = level.geometry;
-      const moon = scene?.sky.moon;
+      const moon = backdrop?.sky.moon;
       shade(frame, 0, HOR - H * 0.06, W, H * 0.14, '#5a4f9e', 0.2, 'down');
       mist(frame, cx, PY + 6, 10, '#8a7fd0', 0.16, 3, 71, 0.6);
       mist(frame, cx, PY + 18, 9, '#5a5fa0', 0.16, 5, 72, 0.9);

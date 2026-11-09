@@ -23,10 +23,12 @@ describe('every level shown in a run', () => {
     const level = plan.build(story, CONTEXT);
     const play = playLevel(level, plan.route(), 60);
 
-    expect({ done: level.done, collected: level.geometry.art?.got ?? true, beamedOut: play.beamedOut }).toEqual({
-      done: true,
-      collected: true,
-      beamedOut: true,
-    });
+    expect({ done: level.done, collected: level.geometry.collectible?.got ?? true, beamedOut: play.beamedOut }).toEqual(
+      {
+        done: true,
+        collected: true,
+        beamedOut: true,
+      },
+    );
   });
 });

@@ -14,7 +14,7 @@ const footingAcross = (play: Play, gap: number) => {
 export const boardwalkRoute = (): KeyScript => {
   let target = Number.POSITIVE_INFINITY;
   return (play: Play) => {
-    const { PY, plats, art } = play.level.geometry;
+    const { PY, plats, collectible } = play.level.geometry;
     const ch = play.runner;
     const gapAhead = floorBelow(plats, ch.x + LOOK_AHEAD, PY - 2, PY + 2) === null;
     const leap = () => {
@@ -23,8 +23,8 @@ export const boardwalkRoute = (): KeyScript => {
     };
     if (ch.air) return ch.jumps === 0 && gapAhead ? leap() : { right: ch.x < target };
     target = Number.POSITIVE_INFINITY;
-    if (art && !art.got && ch.x >= art.x - LEAP_TO_LEDGE && ch.x < art.x) {
-      target = art.x - STOPPING;
+    if (collectible && !collectible.got && ch.x >= collectible.x - LEAP_TO_LEDGE && ch.x < collectible.x) {
+      target = collectible.x - STOPPING;
       return { right: true, jump: true };
     }
     return gapAhead ? leap() : { right: true };

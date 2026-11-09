@@ -25,7 +25,7 @@ import { startCopy } from './frames/startFrame';
 import { startStage } from './frames/startStage';
 import type { YourCardSources } from './frames/yourCardFrame';
 import { yourCardStage } from './frames/yourCardStage';
-import type { FrameCopyText } from './phrases';
+import type { LevelCopyText } from './phrases';
 import type { FrameStage, StageSide } from './stage';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext } from './storyLevels';
@@ -40,7 +40,7 @@ interface FrameBase {
 
 export type StoryFrame = FrameBase &
   (
-    | { kind: 'copy'; copy: FrameCopyText }
+    | { kind: 'copy'; copy: LevelCopyText }
     | { kind: 'cover'; props: { username: string; gitlabYear: string } }
     | {
         kind: 'your-card';
@@ -61,7 +61,7 @@ interface ContentFrame<K extends keyof StoryFigures> {
   length?: number;
   reads: readonly K[];
   shown?: (figures: Pick<StoryFigures, K>) => boolean;
-  copy: (figures: Pick<StoryFigures, K>) => FrameCopyText;
+  copy: (figures: Pick<StoryFigures, K>) => LevelCopyText;
   stage: (figures: Pick<StoryFigures, K>) => FrameStage;
 }
 

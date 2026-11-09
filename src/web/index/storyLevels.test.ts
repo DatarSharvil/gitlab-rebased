@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from './figureFixtures';
 import { counterLine } from './levelCopy';
-import { type FrameCopyText, type Phrase, shownCopy, spoken } from './phrases';
+import { type LevelCopyText, type Phrase, shownCopy, spoken } from './phrases';
 import type { StoryFigures } from './storyFigures';
 import { type LevelId, type StoryLevel, storyLevels } from './storyLevels';
 
@@ -19,7 +19,7 @@ const levelOf = (figures: StoryFigures, id: LevelId): StoryLevel => {
   return found;
 };
 
-const read = (copy: FrameCopyText | undefined): string[] => {
+const read = (copy: LevelCopyText | undefined): string[] => {
   if (!copy) return [];
   const { headline, body } = shownCopy(copy);
   return [spoken(headline), ...body.map(spoken)];
@@ -397,8 +397,8 @@ describe('the level copy', () => {
   });
 
   it('hands The complex its towers and its people, and nothing else of the figures', () => {
-    expect(levelOf(guardian, 'complex').scene).toEqual({ network: { towers: 8, people: 22 } });
-    expect(levelOf(FIXTURES.minimum.figures, 'complex').scene).toEqual({ network: { towers: 0, people: 1 } });
+    expect(levelOf(guardian, 'complex').place).toEqual({ network: { towers: 8, people: 22 } });
+    expect(levelOf(FIXTURES.minimum.figures, 'complex').place).toEqual({ network: { towers: 0, people: 1 } });
   });
 
   it('waits on The canal’s headline until it is all on main, and counts no branches', () => {
@@ -414,7 +414,7 @@ describe('the level copy', () => {
 
   it('hands The canal each month’s depth against the peak month, and nothing about branches', () => {
     const figures = { ...guardian, monthlyMerges: [2, 4, 8, 0, 0, 1, 0, 0, 0, 6, 0, 3] };
-    expect(levelOf(figures, 'canal').scene).toEqual({
+    expect(levelOf(figures, 'canal').place).toEqual({
       canal: { depths: [0.25, 0.5, 1, 0, 0, 0.125, 0, 0, 0, 0.75, 0, 0.375] },
     });
   });
@@ -574,7 +574,7 @@ describe('Glow water’s buds', () => {
       dailyContributions: daily({ 0: 1, 5: 2, 6: 3, 7: 1, 40: 2 }),
       longestStreak: { days: 3, from: '2026-01-06', to: '2026-01-08' },
     };
-    expect(levelOf(figures, 'glow-water').scene?.glow?.buds).toEqual([
+    expect(levelOf(figures, 'glow-water').place?.glow?.buds).toEqual([
       { day: 0, units: 1, streak: false },
       { day: 5, units: 1, streak: true },
       { day: 6, units: 1, streak: true },
@@ -591,7 +591,7 @@ describe('Glow water’s buds', () => {
       dailyContributions: daily({ 10: 1, 11: 1 }),
       longestStreak: { days: 2, from: '2026-01-11', to: '2026-01-12' },
     };
-    expect(levelOf(figures, 'glow-water').scene?.glow?.buds.map(({ streak }) => streak)).toEqual([false, false]);
+    expect(levelOf(figures, 'glow-water').place?.glow?.buds.map(({ streak }) => streak)).toEqual([false, false]);
   });
 
   it('bundles the active days in order, a bud for each bundle, coral where it holds a streak day', () => {
@@ -603,7 +603,7 @@ describe('Glow water’s buds', () => {
       dailyContributions: daily(active),
       longestStreak: { days: 3, from: '2026-01-05', to: '2026-01-07' },
     };
-    const buds = levelOf(figures, 'glow-water').scene?.glow?.buds ?? [];
+    const buds = levelOf(figures, 'glow-water').place?.glow?.buds ?? [];
     expect(buds).toHaveLength(31);
     expect(buds.slice(0, 3)).toEqual([
       { day: 0, units: 2, streak: false },

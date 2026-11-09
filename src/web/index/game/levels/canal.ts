@@ -43,12 +43,12 @@ const empty: LevelGeometry = {
   plats: [],
   spawn: { x: 0, y: 0 },
   pad: { x: 0, y: 0, w: 0 },
-  art: null,
+  collectible: null,
   emit: [],
 };
 
-export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): CanalLevel => {
-  const depths = story.scene?.canal?.depths ?? Array.from({ length: MONTHS }, () => 0);
+export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLevel => {
+  const depths = story.place?.canal?.depths ?? Array.from({ length: MONTHS }, () => 0);
   const depthOf = (month: number) => depths[clamp(month, 0, MONTHS - 1)] ?? 0;
   const load = (x: number) => {
     const q = clamp((x - level.c0) / (level.c1 - level.c0)) * MONTHS - 0.5;
@@ -122,7 +122,15 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): CanalLe
         pad,
         padRun: { x0: x1, x1: pad.x, y: PY },
         plats: [...plats, { x: ledge.x, w: ledge.w, y: PY - ledge.h }],
-        art: { x: ledge.x + 14, y: PY - ledge.h - 13, ledgeY: PY - ledge.h, seed: 0, got: false, seen: 0, i: 0 },
+        collectible: {
+          x: ledge.x + 14,
+          y: PY - ledge.h - 13,
+          ledgeY: PY - ledge.h,
+          seed: 0,
+          got: false,
+          seen: 0,
+          i: 0,
+        },
         emit: [{ x: pad.x + 15, y: PY - 6, r: 12, rate: 1.1, c: Vb[10] }],
       };
     },

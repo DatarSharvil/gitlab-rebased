@@ -1,6 +1,6 @@
 import { rng } from '../seededRandom';
 import { clamp, HC, lerp, TAU } from './kitPalette';
-import { ART, artIndex, floorBelow, type LevelPlay, type Tip } from './level';
+import { COLLECTIBLES, collectibleIndex, floorBelow, type LevelPlay, type Tip } from './level';
 
 export interface Keys {
   left: boolean;
@@ -136,13 +136,13 @@ const laidOut = (play: Play, level: Level) => {
   level.fT = 0;
   level.splash = null;
   level.dimK = 0;
-  const index = artIndex(level.kitId);
-  const art = level.geometry.art;
-  const known = ART[index];
-  if (!known) level.geometry.art = null;
-  else if (art) {
-    art.i = index;
-    art.seed = known.seed;
+  const index = collectibleIndex(level.kitId);
+  const collectible = level.geometry.collectible;
+  const known = COLLECTIBLES[index];
+  if (!known) level.geometry.collectible = null;
+  else if (collectible) {
+    collectible.i = index;
+    collectible.seed = known.seed;
   }
 };
 
@@ -169,7 +169,7 @@ export const createPlay = (level: Level, { view = { W: 480, H: 300 }, still = fa
     cam: 0,
     camY: 0,
     view,
-    got: ART.map(() => false),
+    got: COLLECTIBLES.map(() => false),
     moved: false,
     jumped: false,
     djumped: false,
@@ -295,14 +295,22 @@ export const inCone = (play: Play, wx: number, wy: number) => {
 
 const stepCollectible = (play: Play, dt: number) => {
   const ch = play.runner;
-  const art = play.level.geometry.art;
-  if (art && !art.got) {
-    art.seen = clamp(art.seen + (inCone(play, art.x, art.y) ? dt * 3 : -dt * 2));
-    if (Math.abs(ch.x - art.x) < 10 && ch.y - SH < art.y + 8 && ch.y > art.y - 8) {
-      art.got = true;
-      play.got[art.i] = true;
-      const name = ART[art.i]?.name ?? '';
-      play.pb = { t: 0, x: art.x, y: art.y, seed: art.seed, name, i: art.i, slot: false };
+  const collectible = play.level.geometry.collectible;
+  if (collectible && !collectible.got) {
+    collectible.seen = clamp(collectible.seen + (inCone(play, collectible.x, collectible.y) ? dt * 3 : -dt * 2));
+    if (Math.abs(ch.x - collectible.x) < 10 && ch.y - SH < collectible.y + 8 && ch.y > collectible.y - 8) {
+      collectible.got = true;
+      play.got[collectible.i] = true;
+      const name = COLLECTIBLES[collectible.i]?.name ?? '';
+      play.pb = {
+        t: 0,
+        x: collectible.x,
+        y: collectible.y,
+        seed: collectible.seed,
+        name,
+        i: collectible.i,
+        slot: false,
+      };
       announce(play, `${name} collected. Visor range widened.`);
       glitch(play, 1);
     }
@@ -312,7 +320,7 @@ const stepCollectible = (play: Play, dt: number) => {
     pb.t += dt;
     if (pb.t > 0.5 && !pb.slot) {
       pb.slot = true;
-      toast(play, `${pb.name} · ${collected(play)} of ${ART.length}`);
+      toast(play, `${pb.name} · ${collected(play)} of ${COLLECTIBLES.length}`);
     }
     if (pb.t > 1.1) play.pb = null;
   }

@@ -1,4 +1,4 @@
-import type { FrameCopyText } from '../phrases';
+import type { LevelCopyText } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
 import { campName } from './campFrame';
 
@@ -7,7 +7,7 @@ const NAMED_NEARBY = 2;
 const listed = (items: readonly string[]): string =>
   items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : (items[0] ?? '');
 
-export const gardenCopy = ({ projectMerges }: Pick<StoryFigures, 'projectMerges'>): FrameCopyText => {
+export const gardenCopy = ({ projectMerges }: Pick<StoryFigures, 'projectMerges'>): LevelCopyText => {
   if (!projectMerges.length) {
     return {
       headline: ['Your garden is ', { figure: 'still to grow', key: true }, '.'],

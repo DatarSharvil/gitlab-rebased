@@ -151,12 +151,12 @@ whose figure the run withheld is left out, never filled.
 _Avoid_: frame copy, slide text, blurb, fact
 
 **Runner** — the reader's character: beams in on a pad, runs, jumps, double jumps and glides through a level, and beams
-out on the pad at its end. Brand orange belongs to the runner, a collectible's glow and the HUD's marker, and nowhere
-else in a level.
+out on the pad at its end. Brand orange belongs to the runner, a collectible's glow and the HUD's marker; elsewhere in a
+level it appears only where the kit draws it.
 _Avoid_: player, protagonist, avatar, lead block
 
 **Collectible** — the object above a ledge in most levels; each one taken widens the runner's visor light and threads
-its cloak.
+its cloak. What the reader reads calls it an artifact, the kit's word: the HUD, Boot and the end screen.
 _Avoid_: artifact, which here is a claude.ai page
 
 **Gate field** — the loader's stage: a dithered beam over a breathing grid. Every service page stands on it, with the
@@ -176,11 +176,12 @@ _Avoid_: biome, location, theme
 Artisan, decided by how much they reviewed against wrote, how much they merged, and what they added against removed.
 _Avoid_: personality, code personality, Machine, Builder
 
-**Emblem** — an archetype's pixel mark, printed in Your class and carried onto the card.
+**Emblem** — an archetype's pixel mark, printed in Your class.
 _Avoid_: builder's scene, icon, badge
 
-**Card** — the reader's year as a card, closing the run: their handle, their archetype's emblem, and a grid of what
-they shipped and reviewed. Their link's preview and the image they share show the same card.
+**Card** — the reader's year as a card, closing the run: their handle, their archetype, the three numbers of their year
+they pick, and an art panel drawn in their archetype's look. Their link's preview and the image they share show the same
+card. What the reader reads calls a sample card an imprint, the kit's word.
 _Avoid_: imprint, badge, avatar, trading card
 
 **Rebased component** — this app's recreation of a Pajamas component, named `Rebased<Name>`: `RebasedButton`. It

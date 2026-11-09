@@ -1,7 +1,7 @@
 // Ported from kit 2026-11-08: the card's record, its tag, serial and three numbers (game.js 1252-1257).
 import { type ArchetypeFigures, type ArchetypeKey, archetype } from '../../archetype';
 import type { StoryFigures } from '../../storyFigures';
-import { type ArchetypeLook, lookOf } from './imprint';
+import { type ArchetypeLook, lookOf } from './cardPanel';
 
 export type EndCardSources = ArchetypeFigures &
   Pick<

@@ -22,7 +22,7 @@ export interface Notch {
   used: boolean;
 }
 
-interface Scene {
+interface Backdrop {
   sky: Sky;
   far: Far;
   cloud: HTMLCanvasElement;
@@ -38,7 +38,7 @@ export interface FirstLightLevel extends Level {
   fallen: Plat;
   posts: number[];
   counted: number;
-  scene: Scene | null;
+  backdrop: Backdrop | null;
 }
 
 const PARTS: Record<number, string> = { 0: 'Night', 6: 'Morning', 12: 'Afternoon', 18: 'Evening' };
@@ -59,7 +59,7 @@ const empty: LevelGeometry = {
   plats: [],
   spawn: { x: 0, y: 0 },
   pad: { x: 0, y: 0, w: 0 },
-  art: null,
+  collectible: null,
   emit: [],
 };
 
@@ -70,7 +70,7 @@ const ring = (g: G2, dial: { x: number }, PY: number, rad: number, col: string, 
   }
 };
 
-const buildScene = (level: FirstLightLevel, canvasOf: CanvasOf, W: number, H: number): Scene => {
+const buildBackdrop = (level: FirstLightLevel, canvasOf: CanvasOf, W: number, H: number): Backdrop => {
   const { HOR, PY } = level.geometry;
   const sky = skyBuild(canvasOf, level.kitId, W, SKY, HOR + 1, null, null);
   const sg = contextOf(sky.sky);
@@ -177,7 +177,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
     fallen: { x: 0, w: 0, y: 0 },
     posts: [],
     counted: 0,
-    scene: null,
+    backdrop: null,
     motes: [],
     done: false,
     fall: 0,
@@ -214,7 +214,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
       }
       const posts: number[] = [];
       for (let px = 70; px < LW - 100; px += 74) posts.push(px);
-      Object.assign(level, { dial, breaks, fallen, pillar, notches, posts, counted: 0, scene: null });
+      Object.assign(level, { dial, breaks, fallen, pillar, notches, posts, counted: 0, backdrop: null });
       level.geometry = {
         LW,
         LH: H,
@@ -224,7 +224,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
         pad,
         padRun: { x0: last.x + 6, x1: pad.x, y: PY },
         plats,
-        art: null,
+        collectible: null,
         emit: [
           { x: LW * 0.5, y: PY - H * 0.15, r: LW * 0.5, rate: 1, c: DAWN.b },
           { x: pad.x + 15, y: PY - 6, r: 12, rate: 1.1, c: DAWN.b },
@@ -233,7 +233,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
     },
     build(canvasOf, { W, H }) {
       const { LW, PY, pad } = level.geometry;
-      level.scene = buildScene(level, canvasOf, W, H);
+      level.backdrop = buildBackdrop(level, canvasOf, W, H);
       const mid = canvasOf(LW, H);
       const g = contextOf(mid);
       drawTerrace(level, g, H);
@@ -241,7 +241,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
       canopy(g, 0, Math.round(LW * 0.22), H * 0.14, 650, DAWN_V, TRK_D);
       canopy(g, Math.round(LW * 0.8), LW, H * 0.12, 651, DAWN_V, TRK_D);
       padDraw(g, pad.x, PY, pad.w);
-      const built = { mid, horizon: level.scene.sky.horizon, wash: level.scene.sky.wash };
+      const built = { mid, horizon: level.backdrop.sky.horizon, wash: level.backdrop.sky.wash };
       washAll(built);
       return built;
     },
@@ -261,13 +261,13 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
     back(frame) {
       const { X, W, H, T, cx } = frame;
       const { HOR, PY } = level.geometry;
-      const scene = level.scene;
-      if (!scene) return;
-      X.drawImage(scene.sky.sky, 0, 0);
-      drawShimmer(frame, scene.sky.shm, cx, 0);
-      stars(frame, scene.sky.stars, 0);
-      drawFar(frame, scene.far, cx, HOR, PY, scene.sky.horizon);
-      X.drawImage(scene.cloud, 0, PY + 8);
+      const backdrop = level.backdrop;
+      if (!backdrop) return;
+      X.drawImage(backdrop.sky.sky, 0, 0);
+      drawShimmer(frame, backdrop.sky.shm, cx, 0);
+      stars(frame, backdrop.sky.stars, 0);
+      drawFar(frame, backdrop.far, cx, HOR, PY, backdrop.sky.horizon);
+      X.drawImage(backdrop.cloud, 0, PY + 8);
       for (let i = 0; i < 8; i++) {
         const y = PY + 12 + i * Math.round((H - PY - 20) / 8);
         const x = Math.round(((((i * 131.7 + T * (6 + i * 2) - cx * 0.6) % (W + 80)) + W + 80) % (W + 80)) - 40);
@@ -314,7 +314,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
       glowAt(frame, pad.x + pad.w / 2 - cx, PY + 2, Math.round(W * 0.04), DAWN.b, 0.18);
     },
     fg({ X, W, cx }) {
-      const fgc = level.scene?.fgc;
+      const fgc = level.backdrop?.fgc;
       if (!fgc) return;
       const o = wrapX(-cx * 1.4, W * 2);
       X.drawImage(fgc, Math.round(o), 0);

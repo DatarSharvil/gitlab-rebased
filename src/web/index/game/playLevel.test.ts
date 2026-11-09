@@ -15,7 +15,7 @@ describe('atMoment', () => {
     });
   });
 
-  it('opens at payoff with the moment landed and the runner still in the room', () => {
+  it('opens at payoff with the moment landed and the runner still in the level', () => {
     const play = atMoment(level(), 'payoff', bootRoute());
     expect({ done: play.level.done, hidden: play.runner.hidden }).toEqual({ done: true, hidden: false });
   });

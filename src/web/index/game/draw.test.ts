@@ -9,7 +9,7 @@ import { driven } from './playLevel';
 const canvasOf = (width: number, height: number) => recordingCanvas(width, height).canvas;
 
 describe('drawPlay', () => {
-  it('draws every moment of a run through Boot, the room built once', () => {
+  it('draws every moment of a run through Boot, built once', () => {
     const play = createPlay(boot({ id: 'boot', name: 'Boot' }));
     const surface = surfaceFor(canvasOf(480, 300), canvasOf, 480, 300);
     const route = bootRoute();

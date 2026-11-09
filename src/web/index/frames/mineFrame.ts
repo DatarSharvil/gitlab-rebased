@@ -1,4 +1,4 @@
-import type { FrameCopyText, Phrase } from '../phrases';
+import type { LevelCopyText, Phrase } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
 
 type Mine = Pick<StoryFigures, 'contributions' | 'activeDays' | 'longestStreak' | 'dailyContributions'>;
@@ -32,7 +32,7 @@ const daysOf = ({ activeDays, longestStreak, dailyContributions }: Mine): Phrase
   return [...across, '.'];
 };
 
-export const mineCopy = (mine: Mine): FrameCopyText => {
+export const mineCopy = (mine: Mine): LevelCopyText => {
   const { contributions } = mine;
   if (contributions <= 0) {
     return {
