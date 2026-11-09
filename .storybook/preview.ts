@@ -8,14 +8,7 @@ const preview: Preview = {
   parameters: {
     options: {
       storySort: {
-        order: [
-          'Build Log',
-          'Levels',
-          ['Boot'],
-          'Dashboard',
-          'Components',
-          'Service',
-        ],
+        order: ['Build Log', 'Levels', ['Boot'], 'Dashboard', 'Components', 'Service'],
       },
     },
   },

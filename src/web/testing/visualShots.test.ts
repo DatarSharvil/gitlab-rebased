@@ -42,6 +42,10 @@ describe('visualShots', () => {
     const before = indexOf(['levels-boot--arrival', 'Levels/Boot'], ['levels-boot--guardian', 'Levels/Boot']);
     const after = indexOf(['levels-boot--guardian', 'Levels/Boot'], ['levels-boot--minimum', 'Levels/Boot']);
 
-    expect(visualShots(before, after)).toEqual(['levels-boot--arrival', 'levels-boot--guardian', 'levels-boot--minimum']);
+    expect(visualShots(before, after)).toEqual([
+      'levels-boot--arrival',
+      'levels-boot--guardian',
+      'levels-boot--minimum',
+    ]);
   });
 });
