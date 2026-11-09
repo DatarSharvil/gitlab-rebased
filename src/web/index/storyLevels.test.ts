@@ -361,7 +361,9 @@ describe('the level copy', () => {
     const linked = (issueCount: number, commentCount: number | null) =>
       read(levelOf({ ...guardian, issueCount, commentCount }, 'complex').copy.arrival)[1];
 
-    expect(linked(84, 54)).toBe('All of it linked by what you shipped and reviewed: 84 issues, 54 comments along the way.');
+    expect(linked(84, 54)).toBe(
+      'All of it linked by what you shipped and reviewed: 84 issues, 54 comments along the way.',
+    );
     expect(linked(1, 1)).toBe('All of it linked by what you shipped and reviewed: 1 issue, 1 comment along the way.');
   });
 

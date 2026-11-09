@@ -313,7 +313,11 @@ const alongTheWay = (issueCount: number, commentCount: number | null): Phrase[] 
     ...(commentCount ? [counted(commentCount, 'comment')] : []),
   ];
   if (along.length === 0) return [`${LINKED}.`];
-  return [`${LINKED}: `, ...along.flatMap((figure, i): Phrase[] => [...(i ? [', '] : []), { figure }]), ' along the way.'];
+  return [
+    `${LINKED}: `,
+    ...along.flatMap((figure, i): Phrase[] => [...(i ? [', '] : []), { figure }]),
+    ' along the way.',
+  ];
 };
 
 export const complexCopy = ({

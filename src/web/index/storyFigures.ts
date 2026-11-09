@@ -1,3 +1,4 @@
+import { withinTheYear } from '~/shared/years';
 import { type ExchangeSources, exchanges } from '../dashboard/people/interactions';
 import {
   type ActivitySources,
@@ -17,7 +18,6 @@ import {
   type MergeRequestBuckets,
   population,
 } from '../projections/population';
-import { withinTheYear } from '~/shared/years';
 import type { StoryYear } from './storyYear';
 
 interface AuthoredAggregates {
