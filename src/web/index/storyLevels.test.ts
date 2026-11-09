@@ -372,6 +372,35 @@ describe('the level copy', () => {
     ]);
   });
 
+  it('names the issues and comments along the way that linked The complex', () => {
+    const linked = (issueCount: number, commentCount: number | null) =>
+      read(levelOf({ ...guardian, issueCount, commentCount }, 'complex').copy.arrival)[1];
+
+    expect(linked(84, 54)).toBe(
+      'All of it linked by what you shipped and reviewed: 84 issues, 54 comments along the way.',
+    );
+    expect(linked(1, 1)).toBe('All of it linked by what you shipped and reviewed: 1 issue, 1 comment along the way.');
+  });
+
+  it('drops The complex’s clause for a figure withheld or never there, rather than a zero', () => {
+    const linked = (issueCount: number, commentCount: number | null) =>
+      read(levelOf({ ...guardian, issueCount, commentCount }, 'complex').copy.arrival)[1];
+
+    expect(linked(84, null)).toBe('All of it linked by what you shipped and reviewed: 84 issues along the way.');
+    expect(linked(0, 54)).toBe('All of it linked by what you shipped and reviewed: 54 comments along the way.');
+    expect(linked(0, null)).toBe('All of it linked by what you shipped and reviewed.');
+  });
+
+  it('counts The complex’s other projects onto home, and counts nothing for a single project', () => {
+    expect(levelOf(guardian, 'complex').copy.counter).toEqual({ total: 8, unit: 'linked to home' });
+    expect(levelOf(FIXTURES.minimum.figures, 'complex').copy.counter).toBeUndefined();
+  });
+
+  it('hands The complex its towers and its people, and nothing else of the figures', () => {
+    expect(levelOf(guardian, 'complex').scene).toEqual({ network: { towers: 8, people: 22 } });
+    expect(levelOf(FIXTURES.minimum.figures, 'complex').scene).toEqual({ network: { towers: 0, people: 1 } });
+  });
+
   it('waits on The canal’s headline until it is all on main, and counts no branches', () => {
     const canal = levelOf(guardian, 'canal');
     expect(read(canal.copy.arrival)).toEqual(['']);

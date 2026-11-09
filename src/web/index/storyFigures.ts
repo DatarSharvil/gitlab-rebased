@@ -1,3 +1,4 @@
+import { withinTheYear } from '~/shared/years';
 import { type ExchangeSources, exchanges } from '../dashboard/people/interactions';
 import {
   type ActivitySources,
@@ -78,6 +79,8 @@ export interface StoryFigures {
   monthlyMerges: number[];
   longestStreak: { days: number; from: string; to: string } | null;
   topCollaborators: { username: string; exchanges: number }[];
+  issueCount: number;
+  commentCount: number | null;
 }
 
 export interface ProjectMerges {
@@ -106,7 +109,8 @@ const dailyOf = (days: Map<string, number>, year: number): number[] => {
 };
 
 export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYear): StoryFigures => {
-  const { authoredMergeRequests, reviewedMergeRequests, issues, epics, username } = sources;
+  const { authoredMergeRequests, reviewedMergeRequests, issues, epics, contributions, username } = sources;
+  const ofTheYear = ({ createdAt }: { createdAt: string }) => withinTheYear(createdAt, year);
 
   const authored = population(authoredMergeRequests);
   const reviewed = population(reviewedMergeRequests);
@@ -164,6 +168,10 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
       },
       username,
     ).slice(0, TOP_COLLABORATORS),
+    issueCount: population(issues).filter(ofTheYear).length,
+    commentCount: contributions
+      ? population(contributions).filter((event) => event.action === 'commented' && ofTheYear(event)).length
+      : null,
   };
   for (const figure of withheld) figures[figure] = null;
   return figures;

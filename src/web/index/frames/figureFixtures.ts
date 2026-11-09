@@ -31,6 +31,8 @@ interface ReadersYear {
   coauthors: number;
   comments: Record<string, number>;
   duoReviewed?: number;
+  issues?: number;
+  commented?: number;
 }
 
 const HOUR_MS = 3_600_000;
@@ -120,11 +122,17 @@ const sourcesOf = (year: ReadersYear): Sources => {
         createdAt: `${monthOf(month)}-15T12:00:00Z`,
       })),
     },
-    issues: { publicIssues: [], privateIssues: [] },
+    issues: {
+      publicIssues: [],
+      privateIssues: repeated(year.issues ?? 0, { createdAt: `${FIXTURE_YEAR}-05-12T12:00:00Z`, closedAt: null }),
+    },
     epics: { publicEpics: [], privateEpics: [] },
     contributions: {
       publicContributions: activeDays(year.streak).map((day) => ({ createdAt: `${day}T12:00:00Z`, action: 'pushed' })),
-      privateContributions: [],
+      privateContributions: repeated(year.commented ?? 0, {
+        createdAt: `${year.streak.from}T15:00:00Z`,
+        action: 'commented' as const,
+      }),
     },
   };
 };
@@ -501,6 +509,10 @@ export const DUO_CASES = {
     mergedByMonth: [12, 12, 12, 12, 12, 12, 12, 12, 11, 11, 11, 11],
     duoReviewed: 140,
   }),
+} satisfies Record<string, StoryFigures>;
+
+export const COMPLEX_CASES = {
+  linked: guardianWith({ issues: 84, commented: 54 }),
 } satisfies Record<string, StoryFigures>;
 
 export const BEACON_CASES = {

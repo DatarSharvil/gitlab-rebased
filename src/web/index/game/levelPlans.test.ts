@@ -19,6 +19,7 @@ describe('LEVEL_PLANS', () => {
       'beacons',
       'big-climb',
       'stilt-village',
+      'complex',
       'canal',
       'your-class',
     ]);

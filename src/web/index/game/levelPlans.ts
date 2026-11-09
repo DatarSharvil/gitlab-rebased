@@ -13,6 +13,8 @@ import { camp } from './levels/camp';
 import { campRoute } from './levels/campRoute';
 import { canal } from './levels/canal';
 import { canalRoute } from './levels/canalRoute';
+import { complex } from './levels/complex';
+import { complexRoute } from './levels/complexRoute';
 import { duoBay } from './levels/duoBay';
 import { duoBayRoute } from './levels/duoBayRoute';
 import { firstCommit } from './levels/firstCommit';
@@ -44,6 +46,7 @@ export const LEVEL_PLANS: readonly LevelPlan[] = [
   { id: 'beacons', build: beacons, route: beaconsRoute },
   { id: 'big-climb', build: bigClimb, route: bigClimbRoute },
   { id: 'stilt-village', build: stiltVillage, route: stiltVillageRoute },
+  { id: 'complex', build: complex, route: complexRoute },
   { id: 'canal', build: canal, route: canalRoute },
   { id: 'your-class', build: yourClass, route: yourClassRoute },
 ];
