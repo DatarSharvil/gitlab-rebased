@@ -62,4 +62,13 @@ describe('arrivalAnnouncement', () => {
   it('announces the level number, name and copy', () => {
     expect(arrivalAnnouncement(bootOf())).toMatch(/^Level 1, Boot\. Rebased \d{4}\. @.+, you wake/);
   });
+
+  it('leaves out the parts a level arrives without, rather than speaking empty sentences', () => {
+    const yourClass = storyLevels(FIXTURES.guardian.figures, {
+      reader: FIXTURES.guardian.subject,
+      gitlabYear: FIXTURE_YEAR,
+    }).find(({ id }) => id === 'your-class');
+    if (!yourClass) throw new Error('Your class is not in the run');
+    expect(arrivalAnnouncement(yourClass)).toBe(`Level ${yourClass.hud.number}, Your class.`);
+  });
 });

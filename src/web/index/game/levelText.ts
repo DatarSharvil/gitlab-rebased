@@ -23,7 +23,8 @@ export const captionOf = ({ copy }: Pick<StoryLevel, 'copy'>, done: boolean, cou
 
 export const arrivalAnnouncement = (story: Pick<StoryLevel, 'hud' | 'name' | 'copy'>) => {
   const { headline, body } = captionOf(story, false);
-  return `Level ${story.hud.number}, ${story.name}. ${spoken(headline)}. ${body}`;
+  const said = spoken(headline);
+  return [`Level ${story.hud.number}, ${story.name}.`, said && `${said}.`, body].filter(Boolean).join(' ');
 };
 
 export const padded = (count: number) => String(count).padStart(2, '0');
