@@ -36,6 +36,22 @@ describe('Stilt village', () => {
     expect(toasts(play)).toEqual(['@mkhalil · 64 exchanges', 'Village lit', 'Heart · 1 of 8']);
   });
 
+  it('lights a bundled village of more than twenty-four teammates to its whole count', () => {
+    const topCollaborators = Array.from({ length: 30 }, (_, index) => ({
+      username: `p${index}`,
+      exchanges: 30 - index,
+    }));
+    const level = levelOf({ ...FIXTURES.guardian.figures, uniqueCollaborators: 30, topCollaborators });
+    const play = playLevel(level, stiltVillageRoute(), 60);
+
+    expect({
+      houses: level.houses.length,
+      counted: level.counted,
+      done: level.done,
+      beamedOut: play.beamedOut,
+    }).toEqual({ houses: 15, counted: 465, done: true, beamedOut: true });
+  });
+
   it('reaches the pad and lands the moment for every fixture that shows Stilt village', () => {
     const fixtures: Record<string, StoryFigures> = {
       ...Object.fromEntries(Object.entries(FIXTURES).map(([name, { figures }]) => [name, figures])),

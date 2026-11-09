@@ -394,8 +394,8 @@ describe('the top collaborators', () => {
     ]);
   });
 
-  it('keeps the leading twenty-four and leaves out the reader and bots', () => {
-    const people = Array.from({ length: 10 }, (_, index) => `person${index}`);
+  it('keeps every collaborator, the leading first, and leaves out the reader and bots', () => {
+    const people = Array.from({ length: 30 }, (_, index) => `person${index}`);
     const counted = figures(
       authored(
         people.map((_, index) =>
@@ -414,8 +414,8 @@ describe('the top collaborators', () => {
     );
 
     expect(counted.topCollaborators.map(({ username }) => username)).toEqual([...people].reverse());
-    expect(counted.topCollaborators[0]).toEqual({ username: 'person9', exchanges: 10 });
-    expect(counted.topCollaborators[9]).toEqual({ username: 'person0', exchanges: 1 });
+    expect(counted.topCollaborators[0]).toEqual({ username: 'person29', exchanges: 30 });
+    expect(counted.topCollaborators[29]).toEqual({ username: 'person0', exchanges: 1 });
   });
 
   it('names nobody from private work', () => {

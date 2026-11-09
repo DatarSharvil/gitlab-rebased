@@ -95,8 +95,6 @@ const byMergesThenName = (a: ProjectMerges, b: ProjectMerges): number =>
 
 const DAY_MS = 86_400_000;
 
-const TOP_COLLABORATORS = 24;
-
 const daysInYear = (year: number) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY_MS;
 
 const dailyOf = (days: Map<string, number>, year: number): number[] => {
@@ -167,7 +165,7 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
         publicEpicRecords: itemised(epics),
       },
       username,
-    ).slice(0, TOP_COLLABORATORS),
+    ),
     issueCount: population(issues).filter(ofTheYear).length,
     commentCount: contributions
       ? population(contributions).filter((event) => event.action === 'commented' && ofTheYear(event)).length

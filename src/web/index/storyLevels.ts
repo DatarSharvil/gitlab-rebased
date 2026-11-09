@@ -108,15 +108,27 @@ interface LevelSpec<K extends keyof StoryFigures> {
   closest?: (figures: Pick<StoryFigures, K>) => Closest | undefined;
 }
 
-interface Counted {
-  objects: LevelObjects;
-  bundle: { per: number; object: string; unit?: string };
+interface Bundling {
+  per: number;
+  object: string;
+  each?: string;
 }
 
-const bundled = (copy: LevelCopy, { per, object, unit }: Counted['bundle']): LevelCopy =>
-  per > 1 && copy.counter
-    ? { ...copy, counter: { ...copy.counter, unit: unit ?? copy.counter.unit, per: `${inWords(per)} per ${object}` } }
+interface Counted {
+  objects: LevelObjects;
+  bundles: Bundling[];
+  unit?: string;
+}
+
+const bundleNamed = ({ per, object, each }: Bundling): string =>
+  `${inWords(per)}${each ? ` ${plural(per, each)}` : ''} per ${object}`;
+
+const bundled = (copy: LevelCopy, { bundles, unit }: Counted): LevelCopy => {
+  const named = bundles.filter(({ per }) => per > 1).map(bundleNamed);
+  return named.length > 0 && copy.counter
+    ? { ...copy, counter: { ...copy.counter, unit: unit ?? copy.counter.unit, per: named.join(', ') } }
     : copy;
+};
 
 interface LevelBuilder {
   shown: (figures: StoryFigures) => boolean;
@@ -138,7 +150,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       name: spec.name,
       objective: spec.objective,
       code: spec.code(own),
-      copy: counted ? bundled(copy, counted.bundle) : copy,
+      copy: counted ? bundled(copy, counted) : copy,
       ...(counted && { objects: counted.objects }),
       ...(spec.hours && { hours: spec.hours(own) }),
       ...(spec.stone && { stone: spec.stone(own) }),
@@ -240,7 +252,8 @@ const LEVELS: LevelBuilder[] = [
       const planks = objectsOf('plank', totalMergedMRs);
       return {
         objects: { planks: { ...planks, monthLines: monthLinesOf(monthlyMerges, planks) } },
-        bundle: { per: planks.per, object: 'plank', unit: plural(totalMergedMRs, 'change') },
+        bundles: [{ per: planks.per, object: 'plank' }],
+        unit: plural(totalMergedMRs, 'change'),
       };
     },
   }),
@@ -254,7 +267,7 @@ const LEVELS: LevelBuilder[] = [
     copy: (figures) => glowWaterCopy(figures, objectsOf('light', figures.activeDays).per),
     objects: ({ activeDays }) => {
       const lights = objectsOf('light', activeDays);
-      return { objects: { lights }, bundle: { per: lights.per, object: 'light', unit: plural(activeDays, 'day') } };
+      return { objects: { lights }, bundles: [{ per: lights.per, object: 'light' }], unit: plural(activeDays, 'day') };
     },
     place: (figures, objects) => ({ glow: { buds: glowBuds(figures, objects?.lights ?? { per: 1, count: 0 }) } }),
   }),
@@ -268,7 +281,7 @@ const LEVELS: LevelBuilder[] = [
     copy: ({ duoReviewedMRs }) => duoBayCopy(duoReviewedMRs),
     objects: ({ duoReviewedMRs }) => {
       const letters = objectsOf('letter', duoReviewedMRs);
-      return { objects: { letters }, bundle: { per: letters.per, object: 'letter' } };
+      return { objects: { letters }, bundles: [{ per: letters.per, object: 'letter' }] };
     },
   }),
   level({
@@ -298,7 +311,7 @@ const LEVELS: LevelBuilder[] = [
     objects: ({ projectMerges, totalMergedMRs }) => {
       const blocks = objectsOf('block', totalMergedMRs);
       const lit = Math.ceil((projectMerges[0]?.merged ?? 0) / blocks.per);
-      return { objects: { blocks: { ...blocks, lit } }, bundle: { per: blocks.per, object: 'block' } };
+      return { objects: { blocks: { ...blocks, lit } }, bundles: [{ per: blocks.per, object: 'block' }] };
     },
     sign: ({ projectMerges }) => projectMerges[0]?.name ?? '',
   }),
@@ -314,7 +327,8 @@ const LEVELS: LevelBuilder[] = [
       const pillars = objectsOf('pillar', projectMerges.length - 1);
       return {
         objects: { pillars, beacons: beaconsOf(projectMerges.slice(1), pillars.per) },
-        bundle: { per: pillars.per, object: 'beacon', unit: plural(projectMerges.length - 1, 'project') },
+        bundles: [{ per: pillars.per, object: 'beacon' }],
+        unit: plural(projectMerges.length - 1, 'project'),
       };
     },
   }),
@@ -339,9 +353,17 @@ const LEVELS: LevelBuilder[] = [
     copy: stiltVillageCopy,
     objects: ({ topCollaborators }) => {
       const houses = objectsOf('house', topCollaborators.length);
-      const { per } = objectsOf('window', Math.max(0, ...topCollaborators.map(({ exchanges }) => exchanges)));
-      const counts = topCollaborators.map(({ exchanges }) => Math.ceil(exchanges / per));
-      return { objects: { houses, windows: { per, counts } }, bundle: { per, object: 'window' } };
+      const lit = Array.from({ length: houses.count }, (_, i) =>
+        totalExchanges(topCollaborators.slice(i * houses.per, (i + 1) * houses.per)),
+      );
+      const { per } = objectsOf('window', Math.max(0, ...lit));
+      return {
+        objects: { houses, windows: { per, counts: lit.map((exchanges) => Math.ceil(exchanges / per)) } },
+        bundles: [
+          { per, object: 'window' },
+          { per: houses.per, object: 'house', each: 'teammate' },
+        ],
+      };
     },
     closest: ({ topCollaborators: [top] }) => top && { username: top.username, exchanges: top.exchanges },
   }),

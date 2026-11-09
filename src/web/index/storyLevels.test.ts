@@ -523,6 +523,22 @@ describe('the objects a counting level draws', () => {
     expect(counterLine(village.copy.counter, 9)).toBe('9 of 59 exchanges lit, five per window');
   });
 
+  it('bundles the houses past twenty-four, so every teammate’s exchanges still light a window', () => {
+    const topCollaborators = Array.from({ length: 30 }, (_, index) => ({
+      username: `p${index}`,
+      exchanges: 30 - index,
+    }));
+    const village = levelOf({ ...guardian, uniqueCollaborators: 30, topCollaborators }, 'stilt-village');
+    expect(village.objects).toEqual({
+      houses: { per: 2, count: 15 },
+      windows: { per: 5, counts: [12, 11, 11, 10, 9, 8, 7, 7, 6, 5, 4, 3, 3, 2, 1] },
+    });
+    expect(village.code).toBe('RV/465');
+    expect(counterLine(village.copy.counter, 0)).toBe(
+      '0 of 465 exchanges lit, five per window, two teammates per house',
+    );
+  });
+
   it('names the closest teammate for the brightest house in Stilt village', () => {
     expect(levelOf(guardian, 'stilt-village').closest).toEqual({ username: 'mkhalil', exchanges: 64 });
   });
