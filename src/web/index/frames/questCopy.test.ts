@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import { builderTypeCopy } from '../archetypeCopy';
+import { peakOf } from '../peakMonth';
+import { type LevelCopyText, shownCopy, spoken } from '../phrases';
 import { bridgeCopy } from './bridgeFrame';
-import { builderTypeCopy } from './builderTypeFrame';
 import { buildWithGitLabCopy } from './buildWithGitLabFrame';
 import { campCopy } from './campFrame';
-import { climbCopy, peakOf } from './climbFrame';
+import { climbCopy } from './climbFrame';
 import { crewCopy } from './crewFrame';
-import { type FrameCopyText, shownCopy, spoken } from './frameCopy';
 import { gardenCopy } from './gardenFrame';
 import { heartsCopy } from './heartsFrame';
 import { meadowCopy, rhythmOf } from './meadowFrame';
 import { mineCopy } from './mineFrame';
 import { startCopy } from './startFrame';
 
-const said = (copy: FrameCopyText) => {
+const said = (copy: LevelCopyText) => {
   const { headline, body } = shownCopy(copy);
   return [spoken(headline), ...body.map(spoken)];
 };
 
-const keyOf = (copy: FrameCopyText) =>
+const keyOf = (copy: LevelCopyText) =>
   shownCopy(copy).headline.flatMap((phrase) => (typeof phrase !== 'string' && phrase.key ? [phrase.text] : []));
 
 describe('the start', () => {

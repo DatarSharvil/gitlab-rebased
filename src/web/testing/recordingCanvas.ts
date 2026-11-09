@@ -52,3 +52,6 @@ export const recordingCanvas = (width = 0, height = 0): { canvas: HTMLCanvasElem
   const canvas = { width, height, getContext: () => context };
   return { canvas: canvas as unknown as HTMLCanvasElement, drawn };
 };
+
+export const recordingCanvasOf = (width: number, height: number): HTMLCanvasElement =>
+  recordingCanvas(width, height).canvas;

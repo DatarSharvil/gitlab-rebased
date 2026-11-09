@@ -1,17 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { Resvg } from '@resvg/resvg-js';
-import { renderShareCard, shareCardAssets } from '../src/web/components/rebased/renderShareCard';
+import { renderCardImage, renderShareCard } from '../src/web/components/rebased/renderShareCard';
 import { shareCardOf } from '../src/web/figures/shareCard';
-import {
-  EDGE_CASES,
-  FIXTURE_YEAR,
-  FIXTURES,
-  linesWithheld,
-  type StoryFixture,
-} from '../src/web/index/frames/figureFixtures';
-import { roadCardDrawing } from '../src/web/index/frames/roadCardDrawing';
-import { cardFaces, roadCardSvg } from '../src/web/index/frames/roadCardSvg';
+import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../src/web/index/figureFixtures';
 
 const into = process.argv[2];
 
@@ -27,10 +18,8 @@ const CARDS: Record<string, StoryFixture> = {
 };
 
 await mkdir(into, { recursive: true });
-const faces = cardFaces(await shareCardAssets());
 for (const [name, { subject, figures }] of Object.entries(CARDS)) {
   const shared = shareCardOf(figures, subject.username, FIXTURE_YEAR);
   await writeFile(join(into, `${name}.png`), await renderShareCard(shared));
-  const image = roadCardSvg(roadCardDrawing(shared.card), faces);
-  await writeFile(join(into, `${name}-share.png`), new Resvg(image).render().asPng());
+  await writeFile(join(into, `${name}-share.png`), await renderCardImage(shared));
 }

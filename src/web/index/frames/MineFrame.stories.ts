@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { FIXTURES } from './figureFixtures';
+import { FIXTURES } from '../figureFixtures';
 import { figuresStory, frameMeta } from './frameStorybook';
 
 const meta = { title: 'Frames/The mine', ...frameMeta('mine', 0.85) };

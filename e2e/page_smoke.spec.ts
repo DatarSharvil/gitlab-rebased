@@ -3,9 +3,6 @@ import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { BACKDROP_INKS, DARKEST_INKS } from '../src/web/index/backdrop';
-import { BG } from '../src/web/index/palette';
-import { luminance, screened } from '../src/web/testing/contrast';
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -29,14 +26,6 @@ function findPublishedPages(): string[] {
 }
 
 const publishedPages = findPublishedPages();
-
-const LAND_UNDER_COPY = (() => {
-  const grounds = [...DARKEST_INKS].map((ink) =>
-    screened(BG, BACKDROP_INKS[ink] ?? [255, 255, 255]).map((value) => Math.ceil(value)),
-  );
-  const [r, g, b] = grounds.reduce((brightest, each) => (luminance(each) > luminance(brightest) ? each : brightest));
-  return `rgb(${r},${g},${b})`;
-})();
 
 const actionBar = (page: Page) => page.locator('#action-bar');
 
@@ -310,200 +299,67 @@ test.describe('every published page', () => {
     });
   }
 
-  test.describe('stepping the story with the keyboard', () => {
+  test.describe('the run', () => {
     test.use({ reducedMotion: 'reduce' });
 
-    test('begins on Enter, steps each part with the arrows and j/k, and says where it landed', async ({ page }) => {
+    const started = async (page: Page) => {
       await page.goto('/index.html', { waitUntil: 'load' });
-      const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
-      await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
-      const count = await ticks.count();
-      const heard = page.getByRole('status').filter({ hasText: /^Part / });
-
+      const start = page.getByRole('button', { name: /Start your run/ });
+      await expect(start).toBeFocused({ timeout: 20_000 });
       await page.keyboard.press('Enter');
-      await expect(heard).toHaveText(new RegExp(`^Part 2 of ${count}: `));
-      await expect(ticks.nth(1)).toHaveAttribute('aria-current', 'step');
+      await expect(page.getByRole('button', { name: 'Skip level and beam to the next' })).toBeVisible();
+    };
 
-      for (let part = 3; part <= count; part += 1) {
-        await page.keyboard.press(part % 2 ? 'ArrowRight' : 'j');
-        await expect(heard).toHaveText(new RegExp(`^Part ${part} of ${count}: `));
-        await expect(ticks.nth(part - 1)).toHaveAttribute('aria-current', 'step');
+    test('opens on the loader, focuses Start your run once the year is ready, and plays Boot on Enter', async ({
+      page,
+    }) => {
+      await started(page);
+
+      await expect(page.locator('.caption h2')).toBeVisible();
+      await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
+      await expect(page.locator('.story-game p[aria-live]')).toHaveText(/^Level 1, Boot\. /);
+      const { violations } = await new AxeBuilder({ page }).include('.caption').include('.hud').analyze();
+      expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
+    });
+
+    test('skips through every level shown to the card', async ({ page }) => {
+      await started(page);
+      const skip = page.getByRole('button', { name: 'Skip level and beam to the next' });
+      const runAgain = page.getByRole('button', { name: 'Run again' });
+      const heard = page.locator('.story-game p[aria-live]');
+      const total = Number(/\/\s*(\d+)/.exec((await page.locator('.hud .top-right').textContent()) ?? '')?.[1]);
+      expect(total, 'the HUD names how many levels are shown').toBeGreaterThan(1);
+
+      const skipped = async () => {
+        const name = await page.locator('.caption .eyebrow span').textContent();
+        await expect(async () => {
+          await skip.click();
+          await expect(heard).toHaveText(`Skipping ${name}`, { timeout: 1_000 });
+        }).toPass();
+      };
+
+      for (let level = 2; level <= total; level += 1) {
+        await skipped();
+        await expect(page.locator('.caption .eyebrow i')).toHaveText(String(level).padStart(2, '0'));
       }
-      await expect(heard).toHaveText(`Part ${count} of ${count}: The main road. You kept the main road open.`);
+      await expect(async () => {
+        await skip.click({ timeout: 1_000 });
+        await expect(runAgain).toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: 20_000 });
 
-      await page.keyboard.press('ArrowLeft');
-      await expect(heard).toHaveText(new RegExp(`^Part ${count - 1} of ${count}: `));
-      await page.keyboard.press('k');
-      await expect(heard).toHaveText(new RegExp(`^Part ${count - 2} of ${count}: `));
-      await expect(ticks.nth(count - 3)).toHaveAttribute('aria-current', 'step');
-    });
-
-    test('rings no heading it steps focus to, while a tick it moves to keeps its ring', async ({ page }) => {
-      const ring = () =>
-        page.evaluate(() => {
-          const focused = document.activeElement as HTMLElement;
-          const { outlineStyle, boxShadow } = getComputedStyle(focused);
-          return { tag: focused.tagName, ringed: outlineStyle !== 'none' || boxShadow !== 'none' };
-        });
-
-      await page.goto('/index.html', { waitUntil: 'load' });
-      const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
-      await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
-
-      await page.keyboard.press('Enter');
-      await page.keyboard.press('ArrowRight');
-      await expect(ticks.nth(2)).toHaveAttribute('aria-current', 'step');
-      expect(await ring()).toEqual({ tag: 'H2', ringed: false });
-
-      await ticks.nth(2).focus();
-      await page.keyboard.press('ArrowRight');
-      await expect(ticks.nth(3)).toBeFocused();
-      expect(await ring()).toEqual({ tag: 'BUTTON', ringed: true });
-    });
-
-    test('moves along the tick bar with the arrows and End, and goes to a part on Enter', async ({ page }) => {
-      await page.goto('/index.html', { waitUntil: 'load' });
-      const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
-      await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
-      const count = await ticks.count();
-      await ticks.first().focus();
-
-      await page.keyboard.press('End');
-      await expect(ticks.last()).toBeFocused();
-      await page.keyboard.press('ArrowLeft');
-      await expect(ticks.nth(count - 2)).toBeFocused();
-      await page.keyboard.press('Enter');
-
-      await expect(page.getByRole('status').filter({ hasText: /^Part / })).toHaveText(
-        new RegExp(`^Part ${count - 1} of ${count}: `),
-      );
-      await expect(ticks.nth(count - 2)).toHaveAttribute('aria-current', 'step');
-      await expect(ticks.nth(count - 2)).not.toBeFocused();
+      await page.keyboard.press('r');
+      await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
     });
   });
 
-  test.describe('the story on a phone', () => {
-    test.use({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+  test.describe('the run on a phone held upright', () => {
+    test.use({ reducedMotion: 'reduce', viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
 
-    test('pins each part’s copy across the top, leaving the screen below it to the room', async ({ page }) => {
+    test('asks for the phone to be turned sideways', async ({ page }) => {
       await page.goto('/index.html', { waitUntil: 'load' });
-      const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
-      await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
+      await page.getByRole('button', { name: /Start your run/ }).click({ timeout: 20_000 });
 
-      await page.keyboard.press('Enter');
-      for (let part = 2; part <= 9; part += 1) {
-        if (part > 2) await page.keyboard.press('ArrowRight');
-        await expect(ticks.nth(part - 1)).toHaveAttribute('aria-current', 'step');
-        const copy = await page.locator('h2:focus').evaluate((heading) => {
-          const box = (heading.parentElement ?? heading).getBoundingClientRect();
-          return { top: box.top, bottom: box.bottom, width: box.width };
-        });
-        expect(copy.top).toBeLessThan(844 * 0.15);
-        expect(copy.bottom).toBeLessThan(844 * 0.5);
-        expect(copy.width).toBeGreaterThan(390 - 2 * 32 - 1);
-      }
-    });
-  });
-
-  for (const viewport of [
-    { width: 390, height: 844 },
-    { width: 320, height: 568 },
-  ]) {
-    test.describe(`the story's parts at ${viewport.width}×${viewport.height}`, () => {
-      test.use({ reducedMotion: 'reduce', viewport });
-
-      test('start each part’s eyebrow and copy below the action bar', async ({ page }) => {
-        await page.goto('/index.html', { waitUntil: 'load' });
-        const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
-        await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
-        const bar = await actionBar(page).boundingBox();
-        const count = await ticks.count();
-        const found: string[] = [];
-
-        await page.keyboard.press('Enter');
-        for (let part = 2; part <= count; part += 1) {
-          if (part > 2) await page.keyboard.press('ArrowRight');
-          await expect(ticks.nth(part - 1)).toHaveAttribute('aria-current', 'step');
-          const frame = page.locator('[data-frame]').nth(part - 1);
-          const boxes = await frame.evaluate((element) =>
-            [...element.querySelectorAll('[data-eyebrow], h2')].map((each) => {
-              const { left, right, top, bottom } = each.getBoundingClientRect();
-              return { what: each.textContent?.trim().slice(0, 24) ?? '', left, right, top, bottom };
-            }),
-          );
-          expect(boxes.length, `part ${part} has an eyebrow and a headline`).toBe(2);
-          for (const { what, left, right, top, bottom } of boxes) {
-            const meets =
-              bar && left < bar.x + bar.width && right > bar.x && top < bar.y + bar.height && bottom > bar.y;
-            if (meets) found.push(`part ${part}: “${what}” under the action bar`);
-          }
-        }
-        expect(found).toEqual([]);
-      });
-    });
-  }
-
-  for (const viewport of [
-    { width: 1280, height: 720 },
-    { width: 390, height: 844 },
-  ]) {
-    test.describe(`the story at ${viewport.width}×${viewport.height}`, () => {
-      test.use({ reducedMotion: 'reduce', viewport });
-
-      test('sets every frame’s copy at WCAG AA contrast, over the brightest of the land’s darkest inks where it lies', async ({
-        page,
-      }) => {
-        await page.goto('/index.html', { waitUntil: 'load' });
-        await page.addStyleTag({
-          content: `[data-checking] .scroll-story > div:has(canvas) { display: none !important; }
-            [data-checking][data-on-land] [style*="--bg"] { --bg: ${LAND_UNDER_COPY} !important; }`,
-        });
-        const ticks = page.getByRole('toolbar', { name: 'Parts' }).getByRole('button');
-        await expect(ticks.first()).toHaveAttribute('aria-current', 'step');
-        const frames = page.locator('[data-frame]');
-        const count = await frames.count();
-        expect(count).toBe(await ticks.count());
-        const html = page.locator('html');
-        const onLand = () =>
-          page.locator('canvas.forced-colors\\:gl-hidden').evaluate(async (ground: HTMLCanvasElement) => {
-            await new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)));
-            const { data } = ground.getContext('2d')?.getImageData(0, 0, ground.width, ground.height) ?? { data: [] };
-            return data.some((value, at) => at % 4 === 3 && value > 0);
-          });
-        const lands: number[] = [];
-
-        for (let frame = 0; frame < count; frame += 1) {
-          if (frame > 0) await page.keyboard.press(frame === 1 ? 'Enter' : 'ArrowRight');
-          await expect(ticks.nth(frame)).toHaveAttribute('aria-current', 'step');
-          const landed = await onLand();
-          if (landed) lands.push(frame);
-          await html.evaluate((root, on) => {
-            root.setAttribute('data-checking', '');
-            root.toggleAttribute('data-on-land', on);
-          }, landed);
-          await frames.nth(frame).evaluate((element) => element.setAttribute('data-frame-checked', ''));
-          const { violations, passes } = await new AxeBuilder({ page })
-            .include('[data-frame-checked]')
-            .withRules(['color-contrast'])
-            .analyze();
-          await frames.nth(frame).evaluate((element) => element.removeAttribute('data-frame-checked'));
-          await html.evaluate((root) => root.removeAttribute('data-checking'));
-          expect(violations.flatMap(({ nodes }) => nodes.map(({ html }) => `frame ${frame}: ${html}`))).toEqual([]);
-          expect(passes.flatMap(({ nodes }) => nodes).length, `frame ${frame} has copy to check`).toBeGreaterThan(0);
-        }
-        expect(lands.length, 'frames on the land').toBeGreaterThan(count / 2);
-      });
-    });
-  }
-
-  test.describe('the story in forced colors', () => {
-    test.use({ forcedColors: 'active' });
-
-    test('hides the backdrop, leaving the copy in system colors', async ({ page }) => {
-      await page.goto('/index.html', { waitUntil: 'load' });
-      const ground = page.locator('canvas.forced-colors\\:gl-hidden').first();
-      await expect(ground).toBeAttached();
-      expect(await ground.evaluate((element) => getComputedStyle(element).display)).toBe('none');
+      await expect(page.getByRole('status').filter({ hasText: 'Turn your phone sideways' })).toBeVisible();
     });
   });
 

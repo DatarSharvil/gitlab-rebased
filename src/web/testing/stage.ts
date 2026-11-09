@@ -1,4 +1,4 @@
-import { FIXTURE_YEAR, FIXTURES } from '../index/frames/figureFixtures';
+import { FIXTURE_YEAR, FIXTURES } from '../index/figureFixtures';
 import {
   ART,
   type ArtPixel,

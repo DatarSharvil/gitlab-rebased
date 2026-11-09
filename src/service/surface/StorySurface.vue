@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import CoverTitle from '~/web/components/CoverTitle.vue';
-import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
-import { COVER_COLUMN } from '~/web/index/frames/coverFrame';
-import FrameShell from '~/web/index/frames/FrameShell.vue';
-import PartEyebrow from '~/web/index/frames/PartEyebrow.vue';
-import StoryCanvas from '~/web/index/StoryCanvas.vue';
-import { type Gathering, REST, surfaceOf } from './runShown';
+import GateCanvas from '~/web/index/GateCanvas.vue';
+import GameLockup from '~/web/index/game/GameLockup.vue';
+import { STORY_INKS } from '~/web/index/palette';
+import { type Gathering, hudOf, REST } from './runShown';
 
 const { gathering = REST, year = new Date().getUTCFullYear() } = defineProps<{
   gathering?: Gathering;
@@ -16,35 +13,100 @@ const { gathering = REST, year = new Date().getUTCFullYear() } = defineProps<{
 const thisYear = new Date().getUTCFullYear();
 
 const sentence = computed(() => {
-  if (gathering.kind === 'queued') return ['Your ', ' is in the queue.'];
-  if (gathering.kind === 'sets') return ['Gathering your ', '.'];
-  if (gathering.kind === 'whole') return ['Your ', ' is gathered.'];
-  return undefined;
+  if (gathering.kind === 'queued') return `Your ${year} is in the queue.`;
+  if (gathering.kind === 'sets') return `Gathering your ${year}.`;
+  if (gathering.kind === 'whole') return `Your ${year} is gathered.`;
+  return `Rebased ${thisYear}`;
 });
 
-const surface = computed(() => surfaceOf(gathering));
+const hud = computed(() => hudOf(gathering));
 </script>
 
 <template>
-  <FrameShell side="right" :class="['gl-min-h-svh md:gl-content-end md:pb-[calc(36svh_+_3rem)]', COVER_COLUMN]">
-    <div class="gl-relative gl-z-1">
-      <div aria-live="polite">
-        <h1 v-if="sentence" class="cover-headline">
-          {{ sentence[0] }}<span class="text-(--orange)">{{ year }}</span>{{ sentence[1] }}
-        </h1>
-        <CoverTitle v-else :year="thisYear" />
-      </div>
-      <slot />
+  <div class="surface gl-dark-scope gl-antialiased scheme-dark" :style="STORY_INKS">
+    <GateCanvas />
+    <div class="hud">
+      <p class="lockup"><GameLockup /><span class="gl-sr-only">GitLab</span></p>
+      <p v-if="hud" class="readout" aria-hidden="true" data-hud>{{ hud }}</p>
     </div>
-    <template #aside>
-      <StoryCanvas :stages="surface.stages" :frame="surface.frame" :progress="surface.progress" />
-      <p
-        class="gl-absolute gl-left-6 gl-top-7 gl-z-1 gl-flex gl-items-center gap-[6px] text-[22px] gl-font-semibold tracking-[-.02em] md:gl-left-12 md:gl-top-10 md:text-[26px]"
-      >
-        <RebasedIcon name="tanuki" :size="24" />
-        GitLab
-      </p>
-      <PartEyebrow v-if="surface.hud" :text="surface.hud" />
-    </template>
-  </FrameShell>
+    <div class="column">
+      <div class="panel">
+        <div aria-live="polite">
+          <h1 class="cover-headline">
+            {{ sentence }}
+          </h1>
+        </div>
+        <slot />
+      </div>
+    </div>
+  </div>
 </template>
+
+<style scoped>
+.surface {
+  --fg: #f7f7f5;
+  --fg2: rgba(247, 247, 245, 0.62);
+  --st: env(safe-area-inset-top, 0px);
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+  --f-mono: "GitLab Mono", "JetBrains Mono", ui-monospace, monospace;
+  position: relative;
+  min-height: 100svh;
+  background: #0f0e13;
+  color: var(--fg);
+}
+.hud {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  pointer-events: none;
+}
+.lockup {
+  position: absolute;
+  left: max(24px, var(--sl));
+  top: calc(24px + var(--st));
+  height: 20px;
+  margin: 0;
+  color: var(--fg);
+}
+.readout {
+  position: absolute;
+  right: max(24px, var(--sr));
+  top: calc(28px + var(--st));
+  margin: 0;
+  font: 500 12px / 1 var(--f-mono);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: var(--fg);
+}
+.column {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100svh;
+  padding: calc(72px + var(--st)) 16px 48px;
+}
+.panel {
+  width: min(100%, 560px);
+  padding: 30px 24px 24px;
+  background: #050408;
+  color: var(--ink);
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .lockup {
+    left: max(18px, var(--sl));
+    top: calc(14px + var(--st));
+    height: 15px;
+  }
+  .readout {
+    right: max(18px, var(--sr));
+    top: calc(15px + var(--st));
+    font-size: 11px;
+  }
+  .column {
+    padding-top: calc(44px + var(--st));
+  }
+}
+</style>

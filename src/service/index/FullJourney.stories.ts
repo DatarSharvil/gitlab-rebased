@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h, onMounted, onUnmounted, ref } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
-import { FIXTURES } from '~/web/index/frames/figureFixtures';
+import { FIXTURES } from '~/web/index/figureFixtures';
 import ScrollStory from '~/web/index/ScrollStory.vue';
 import { storyFrames } from '~/web/index/storyFrames';
 import { DashboardHead } from '~/web/testing/dashboardHead';

@@ -1,11 +1,11 @@
 import type { Decorator, Meta } from '@storybook/vue3-vite';
 import { h, type VNode } from 'vue';
+import { FIXTURE_YEAR, FIXTURES } from '../figureFixtures';
 import StoryCanvas from '../StoryCanvas.vue';
 import type { FrameStage } from '../stage';
 import type { StoryFigures } from '../storyFigures';
 import { storyFrames } from '../storyFrames';
 import { pinnedStage } from '../timeline';
-import { FIXTURE_YEAR, FIXTURES } from './figureFixtures';
 import RenderedFrame from './RenderedFrame.vue';
 
 const PROGRESS_ARG_TYPES = { progress: { control: { type: 'range', min: 0, max: 1, step: 0.01 } } } as const;

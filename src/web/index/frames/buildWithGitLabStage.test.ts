@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { dotsOf, focusAt, marksOf, nearest } from '../../testing/stage';
 import { backdropOf } from '../backdrop';
+import { FIXTURE_YEAR, FIXTURES } from '../figureFixtures';
 import { BG, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type StageMark, type StageMoment, stageGeometry } from '../stage';
 import { storyFrames } from '../storyFrames';
 import { worldOf } from '../world';
 import { buildWithGitLabStage } from './buildWithGitLabStage';
-import { FIXTURE_YEAR, FIXTURES } from './figureFixtures';
 
 const frames = storyFrames(FIXTURES.guardian.figures, {
   reader: FIXTURES.guardian.subject,

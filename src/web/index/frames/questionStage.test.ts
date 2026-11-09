@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { marksOf } from '../../testing/stage';
 import { ARCHETYPE_KEYS } from '../archetype';
+import { EDGE_CASES, FIXTURES, linesWithheld } from '../figureFixtures';
 import { INK } from '../palette';
 import type { ArtPixel } from '../stage';
-import { EDGE_CASES, FIXTURES, linesWithheld } from './figureFixtures';
 import { questionStage } from './questionStage';
 
 const pixelsOf = (figures: Parameters<typeof questionStage>[0], action: number): ArtPixel[] =>

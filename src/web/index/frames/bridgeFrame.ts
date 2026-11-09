@@ -1,7 +1,7 @@
+import { type LevelCopyText, plural } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
-import { type FrameCopyText, plural } from './frameCopy';
 
-export const bridgeCopy = ({ totalMergedMRs }: Pick<StoryFigures, 'totalMergedMRs'>): FrameCopyText =>
+export const bridgeCopy = ({ totalMergedMRs }: Pick<StoryFigures, 'totalMergedMRs'>): LevelCopyText =>
   totalMergedMRs > 0
     ? {
         headline: [

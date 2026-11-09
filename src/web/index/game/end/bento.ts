@@ -1,0 +1,63 @@
+// Ported from kit 2026-11-08: the bento, the record and the card's picker (game.js 1278-1289).
+import { clamp } from '../kitPalette';
+import { gateHeat } from '../loader';
+import { type EndCard, MONTHS, peakOf, type StatKey } from './endCard';
+
+export interface Tile {
+  key?: StatKey;
+  label: string;
+  value?: number | string;
+  size?: 'l' | 'm';
+  months?: { heights: number[]; peak: number };
+  ratio: number;
+  heat: string;
+}
+
+interface Weighed extends Omit<Tile, 'ratio' | 'heat'> {
+  weight: number;
+}
+
+export interface BentoInputs {
+  card: EndCard;
+  duo: number;
+  got: number;
+  collectibles: number;
+}
+
+export const bento = ({ card, duo, got, collectibles }: BentoInputs): Tile[] => {
+  const { mrs, reviews, contrib, days, projects, people } = card.stats;
+  const max = Math.max(mrs, reviews, contrib / 4, days, people * 3, duo, 1);
+  const tiles: Weighed[] = [
+    { key: 'mrs', label: 'changes merged', value: mrs, weight: mrs },
+    { key: 'reviews', label: 'reviews given', value: reviews, weight: reviews },
+    { key: 'contrib', label: 'contributions', value: contrib, weight: contrib / 4 },
+    { key: 'days', label: 'days live', value: days, weight: days },
+    { key: 'projects', label: 'projects', value: projects, weight: people * 3 },
+    { key: 'people', label: 'people you built with', value: people, weight: people * 3 },
+    { label: 'through Duo', value: duo, weight: duo },
+    { label: 'artifacts', value: `${got}/${collectibles}`, weight: (got / Math.max(1, collectibles)) * max },
+  ];
+  const ranked = tiles.slice().sort((a, b) => b.weight - a.weight);
+  const [large, medium] = ranked;
+  if (large) large.size = 'l';
+  if (medium) medium.size = 'm';
+  const { peak, month } = peakOf(card.monthly);
+  const months: Tile = {
+    label: peak > 0 ? `peak month · ${MONTHS[month]}` : 'merges by month',
+    months: {
+      heights: card.monthly.map((value) => Math.max(6, Math.round((value / Math.max(1, peak)) * 100))),
+      peak: peak > 0 ? month : -1,
+    },
+    ratio: 0.5,
+    heat: gateHeat(0.5),
+  };
+  const weighed = ({ weight, ...tile }: Weighed): Tile => {
+    const ratio = clamp(weight / max);
+    return { ...tile, ratio, heat: gateHeat(0.25 + ratio * 0.75) };
+  };
+  return [
+    ...[large, medium].flatMap((tile) => (tile ? [weighed(tile)] : [])),
+    months,
+    ...tiles.filter((tile) => tile !== large && tile !== medium).map(weighed),
+  ];
+};

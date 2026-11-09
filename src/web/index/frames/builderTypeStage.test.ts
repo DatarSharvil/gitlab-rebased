@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { marksOf } from '../../testing/stage';
 import { ARCHETYPE_KEYS } from '../archetype';
+import { EDGE_CASES, FIXTURES, linesWithheld } from '../figureFixtures';
 import { INK } from '../palette';
 import { ART, type ArtPixel, STAGE_HALF } from '../stage';
 import { builderTypeStage } from './builderTypeStage';
-import { EDGE_CASES, FIXTURES, linesWithheld } from './figureFixtures';
 import { questionStage } from './questionStage';
 
 type Figures = Parameters<typeof builderTypeStage>[0];

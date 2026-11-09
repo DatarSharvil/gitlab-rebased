@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
+import { type LevelCopyText, shownCopy, spoken } from '../phrases';
 import type { StageSide } from '../stage';
 import FrameShell from './FrameShell.vue';
-import { type FrameCopyText, shownCopy, spoken } from './frameCopy';
 import { copyPresence } from './frameProgress';
 import PartEyebrow from './PartEyebrow.vue';
 
@@ -12,7 +12,7 @@ const {
   progress,
   side = 'right',
   eyebrow = undefined,
-} = defineProps<{ copy: FrameCopyText; progress: number; side?: StageSide; eyebrow?: string }>();
+} = defineProps<{ copy: LevelCopyText; progress: number; side?: StageSide; eyebrow?: string }>();
 
 const reducedMotion = useReducedMotion();
 const shown = computed(() => shownCopy(copy));

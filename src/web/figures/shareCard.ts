@@ -1,5 +1,5 @@
 import type { RunCapabilities } from '~/shared/capabilities';
-import { type RoadCard, roadCard, type YourCardSources } from '../index/frames/yourCardFrame';
+import { type EndCard, type EndCardSources, endCard } from '../index/game/end/endCard';
 import { type StorySources, storyFigures } from '../index/storyFigures';
 import { storyYear } from '../index/storyYear';
 
@@ -11,12 +11,12 @@ export interface ShareCardSources {
 
 export interface ShareCardFigures {
   year: string;
-  card: RoadCard;
+  card: EndCard;
 }
 
-export const shareCardOf = (sources: YourCardSources, username: string, year: string): ShareCardFigures => ({
+export const shareCardOf = (sources: EndCardSources, username: string, year: string): ShareCardFigures => ({
   year,
-  card: roadCard(sources, username),
+  card: endCard(sources, username, year),
 });
 
 export const shareCardFigures = (

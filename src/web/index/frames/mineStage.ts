@@ -1,4 +1,5 @@
 import type { Clearing } from '../backdrop';
+import { roundUnit } from '../figureFormat';
 import {
   BARK,
   CANDLE,
@@ -11,7 +12,9 @@ import {
   TANUKI_PURPLE,
   WHITE,
 } from '../palette';
+import { counted } from '../phrases';
 import { ROAD_LEVEL } from '../road';
+import { hash2 } from '../seededRandom';
 import {
   ART,
   type ArtPixel,
@@ -22,10 +25,7 @@ import {
   type StageMoment,
   smooth,
 } from '../stage';
-import { hash2 } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
-import { counted } from './frameCopy';
-import { roundUnit } from './frameFigure';
 
 const MOST_GEMS = 99;
 

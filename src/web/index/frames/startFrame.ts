@@ -1,5 +1,5 @@
+import type { LevelCopyText } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
-import type { FrameCopyText } from './frameCopy';
 
 export const longDate = (isoDate: string): string =>
   new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-US', {
@@ -9,7 +9,7 @@ export const longDate = (isoDate: string): string =>
     timeZone: 'UTC',
   });
 
-export const startCopy = (firstMergedOn: StoryFigures['firstMergedOn']): FrameCopyText =>
+export const startCopy = (firstMergedOn: StoryFigures['firstMergedOn']): LevelCopyText =>
   firstMergedOn
     ? {
         headline: ['Your journey began on ', { figure: longDate(firstMergedOn), key: true }, '.'],

@@ -1,6 +1,6 @@
 import { BARK, HOT, ORANGE, PINK, type Rgb, STONE } from './palette';
+import { hash2 } from './seededRandom';
 import type { ArtPixel } from './stage';
-import { hash2 } from './stageLayouts';
 
 const LIT_BARK: Rgb = [169, 132, 103];
 const CHAR: Rgb = [78, 56, 45];

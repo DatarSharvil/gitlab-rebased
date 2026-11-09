@@ -1,5 +1,6 @@
 import { CANDLE, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
+import { hash2 } from '../seededRandom';
 import {
   ART,
   type ArtPixel,
@@ -11,7 +12,6 @@ import {
   type StageMoment,
   smoother,
 } from '../stage';
-import { hash2 } from '../stageLayouts';
 
 interface Roof {
   lit: Rgb;

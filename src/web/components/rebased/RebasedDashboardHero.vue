@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { ShareCardSources } from '../../figures/shareCard';
-import { builderTypeCopy } from '../../index/frames/builderTypeFrame';
+import { builderTypeCopy } from '../../index/archetypeCopy';
 import CardEmblem from '../../index/frames/CardEmblem.vue';
-import { shownCopy, spoken } from '../../index/frames/frameCopy';
 import { CARD, roadCard, TANUKI_PATH, TANUKI_VIEW } from '../../index/frames/yourCardFrame';
+import { shownCopy, spoken } from '../../index/phrases';
 import { storyFigures } from '../../index/storyFigures';
 import { storyYear } from '../../index/storyYear';
 

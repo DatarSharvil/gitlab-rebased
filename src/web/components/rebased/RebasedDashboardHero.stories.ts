@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { FIXTURE_YEAR, FIXTURES, linesWithheld, READ_ON, type StoryFixture } from '../../index/frames/figureFixtures';
+import { FIXTURE_YEAR, FIXTURES, linesWithheld, READ_ON, type StoryFixture } from '../../index/figureFixtures';
 import { PAGE_CONTAINER } from '../pageContainer';
 import RebasedDashboardHero from './RebasedDashboardHero.vue';
 

@@ -1,5 +1,5 @@
+import type { LevelCopyText } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
-import type { FrameCopyText } from './frameCopy';
 
 export type Rhythm = 'morning' | 'afternoon' | 'evening' | 'steady' | 'new';
 
@@ -14,7 +14,7 @@ export const rhythmOf = ({ contributions, dayParts }: Pick<StoryFigures, 'contri
   return busiest.part === 'night' ? 'evening' : busiest.part;
 };
 
-const COPY: Record<Rhythm, FrameCopyText> = {
+const COPY: Record<Rhythm, LevelCopyText> = {
   morning: {
     headline: ['Your energy peaks in the ', { figure: 'morning', key: true }, '.'],
     body: [['A fresh start is when you make the most progress.']],
@@ -37,4 +37,4 @@ const COPY: Record<Rhythm, FrameCopyText> = {
   },
 };
 
-export const meadowCopy = (rhythm: Rhythm): FrameCopyText => COPY[rhythm];
+export const meadowCopy = (rhythm: Rhythm): LevelCopyText => COPY[rhythm];

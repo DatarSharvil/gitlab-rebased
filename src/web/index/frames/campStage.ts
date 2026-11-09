@@ -1,5 +1,8 @@
+import { formatFigure, roundUnit } from '../figureFormat';
 import { CANDLE, INK, STONE, TANUKI_ORANGE } from '../palette';
+import { counted, shortened } from '../phrases';
 import { ROAD_LEVEL } from '../road';
+import { rng } from '../seededRandom';
 import {
   ART,
   type ArtPixel,
@@ -11,11 +14,8 @@ import {
   type StageMark,
   type StageMoment,
 } from '../stage';
-import { rng } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
 import { campName } from './campFrame';
-import { counted, shortened } from './frameCopy';
-import { formatFigure, roundUnit } from './frameFigure';
 
 export const MOST_TREES = 40;
 

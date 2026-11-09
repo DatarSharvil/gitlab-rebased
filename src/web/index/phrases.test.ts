@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { counted, inWords, plural, shownCopy, spoken } from './frameCopy';
+import { counted, inWords, plural, shownCopy, spoken } from './phrases';
 
 describe('what a frame copy shows', () => {
   it('drops a clause whose figure was withheld, keeping the rest of the body', () => {

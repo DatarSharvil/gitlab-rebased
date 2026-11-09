@@ -1,7 +1,7 @@
 import { LAND } from './backdrop';
 import type { Rgb } from './palette';
+import { rng } from './seededRandom';
 import { checked, type GridPoint, layoutOf } from './stage';
-import { rng } from './stageLayouts';
 import { HORIZON, type World } from './world';
 
 const BELOW_CAMERA = { wide: 50, narrow: 30 };

@@ -1,5 +1,8 @@
+import { formatFigure, roundUnit } from '../figureFormat';
 import { CANDLE, mix, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
+import { counted } from '../phrases';
 import { ROAD_LEVEL } from '../road';
+import { hash2 } from '../seededRandom';
 import {
   type ArtPixel,
   type FrameStage,
@@ -10,10 +13,7 @@ import {
   type StageMoment,
   smooth,
 } from '../stage';
-import { hash2 } from '../stageLayouts';
 import type { StoryFigures } from '../storyFigures';
-import { counted } from './frameCopy';
-import { formatFigure, roundUnit } from './frameFigure';
 
 const MOST_PLANKS = { wide: 40, narrow: 16 } as const;
 const SPAN = { least: 30, wide: 40, narrow: 36, perPlank: 2.5, short: 2 } as const;

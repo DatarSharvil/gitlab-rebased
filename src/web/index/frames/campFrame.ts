@@ -1,5 +1,5 @@
+import { type LevelCopyText, plural } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
-import { type FrameCopyText, plural } from './frameCopy';
 
 type Camp = Pick<StoryFigures, 'projectMerges' | 'totalMergedMRs'>;
 
@@ -7,7 +7,7 @@ const PRIVATE_PROJECT = 'a private project';
 
 export const campName = (name: string | null | undefined): string => name ?? PRIVATE_PROJECT;
 
-export const campCopy = ({ projectMerges, totalMergedMRs: all }: Camp): FrameCopyText => {
+export const campCopy = ({ projectMerges, totalMergedMRs: all }: Camp): LevelCopyText => {
   const top = projectMerges[0];
   if (!top || all <= 0) {
     return {

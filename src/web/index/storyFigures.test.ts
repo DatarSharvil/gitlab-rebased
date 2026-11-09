@@ -394,8 +394,8 @@ describe('the top collaborators', () => {
     ]);
   });
 
-  it('keeps the leading twenty-four and leaves out the reader and bots', () => {
-    const people = Array.from({ length: 10 }, (_, index) => `person${index}`);
+  it('keeps every collaborator, the leading first, and leaves out the reader and bots', () => {
+    const people = Array.from({ length: 30 }, (_, index) => `person${index}`);
     const counted = figures(
       authored(
         people.map((_, index) =>
@@ -414,8 +414,8 @@ describe('the top collaborators', () => {
     );
 
     expect(counted.topCollaborators.map(({ username }) => username)).toEqual([...people].reverse());
-    expect(counted.topCollaborators[0]).toEqual({ username: 'person9', exchanges: 10 });
-    expect(counted.topCollaborators[9]).toEqual({ username: 'person0', exchanges: 1 });
+    expect(counted.topCollaborators[0]).toEqual({ username: 'person29', exchanges: 30 });
+    expect(counted.topCollaborators[29]).toEqual({ username: 'person0', exchanges: 1 });
   });
 
   it('names nobody from private work', () => {
@@ -432,5 +432,38 @@ describe('a year with nothing merged', () => {
       medianMergeHours: null,
       monthlyMerges: Array.from({ length: 12 }, () => 0),
     });
+  });
+});
+
+describe('the issues and comments of the year', () => {
+  const issue = (createdAt: string) => ({ createdAt, closedAt: null, commentCounts: [] });
+  const event = (createdAt: string, action: 'commented' | 'pushed') => ({ createdAt, action });
+
+  it('counts the year’s issues, private ones included, because a count is an aggregate not content', () => {
+    const counted = figures({
+      issues: {
+        publicIssues: [issue('2026-03-01T00:00:00Z'), issue('2025-12-31T09:00:00Z')],
+        privateIssues: [issue('2026-04-01T00:00:00Z'), issue('2026-05-01T00:00:00Z')],
+      },
+    });
+    expect(counted.issueCount).toBe(3);
+  });
+
+  it('counts the reader’s own comments of the year off the contribution calendar, private ones included', () => {
+    const counted = figures({
+      contributions: {
+        publicContributions: [
+          event('2026-02-01T08:00:00Z', 'commented'),
+          event('2026-02-01T09:00:00Z', 'pushed'),
+          event('2025-12-31T09:00:00Z', 'commented'),
+        ],
+        privateContributions: [event('2026-06-01T08:00:00Z', 'commented')],
+      },
+    });
+    expect(counted.commentCount).toBe(2);
+  });
+
+  it('withholds the comment count, not a zero, from a run that published no contribution calendar', () => {
+    expect(figures().commentCount).toBeNull();
   });
 });

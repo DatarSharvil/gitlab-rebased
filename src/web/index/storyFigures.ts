@@ -1,3 +1,4 @@
+import { withinTheYear } from '~/shared/years';
 import { type ExchangeSources, exchanges } from '../dashboard/people/interactions';
 import {
   type ActivitySources,
@@ -78,6 +79,8 @@ export interface StoryFigures {
   monthlyMerges: number[];
   longestStreak: { days: number; from: string; to: string } | null;
   topCollaborators: { username: string; exchanges: number }[];
+  issueCount: number;
+  commentCount: number | null;
 }
 
 export interface ProjectMerges {
@@ -92,8 +95,6 @@ const byMergesThenName = (a: ProjectMerges, b: ProjectMerges): number =>
 
 const DAY_MS = 86_400_000;
 
-const TOP_COLLABORATORS = 24;
-
 const daysInYear = (year: number) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY_MS;
 
 const dailyOf = (days: Map<string, number>, year: number): number[] => {
@@ -106,7 +107,8 @@ const dailyOf = (days: Map<string, number>, year: number): number[] => {
 };
 
 export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYear): StoryFigures => {
-  const { authoredMergeRequests, reviewedMergeRequests, issues, epics, username } = sources;
+  const { authoredMergeRequests, reviewedMergeRequests, issues, epics, contributions, username } = sources;
+  const ofTheYear = ({ createdAt }: { createdAt: string }) => withinTheYear(createdAt, year);
 
   const authored = population(authoredMergeRequests);
   const reviewed = population(reviewedMergeRequests);
@@ -163,7 +165,11 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
         publicEpicRecords: itemised(epics),
       },
       username,
-    ).slice(0, TOP_COLLABORATORS),
+    ),
+    issueCount: population(issues).filter(ofTheYear).length,
+    commentCount: contributions
+      ? population(contributions).filter((event) => event.action === 'commented' && ofTheYear(event)).length
+      : null,
   };
   for (const figure of withheld) figures[figure] = null;
   return figures;

@@ -1,9 +1,9 @@
+import { type LevelCopyText, type Phrase, plural } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
-import { type FrameCopyText, type Phrase, plural } from './frameCopy';
 
 type Hearts = Pick<StoryFigures, 'uniqueCollaborators' | 'totalReviewedMRs'>;
 
-export const heartsCopy = ({ uniqueCollaborators: people, totalReviewedMRs: reviews }: Hearts): FrameCopyText => {
+export const heartsCopy = ({ uniqueCollaborators: people, totalReviewedMRs: reviews }: Hearts): LevelCopyText => {
   if (people <= 0 && reviews <= 0) {
     return {
       headline: ['Your road is open for ', { figure: 'company', key: true }, '.'],

@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { controlFor, controlOf, letGoOfPointer, ownsKeys } from './input';
+
+describe('controlOf', () => {
+  it.each([
+    ['ArrowLeft', 'left'],
+    ['a', 'left'],
+    ['A', 'left'],
+    ['ArrowRight', 'right'],
+    ['d', 'right'],
+    ['ArrowUp', 'jump'],
+    [' ', 'jump'],
+    ['w', 'jump'],
+    ['R', 'restart'],
+  ])('reads %j as %s', (key, control) => {
+    expect(controlOf(key)).toBe(control);
+  });
+
+  it('leaves every other key to the page', () => {
+    expect([controlOf('Enter'), controlOf('Tab'), controlOf('n')]).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe('controlFor', () => {
+  const press = (
+    key: string,
+    held: Partial<Record<'ctrlKey' | 'metaKey' | 'altKey', boolean>> = {},
+    tagName = 'BODY',
+  ) =>
+    controlFor({
+      key,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      target: { tagName } as unknown as EventTarget,
+      ...held,
+    });
+
+  it('reads a bare key the way controlOf does', () => {
+    expect([press('ArrowLeft'), press(' '), press('r')]).toEqual(['left', 'jump', 'restart']);
+  });
+
+  it.each(['ctrlKey', 'metaKey', 'altKey'] as const)('leaves a key held with %s to the browser', (modifier) => {
+    const held = { [modifier]: true };
+    expect([press('r', held), press('a', held), press('ArrowLeft', held)]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it.each(['BUTTON', 'INPUT', 'A'])('leaves Space to a focused %s', (tagName) => {
+    expect(press(' ', {}, tagName)).toBeUndefined();
+  });
+
+  it.each(['MAIN', 'CANVAS', 'HEADER', 'BODY'])('jumps on Space while a %s has focus', (tagName) => {
+    expect(press(' ', {}, tagName)).toBe('jump');
+  });
+});
+
+describe('letGoOfPointer', () => {
+  const clicked = (detail: number) => {
+    const button = { blurred: false, blur: () => (button.blurred = true) };
+    letGoOfPointer({ detail, currentTarget: button as unknown as EventTarget });
+    return button.blurred;
+  };
+
+  it('hands focus back to the game after a pointer click, so Space jumps rather than pressing the button again', () => {
+    expect(clicked(1)).toBe(true);
+  });
+
+  it('keeps focus on a button pressed from the keyboard', () => {
+    expect(clicked(0)).toBe(false);
+  });
+});
+
+describe('ownsKeys', () => {
+  it.each([
+    ['BUTTON', true],
+    ['INPUT', true],
+    ['A', true],
+    ['MAIN', false],
+    ['CANVAS', false],
+    ['HEADER', false],
+  ])('reads a focused %s as owning its keys: %s', (tagName, owns) => {
+    expect(ownsKeys({ tagName } as unknown as EventTarget)).toBe(owns);
+  });
+
+  it('reads no target as owning nothing', () => {
+    expect(ownsKeys(null)).toBe(false);
+  });
+});

@@ -1,4 +1,6 @@
 import { CANDLE, HOT, INK, MUTED_INK, mix, ORANGE, PEACH, PINK, type Rgb, STONE, TANUKI_ORANGE } from '../palette';
+import { MONTHS, type Peak, peakOf } from '../peakMonth';
+import { counted } from '../phrases';
 import { ROAD_LEVEL } from '../road';
 import {
   ART,
@@ -12,8 +14,6 @@ import {
   smoother,
 } from '../stage';
 import type { StoryFigures } from '../storyFigures';
-import { MONTHS, type Peak, peakOf } from './climbFrame';
-import { counted } from './frameCopy';
 
 const DAWN = {
   core: [255, 240, 230],

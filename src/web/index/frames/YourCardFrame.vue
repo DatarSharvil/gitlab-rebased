@@ -3,10 +3,10 @@ import { computed } from 'vue';
 import { measure } from '~/web/components/measure';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import { pageUrl } from '~/web/components/sitePages';
+import { shownCopy, spoken } from '../phrases';
 import CardEmblem from './CardEmblem.vue';
 import CardShare from './CardShare.vue';
 import FrameShell from './FrameShell.vue';
-import { shownCopy, spoken } from './frameCopy';
 import PartEyebrow from './PartEyebrow.vue';
 import RoadCard from './RoadCard.vue';
 import {

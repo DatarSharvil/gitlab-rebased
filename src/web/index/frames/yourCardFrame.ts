@@ -1,14 +1,14 @@
 import { ARCHETYPE_KEYS, ARCHETYPE_TITLES, type ArchetypeFigures, type ArchetypeKey, archetype } from '../archetype';
+import { formatFigure } from '../figureFormat';
 import { css, INK, type Rgb, TANUKI_ORANGE } from '../palette';
+import { MONTHS, peakOf } from '../peakMonth';
+import type { LevelCopyText } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
-import { MONTHS, peakOf } from './climbFrame';
 import { EMBLEM } from './emblems';
-import type { FrameCopyText } from './frameCopy';
-import { formatFigure } from './frameFigure';
 
 export const YOUR_CARD_EYEBROW = 'THE MAIN ROAD';
 
-export const yourCardCopy = (): FrameCopyText => ({
+export const yourCardCopy = (): LevelCopyText => ({
   headline: ['You kept the ', { figure: 'main road', key: true }, ' open.'],
   body: [
     [

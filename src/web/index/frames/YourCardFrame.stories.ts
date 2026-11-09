@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from './figureFixtures';
+import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../figureFixtures';
 import { figuresStory, onStageMeta } from './frameStorybook';
 import YourCardFrame from './YourCardFrame.vue';
 import { yourCardStage } from './yourCardStage';

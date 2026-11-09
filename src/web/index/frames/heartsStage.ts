@@ -1,5 +1,6 @@
 import type { Clearing } from '../backdrop';
 import { INK, type Rgb, TANUKI_PINK } from '../palette';
+import { counted } from '../phrases';
 import { ROAD_LEVEL } from '../road';
 import {
   ART,
@@ -13,7 +14,6 @@ import {
   type StageMoment,
 } from '../stage';
 import type { StoryFigures } from '../storyFigures';
-import { counted } from './frameCopy';
 
 type Hearts = Pick<StoryFigures, 'uniqueCollaborators' | 'topCollaborators'>;
 

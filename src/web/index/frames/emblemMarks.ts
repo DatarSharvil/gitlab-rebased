@@ -1,6 +1,6 @@
 import { INK, mix, type Rgb, TANUKI_ORANGE } from '../palette';
+import { hash2 } from '../seededRandom';
 import { ART, type ArtPixel, clamp, type GridPoint, lerp, type StageMark, smooth } from '../stage';
-import { hash2 } from '../stageLayouts';
 import {
   EMBLEM,
   type EmblemKey,

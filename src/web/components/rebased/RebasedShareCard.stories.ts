@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { type ShareCardFigures, shareCardOf } from '../../figures/shareCard';
-import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../../index/frames/figureFixtures';
+import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../../index/figureFixtures';
 import RebasedShareCard from './RebasedShareCard.vue';
 
 const cardOf = ({ subject, figures }: StoryFixture): ShareCardFigures =>
@@ -37,13 +37,6 @@ export const Artisan: Story = { args: { figures: cardOf(FIXTURES.artisan) } };
 
 export const ArchetypeWithheld: Story = {
   args: { figures: cardOf(linesWithheld(FIXTURES.maximum)) },
-};
-
-export const NoStats: Story = {
-  args: (() => {
-    const figures = cardOf(FIXTURES.sparse);
-    return { figures: { ...figures, card: { ...figures.card, stats: [] } } };
-  })(),
 };
 
 /** About the width LinkedIn and Slack draw a link preview at in a feed. */

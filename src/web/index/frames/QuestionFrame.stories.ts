@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { FIXTURES, linesWithheld } from './figureFixtures';
+import { FIXTURES, linesWithheld } from '../figureFixtures';
 import { figuresStory, frameMeta } from './frameStorybook';
 
 const meta = { title: 'Frames/The question', ...frameMeta('question', 0.85) };

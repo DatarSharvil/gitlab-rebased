@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_CASES, FIXTURES, linesWithheld } from './figureFixtures';
-import { shownCopy, spoken } from './frameCopy';
+import { EDGE_CASES, FIXTURES, linesWithheld } from '../figureFixtures';
+import { shownCopy, spoken } from '../phrases';
 import { builderTypes, handleSize, roadCard, YOUR_CARD_EYEBROW, yourCardCopy } from './yourCardFrame';
 
 describe('the your card copy', () => {
