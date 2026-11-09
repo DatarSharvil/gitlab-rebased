@@ -7,34 +7,8 @@ import './preview.css';
 const preview: Preview = {
   parameters: {
     options: {
-      // The frames in the order the homepage tells them, under their labels (storyFrames.ts).
       storySort: {
-        order: [
-          'Build Log',
-          'Frames',
-          [
-            'Cover',
-            'The start',
-            'The bridge',
-            'The mine',
-            'The meadow',
-            'The camp',
-            'The garden',
-            'The climb',
-            'The crew',
-            'The hearts',
-            'Build with GitLab',
-            'The question',
-            'Your builder type',
-            'Your card',
-          ],
-          'Levels',
-          ['Boot'],
-          'Homepage story',
-          'Dashboard',
-          'Components',
-          'Service',
-        ],
+        order: ['Build Log', 'Levels', ['Boot'], 'Dashboard', 'Components', 'Service'],
       },
     },
   },

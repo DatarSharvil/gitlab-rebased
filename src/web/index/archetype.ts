@@ -14,7 +14,7 @@ export interface Archetype {
   title: string;
 }
 
-export const ARCHETYPE_TITLES: Record<ArchetypeKey, string> = {
+const ARCHETYPE_TITLES: Record<ArchetypeKey, string> = {
   guardian: 'The Guardian',
   mentor: 'The Mentor',
   engine: 'The Engine',

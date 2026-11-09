@@ -1,31 +1,18 @@
-import { ARCHETYPE_KEYS, ARCHETYPE_TITLES, type ArchetypeFigures, type ArchetypeKey, archetype } from '../archetype';
+import { type ArchetypeFigures, type ArchetypeKey, archetype } from '../archetype';
 import { formatFigure } from '../figureFormat';
-import { css, INK, type Rgb, TANUKI_ORANGE } from '../palette';
 import { MONTHS, peakOf } from '../peakMonth';
-import type { LevelCopyText } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
 import { EMBLEM } from './emblems';
 
-export const YOUR_CARD_EYEBROW = 'THE MAIN ROAD';
-
-export const yourCardCopy = (): LevelCopyText => ({
-  headline: ['You kept the ', { figure: 'main road', key: true }, ' open.'],
-  body: [
-    [
-      'Thank you for building with GitLab this year. Every change, review and comment keeps the road open for whoever comes next. Keep building.',
-    ],
-  ],
-});
-
-export type YourCardSources = ArchetypeFigures &
+type YourCardSources = ArchetypeFigures &
   Pick<StoryFigures, 'monthlyMerges' | 'totalMergedMRs' | 'projectMerges' | 'longestStreak'>;
 
-export interface RoadCardStat {
+interface RoadCardStat {
   value: string;
   label: string;
 }
 
-export interface RoadCard {
+interface RoadCard {
   handle: string;
   archetype: ArchetypeKey | null;
   title?: string;
@@ -34,32 +21,7 @@ export interface RoadCard {
 }
 
 export const CARD = {
-  pad: 4.4,
-  radius: 4,
-  body: { angle: 165 },
-  header: { size: 2.7, icon: 6.6, below: 2.6, spacing: 0.08 },
-  art: { aspect: 0.82, radius: 1.2, emblem: 0.92, tanuki: 0.4, faint: 0.22 },
-  handle: { above: 3.4, size: 7.4, spacing: -0.03, room: 130 },
-  type: { above: 1.2, size: 2.9, spacing: 0.1 },
-  stats: { above: 3.2, columns: 3, rowGap: 2.6, columnGap: 2, value: 6, gap: 0.8, label: 2.4 },
-  landscape: { gap: 4, columns: 2 },
-} as const;
-
-const BODY: readonly (readonly [number, Rgb])[] = [
-  [0, [37, 35, 45]],
-  [0.6, [26, 25, 32]],
-  [1, [29, 27, 37]],
-];
-
-export const CARD_INKS = {
-  body: BODY.map(([offset, colour]) => [offset, css(colour)] as const),
-  edge: css(INK, 0.16),
-  art: css([22, 21, 28]),
-  artEdge: css(INK, 0.1),
-  header: css(INK, 0.7),
-  text: css(INK),
-  label: css(INK, 0.5),
-  type: css(TANUKI_ORANGE),
+  art: { aspect: 0.82, emblem: 0.92, faint: 0.22 },
 } as const;
 
 const viewWidth = EMBLEM.width / CARD.art.emblem;
@@ -70,8 +32,6 @@ export const EMBLEM_VIEW = {
   width: viewWidth,
   height: viewWidth * CARD.art.aspect,
 } as const;
-
-export const handleSize = (handle: string): number => Math.min(CARD.handle.size, CARD.handle.room / handle.length);
 
 export const TANUKI_VIEW = { x: 96, y: 97, width: 188, height: 186 } as const;
 export const TANUKI_PATH =
@@ -119,22 +79,3 @@ export const roadCard = (sources: YourCardSources, username: string): RoadCard =
     ].join('. '),
   };
 };
-
-const TRAITS: Record<ArchetypeKey, string> = {
-  guardian: 'Care',
-  mentor: 'Influence',
-  engine: 'Rhythm',
-  pioneer: 'Reach',
-  refactorer: 'Judgment',
-  artisan: 'Craft',
-};
-
-export interface BuilderType {
-  key: ArchetypeKey;
-  title: string;
-  trait: string;
-  marked: boolean;
-}
-
-export const builderTypes = (reader: ArchetypeKey | null): BuilderType[] =>
-  ARCHETYPE_KEYS.map((key) => ({ key, title: ARCHETYPE_TITLES[key], trait: TRAITS[key], marked: key === reader }));

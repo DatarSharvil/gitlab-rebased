@@ -36,9 +36,6 @@ export const inWords = (count: number): string => {
   return `${TENS[Math.floor(count / 10)]}${ones ? `-${ONES[ones]}` : ''}`;
 };
 
-export const shortened = (text: string, longest: number): string =>
-  text.length > longest ? `${text.slice(0, longest - 1)}…` : text;
-
 export type Figure = number | string | undefined;
 
 export type Phrase = string | { figure: Figure; key?: boolean; dim?: boolean };

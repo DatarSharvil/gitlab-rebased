@@ -6,7 +6,6 @@ const ARTWORK = new Set([
   'src/web/components/Tanuki.astro',
   'src/web/index/frames/FinaleHalftone.vue',
   'src/web/index/frames/CardEmblem.vue',
-  'src/web/index/frames/RoadCard.vue',
   'src/web/index/game/EnterMark.vue',
   'src/web/index/game/GameLockup.vue',
 ]);

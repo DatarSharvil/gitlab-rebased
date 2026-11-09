@@ -83,7 +83,7 @@ export interface StoryFigures {
   commentCount: number | null;
 }
 
-export interface ProjectMerges {
+interface ProjectMerges {
   name: string | null;
   merged: number;
 }

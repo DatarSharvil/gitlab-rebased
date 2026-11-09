@@ -1,15 +1,8 @@
-import { lerp } from './stage';
-
 export type Rgb = readonly [number, number, number];
 
-export const WHITE: Rgb = [255, 244, 234];
-export const PEACH: Rgb = [255, 190, 140];
 export const ORANGE: Rgb = [255, 138, 58];
-export const PINK: Rgb = [255, 79, 160];
-export const LAVENDER: Rgb = [165, 138, 230];
-export const HOT: Rgb = [255, 230, 212];
 export const INK: Rgb = [244, 241, 248];
-export const MUTED_INK: Rgb = [165, 161, 182];
+const MUTED_INK: Rgb = [165, 161, 182];
 export const NEUTRAL_1000: Rgb = [5, 4, 8];
 
 const tokenInk = (name: string): Rgb | undefined => {
@@ -20,17 +13,6 @@ const tokenInk = (name: string): Rgb | undefined => {
 };
 
 export const BG: Rgb = tokenInk('--gl-color-neutral-1000') ?? NEUTRAL_1000;
-export const CANDLE: Rgb = [255, 201, 166];
-export const BARK: Rgb = [138, 106, 85];
-export const STONE = {
-  cap: [154, 149, 181],
-  face: [124, 117, 155],
-  shade: [94, 88, 120],
-  shadow: [71, 66, 94],
-  deep: [52, 48, 74],
-} as const satisfies Record<string, Rgb>;
-
-export const MONO = '"GitLab Mono", ui-monospace, monospace';
 
 export const css = (colour: Rgb, alpha = 1): string => {
   const [r, g, b] = colour.map(Math.round);
@@ -49,9 +31,3 @@ export const STORY_INKS = {
   '--mute': css(MUTED_INK),
   '--bg': css(BG),
 };
-
-export const mix = (from: Rgb, to: Rgb, t: number): [number, number, number] => [
-  lerp(from[0], to[0], t),
-  lerp(from[1], to[1], t),
-  lerp(from[2], to[2], t),
-];

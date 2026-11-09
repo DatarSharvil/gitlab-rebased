@@ -53,7 +53,7 @@ the build writes to `public/` at the repository root, because GitLab Pages publi
 
 On the canonical project, a merge request touching `src/web/`, `.storybook/` or the check itself
 offers a manual `visual-compare` job: start it to check that the merge request draws the story and
-the card as its merge base does. It builds Storybook on both sides, screenshots every frame's
+the card as its merge base does. It builds Storybook on both sides, screenshots every level's
 Storybook stories at a desktop and a phone width with motion reduced, renders the OG cards, and
 compares them pixel by pixel, in about eight minutes. It never blocks: a difference shows as a
 warning, with each one's before, after and diff images kept as an artifact for the review to judge.
