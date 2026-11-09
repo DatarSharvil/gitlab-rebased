@@ -95,7 +95,8 @@ export const startRun = (run: Run): RunEvent[] => {
 };
 
 export const beamedOut = (run: Run) => {
-  if (run.phase !== 'playing' && run.phase !== 'opening') return;
+  const clearing = run.phase === 'wiping' && run.wipe?.swapped;
+  if (run.phase !== 'playing' && run.phase !== 'opening' && !clearing) return;
   run.phase = 'wiping';
   run.chrome = true;
   run.wipe = { t: 0, to: run.index + 1, card: false, swapped: false };
