@@ -1,7 +1,6 @@
 import type { ArchetypeKey } from '../archetype';
 import { INK, type Rgb, TANUKI_ORANGE, TANUKI_PINK, TANUKI_PURPLE } from '../palette';
 import type { GridPoint } from '../stage';
-import { TANUKI, tanukiEye } from './tanuki';
 
 export const EMBLEM = { width: 56, height: 46 } as const;
 
@@ -49,28 +48,6 @@ export const EMBLEMS: Record<ArchetypeKey, EmblemArt> = {
       'M28 3h1v1h-1zM26 4h4v1h-4zM24 5h8v1h-8zM24 6h8v1h-8zM26 7h4v1h-4zM33 7h1v1h-1zM23 8h2v1h-2zM28 8h1v1h-1zM31 8h3v1h-3zM14 9h4v1h-4zM23 9h4v1h-4zM29 9h5v1h-5zM38 9h4v1h-4zM12 10h8v1h-8zM23 10h5v1h-5zM29 10h5v1h-5zM37 10h7v1h-7zM12 11h8v1h-8zM23 11h5v1h-5zM29 11h5v1h-5zM36 11h8v1h-8zM10 12h1v1h-1zM13 12h6v1h-6zM21 12h1v1h-1zM23 12h5v1h-5zM29 12h5v1h-5zM38 12h5v1h-5zM45 12h1v1h-1zM10 13h3v1h-3zM15 13h2v1h-2zM19 13h3v1h-3zM24 13h2v1h-2zM30 13h2v1h-2zM35 13h2v1h-2zM39 13h2v1h-2zM44 13h2v1h-2zM10 14h4v1h-4zM18 14h4v1h-4zM27 14h1v1h-1zM29 14h1v1h-1zM35 14h3v1h-3zM42 14h4v1h-4zM10 15h6v1h-6zM17 15h5v1h-5zM35 15h5v1h-5zM41 15h5v1h-5zM10 16h6v1h-6zM17 16h5v1h-5zM23 16h4v1h-4zM29 16h4v1h-4zM35 16h5v1h-5zM41 16h5v1h-5zM10 17h6v1h-6zM17 17h5v1h-5zM25 17h6v1h-6zM35 17h5v1h-5zM41 17h5v1h-5zM12 18h2v1h-2zM18 18h2v1h-2zM23 18h1v1h-1zM27 18h3v1h-3zM32 18h2v1h-2zM36 18h2v1h-2zM42 18h2v1h-2zM15 19h1v1h-1zM23 19h3v1h-3zM30 19h4v1h-4zM39 19h1v1h-1zM15 20h1v1h-1zM23 20h5v1h-5zM29 20h5v1h-5zM39 20h1v1h-1zM12 21h2v1h-2zM18 21h2v1h-2zM23 21h5v1h-5zM29 21h5v1h-5zM36 21h2v1h-2zM42 21h2v1h-2zM12 22h8v1h-8zM23 22h5v1h-5zM29 22h5v1h-5zM37 22h7v1h-7zM10 23h2v1h-2zM14 23h4v1h-4zM20 23h2v1h-2zM23 23h4v1h-4zM29 23h4v1h-4zM35 23h1v1h-1zM38 23h4v1h-4zM45 23h1v1h-1zM10 24h4v1h-4zM18 24h4v1h-4zM35 24h3v1h-3zM43 24h3v1h-3zM10 25h5v1h-5zM17 25h5v1h-5zM27 25h1v1h-1zM29 25h1v1h-1zM35 25h4v1h-4zM41 25h5v1h-5zM10 26h6v1h-6zM17 26h5v1h-5zM24 26h2v1h-2zM30 26h2v1h-2zM35 26h5v1h-5zM41 26h5v1h-5zM10 27h6v1h-6zM17 27h5v1h-5zM24 27h4v1h-4zM29 27h3v1h-3zM35 27h5v1h-5zM41 27h5v1h-5zM11 28h5v1h-5zM17 28h4v1h-4zM26 28h4v1h-4zM33 28h1v1h-1zM35 28h4v1h-4zM41 28h4v1h-4zM12 29h4v1h-4zM17 29h3v1h-3zM23 29h2v1h-2zM28 29h1v1h-1zM31 29h3v1h-3zM37 29h1v1h-1zM43 29h1v1h-1zM14 30h2v1h-2zM17 30h1v1h-1zM23 30h4v1h-4zM29 30h5v1h-5zM38 30h2v1h-2zM41 30h1v1h-1zM23 31h5v1h-5zM29 31h5v1h-5zM37 31h1v1h-1zM43 31h1v1h-1zM23 32h5v1h-5zM29 32h5v1h-5zM36 32h3v1h-3zM41 32h3v1h-3zM23 33h5v1h-5zM29 33h5v1h-5zM38 33h5v1h-5zM45 33h1v1h-1zM24 34h4v1h-4zM29 34h3v1h-3zM35 34h2v1h-2zM39 34h2v1h-2zM44 34h2v1h-2zM26 35h2v1h-2zM29 35h1v1h-1zM35 35h3v1h-3zM42 35h4v1h-4zM35 36h5v1h-5zM41 36h5v1h-5zM35 37h5v1h-5zM41 37h5v1h-5zM35 38h5v1h-5zM41 38h5v1h-5zM36 39h4v1h-4zM41 39h3v1h-3zM38 40h2v1h-2zM41 40h2v1h-2zM39 41h1v1h-1z',
   },
 };
-
-export type EmblemKey = ArchetypeKey | 'builder';
-
-const TANUKI_SCALE = 4;
-
-const tanukiPath = (): string => {
-  const left = (EMBLEM.width - TANUKI[0].length * TANUKI_SCALE) / 2;
-  const top = (EMBLEM.height - TANUKI.length * TANUKI_SCALE) / 2;
-  return TANUKI.flatMap((line, row) =>
-    [...line].flatMap((cell, column) =>
-      cell === 'X' && !tanukiEye(row, column)
-        ? [
-            `M${left + column * TANUKI_SCALE} ${top + row * TANUKI_SCALE}h${TANUKI_SCALE}v${TANUKI_SCALE}h-${TANUKI_SCALE}z`,
-          ]
-        : [],
-    ),
-  ).join('');
-};
-
-const BUILDER_EMBLEM: EmblemArt = { foil: false, main: tanukiPath(), ghost: '' };
-
-export const emblemOf = (key: EmblemKey): EmblemArt => (key === 'builder' ? BUILDER_EMBLEM : EMBLEMS[key]);
 
 const ROW = /M(\d+) (\d+)h(\d+)v(\d+)h-?\d+z/g;
 
