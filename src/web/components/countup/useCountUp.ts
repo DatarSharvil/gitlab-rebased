@@ -17,7 +17,10 @@ export function useCountUp(
 
   const count = (values: readonly number[]) => {
     stop();
-    if (reduced.value) return;
+    if (reduced.value) {
+      counted.value = values;
+      return;
+    }
     const start = performance.now();
     const counting = toValue(timing);
     const tick = () => {
@@ -30,9 +33,9 @@ export function useCountUp(
 
   watch(targets, count, { immediate: true });
   watch(reduced, (still) => {
-    if (still) stop();
+    if (still) count(targets());
   });
   onScopeDispose(stop);
 
-  return computed(() => (reduced.value ? targets() : counted.value));
+  return computed(() => counted.value);
 }
