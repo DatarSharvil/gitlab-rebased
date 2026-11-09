@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contrast, screened } from '../testing/contrast';
 import { BACKDROP_INKS, backdropOf, DARKEST_INKS, TUFT_INKS, TUFT_SHAPES, type Tuft } from './backdrop';
-import { FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
+import { FIXTURE_YEAR, FIXTURES } from './figureFixtures';
 import { BG, INK, MUTED_INK, type Rgb, TANUKI_ORANGE } from './palette';
 import { SKY_TOP, skyOf } from './sky';
 import { artScaleAtMost, type FrameStage, stageGeometry } from './stage';

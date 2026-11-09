@@ -1,5 +1,5 @@
+import type { FrameCopyText, Phrase } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
-import type { FrameCopyText, Phrase } from './frameCopy';
 
 type Mine = Pick<StoryFigures, 'contributions' | 'activeDays' | 'longestStreak' | 'dailyContributions'>;
 

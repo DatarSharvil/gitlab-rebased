@@ -1,6 +1,9 @@
 import type { Clearing } from '../backdrop';
+import { formatFigure } from '../figureFormat';
 import { CANDLE, INK, LAVENDER, mix, type Rgb, TANUKI_ORANGE, TANUKI_PINK, TANUKI_PURPLE } from '../palette';
+import { counted, shortened } from '../phrases';
 import { ROAD_LEVEL } from '../road';
+import { hash2 } from '../seededRandom';
 import {
   ART,
   type ArtPixel,
@@ -13,10 +16,7 @@ import {
   type StageMoment,
   smooth,
 } from '../stage';
-import { hash2 } from '../stageLayouts';
 import type { ProjectMerges, StoryFigures } from '../storyFigures';
-import { counted, shortened } from './frameCopy';
-import { formatFigure } from './frameFigure';
 
 const SLOTS = [
   [0, 0],

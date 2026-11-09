@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../frames/figureFixtures';
+import { EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../figureFixtures';
 import { LEVEL_PLANS } from '../game/levelPlans';
 import { playLevel } from '../game/playLevel';
 import { storyLevels } from '../storyLevels';

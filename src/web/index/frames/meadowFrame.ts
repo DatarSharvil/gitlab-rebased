@@ -1,5 +1,5 @@
+import type { FrameCopyText } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
-import type { FrameCopyText } from './frameCopy';
 
 export type Rhythm = 'morning' | 'afternoon' | 'evening' | 'steady' | 'new';
 

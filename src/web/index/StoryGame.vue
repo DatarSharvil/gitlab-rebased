@@ -21,7 +21,7 @@ import { arrivalAnnouncement } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
 import { type View, viewOf } from './game/view';
 import LevelCaption from './LevelCaption.vue';
-import { rng } from './stageLayouts';
+import { rng } from './seededRandom';
 import type { StoryLevel } from './storyLevels';
 import TouchPad from './TouchPad.vue';
 

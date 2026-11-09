@@ -1,5 +1,5 @@
-import { type ArchetypeFigures, archetype } from '../archetype';
-import type { FrameCopyText, Phrase } from './frameCopy';
+import { type ArchetypeFigures, archetype } from './archetype';
+import type { FrameCopyText, Phrase } from './phrases';
 
 const share = (ratio: number): string =>
   ratio >= 0.8 ? 'Around 4 in 5' : ratio >= 0.7 ? 'Nearly 3 in 4' : ratio >= 0.6 ? 'About 3 in 5' : 'More than half';

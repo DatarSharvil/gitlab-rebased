@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { dotsOf, focusAt, marksOf, nearest, SETTLED_MOMENT } from '../../testing/stage';
+import { FIXTURES } from '../figureFixtures';
 import { ROAD_LEVEL } from '../road';
 import { ART, type StageMark, type StageMoment } from '../stage';
-import { FIXTURES } from './figureFixtures';
 import { gemsFor, gemUnit, mineStage } from './mineStage';
 
 const mineOf = (contributions: number) => mineStage({ contributions });

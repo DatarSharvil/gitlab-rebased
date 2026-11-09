@@ -1,8 +1,8 @@
 import { drawRows, imageOf, rowsOnScreen, spark } from './canvasPixels';
 import { css, type Rgb } from './palette';
+import { hash2 } from './seededRandom';
 import { SKY_TOP, type Sky, skyOf, TREELINE } from './sky';
 import type { StageGeometry } from './stage';
-import { hash2 } from './stageLayouts';
 import { type StageMotion, type Walk, worldOnScreen } from './stageTween';
 import type { CanvasOf, Layer, Painted, StoryScene } from './storyPainter';
 import { HORIZON } from './world';

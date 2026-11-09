@@ -10,11 +10,11 @@ import {
   trespassingMarks,
   VIEWPORTS,
 } from '../../testing/stage';
+import { EDGE_CASES, FIXTURES } from '../figureFixtures';
 import { HOT, ORANGE, STONE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, artPixel, type StageMark, stageGeometry } from '../stage';
 import { headOnScreen, roadXInRoom, roomOnScreen, stageMotion, worldOnScreen } from '../stageTween';
-import { EDGE_CASES, FIXTURES } from './figureFixtures';
 import { gatePixels, shortTitle, smokePixels, startStage, TITLE_CHARS } from './startStage';
 
 const merged = { firstMergedOn: '2026-01-16', firstMergedTitle: 'Fix typo in contributor onboarding docs' };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from '../../frames/figureFixtures';
+import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from '../../figureFixtures';
 import { cardLine, type EndCardSources, endCard, sampleCard, serialOf, togglePick } from './endCard';
 
 const year = (overrides: Partial<EndCardSources> = {}): EndCardSources => ({

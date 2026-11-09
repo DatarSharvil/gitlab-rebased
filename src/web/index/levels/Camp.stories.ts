@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { FIXTURES } from '../frames/figureFixtures';
+import { FIXTURES } from '../figureFixtures';
 import { camp } from '../game/levels/camp';
 import { campRoute } from '../game/levels/campRoute';
 import { levelMeta, levelStory } from '../levelStorybook';

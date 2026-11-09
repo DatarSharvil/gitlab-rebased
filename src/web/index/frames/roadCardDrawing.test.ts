@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { FIXTURES, linesWithheld } from '../figureFixtures';
 import { emblemArt } from './emblems';
-import { FIXTURES, linesWithheld } from './figureFixtures';
 import { type RoadCardDraw, type RoadCardDrawing, roadCardDrawing, roadCardLandscape } from './roadCardDrawing';
 import { roadCard, TANUKI_PATH } from './yourCardFrame';
 

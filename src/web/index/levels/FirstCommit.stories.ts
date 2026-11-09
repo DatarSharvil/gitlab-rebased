@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { FIXTURES } from '../frames/figureFixtures';
+import { FIXTURES } from '../figureFixtures';
 import { firstCommit } from '../game/levels/firstCommit';
 import { firstCommitRoute } from '../game/levels/firstCommitRoute';
 import { levelMeta, levelStory } from '../levelStorybook';

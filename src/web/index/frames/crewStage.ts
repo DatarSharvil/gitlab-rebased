@@ -1,5 +1,7 @@
 import type { Clearing } from '../backdrop';
+import { formatFigure, roundUnit } from '../figureFormat';
 import { CANDLE, LAVENDER, type Rgb, TANUKI_ORANGE, TANUKI_PINK, TANUKI_PURPLE, WHITE } from '../palette';
+import { counted } from '../phrases';
 import { ROAD_LEVEL } from '../road';
 import {
   ART,
@@ -12,8 +14,6 @@ import {
   smooth,
 } from '../stage';
 import type { StoryFigures } from '../storyFigures';
-import { counted } from './frameCopy';
-import { formatFigure, roundUnit } from './frameFigure';
 import { TANUKI, tanukiEye } from './tanuki';
 
 const TANUKI_SCALE = 2;

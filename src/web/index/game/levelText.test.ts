@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUO_CASES, FIXTURE_YEAR, FIXTURES } from '../frames/figureFixtures';
+import { DUO_CASES, FIXTURE_YEAR, FIXTURES } from '../figureFixtures';
 import { storyLevels } from '../storyLevels';
 import { arrivalAnnouncement, captionOf } from './levelText';
 

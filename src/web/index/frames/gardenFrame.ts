@@ -1,6 +1,6 @@
+import type { FrameCopyText } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
 import { campName } from './campFrame';
-import type { FrameCopyText } from './frameCopy';
 
 const NAMED_NEARBY = 2;
 

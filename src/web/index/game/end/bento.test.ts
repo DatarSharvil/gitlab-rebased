@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIXTURE_YEAR, FIXTURES } from '../../frames/figureFixtures';
+import { FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import { bento } from './bento';
 import { endCard } from './endCard';
 

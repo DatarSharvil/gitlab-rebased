@@ -1,4 +1,4 @@
-import { rng } from '../stageLayouts';
+import { rng } from '../seededRandom';
 import { type Foliage, type Hex, mixc, type Trunk } from './kitPalette';
 import { type G2, rect } from './paint';
 

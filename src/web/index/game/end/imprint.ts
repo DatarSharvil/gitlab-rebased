@@ -1,6 +1,6 @@
 // Ported from kit 2026-11-08: the imprint, the card's art panel (game.js 988-1137).
 import type { ArchetypeKey } from '../../archetype';
-import { rng } from '../../stageLayouts';
+import { rng } from '../../seededRandom';
 import type { Blend, Op, Raster } from './drawList';
 
 export interface ArchetypeLook {

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { focusAt, marksOf, textsOf, trespassingMarks } from '../../testing/stage';
+import { EDGE_CASES, FIXTURES } from '../figureFixtures';
 import { BG, INK, type Rgb, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type StageMark } from '../stage';
 import { campStage, MOST_TREES, pinesAround, treesFor, treeUnit } from './campStage';
-import { EDGE_CASES, FIXTURES } from './figureFixtures';
 
 const LONG_NAME = 'frontend-platform-design-system-component-library-migration-tooling';
 

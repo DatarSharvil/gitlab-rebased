@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from './frames/figureFixtures';
-import { type FrameCopyText, type Phrase, shownCopy, spoken } from './frames/frameCopy';
+import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from './figureFixtures';
 import { counterLine } from './levelCopy';
+import { type FrameCopyText, type Phrase, shownCopy, spoken } from './phrases';
 import type { StoryFigures } from './storyFigures';
 import { type LevelId, type StoryLevel, storyLevels } from './storyLevels';
 

@@ -1,4 +1,4 @@
-import { rng } from '../stageLayouts';
+import { rng } from '../seededRandom';
 import { keyWash, type Star } from './atmosphere';
 import { type Play, SH, SW } from './engine';
 import { bush, canopy, grass, mega, monuments, tree, treeSil, vineL } from './foliage';

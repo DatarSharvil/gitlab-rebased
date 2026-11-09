@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { DUO_CASES } from '../frames/figureFixtures';
+import { DUO_CASES } from '../figureFixtures';
 import { duoBay } from '../game/levels/duoBay';
 import { duoBayRoute } from '../game/levels/duoBayRoute';
 import { levelMeta, levelStory } from '../levelStorybook';

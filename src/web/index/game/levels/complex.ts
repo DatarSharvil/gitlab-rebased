@@ -1,6 +1,6 @@
 // Ported from kit 2026-11-08: level 11, The complex (game.js 845-867).
 import { CEILINGS } from '../../levelObjects';
-import { rng } from '../../stageLayouts';
+import { rng } from '../../seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, soft } from '../atmosphere';
 import { glitch, type Level, type Play, toast } from '../engine';

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { focusAt, marksOf, textsOf, trespassingMarks } from '../../testing/stage';
+import { FIXTURES } from '../figureFixtures';
 import { BG, INK } from '../palette';
 import { ART, type StageMark } from '../stage';
-import { FIXTURES } from './figureFixtures';
 import type { Rhythm } from './meadowFrame';
 import { MEADOW_INKS } from './meadowGround';
 import { meadowStage } from './meadowStage';

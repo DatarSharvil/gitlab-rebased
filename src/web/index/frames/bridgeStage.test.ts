@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { marksOf } from '../../testing/stage';
+import { EDGE_CASES, FIXTURES } from '../figureFixtures';
 import { stageAt } from '../stage';
 import { bridgeOf, bridgeStage, plankUnder } from './bridgeStage';
-import { EDGE_CASES, FIXTURES } from './figureFixtures';
 
 const keyOf = (totalMergedMRs: number, mobile: boolean) => stageAt(bridgeStage({ totalMergedMRs }), mobile)?.key?.lines;
 

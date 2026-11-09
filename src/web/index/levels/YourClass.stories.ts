@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { DUO_CASES, EDGE_CASES, FIXTURES, linesWithheld } from '../frames/figureFixtures';
+import { DUO_CASES, EDGE_CASES, FIXTURES, linesWithheld } from '../figureFixtures';
 import { yourClass } from '../game/levels/yourClass';
 import { yourClassRoute } from '../game/levels/yourClassRoute';
 import { levelMeta, levelStory } from '../levelStorybook';

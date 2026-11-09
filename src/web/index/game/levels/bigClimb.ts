@@ -1,6 +1,6 @@
 // Ported from kit 2026-11-08: level 9, The big climb (game.js 456-539).
-import { MONTHS } from '../../frames/climbFrame';
-import { rng } from '../../stageLayouts';
+import { MONTHS } from '../../peakMonth';
+import { rng } from '../../seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, keyWash, mist, rays, shade, soft, stars } from '../atmosphere';
 import { glitch, inCone, type Level, type Play, toast } from '../engine';

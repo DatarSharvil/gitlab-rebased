@@ -1,7 +1,6 @@
 import type { PublishedData } from '~/cli/published_data';
 import type { DayPart } from '../figures/activity';
 import { type Archetype, type ArchetypeKey, archetype } from './archetype';
-import { type FrameCopyText, inWords, type Phrase, plural } from './frames/frameCopy';
 import {
   beaconsCopy,
   bigClimbCopy,
@@ -23,6 +22,7 @@ import {
   yourClassCopy,
 } from './levelCopy';
 import { type Bundle, beaconsOf, type LevelObjects, objectsOf } from './levelObjects';
+import { type FrameCopyText, inWords, type Phrase, plural } from './phrases';
 import type { StoryFigures } from './storyFigures';
 
 export type LevelId =

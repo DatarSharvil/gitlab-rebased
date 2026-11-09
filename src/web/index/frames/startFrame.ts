@@ -1,5 +1,5 @@
+import type { FrameCopyText } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
-import type { FrameCopyText } from './frameCopy';
 
 export const longDate = (isoDate: string): string =>
   new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-US', {

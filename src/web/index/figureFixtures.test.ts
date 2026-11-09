@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { archetype } from '../archetype';
+import { archetype } from './archetype';
 import { DUO_CASES, FIXTURES, type StoryFixture } from './figureFixtures';
 
 const repeated = <T>(count: number, value: T): T[] => Array.from({ length: count }, () => value);

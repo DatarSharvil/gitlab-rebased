@@ -1,4 +1,4 @@
-import { rng } from '../stageLayouts';
+import { rng } from '../seededRandom';
 import { type Hex, hexRGB, mixc, mixLCH } from './kitPalette';
 
 export type CanvasOf = (width: number, height: number) => HTMLCanvasElement;

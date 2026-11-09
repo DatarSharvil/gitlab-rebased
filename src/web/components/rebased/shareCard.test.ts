@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type ShareCardFigures, shareCardOf } from '../../figures/shareCard';
-import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../../index/frames/figureFixtures';
+import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../../index/figureFixtures';
 import { renderCardImage, renderShareCard, shareCardAssets } from './renderShareCard';
 import { cardImageSvg, SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH, shareCardSvg } from './shareCard';
 

@@ -11,10 +11,10 @@ import {
   trespassingMarks,
   VIEWPORTS,
 } from '../../testing/stage';
+import { EDGE_CASES, FIXTURES } from '../figureFixtures';
 import { BG, INK } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, CELL, type FrameStage, type StageMark, stageAt } from '../stage';
-import { EDGE_CASES, FIXTURES } from './figureFixtures';
 import { heartsStage } from './heartsStage';
 
 type Heart = Extract<StageMark, { kind: 'heart' }>;

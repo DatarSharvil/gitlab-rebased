@@ -1,4 +1,4 @@
-import { rng } from '../stageLayouts';
+import { rng } from '../seededRandom';
 import { clamp, HC, lerp, TAU } from './kitPalette';
 import { ART, artIndex, floorBelow, type LevelPlay, type Tip } from './level';
 

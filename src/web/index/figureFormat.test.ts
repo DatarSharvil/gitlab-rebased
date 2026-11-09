@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatFigure, roundUnit } from './frameFigure';
+import { formatFigure, roundUnit } from './figureFormat';
 
 describe('the formatted figure', () => {
   it("groups thousands with commas, as the rest of the site does whatever the reader's locale", () => {

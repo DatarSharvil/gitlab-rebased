@@ -1,7 +1,7 @@
 import { threshold } from './dither';
 import { BG, mix, type Rgb, TANUKI_PURPLE } from './palette';
+import { hash2 } from './seededRandom';
 import { artScaleAtMost, checked, type FrameStage, layoutOf, smooth } from './stage';
-import { hash2 } from './stageLayouts';
 import { HORIZON, type World, type WorldRoom, worldOf } from './world';
 
 export type Ground = 'meadow' | 'forest' | 'rock' | 'under' | 'field' | 'village';

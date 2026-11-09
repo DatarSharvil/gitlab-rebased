@@ -1,4 +1,4 @@
-import { formatFigure } from './frameFigure';
+import { formatFigure } from './figureFormat';
 
 export const plural = (count: number, singular: string): string => (Math.abs(count) === 1 ? singular : `${singular}s`);
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { storyStages, trespasses } from '../testing/stage';
-import { FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
+import { FIXTURE_YEAR, FIXTURES } from './figureFixtures';
 import { stageGeometry } from './stage';
 import { headOnScreen, stageMotion } from './stageTween';
 import { eyebrowOf, storyFrames } from './storyFrames';

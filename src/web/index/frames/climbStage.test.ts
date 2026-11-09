@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { dotsOf, focusAt, marksOf, nearest, SETTLED_MOMENT, textsOf, trespassingMarks } from '../../testing/stage';
+import { EDGE_CASES, FIXTURES } from '../figureFixtures';
 import { ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, type StageMark, type StageMoment } from '../stage';
 import { climbStage } from './climbStage';
-import { EDGE_CASES, FIXTURES } from './figureFixtures';
 
 type Pixels = Extract<StageMark, { kind: 'pixels' }>;
 

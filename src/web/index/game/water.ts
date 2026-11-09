@@ -1,4 +1,4 @@
-import { rng } from '../stageLayouts';
+import { rng } from '../seededRandom';
 import { glitch, type Play, toast } from './engine';
 import { tree } from './foliage';
 import { type Foliage, type Trunk, Vb } from './kitPalette';

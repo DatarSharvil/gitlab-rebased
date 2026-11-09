@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { recordingCanvas } from '../../../testing/recordingCanvas';
-import { DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../frames/figureFixtures';
+import { DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
 import { type StoryLevel, storyLevels } from '../../storyLevels';
 import { drawPlay, surfaceFor } from '../draw';

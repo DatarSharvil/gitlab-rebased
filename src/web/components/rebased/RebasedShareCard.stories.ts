@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { type ShareCardFigures, shareCardOf } from '../../figures/shareCard';
-import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../../index/frames/figureFixtures';
+import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../../index/figureFixtures';
 import RebasedShareCard from './RebasedShareCard.vue';
 
 const cardOf = ({ subject, figures }: StoryFixture): ShareCardFigures =>

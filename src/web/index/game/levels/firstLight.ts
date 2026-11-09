@@ -1,5 +1,5 @@
 // Ported from kit 2026-11-08: level 6, First light (game.js 593-641).
-import { rng } from '../../stageLayouts';
+import { rng } from '../../seededRandom';
 import type { Hours, StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
 import { glitch, type Level, type Play, toast } from '../engine';

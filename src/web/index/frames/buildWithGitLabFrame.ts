@@ -1,4 +1,4 @@
-import type { FrameCopyText } from './frameCopy';
+import type { FrameCopyText } from '../phrases';
 
 export const buildWithGitLabCopy = (): FrameCopyText => ({
   headline: [{ figure: 'GitLab began with a commit.', dim: true }, ' Now millions of people build together.'],

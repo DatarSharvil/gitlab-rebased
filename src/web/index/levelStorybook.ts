@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import { LIVE } from '../testing/visualShots';
-import { FIXTURE_YEAR, FIXTURES } from './frames/figureFixtures';
+import { FIXTURE_YEAR, FIXTURES } from './figureFixtures';
 import type { LevelPlan } from './game/levelPlans';
 import { MOMENTS, type Moment } from './game/playLevel';
 import StoryGame from './StoryGame.vue';

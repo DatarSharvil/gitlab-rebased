@@ -1,6 +1,6 @@
 // Ported from kit 2026-11-08: level 10, Stilt village (game.js 813-843).
-import { counted as countOf } from '../../frames/frameCopy';
-import { rng } from '../../stageLayouts';
+import { counted as countOf } from '../../phrases';
+import { rng } from '../../seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
 import { glitch, type Level, type Play, toast } from '../engine';

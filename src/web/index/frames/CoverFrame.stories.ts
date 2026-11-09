@@ -1,9 +1,9 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
+import { FIXTURE_YEAR, FIXTURES } from '../figureFixtures';
 import StoryCanvas from '../StoryCanvas.vue';
 import CoverFrame from './CoverFrame.vue';
 import { coverStage } from './coverStage';
-import { FIXTURE_YEAR, FIXTURES } from './figureFixtures';
 import { FRAME_HOLDER, FRAME_META } from './frameStorybook';
 import { startStage } from './startStage';
 

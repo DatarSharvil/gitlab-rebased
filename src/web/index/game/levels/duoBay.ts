@@ -1,5 +1,5 @@
 // Ported from kit 2026-11-08: level 5, Duo bay (game.js 757-785).
-import { rng } from '../../stageLayouts';
+import { rng } from '../../seededRandom';
 import type { StoryContext, StoryLevel } from '../../storyLevels';
 import { glowAt, mist, puff, soft } from '../atmosphere';
 import { glitch, type Level, type Play, toast } from '../engine';

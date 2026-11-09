@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { BEACON_CASES, FIXTURES } from '../frames/figureFixtures';
+import { BEACON_CASES, FIXTURES } from '../figureFixtures';
 import { beacons } from '../game/levels/beacons';
 import { beaconsRoute } from '../game/levels/beaconsRoute';
 import { levelMeta, levelStory } from '../levelStorybook';

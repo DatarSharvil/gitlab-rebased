@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { EDGE_CASES, FIXTURES } from './figureFixtures';
+import { EDGE_CASES, FIXTURES } from '../figureFixtures';
 import { figuresStory, frameMeta } from './frameStorybook';
 
 const meta = { title: 'Frames/The garden', ...frameMeta('garden', 0.85) };

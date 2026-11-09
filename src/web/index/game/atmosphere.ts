@@ -1,4 +1,4 @@
-import { rng } from '../stageLayouts';
+import { rng } from '../seededRandom';
 import { bay, contextOf } from './kitDither';
 import { clamp, type Hex, hexRGB, rgba, TAU, Vb } from './kitPalette';
 import type { Mote, Paint } from './level';

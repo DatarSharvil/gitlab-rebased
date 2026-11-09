@@ -10,12 +10,12 @@ import {
   textsOf,
 } from '../../testing/stage';
 import { backdropOf } from '../backdrop';
+import { EDGE_CASES, FIXTURES } from '../figureFixtures';
 import { CANDLE, TANUKI_ORANGE } from '../palette';
 import { ROAD_LEVEL } from '../road';
 import { ART, artPixel, type FrameStage, stageAt, stageGeometry } from '../stage';
 import { roomOnScreen, stageMotion } from '../stageTween';
 import type { ProjectMerges } from '../storyFigures';
-import { EDGE_CASES, FIXTURES } from './figureFixtures';
 import { gardenStage } from './gardenStage';
 
 const gardenOf = (projectMerges: ProjectMerges[]) => gardenStage({ projectMerges });

@@ -1,5 +1,5 @@
+import { type FrameCopyText, type Phrase, plural } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
-import { type FrameCopyText, type Phrase, plural } from './frameCopy';
 
 type Hearts = Pick<StoryFigures, 'uniqueCollaborators' | 'totalReviewedMRs'>;
 

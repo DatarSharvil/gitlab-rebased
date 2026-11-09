@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { DUO_CASES, EDGE_CASES, FIXTURES } from '../frames/figureFixtures';
+import { DUO_CASES, EDGE_CASES, FIXTURES } from '../figureFixtures';
 import { stiltVillage } from '../game/levels/stiltVillage';
 import { stiltVillageRoute } from '../game/levels/stiltVillageRoute';
 import { levelMeta, levelStory } from '../levelStorybook';

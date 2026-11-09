@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { recordingCanvas } from '../../../testing/recordingCanvas';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../frames/figureFixtures';
+import { EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import { counterLine } from '../../levelCopy';
 import type { StoryFigures } from '../../storyFigures';
 import { storyLevels } from '../../storyLevels';

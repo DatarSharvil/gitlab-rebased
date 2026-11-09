@@ -2,13 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { renderCardImage, renderShareCard } from '../src/web/components/rebased/renderShareCard';
 import { shareCardOf } from '../src/web/figures/shareCard';
-import {
-  EDGE_CASES,
-  FIXTURE_YEAR,
-  FIXTURES,
-  linesWithheld,
-  type StoryFixture,
-} from '../src/web/index/frames/figureFixtures';
+import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../src/web/index/figureFixtures';
 
 const into = process.argv[2];
 

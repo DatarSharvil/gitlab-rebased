@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { COMPLEX_CASES, FIXTURES } from '../frames/figureFixtures';
+import { COMPLEX_CASES, FIXTURES } from '../figureFixtures';
 import { complex } from '../game/levels/complex';
 import { complexRoute } from '../game/levels/complexRoute';
 import { levelMeta, levelStory } from '../levelStorybook';

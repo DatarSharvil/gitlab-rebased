@@ -1,7 +1,7 @@
 // Ported from kit 2026-11-08: level 13, Your class (game.js 912-986).
 import type { Archetype } from '../../archetype';
-import type { Phrase } from '../../frames/frameCopy';
-import { rng } from '../../stageLayouts';
+import type { Phrase } from '../../phrases';
+import { rng } from '../../seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { beam, glowAt, mist, rays, soft } from '../atmosphere';
 import { announce, collected, glitch, type Level, type Play, toast } from '../engine';

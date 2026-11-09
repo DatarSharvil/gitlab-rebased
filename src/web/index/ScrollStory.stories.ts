@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { FIXTURE_YEAR, FIXTURES, type StoryFixture } from './frames/figureFixtures';
+import { FIXTURE_YEAR, FIXTURES, type StoryFixture } from './figureFixtures';
 import ScrollStory from './ScrollStory.vue';
 import { storyFrames } from './storyFrames';
 

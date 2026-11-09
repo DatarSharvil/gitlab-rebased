@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { shownCopy } from '../phrases';
 import { coverFrameCopy, coverPresence } from './coverFrame';
-import { shownCopy } from './frameCopy';
 
 describe('the cover’s copy', () => {
   it('names Rebased, sets its year quietly beneath, and greets the reader by handle', () => {

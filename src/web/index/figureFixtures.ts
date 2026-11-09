@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_schema';
-import { type StoryFigures, type StorySources, storyFigures } from '../storyFigures';
-import { storyYear } from '../storyYear';
+import { type StoryFigures, type StorySources, storyFigures } from './storyFigures';
+import { storyYear } from './storyYear';
 
 export const FIXTURE_YEAR = '2026';
 

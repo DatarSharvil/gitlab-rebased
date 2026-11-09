@@ -1,8 +1,8 @@
 import { spark } from './canvasPixels';
 import { CORE, STAR_INKS } from './leadLayer';
 import { css } from './palette';
+import { hash2 } from './seededRandom';
 import { type GridPoint, lerp, type StageGeometry } from './stage';
-import { hash2 } from './stageLayouts';
 import { type Walk, worldOnScreen } from './stageTween';
 import type { Layer } from './storyPainter';
 

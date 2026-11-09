@@ -1,5 +1,5 @@
 // Ported from kit 2026-11-08: level 12, The canal (game.js 869-910), branch spouts dropped.
-import { rng } from '../../stageLayouts';
+import { rng } from '../../seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, rays, soft } from '../atmosphere';
 import { glitch, type Level, type Play, toast } from '../engine';

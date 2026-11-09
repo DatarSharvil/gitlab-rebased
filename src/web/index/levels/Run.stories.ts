@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import { LIVE } from '../../testing/visualShots';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, type StoryFixture } from '../frames/figureFixtures';
+import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, type StoryFixture } from '../figureFixtures';
 import StoryRun, { type RunOpening } from '../StoryRun.vue';
 
 interface RunArgs {

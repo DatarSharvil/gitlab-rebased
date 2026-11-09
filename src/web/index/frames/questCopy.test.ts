@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { builderTypeCopy } from '../archetypeCopy';
+import { peakOf } from '../peakMonth';
+import { type FrameCopyText, shownCopy, spoken } from '../phrases';
 import { bridgeCopy } from './bridgeFrame';
-import { builderTypeCopy } from './builderTypeFrame';
 import { buildWithGitLabCopy } from './buildWithGitLabFrame';
 import { campCopy } from './campFrame';
-import { climbCopy, peakOf } from './climbFrame';
+import { climbCopy } from './climbFrame';
 import { crewCopy } from './crewFrame';
-import { type FrameCopyText, shownCopy, spoken } from './frameCopy';
 import { gardenCopy } from './gardenFrame';
 import { heartsCopy } from './heartsFrame';
 import { meadowCopy, rhythmOf } from './meadowFrame';

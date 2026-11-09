@@ -1,10 +1,10 @@
 // Ported from kit 2026-11-08.
 import type { DayPart } from '../figures/activity';
 import type { Archetype } from './archetype';
-import { builderTypeCopy } from './frames/builderTypeFrame';
-import { MONTHS, peakOf } from './frames/climbFrame';
-import { counted, type Figure, type FrameCopyText, inWords, type Phrase, plural } from './frames/frameCopy';
-import { formatFigure } from './frames/frameFigure';
+import { builderTypeCopy } from './archetypeCopy';
+import { formatFigure } from './figureFormat';
+import { MONTHS, peakOf } from './peakMonth';
+import { counted, type Figure, type FrameCopyText, inWords, type Phrase, plural } from './phrases';
 import type { StoryFigures } from './storyFigures';
 
 export interface LevelCounter {

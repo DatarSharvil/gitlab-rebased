@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
+import { type FrameCopyText, shownCopy, spoken } from '../phrases';
 import type { StageSide } from '../stage';
 import FrameShell from './FrameShell.vue';
-import { type FrameCopyText, shownCopy, spoken } from './frameCopy';
 import { copyPresence } from './frameProgress';
 import PartEyebrow from './PartEyebrow.vue';
 

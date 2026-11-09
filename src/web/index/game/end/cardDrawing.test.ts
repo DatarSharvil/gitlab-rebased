@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIXTURE_YEAR, FIXTURES } from '../../frames/figureFixtures';
+import { FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import { bannerDrawing, cardDrawing } from './cardDrawing';
 import type { Measure, Op } from './drawList';
 import { endCard, sampleCard } from './endCard';

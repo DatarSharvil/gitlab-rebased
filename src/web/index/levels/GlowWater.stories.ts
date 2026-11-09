@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { EDGE_CASES, FIXTURES } from '../frames/figureFixtures';
+import { EDGE_CASES, FIXTURES } from '../figureFixtures';
 import { glowRoute } from '../game/levels/glowRoute';
 import { glowWater } from '../game/levels/glowWater';
 import { levelMeta, levelStory } from '../levelStorybook';

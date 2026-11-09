@@ -1,6 +1,6 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import type { DayPart } from '../../figures/activity';
-import { EDGE_CASES, FIXTURES } from '../frames/figureFixtures';
+import { EDGE_CASES, FIXTURES } from '../figureFixtures';
 import { firstLight } from '../game/levels/firstLight';
 import { firstLightRoute } from '../game/levels/firstLightRoute';
 import { levelMeta, levelStory } from '../levelStorybook';

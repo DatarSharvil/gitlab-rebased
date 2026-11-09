@@ -1,5 +1,5 @@
+import { type FrameCopyText, plural } from '../phrases';
 import type { StoryFigures } from '../storyFigures';
-import { type FrameCopyText, plural } from './frameCopy';
 
 type Camp = Pick<StoryFigures, 'projectMerges' | 'totalMergedMRs'>;
 

@@ -1,5 +1,5 @@
-import { type ShownPhrase, shownCopy, spoken } from '../frames/frameCopy';
 import { counterLine } from '../levelCopy';
+import { type ShownPhrase, shownCopy, spoken } from '../phrases';
 import type { StoryLevel } from '../storyLevels';
 
 export interface CaptionText {

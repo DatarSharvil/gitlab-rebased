@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_CASES, FIXTURES } from '../frames/figureFixtures';
+import { EDGE_CASES, FIXTURES } from '../figureFixtures';
 import { beamedOut, createRun, type Run, restartRun, startRun, stepRun } from './run';
 
 const advance = (run: Run, seconds: number, step = 1 / 60) => {

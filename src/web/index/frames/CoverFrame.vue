@@ -2,9 +2,9 @@
 import { computed } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
 import RebasedButton from '../../components/rebased/RebasedButton.vue';
+import { shownCopy, spoken } from '../phrases';
 import { COVER_COLUMN, coverFrameCopy, coverPresence } from './coverFrame';
 import FrameShell from './FrameShell.vue';
-import { shownCopy, spoken } from './frameCopy';
 
 const { username, gitlabYear, progress } = defineProps<{
   username: string;
