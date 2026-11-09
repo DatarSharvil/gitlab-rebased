@@ -5,6 +5,7 @@ import { type Application, failureIn } from '../authorising/authorisation';
 import { authorisationIn, browser } from '../authorising/browser';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
+import GatherLoader from '../surface/GatherLoader.vue';
 import GatherSets from '../surface/GatherSets.vue';
 import { showsARun } from '../surface/runShown';
 import StorySurface from '../surface/StorySurface.vue';
@@ -138,8 +139,9 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
       </div>
     </template>
 
+    <GatherLoader v-if="showsARun(drawn)" :gathering="drawn" />
     <GatherSets v-if="run" :sets="sets">
-      <span>{{ run.arrivals.length }} of {{ EVERY_SET }} record sets</span>
+      <span v-if="!showsARun(drawn)">{{ run.arrivals.length }} of {{ EVERY_SET }} record sets</span>
       <span v-if="firstFigure !== undefined">first figure after {{ seconds(firstFigure) }}</span>
       <span v-if="!gathering && run.endedMs !== undefined">
         {{ run.failure ? 'stopped after' : 'whole run' }} {{ seconds(run.endedMs) }}

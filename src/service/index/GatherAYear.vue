@@ -2,12 +2,12 @@
 import { computed, onUnmounted, ref, watch } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedFormSelect from '~/web/components/rebased/RebasedFormSelect.vue';
-import { css } from '~/web/index/palette';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
-import { waitingOnGitLab, type YearHeld, yearsToGather } from '../serving/yourYears';
+import { type YearHeld, yearsToGather } from '../serving/yourYears';
+import GatherLoader from '../surface/GatherLoader.vue';
 import GatherSets from '../surface/GatherSets.vue';
-import { type Gathering, gatheringOf } from '../surface/runShown';
+import { type Gathering, gatheringOf, showsARun } from '../surface/runShown';
 
 interface Props {
   joinedAt: string;
@@ -20,8 +20,6 @@ const props = defineProps<Props>();
 const emit = defineEmits<{ stored: []; gathering: [year: number, gathering: Gathering] }>();
 
 const thisYear = new Date().getUTCFullYear();
-
-const ORANGE_INK = css([255, 138, 58]);
 
 const offered = computed(() => yearsToGather(props.joinedAt, Date.now()));
 
@@ -40,9 +38,11 @@ const asked = ref(thisYear);
 
 const run = ref<RunState>();
 
+const gathering = computed(() => gatheringOf(run.value));
+
 const failure = ref<string>();
 
-watch(run, (now) => emit('gathering', asked.value, gatheringOf(now)));
+watch(gathering, (now) => emit('gathering', asked.value, now));
 
 const ASK_EVERY_MS = 1000;
 
@@ -104,12 +104,8 @@ const invitation = computed(() => {
 
 <template>
   <div>
+    <GatherLoader v-if="showsARun(gathering)" :gathering="gathering" />
     <GatherSets v-if="run && run.state !== 'stopped'">
-      <span v-if="run.state === 'queued'">number {{ run.position }} in the queue</span>
-      <template v-else-if="run.state === 'running' || run.state === 'waiting'">
-        <span>{{ run.sets }} of {{ run.of }} record sets</span>
-        <span v-if="run.state === 'waiting'" :style="{ color: ORANGE_INK }">{{ waitingOnGitLab(run.until) }}</span>
-      </template>
       <template #beside>
         <a
           v-if="run.state === 'queued' && offersAGather && asked === thisYear"
