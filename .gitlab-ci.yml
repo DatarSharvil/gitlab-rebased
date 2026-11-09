@@ -45,7 +45,7 @@ stages:
 .playwright:
   # Playwright publishes no browser build for musl, so a job driving a browser cannot run on the
   # default node:24-alpine. The image carries the same Node major and ships the browsers.
-  image: mcr.microsoft.com/playwright:v1.64.1-noble
+  image: mcr.microsoft.com/playwright:v1.65.0-noble
 .postgres:
   services:
     - postgres:18-alpine
