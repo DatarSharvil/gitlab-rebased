@@ -192,6 +192,10 @@ describe('the level copy', () => {
     expect(levelOf(FIXTURES.minimum.figures, 'first-commit').stone).toBe('10/02');
   });
 
+  it('hands The big climb the merges of each month, one stone each', () => {
+    expect(levelOf(guardian, 'big-climb').months).toEqual([2, 3, 8, 4, 3, 2, 1, 3, 4, 2, 1, 1]);
+  });
+
   it('drops the first merge’s title from the counter line when it was private', () => {
     expect(tally(levelOf({ ...guardian, firstMergedTitle: null }, 'first-commit'))).toBe(
       'Merge request · day 8 of 365',
@@ -222,6 +226,17 @@ describe('the level copy', () => {
       '18 days, one light each',
       '18 contributions.',
       'The 14 coral ones are your March streak, lit every day in a row.',
+    ]);
+  });
+
+  it('names Glow water’s bundle in its copy once the days are bundled, so the coral agrees with the world', () => {
+    const glow = levelOf(FIXTURES.maximum.figures, 'glow-water');
+    expect([...read(glow.copy.arrival).slice(1), ...read(glow.copy.payoff)]).toEqual([
+      'That’s a lot of road.',
+      '105 days, two per light, with a 97-day streak in February.',
+      '105 days, two per light',
+      '105 contributions.',
+      'The coral lights are your 97-day February streak, lit every day in a row.',
     ]);
   });
 
@@ -477,6 +492,10 @@ describe('the objects a counting level draws', () => {
     const village = levelOf({ ...guardian, topCollaborators }, 'stilt-village');
     expect(village.objects).toEqual({ houses: { per: 1, count: 3 }, windows: { per: 5, counts: [8, 4, 1] } });
     expect(counterLine(village.copy.counter, 9)).toBe('9 of 59 exchanges lit, five per window');
+  });
+
+  it('names the closest teammate for the brightest house in Stilt village', () => {
+    expect(levelOf(guardian, 'stilt-village').closest).toEqual({ username: 'mkhalil', exchanges: 64 });
   });
 
   it('keeps one window per exchange while the busiest house fits', () => {

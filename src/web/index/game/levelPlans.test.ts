@@ -17,6 +17,8 @@ describe('LEVEL_PLANS', () => {
       'first-light',
       'camp',
       'beacons',
+      'big-climb',
+      'stilt-village',
       'canal',
     ]);
   });
