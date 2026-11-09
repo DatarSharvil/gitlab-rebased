@@ -3,7 +3,9 @@ import { VISUAL_COMPARE, VISUAL_PORT } from './e2e/visual';
 
 const CARDS = /og card/;
 
-const LEVELS = /levels-/;
+const ROTATE = /--rotate-prompt/;
+
+const PHONE = { deviceScaleFactor: 3, isMobile: true, hasTouch: true };
 
 export default defineConfig({
   testDir: 'e2e',
@@ -25,13 +27,9 @@ export default defineConfig({
     launchOptions: { args: ['--disable-lcd-text'] },
   },
   projects: [
-    { name: 'desktop', grepInvert: CARDS, use: { viewport: { width: 1280, height: 720 } } },
-    { name: 'phone', grepInvert: [CARDS, LEVELS], use: { viewport: { width: 390, height: 844 } } },
-    {
-      name: 'landscape phone',
-      grep: LEVELS,
-      use: { viewport: { width: 852, height: 393 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
-    },
+    { name: 'desktop', grepInvert: [CARDS, ROTATE], use: { viewport: { width: 1280, height: 720 } } },
+    { name: 'phone', grepInvert: [CARDS, ROTATE], use: { viewport: { width: 852, height: 393 }, ...PHONE } },
+    { name: 'portrait phone', grep: ROTATE, use: { viewport: { width: 393, height: 852 }, ...PHONE } },
     { name: 'cards', grep: CARDS },
   ],
   webServer: {
