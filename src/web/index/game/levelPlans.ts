@@ -3,12 +3,16 @@ import type { LevelId, StoryLevel } from '../storyLevels';
 import type { Level } from './engine';
 import { beacons } from './levels/beacons';
 import { beaconsRoute } from './levels/beaconsRoute';
+import { bigClimb } from './levels/bigClimb';
+import { bigClimbRoute } from './levels/bigClimbRoute';
 import { boardwalk } from './levels/boardwalk';
 import { boardwalkRoute } from './levels/boardwalkRoute';
 import { boot } from './levels/boot';
 import { bootRoute } from './levels/bootRoute';
 import { camp } from './levels/camp';
 import { campRoute } from './levels/campRoute';
+import { canal } from './levels/canal';
+import { canalRoute } from './levels/canalRoute';
 import { duoBay } from './levels/duoBay';
 import { duoBayRoute } from './levels/duoBayRoute';
 import { firstCommit } from './levels/firstCommit';
@@ -17,6 +21,8 @@ import { firstLight } from './levels/firstLight';
 import { firstLightRoute } from './levels/firstLightRoute';
 import { glowRoute } from './levels/glowRoute';
 import { glowWater } from './levels/glowWater';
+import { stiltVillage } from './levels/stiltVillage';
+import { stiltVillageRoute } from './levels/stiltVillageRoute';
 import type { KeyScript } from './playLevel';
 
 export interface LevelPlan {
@@ -34,6 +40,9 @@ export const LEVEL_PLANS: readonly LevelPlan[] = [
   { id: 'first-light', build: firstLight, route: firstLightRoute },
   { id: 'camp', build: camp, route: campRoute },
   { id: 'beacons', build: beacons, route: beaconsRoute },
+  { id: 'big-climb', build: bigClimb, route: bigClimbRoute },
+  { id: 'stilt-village', build: stiltVillage, route: stiltVillageRoute },
+  { id: 'canal', build: canal, route: canalRoute },
 ];
 
 export interface RunLevel {
