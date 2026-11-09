@@ -22,8 +22,11 @@ common with the CLI.
 src/web/
 ├── components/          # What more than one page reads that is not a figure
 │   ├── composables/     # Page-wide state: dark mode, reduced motion
-│   └── countup/         # Counter
-├── dashboard/, index/   # One per page: its view, its islands, the figures only it reads
+│   ├── countup/         # Counting a figure up
+│   ├── readerCard/      # The dashboard's card of the reader's year, and the emblems it draws
+│   └── rebased/         # Rebased components, and the share card
+├── dashboard/, data/    # One per page: its view, its islands, the figures only it reads
+├── index/               # The homepage's run, and the year it reads, which the dashboard and share card read too
 ├── projections/         # What each page publishes: the published data cut down to a reading
 ├── figures/             # The figures more than one page reads, computed over a projection
 ├── pages/               # Astro page routes

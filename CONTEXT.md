@@ -176,7 +176,8 @@ _Avoid_: biome, location, theme
 Artisan, decided by how much they reviewed against wrote, how much they merged, and what they added against removed.
 _Avoid_: personality, code personality, Machine, Builder
 
-**Emblem** — an archetype's pixel mark, printed in Your class.
+**Emblem** — an archetype's pixel mark, drawn at the top of the dashboard by `ArchetypeEmblem.vue` in
+`src/web/components/readerCard/`.
 _Avoid_: builder's scene, icon, badge
 
 **Card** — the reader's year as a card, closing the run: their handle, their archetype, the three numbers of their year
