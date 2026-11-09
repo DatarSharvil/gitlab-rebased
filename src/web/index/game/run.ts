@@ -1,8 +1,8 @@
-// Ported from kit 2026-11-08: the loader, the warp and the wipe between levels (game.js 1153-1161, 1395-1412).
+// Ported from kit 2026-11-08: the loader, the warp, the wipe and the finale (game.js 1153-1161, 1320-1328, 1395-1412).
 import type { StoryFigures } from '../storyFigures';
 import { clamp } from './kitPalette';
 
-export type RunPhase = 'loading' | 'ready' | 'gathering' | 'opening' | 'playing' | 'wiping' | 'ended';
+export type RunPhase = 'loading' | 'ready' | 'gathering' | 'opening' | 'playing' | 'wiping' | 'finale' | 'ended';
 
 export interface LoaderStep {
   label: string;
@@ -27,6 +27,7 @@ export interface Run {
   loader: { t: number; u: number; step: number; word: string };
   warp: number;
   wipe: Wipe | null;
+  finale: number;
   chrome: boolean;
 }
 
@@ -40,6 +41,7 @@ const LOAD = { full: 5.6, short: 1.2 } as const;
 const STEP = { full: 0.6, short: 0.12 } as const;
 const WIPE = { full: 2.8, short: 1.2 } as const;
 const GATHER = 0.85;
+export const FINALE = 1.45;
 const OPEN = 1.5;
 const CHROME_AT = 0.8;
 export const CARD_FROM = 0.2;
@@ -75,6 +77,7 @@ export const createRun = ({ figures, levels, still = false }: RunOptions): Run =
   loader: { t: 0, u: 0, step: 0, word: wordOf(0) },
   warp: 0,
   wipe: null,
+  finale: 0,
   chrome: false,
 });
 
@@ -95,18 +98,33 @@ export const startRun = (run: Run): RunEvent[] => {
   return [enterLevel(run, 0)];
 };
 
-export const beamedOut = (run: Run) => {
+const ended = (run: Run): RunEvent[] => {
+  run.phase = 'ended';
+  run.wipe = null;
+  return [{ kind: 'ended' }];
+};
+
+export const beamedOut = (run: Run): RunEvent[] => {
   const clearing = run.phase === 'wiping' && run.wipe?.swapped;
-  if (run.phase !== 'playing' && run.phase !== 'opening' && !clearing) return;
+  if (run.phase !== 'playing' && run.phase !== 'opening' && !clearing) return [];
+  if (run.index + 1 >= run.levels) {
+    if (run.still) return ended(run);
+    run.phase = 'finale';
+    run.wipe = null;
+    run.finale = 0;
+    return [];
+  }
   run.phase = 'wiping';
   run.chrome = true;
   run.wipe = { t: 0, to: run.index + 1, card: false, swapped: false };
+  return [];
 };
 
 export const restartRun = (run: Run): RunEvent[] => {
   if (run.index < 0) return [];
   run.phase = 'playing';
   run.wipe = null;
+  run.finale = 0;
   run.chrome = true;
   return [enterLevel(run, 0)];
 };
@@ -130,11 +148,7 @@ const stepWipe = (run: Run, wipe: Wipe, dt: number): RunEvent[] => {
   if (wipe.t >= SWAP_AT && !wipe.swapped) {
     wipe.swapped = true;
     if (wipe.to < run.levels) events.push(enterLevel(run, wipe.to));
-    else {
-      run.phase = 'ended';
-      run.wipe = null;
-      return [{ kind: 'ended' }];
-    }
+    else return ended(run);
   }
   if (wipe.t >= 1) {
     run.wipe = null;
@@ -160,6 +174,9 @@ export const stepRun = (run: Run, dt: number): RunEvent[] => {
       return [];
     case 'wiping':
       return run.wipe ? stepWipe(run, run.wipe, dt) : [];
+    case 'finale':
+      run.finale += dt;
+      return run.finale >= FINALE ? ended(run) : [];
     default:
       return [];
   }

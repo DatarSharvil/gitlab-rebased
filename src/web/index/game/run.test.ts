@@ -115,20 +115,25 @@ describe('the run between levels', () => {
     expect({ phase: run.phase, wipe: run.wipe }).toEqual({ phase: 'playing', wipe: null });
   });
 
-  it('names the card after the level it leads to, and Beaming out after the last', () => {
+  it('names the card after the level it leads to', () => {
     const run = playing(2);
     beamedOut(run);
     expect(run.wipe?.to).toBe(1);
-    advance(run, 3);
-    beamedOut(run);
-    expect(run.wipe?.to).toBe(2);
   });
 
-  it('leads the last level to the Card', () => {
+  it('gathers the last level to a point instead of the curtain, then opens the end screen', () => {
     const run = playing(1);
     beamedOut(run);
-    const events = advance(run, 1.5);
+    expect({ phase: run.phase, wipe: run.wipe }).toEqual({ phase: 'finale', wipe: null });
+    expect(advance(run, 1.4)).toEqual([]);
+    const events = advance(run, 0.1);
     expect({ phase: run.phase, events }).toEqual({ phase: 'ended', events: [{ kind: 'ended' }] });
+  });
+
+  it('opens the end screen at once from the last level under reduced motion', () => {
+    const run = playing(1, true);
+    expect(beamedOut(run)).toEqual([{ kind: 'ended' }]);
+    expect(run.phase).toBe('ended');
   });
 
   it('wipes in the short path under reduced motion', () => {
@@ -160,7 +165,7 @@ describe('the run between levels', () => {
     expect({ index: run.index, phase: run.phase }).toEqual({ index: 2, phase: 'playing' });
   });
 
-  it('restarts the run from the first level, mid-wipe or from the Card', () => {
+  it('restarts the run from the first level, mid-wipe or from the end screen', () => {
     const run = playing(2);
     beamedOut(run);
     advance(run, 1.5);

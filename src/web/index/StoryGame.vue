@@ -15,6 +15,7 @@ import {
   skip,
   stepPlay,
 } from './game/engine';
+import type { BeamedOut } from './game/finale';
 import { COARSE, controlOf, PORTRAIT_TOUCH } from './game/input';
 import { arrivalAnnouncement } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
@@ -37,7 +38,7 @@ const {
   level: Level;
   moment: Moment;
   route: KeyScript;
-  onBeamedOut?: (got: number) => void;
+  onBeamedOut?: (beamed: BeamedOut) => void;
   onRestarted?: () => void;
   atmosphere?: number;
 }>();
@@ -110,7 +111,15 @@ const sync = (now: Play, live: boolean) => {
       if (live) speak(event.text);
     } else if (live && event.kind === 'announce') speak(event.text);
     else if (live && event.kind === 'entered') speak(arrivalAnnouncement(story));
-    else if (live && event.kind === 'beamed-out' && onBeamedOut) onBeamedOut(collected(now));
+    else if (live && event.kind === 'beamed-out' && onBeamedOut)
+      onBeamedOut({
+        got: collected(now),
+        at: {
+          x: Math.round(now.runner.x) - Math.round(now.cam),
+          y: Math.round(now.runner.y) - Math.round(now.camY) - 6,
+        },
+        frame: canvas.value,
+      });
     else if (live && event.kind === 'beamed-out') window.setTimeout(() => enter(now, now.level), BEAT_AFTER_BEAM_OUT);
   }
   placeTip(now);

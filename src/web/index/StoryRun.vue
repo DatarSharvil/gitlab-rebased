@@ -4,6 +4,7 @@ import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
 import EndScreen from './EndScreen.vue';
 import GameLoader from './GameLoader.vue';
 import type { Level } from './game/engine';
+import { type BeamedOut, drawFinale, type Finale, finaleOf } from './game/finale';
 import { type CanvasOf, contextOf } from './game/kitDither';
 import { clamp } from './game/kitPalette';
 import { type RunLevel, runLevels } from './game/levelPlans';
@@ -79,6 +80,7 @@ let wiping: WipeField | undefined;
 let scratch: HTMLCanvasElement | undefined;
 let first: Playing | undefined;
 let pending: Playing | undefined;
+let finale: Finale | undefined;
 let point: Point = { x: 240, y: 150 };
 let looping = 0;
 let last = 0;
@@ -87,7 +89,7 @@ let T = 0;
 const canvasOf: CanvasOf = (width, height) =>
   Object.assign(document.createElement('canvas'), { width: Math.max(1, width | 0), height: Math.max(1, height | 0) });
 
-const gated = computed(() => !chrome.value && phase.value !== 'ended');
+const gated = computed(() => (!chrome.value && phase.value !== 'ended') || phase.value === 'finale');
 
 const playingOf = ({ story, plan }: RunLevel): Playing => ({
   story,
@@ -143,6 +145,8 @@ const draw = () => {
   } else if (run.phase === 'opening' && field) {
     scratch ??= canvasOf(view.W, view.H);
     drawOpening(X, scratch, field, run.warp, point);
+  } else if (run.phase === 'finale' && finale) {
+    drawFinale(X, finale, run.finale, view.W, view.H);
   } else if (run.wipe && wiping) {
     wipeAt ??= wipeSurface(canvasOf, view.W, view.H);
     drawWipe(X, wipeAt, wiping, run.wipe);
@@ -184,10 +188,34 @@ const start = () => {
   sync();
 };
 
-const toNext = (carried?: number) => {
+const CARD = { wide: 860, gap: 56, width: 420, room: 1120, top: 48, aspect: 1240 / 900 } as const;
+
+const cardPoint = (): Point => {
+  const element = root.value;
+  if (!element) return { x: view.W / 2, y: view.H / 2 };
+  const [w, h] = [element.clientWidth, element.clientHeight];
+  const ex = Math.min(w * 0.94, CARD.room);
+  const css =
+    w > CARD.wide
+      ? { x: (w - ex) / 2 + ex - CARD.width / 2, y: h * 0.05 + CARD.top + (CARD.width * CARD.aspect) / 2 }
+      : { x: w / 2, y: h / 2 };
+  return {
+    x: (css.x - (w - view.W * view.S) / 2) / view.S,
+    y: (css.y - (h - view.H * view.S) / 2) / view.S,
+  };
+};
+
+const toNext = (beamed?: BeamedOut) => {
   if (!run) return;
-  if (carried !== undefined) got.value = carried;
+  if (beamed) got.value = beamed.got;
   const next = levels[run.index + 1];
+  if (!next) {
+    const at = beamed?.at ?? { x: view.W / 2, y: view.H / 2 };
+    finale = finaleOf(canvasOf, beamed?.frame ?? null, view.W, view.H, at, cardPoint());
+    handle(beamedOut(run));
+    sync();
+    return;
+  }
   pending = next ? playingOf(next) : undefined;
   const story = pending?.story;
   wiping = wipeField(canvasOf, view.W, view.H, pending?.level.kitId ?? null, story?.name ?? '');
@@ -195,10 +223,10 @@ const toNext = (carried?: number) => {
     shown: false,
     light: wiping.light,
     number: story ? `${padded(story.hud.number)} / ${story.hud.total}` : '',
-    name: story?.name ?? 'Beaming out',
+    name: story?.name ?? '',
     objective: story?.objective ?? '',
   };
-  beamedOut(run);
+  handle(beamedOut(run));
   sync();
 };
 
@@ -284,16 +312,15 @@ onUnmounted(() => {
       @start="start"
     />
     <LevelCard v-bind="card" />
-    <div v-if="phase === 'ended'" class="end">
-      <EndScreen
-        :figures="figures"
-        :username="context.reader.username"
-        :year="context.gitlabYear"
-        :got="got"
-        :levels="total"
-        @replay="again"
-      />
-    </div>
+    <EndScreen
+      v-if="phase === 'ended'"
+      :figures="figures"
+      :username="context.reader.username"
+      :year="context.gitlabYear"
+      :got="got"
+      :levels="total"
+      @replay="again"
+    />
   </div>
 </template>
 
@@ -347,11 +374,5 @@ onUnmounted(() => {
 .wiping :deep(.caption) {
   visibility: hidden;
   animation: none;
-}
-.end {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  overflow-y: auto;
 }
 </style>
