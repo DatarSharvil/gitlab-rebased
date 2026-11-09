@@ -3,7 +3,18 @@ import { onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from '
 import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
 import GameHud from './GameHud.vue';
 import { drawPlay, type Surface, surfaceFor } from './game/draw';
-import { activeTip, enter, type Level, type Play, pressJump, resizePlay, restart, skip, stepPlay } from './game/engine';
+import {
+  activeTip,
+  collected,
+  enter,
+  type Level,
+  type Play,
+  pressJump,
+  resizePlay,
+  restart,
+  skip,
+  stepPlay,
+} from './game/engine';
 import { COARSE, controlOf, PORTRAIT_TOUCH } from './game/input';
 import { arrivalAnnouncement } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
@@ -26,7 +37,7 @@ const {
   level: Level;
   moment: Moment;
   route: KeyScript;
-  onBeamedOut?: () => void;
+  onBeamedOut?: (got: number) => void;
   onRestarted?: () => void;
   atmosphere?: number;
 }>();
@@ -99,7 +110,7 @@ const sync = (now: Play, live: boolean) => {
       if (live) speak(event.text);
     } else if (live && event.kind === 'announce') speak(event.text);
     else if (live && event.kind === 'entered') speak(arrivalAnnouncement(story));
-    else if (live && event.kind === 'beamed-out' && onBeamedOut) onBeamedOut();
+    else if (live && event.kind === 'beamed-out' && onBeamedOut) onBeamedOut(collected(now));
     else if (live && event.kind === 'beamed-out') window.setTimeout(() => enter(now, now.level), BEAT_AFTER_BEAM_OUT);
   }
   placeTip(now);

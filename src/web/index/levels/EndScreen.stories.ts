@@ -1,0 +1,45 @@
+import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import { h } from 'vue';
+import EndScreen from '../EndScreen.vue';
+import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../frames/figureFixtures';
+
+interface EndArgs {
+  got: number;
+}
+
+const meta = {
+  title: 'Levels/End screen',
+  parameters: { layout: 'fullscreen' },
+  argTypes: { got: { control: { type: 'range', min: 0, max: 8, step: 1 } } },
+  args: { got: 5 },
+  render: (args, { parameters }) => {
+    const fixture: StoryFixture = parameters.fixture ?? FIXTURES.guardian;
+    return () =>
+      h('div', { style: 'position: relative; height: 100vh' }, [
+        h(EndScreen, {
+          figures: fixture.figures,
+          username: fixture.subject.username,
+          year: FIXTURE_YEAR,
+          got: args.got,
+          levels: 13,
+        }),
+      ]);
+  },
+} satisfies Meta<EndArgs>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+const ending = (fixture: StoryFixture): Story => ({ parameters: { fixture } });
+
+export const Guardian: Story = ending(FIXTURES.guardian);
+export const Mentor: Story = ending(FIXTURES.mentor);
+export const Engine: Story = ending(FIXTURES.engine);
+export const Pioneer: Story = ending(FIXTURES.pioneer);
+export const Refactorer: Story = ending(FIXTURES.refactorer);
+export const Artisan: Story = ending(FIXTURES.artisan);
+export const Minimum: Story = ending(FIXTURES.minimum);
+export const Maximum: Story = ending(FIXTURES.maximum);
+export const ArchetypeWithheld: Story = ending(linesWithheld(FIXTURES.maximum));
+export const NothingMerged: Story = ending({ ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged });

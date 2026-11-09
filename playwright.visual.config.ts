@@ -5,6 +5,8 @@ const CARDS = /og card/;
 
 const ROTATE = /--rotate-prompt/;
 
+const UPRIGHT = /--rotate-prompt|levels-end-screen--/;
+
 const PHONE = { deviceScaleFactor: 3, isMobile: true, hasTouch: true };
 
 export default defineConfig({
@@ -29,7 +31,7 @@ export default defineConfig({
   projects: [
     { name: 'desktop', grepInvert: [CARDS, ROTATE], use: { viewport: { width: 1280, height: 720 } } },
     { name: 'phone', grepInvert: [CARDS, ROTATE], use: { viewport: { width: 852, height: 393 }, ...PHONE } },
-    { name: 'portrait phone', grep: ROTATE, use: { viewport: { width: 393, height: 852 }, ...PHONE } },
+    { name: 'portrait phone', grep: UPRIGHT, use: { viewport: { width: 393, height: 852 }, ...PHONE } },
     { name: 'cards', grep: CARDS },
   ],
   webServer: {

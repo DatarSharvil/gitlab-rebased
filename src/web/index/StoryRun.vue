@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef } from 'vue';
 import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
-import YourCardFrame from './frames/YourCardFrame.vue';
+import EndScreen from './EndScreen.vue';
 import GameLoader from './GameLoader.vue';
 import type { Level } from './game/engine';
 import { type CanvasOf, contextOf } from './game/kitDither';
@@ -63,6 +63,8 @@ const card = ref({ shown: false, light: false, number: '', name: '', objective: 
 const atmosphere = ref(1);
 const playing = shallowRef<Playing | null>(null);
 const canvasSize = ref({ width: '0px', height: '0px' });
+const got = ref(0);
+const total = ref(0);
 
 const steps = shallowRef<LoaderStep[]>([]);
 const per = ref(0);
@@ -182,8 +184,9 @@ const start = () => {
   sync();
 };
 
-const toNext = () => {
+const toNext = (carried?: number) => {
   if (!run) return;
+  if (carried !== undefined) got.value = carried;
   const next = levels[run.index + 1];
   pending = next ? playingOf(next) : undefined;
   const story = pending?.story;
@@ -228,6 +231,7 @@ const keyDown = (event: KeyboardEvent) => {
 
 onMounted(() => {
   levels = runLevels(storyLevels(figures, context));
+  total.value = levels.length;
   still = window.matchMedia(REDUCED_MOTION).matches;
   const started = createRun({ figures, levels: levels.length, still });
   run = started;
@@ -281,12 +285,12 @@ onUnmounted(() => {
     />
     <LevelCard v-bind="card" />
     <div v-if="phase === 'ended'" class="end">
-      <YourCardFrame
-        :username="context.reader.username"
-        :gitlab-year="context.gitlabYear"
+      <EndScreen
         :figures="figures"
-        :progress="1"
-        :base="context.base"
+        :username="context.reader.username"
+        :year="context.gitlabYear"
+        :got="got"
+        :levels="total"
         @replay="again"
       />
     </div>

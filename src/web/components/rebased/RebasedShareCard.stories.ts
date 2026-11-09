@@ -39,12 +39,5 @@ export const ArchetypeWithheld: Story = {
   args: { figures: cardOf(linesWithheld(FIXTURES.maximum)) },
 };
 
-export const NoStats: Story = {
-  args: (() => {
-    const figures = cardOf(FIXTURES.sparse);
-    return { figures: { ...figures, card: { ...figures.card, stats: [] } } };
-  })(),
-};
-
 /** About the width LinkedIn and Slack draw a link preview at in a feed. */
 export const InAFeed: Story = { args: { width: 552 } };
