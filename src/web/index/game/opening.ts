@@ -27,6 +27,7 @@ export const drawOpening = (X: G2, scratch: HTMLCanvasElement, field: OpeningFie
   MX.fill();
   MX.globalCompositeOperation = 'source-over';
   X.setTransform(1, 0, 0, 1, 0, 0);
+  X.clearRect(0, 0, W, H);
   X.drawImage(scratch, 0, 0);
   const band = cell * 2.2;
   const fade = 1 - clamp((WT - 0.75) / 0.5);

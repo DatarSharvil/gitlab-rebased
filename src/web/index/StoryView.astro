@@ -19,5 +19,14 @@ const { data, year, lastUpdated, base } = Astro.props;
     reader={data.reader}
     gitlabYear={year}
     base={base}
-  />
+  >
+    <div slot="fallback" class="story-unmounted"></div>
+  </HomepageStory>
 </PageShell>
+
+<style>
+  .story-unmounted {
+    height: 100svh;
+    background: #0f0e13;
+  }
+</style>
