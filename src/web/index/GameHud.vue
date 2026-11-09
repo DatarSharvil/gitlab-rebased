@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import GameLockup from './game/GameLockup.vue';
+import { letGoOfPointer } from './game/input';
 import { padded } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
 
@@ -38,10 +39,20 @@ defineEmits<{ skip: []; restart: [] }>();
         size="small"
         class="control"
         aria-label="Skip level and beam to the next"
-        @click="$emit('skip')"
+        @click="
+          letGoOfPointer($event);
+          $emit('skip');
+        "
         >Skip level</RebasedButton
       >
-      <RebasedButton category="tertiary" size="small" class="control" @click="$emit('restart')"
+      <RebasedButton
+        category="tertiary"
+        size="small"
+        class="control"
+        @click="
+          letGoOfPointer($event);
+          $emit('restart');
+        "
         >Restart <kbd aria-hidden="true">R</kbd></RebasedButton
       >
     </div>

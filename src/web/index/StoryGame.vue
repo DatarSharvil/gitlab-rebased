@@ -18,7 +18,7 @@ import {
 } from './game/engine';
 import type { BeamedOut } from './game/finale';
 import { frameLoop } from './game/frameLoop';
-import { COARSE, controlOf, PORTRAIT_TOUCH } from './game/input';
+import { COARSE, controlFor, controlOf, PORTRAIT_TOUCH } from './game/input';
 import { arrivalAnnouncement } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
 import { cssSize, fitView as fitted, type View } from './game/view';
@@ -182,8 +182,8 @@ const start = () => {
     view: { W: view.W, H: view.H },
     still: window.matchMedia(REDUCED_MOTION).matches,
   });
-  draw();
   if (moment === 'playable') live();
+  draw();
 };
 
 const refit = () => {
@@ -196,12 +196,9 @@ const refit = () => {
   resizePlay(play, { W: view.W, H: view.H });
 };
 
-const typing = (event: KeyboardEvent) =>
-  event.key === ' ' && event.target instanceof HTMLElement && /BUTTON|INPUT|A/.test(event.target.tagName);
-
 const keyDown = (event: KeyboardEvent) => {
-  const control = controlOf(event.key);
-  if (!control || !play || typing(event)) return;
+  const control = controlFor(event);
+  if (!control || !play) return;
   event.preventDefault();
   live();
   if (control === 'restart') {

@@ -7,6 +7,7 @@ import './game/gameTokens.css';
 import type { Level } from './game/engine';
 import { type BeamedOut, drawFinale, type Finale, finaleOf } from './game/finale';
 import { frameLoop } from './game/frameLoop';
+import { controlFor, ownsKeys } from './game/input';
 import { type CanvasOf, contextOf } from './game/kitDither';
 import { clamp } from './game/kitPalette';
 import { type RunLevel, runLevels } from './game/levelPlans';
@@ -246,8 +247,12 @@ const refit = () => {
 };
 
 const keyDown = (event: KeyboardEvent) => {
-  if (event.key !== 'Enter' || run?.phase !== 'ready') return;
-  if (event.target instanceof HTMLElement && /BUTTON|INPUT|A/.test(event.target.tagName)) return;
+  if (run?.phase === 'ended' && controlFor(event) === 'restart') {
+    event.preventDefault();
+    if (!event.repeat) again();
+    return;
+  }
+  if (event.key !== 'Enter' || run?.phase !== 'ready' || ownsKeys(event.target)) return;
   event.preventDefault();
   start();
 };

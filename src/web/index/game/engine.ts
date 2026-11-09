@@ -129,14 +129,7 @@ export const teleport = (play: Play, dur: number, rev = false, final = false) =>
   play.tp = { t: 0, dur, g: false, rev, final };
 };
 
-const laidOut = (play: Play, level: Level) => {
-  level.layout(play.view.H);
-  level.built = null;
-  level.done = false;
-  level.fall = 0;
-  level.fT = 0;
-  level.splash = null;
-  level.dimK = 0;
+const placeCollectible = (level: Level) => {
   const index = collectibleIndex(level.kitId);
   const collectible = level.geometry.collectible;
   const known = COLLECTIBLES[index];
@@ -145,6 +138,17 @@ const laidOut = (play: Play, level: Level) => {
     collectible.i = index;
     collectible.seed = known.seed;
   }
+};
+
+const laidOut = (play: Play, level: Level) => {
+  level.layout(play.view.H);
+  level.built = null;
+  level.done = false;
+  level.fall = 0;
+  level.fT = 0;
+  level.splash = null;
+  level.dimK = 0;
+  placeCollectible(level);
 };
 
 export const enter = (play: Play, level: Level) => {
@@ -228,16 +232,36 @@ export const restart = (play: Play) => {
 };
 
 export const resizePlay = (play: Play, view: Pick<View, 'W' | 'H'>) => {
-  const { geometry } = play.level;
-  const kx = play.runner.x / geometry.LW;
+  const level = play.level;
+  const was = level.geometry;
+  const ch = play.runner;
+  const on = ch.air
+    ? -1
+    : was.plats.findIndex((p) => Math.abs(p.y - ch.y) < 1 && ch.x >= p.x - 4 && ch.x <= p.x + p.w + 4);
+  const from = was.plats[on];
+  const seen = was.collectible?.seen ?? 0;
   play.view = view;
-  play.level.layout(view.H);
-  play.level.built = null;
-  const next = play.level.geometry;
-  play.runner.x = kx * next.LW;
-  play.runner.y = next.plats[0]?.y ?? next.spawn.y;
-  play.runner.air = 0;
-  play.runner.vy = 0;
+  level.layout(view.H);
+  level.built = null;
+  placeCollectible(level);
+  const next = level.geometry;
+  if (next.collectible) {
+    next.collectible.got = !!play.got[next.collectible.i];
+    next.collectible.seen = seen;
+  }
+  const to = next.plats[on];
+  if (from && to) {
+    ch.x = to.x + clamp((ch.x - from.x) / Math.max(1, from.w)) * to.w;
+    ch.y = to.y;
+    ch.air = 0;
+    ch.vy = 0;
+  } else {
+    ch.x = (ch.x / was.LW) * next.LW;
+    ch.y = next.LH - (was.LH - ch.y);
+    ch.air = 1;
+  }
+  play.cam = clamp(ch.x - view.W * 0.42, 0, Math.max(0, next.LW - view.W));
+  play.camY = clamp(ch.y - view.H * 0.62, 0, Math.max(0, next.LH - view.H));
 };
 
 const stepMotes = (play: Play, dt: number) => {
