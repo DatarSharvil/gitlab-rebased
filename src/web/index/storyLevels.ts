@@ -1,3 +1,4 @@
+import type { PublishedData } from '~/cli/published_data';
 import type { DayPart } from '../figures/activity';
 import { type Archetype, type ArchetypeKey, archetype } from './archetype';
 import { type FrameCopyText, inWords, type Phrase, plural } from './frames/frameCopy';
@@ -23,7 +24,6 @@ import {
 } from './levelCopy';
 import { type Bundle, beaconsOf, type LevelObjects, objectsOf } from './levelObjects';
 import type { StoryFigures } from './storyFigures';
-import type { StoryContext } from './storyFrames';
 
 export type LevelId =
   | 'boot'
@@ -75,6 +75,12 @@ export interface LevelScene {
   glow?: { buds: GlowBud[] };
   network?: { towers: number; people: number };
   canal?: { depths: number[] };
+}
+
+export interface StoryContext {
+  reader: Pick<PublishedData['user_info'], 'username' | 'joinedAt'>;
+  gitlabYear: string;
+  base?: string;
 }
 
 export type StoryLevel = LevelBase &

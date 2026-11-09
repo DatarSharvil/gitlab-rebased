@@ -6,7 +6,7 @@ import type { LevelPlan } from './game/levelPlans';
 import { MOMENTS, type Moment } from './game/playLevel';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
-import type { StoryContext } from './storyFrames';
+import type { StoryContext } from './storyLevels';
 import { storyLevels } from './storyLevels';
 
 export type { LevelPlan };
