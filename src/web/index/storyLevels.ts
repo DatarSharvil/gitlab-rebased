@@ -232,7 +232,7 @@ const LEVELS: LevelBuilder[] = [
     reads: ['contributions', 'activeDays', 'longestStreak', 'dailyContributions'],
     shown: ({ contributions, activeDays }) => contributions > 0 && activeDays > 0,
     code: ({ contributions }) => `CTB/${padded(contributions)}`,
-    copy: glowWaterCopy,
+    copy: (figures) => glowWaterCopy(figures, objectsOf('light', figures.activeDays).per),
     objects: ({ activeDays }) => {
       const lights = objectsOf('light', activeDays);
       return { objects: { lights }, bundle: { per: lights.per, object: 'light', unit: plural(activeDays, 'day') } };

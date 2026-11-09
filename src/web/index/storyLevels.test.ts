@@ -225,6 +225,17 @@ describe('the level copy', () => {
     ]);
   });
 
+  it('names Glow water’s bundle in its copy once the days are bundled, so the coral agrees with the world', () => {
+    const glow = levelOf(FIXTURES.maximum.figures, 'glow-water');
+    expect([...read(glow.copy.arrival).slice(1), ...read(glow.copy.payoff)]).toEqual([
+      'That’s a lot of road.',
+      '105 days, two per light, with a 97-day streak in February.',
+      '105 days, two per light',
+      '105 contributions.',
+      'The coral lights are your 97-day February streak, lit every day in a row.',
+    ]);
+  });
+
   it('reads First light’s hours off the busiest part of the reader’s day', () => {
     const morning = levelOf(
       {
