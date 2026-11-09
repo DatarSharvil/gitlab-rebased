@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHETYPE_KEYS } from '../archetype';
-import { EMBLEM, EMBLEMS, emblemCells } from './emblems';
+import { ARCHETYPE_KEYS } from '../../index/archetype';
+import { EMBLEM, EMBLEMS } from './emblems';
+
+const ROW = /M(\d+) (\d+)h(\d+)v(\d+)h-?\d+z/g;
+
+const emblemCells = (path: string) =>
+  [...path.matchAll(ROW)].flatMap(([, left, top, width, height]) =>
+    Array.from({ length: Number(width) * Number(height) }, (_, index) => ({
+      x: Number(left) + Math.floor(index / Number(height)),
+      y: Number(top) + (index % Number(height)),
+    })),
+  );
 
 describe('the emblems', () => {
-  it('reads a path of rows into the cells it fills', () => {
-    expect(emblemCells('M24 5h2v1h-2zM30 6h1v2h-1z')).toEqual([
-      { x: 24, y: 5 },
-      { x: 25, y: 5 },
-      { x: 30, y: 6 },
-      { x: 30, y: 7 },
-    ]);
-  });
-
   it('gives each archetype its own mark, inside the emblem’s grid', () => {
     const marks = ARCHETYPE_KEYS.map((key) => emblemCells(EMBLEMS[key].main));
     expect(new Set(marks.map((cells) => JSON.stringify(cells))).size).toBe(6);

@@ -1,4 +1,4 @@
-import { rng } from '../seededRandom';
+import { rng } from '~/shared/seededRandom';
 import { clamp, HC, lerp, TAU } from './kitPalette';
 import { COLLECTIBLES, collectibleIndex, floorBelow, type LevelPlay, type Tip } from './level';
 import type { View } from './view';

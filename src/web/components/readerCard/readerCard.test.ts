@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_CASES, FIXTURES, linesWithheld } from '../figureFixtures';
-import { roadCard } from './yourCardFrame';
+import { EDGE_CASES, FIXTURES, linesWithheld } from '../../index/figureFixtures';
+import { readerCard } from './readerCard';
 
-describe('the reader’s card on the main road', () => {
-  const guardian = roadCard(FIXTURES.guardian.figures, 'priya.raman');
-  const cells = (card: ReturnType<typeof roadCard>) => card.stats.map(({ value, label }) => [value, label]);
+describe('the reader’s card on the dashboard', () => {
+  const guardian = readerCard(FIXTURES.guardian.figures, 'priya.raman');
+  const cells = (card: ReturnType<typeof readerCard>) => card.stats.map(({ value, label }) => [value, label]);
 
   it('carries the handle and the archetype whose emblem it draws, and no team or role', () => {
     expect(guardian).toMatchObject({ handle: '@priya.raman', archetype: 'guardian', title: 'The Guardian' });
@@ -22,7 +22,7 @@ describe('the reader’s card on the main road', () => {
   });
 
   it('leaves the net lines’ cell out when the run withheld the lines, and the archetype with them', () => {
-    const card = roadCard(linesWithheld(FIXTURES.guardian).figures, 'priya.raman');
+    const card = readerCard(linesWithheld(FIXTURES.guardian).figures, 'priya.raman');
     expect(cells(card).map(([, label]) => label)).toEqual([
       'merged',
       'reviewed',
@@ -35,7 +35,7 @@ describe('the reader’s card on the main road', () => {
   });
 
   it('leaves out a peak, a top project and a streak the year never had, keeping its zeros', () => {
-    expect(cells(roadCard({ ...EDGE_CASES.nothingMerged, longestStreak: null }, 'x'))).toEqual([
+    expect(cells(readerCard({ ...EDGE_CASES.nothingMerged, longestStreak: null }, 'x'))).toEqual([
       ['0', 'merged'],
       ['103', 'reviewed'],
       ['+871', 'net lines'],
@@ -43,7 +43,7 @@ describe('the reader’s card on the main road', () => {
   });
 
   it('signs lines removed on the whole', () => {
-    expect(cells(roadCard(FIXTURES.refactorer.figures, 'x'))).toContainEqual([
+    expect(cells(readerCard(FIXTURES.refactorer.figures, 'x'))).toContainEqual([
       expect.stringMatching(/^-[\d,]+$/),
       'net lines',
     ]);

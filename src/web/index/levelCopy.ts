@@ -1,9 +1,9 @@
 // Ported from kit 2026-11-08.
+import { formatFigure } from '../components/figureFormat';
+import { MONTH_ABBREVIATIONS, MONTHS, peakOf } from '../components/months';
 import type { DayPart } from '../figures/activity';
 import type { Archetype } from './archetype';
 import { builderTypeCopy } from './archetypeCopy';
-import { formatFigure } from './figureFormat';
-import { MONTHS, peakOf } from './peakMonth';
 import { counted, type Figure, inWords, type LevelCopyText, type Phrase, plural } from './phrases';
 import type { StoryFigures } from './storyFigures';
 
@@ -28,8 +28,6 @@ export interface LevelCopy {
 }
 
 const DAY_MS = 86_400_000;
-
-const MONTH_ABBREVIATIONS = MONTHS.map((month) => month.slice(0, 3));
 
 const daysInYear = (year: number) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY_MS;
 

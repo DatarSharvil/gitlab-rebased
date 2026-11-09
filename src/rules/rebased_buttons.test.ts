@@ -4,8 +4,7 @@ import { markupOutsideRebased as markup } from './rebased_markup';
 
 const ARTWORK = new Set([
   'src/web/components/Tanuki.astro',
-  'src/web/index/frames/FinaleHalftone.vue',
-  'src/web/index/frames/CardEmblem.vue',
+  'src/web/components/readerCard/ArchetypeEmblem.vue',
   'src/web/index/game/EnterMark.vue',
   'src/web/index/game/GameLockup.vue',
 ]);
@@ -24,7 +23,7 @@ describe('the Rebased icon and button', () => {
     expect(named.filter((name) => !(ICONS as readonly string[]).includes(name))).toEqual([]);
   });
 
-  it('give every control in the story a RebasedButton', () => {
+  it('give every control on the homepage a RebasedButton', () => {
     expect(
       markup
         .filter(({ name, source }) => name.startsWith('src/web/index/') && /<button\b/.test(source))

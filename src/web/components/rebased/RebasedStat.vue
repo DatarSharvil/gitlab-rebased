@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useReducedMotion } from '../composables/useReducedMotion';
 import CountUp from '../countup/CountUp.vue';
-import { countUpFigure } from '../countup/figure';
+import { formatFigure } from '../figureFormat';
 import RebasedCard from './RebasedCard.vue';
 import { attachesToFigure, STAT_COUNT_UP_SECONDS, STAT_DESCRIPTION, STAT_TITLE, STAT_UNIT, STAT_VALUE } from './stat';
 
@@ -26,7 +26,7 @@ const reducedMotion = useReducedMotion();
 
 const counting = computed(() => countUp && typeof value === 'number' && !reducedMotion.value);
 
-const figure = computed(() => (typeof value === 'number' ? countUpFigure(value, decimalPlaces) : value));
+const figure = computed(() => (typeof value === 'number' ? formatFigure(value, { decimalPlaces }) : value));
 </script>
 
 <template>

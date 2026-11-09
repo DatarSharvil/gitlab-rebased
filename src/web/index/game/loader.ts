@@ -1,7 +1,8 @@
 // Ported from kit 2026-11-08: the gate field, the loader and the warp to a point (game.js 1333-1412).
-import { rng } from '../seededRandom';
+import { rng } from '~/shared/seededRandom';
+import { hexRGB } from '../../components/hex';
 import { bay, type CanvasOf, contextOf, ditherV, fbm, makeShimmer } from './kitDither';
-import { clamp, eo, type Hex, hexRGB, mixc, mixLCH, rgba, TAU } from './kitPalette';
+import { clamp, eo, type Hex, mixc, mixLCH, rgba, TAU } from './kitPalette';
 import { MK, m4, PT } from './materials';
 import type { G2 } from './paint';
 

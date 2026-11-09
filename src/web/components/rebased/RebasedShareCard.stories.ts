@@ -7,6 +7,7 @@ const cardOf = ({ subject, figures }: StoryFixture): ShareCardFigures =>
   shareCardOf(figures, subject.username, FIXTURE_YEAR);
 
 const meta = {
+  title: 'Open graph image',
   component: RebasedShareCard,
   args: { figures: cardOf(FIXTURES.pioneer) },
   argTypes: { width: { control: { type: 'range', min: 300, max: 1200, step: 1 } } },

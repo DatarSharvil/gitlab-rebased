@@ -2,7 +2,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedFormSelect from '~/web/components/rebased/RebasedFormSelect.vue';
-import { css, ORANGE } from '~/web/index/palette';
+import { css } from '~/web/index/palette';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import { waitingOnGitLab, type YearHeld, yearsToGather } from '../serving/yourYears';
@@ -21,7 +21,7 @@ const emit = defineEmits<{ stored: []; gathering: [year: number, gathering: Gath
 
 const thisYear = new Date().getUTCFullYear();
 
-const ORANGE_INK = css(ORANGE);
+const ORANGE_INK = css([255, 138, 58]);
 
 const offered = computed(() => yearsToGather(props.joinedAt, Date.now()));
 

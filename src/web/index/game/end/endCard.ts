@@ -1,4 +1,6 @@
 // Ported from kit 2026-11-08: the card's record, its tag, serial and three numbers (game.js 1252-1257).
+import { formatFigure } from '../../../components/figureFormat';
+import { MONTH_ABBREVIATIONS, peakOf } from '../../../components/months';
 import { type ArchetypeFigures, type ArchetypeKey, archetype } from '../../archetype';
 import type { StoryFigures } from '../../storyFigures';
 import { type ArchetypeLook, lookOf } from './cardPanel';
@@ -47,22 +49,7 @@ export interface EndCard {
   sample: boolean;
 }
 
-export const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const;
-
-const short = (month: number) => MONTHS[month]?.slice(0, 3) ?? '';
+const short = (month: number) => MONTH_ABBREVIATIONS[month] ?? '';
 
 export const serialOf = (handle: string) => {
   let h = 0;
@@ -70,17 +57,12 @@ export const serialOf = (handle: string) => {
   return String((h % 9000) + 1000).padStart(4, '0');
 };
 
-export const peakOf = (monthly: readonly number[]) => {
-  const peak = Math.max(0, ...monthly);
-  return { peak, month: monthly.indexOf(peak) };
-};
-
 const tagOf = (sources: EndCardSources) => {
   const mrs = sources.totalMergedMRs;
-  const { peak, month } = peakOf(sources.monthlyMerges);
+  const peak = peakOf(sources.monthlyMerges);
   const tags: [boolean, string][] = [
     [(sources.longestStreak?.days ?? 0) >= 14, 'Streak keeper'],
-    [mrs > 0 && peak >= mrs * 0.35, `${short(month)} surge`],
+    [!!peak && mrs > 0 && peak.merged >= mrs * 0.35, `${short(peak?.month ?? -1)} surge`],
     [sources.projectMerges.length >= 6, 'Wide ranger'],
     [sources.totalReviewedMRs >= mrs * 1.5, 'Quiet hand'],
   ];
@@ -88,7 +70,7 @@ const tagOf = (sources: EndCardSources) => {
 };
 
 const sinceOf = ({ firstMergedOn, activeDays }: EndCardSources) => {
-  const days = `${activeDays.toLocaleString('en-US')} active days`;
+  const days = `${formatFigure(activeDays)} active days`;
   if (!firstMergedOn) return days;
   const [, month, day] = firstMergedOn.split('-').map(Number);
   return `since ${short((month ?? 1) - 1)} ${day} · ${days}`;
@@ -150,7 +132,7 @@ export const cardLine = (card: EndCard, picks: readonly StatKey[]) =>
     `Rebased ${card.year}`,
     card.handle,
     `The ${card.role}`,
-    ...picks.map((key) => `${card.stats[key].toLocaleString('en-US')} ${STAT_LABELS[key]}`),
+    ...picks.map((key) => `${formatFigure(card.stats[key])} ${STAT_LABELS[key]}`),
   ].join(' · ');
 
 export const togglePick = (picks: readonly StatKey[], key: StatKey): StatKey[] => {

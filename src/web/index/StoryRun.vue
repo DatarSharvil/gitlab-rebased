@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef } from 'vue';
-import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
+import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { useReducedMotion } from '../components/composables/useReducedMotion';
 import EndScreen from './EndScreen.vue';
 import GameLoader from './GameLoader.vue';
 import './game/gameTokens.css';
@@ -73,7 +73,7 @@ const total = ref(0);
 const steps = shallowRef<LoaderStep[]>([]);
 const per = ref(0);
 
-let still = false;
+const reduced = useReducedMotion();
 let run: Run | undefined;
 
 let view: View = { W: 480, H: 300, S: 1 };
@@ -142,7 +142,7 @@ const draw = () => {
   if (run.phase === 'loading' || run.phase === 'ready' || run.phase === 'gathering') {
     field ??= gateField(canvasOf, view.W, view.H);
     if (run.phase === 'gathering') drawGather(X, field, run.warp, point, T);
-    else drawLoader(X, field, { t: run.loader.t, u: run.loader.u, T, still });
+    else drawLoader(X, field, { t: run.loader.t, u: run.loader.u, T, still: reduced.value });
   } else if (run.phase === 'opening' && field) {
     scratch ??= canvasOf(view.W, view.H);
     drawOpening(X, scratch, field, run.warp, point);
@@ -157,7 +157,7 @@ const draw = () => {
 const advance = (dt: number) => {
   if (!run) return;
   handle(stepRun(run, dt));
-  if (!still) T += dt;
+  if (!reduced.value) T += dt;
   draw();
   sync();
 };
@@ -260,8 +260,7 @@ const keyDown = (event: KeyboardEvent) => {
 onMounted(() => {
   levels = runLevels(storyLevels(figures, context));
   total.value = levels.length;
-  still = window.matchMedia(REDUCED_MOTION).matches;
-  const started = createRun({ figures, levels: levels.length, still });
+  const started = createRun({ figures, levels: levels.length, still: reduced.value });
   run = started;
   steps.value = started.steps;
   per.value = stepSeconds(started);
@@ -275,6 +274,12 @@ onMounted(() => {
     return;
   }
   loop.start();
+});
+
+watch(reduced, (still) => {
+  if (!run) return;
+  run.still = still;
+  per.value = stepSeconds(run);
 });
 
 onUnmounted(() => {

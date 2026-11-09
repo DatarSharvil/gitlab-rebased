@@ -32,7 +32,7 @@ const hud = computed(() => hudOf(gathering));
     <div class="column">
       <div class="panel">
         <div aria-live="polite">
-          <h1 class="cover-headline">
+          <h1 class="view-title">
             {{ sentence }}
           </h1>
         </div>

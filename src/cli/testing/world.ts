@@ -1,6 +1,7 @@
+import { rng } from '~/shared/seededRandom';
 import type { GitLabEvent } from '../contributions/contribution_fetch';
 import type { ProjectFeatureAccessLevel } from '../projects/project_info_fetch';
-import { dealt, drawnFrom, type Measured, pick, sequence, shuffled, weighted } from './measured';
+import { dealt, drawnFrom, type Measured, pick, shuffled, weighted } from './measured';
 
 type Visibility = 'public' | 'private';
 
@@ -279,7 +280,7 @@ const eventsIn = (mergeRequests: readonly WorldMergeRequest[], issues: readonly 
 };
 
 const buildWorld = (volumes: WorldVolumes): World => {
-  const draw = sequence(20261201);
+  const draw = rng(20261201);
 
   const openGroup: WorldGroup = { id: 2, gid: 'gid://gitlab/Group/2', fullPath: 'open-group', visibility: 'public' };
   const closedGroup: WorldGroup = {

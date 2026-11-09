@@ -1,6 +1,7 @@
 import type { EChartsOption } from 'echarts';
 import type { LineSeriesOption } from 'echarts/charts';
 import { format } from 'echarts/core';
+import { hexRGB } from './hex';
 import { html } from './tooltip';
 
 const TOKENS = {
@@ -62,15 +63,12 @@ export type ChartColors = Record<keyof typeof TOKENS, string> & {
   sequential: Record<Hue, string[]>;
 };
 
-const channels = (hex: string) => {
-  const digits = hex.replace('#', '');
-  const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits;
-  return [0, 2, 4].map((at) => Number.parseInt(full.slice(at, at + 2), 16) / 255);
-};
-
 /** WCAG 2's relative luminance. */
 const luminance = (hex: string) => {
-  const [r, g, b] = channels(hex).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const [r, g, b] = hexRGB(hex).map((channel) => {
+    const c = channel / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
@@ -163,8 +161,6 @@ export const asAxisRows = (params: unknown): AxisTooltipRow[] =>
 export const axisTooltip = (rows: AxisTooltipRow[], format: (value: unknown) => string): string =>
   html`${rows[0].axisValueLabel ?? ''}` +
   rows.map(({ seriesName, value }) => html`<br />${seriesName ?? ''}: ${format(value)}`).join('');
-
-export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 type TrendLine = { name: string; color: string; data: LineSeriesOption['data'] };
 

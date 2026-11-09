@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
-import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
+import { useReducedMotion } from '../components/composables/useReducedMotion';
+import { useCountUp } from '../components/countup/useCountUp';
+import { formatFigure } from '../components/figureFormat';
 import { measure as measured } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import type { ArchetypeKey } from './archetype';
@@ -66,7 +68,6 @@ const shown = computed(() => (viewing.value ? sampleCard(card.value, viewing.val
 const tiles = computed(() =>
   bento({ card: card.value, duo: figures.duoReviewedMRs, got, collectibles: COLLECTIBLES.length }),
 );
-const counted = ref<number[]>([]);
 const archOpen = ref(false);
 const note = ref('');
 const busy = ref(false);
@@ -75,9 +76,12 @@ const on = ref(false);
 const tilt = ref('');
 const foil = ref({ x: '50%', y: '50%' });
 const touched = ref(false);
+const counted = useCountUp(
+  () => (on.value ? tiles.value.map(({ value }) => (typeof value === 'number' ? value : 0)) : []),
+  { delay: COUNT.from, stagger: COUNT.each, duration: COUNT.for, ease: eo },
+);
 
-let still = false;
-let counting = 0;
+const reduced = useReducedMotion();
 let focusing = 0;
 let ready = false;
 
@@ -127,24 +131,7 @@ const copy = computed(() =>
 );
 
 const shownValue = (index: number, value: number | string | undefined) =>
-  typeof value === 'number' ? (counted.value[index] ?? value).toLocaleString('en-US') : value;
-
-const countUp = () => {
-  const values = tiles.value.map(({ value }) => (typeof value === 'number' ? value : 0));
-  if (still) return;
-  const t0 = performance.now();
-  const tick = () => {
-    const now = performance.now();
-    let live = false;
-    counted.value = values.map((n, i) => {
-      const u = Math.min(1, Math.max(0, (now - (t0 + COUNT.from + i * COUNT.each)) / COUNT.for));
-      if (u < 1) live = true;
-      return Math.round(n * eo(u));
-    });
-    if (live) counting = requestAnimationFrame(tick);
-  };
-  tick();
-};
+  typeof value === 'number' ? formatFigure(Math.round(counted.value[index] ?? value)) : value;
 
 const pick = (key: StatKey) => {
   picks.value = togglePick(picks.value, key);
@@ -187,7 +174,7 @@ const save = () => say(() => saveCard(browserSaveDevice(), cardImage, cardFileNa
 
 const tiltTo = (event: PointerEvent) => {
   const element = wrap.value;
-  if (!element || still) return;
+  if (!element || reduced.value) return;
   const r = element.getBoundingClientRect();
   const px = (event.clientX - r.left) / r.width;
   const py = (event.clientY - r.top) / r.height;
@@ -221,6 +208,9 @@ const fontsLoaded = async () => {
 };
 
 watch([shown, picks], paintCard);
+watch(reduced, (still) => {
+  if (still) left();
+});
 watch(archOpen, async (open) => {
   if (open) {
     await nextTick();
@@ -232,25 +222,22 @@ watch(archOpen, async (open) => {
 });
 
 onMounted(async () => {
-  still = window.matchMedia(REDUCED_MOTION).matches;
   paintField();
   window.addEventListener('resize', paintField);
   await fontsLoaded();
   ready = true;
   paintCard();
-  arrive.value = !still;
+  arrive.value = !reduced.value;
   focusing = window.setTimeout(
     () => headline.value?.focus({ preventScroll: true }),
-    still ? FOCUS_AFTER.still : FOCUS_AFTER.full,
+    reduced.value ? FOCUS_AFTER.still : FOCUS_AFTER.full,
   );
   requestAnimationFrame(() => {
     on.value = true;
-    countUp();
   });
 });
 
 onUnmounted(() => {
-  cancelAnimationFrame(counting);
   clearTimeout(focusing);
   window.removeEventListener('resize', paintField);
 });

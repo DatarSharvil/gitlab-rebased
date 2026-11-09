@@ -1,6 +1,8 @@
 // Ported from kit 2026-11-08: the card, its beam and the link preview (game.js 1258-1277).
+import { formatFigure } from '../../../components/figureFormat';
+import { hexRGB } from '../../../components/hex';
 import { bay, fbm } from '../kitDither';
-import { clamp, hexRGB, mixc } from '../kitPalette';
+import { clamp, mixc } from '../kitPalette';
 import { GR, GSTOPS, LUT_SIZE, lutOf } from '../loader';
 import { cardPanel, cardPanelArgs } from './cardPanel';
 import { type CardFont, type Drawing, type Measure, type Op, type Raster, textWidth } from './drawList';
@@ -182,7 +184,7 @@ export const cardDrawing = (card: EndCard, picks: readonly StatKey[], measure: M
   const col = (aw - 12) / 3;
   picks.forEach((key, i) => {
     const x = ax + 6 + i * col;
-    const value = card.stats[key].toLocaleString('en-US');
+    const value = formatFigure(card.stats[key]);
     ops.push({ kind: 'text', text: value, x, y, font: sans(600, 64), colour: BONE, spacing: -2 });
     ops.push({ kind: 'text', text: STAT_LABELS[key], x, y: y + 34, font: sans(400, 20), colour: DIM, spacing: 0 });
   });
@@ -209,7 +211,7 @@ export const bannerDrawing = (card: EndCard, picks: readonly StatKey[], measure:
       return [
         {
           kind: 'text',
-          text: card.stats[key].toLocaleString('en-US'),
+          text: formatFigure(card.stats[key]),
           x,
           y: 470,
           font: sans(500, 44),
@@ -227,6 +229,6 @@ export const bannerDrawing = (card: EndCard, picks: readonly StatKey[], measure:
 export const cardLabel = (card: EndCard, picks: readonly StatKey[]) =>
   [
     `${card.handle}, the ${card.role}, ${card.tag.toLowerCase()}`,
-    picks.map((key) => `${card.stats[key].toLocaleString('en-US')} ${STAT_LABELS[key]}`).join(', '),
+    picks.map((key) => `${formatFigure(card.stats[key])} ${STAT_LABELS[key]}`).join(', '),
     card.since,
   ].join('. ');

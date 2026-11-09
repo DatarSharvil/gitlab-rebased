@@ -1,6 +1,5 @@
-import type { ArchetypeKey } from '../archetype';
-import { INK, type Rgb, TANUKI_ORANGE, TANUKI_PINK, TANUKI_PURPLE } from '../palette';
-import type { GridPoint } from '../stage';
+import type { ArchetypeKey } from '../../index/archetype';
+import { INK, type Rgb, TANUKI_ORANGE, TANUKI_PINK, TANUKI_PURPLE } from '../../index/palette';
 
 export const EMBLEM = { width: 56, height: 46 } as const;
 
@@ -49,16 +48,6 @@ export const EMBLEMS: Record<ArchetypeKey, EmblemArt> = {
   },
 };
 
-const ROW = /M(\d+) (\d+)h(\d+)v(\d+)h-?\d+z/g;
-
-export const emblemCells = (path: string): GridPoint[] =>
-  [...path.matchAll(ROW)].flatMap(([, left, top, width, height]) =>
-    Array.from({ length: Number(width) * Number(height) }, (_, index) => ({
-      x: Number(left) + Math.floor(index / Number(height)),
-      y: Number(top) + (index % Number(height)),
-    })),
-  );
-
 export type EmblemStops = readonly (readonly [number, Rgb])[];
 
 export const HOLOGRAM: EmblemStops = [
@@ -90,6 +79,11 @@ export const EMBLEM_INKS = {
 export const GHOST = { alpha: 0.22, foiled: 0.42 } as const;
 
 export const FOIL_MARGIN = 1;
+
+interface GridPoint {
+  x: number;
+  y: number;
+}
 
 export interface EmblemGradient {
   from: GridPoint;

@@ -1,5 +1,6 @@
-import { rng } from '../seededRandom';
-import { type Hex, hexRGB, mixc, mixLCH } from './kitPalette';
+import { rng } from '~/shared/seededRandom';
+import { hexRGB } from '../../components/hex';
+import { type Hex, mixc, mixLCH } from './kitPalette';
 
 export type CanvasOf = (width: number, height: number) => HTMLCanvasElement;
 
