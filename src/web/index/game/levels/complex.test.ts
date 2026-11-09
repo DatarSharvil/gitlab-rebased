@@ -68,7 +68,7 @@ describe('The complex', () => {
     },
   );
 
-  it('is home at once for a reader with one project: no towers, nothing to count', () => {
+  it('lights the network at once for a reader with one project: no towers, nothing to count', () => {
     const level = levelOf(FIXTURES.minimum.figures);
     const play = playLevel(level, complexRoute(), 40);
 
@@ -77,7 +77,8 @@ describe('The complex', () => {
       counted: level.counted,
       done: level.done,
       beamedOut: play.beamedOut,
-    }).toEqual({ towers: 0, counted: undefined, done: true, beamedOut: true });
+      toasts: toasts(play),
+    }).toEqual({ towers: 0, counted: undefined, done: true, beamedOut: true, toasts: ['Network lit'] });
   });
 
   it.each(Object.entries(SHOWN))(
@@ -134,6 +135,12 @@ describe('The complex', () => {
 
   it('lights the reader’s people in the windows, shared among the towers', () => {
     expect(laidOut(FIXTURES.guardian.figures).towers.map(({ people }) => people)).toEqual(Array(8).fill(3));
+  });
+
+  it('lights one window a tower for a reader who worked with no one', () => {
+    const alone = { ...FIXTURES.guardian.figures, uniqueCollaborators: 0 };
+
+    expect(laidOut(alone).towers.map(({ people }) => people)).toEqual(Array(8).fill(1));
   });
 
   it('is left out of the run for a year with nothing merged', () => {

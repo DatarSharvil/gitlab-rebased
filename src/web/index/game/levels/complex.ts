@@ -66,7 +66,7 @@ export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): Compl
   const collab = story.scene?.network?.people ?? 0;
   const n = Math.min(others, CEILINGS.pillar);
   const projects = shares(others, n);
-  const people = collab > 0 ? Math.min(CEILINGS.window, Math.max(1, Math.round(collab / Math.max(1, n)))) : 0;
+  const people = Math.min(CEILINGS.window, Math.max(1, Math.round(collab / Math.max(1, n))));
   const level: ComplexLevel = {
     id: story.id,
     kitId: 11,
@@ -181,11 +181,7 @@ export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'scene'>): Compl
         }
       }
       if (level.done) return;
-      if (level.towers.length === 0) {
-        level.done = true;
-        return;
-      }
-      level.counted = counted;
+      if (level.towers.length > 0) level.counted = counted;
       if (linked >= level.towers.length) {
         level.done = true;
         glitch(play, 2);
