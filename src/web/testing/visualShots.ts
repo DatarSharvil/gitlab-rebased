@@ -7,7 +7,7 @@ export interface StorybookIndex {
   >;
 }
 
-const SHOT = ['Frames/', 'Levels/'];
+const SHOT = ['Frames/', 'Levels/', 'Service/surface/StorySurface'];
 
 export const LIVE = 'live';
 

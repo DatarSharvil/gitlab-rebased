@@ -164,3 +164,51 @@ export const keyWash = (canvas: HTMLCanvasElement | undefined, col: Hex, amount:
   }
   g.putImageData(image, 0, 0);
 };
+
+export const dpat = (paint: Paint, col: Hex, lv: number): CanvasPattern | null => {
+  const key = `dpat${col}${lv}`;
+  const cached = paint.sprites.get(key);
+  if (cached) return cached as CanvasPattern;
+  const canvas = paint.canvasOf(4, 4);
+  const g = contextOf(canvas);
+  g.fillStyle = col;
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (bay(x, y) < lv) g.fillRect(x, y, 1, 1);
+  const pattern = paint.X.createPattern(canvas, 'repeat');
+  if (pattern) paint.sprites.set(key, pattern);
+  return pattern;
+};
+
+export const rays = (
+  paint: Paint,
+  x: number,
+  y: number,
+  len: number,
+  col: Hex,
+  a: number,
+  n: number,
+  spread: number,
+  rot: number,
+) => {
+  const { X, T } = paint;
+  const pattern = dpat(paint, col, 0.14);
+  if (!pattern) return;
+  X.save();
+  X.globalCompositeOperation = 'lighter';
+  X.globalAlpha = clamp(a * 1.8);
+  for (let i = 0; i < n; i++) {
+    const ang = rot + (i / (n - 1) - 0.5) * spread;
+    const w = 0.025 + 0.03 * Math.sin(T * 0.3 + i * 1.7);
+    X.save();
+    X.translate(Math.round(x), Math.round(y));
+    X.rotate(ang);
+    X.fillStyle = pattern;
+    X.beginPath();
+    X.moveTo(0, 0);
+    X.lineTo(len, -Math.tan(w) * len);
+    X.lineTo(len, Math.tan(w) * len);
+    X.closePath();
+    X.fill();
+    X.restore();
+  }
+  X.restore();
+};
