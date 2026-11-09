@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { gsap } from 'gsap';
-import { computed, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import { MONTHS } from '../../components/charts';
+import CountUp from '../../components/countup/CountUp.vue';
+import { easeOutQuad } from '../../components/countup/countUp';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import { type ActivitySources, streakFigures } from '../../figures/activity';
 
 const props = defineProps<ActivitySources & { gitlabYear: string; lastUpdated: string }>();
-
-const animatedStreak = ref(0);
-const animatedCurrent = ref(0);
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -16,27 +14,6 @@ const figures = computed(() => streakFigures(props, props.gitlabYear, new Date(p
 
 const formatDate = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-
-onMounted(() => {
-  gsap.to(animatedStreak, {
-    value: figures.value.longest.days,
-    duration: 2,
-    ease: 'power2.out',
-    onUpdate: () => {
-      animatedStreak.value = Math.round(animatedStreak.value);
-    },
-  });
-
-  gsap.to(animatedCurrent, {
-    value: figures.value.current.days,
-    duration: 1.5,
-    ease: 'power2.out',
-    delay: 0.5,
-    onUpdate: () => {
-      animatedCurrent.value = Math.round(animatedCurrent.value);
-    },
-  });
-});
 </script>
 
 <template>
@@ -47,7 +24,10 @@ onMounted(() => {
         <div class="gl-absolute -gl-top-3 -gl-right-3 gl-text-700-fixed gl-leading-32">✨</div>
       </div>
 
-      <div class="gl-text-[3.75rem] gl-leading-52 gl-font-bold gl-text-strong gl-mb-3">{{ animatedStreak }} days</div>
+      <div class="gl-text-[3.75rem] gl-leading-52 gl-font-bold gl-text-strong gl-mb-3">
+        <CountUp :end-val="figures.longest.days" :duration="2" :ease="easeOutQuad" />
+        days
+      </div>
 
       <div class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">
         <span v-if="figures.longest.days">
@@ -74,7 +54,7 @@ onMounted(() => {
         </div>
         <div class="gl-text-right">
           <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-warning">
-            {{ animatedCurrent }}
+            <CountUp :end-val="figures.current.days" :duration="1.5" :delay="0.5" :ease="easeOutQuad" />
           </div>
           <div class="gl-text-sm gl-leading-16 gl-text-subtle">days</div>
         </div>

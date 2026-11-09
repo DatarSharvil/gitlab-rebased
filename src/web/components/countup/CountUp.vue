@@ -1,53 +1,44 @@
 <script setup lang="ts">
-import { CountUp } from 'countup.js';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed } from 'vue';
+import { type Ease, easeOutExpo } from './countUp';
 import { countUpFigure } from './figure';
+import { useCountUp } from './useCountUp';
 
 const props = withDefaults(
   defineProps<{
     endVal: number | string;
     duration?: number;
+    delay?: number;
     decimalPlaces?: number;
+    ease?: Ease;
   }>(),
   {
     duration: 2.5,
+    delay: 0,
     decimalPlaces: 0,
+    ease: easeOutExpo,
   },
 );
 
-const elRef = ref<HTMLElement>();
-const finalFigure = computed(() => {
-  const end = Number(props.endVal);
-  return Number.isFinite(end) ? countUpFigure(end, props.decimalPlaces) : String(props.endVal);
-});
-let countUp: CountUp | undefined;
+const end = computed(() => Number(props.endVal));
+const counted = useCountUp(
+  () => (Number.isFinite(end.value) ? [end.value] : []),
+  () => ({ duration: props.duration * 1000, delay: props.delay * 1000, ease: props.ease }),
+);
 
-function start() {
-  if (!elRef.value) return;
-  countUp = new CountUp(elRef.value, Number(props.endVal), {
-    duration: props.duration,
-    decimalPlaces: props.decimalPlaces,
-  });
-  if (countUp.error) {
-    console.error(countUp.error);
-  }
-  countUp.start();
-}
-
-watch(() => props.endVal, start);
-
-onMounted(start);
-
-onUnmounted(() => {
-  countUp?.reset();
+const show = (value: number) => countUpFigure(value, props.decimalPlaces);
+const finalFigure = computed(() => (Number.isFinite(end.value) ? show(end.value) : String(props.endVal)));
+const figure = computed(() => {
+  const [value] = counted.value;
+  return value === undefined ? finalFigure.value : show(value);
 });
 </script>
 
 <template>
-  <div>
+  <span>
     <span class="gl-relative gl-inline-block gl-tabular-nums">
       <span class="gl-invisible" aria-hidden="true">{{ finalFigure }}</span>
-      <span ref="elRef" class="gl-absolute gl-top-0 gl-right-0 gl-whitespace-nowrap"> </span>
+      <span class="gl-absolute gl-top-0 gl-right-0 gl-whitespace-nowrap">{{ figure }}</span>
     </span>
-  </div>
+  </span>
 </template>

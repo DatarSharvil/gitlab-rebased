@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
+import { useCountUp } from '../components/countup/useCountUp';
 import { measure as measured } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import type { ArchetypeKey } from './archetype';
@@ -66,7 +67,6 @@ const shown = computed(() => (viewing.value ? sampleCard(card.value, viewing.val
 const tiles = computed(() =>
   bento({ card: card.value, duo: figures.duoReviewedMRs, got, collectibles: COLLECTIBLES.length }),
 );
-const counted = ref<number[]>([]);
 const archOpen = ref(false);
 const note = ref('');
 const busy = ref(false);
@@ -75,9 +75,12 @@ const on = ref(false);
 const tilt = ref('');
 const foil = ref({ x: '50%', y: '50%' });
 const touched = ref(false);
+const counted = useCountUp(
+  () => (on.value ? tiles.value.map(({ value }) => (typeof value === 'number' ? value : 0)) : []),
+  { delay: COUNT.from, stagger: COUNT.each, duration: COUNT.for, ease: eo },
+);
 
 let still = false;
-let counting = 0;
 let focusing = 0;
 let ready = false;
 
@@ -127,24 +130,7 @@ const copy = computed(() =>
 );
 
 const shownValue = (index: number, value: number | string | undefined) =>
-  typeof value === 'number' ? (counted.value[index] ?? value).toLocaleString('en-US') : value;
-
-const countUp = () => {
-  const values = tiles.value.map(({ value }) => (typeof value === 'number' ? value : 0));
-  if (still) return;
-  const t0 = performance.now();
-  const tick = () => {
-    const now = performance.now();
-    let live = false;
-    counted.value = values.map((n, i) => {
-      const u = Math.min(1, Math.max(0, (now - (t0 + COUNT.from + i * COUNT.each)) / COUNT.for));
-      if (u < 1) live = true;
-      return Math.round(n * eo(u));
-    });
-    if (live) counting = requestAnimationFrame(tick);
-  };
-  tick();
-};
+  typeof value === 'number' ? Math.round(counted.value[index] ?? value).toLocaleString('en-US') : value;
 
 const pick = (key: StatKey) => {
   picks.value = togglePick(picks.value, key);
@@ -245,12 +231,10 @@ onMounted(async () => {
   );
   requestAnimationFrame(() => {
     on.value = true;
-    countUp();
   });
 });
 
 onUnmounted(() => {
-  cancelAnimationFrame(counting);
   clearTimeout(focusing);
   window.removeEventListener('resize', paintField);
 });
