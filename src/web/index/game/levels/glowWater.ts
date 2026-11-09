@@ -1,5 +1,5 @@
 // Ported from kit 2026-11-08: level 4, Glow water (game.js 550-591).
-import { rng } from '../../seededRandom';
+import { rng } from '~/shared/seededRandom';
 import type { GlowBud, StoryLevel } from '../../storyLevels';
 import { glowAt, mist, type Star, shade, soft, stars } from '../atmosphere';
 import { glitch, inCone, type Level, type Play, toast } from '../engine';

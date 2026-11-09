@@ -1,4 +1,4 @@
-import { rng } from '../seededRandom';
+import { rng } from '~/shared/seededRandom';
 import { type Foliage, type Hex, mixc, type Trunk } from './kitPalette';
 import { type G2, rect } from './paint';
 

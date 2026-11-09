@@ -1,5 +1,5 @@
 // Ported from kit 2026-11-08: level 2, First commit (game.js 361-409).
-import { rng } from '../../seededRandom';
+import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { beam, glowAt, mist, shade, soft, stars } from '../atmosphere';
 import { glitch, type Level, type Play, toast } from '../engine';

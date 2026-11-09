@@ -13,18 +13,6 @@ export const drawnFrom = (measured: Measured, draw: number): number => {
   return Math.round(at);
 };
 
-// Four lines, because `Math.random` takes no seed and faker's belongs to a dependency: a golden master must not move.
-export const sequence = (seed: number): (() => number) => {
-  let state = seed;
-
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
-};
-
 export const pick = <T>(from: readonly T[], draw: number): T =>
   from[Math.min(from.length - 1, Math.floor(draw * from.length))];
 

@@ -1,4 +1,4 @@
-import { MONTHS } from '../components/charts';
+import { MONTH_ABBREVIATIONS } from '../components/months';
 import type { FormSelectOption } from '../components/rebased/formSelect';
 import { sumBy } from '../figures/sums';
 
@@ -30,14 +30,14 @@ export const trendSeries = <Role extends string, Record>(
   const monthly = view === 'monthly';
   const monthOf = (record: Record) => {
     const date = dateOf(record);
-    return date ? MONTHS[new Date(date).getMonth()] : null;
+    return date ? MONTH_ABBREVIATIONS[new Date(date).getMonth()] : null;
   };
   const totals = (Object.entries<Record[]>(byRole) as [Role, Record[]][]).map(
     ([role, records]) => [role, sumBy(records, monthly ? monthOf : milestoneOf, weightOf)] as const,
   );
 
   const categories = monthly
-    ? MONTHS
+    ? MONTH_ABBREVIATIONS
     : [...new Set(totals.flatMap(([, sums]) => [...sums.keys()]))].sort(byMilestoneName);
 
   return {

@@ -1,7 +1,8 @@
 // Ported from kit 2026-11-08: the bento, the record and the card's picker (game.js 1278-1289).
+import { MONTHS, peakOf } from '../../../components/months';
 import { clamp } from '../kitPalette';
 import { gateHeat } from '../loader';
-import { type EndCard, MONTHS, peakOf, type StatKey } from './endCard';
+import type { EndCard, StatKey } from './endCard';
 
 export interface Tile {
   key?: StatKey;
@@ -41,12 +42,12 @@ export const bento = ({ card, duo, got, collectibles }: BentoInputs): Tile[] => 
   const [large, medium] = ranked;
   if (large) large.size = 'l';
   if (medium) medium.size = 'm';
-  const { peak, month } = peakOf(card.monthly);
+  const peak = peakOf(card.monthly);
   const months: Tile = {
-    label: peak > 0 ? `peak month · ${MONTHS[month]}` : 'merges by month',
+    label: peak ? `peak month · ${MONTHS[peak.month]}` : 'merges by month',
     months: {
-      heights: card.monthly.map((value) => Math.max(6, Math.round((value / Math.max(1, peak)) * 100))),
-      peak: peak > 0 ? month : -1,
+      heights: card.monthly.map((value) => Math.max(6, Math.round((value / Math.max(1, peak?.merged ?? 0)) * 100))),
+      peak: peak ? peak.month : -1,
     },
     ratio: 0.5,
     heat: gateHeat(0.5),

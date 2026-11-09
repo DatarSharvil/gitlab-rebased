@@ -2,7 +2,8 @@
 import { COST_CLASSES, sourceOf } from '~/cli/interface_map/fetching';
 import census from '~/cli/reference/census.json';
 import dataMap from '../../../doc/generated/DataInterfaceMap.json';
-import { MONTHS } from '../components/charts';
+import { formatFigure } from '../components/figureFormat';
+import { MONTH_ABBREVIATIONS } from '../components/months';
 import RebasedBadge from '../components/rebased/RebasedBadge.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { SITE_PAGES } from '../components/sitePages';
@@ -91,7 +92,7 @@ const publishedFiles = LISTED_FILES.map((file) => {
 const exported = { publishedFiles, storyFigures: figures, about, unavailable: UNAVAILABLE };
 
 const SERIES_LABELS: Record<string, string[]> = {
-  monthsMR: MONTHS,
+  monthsMR: MONTH_ABBREVIATIONS,
   weekdayCounts: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
   hourCounts: Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0')),
 };
@@ -107,7 +108,7 @@ const costOf = (key: keyof typeof figures) => {
 
 const scalar = (value: unknown): string => {
   if (value === null || value === undefined) return '—';
-  if (typeof value === 'number') return value.toLocaleString('en-US');
+  if (typeof value === 'number') return formatFigure(value);
   return String(value);
 };
 

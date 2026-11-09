@@ -13,6 +13,8 @@ export const MONTHS = [
   'December',
 ] as const;
 
+export const MONTH_ABBREVIATIONS = MONTHS.map((month) => month.slice(0, 3));
+
 export interface Peak {
   month: number;
   merged: number;

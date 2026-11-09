@@ -1,6 +1,7 @@
-import { rng } from '../seededRandom';
+import { rng } from '~/shared/seededRandom';
+import { hexRGB } from '../../components/hex';
 import { bay, contextOf } from './kitDither';
-import { clamp, type Hex, hexRGB, rgba, TAU, Vb } from './kitPalette';
+import { clamp, type Hex, rgba, TAU, Vb } from './kitPalette';
 import type { Mote, Paint } from './level';
 
 export const glowSprite = (paint: Paint, r: number, col: Hex): HTMLCanvasElement => {

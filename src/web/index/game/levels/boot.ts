@@ -1,5 +1,5 @@
 // Ported from kit 2026-11-08: level 1, Boot (game.js 713-755).
-import { rng } from '../../seededRandom';
+import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, soft } from '../atmosphere';
 import { glitch, type Level, type Play, toast } from '../engine';

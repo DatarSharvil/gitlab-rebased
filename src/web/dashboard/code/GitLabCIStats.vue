@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CountUp from '../../components/countup/CountUp.vue';
-import { countUpFigure } from '../../components/countup/figure';
+import { formatFigure } from '../../components/figureFormat';
 import {
   PROGRESS_ROW,
   PROGRESS_ROW_BAR,
@@ -98,7 +98,7 @@ const statusVariant = (status: string): ProgressBarVariant => STATUS_VARIANTS[st
       <RebasedStat
         title="Total jobs"
         :value="ciStats.totalJobs"
-        :description="`${countUpFigure(ciStats.totalFailedJobs, 0)} failed`"
+        :description="`${formatFigure(ciStats.totalFailedJobs, { decimalPlaces: 0 })} failed`"
         count-up
       />
       <RebasedStat

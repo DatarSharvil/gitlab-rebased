@@ -1,6 +1,7 @@
+import { hexRGB } from '../components/hex';
+
 export type Rgb = readonly [number, number, number];
 
-export const ORANGE: Rgb = [255, 138, 58];
 export const INK: Rgb = [244, 241, 248];
 const MUTED_INK: Rgb = [165, 161, 182];
 export const NEUTRAL_1000: Rgb = [5, 4, 8];
@@ -8,8 +9,7 @@ export const NEUTRAL_1000: Rgb = [5, 4, 8];
 const tokenInk = (name: string): Rgb | undefined => {
   if (typeof document === 'undefined') return undefined;
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const [, r, g, b] = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value) ?? [];
-  return r && g && b ? [Number.parseInt(r, 16), Number.parseInt(g, 16), Number.parseInt(b, 16)] : undefined;
+  return /^#[0-9a-f]{6}$/i.test(value) ? hexRGB(value) : undefined;
 };
 
 export const BG: Rgb = tokenInk('--gl-color-neutral-1000') ?? NEUTRAL_1000;

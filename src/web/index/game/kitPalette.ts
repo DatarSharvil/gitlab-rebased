@@ -1,3 +1,4 @@
+import { hexRGB } from '../../components/hex';
 import type { ArchetypeKey } from '../archetype';
 
 export type Hex = string;
@@ -13,11 +14,6 @@ export const eo = (t: number) => 1 - (1 - clamp(t)) ** 3;
 export const eback = (t0: number) => {
   const t = clamp(t0);
   return 1 + 2.25 * (t - 1) ** 3 + 1.25 * (t - 1) ** 2;
-};
-
-export const hexRGB = (hex: Hex): [number, number, number] => {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return [n >> 16, (n >> 8) & 255, n & 255];
 };
 
 const hexOf = (channels: readonly number[]): Hex =>

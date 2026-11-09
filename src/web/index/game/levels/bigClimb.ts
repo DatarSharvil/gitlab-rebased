@@ -1,6 +1,6 @@
 // Ported from kit 2026-11-08: level 9, The big climb (game.js 456-539).
-import { MONTHS } from '../../peakMonth';
-import { rng } from '../../seededRandom';
+import { rng } from '~/shared/seededRandom';
+import { MONTH_ABBREVIATIONS } from '../../../components/months';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, keyWash, mist, rays, shade, soft, stars } from '../atmosphere';
 import { glitch, inCone, type Level, type Play, toast } from '../engine';
@@ -77,7 +77,6 @@ const SKY_D = [
 ];
 const COLD_SKY = ['#0d0e2c', '#1d2153', '#2c1f66', '#483698', '#5b46b8', '#362676', '#1d2153'] as const;
 const MON = 'JFMAMJJASOND';
-const MS3 = MONTHS.map((month) => month.slice(0, 3));
 const WALL = 90;
 const TALLEST = 24;
 const PINK = '#f08aa0';
@@ -415,7 +414,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
           if (pk.ride > 0.4) {
             if (pk.lift === 0) {
               glitch(play, 1);
-              toast(play, `${MS3[pk.i]} · rising`);
+              toast(play, `${MONTH_ABBREVIATIONS[pk.i]} · rising`);
             }
             pk.lift = Math.min(1, pk.lift + dt * (40 / Math.max(1, pk.rest - pk.top)));
           }
@@ -427,7 +426,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
         if (pk.lift >= 1 && !pk.on) {
           pk.on = true;
           glitch(play, 3);
-          toast(play, `${MS3[pk.i]} · your peak`);
+          toast(play, `${MONTH_ABBREVIATIONS[pk.i]} · your peak`);
           level.done = true;
         }
       }
@@ -450,7 +449,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
         for (const s of level.stones)
           if (!s.on && s !== pk && s.y >= E.cur) {
             s.on = true;
-            toast(play, `${MS3[s.i]} · ${changes(monthly[s.i] ?? 0)}`);
+            toast(play, `${MONTH_ABBREVIATIONS[s.i]} · ${changes(monthly[s.i] ?? 0)}`);
           }
         if (pk.lift < 1 && pk.top >= E.cur - 10) pk.lift = 1;
         if (E.cur <= E.top) {
@@ -462,7 +461,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
         if (s === pk) continue;
         if (!s.on && (standingOn(play, s.x, s.w, s.y) || inCone(play, s.x + s.w / 2, s.y - 4))) {
           s.on = true;
-          toast(play, `${MS3[s.i]} · ${changes(monthly[s.i] ?? 0)}`);
+          toast(play, `${MONTH_ABBREVIATIONS[s.i]} · ${changes(monthly[s.i] ?? 0)}`);
         }
         if (s.on) s.lit = Math.min(1, s.lit + dt * 1.6);
       }

@@ -1,4 +1,4 @@
-import { rng } from '../seededRandom';
+import { rng } from '~/shared/seededRandom';
 import {
   AMB,
   B,

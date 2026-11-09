@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
 import { useCountUp } from '../components/countup/useCountUp';
+import { formatFigure } from '../components/figureFormat';
 import { measure as measured } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import type { ArchetypeKey } from './archetype';
@@ -130,7 +131,7 @@ const copy = computed(() =>
 );
 
 const shownValue = (index: number, value: number | string | undefined) =>
-  typeof value === 'number' ? Math.round(counted.value[index] ?? value).toLocaleString('en-US') : value;
+  typeof value === 'number' ? formatFigure(Math.round(counted.value[index] ?? value)) : value;
 
 const pick = (key: StatKey) => {
   picks.value = togglePick(picks.value, key);

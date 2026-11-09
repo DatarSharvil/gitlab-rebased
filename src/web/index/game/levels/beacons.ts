@@ -1,6 +1,6 @@
 // Ported from kit 2026-11-08: level 8, Beacons (game.js 787-811).
+import { rng } from '~/shared/seededRandom';
 import type { Beacon } from '../../levelObjects';
-import { rng } from '../../seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
 import { glitch, type Level, type Play, toast } from '../engine';

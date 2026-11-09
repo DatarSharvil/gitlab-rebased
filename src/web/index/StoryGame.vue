@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from '
 import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
 import GameHud from './GameHud.vue';
 import './game/gameTokens.css';
+import { rng } from '~/shared/seededRandom';
 import { drawPlay, type Surface, surfaceFor } from './game/draw';
 import {
   activeTip,
@@ -23,7 +24,6 @@ import { arrivalAnnouncement } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
 import { cssSize, fitView as fitted, type View } from './game/view';
 import LevelCaption from './LevelCaption.vue';
-import { rng } from './seededRandom';
 import type { StoryLevel } from './storyLevels';
 import TouchPad from './TouchPad.vue';
 

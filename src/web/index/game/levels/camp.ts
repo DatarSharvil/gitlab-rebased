@@ -1,5 +1,5 @@
 // Ported from kit 2026-11-08: level 7, Camp (game.js 643-683).
-import { rng } from '../../seededRandom';
+import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, puff, shade, soft, stars } from '../atmosphere';
 import { glitch, type Level, type Play, toast } from '../engine';

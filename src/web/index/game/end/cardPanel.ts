@@ -1,6 +1,6 @@
 // Ported from kit 2026-11-08: the card's art panel, the kit's imprint (game.js 988-1137).
+import { rng } from '~/shared/seededRandom';
 import type { ArchetypeKey } from '../../archetype';
-import { rng } from '../../seededRandom';
 import type { Blend, Op, Raster } from './drawList';
 
 export interface ArchetypeLook {

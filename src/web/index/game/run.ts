@@ -1,4 +1,5 @@
 // Ported from kit 2026-11-08: the loader, the warp, the wipe and the finale (game.js 1153-1161, 1320-1328, 1395-1412).
+import { formatFigure } from '../../components/figureFormat';
 import type { StoryFigures } from '../storyFigures';
 import { clamp } from './kitPalette';
 
@@ -52,15 +53,13 @@ export const stepSeconds = (run: Pick<Run, 'still'>) => (run.still ? STEP.short 
 
 export const wipeSeconds = (run: Pick<Run, 'still'>) => (run.still ? WIPE.short : WIPE.full);
 
-const counted = (value: number) => value.toLocaleString('en-US');
-
 export const loaderSteps = (figures: StoryFigures): LoaderStep[] => [
   { label: 'signing you in', value: 'ok' },
-  { label: 'reading merge requests', value: counted(figures.totalMergedMRs) },
-  { label: 'reading contribution graph', value: counted(figures.contributions) },
-  { label: 'counting reviews given', value: counted(figures.totalReviewedMRs) },
-  { label: 'syncing duo history', value: counted(figures.duoReviewedMRs) },
-  { label: 'mapping projects', value: counted(figures.projectMerges.length) },
+  { label: 'reading merge requests', value: formatFigure(figures.totalMergedMRs) },
+  { label: 'reading contribution graph', value: formatFigure(figures.contributions) },
+  { label: 'counting reviews given', value: formatFigure(figures.totalReviewedMRs) },
+  { label: 'syncing duo history', value: formatFigure(figures.duoReviewedMRs) },
+  { label: 'mapping projects', value: formatFigure(figures.projectMerges.length) },
   { label: 'plotting monthly load', value: '12 mo' },
   { label: 'finding your class', value: 'sealed' },
 ];

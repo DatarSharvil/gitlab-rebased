@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { formatFigure } from '../figureFormat';
 import { type Ease, easeOutExpo } from './countUp';
-import { countUpFigure } from './figure';
 import { useCountUp } from './useCountUp';
 
 const props = withDefaults(
@@ -26,7 +26,7 @@ const counted = useCountUp(
   () => ({ duration: props.duration * 1000, delay: props.delay * 1000, ease: props.ease }),
 );
 
-const show = (value: number) => countUpFigure(value, props.decimalPlaces);
+const show = (value: number) => formatFigure(value, { decimalPlaces: props.decimalPlaces });
 const finalFigure = computed(() => (Number.isFinite(end.value) ? show(end.value) : String(props.endVal)));
 const figure = computed(() => {
   const [value] = counted.value;

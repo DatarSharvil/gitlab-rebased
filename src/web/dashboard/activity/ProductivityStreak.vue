@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { MONTHS } from '../../components/charts';
 import CountUp from '../../components/countup/CountUp.vue';
 import { easeOutQuad } from '../../components/countup/countUp';
+import { MONTH_ABBREVIATIONS } from '../../components/months';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import { type ActivitySources, streakFigures } from '../../figures/activity';
 
@@ -84,7 +84,7 @@ const formatDate = (day: string) =>
           <div>
             <div class="gl-text-sm gl-leading-16 gl-text-subtle">Top month</div>
             <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
-              {{ MONTHS[figures.busiestMonth.month] }}
+              {{ MONTH_ABBREVIATIONS[figures.busiestMonth.month] }}
             </div>
           </div>
         </div>

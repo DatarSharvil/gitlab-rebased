@@ -1,4 +1,4 @@
-import { rng } from '../seededRandom';
+import { rng } from '~/shared/seededRandom';
 import { beam, glowAt, soft } from './atmosphere';
 import { collected, glitch, type Play, RANGE, SH, SW, visorOrigin, visorStage } from './engine';
 import { bay } from './kitDither';

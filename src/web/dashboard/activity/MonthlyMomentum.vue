@@ -4,8 +4,9 @@ import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/compon
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
 import CapabilityNotice from '../../components/CapabilityNotice.vue';
-import { lineTrend, MONTHS } from '../../components/charts';
+import { lineTrend } from '../../components/charts';
 import { useChart } from '../../components/composables/useChart';
+import { MONTH_ABBREVIATIONS } from '../../components/months';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import { type ActivitySources, type MonthlyFigures, monthlyFigures } from '../../figures/activity';
 
@@ -21,7 +22,7 @@ const figures = computed(() => monthlyFigures(props, props.gitlabYear));
 
 const chartOption = computed(() =>
   lineTrend({
-    categories: MONTHS,
+    categories: MONTH_ABBREVIATIONS,
     zoom: false,
     series: [
       { name: 'Merge requests merged', color: colors.value.hue.orange, data: figures.value.mergeRequestsMerged },
@@ -51,13 +52,13 @@ onMounted(() => {
         <div class="gl-text-right">
           <div class="gl-text-base gl-leading-20 gl-text-subtle">Best month</div>
           <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-success">
-            {{ MONTHS[figures.bestMonth.month] }}
+            {{ MONTH_ABBREVIATIONS[figures.bestMonth.month] }}
           </div>
         </div>
         <div class="gl-text-right">
           <div class="gl-text-base gl-leading-20 gl-text-subtle">Busiest month</div>
           <div v-if="figures.busiestMonth !== null" class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
-            {{ MONTHS[figures.busiestMonth] }}
+            {{ MONTH_ABBREVIATIONS[figures.busiestMonth] }}
           </div>
           <CapabilityNotice v-else capability="activityEvents" layout="inline" />
         </div>
