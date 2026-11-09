@@ -27,8 +27,8 @@ function frameAt(time: number) {
   for (const frame of due) frame();
 }
 
-function reduceMotion() {
-  query.matches = true;
+function reduceMotion(reduced = true) {
+  query.matches = reduced;
   for (const handler of [...listeners]) handler();
 }
 
@@ -90,6 +90,31 @@ describe('useCountUp', () => {
 
     expect(counted.value).toEqual([100]);
     expect(frames.size).toBe(0);
+  });
+
+  it('keeps the figures it jumped to when the reader turns reduced motion off again', async () => {
+    const counted = counter(() => [100]);
+    frameAt(250);
+
+    reduceMotion();
+    await nextTick();
+    reduceMotion(false);
+    await nextTick();
+
+    expect(counted.value).toEqual([100]);
+  });
+
+  it('shows figures that changed under reduced motion once motion is back', async () => {
+    query.matches = true;
+    const figure = ref(100);
+    const counted = counter(() => [figure.value]);
+
+    figure.value = 300;
+    await nextTick();
+    reduceMotion(false);
+    await nextTick();
+
+    expect(counted.value).toEqual([300]);
   });
 
   it('counts again from zero when the figures change', async () => {
