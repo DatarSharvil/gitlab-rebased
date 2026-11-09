@@ -194,7 +194,7 @@ export const drawChar = (g: G2, play: Play, H: number) => {
   const air = ch.air > 0;
   const fr = !air && Math.abs(ch.vx) > 8 ? 1 + (Math.floor(ch.walk * 7) % 2) : 0;
   const bob = fr === 1 ? -1 : 0;
-  const px = sprPx(play, fr, ch.face, air, Math.max(ch.spin, 0));
+  const px = sprPx(play, fr, ch.face, air, Math.max(ch.spin, 0), play.level.flare ?? 0);
   const ox = fx - Math.floor(SW / 2);
   const oy = fy - SH + bob;
   const tp = play.tp;

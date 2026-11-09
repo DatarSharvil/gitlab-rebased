@@ -21,6 +21,8 @@ import { glowRoute } from './levels/glowRoute';
 import { glowWater } from './levels/glowWater';
 import { stiltVillage } from './levels/stiltVillage';
 import { stiltVillageRoute } from './levels/stiltVillageRoute';
+import { yourClass } from './levels/yourClass';
+import { yourClassRoute } from './levels/yourClassRoute';
 import type { KeyScript } from './playLevel';
 
 export interface LevelPlan {
@@ -40,6 +42,7 @@ export const LEVEL_PLANS: readonly LevelPlan[] = [
   { id: 'beacons', build: beacons, route: beaconsRoute },
   { id: 'big-climb', build: bigClimb, route: bigClimbRoute },
   { id: 'stilt-village', build: stiltVillage, route: stiltVillageRoute },
+  { id: 'your-class', build: yourClass, route: yourClassRoute },
 ];
 
 export interface RunLevel {

@@ -38,6 +38,7 @@ const grain = useTemplateRef<HTMLCanvasElement>('grain');
 
 const done = ref(false);
 const counted = ref<number>();
+const reveal = ref('');
 const carried = ref<boolean[]>([]);
 const toast = ref<{ text: string; key: number } | null>(null);
 const spokenText = ref('');
@@ -88,6 +89,7 @@ const placeTip = (now: Play) => {
 const sync = (now: Play, live: boolean) => {
   done.value = now.level.done;
   counted.value = now.level.counted;
+  reveal.value = now.level.reveal ?? '';
   carried.value = [...now.got];
   for (const event of now.events.splice(0)) {
     if (event.kind === 'toast') {
@@ -283,7 +285,17 @@ onUnmounted(() => {
         <kbd v-if="tip.key">{{ tip.key }}</kbd><span>{{ tip.text }}</span><i></i>
       </div>
     </div>
-    <LevelCaption :key="story.id" :story="story" :done="done" :counted="counted" :band="level.captionBand" />
+    <LevelCaption
+      :key="story.id"
+      :class="{ dim: reveal }"
+      :story="story"
+      :done="done"
+      :counted="counted"
+      :band="level.captionBand"
+    />
+    <div class="reveal" :class="{ on: reveal }" aria-hidden="true">
+      <b>{{ reveal }}</b>
+    </div>
     <div class="rotate" role="status">
       <div><i></i><b>Turn your phone sideways</b><span>Rebased plays in landscape</span></div>
     </div>
@@ -396,6 +408,30 @@ onUnmounted(() => {
   margin-left: -1px;
   background: var(--fg);
 }
+.dim {
+  visibility: hidden;
+  animation: none;
+}
+.reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: start center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s steps(3);
+}
+.reveal.on {
+  opacity: 1;
+}
+.reveal b {
+  margin-top: 22vh;
+  font: 600 clamp(48px, 11vw, 170px) / 0.9 var(--f-sans);
+  letter-spacing: -0.05em;
+  color: var(--fg);
+  text-shadow: 0 0 40px rgba(169, 151, 225, 0.5);
+}
 .rotate {
   position: absolute;
   inset: 0;
@@ -451,11 +487,18 @@ onUnmounted(() => {
     font-size: 11px;
     padding: 6px 8px;
   }
+  .reveal b {
+    margin-top: 16vh;
+    font-size: clamp(32px, 15vh, 64px);
+  }
 }
 @media (max-height: 330px) and (orientation: landscape) {
   .tip {
     font-size: 10px;
     padding: 5px 7px;
+  }
+  .reveal b {
+    font-size: clamp(28px, 16vh, 52px);
   }
 }
 </style>

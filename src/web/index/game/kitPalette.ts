@@ -1,3 +1,5 @@
+import type { ArchetypeKey } from '../archetype';
+
 export type Hex = string;
 
 export const TAU = Math.PI * 2;
@@ -251,4 +253,13 @@ export const FAM: Readonly<Partial<Record<number, Family>>> = {
   11: { sky: [B.ultra, B.gold], acc: B.gold, haze: B.gold, horizon: '#4e3f70', card: B.ultra },
   12: { sky: [B.v600, B.v300, B.bone], acc: B.v300, haze: B.v300, horizon: B.v200, card: B.v600 },
   13: { sky: [B.v900, B.v500, B.bone], acc: B.v200, haze: B.v500, horizon: B.v300, card: B.v900 },
+};
+
+export const ARCH_ACCENT: Readonly<Record<ArchetypeKey, Hex>> = {
+  guardian: '#9fb6d6',
+  mentor: '#ffb347',
+  engine: '#ff6a3a',
+  pioneer: '#ff5fa2',
+  refactorer: '#d8f55a',
+  artisan: '#c79bff',
 };
