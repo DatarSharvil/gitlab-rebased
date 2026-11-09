@@ -6,22 +6,16 @@ const indexOf = (...stories: [id: string, title: string, tags?: string[]][]): St
 });
 
 describe('visualShots', () => {
-  it("shoots every frame's stories and the card, and nothing else Storybook holds", () => {
+  it('shoots nothing else Storybook holds, nor any docs page', () => {
     const { entries } = indexOf(
-      ['frames-reach--minimum', 'Frames/Reach'],
-      ['frames-your-card--guardian', 'Frames/Your card'],
-      ['frames-your-card-imprint-card--pioneer', 'Frames/Your card/Imprint card'],
-      ['homepage-story--guardian', 'Homepage story'],
+      ['levels-boot--guardian', 'Levels/Boot'],
+      ['build-log-full-journey--sign-in-to-the-dashboard', 'Build Log/Full journey'],
       ['components-rebasedbutton--default', 'Components/RebasedButton'],
       ['service-index-signincard--signed-out', 'Service/index/SignInCard'],
     );
-    const docs = { type: 'docs', id: 'frames-reach--docs', title: 'Frames/Reach' };
+    const docs = { type: 'docs', id: 'levels-boot--docs', title: 'Levels/Boot' };
 
-    expect(visualShots({ entries: { ...entries, [docs.id]: docs } })).toEqual([
-      'frames-reach--minimum',
-      'frames-your-card--guardian',
-      'frames-your-card-imprint-card--pioneer',
-    ]);
+    expect(visualShots({ entries: { ...entries, [docs.id]: docs } })).toEqual(['levels-boot--guardian']);
   });
 
   it("shoots every level's stories but the playable ones, which never hold still", () => {
@@ -45,13 +39,9 @@ describe('visualShots', () => {
   });
 
   it('shoots a story only one build has once, so one renamed or dropped is a difference rather than skipped', () => {
-    const before = indexOf(['frames-reach--minimum', 'Frames/Reach'], ['frames-reach--sparse', 'Frames/Reach']);
-    const after = indexOf(['frames-reach--sparse', 'Frames/Reach'], ['frames-reach--empty', 'Frames/Reach']);
+    const before = indexOf(['levels-boot--arrival', 'Levels/Boot'], ['levels-boot--guardian', 'Levels/Boot']);
+    const after = indexOf(['levels-boot--guardian', 'Levels/Boot'], ['levels-boot--minimum', 'Levels/Boot']);
 
-    expect(visualShots(before, after)).toEqual([
-      'frames-reach--empty',
-      'frames-reach--minimum',
-      'frames-reach--sparse',
-    ]);
+    expect(visualShots(before, after)).toEqual(['levels-boot--arrival', 'levels-boot--guardian', 'levels-boot--minimum']);
   });
 });
