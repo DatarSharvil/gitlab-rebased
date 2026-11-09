@@ -1,4 +1,3 @@
-import type { PublishedData } from '~/cli/published_data';
 import { bridgeCopy } from './frames/bridgeFrame';
 import { bridgeStage } from './frames/bridgeStage';
 import { builderTypeCopy } from './frames/builderTypeFrame';
@@ -29,6 +28,7 @@ import type { YourCardSources } from './frames/yourCardFrame';
 import { yourCardStage } from './frames/yourCardStage';
 import type { FrameStage, StageSide } from './stage';
 import type { StoryFigures } from './storyFigures';
+import type { StoryContext } from './storyLevels';
 
 interface FrameBase {
   id: string;
@@ -48,11 +48,7 @@ export type StoryFrame = FrameBase &
       }
   );
 
-export interface StoryContext {
-  reader: Pick<PublishedData['user_info'], 'username' | 'joinedAt'>;
-  gitlabYear: string;
-  base?: string;
-}
+export type { StoryContext };
 
 const COVER_LENGTH = 0.6;
 

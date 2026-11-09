@@ -27,7 +27,7 @@ import { drawWipe, type WipeField, type WipeSurface, wipeAtmosphere, wipeField, 
 import LevelCard from './LevelCard.vue';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
-import type { StoryContext } from './storyFrames';
+import type { StoryContext } from './storyLevels';
 import { storyLevels } from './storyLevels';
 
 export type RunOpening = 'loader' | 'ready' | 'card';

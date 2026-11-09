@@ -147,6 +147,19 @@ describe('the run between levels', () => {
     expect(run.index).toBe(1);
   });
 
+  it('wipes on from a level beamed out of while the field is still clearing off it', () => {
+    const run = playing(3, true);
+    beamedOut(run);
+    const entered = advance(run, 0.7);
+    expect({ events: entered, phase: run.phase }).toEqual({
+      events: [{ kind: 'entered', index: 1 }],
+      phase: 'wiping',
+    });
+    beamedOut(run);
+    advance(run, 3);
+    expect({ index: run.index, phase: run.phase }).toEqual({ index: 2, phase: 'playing' });
+  });
+
   it('restarts the run from the first level, mid-wipe or from the Card', () => {
     const run = playing(2);
     beamedOut(run);

@@ -37,7 +37,7 @@ defineEmits<{ skip: []; restart: [] }>();
         category="tertiary"
         size="small"
         class="control"
-        aria-label="Skip this level and beam to the next"
+        aria-label="Skip level and beam to the next"
         @click="$emit('skip')"
         >Skip level</RebasedButton
       >

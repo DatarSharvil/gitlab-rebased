@@ -24,3 +24,5 @@ export const Refactorer: Story = levelStory(FIXTURES.refactorer.figures);
 export const Artisan: Story = levelStory(FIXTURES.artisan.figures);
 
 export const NothingMerged: Story = levelStory(EDGE_CASES.nothingMerged);
+
+export const RotatePrompt: Story = levelStory(FIXTURES.guardian.figures);

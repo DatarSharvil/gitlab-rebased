@@ -1,5 +1,4 @@
-import type { StoryContext } from '../storyFrames';
-import type { LevelId, StoryLevel } from '../storyLevels';
+import type { LevelId, StoryContext, StoryLevel } from '../storyLevels';
 import type { Level } from './engine';
 import { beacons } from './levels/beacons';
 import { beaconsRoute } from './levels/beaconsRoute';
