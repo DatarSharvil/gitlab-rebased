@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { recordingCanvas } from '../../testing/recordingCanvas';
+import { recordingCanvas, recordingCanvasOf } from '../../testing/recordingCanvas';
 import { B8, bay, curtains, ditherV } from './kitDither';
-
-const canvasOf = (width: number, height: number) => recordingCanvas(width, height).canvas;
 
 const recordingFactory = () => {
   const made: ReturnType<typeof recordingCanvas>[] = [];
@@ -68,6 +66,6 @@ describe('ditherV', () => {
   });
 
   it('returns a canvas of the size asked for', () => {
-    expect(ditherV(canvasOf, 5, 7, ['#000000', '#ffffff'], 2)).toMatchObject({ width: 5, height: 7 });
+    expect(ditherV(recordingCanvasOf, 5, 7, ['#000000', '#ffffff'], 2)).toMatchObject({ width: 5, height: 7 });
   });
 });

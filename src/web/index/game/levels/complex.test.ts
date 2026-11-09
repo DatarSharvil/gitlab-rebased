@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { recordingCanvas } from '../../../testing/recordingCanvas';
+import { drawnRun } from '../../../testing/drawnRun';
 import { COMPLEX_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
 import { type StoryLevel, storyLevels } from '../../storyLevels';
-import { drawPlay, surfaceFor } from '../draw';
 import { createPlay, type Play } from '../engine';
 import { atMoment, driven, playLevel } from '../playLevel';
 import { type ComplexLevel, complex } from './complex';
@@ -156,17 +155,7 @@ describe('The complex', () => {
   });
 
   it('draws every moment of a wide run, from the dark hall to the beam out', () => {
-    const canvasOf = (width: number, height: number) => recordingCanvas(width, height).canvas;
-    const surface = surfaceFor(canvasOf(480, 300), canvasOf, 480, 300);
-    const route = complexRoute();
-    const play = driven(
-      createPlay(levelOf(FIXTURES.maximum.figures)),
-      (now) => {
-        drawPlay(surface, now);
-        return route(now);
-      },
-      40,
-    );
+    const { play } = drawnRun(levelOf(FIXTURES.maximum.figures), complexRoute(), 40);
 
     expect(play.beamedOut).toBe(true);
   });

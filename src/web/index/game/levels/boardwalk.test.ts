@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recordingCanvas } from '../../../testing/recordingCanvas';
-import { drawPlay, surfaceFor } from '../draw';
+import { drawnRun } from '../../../testing/drawnRun';
 import { createPlay, type Play } from '../engine';
 import { driven, playLevel } from '../playLevel';
 import { type BoardwalkStory, boardwalk } from './boardwalk';
@@ -113,25 +112,8 @@ describe('Boardwalk', () => {
   });
 
   it('draws every moment of a run across the water, the boardwalk built once and each plank baked in as it lands', () => {
-    const canvasOf = (width: number, height: number) => recordingCanvas(width, height).canvas;
     const level = boardwalk(SHAPES['a guardian’s year']);
-    const play = createPlay(level);
-    const surface = surfaceFor(canvasOf(480, 300), canvasOf, 480, 300);
-    const route = boardwalkRoute();
-    let builds = 0;
-    const build = level.build;
-    level.build = (...args) => {
-      builds++;
-      return build(...args);
-    };
-    driven(
-      play,
-      (now) => {
-        drawPlay(surface, now);
-        return route(now);
-      },
-      40,
-    );
+    const { play, builds } = drawnRun(level, boardwalkRoute(), 40);
 
     expect({ beamedOut: play.beamedOut, builds, baked: level.planks.every((plank) => plank.baked) }).toEqual({
       beamedOut: true,

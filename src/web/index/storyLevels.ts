@@ -86,7 +86,7 @@ export interface StoryContext {
 export type StoryLevel = LevelBase &
   ({ id: Exclude<LevelId, 'your-class'> } | { id: 'your-class'; archetype: Archetype | null });
 
-interface Run {
+interface RunInfo {
   context: StoryContext;
   total: number;
 }
@@ -98,7 +98,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   reads: readonly K[];
   shown?: (figures: Pick<StoryFigures, K>) => boolean;
   code: (figures: Pick<StoryFigures, K>) => string;
-  copy: (figures: Pick<StoryFigures, K>, run: Run) => LevelCopy;
+  copy: (figures: Pick<StoryFigures, K>, run: RunInfo) => LevelCopy;
   objects?: (figures: Pick<StoryFigures, K>) => Counted;
   hours?: (figures: Pick<StoryFigures, K>) => Hours;
   stone?: (figures: Pick<StoryFigures, K>) => string;
@@ -120,7 +120,7 @@ const bundled = (copy: LevelCopy, { per, object, unit }: Counted['bundle']): Lev
 
 interface LevelBuilder {
   shown: (figures: StoryFigures) => boolean;
-  build: (figures: StoryFigures, run: Run) => Omit<StoryLevel, 'hud'>;
+  build: (figures: StoryFigures, run: RunInfo) => Omit<StoryLevel, 'hud'>;
 }
 
 const read = <K extends keyof StoryFigures>(figures: StoryFigures, reads: readonly K[]): Pick<StoryFigures, K> =>

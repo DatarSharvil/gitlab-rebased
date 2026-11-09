@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { recordingCanvas } from '../../../testing/recordingCanvas';
+import { drawnRun } from '../../../testing/drawnRun';
 import { FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import { counterLine } from '../../levelCopy';
 import type { StoryFigures } from '../../storyFigures';
 import { storyLevels } from '../../storyLevels';
-import { drawPlay, surfaceFor } from '../draw';
 import { createPlay, type Play } from '../engine';
 import { captionOf } from '../levelText';
 import { atMoment, driven, playLevel } from '../playLevel';
+import { boardwalkRoute } from './boardwalkRoute';
 import { canal } from './canal';
-import { canalRoute } from './canalRoute';
 
 const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
 
@@ -21,15 +20,13 @@ const storyOf = (figures: StoryFigures) => {
 
 const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
 
-const canvasOf = (width: number, height: number) => recordingCanvas(width, height).canvas;
-
 const SHOWN = Object.entries(FIXTURES).map(([name, { figures }]) => [name, figures] as const);
 
 describe('The canal', () => {
   it.each(SHOWN)('fills the channel on a %s year, takes the Main drop and beams out from the pad', (_, figures) => {
     const story = storyOf(figures);
     const level = canal(story);
-    const play = playLevel(level, canalRoute(), 60);
+    const play = playLevel(level, boardwalkRoute(), 60);
 
     expect({
       counter: counterLine(story.copy.counter, level.counted),
@@ -41,7 +38,7 @@ describe('The canal', () => {
   });
 
   it.each(SHOWN)('opens the %s payoff merged to main, the runner on the walk', (_, figures) => {
-    const play = atMoment(canal(storyOf(figures)), 'payoff', canalRoute(), { still: true });
+    const play = atMoment(canal(storyOf(figures)), 'payoff', boardwalkRoute(), { still: true });
 
     expect({ done: play.level.done, hidden: play.runner.hidden }).toEqual({ done: true, hidden: false });
   });
@@ -50,7 +47,7 @@ describe('The canal', () => {
     const story = storyOf(FIXTURES.guardian.figures);
     const level = canal(story);
     const play = createPlay(level);
-    driven(play, canalRoute(), 60, () => level.counted >= 6);
+    driven(play, boardwalkRoute(), 60, () => level.counted >= 6);
 
     expect({ counted: level.counted, done: level.done }).toEqual({ counted: 6, done: false });
     expect(captionOf(story, level.done, level.counted).counter).toBe('6 of 12 months flowing');
@@ -58,7 +55,7 @@ describe('The canal', () => {
 
   it('waits on its headline until merged, then says it all runs to main with no branch count', () => {
     const story = storyOf(FIXTURES.guardian.figures);
-    const play = playLevel(canal(story), canalRoute(), 60);
+    const play = playLevel(canal(story), boardwalkRoute(), 60);
     const caption = captionOf(story, play.level.done, play.level.counted);
 
     expect(captionOf(story, false, 0).headline).toEqual([]);
@@ -100,24 +97,7 @@ describe('The canal', () => {
   });
 
   it('draws every moment of the walk to main, built once', () => {
-    const level = canal(storyOf(FIXTURES.guardian.figures));
-    const play = createPlay(level);
-    const surface = surfaceFor(canvasOf(480, 300), canvasOf, 480, 300);
-    const route = canalRoute();
-    let builds = 0;
-    const build = level.build;
-    level.build = (...args) => {
-      builds++;
-      return build(...args);
-    };
-    driven(
-      play,
-      (now) => {
-        drawPlay(surface, now);
-        return route(now);
-      },
-      60,
-    );
+    const { play, builds } = drawnRun(canal(storyOf(FIXTURES.guardian.figures)), boardwalkRoute(), 60);
 
     expect({ beamedOut: play.beamedOut, builds }).toEqual({ beamedOut: true, builds: 1 });
   });

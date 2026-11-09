@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { recordingCanvas } from '../../../testing/recordingCanvas';
+import { drawnRun } from '../../../testing/drawnRun';
 import { EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import { counterLine } from '../../levelCopy';
 import type { StoryFigures } from '../../storyFigures';
 import { storyLevels } from '../../storyLevels';
-import { drawPlay, surfaceFor } from '../draw';
 import { createPlay, type Play } from '../engine';
 import { driven, playLevel } from '../playLevel';
-import { glowRoute } from './glowRoute';
 import { glowWater } from './glowWater';
+import { glowWaterRoute } from './glowWaterRoute';
 
 const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
 
@@ -22,24 +21,14 @@ const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 't
 
 const SHAPES = { ...FIXTURES, nothingMerged: { figures: EDGE_CASES.nothingMerged } };
 
-const canvasOf = (width: number, height: number) => recordingCanvas(width, height).canvas;
-
 describe('Glow water', () => {
   it('draws every moment of the marsh, built once', () => {
-    const play = createPlay(glowWater(storyOf(FIXTURES.guardian.figures)));
-    const surface = surfaceFor(canvasOf(480, 300), canvasOf, 480, 300);
-    const route = glowRoute();
-    driven(
-      play,
-      (now) => {
-        drawPlay(surface, now);
-        return route(now);
-      },
-      40,
-    );
+    const { play } = drawnRun(glowWater(storyOf(FIXTURES.guardian.figures)), glowWaterRoute(), 40);
 
-    expect(play.beamedOut).toBe(true);
-    expect(play.level.built?.mid).toBeDefined();
+    expect({ beamedOut: play.beamedOut, built: play.level.built?.mid !== undefined }).toEqual({
+      beamedOut: true,
+      built: true,
+    });
   });
 
   it.each(Object.entries(SHAPES))(
@@ -47,7 +36,7 @@ describe('Glow water', () => {
     (_, { figures }) => {
       const story = storyOf(figures);
       const level = glowWater(story);
-      const play = playLevel(level, glowRoute(), 60);
+      const play = playLevel(level, glowWaterRoute(), 60);
 
       expect({
         lit: level.buds.filter((bud) => bud.on).length,
@@ -70,7 +59,7 @@ describe('Glow water', () => {
     const story = storyOf(FIXTURES.maximum.figures);
     const level = glowWater(story);
     const play = createPlay(level);
-    driven(play, glowRoute(), 60, (now) => now.runner.x > level.geometry.LW * 0.3);
+    driven(play, glowWaterRoute(), 60, (now) => now.runner.x > level.geometry.LW * 0.3);
 
     expect(level.counted).toBeGreaterThan(0);
     expect(level.counted).toBeLessThan(105);
@@ -87,7 +76,7 @@ describe('Glow water', () => {
 
   it('puts a runner who falls through a break back on the causeway before it', () => {
     const level = glowWater(storyOf(FIXTURES.guardian.figures));
-    const route = glowRoute();
+    const route = glowWaterRoute();
     let fell = false;
     const play = playLevel(
       level,

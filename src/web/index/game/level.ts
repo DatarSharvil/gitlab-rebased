@@ -2,6 +2,7 @@ import type { LevelId } from '../storyLevels';
 import type { CanvasOf } from './kitDither';
 import type { Hex } from './kitPalette';
 import type { G2 } from './paint';
+import type { View } from './view';
 
 export interface Plat {
   x: number;
@@ -132,7 +133,7 @@ export interface LevelPlay<P> {
   flare?: number;
   reveal?: string;
   layout: (H: number) => void;
-  build: (canvasOf: CanvasOf, view: { W: number; H: number }) => Built;
+  build: (canvasOf: CanvasOf, view: Pick<View, 'W' | 'H'>) => Built;
   step: (dt: number, play: P) => void;
   back: (frame: Frame<P>) => void;
   live: (g: G2, frame: Frame<P>) => void;

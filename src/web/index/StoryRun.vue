@@ -6,6 +6,7 @@ import GameLoader from './GameLoader.vue';
 import './game/gameTokens.css';
 import type { Level } from './game/engine';
 import { type BeamedOut, drawFinale, type Finale, finaleOf } from './game/finale';
+import { frameLoop } from './game/frameLoop';
 import { type CanvasOf, contextOf } from './game/kitDither';
 import { clamp } from './game/kitPalette';
 import { type RunLevel, runLevels } from './game/levelPlans';
@@ -83,8 +84,6 @@ let first: Playing | undefined;
 let pending: Playing | undefined;
 let finale: Finale | undefined;
 let point: Point = { x: 240, y: 150 };
-let looping = 0;
-let last = 0;
 let T = 0;
 
 const canvasOf: CanvasOf = (width, height) =>
@@ -162,12 +161,7 @@ const advance = (dt: number) => {
   sync();
 };
 
-const frame = (time: number) => {
-  const dt = Math.min(0.05, (time - last) / 1000 || 0);
-  last = time;
-  advance(dt);
-  looping = requestAnimationFrame(frame);
-};
+const loop = frameLoop(advance);
 
 const fitView = () => {
   const element = root.value;
@@ -275,12 +269,11 @@ onMounted(() => {
     sync();
     return;
   }
-  last = performance.now();
-  looping = requestAnimationFrame(frame);
+  loop.start();
 });
 
 onUnmounted(() => {
-  cancelAnimationFrame(looping);
+  loop.stop();
   window.removeEventListener('keydown', keyDown);
   window.removeEventListener('resize', refit);
 });

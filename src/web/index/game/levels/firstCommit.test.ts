@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { recordingCanvas } from '../../../testing/recordingCanvas';
+import { drawnRun } from '../../../testing/drawnRun';
 import { EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
 import { storyLevels } from '../../storyLevels';
-import { drawPlay, surfaceFor } from '../draw';
 import { createPlay, type Play } from '../engine';
 import { driven, playLevel } from '../playLevel';
 import { firstCommit } from './firstCommit';
@@ -12,8 +11,6 @@ import { firstCommitRoute } from './firstCommitRoute';
 const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
 
 const storyOf = (figures: StoryFigures) => storyLevels(figures, context).find(({ id }) => id === 'first-commit');
-
-const canvasOf = (width: number, height: number) => recordingCanvas(width, height).canvas;
 
 const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
 
@@ -71,26 +68,9 @@ describe('First commit', () => {
   it('draws every moment of the run, the shore built once', () => {
     const story = storyOf(FIXTURES.guardian.figures);
     if (!story) throw new Error('First commit is not in the run');
-    const play = createPlay(firstCommit(story));
-    const surface = surfaceFor(canvasOf(480, 300), canvasOf, 480, 300);
-    const route = firstCommitRoute();
-    let builds = 0;
-    const build = play.level.build;
-    play.level.build = (...args) => {
-      builds++;
-      return build(...args);
-    };
-    driven(
-      play,
-      (now) => {
-        drawPlay(surface, now);
-        return route(now);
-      },
-      30,
-    );
+    const { play, builds } = drawnRun(firstCommit(story), firstCommitRoute(), 30);
 
-    expect(play.beamedOut).toBe(true);
-    expect(builds).toBe(1);
+    expect({ beamedOut: play.beamedOut, builds }).toEqual({ beamedOut: true, builds: 1 });
   });
 
   it('is left out of a year with nothing merged', () => {

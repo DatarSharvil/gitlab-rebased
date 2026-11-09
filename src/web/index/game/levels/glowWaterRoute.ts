@@ -5,7 +5,7 @@ import type { GlowLevel } from './glowWater';
 const LEDGE_RUN_UP = 52;
 const BREAK_RUN_UP = 10;
 
-export const glowRoute = (): KeyScript => (play: Play) => {
+export const glowWaterRoute = (): KeyScript => (play: Play) => {
   const { breaks, ledge } = play.level as GlowLevel;
   const ch = play.runner;
   const grounded = !ch.air;

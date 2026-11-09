@@ -11,7 +11,6 @@ import { bootRoute } from './levels/bootRoute';
 import { camp } from './levels/camp';
 import { campRoute } from './levels/campRoute';
 import { canal } from './levels/canal';
-import { canalRoute } from './levels/canalRoute';
 import { complex } from './levels/complex';
 import { complexRoute } from './levels/complexRoute';
 import { duoBay } from './levels/duoBay';
@@ -20,8 +19,8 @@ import { firstCommit } from './levels/firstCommit';
 import { firstCommitRoute } from './levels/firstCommitRoute';
 import { firstLight } from './levels/firstLight';
 import { firstLightRoute } from './levels/firstLightRoute';
-import { glowRoute } from './levels/glowRoute';
 import { glowWater } from './levels/glowWater';
+import { glowWaterRoute } from './levels/glowWaterRoute';
 import { stiltVillage } from './levels/stiltVillage';
 import { stiltVillageRoute } from './levels/stiltVillageRoute';
 import { yourClass } from './levels/yourClass';
@@ -38,7 +37,7 @@ export const LEVEL_PLANS: readonly LevelPlan[] = [
   { id: 'boot', build: boot, route: bootRoute },
   { id: 'first-commit', build: firstCommit, route: firstCommitRoute },
   { id: 'boardwalk', build: boardwalk, route: boardwalkRoute },
-  { id: 'glow-water', build: glowWater, route: glowRoute },
+  { id: 'glow-water', build: glowWater, route: glowWaterRoute },
   { id: 'duo-bay', build: duoBay, route: duoBayRoute },
   { id: 'first-light', build: firstLight, route: firstLightRoute },
   { id: 'camp', build: camp, route: campRoute },
@@ -46,7 +45,7 @@ export const LEVEL_PLANS: readonly LevelPlan[] = [
   { id: 'big-climb', build: bigClimb, route: bigClimbRoute },
   { id: 'stilt-village', build: stiltVillage, route: stiltVillageRoute },
   { id: 'complex', build: complex, route: complexRoute },
-  { id: 'canal', build: canal, route: canalRoute },
+  { id: 'canal', build: canal, route: boardwalkRoute },
   { id: 'your-class', build: yourClass, route: yourClassRoute },
 ];
 

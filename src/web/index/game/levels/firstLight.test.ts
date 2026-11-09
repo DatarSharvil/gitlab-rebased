@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { recordingCanvas } from '../../../testing/recordingCanvas';
+import { drawnRun } from '../../../testing/drawnRun';
 import { EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
 import { storyLevels } from '../../storyLevels';
-import { drawPlay, surfaceFor } from '../draw';
 import { createPlay, type Play } from '../engine';
-import { atMoment, driven, playLevel } from '../playLevel';
+import { atMoment, playLevel } from '../playLevel';
 import { type FirstLightLevel, firstLight } from './firstLight';
 import { firstLightRoute } from './firstLightRoute';
 
@@ -102,18 +101,7 @@ describe('First light', () => {
   });
 
   it('draws every moment of a run across the terrace', () => {
-    const canvasOf = (width: number, height: number) => recordingCanvas(width, height).canvas;
-    const play = createPlay(firstLight(story(12)));
-    const surface = surfaceFor(canvasOf(480, 300), canvasOf, 480, 300);
-    const route = firstLightRoute();
-    driven(
-      play,
-      (now) => {
-        drawPlay(surface, now);
-        return route(now);
-      },
-      40,
-    );
+    const { play } = drawnRun(firstLight(story(12)), firstLightRoute(), 40);
 
     expect(play.beamedOut).toBe(true);
   });

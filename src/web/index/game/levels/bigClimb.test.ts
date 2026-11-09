@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { recordingCanvas } from '../../../testing/recordingCanvas';
+import { drawnRun } from '../../../testing/drawnRun';
 import { DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
 import { type StoryLevel, storyLevels } from '../../storyLevels';
-import { drawPlay, surfaceFor } from '../draw';
 import { createPlay, type Play } from '../engine';
-import { atMoment, driven, playLevel } from '../playLevel';
+import { atMoment, playLevel } from '../playLevel';
 import { viewOf } from '../view';
 import { bigClimb } from './bigClimb';
 import { bigClimbRoute, liftRoute } from './bigClimbRoute';
@@ -105,27 +104,9 @@ describe('The big climb', () => {
   });
 
   it('draws every moment of the climb, the gorge built once', () => {
-    const play = createPlay(levelOf(FIXTURES.guardian.figures));
-    const canvasOf = (width: number, height: number) => recordingCanvas(width, height).canvas;
-    const surface = surfaceFor(canvasOf(480, 300), canvasOf, 480, 300);
-    const route = bigClimbRoute();
-    let builds = 0;
-    const build = play.level.build;
-    play.level.build = (...args) => {
-      builds++;
-      return build(...args);
-    };
-    driven(
-      play,
-      (now) => {
-        drawPlay(surface, now);
-        return route(now);
-      },
-      60,
-    );
+    const { play, builds } = drawnRun(levelOf(FIXTURES.guardian.figures), bigClimbRoute(), 60);
 
-    expect(play.beamedOut).toBe(true);
-    expect(builds).toBe(1);
+    expect({ beamedOut: play.beamedOut, builds }).toEqual({ beamedOut: true, builds: 1 });
   });
 
   it('lays the gorge out from the 480 pixel reference width, whatever the width of the screen', () => {

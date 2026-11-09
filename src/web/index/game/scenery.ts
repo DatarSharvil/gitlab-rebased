@@ -28,6 +28,7 @@ import type { Built, Frame, Paint } from './level';
 import { concrete, jag, masonry, PLATE, plating, rock, slab } from './materials';
 import { type G2, rect } from './paint';
 import { SC, sprPx } from './runner';
+import type { View } from './view';
 
 export interface LevelSpan {
   kitId: number;
@@ -239,7 +240,7 @@ export interface Far {
 export const farPlanes = (
   canvasOf: CanvasOf,
   kitId: number,
-  { W, H }: { W: number; H: number },
+  { W, H }: Pick<View, 'W' | 'H'>,
   seed: number,
   fallbackHaze: Hex,
   HOR: number,
@@ -437,7 +438,7 @@ export const nearBank = (canvasOf: CanvasOf, W: number, H: number, seed: number)
   return fb;
 };
 
-export const waterC = (canvasOf: CanvasOf, { W, H }: { W: number; H: number }, PY: number, col: Hex) =>
+export const waterC = (canvasOf: CanvasOf, { W, H }: Pick<View, 'W' | 'H'>, PY: number, col: Hex) =>
   ditherV(canvasOf, W, Math.max(1, H - PY - 8), [mixc(col, Vb[2], 0.5), Vb[2], Vb[1], Vb[1], Vb[0]], 8);
 
 export const ledge = (g: G2, x: number, y: number, w: number, key: LightKey, PY: number) => {

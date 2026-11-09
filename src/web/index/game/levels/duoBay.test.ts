@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { recordingCanvas } from '../../../testing/recordingCanvas';
+import { drawnRun } from '../../../testing/drawnRun';
 import { DUO_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
 import { type StoryLevel, storyLevels } from '../../storyLevels';
-import { drawPlay, surfaceFor } from '../draw';
 import { createPlay, type Play } from '../engine';
 import { atMoment, driven, playLevel } from '../playLevel';
 import { duoBay } from './duoBay';
@@ -96,17 +95,7 @@ describe('Duo bay', () => {
   });
 
   it('draws every moment of a heavy Duo run, from the empty tape to the beam out', () => {
-    const canvasOf = (width: number, height: number) => recordingCanvas(width, height).canvas;
-    const surface = surfaceFor(canvasOf(480, 300), canvasOf, 480, 300);
-    const route = duoBayRoute();
-    const play = driven(
-      createPlay(levelOf(DUO_CASES.heavy)),
-      (now) => {
-        drawPlay(surface, now);
-        return route(now);
-      },
-      30,
-    );
+    const { play } = drawnRun(levelOf(DUO_CASES.heavy), duoBayRoute(), 30);
 
     expect(play.beamedOut).toBe(true);
   });

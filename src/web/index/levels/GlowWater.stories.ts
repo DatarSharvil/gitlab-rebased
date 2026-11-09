@@ -1,10 +1,13 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { EDGE_CASES, FIXTURES } from '../figureFixtures';
-import { glowRoute } from '../game/levels/glowRoute';
 import { glowWater } from '../game/levels/glowWater';
+import { glowWaterRoute } from '../game/levels/glowWaterRoute';
 import { levelMeta, levelStory } from '../levelStorybook';
 
-const meta = { title: 'Levels/Glow water', ...levelMeta({ id: 'glow-water', build: glowWater, route: glowRoute }) };
+const meta = {
+  title: 'Levels/Glow water',
+  ...levelMeta({ id: 'glow-water', build: glowWater, route: glowWaterRoute }),
+};
 
 export default meta;
 

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { recordingCanvas } from '../../../testing/recordingCanvas';
+import { drawnRun } from '../../../testing/drawnRun';
 import { DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
 import { type StoryLevel, storyLevels } from '../../storyLevels';
-import { drawPlay, surfaceFor } from '../draw';
 import { collected, createPlay, type Play } from '../engine';
 import { atMoment, driven, playLevel } from '../playLevel';
 import { stiltVillage } from './stiltVillage';
@@ -119,17 +118,7 @@ describe('Stilt village', () => {
   });
 
   it('draws every moment of a run through the village', () => {
-    const canvasOf = (width: number, height: number) => recordingCanvas(width, height).canvas;
-    const surface = surfaceFor(canvasOf(480, 300), canvasOf, 480, 300);
-    const route = stiltVillageRoute();
-    const play = driven(
-      createPlay(levelOf(FIXTURES.maximum.figures)),
-      (now) => {
-        drawPlay(surface, now);
-        return route(now);
-      },
-      40,
-    );
+    const { play } = drawnRun(levelOf(FIXTURES.maximum.figures), stiltVillageRoute(), 40);
 
     expect(play.beamedOut).toBe(true);
   });

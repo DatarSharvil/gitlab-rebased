@@ -1,6 +1,7 @@
 import { rng } from '../seededRandom';
 import { clamp, HC, lerp, TAU } from './kitPalette';
 import { COLLECTIBLES, collectibleIndex, floorBelow, type LevelPlay, type Tip } from './level';
+import type { View } from './view';
 
 export interface Keys {
   left: boolean;
@@ -70,7 +71,7 @@ export interface Play {
   runner: Runner;
   cam: number;
   camY: number;
-  view: { W: number; H: number };
+  view: Pick<View, 'W' | 'H'>;
   got: boolean[];
   moved: boolean;
   jumped: boolean;
@@ -91,7 +92,7 @@ export interface Play {
 export type Level = LevelPlay<Play>;
 
 export interface PlayOptions {
-  view?: { W: number; H: number };
+  view?: Pick<View, 'W' | 'H'>;
   still?: boolean;
   seed?: number;
 }
@@ -226,7 +227,7 @@ export const restart = (play: Play) => {
   enter(play, play.level);
 };
 
-export const resizePlay = (play: Play, view: { W: number; H: number }) => {
+export const resizePlay = (play: Play, view: Pick<View, 'W' | 'H'>) => {
   const { geometry } = play.level;
   const kx = play.runner.x / geometry.LW;
   play.view = view;

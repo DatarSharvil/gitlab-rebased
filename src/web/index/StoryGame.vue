@@ -17,6 +17,7 @@ import {
   stepPlay,
 } from './game/engine';
 import type { BeamedOut } from './game/finale';
+import { frameLoop } from './game/frameLoop';
 import { COARSE, controlOf, PORTRAIT_TOUCH } from './game/input';
 import { arrivalAnnouncement } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
@@ -63,8 +64,6 @@ const canvasSize = ref({ width: '0px', height: '0px' });
 let play: Play | undefined;
 let surface: Surface | undefined;
 let view: View = { W: 480, H: 300, S: 1 };
-let looping = 0;
-let last = 0;
 let toasts = 0;
 let speaking = 0;
 let coarse: MediaQueryList | undefined;
@@ -163,23 +162,18 @@ const fitView = () => {
 const draw = () => {
   if (!play || !surface) return;
   drawPlay(surface, play, atmosphere);
-  sync(play, looping !== 0);
+  sync(play, loop.running);
 };
 
-const frame = (time: number) => {
+const loop = frameLoop((dt) => {
   if (!play) return;
-  const dt = Math.min(0.05, (time - last) / 1000 || 0);
-  last = time;
   play.paused = portrait?.matches ?? false;
   stepPlay(play, dt);
   draw();
-  looping = requestAnimationFrame(frame);
-};
+});
 
 const live = () => {
-  if (looping || !play) return;
-  last = performance.now();
-  looping = requestAnimationFrame(frame);
+  if (play) loop.start();
 };
 
 const start = () => {
@@ -194,7 +188,7 @@ const start = () => {
 
 const refit = () => {
   if (!play) return;
-  if (!looping) {
+  if (!loop.running) {
     start();
     return;
   }
@@ -281,7 +275,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  cancelAnimationFrame(looping);
+  loop.stop();
   clearTimeout(speaking);
   window.removeEventListener('keydown', keyDown);
   window.removeEventListener('keyup', keyUp);
