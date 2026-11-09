@@ -98,10 +98,19 @@ const LONG_ROAD = 60;
 
 type Glow = Pick<StoryFigures, 'contributions' | 'activeDays' | 'longestStreak'>;
 
-export const glowWaterCopy = ({ contributions, activeDays, longestStreak }: Glow): LevelCopy => {
+export const glowWaterCopy = ({ contributions, activeDays, longestStreak }: Glow, per = 1): LevelCopy => {
   const streak = longestStreak && longestStreak.days >= STREAK_NAMED ? longestStreak : undefined;
   const streakMonth = streak && MONTHS[Number(streak.from.slice(5, 7)) - 1];
   const days = counted(activeDays, 'day');
+  const each = per > 1 ? `${inWords(per)} per light` : 'one light each';
+  const coral: Phrase[] =
+    per > 1
+      ? [
+          'The coral lights are your ',
+          { figure: `${streak?.days}-day` },
+          ` ${streakMonth} streak, lit every day in a row.`,
+        ]
+      : ['The ', { figure: streak?.days }, ` coral ones are your ${streakMonth} streak, lit every day in a row.`];
   return {
     arrival: {
       headline: ['You made ', { figure: contributions, key: true }, ` ${plural(contributions, 'contribution')}`],
@@ -109,21 +118,16 @@ export const glowWaterCopy = ({ contributions, activeDays, longestStreak }: Glow
         ...(activeDays >= LONG_ROAD ? [['That’s a lot of road.']] : []),
         streak
           ? [
-              `${days}, one light each, with ${article(streak.days)} `,
+              `${days}, ${each}, with ${article(streak.days)} `,
               { figure: `${streak.days}-day` },
               ` streak in ${streakMonth}.`,
             ]
-          : [`${days}, one light each.`],
+          : [`${days}, ${each}.`],
       ],
     },
     payoff: {
-      headline: [{ figure: activeDays, key: true }, ` ${plural(activeDays, 'day')}, one light each`],
-      body: [
-        [{ figure: contributions }, ` ${plural(contributions, 'contribution')}.`],
-        ...(streak
-          ? [['The ', { figure: streak.days }, ` coral ones are your ${streakMonth} streak, lit every day in a row.`]]
-          : []),
-      ],
+      headline: [{ figure: activeDays, key: true }, ` ${plural(activeDays, 'day')}, ${each}`],
+      body: [[{ figure: contributions }, ` ${plural(contributions, 'contribution')}.`], ...(streak ? [coral] : [])],
     },
     counter: { total: activeDays, unit: 'days lit' },
   };

@@ -2,7 +2,7 @@ import { rng } from '../stageLayouts';
 import { beam, glowAt, soft } from './atmosphere';
 import { collected, glitch, type Play, RANGE, SH, SW, visorOrigin, visorStage } from './engine';
 import { bay } from './kitDither';
-import { clamp, eo, HC, lerp, mixc, ORANGE, rgba, TAU, Vb } from './kitPalette';
+import { clamp, DAWN, eo, HC, lerp, mixc, ORANGE, rgba, TAU, Vb } from './kitPalette';
 import type { Frame } from './level';
 import { type G2, rect } from './paint';
 import { duoDraw, duoW, glyph } from './pixelType';
@@ -100,6 +100,8 @@ export const SC: Readonly<Record<string, string>> = {
 };
 
 const RUN = { acc: ORANGE, glow: '#ffd27a' } as const;
+
+export const RUNNER_GLOW = RUN.glow;
 
 type Px = [x: number, y: number, col: string];
 
@@ -433,4 +435,21 @@ export const padGlow = (frame: Frame<Play>) => {
     }
   }
   X.restore();
+};
+
+export const drawFlag = (g: G2, x: number, y: number, raised: number, T: number) => {
+  const f = eo(raised);
+  if (f <= 0) return;
+  const fh = Math.round(34 * f);
+  rect(g, x, y - fh, 2, fh, Vb[11]);
+  if (f > 0.6) {
+    const w = Math.round((14 * (f - 0.6)) / 0.4);
+    const wave = Math.round(Math.sin(T * 6) * 1.5);
+    rect(g, x + 2, y - fh, w, 8, RUN.acc);
+    rect(g, x + 2 + w - 3, y - fh + wave + 2, 3, 4, RUN.acc);
+    rect(g, x + 2, y - fh + 1, w - 2, 2, RUN.glow);
+  }
+  const r = rng(Math.floor(T * 12));
+  if (raised < 1)
+    for (let k = 0; k < 10; k++) rect(g, x + (r() - 0.5) * 30, y - r() * 40, 1, 1, r() < 0.5 ? RUN.glow : DAWN.b);
 };

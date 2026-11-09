@@ -49,6 +49,7 @@ interface LevelBase {
   objects?: LevelObjects;
   hours?: Hours;
   stone?: string;
+  months?: readonly number[];
   sign?: string;
   scene?: LevelScene;
   closest?: Closest;
@@ -93,6 +94,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   objects?: (figures: Pick<StoryFigures, K>) => Counted;
   hours?: (figures: Pick<StoryFigures, K>) => Hours;
   stone?: (figures: Pick<StoryFigures, K>) => string;
+  months?: (figures: Pick<StoryFigures, K>) => readonly number[];
   sign?: (figures: Pick<StoryFigures, K>) => string;
   scene?: (figures: Pick<StoryFigures, K>, objects: LevelObjects | undefined) => LevelScene;
   closest?: (figures: Pick<StoryFigures, K>) => Closest | undefined;
@@ -132,6 +134,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       ...(counted && { objects: counted.objects }),
       ...(spec.hours && { hours: spec.hours(own) }),
       ...(spec.stone && { stone: spec.stone(own) }),
+      ...(spec.months && { months: spec.months(own) }),
       ...(spec.sign && { sign: spec.sign(own) }),
       ...(scene && { scene }),
       ...(spec.closest?.(own) && { closest: spec.closest(own) }),
@@ -240,7 +243,7 @@ const LEVELS: LevelBuilder[] = [
     reads: ['contributions', 'activeDays', 'longestStreak', 'dailyContributions'],
     shown: ({ contributions, activeDays }) => contributions > 0 && activeDays > 0,
     code: ({ contributions }) => `CTB/${padded(contributions)}`,
-    copy: glowWaterCopy,
+    copy: (figures) => glowWaterCopy(figures, objectsOf('light', figures.activeDays).per),
     objects: ({ activeDays }) => {
       const lights = objectsOf('light', activeDays);
       return { objects: { lights }, bundle: { per: lights.per, object: 'light', unit: plural(activeDays, 'day') } };
@@ -315,6 +318,7 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ monthlyMerges }) => monthlyMerges.some((merged) => merged > 0),
     code: ({ monthlyMerges }) => `PK/${padded(monthlyMerges.indexOf(Math.max(...monthlyMerges)) + 1, 2)}`,
     copy: ({ monthlyMerges }) => bigClimbCopy(monthlyMerges),
+    months: ({ monthlyMerges }) => monthlyMerges,
   }),
   level({
     id: 'stilt-village',
