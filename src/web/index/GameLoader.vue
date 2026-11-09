@@ -3,9 +3,9 @@ import { nextTick, useTemplateRef, watch } from 'vue';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import EnterMark from './game/EnterMark.vue';
 import GameLockup from './game/GameLockup.vue';
-import type { LoaderStep } from './game/run';
+import { type LoaderStep, loaderMark } from './game/run';
 
-const { steps, step, t, per, word, u, ready, warping, handle } = defineProps<{
+const { steps, step, t, per, word, u, ready, warping, handle, year } = defineProps<{
   steps: readonly LoaderStep[];
   step: number;
   t: number;
@@ -15,6 +15,7 @@ const { steps, step, t, per, word, u, ready, warping, handle } = defineProps<{
   ready: boolean;
   warping: boolean;
   handle: string;
+  year: string;
 }>();
 
 defineEmits<{ start: [] }>();
@@ -51,7 +52,7 @@ watch(
         ><i class="gchip"><span></span><span></span></i><span class="gwt">{{ word }}</span></b
       ><span class="gl-sr-only" aria-live="polite">{{ ready ? 'Your year is ready. Start your run.' : '' }}</span>
     </div>
-    <div class="gmeta" aria-hidden="true"><span>RB26 · FY26</span><span>@{{ handle }}</span></div>
+    <div class="gmeta" aria-hidden="true"><span>{{ loaderMark(year) }}</span><span>@{{ handle }}</span></div>
     <div :class="['gstack', { ready }]">
       <div class="glog" role="progressbar" aria-label="Loading your year" :aria-valuenow="Math.round(u * 100)">
         <ol>

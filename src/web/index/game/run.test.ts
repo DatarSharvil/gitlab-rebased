@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EDGE_CASES, FIXTURES } from '../figureFixtures';
-import { beamedOut, createRun, type Run, restartRun, startRun, stepRun } from './run';
+import { beamedOut, createRun, loaderMark, type Run, restartRun, startRun, stepRun } from './run';
 
 const advance = (run: Run, seconds: number, step = 1 / 60) => {
   const events = [];
@@ -171,5 +171,11 @@ describe('the run between levels', () => {
     advance(run, 1.5);
     expect(restartRun(run)).toEqual([{ kind: 'entered', index: 0 }]);
     expect({ phase: run.phase, index: run.index, wipe: run.wipe }).toEqual({ phase: 'playing', index: 0, wipe: null });
+  });
+});
+
+describe('loaderMark', () => {
+  it('stamps the loader with the run and fiscal year, as the kit does for 2026', () => {
+    expect([loaderMark('2026'), loaderMark('2027')]).toEqual(['RB26 · FY26', 'RB27 · FY27']);
   });
 });

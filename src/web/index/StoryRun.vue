@@ -303,6 +303,7 @@ onUnmounted(() => {
       :ready="phase === 'ready'"
       :warping="phase === 'gathering'"
       :handle="context.reader.username"
+      :year="context.gitlabYear"
       @start="start"
     />
     <LevelCard v-bind="card" />

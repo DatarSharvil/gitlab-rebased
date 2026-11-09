@@ -181,3 +181,8 @@ export const stepRun = (run: Run, dt: number): RunEvent[] => {
       return [];
   }
 };
+
+export const loaderMark = (gitlabYear: string): string => {
+  const year = gitlabYear.slice(-2);
+  return `RB${year} · FY${year}`;
+};
