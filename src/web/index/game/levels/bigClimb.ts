@@ -110,7 +110,6 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
   const monthly = story.months ?? [];
   const most = Math.max(0, ...monthly);
   const peakIndex = monthly.indexOf(most);
-  // Months drive stone size, not count: a heavy year is scaled so its tallest stone still fits the gorge.
   const scale = Math.min(1, TALLEST / Math.max(1, most));
   let backdrop: Backdrop | null = null;
   const level: BigClimbLevel = {
