@@ -66,6 +66,7 @@ export interface GlowBud {
 
 export interface LevelScene {
   glow?: { buds: GlowBud[] };
+  network?: { towers: number; people: number };
 }
 
 export type StoryLevel = LevelBase &
@@ -328,10 +329,13 @@ const LEVELS: LevelBuilder[] = [
     id: 'complex',
     name: 'The complex',
     objective: 'Light the network',
-    reads: ['projectMerges', 'uniqueCollaborators'],
+    reads: ['projectMerges', 'uniqueCollaborators', 'issueCount', 'commentCount'],
     shown: ({ projectMerges }) => projectMerges.length > 0,
     code: ({ projectMerges, uniqueCollaborators }) => `NET/${padded(projectMerges.length + uniqueCollaborators)}`,
     copy: complexCopy,
+    scene: ({ projectMerges, uniqueCollaborators }) => ({
+      network: { towers: projectMerges.length - 1, people: uniqueCollaborators },
+    }),
   }),
   level({
     id: 'canal',

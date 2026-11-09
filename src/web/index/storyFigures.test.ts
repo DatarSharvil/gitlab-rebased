@@ -434,3 +434,36 @@ describe('a year with nothing merged', () => {
     });
   });
 });
+
+describe('the issues and comments of the year', () => {
+  const issue = (createdAt: string) => ({ createdAt, closedAt: null, commentCounts: [] });
+  const event = (createdAt: string, action: 'commented' | 'pushed') => ({ createdAt, action });
+
+  it('counts the year’s issues, private ones included, because a count is an aggregate not content', () => {
+    const counted = figures({
+      issues: {
+        publicIssues: [issue('2026-03-01T00:00:00Z'), issue('2025-12-31T09:00:00Z')],
+        privateIssues: [issue('2026-04-01T00:00:00Z'), issue('2026-05-01T00:00:00Z')],
+      },
+    });
+    expect(counted.issueCount).toBe(3);
+  });
+
+  it('counts the reader’s own comments of the year off the contribution calendar, private ones included', () => {
+    const counted = figures({
+      contributions: {
+        publicContributions: [
+          event('2026-02-01T08:00:00Z', 'commented'),
+          event('2026-02-01T09:00:00Z', 'pushed'),
+          event('2025-12-31T09:00:00Z', 'commented'),
+        ],
+        privateContributions: [event('2026-06-01T08:00:00Z', 'commented')],
+      },
+    });
+    expect(counted.commentCount).toBe(2);
+  });
+
+  it('withholds the comment count, not a zero, from a run that published no contribution calendar', () => {
+    expect(figures().commentCount).toBeNull();
+  });
+});

@@ -305,10 +305,23 @@ export const stiltVillageCopy = ({
   };
 };
 
+const LINKED = 'All of it linked by what you shipped and reviewed';
+
+const alongTheWay = (issueCount: number, commentCount: number | null): Phrase[] => {
+  const along = [
+    ...(issueCount > 0 ? [counted(issueCount, 'issue')] : []),
+    ...(commentCount ? [counted(commentCount, 'comment')] : []),
+  ];
+  if (along.length === 0) return [`${LINKED}.`];
+  return [`${LINKED}: `, ...along.flatMap((figure, i): Phrase[] => [...(i ? [', '] : []), { figure }]), ' along the way.'];
+};
+
 export const complexCopy = ({
   projectMerges,
   uniqueCollaborators,
-}: Pick<StoryFigures, 'projectMerges' | 'uniqueCollaborators'>): LevelCopy => {
+  issueCount,
+  commentCount,
+}: Pick<StoryFigures, 'projectMerges' | 'uniqueCollaborators' | 'issueCount' | 'commentCount'>): LevelCopy => {
   const projects = projectMerges.length;
   const others = projects - 1;
   const named =
@@ -319,7 +332,7 @@ export const complexCopy = ({
   return {
     arrival: {
       headline: [{ figure: counted(projects, 'project'), key: true }, ...(named ? ['. ', { figure: named }] : []), '.'],
-      body: [['All of it linked by what you shipped and reviewed.']],
+      body: [alongTheWay(issueCount, commentCount)],
     },
     payoff:
       others === 0
@@ -328,7 +341,7 @@ export const complexCopy = ({
             headline: [{ figure: counted(projects, 'project'), key: true }, ', one network'],
             body: [litInWindows, ['Every line runs back to home.']],
           },
-    counter: { total: others, unit: 'linked to home' },
+    ...(others > 0 && { counter: { total: others, unit: 'linked to home' } }),
   };
 };
 
