@@ -9,6 +9,8 @@ import { boot } from './levels/boot';
 import { bootRoute } from './levels/bootRoute';
 import { camp } from './levels/camp';
 import { campRoute } from './levels/campRoute';
+import { complex } from './levels/complex';
+import { complexRoute } from './levels/complexRoute';
 import { duoBay } from './levels/duoBay';
 import { duoBayRoute } from './levels/duoBayRoute';
 import { firstCommit } from './levels/firstCommit';
@@ -34,6 +36,7 @@ export const LEVEL_PLANS: readonly LevelPlan[] = [
   { id: 'first-light', build: firstLight, route: firstLightRoute },
   { id: 'camp', build: camp, route: campRoute },
   { id: 'beacons', build: beacons, route: beaconsRoute },
+  { id: 'complex', build: complex, route: complexRoute },
 ];
 
 export interface RunLevel {

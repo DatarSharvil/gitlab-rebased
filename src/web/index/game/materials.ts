@@ -16,6 +16,11 @@ export const dlink = (g: G2, x1: number, y1: number, x2: number, y2: number, c: 
   }
 };
 
+export const bead = (g: G2, x: number, y: number, c: string, n = 2) => {
+  for (let a = 0; a < n; a++)
+    for (let b = 0; b < n; b++) m4(g, x + (a - (n - 1) / 2) * PT - 2, y + (b - (n - 1) / 2) * PT - 2, c);
+};
+
 export interface Plate {
   base: Hex;
   dark: Hex;
