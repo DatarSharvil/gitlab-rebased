@@ -6,6 +6,22 @@ import { LEVEL_PLANS, runLevels } from './levelPlans';
 const stories = () =>
   storyLevels(FIXTURES.guardian.figures, { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR });
 
+describe('LEVEL_PLANS', () => {
+  it('registers every landed level in kit order', () => {
+    expect(LEVEL_PLANS.map(({ id }) => id)).toEqual([
+      'boot',
+      'first-commit',
+      'boardwalk',
+      'glow-water',
+      'duo-bay',
+      'first-light',
+      'camp',
+      'beacons',
+      'stilt-village',
+    ]);
+  });
+});
+
 describe('runLevels', () => {
   it('plays the built levels in run order, opening on Boot', () => {
     const run = runLevels(stories());
