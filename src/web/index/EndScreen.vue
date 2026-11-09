@@ -28,8 +28,10 @@ import {
   shareCard,
 } from './game/end/sharing';
 import GameLockup from './game/GameLockup.vue';
+import './game/gameTokens.css';
 import { eo } from './game/kitPalette';
 import { COLLECTIBLES } from './game/level';
+import { screenRatio } from './game/view';
 
 const {
   figures,
@@ -84,7 +86,7 @@ const canvasOf = (width: number, height: number) =>
 
 const measurer = canvasMeasure(canvasOf(1, 1).getContext('2d') as CanvasRenderingContext2D);
 
-const scaleOfScreen = () => ((window.devicePixelRatio || 1) > 1 ? 2 : 1);
+const scaleOfScreen = () => (screenRatio() > 1 ? 2 : 1);
 
 const paintCard = () => {
   const canvas = cardCanvas.value;
@@ -255,7 +257,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section ref="root" :class="['end', { arrive, on }]" aria-labelledby="endh">
+  <section ref="root" :class="['end', 'game-tokens', { arrive, on }]" aria-labelledby="endh">
     <canvas ref="field" class="endbg" aria-hidden="true" />
     <div class="endchrome" aria-hidden="true">
       <span class="lk"><GameLockup /></span>
@@ -359,13 +361,6 @@ onUnmounted(() => {
 
 <style scoped>
 .end {
-  --fg: #f7f7f5;
-  --fg2: rgba(247, 247, 245, 0.62);
-  --f-sans: "GitLab Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --f-mono: "GitLab Mono", "JetBrains Mono", ui-monospace, monospace;
-  --st: env(safe-area-inset-top, 0px);
-  --sl: env(safe-area-inset-left, 0px);
-  --sr: env(safe-area-inset-right, 0px);
   position: absolute;
   inset: 0;
   z-index: 8;

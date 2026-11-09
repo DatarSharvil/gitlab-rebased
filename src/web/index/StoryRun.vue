@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef } fro
 import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
 import EndScreen from './EndScreen.vue';
 import GameLoader from './GameLoader.vue';
+import './game/gameTokens.css';
 import type { Level } from './game/engine';
 import { type BeamedOut, drawFinale, type Finale, finaleOf } from './game/finale';
 import { type CanvasOf, contextOf } from './game/kitDither';
@@ -23,7 +24,7 @@ import {
   stepSeconds,
   wipeSeconds,
 } from './game/run';
-import { type View, viewOf } from './game/view';
+import { cssSize, fitView as fitted, type View } from './game/view';
 import { drawWipe, type WipeField, type WipeSurface, wipeAtmosphere, wipeField, wipeSurface } from './game/wipe';
 import LevelCard from './LevelCard.vue';
 import StoryGame from './StoryGame.vue';
@@ -172,10 +173,10 @@ const fitView = () => {
   const element = root.value;
   const target = canvas.value;
   if (!element || !target) return;
-  view = viewOf(element.clientWidth, element.clientHeight, window.devicePixelRatio || 1);
+  view = fitted(element);
   target.width = view.W;
   target.height = view.H;
-  canvasSize.value = { width: `${view.W * view.S}px`, height: `${view.H * view.S}px` };
+  canvasSize.value = cssSize(view);
   field = undefined;
   wipeAt = undefined;
   scratch = undefined;
@@ -286,7 +287,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="root" :class="['story-run', { gated, spread: card.shown, wiping: phase === 'wiping' }]">
+  <div ref="root" :class="['story-run', 'game-tokens', { gated, spread: card.shown, wiping: phase === 'wiping' }]">
     <StoryGame
       v-if="playing"
       :story="playing.story"
@@ -326,18 +327,6 @@ onUnmounted(() => {
 
 <style scoped>
 .story-run {
-  --bg: #1d2153;
-  --ink: #0b0c22;
-  --fg: #f7f7f5;
-  --fg2: rgba(247, 247, 245, 0.62);
-  --fg3: rgba(247, 247, 245, 0.22);
-  --acc: #fb8017;
-  --f-sans: "GitLab Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --f-mono: "GitLab Mono", "JetBrains Mono", ui-monospace, monospace;
-  --st: env(safe-area-inset-top, 0px);
-  --sb: env(safe-area-inset-bottom, 0px);
-  --sl: env(safe-area-inset-left, 0px);
-  --sr: env(safe-area-inset-right, 0px);
   position: relative;
   width: 100%;
   height: 100svh;

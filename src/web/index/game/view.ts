@@ -30,3 +30,9 @@ export const viewOf = (width: number, height: number, dpr = 1): View => {
   const S = Math.max(1 / dpr, Math.min(5, scale / dpr));
   return { W: wholeCeil(width / S), H: wholeCeil(height / S), S };
 };
+
+export const screenRatio = (): number => window.devicePixelRatio || 1;
+
+export const fitView = (element: HTMLElement): View => viewOf(element.clientWidth, element.clientHeight, screenRatio());
+
+export const cssSize = ({ W, H, S }: View) => ({ width: `${W * S}px`, height: `${H * S}px` });

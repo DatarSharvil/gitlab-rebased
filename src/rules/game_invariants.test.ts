@@ -5,7 +5,17 @@ const GAME = 'src/web/index/game/';
 const LEVELS = `${GAME}levels/`;
 
 const web = sourcesOf('web');
-const CHROME = ['GameHud', 'LevelCaption', 'StoryGame', 'TouchPad'].map((name) => `src/web/index/${name}.vue`);
+const CHROME = [
+  'EndScreen',
+  'GameHud',
+  'GameLoader',
+  'GateCanvas',
+  'LevelCaption',
+  'LevelCard',
+  'StoryGame',
+  'StoryRun',
+  'TouchPad',
+].map((name) => `src/web/index/${name}.vue`);
 const game = web.filter(({ name }) => name.startsWith(GAME) || CHROME.includes(name));
 const levels = web.filter(({ name }) => name.startsWith(LEVELS) && !name.endsWith('Route.ts'));
 
@@ -14,10 +24,10 @@ const naming = (pattern: RegExp, files = game) =>
 
 describe('the game', () => {
   it('names brand orange once, in kitPalette.ts, and hands it out only where the kit draws it', () => {
-    expect(naming(/#fb8017/i), 'Name the orange once, in kitPalette.ts, and the HUD marker’s --acc.').toEqual([
-      'src/web/index/StoryGame.vue',
-      `${GAME}kitPalette.ts`,
-    ]);
+    expect(
+      naming(/#fb8017/i),
+      'Name the orange once in kitPalette.ts, and the HUD marker’s --acc once in gameTokens.css.',
+    ).toEqual([`${GAME}gameTokens.css`, `${GAME}kitPalette.ts`]);
     expect(naming(/\bORANGE\b/), 'The runner draws in ORANGE; the world reads the kit’s B.o500 or its fires.').toEqual([
       `${GAME}kitPalette.ts`,
       `${GAME}runner.ts`,
@@ -32,7 +42,10 @@ describe('the game', () => {
       `${LEVELS}yourClass.ts`,
       `${GAME}materials.ts`,
     ]);
-    expect(naming(/var\(--acc\)/), 'Only the HUD’s toast marker uses --acc.').toEqual(['src/web/index/GameHud.vue']);
+    expect(naming(/var\(--acc\)/), 'Use --acc only where kit/game.css does: the HUD and the loader.').toEqual([
+      'src/web/index/GameHud.vue',
+      'src/web/index/GameLoader.vue',
+    ]);
   });
 
   it('holds brand orange in exactly the constants the kit holds it in, whatever they are called', () => {
@@ -82,7 +95,7 @@ describe('the game', () => {
   });
 
   it('reads the device pixel ratio only where the scale rule is applied', () => {
-    expect(naming(/devicePixelRatio/)).toEqual(['src/web/index/StoryGame.vue']);
+    expect(naming(/devicePixelRatio/), 'Size a canvas through fitView in view.ts.').toEqual([`${GAME}view.ts`]);
   });
 
   it('hands each level only its own slice of the run, never the figures', () => {

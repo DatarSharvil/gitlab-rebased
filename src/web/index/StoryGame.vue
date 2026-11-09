@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
 import GameHud from './GameHud.vue';
+import './game/gameTokens.css';
 import { drawPlay, type Surface, surfaceFor } from './game/draw';
 import {
   activeTip,
@@ -19,7 +20,7 @@ import type { BeamedOut } from './game/finale';
 import { COARSE, controlOf, PORTRAIT_TOUCH } from './game/input';
 import { arrivalAnnouncement } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
-import { type View, viewOf } from './game/view';
+import { cssSize, fitView as fitted, type View } from './game/view';
 import LevelCaption from './LevelCaption.vue';
 import { rng } from './seededRandom';
 import type { StoryLevel } from './storyLevels';
@@ -153,9 +154,9 @@ const fitView = () => {
   const element = root.value;
   const target = canvas.value;
   if (!element || !target) return;
-  view = viewOf(element.clientWidth, element.clientHeight, window.devicePixelRatio || 1);
+  view = fitted(element);
   surface = surfaceFor(target, canvasOf, view.W, view.H);
-  canvasSize.value = { width: `${view.W * view.S}px`, height: `${view.H * view.S}px` };
+  canvasSize.value = cssSize(view);
   paintGrain();
 };
 
@@ -292,7 +293,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="story-game gl-dark-scope">
+  <div ref="root" class="story-game game-tokens gl-dark-scope">
     <canvas ref="canvas" class="world" aria-hidden="true" :style="canvasSize" />
     <canvas ref="grain" class="grain" aria-hidden="true" />
     <div class="vignette" aria-hidden="true"></div>
@@ -328,18 +329,6 @@ onUnmounted(() => {
 
 <style scoped>
 .story-game {
-  --bg: #1d2153;
-  --ink: #0b0c22;
-  --fg: #f7f7f5;
-  --fg2: rgba(247, 247, 245, 0.62);
-  --fg3: rgba(247, 247, 245, 0.22);
-  --acc: #fb8017;
-  --f-sans: "GitLab Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --f-mono: "GitLab Mono", "JetBrains Mono", ui-monospace, monospace;
-  --st: env(safe-area-inset-top, 0px);
-  --sb: env(safe-area-inset-bottom, 0px);
-  --sl: env(safe-area-inset-left, 0px);
-  --sr: env(safe-area-inset-right, 0px);
   position: relative;
   width: 100%;
   height: 100svh;

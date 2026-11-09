@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { RW, viewOf } from './view';
+import { describe, expect, it, vi } from 'vitest';
+import { cssSize, fitView, RW, screenRatio, viewOf } from './view';
 
 const rounded = ({ W, H, S }: { W: number; H: number; S: number }) => ({ W, H, S: Math.round(S * 1000) / 1000 });
 
@@ -39,5 +39,26 @@ describe('viewOf, the kit scale rule', () => {
 
   it('measures level geometry from a 480 pixel reference width', () => {
     expect(RW).toBe(480);
+  });
+});
+
+describe('fitView', () => {
+  it('fits an element to the scale rule at the screen’s pixel ratio, its canvas sized in CSS pixels', () => {
+    vi.stubGlobal('window', { devicePixelRatio: 1 });
+    const view = fitView({ clientWidth: 1440, clientHeight: 900 } as HTMLElement);
+    vi.unstubAllGlobals();
+
+    expect({ view, size: cssSize(view) }).toEqual({
+      view: { W: 480, H: 300, S: 3 },
+      size: { width: '1440px', height: '900px' },
+    });
+  });
+
+  it('reads a screen with no pixel ratio as one', () => {
+    vi.stubGlobal('window', {});
+    const ratio = screenRatio();
+    vi.unstubAllGlobals();
+
+    expect(ratio).toBe(1);
   });
 });

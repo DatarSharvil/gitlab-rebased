@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import { drawGate, type GateLogin, gateLogin } from './game/gate';
 import { type CanvasOf, contextOf } from './game/kitDither';
-import { viewOf } from './game/view';
+import { cssSize, fitView as fitted } from './game/view';
 
 const root = useTemplateRef<HTMLElement>('root');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
@@ -21,11 +21,11 @@ const fitView = () => {
   const element = root.value;
   const target = canvas.value;
   if (!element || !target) return;
-  const view = viewOf(element.clientWidth, element.clientHeight, window.devicePixelRatio || 1);
+  const view = fitted(element);
   if (gate?.W === view.W && gate.H === view.H) return;
   target.width = view.W;
   target.height = view.H;
-  size.value = { width: `${view.W * view.S}px`, height: `${view.H * view.S}px` };
+  size.value = cssSize(view);
   gate = gateLogin(canvasOf, view.W, view.H);
 };
 
