@@ -1,5 +1,3 @@
-import { coverStage } from '~/web/index/frames/coverStage';
-import type { FrameStage } from '~/web/index/stage';
 import type { RunState } from '../running/queue';
 
 export type Gathering =
@@ -34,19 +32,3 @@ export const hudOf = (gathering: Gathering): string | undefined => {
   if (gathering.kind === 'whole') return `GATHERED ${twoDigits(gathering.of)} / ${twoDigits(gathering.of)}`;
   return undefined;
 };
-
-const OPENING_FRAME: readonly FrameStage[] = [coverStage()];
-
-export interface Surface {
-  hud: string | undefined;
-  stages: readonly FrameStage[];
-  frame: number;
-  progress: number;
-}
-
-export const surfaceOf = (gathering: Gathering): Surface => ({
-  hud: hudOf(gathering),
-  stages: OPENING_FRAME,
-  frame: 0,
-  progress: 0,
-});

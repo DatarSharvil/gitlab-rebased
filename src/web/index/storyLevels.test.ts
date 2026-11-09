@@ -382,6 +382,13 @@ describe('the level copy', () => {
     ]);
     expect(tally(canal)).toBe('34 changes · one head');
   });
+
+  it('hands The canal each month’s depth against the peak month, and nothing about branches', () => {
+    const figures = { ...guardian, monthlyMerges: [2, 4, 8, 0, 0, 1, 0, 0, 0, 6, 0, 3] };
+    expect(levelOf(figures, 'canal').scene).toEqual({
+      canal: { depths: [0.25, 0.5, 1, 0, 0, 0.125, 0, 0, 0, 0.75, 0, 0.375] },
+    });
+  });
 });
 
 describe('Your class', () => {

@@ -10,7 +10,7 @@ export interface Point {
   y: number;
 }
 
-interface Cells {
+export interface Cells {
   cell: number;
   cols: number;
   rows: number;
@@ -42,12 +42,12 @@ export interface LoaderMoment {
 }
 
 const GBASE = '#18171d';
-const GR = 1.6;
+export const GR = 1.6;
 const NIGHT = '#0f0e13';
 const CORE = '#fbe7d4';
 const BLOCK = '#6f6b78';
 const BASE_RAMP = ['#141318', '#1a191f', '#211f27', '#24222a', '#1c1b21'];
-const GSTOPS: Record<'cool' | 'warm', [number, Hex][]> = {
+export const GSTOPS: Record<'cool' | 'warm', [number, Hex][]> = {
   cool: [
     [-1.6, GBASE],
     [-1.05, '#1c1520'],
@@ -108,14 +108,14 @@ const along = (stops: readonly [number, Hex][], s: number) => {
 
 const gateHeat = (r: number) => along(GHEAT, r);
 
-const LUT_SIZE = 44;
+export const LUT_SIZE = 44;
 
-const lutOf = (stops: readonly [number, Hex][]) =>
+export const lutOf = (stops: readonly [number, Hex][]) =>
   Array.from({ length: LUT_SIZE }, (_, i) => along(stops, GR * (-1 + (2 * i) / (LUT_SIZE - 1))));
 
-const angleOf = (W: number, H: number) => (W > H * 1.05 ? -0.806 : -0.38);
+export const angleOf = (W: number, H: number) => (W > H * 1.05 ? -0.806 : -0.38);
 
-const beamField = (W: number, H: number) => {
+export const beamField = (W: number, H: number) => {
   const land = W > H * 1.05;
   const ang = angleOf(W, H);
   const dx = Math.cos(ang);
@@ -206,7 +206,7 @@ const farOf = (canvasOf: CanvasOf, W: number, H: number) => {
   return { far, c2 };
 };
 
-const cellsOf = (W: number, H: number): Cells => {
+export const cellsOf = (W: number, H: number): Cells => {
   const field = beamField(W, H);
   const cool = lutOf(GSTOPS.cool);
   const warm = lutOf(GSTOPS.warm);
@@ -292,7 +292,7 @@ const paintHeat = (field: GateField, u: number) => {
   field.heatU = u;
 };
 
-const breathing = (field: GateField, x: number, y: number, T: number, still: boolean) => {
+export const breathing = (field: Pick<GateField, 'cells'>, x: number, y: number, T: number, still: boolean) => {
   const { cells } = field;
   const t = cells.th0[y * cells.cols + x] ?? 0;
   return (t - 0.35) * 0.7 * (still ? 1 : 0.7 + 0.3 * Math.sin(T * 0.8 + (cells.jit[y * cells.cols + x] ?? 0) * 6));
