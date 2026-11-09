@@ -2,8 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h, onMounted, onUnmounted, ref } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import { FIXTURES } from '~/web/index/figureFixtures';
-import ScrollStory from '~/web/index/ScrollStory.vue';
-import { storyFrames } from '~/web/index/storyFrames';
+import StoryRun from '~/web/index/StoryRun.vue';
 import { DashboardHead } from '~/web/testing/dashboardHead';
 import { aMockedService } from '../testing/journey';
 import { A_VIEWER, AN_APPLICATION } from '../testing/stories';
@@ -11,7 +10,7 @@ import SignInCard from './SignInCard.vue';
 
 const service = aMockedService();
 
-const frames = storyFrames(FIXTURES.guardian.figures, { reader: A_VIEWER, gitlabYear: '2026' });
+const context = { reader: A_VIEWER, gitlabYear: '2026' };
 
 const meta = {
   title: 'Full journey',
@@ -48,7 +47,7 @@ const meta = {
         if (shown.value === 'dashboard') return h(DashboardHead);
         if (shown.value === 'sign-in') return h(SignInCard, { key: signedIn.value, application: AN_APPLICATION });
         return [
-          h(ScrollStory, { frames }),
+          h(StoryRun, { figures: FIXTURES.guardian.figures, context }),
           h(
             'div',
             { class: 'gl-fixed gl-inset-x-0 gl-top-5 gl-z-200 gl-flex gl-justify-center' },
