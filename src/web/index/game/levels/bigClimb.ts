@@ -67,7 +67,7 @@ const SKY_D = [
   '#5b46b8',
   '#927cd7',
   '#fc7988',
-  mixc(B.o400, B.o600, 0.5),
+  B.o500,
   '#f7b951',
   '#fc7988',
   '#7862c8',
@@ -547,7 +547,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
         const t = eo(s.lit);
         if (t <= 0) continue;
         const key = s === pk ? B.o400 : B.sand;
-        rect(G, s.x, s.y, s.w, 1, mixc(Vb[9], key, t));
+        rect(G, s.x, s.y, s.w, 1, mixc(Vb[9], s === pk ? B.o500 : B.sand, t));
         rect(G, s.x + 1, s.y + 1, s.w - 2, 2, rgba(key, 0.5 * t));
         digits(G, MON[s.i] ?? '', s.x + s.w / 2 - 1, s.y + s.h + 3, 1, mixc(Vb[6], key, t));
       }
@@ -564,7 +564,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
             s.x + s.w / 2 - cx,
             s.y - cy + 2,
             s === pk ? Math.round(W * 0.08) : 12,
-            s === pk ? B.o400 : B.sand,
+            s === pk ? B.o500 : B.sand,
             0.45 * t,
           );
       }

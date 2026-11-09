@@ -5,6 +5,7 @@ import type { StoryFigures } from '../../storyFigures';
 import { type StoryLevel, storyLevels } from '../../storyLevels';
 import { drawPlay, surfaceFor } from '../draw';
 import { createPlay, type Play } from '../engine';
+import { captionOf } from '../levelText';
 import { atMoment, driven, playLevel } from '../playLevel';
 import { relicInks, yourClass } from './yourClass';
 import { yourClassRoute } from './yourClassRoute';
@@ -48,6 +49,25 @@ describe('Your class', () => {
       collectible: level.geometry.art,
       beamedOut: play.beamedOut,
     }).toEqual({ printed: 1, done: true, open: true, collectible: null, beamedOut: true });
+  });
+
+  it('counts the relic assembling up in the caption as it prints, then the tally', () => {
+    const story = storyOf(FIXTURES.guardian.figures);
+    const level = yourClass(story);
+    const lines: string[] = [];
+    playLevel(
+      level,
+      (now) => {
+        const line = captionOf(story, now.level.done, now.level.counted).counter;
+        if (lines.at(-1) !== line) lines.push(line);
+        return yourClassRoute()(now);
+      },
+      40,
+    );
+
+    expect(lines[0]).toBe('relic assembling · 0%');
+    expect(lines).toContain('relic assembling · 50%');
+    expect(lines.at(-1)).toMatch(/reviews · .* changes · .* to 1$/);
   });
 
   it.each([

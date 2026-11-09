@@ -7,7 +7,7 @@ import { bush, canopy, grass, vineL } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eo, GROUND, MOSS, mixc, NIGHT_V, SKY_N2, TERR, TRK_N, Vb } from '../kitPalette';
 import type { Frame, LevelGeometry } from '../level';
-import { FIRE_G, flame, jag, lantern, masonry, PLATE, padDraw, plating, rock, slab, wrapVine } from '../materials';
+import { FIRE_O, flame, jag, lantern, masonry, PLATE, padDraw, plating, rock, slab, wrapVine } from '../materials';
 import { type G2, rect } from '../paint';
 import { digits } from '../pixelType';
 import {
@@ -329,16 +329,16 @@ export const camp = (story: CampStory): CampLevel => {
         if (t <= 0) continue;
         const [x, y] = blockAt(hu, PY, bl);
         const fl = 0.85 + 0.15 * Math.sin(T * 5 + bl.i);
-        rect(g, x + 1, y + 1, B7 - 3, B7 - 3, mixc(Vb[1], B.gold, t * fl));
-        rect(g, x + 2, y + 2, B7 - 5, 1, mixc(Vb[1], B.sand, t * fl));
+        rect(g, x + 1, y + 1, B7 - 3, B7 - 3, mixc(Vb[1], B.o500, t * fl));
+        rect(g, x + 2, y + 2, B7 - 5, 1, mixc(Vb[1], B.o300, t * fl));
       }
       if (!F.on) return;
-      flame(g, F.x - 1, PY - 5, T, 11, 1.3, FIRE_G);
-      flame(g, F.x + 3, PY - 5, T + 2, 12, 1, FIRE_G);
+      flame(g, F.x - 1, PY - 5, T, 11, 1.3, FIRE_O);
+      flame(g, F.x + 3, PY - 5, T + 2, 12, 1, FIRE_O);
       lantern(g, hu.x - 12, PY, true);
       lantern(g, level.tent.x + 26, PY, true);
-      flame(g, hu.x - 11, PY - 20, T, 13, 0.5, FIRE_G);
-      flame(g, level.tent.x + 27, PY - 20, T + 1, 14, 0.5, FIRE_G);
+      flame(g, hu.x - 11, PY - 20, T, 13, 0.5, FIRE_O);
+      flame(g, level.tent.x + 27, PY - 20, T + 1, 14, 0.5, FIRE_O);
     },
     glow(frame) {
       const { W, T, cx } = frame;
@@ -348,10 +348,10 @@ export const camp = (story: CampStory): CampLevel => {
       if (F.on) {
         const t = eo(F.lit);
         const fl = 0.85 + 0.15 * Math.sin(T * 9);
-        glowAt(frame, F.x - cx, PY - 8, Math.round(W * 0.1), B.gold, 0.45 * t * fl);
-        glowAt(frame, hu.x + hu.w / 2 - cx, PY - 20, Math.round(W * 0.1), B.gold, 0.26 * t);
-        glowAt(frame, hu.x - 11 - cx, PY - 19, Math.round(W * 0.05), B.gold, 0.3);
-        glowAt(frame, level.tent.x + 27 - cx, PY - 19, Math.round(W * 0.05), B.gold, 0.3);
+        glowAt(frame, F.x - cx, PY - 8, Math.round(W * 0.1), B.o500, 0.45 * t * fl);
+        glowAt(frame, hu.x + hu.w / 2 - cx, PY - 20, Math.round(W * 0.1), B.o500, 0.26 * t);
+        glowAt(frame, hu.x - 11 - cx, PY - 19, Math.round(W * 0.05), B.o500, 0.3);
+        glowAt(frame, level.tent.x + 27 - cx, PY - 19, Math.round(W * 0.05), B.o500, 0.3);
       }
       glowAt(frame, hu.x + hu.w / 2 - cx, PY - 12, 10, AMB.b, 0.3);
       glowAt(frame, pad.x + pad.w / 2 - cx, PY + 2, Math.round(W * 0.04), Vb[10], 0.16);
@@ -377,9 +377,9 @@ export const camp = (story: CampStory): CampLevel => {
       if (F.on) {
         const t = eo(F.lit);
         const fl = 0.85 + 0.15 * Math.sin(T * 9);
-        soft(frame, F.x - cx, PY - 10, W * 0.22, B.gold, 0.18 * t * fl);
-        soft(frame, F.x - cx, PY - 10, W * 0.07, B.sand, 0.22 * t * fl);
-        soft(frame, hu.x + hu.w / 2 - cx, PY - 16, W * 0.16, B.gold, 0.12 * t);
+        soft(frame, F.x - cx, PY - 10, W * 0.22, B.o500, 0.18 * t * fl);
+        soft(frame, F.x - cx, PY - 10, W * 0.07, B.o300, 0.22 * t * fl);
+        soft(frame, hu.x + hu.w / 2 - cx, PY - 16, W * 0.16, B.o500, 0.12 * t);
         for (const sx of [F.x, hu.x + hu.w - 18])
           for (let k = 0; k < 5; k++) {
             const p = (T * 0.25 + k * 0.2) % 1;

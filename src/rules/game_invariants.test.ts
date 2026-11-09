@@ -13,19 +13,29 @@ const naming = (pattern: RegExp, files = game) =>
   files.filter(({ source }) => pattern.test(source)).map(({ name }) => name);
 
 describe('the game', () => {
-  it('keeps brand orange to the runner, the collectible glow and the HUD marker', () => {
+  it('names brand orange once, in kitPalette.ts, and hands it out only where the kit draws it', () => {
     expect(naming(/#fb8017/i), 'Name the orange once, in kitPalette.ts, and the HUD marker’s --acc.').toEqual([
       'src/web/index/StoryGame.vue',
       `${GAME}kitPalette.ts`,
     ]);
-    expect(naming(/\bORANGE\b/), 'Only the runner draws in ORANGE.').toEqual([
+    expect(naming(/\bORANGE\b/), 'The runner draws in ORANGE; the world reads the kit’s B.o500 or its fires.').toEqual([
       `${GAME}kitPalette.ts`,
       `${GAME}runner.ts`,
+    ]);
+    expect(
+      naming(/\bB\.o500\b|\bBR\.orange\b|\bFIRE(?:_O)?\b/),
+      'Use the orange only where kit/game.js does: Camp, The big climb’s peak, Your class’s gate and the fires.',
+    ).toEqual([
+      `${GAME}kitPalette.ts`,
+      `${LEVELS}bigClimb.ts`,
+      `${LEVELS}camp.ts`,
+      `${LEVELS}yourClass.ts`,
+      `${GAME}materials.ts`,
     ]);
     expect(naming(/var\(--acc\)/), 'Only the HUD’s toast marker uses --acc.').toEqual(['src/web/index/GameHud.vue']);
   });
 
-  it('holds brand orange in no constant but ORANGE and the runner’s own, whatever it is called', () => {
+  it('holds brand orange in exactly the constants the kit holds it in, whatever they are called', () => {
     const modules = import.meta.glob<Record<string, unknown>>(
       ['../web/index/game/**/*.ts', '!../web/index/game/**/*.test.ts'],
       { eager: true },
@@ -42,9 +52,19 @@ describe('the game', () => {
         walk(value, `${file.replace('../web/index/game/', '')} ${name}`, new Set());
 
     expect(
-      found.filter((path) => path !== 'kitPalette.ts ORANGE' && !path.startsWith('runner.ts ')),
-      'Light the world in gold or AMB; brand orange is the runner’s, the collectible glow’s and the HUD marker’s.',
-    ).toEqual([]);
+      found.filter((path) => !path.startsWith('runner.ts ')).sort(),
+      'kit/game.js holds #fb8017 in BR.orange, B.o500, FAM 7, 10 and 14, FIRE and FIRE_O, and the runner’s own.',
+    ).toEqual([
+      'kitPalette.ts B.o500',
+      'kitPalette.ts BR.orange',
+      'kitPalette.ts FAM.10.sky.3',
+      'kitPalette.ts FAM.14.acc',
+      'kitPalette.ts FAM.14.sky.2',
+      'kitPalette.ts FAM.7.acc',
+      'kitPalette.ts ORANGE',
+      'materials.ts FIRE.c',
+      'materials.ts FIRE_O.a',
+    ]);
   });
 
   it('lays every level out from the reference width, never the viewport', () => {

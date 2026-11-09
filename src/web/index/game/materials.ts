@@ -1,5 +1,17 @@
 import { rng } from '../stageLayouts';
-import { AMB, clamp, type Foliage, type Hex, type LightKey, type Material, MOSS, mixc, STONE, Vb } from './kitPalette';
+import {
+  AMB,
+  B,
+  clamp,
+  type Foliage,
+  type Hex,
+  type LightKey,
+  type Material,
+  MOSS,
+  mixc,
+  STONE,
+  Vb,
+} from './kitPalette';
 import { type G2, rect } from './paint';
 
 export const MK = 4;
@@ -274,6 +286,8 @@ export interface Fire {
   c: Hex;
 }
 
+export const FIRE: Fire = { b: B.sand, a: B.gold, c: B.o500 };
+export const FIRE_O: Fire = { b: B.o300, a: B.o500, c: B.r600 };
 export const FIRE_V: Fire = { b: '#e1d8f9', a: '#a997e1', c: '#5b46b8' };
 export const FIRE_G: Fire = { b: '#fada9c', a: '#f7b951', c: '#e95f21' };
 
@@ -286,7 +300,7 @@ export const lantern = (g: G2, x: number, y: number, on = true) => {
   rect(g, x - 3, y - 15, 8, 1, Vb[3]);
 };
 
-export const flame = (g: G2, x: number, y: number, time: number, seed: number, scale: number, p: Fire) => {
+export const flame = (g: G2, x: number, y: number, time: number, seed: number, scale = 1, p: Fire = FIRE) => {
   const r = rng(seed + Math.floor(time * 14));
   const h = Math.round((6 + r() * 4) * scale);
   for (let i = 0; i < h; i++) {

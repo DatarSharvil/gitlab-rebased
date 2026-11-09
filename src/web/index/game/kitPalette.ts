@@ -104,6 +104,7 @@ export const Vb = [
 ] as const;
 
 export const BR = {
+  orange: ORANGE,
   gold: '#f7b951',
   glow: '#fada9c',
   lilac: '#a997e1',
@@ -177,6 +178,7 @@ export const B = {
   b400: '#3f8edd',
   b300: '#64a7e9',
   b200: '#9dc8f2',
+  o500: ORANGE,
   o600: '#e95f21',
   o400: '#fc8f5b',
   o300: '#fdb48e',
@@ -231,7 +233,7 @@ export const FAM: Readonly<Partial<Record<number, Family>>> = {
   },
   5: { sky: [B.v900, B.v600, B.v500], acc: B.v300, haze: B.v600, horizon: B.v600, card: B.v800 },
   6: { sky: [B.ultra, B.v600, B.v300, B.r300, B.o300], acc: B.r300, haze: '#8a5a80', horizon: B.o300, card: B.r600 },
-  7: { sky: [B.ultra, B.v800, B.plum, B.r600, B.o600], acc: B.gold, haze: B.plum, horizon: B.o600, card: B.plum },
+  7: { sky: [B.ultra, B.v800, B.plum, B.r600, B.o600], acc: B.o500, haze: B.plum, horizon: B.o600, card: B.plum },
   8: {
     sky: [B.ink, B.ultra, B.v800, B.v500, B.gold],
     acc: B.gold,
@@ -242,7 +244,7 @@ export const FAM: Readonly<Partial<Record<number, Family>>> = {
   },
   9: { sky: null, acc: B.sand, haze: '#4a3a6e', horizon: B.v500, card: '#5a3270' },
   10: {
-    sky: [B.v800, B.v500, B.r300, B.gold, B.gold],
+    sky: [B.v800, B.v500, B.r300, B.o500, B.gold],
     acc: B.gold,
     haze: B.r300,
     water: B.plum,
@@ -253,6 +255,7 @@ export const FAM: Readonly<Partial<Record<number, Family>>> = {
   11: { sky: [B.ultra, B.gold], acc: B.gold, haze: B.gold, horizon: '#4e3f70', card: B.ultra },
   12: { sky: [B.v600, B.v300, B.bone], acc: B.v300, haze: B.v300, horizon: B.v200, card: B.v600 },
   13: { sky: [B.v900, B.v500, B.bone], acc: B.v200, haze: B.v500, horizon: B.v300, card: B.v900 },
+  14: { sky: [B.bone, B.o300, B.o500, B.o600], acc: B.o500, haze: B.o300, horizon: B.o300, card: B.o600 },
 };
 
 export const ARCH_ACCENT: Readonly<Record<ArchetypeKey, Hex>> = {

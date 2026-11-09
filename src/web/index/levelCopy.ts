@@ -11,12 +11,14 @@ export interface LevelCounter {
   total: number;
   unit: string;
   per?: string;
+  percent?: boolean;
 }
 
-export const counterLine = (counter: LevelCounter | undefined, done: number): string =>
-  counter
-    ? `${formatFigure(done)} of ${formatFigure(counter.total)} ${counter.unit}${counter.per ? `, ${counter.per}` : ''}`
-    : '';
+export const counterLine = (counter: LevelCounter | undefined, done: number): string => {
+  if (!counter) return '';
+  if (counter.percent) return `${counter.unit} · ${Math.round((done / counter.total) * 100)}%`;
+  return `${formatFigure(done)} of ${formatFigure(counter.total)} ${counter.unit}${counter.per ? `, ${counter.per}` : ''}`;
+};
 
 export interface LevelCopy {
   arrival: FrameCopyText;
@@ -392,6 +394,7 @@ export const yourClassCopy = (figures: Class, type: Archetype | null): LevelCopy
         : ['You’re a ', { figure: 'builder', key: true }],
       body: [...(line ? [line] : []), ['The way out is ahead.']],
     },
+    counter: { total: 100, unit: 'relic assembling', percent: true },
     tally: [
       [{ figure: present(reviews) }, ` ${plural(reviews, 'review')}`],
       [{ figure: present(merged) }, ` ${plural(merged, 'change')}`],

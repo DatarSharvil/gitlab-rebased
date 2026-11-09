@@ -13,10 +13,10 @@ const { gathering = REST, year = new Date().getUTCFullYear() } = defineProps<{
 const thisYear = new Date().getUTCFullYear();
 
 const sentence = computed(() => {
-  if (gathering.kind === 'queued') return ['Your ', year, ' is in the queue.'];
-  if (gathering.kind === 'sets') return ['Gathering your ', year, '.'];
-  if (gathering.kind === 'whole') return ['Your ', year, ' is gathered.'];
-  return ['Rebased ', thisYear, ''];
+  if (gathering.kind === 'queued') return `Your ${year} is in the queue.`;
+  if (gathering.kind === 'sets') return `Gathering your ${year}.`;
+  if (gathering.kind === 'whole') return `Your ${year} is gathered.`;
+  return `Rebased ${thisYear}`;
 });
 
 const hud = computed(() => hudOf(gathering));
@@ -33,7 +33,7 @@ const hud = computed(() => hudOf(gathering));
       <div class="panel">
         <div aria-live="polite">
           <h1 class="cover-headline">
-            {{ sentence[0] }}<span class="year">{{ sentence[1] }}</span>{{ sentence[2] }}
+            {{ sentence }}
           </h1>
         </div>
         <slot />
@@ -93,9 +93,6 @@ const hud = computed(() => hudOf(gathering));
   padding: 30px 24px 24px;
   background: #050408;
   color: var(--ink);
-}
-.year {
-  color: #f7b951;
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .lockup {

@@ -8,18 +8,7 @@ import { bush, canopy, grass } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eo, type Foliage, MOSS, mixc, NIGHT_V, rgba, SKY_N2, TAU, TERR, type Trunk, Vb } from '../kitPalette';
 import type { Frame, LevelGeometry } from '../level';
-import {
-  type Fire,
-  flame,
-  masonry,
-  padDraw,
-  rock,
-  type Screen,
-  slab,
-  termFill,
-  terminal,
-  wrapVine,
-} from '../materials';
+import { FIRE_G, flame, masonry, padDraw, rock, type Screen, slab, termFill, terminal, wrapVine } from '../materials';
 import { type G2, rect } from '../paint';
 import { digits } from '../pixelType';
 import {
@@ -67,7 +56,6 @@ interface Scene {
 }
 
 const HAZE = '#5a3a6e';
-const FIRE_G: Fire = { b: '#fada9c', a: '#f7b951', c: '#e95f21' };
 const FG_V: Foliage = { o: '#04040f', d: '#060612', m: '#080816', l: '#0a0a1c', t: '#0a0a1c' };
 const FG_T: Trunk = { o: '#04040f', d: '#060612', m: '#080816' };
 const BASE = 26;

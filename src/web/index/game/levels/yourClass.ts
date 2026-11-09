@@ -167,6 +167,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       level.ceil = Math.round(H * 0.12);
       level.plinth = { x: Math.round(LW * 0.44), w: 124, h: 16 };
       level.asm = 0;
+      level.counted = 0;
       level.rev = 0;
       level.flash = 0;
       level.flare = 0;
@@ -301,7 +302,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       concrete(g, ld.x, PY - ld.h, ld.w, ld.h, 172);
       rect(g, ld.x, PY - ld.h, ld.w, 1, Vb[8]);
       rect(g, Gt.x, PY - Gt.h, Gt.w, Gt.h, '#0d0e2c');
-      g.drawImage(ditherV(canvasOf, Gt.w, Gt.h, [B.bone, B.o300, B.o400, B.o600], 6, 2), Gt.x, PY - Gt.h);
+      g.drawImage(ditherV(canvasOf, Gt.w, Gt.h, [B.bone, B.o300, B.o500, B.o600], 6, 2), Gt.x, PY - Gt.h);
       concrete(g, Gt.x - 16, PY - Gt.h - 10, 16, Gt.h + 10, 192);
       concrete(g, Gt.x + Gt.w, PY - Gt.h - 10, 16, Gt.h + 10, 193);
       concrete(g, Gt.x - 16, PY - Gt.h - 22, Gt.w + 32, 14, 194);
@@ -342,6 +343,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       if (!level.done) {
         if (Math.abs(ch.x - P.x) < 110) level.asm = Math.min(1, level.asm + dt * 0.4);
         if (print) print.rate = level.asm > 0 && level.asm < 1 ? 2 : 0;
+        level.counted = Math.round(level.asm * 100);
       }
       level.dimK = level.done ? Math.max(0, level.dimK - dt * 0.35) : clamp((level.asm - 0.55) / 0.45) * 0.85;
       if (!level.done && level.asm >= 1) {
@@ -510,7 +512,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       }
       const on = Math.round(op * TILES);
       scene.tiles.forEach((tile, i) => {
-        rect(g, tile.x, tile.y, 5, 6, i < on ? mixc(Vb[1], B.o400, 0.8 + 0.2 * Math.sin(T * 3 + i)) : Vb[1]);
+        rect(g, tile.x, tile.y, 5, 6, i < on ? mixc(Vb[1], B.o500, 0.8 + 0.2 * Math.sin(T * 3 + i)) : Vb[1]);
         if (i < on) rect(g, tile.x + 1, tile.y + 1, 3, 1, B.o300);
       });
       if (op > 0.3) {
@@ -531,7 +533,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       for (const a of level.arms) glowAt(frame, a.x - cx, PY - 40, 8, B.v300, 0.08);
       const op = eo(Gt.open);
       if (op > 0) {
-        glowAt(frame, Gt.x + Gt.w / 2 - cx, PY - Gt.h / 2, Math.round(W * (0.08 + 0.16 * op)), B.o400, 0.4 * op);
+        glowAt(frame, Gt.x + Gt.w / 2 - cx, PY - Gt.h / 2, Math.round(W * (0.08 + 0.16 * op)), B.o500, 0.4 * op);
         glowAt(frame, Gt.x + Gt.w / 2 - cx, PY, Math.round(W * 0.2 * op) + 4, B.o400, 0.25 * op);
         glowAt(frame, pad.x + 15 - cx, PY + 2, Math.round(W * 0.05), Vb[10], 0.2 * op);
       }
@@ -587,7 +589,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       if (op > 0) {
         const crack = Math.min(1, op * 3);
         beam(frame, gx, PY - Gt.h, PY, 2 + op * Gt.w * 0.4, B.o300, 0.25 * crack * (1 - op * 0.6));
-        soft(frame, gx, gy, W * (0.1 + 0.35 * op), B.o400, 0.22 * op);
+        soft(frame, gx, gy, W * (0.1 + 0.35 * op), B.o500, 0.22 * op);
         soft(frame, gx, gy, W * (0.05 + 0.2 * op), B.o300, 0.2 * op);
         rays(
           frame,
@@ -601,7 +603,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
           Math.PI + Math.sin(T * 0.07) * 0.05,
         );
         const floor = X.createLinearGradient(gx, 0, gx - W * 0.9 * op, 0);
-        floor.addColorStop(0, rgba(B.o400, 0.28 * op));
+        floor.addColorStop(0, rgba(B.o500, 0.28 * op));
         floor.addColorStop(1, 'rgba(0,0,0,0)');
         X.fillStyle = floor;
         X.fillRect(gx - W * 0.9 * op, PY - 2, W * 0.9 * op, H - PY + 2);

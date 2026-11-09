@@ -7,7 +7,7 @@ import { bush } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eback, eo, GROUND, lerp, mixc, NIGHT_V, rgba, SKY_N2, TRK_N, Vb, WOOD } from '../kitPalette';
 import type { Frame, LevelGeometry, Plat } from '../level';
-import { FIRE_G, flame, hazard, lantern, PLATE, padDraw, plating, rock, slab } from '../materials';
+import { flame, hazard, lantern, PLATE, padDraw, plating, rock, slab } from '../materials';
 import { type G2, rect } from '../paint';
 import {
   cliff,
@@ -294,7 +294,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
         g.fillRect(lx - 2, PY - 22, 6, 6);
         g.fillStyle = AMB.b;
         g.fillRect(lx - 1, PY - 21, 4, 2);
-        flame(g, lx + 1, PY - 20, T, lx, 0.5, FIRE_G);
+        flame(g, lx + 1, PY - 20, T, lx, 0.5);
       }
       drawSplash(g, frame, PY + 6);
     },
