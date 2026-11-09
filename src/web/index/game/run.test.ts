@@ -18,6 +18,7 @@ describe('the loader', () => {
   it('logs what it reads from the year, with the figures as they land', () => {
     const run = createRun({ figures: FIXTURES.guardian.figures, levels: 1 });
     expect(run.steps.map(({ label }) => label)).toEqual([
+      'signing you in',
       'reading merge requests',
       'reading contribution graph',
       'counting reviews given',
@@ -28,7 +29,8 @@ describe('the loader', () => {
     ]);
     expect(run.steps.at(-2)?.value).toBe('12 mo');
     expect(run.steps.at(-1)?.value).toBe('sealed');
-    expect(run.steps[0]?.value).toBe(FIXTURES.guardian.figures.totalMergedMRs.toLocaleString('en-US'));
+    expect(run.steps[0]?.value).toBe('ok');
+    expect(run.steps[1]?.value).toBe(FIXTURES.guardian.figures.totalMergedMRs.toLocaleString('en-US'));
   });
 
   it('runs one step at a time, the running step after the finished ones', () => {
@@ -60,7 +62,7 @@ describe('the loader', () => {
 
   it('logs zero merge requests for a reader who merged nothing', () => {
     const run = createRun({ figures: EDGE_CASES.nothingMerged, levels: 1 });
-    expect(run.steps[0]).toEqual({ label: 'reading merge requests', value: '0' });
+    expect(run.steps[1]).toEqual({ label: 'reading merge requests', value: '0' });
   });
 });
 

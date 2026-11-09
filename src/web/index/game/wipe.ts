@@ -36,6 +36,8 @@ export const wipeField = (canvasOf: CanvasOf, W: number, H: number, kitId: numbe
   return { W, H, field, name, ink: light ? Vb[1] : Vb[11], light };
 };
 
+export const wipeAtmosphere = (t: number) => 1 - eo(t < 0.5 ? t * 2 : (1 - t) * 2);
+
 export const wipeCover = (t: number) => Math.round(eo(t < 0.2 ? t / 0.2 : t > 0.8 ? (1 - t) / 0.2 : 1) * 16);
 
 const drawSpread = (X: G2, { W, H, name, ink }: WipeField, t: number) => {

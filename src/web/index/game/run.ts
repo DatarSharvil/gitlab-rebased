@@ -53,6 +53,7 @@ export const wipeSeconds = (run: Pick<Run, 'still'>) => (run.still ? WIPE.short 
 const counted = (value: number) => value.toLocaleString('en-US');
 
 export const loaderSteps = (figures: StoryFigures): LoaderStep[] => [
+  { label: 'signing you in', value: 'ok' },
   { label: 'reading merge requests', value: counted(figures.totalMergedMRs) },
   { label: 'reading contribution graph', value: counted(figures.contributions) },
   { label: 'counting reviews given', value: counted(figures.totalReviewedMRs) },

@@ -19,7 +19,7 @@ export const surfaceFor = (canvas: HTMLCanvasElement, canvasOf: CanvasOf, W: num
   return { canvas, live: canvasOf(W, H), canvasOf, sprites: new Map() };
 };
 
-export const drawPlay = (surface: Surface, play: Play) => {
+export const drawPlay = (surface: Surface, play: Play, atmosphere = 1) => {
   const X = contextOf(surface.canvas);
   const LX = contextOf(surface.live);
   const { W, H } = play.view;
@@ -60,7 +60,9 @@ export const drawPlay = (surface: Surface, play: Play) => {
     drawGlitch(frame, surface.canvas, play.glitch);
     play.glitch--;
   }
+  X.globalAlpha = atmosphere;
   level.atm(frame);
   padGlow(frame);
   atmTeleport(frame);
+  X.globalAlpha = 1;
 };

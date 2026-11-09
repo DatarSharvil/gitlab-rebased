@@ -23,7 +23,7 @@ import {
   wipeSeconds,
 } from './game/run';
 import { type View, viewOf } from './game/view';
-import { drawWipe, type WipeField, type WipeSurface, wipeField, wipeSurface } from './game/wipe';
+import { drawWipe, type WipeField, type WipeSurface, wipeAtmosphere, wipeField, wipeSurface } from './game/wipe';
 import LevelCard from './LevelCard.vue';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
@@ -60,6 +60,7 @@ const phase = ref<Run['phase']>('loading');
 const loader = ref({ t: 0, u: 0, step: 0, word: 'Loading' });
 const chrome = ref(false);
 const card = ref({ shown: false, light: false, number: '', name: '', objective: '' });
+const atmosphere = ref(1);
 const playing = shallowRef<Playing | null>(null);
 const canvasSize = ref({ width: '0px', height: '0px' });
 
@@ -123,6 +124,8 @@ const sync = () => {
   if (loader.value.step !== step || loader.value.word !== word || loader.value.u !== u)
     loader.value = { t, u, step, word };
   chrome.value = run.chrome;
+  const fade = run.wipe ? wipeAtmosphere(run.wipe.t) : 1;
+  if (atmosphere.value !== fade) atmosphere.value = fade;
   const shown = run.wipe?.card ?? false;
   if (card.value.shown !== shown) card.value = { ...card.value, shown };
 };
@@ -258,6 +261,7 @@ onUnmounted(() => {
       :level="playing.level"
       moment="playable"
       :route="playing.route"
+      :atmosphere="atmosphere"
       :on-beamed-out="toNext"
       :on-restarted="again"
     />

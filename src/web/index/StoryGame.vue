@@ -20,6 +20,7 @@ const {
   route,
   onBeamedOut = undefined,
   onRestarted = undefined,
+  atmosphere = 1,
 } = defineProps<{
   story: StoryLevel;
   level: Level;
@@ -27,6 +28,7 @@ const {
   route: KeyScript;
   onBeamedOut?: () => void;
   onRestarted?: () => void;
+  atmosphere?: number;
 }>();
 
 const BEAT_AFTER_BEAM_OUT = 900;
@@ -139,7 +141,7 @@ const fitView = () => {
 
 const draw = () => {
   if (!play || !surface) return;
-  drawPlay(surface, play);
+  drawPlay(surface, play, atmosphere);
   sync(play, looping !== 0);
 };
 

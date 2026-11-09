@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, useTemplateRef, watch } from 'vue';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
+import EnterMark from './game/EnterMark.vue';
 import GameLockup from './game/GameLockup.vue';
 import type { LoaderStep } from './game/run';
 
@@ -67,7 +68,7 @@ watch(
       </div>
       <RebasedButton ref="start" class="gbar gstart" :disabled="!ready || warping" @click="$emit('start')">
         <span class="gbart">{{ ready ? 'Start your run' : running() }}</span
-        ><span class="gkey" aria-hidden="true"><span>↵</span></span>
+        ><span class="gkey" aria-hidden="true"><EnterMark /></span>
       </RebasedButton>
     </div>
   </section>
@@ -355,11 +356,11 @@ watch(
   border-radius: 50%;
   background: var(--fg);
 }
-.gkey span {
+.gkey svg {
   grid-area: 1 / 1;
   position: relative;
+  z-index: 1;
   color: #18171d;
-  font: 600 14px / 1 var(--f-mono);
 }
 .gbar[disabled] .gkey {
   background: rgba(247, 247, 245, 0.08);
@@ -367,7 +368,7 @@ watch(
 .gbar[disabled] .gkey::before {
   background: transparent;
 }
-.gbar[disabled] .gkey span {
+.gbar[disabled] .gkey svg {
   color: var(--fg3);
 }
 .warping .gstart {
