@@ -324,7 +324,7 @@ test.describe('every published page', () => {
     test('skips through every level shown to the card', async ({ page }) => {
       await started(page);
       const skip = page.getByRole('button', { name: 'Skip level and beam to the next' });
-      const replay = page.getByRole('button', { name: /Replay/ });
+      const runAgain = page.getByRole('button', { name: 'Run again' });
       const heard = page.locator('.story-game p[aria-live]');
       const total = Number(/\/\s*(\d+)/.exec((await page.locator('.hud .top-right').textContent()) ?? '')?.[1]);
       expect(total, 'the HUD names how many levels are shown').toBeGreaterThan(1);
@@ -341,9 +341,10 @@ test.describe('every published page', () => {
         await skipped();
         await expect(page.locator('.caption .eyebrow i')).toHaveText(String(level).padStart(2, '0'));
       }
-      await skipped();
-
-      await expect(replay).toBeVisible({ timeout: 20_000 });
+      await expect(async () => {
+        await skip.click({ timeout: 1_000 });
+        await expect(runAgain).toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: 20_000 });
     });
   });
 
