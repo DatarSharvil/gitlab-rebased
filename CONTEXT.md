@@ -141,7 +141,7 @@ _Avoid_: hero, custom section, off-system
 **Level** — one playable place in the run on the homepage, in the kit's order from Boot to Your class, each a module in
 `src/web/index/game/levels/` handed only its own figures. `storyLevels()` in `src/web/index/storyLevels.ts` decides
 which are shown: Boot and Your class always, any other only where its figure is present and not zero. The run opens on
-the loader and closes on the card. A level's Storybook stories are `Levels/<name>`; a Storybook story is always called
+Boot and closes on the card. A level's Storybook stories are `Levels/<name>`; a Storybook story is always called
 that in full, never a story.
 _Avoid_: frame, slide, chapter, room, scene, Storybook "story" unqualified
 
@@ -159,8 +159,8 @@ _Avoid_: player, protagonist, avatar, lead block
 its cloak. What the reader reads calls it an artifact, the kit's word: the HUD, Boot and the end screen.
 _Avoid_: artifact, which here is a claude.ai page
 
-**Gate field** — the loader's stage: a dithered beam over a breathing grid. Every service page stands on it, with the
-HUD.
+**Gate field** — a dithered beam over a breathing grid. Every service page stands on it, with the HUD, and the loader
+over a gather fills it as the run's record sets arrive.
 _Avoid_: opening frame, ground, service ground, theme
 
 **HUD** — a run's figures around the edge of the screen: in a level, its number among the levels shown (`04 / 09`), its

@@ -304,17 +304,14 @@ test.describe('every published page', () => {
 
     const started = async (page: Page) => {
       await page.goto('/index.html', { waitUntil: 'load' });
-      const start = page.getByRole('button', { name: /Start your run/ });
-      await expect(start).toBeFocused({ timeout: 20_000 });
-      await page.keyboard.press('Enter');
       await expect(page.getByRole('button', { name: 'Skip level and beam to the next' })).toBeVisible();
     };
 
-    test('opens on the loader, focuses Start your run once the year is ready, and plays Boot on Enter', async ({
-      page,
-    }) => {
+    test('opens straight onto Boot, announced, with no loader and nothing to start', async ({ page }) => {
       await started(page);
 
+      await expect(page.getByRole('button', { name: /Start your run/ })).toHaveCount(0);
+      await expect(page.getByRole('main')).toBeAttached();
       await expect(page.locator('.caption h2')).toBeVisible();
       await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
       await expect(page.locator('.story-game p[aria-live]')).toHaveText(/^Level 1, Boot\. /);
@@ -357,7 +354,6 @@ test.describe('every published page', () => {
 
     test('asks for the phone to be turned sideways', async ({ page }) => {
       await page.goto('/index.html', { waitUntil: 'load' });
-      await page.getByRole('button', { name: /Start your run/ }).click({ timeout: 20_000 });
 
       await expect(page.getByRole('status').filter({ hasText: 'Turn your phone sideways' })).toBeVisible();
     });

@@ -8,7 +8,6 @@ const web = sourcesOf('web');
 const CHROME = [
   'EndScreen',
   'GameHud',
-  'GameLoader',
   'GateCanvas',
   'LevelCaption',
   'LevelCard',
@@ -45,7 +44,7 @@ describe('the game', () => {
     expect(
       naming(/var\(--acc\)/, [...game, ...sourcesOf('service')]),
       'Use --acc only where kit/game.css does: the HUD and the loader, which the service draws over a gather.',
-    ).toEqual(['src/web/index/GameHud.vue', 'src/web/index/GameLoader.vue', 'src/service/surface/GatherLoader.vue']);
+    ).toEqual(['src/web/index/GameHud.vue', 'src/service/surface/GatherLoader.vue']);
   });
 
   it('holds brand orange in exactly the constants the kit holds it in, whatever they are called', () => {

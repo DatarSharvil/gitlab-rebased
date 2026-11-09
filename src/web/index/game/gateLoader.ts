@@ -11,8 +11,6 @@ export interface LoaderField {
   H: number;
   base: HTMLCanvasElement;
   shimmer: HTMLCanvasElement;
-  far: HTMLCanvasElement;
-  farCell: number;
   heat: { n: Float32Array; rgb: Uint8ClampedArray; image: ImageData; canvas: HTMLCanvasElement };
   whiteShimmer: HTMLCanvasElement;
   cells: Cells;
@@ -78,32 +76,13 @@ const heatOf = (canvasOf: CanvasOf, base: HTMLCanvasElement, W: number, H: numbe
   return heat;
 };
 
-const farOf = (canvasOf: CanvasOf, W: number, H: number) => {
-  const c2 = Math.max(3, Math.round(W / 180));
-  const far = canvasOf(W + c2 * 8, H);
-  const gf = contextOf(far);
-  const fc = Math.ceil(far.width / c2);
-  const fr = Math.ceil(H / c2);
-  for (let y = 0; y < fr; y++)
-    for (let x = 0; x < fc; x++) {
-      const n = fbm((x * c2) / 110 + 7.7, (y * c2) / 70 + 2.2);
-      if (n > 0.52) continue;
-      gf.fillStyle = rgba('#8a8794', (0.52 - n) * 1.1);
-      gf.fillRect(x * c2 + 1, y * c2 + 1, c2 - 2, c2 - 2);
-    }
-  return { far, c2 };
-};
-
 export const loaderField = (canvasOf: CanvasOf, W: number, H: number): LoaderField => {
   const base = ditherV(canvasOf, W, H, BASE_RAMP, 7, 2);
-  const { far, c2 } = farOf(canvasOf, W, H);
   return {
     W,
     H,
     base,
     shimmer: makeShimmer(canvasOf, W + 120, H, '#9a96a3'),
-    far,
-    farCell: c2,
     heat: heatOf(canvasOf, base, W, H),
     whiteShimmer: makeShimmer(canvasOf, W, H, '#f7f7f5'),
     cells: cellsOf(W, H),

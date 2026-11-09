@@ -11,8 +11,8 @@ interface RunArgs {
 const meta = {
   title: 'Levels/Run',
   parameters: { layout: 'fullscreen' },
-  argTypes: { opens: { control: { type: 'inline-radio' }, options: ['loader', 'ready', 'card'] } },
-  args: { opens: 'loader' },
+  argTypes: { opens: { control: { type: 'inline-radio' }, options: ['boot', 'card'] } },
+  args: { opens: 'boot' },
   render: (args, { parameters }) => {
     const fixture: StoryFixture = parameters.fixture ?? FIXTURES.guardian;
     const context = { reader: fixture.subject, gitlabYear: FIXTURE_YEAR };
@@ -27,14 +27,13 @@ type Story = StoryObj<typeof meta>;
 const opening = (opens: RunOpening, fixture: StoryFixture = FIXTURES.guardian): Story => ({
   args: { opens },
   parameters: { fixture },
-  ...(opens === 'loader' && { tags: [LIVE] }),
+  ...(opens === 'boot' && { tags: [LIVE] }),
 });
 
-export const Run: Story = opening('loader');
-export const Loader: Story = opening('ready');
+export const Run: Story = opening('boot');
 export const LevelCard: Story = opening('card');
 
-export const Minimum: Story = opening('loader', FIXTURES.minimum);
-export const Maximum: Story = opening('loader', FIXTURES.maximum);
-export const NothingMerged: Story = opening('loader', { ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged });
-export const DuoReviews: Story = opening('loader', { ...FIXTURES.guardian, figures: DUO_CASES.reviewed });
+export const Minimum: Story = opening('boot', FIXTURES.minimum);
+export const Maximum: Story = opening('boot', FIXTURES.maximum);
+export const NothingMerged: Story = opening('boot', { ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged });
+export const DuoReviews: Story = opening('boot', { ...FIXTURES.guardian, figures: DUO_CASES.reviewed });
