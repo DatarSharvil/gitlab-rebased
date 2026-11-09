@@ -1,5 +1,5 @@
-import type { ArchetypeKey } from '../archetype';
-import { INK, type Rgb, TANUKI_ORANGE, TANUKI_PINK, TANUKI_PURPLE } from '../palette';
+import type { ArchetypeKey } from '../../index/archetype';
+import { INK, type Rgb, TANUKI_ORANGE, TANUKI_PINK, TANUKI_PURPLE } from '../../index/palette';
 
 export const EMBLEM = { width: 56, height: 46 } as const;
 

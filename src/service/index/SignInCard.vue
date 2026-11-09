@@ -48,7 +48,7 @@ const follow = (year: number, now: Gathering): void => {
   gathering.value = now;
 };
 
-const LEDE = 'cover-lede max-w-[30ch] text-(--mute)';
+const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
 </script>
 
 <template>

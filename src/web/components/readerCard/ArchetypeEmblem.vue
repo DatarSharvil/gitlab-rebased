@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue';
-import type { ArchetypeKey } from '../archetype';
-import { css, type Rgb } from '../palette';
+import type { ArchetypeKey } from '../../index/archetype';
+import { css, type Rgb } from '../../index/palette';
 import { emblemArt } from './emblems';
-import { EMBLEM_VIEW } from './yourCardFrame';
+import { EMBLEM_VIEW } from './readerCard';
 
 const { archetype } = defineProps<{ archetype: ArchetypeKey }>();
 

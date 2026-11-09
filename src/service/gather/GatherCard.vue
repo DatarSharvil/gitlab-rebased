@@ -111,7 +111,7 @@ const publish = async (): Promise<void> => {
   }
 };
 
-const LEDE = 'cover-lede max-w-[30ch] text-(--mute)';
+const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
 </script>
 
 <template>

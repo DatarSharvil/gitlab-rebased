@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARCHETYPE_KEYS } from '../archetype';
+import { ARCHETYPE_KEYS } from '../../index/archetype';
 import { EMBLEM, EMBLEMS } from './emblems';
 
 const ROW = /M(\d+) (\d+)h(\d+)v(\d+)h-?\d+z/g;
