@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createPlay, type Play } from './engine';
+import { FIXTURE_YEAR, FIXTURES } from '../figureFixtures';
+import { storyLevels } from '../storyLevels';
+import { createPlay, type Play, resizePlay } from './engine';
+import { bigClimb } from './levels/bigClimb';
+import { bigClimbRoute } from './levels/bigClimbRoute';
 import { type BootLevel, boot } from './levels/boot';
 import { driven } from './playLevel';
 
@@ -110,5 +114,43 @@ describe('the runner', () => {
     );
     expect(late.jumped).toBe(false);
     expect(late.djumped).toBe(true);
+  });
+});
+
+describe('resizing the view mid-level', () => {
+  const climbed = () => {
+    const story = storyLevels(FIXTURES.guardian.figures, {
+      reader: FIXTURES.guardian.subject,
+      gitlabYear: FIXTURE_YEAR,
+    }).find(({ id }) => id === 'big-climb');
+    if (!story) throw new Error('The big climb is not in the run');
+    const play = createPlay(bigClimb(story));
+    driven(play, bigClimbRoute(), 60, (now) => !!now.level.geometry.collectible?.got && !now.runner.air);
+    return play;
+  };
+
+  it('keeps the collected Summit flag in its own slot and does not offer it again', () => {
+    const play = climbed();
+    resizePlay(play, { W: 640, H: 360 });
+
+    expect(play.level.geometry.collectible).toMatchObject({ i: 5, seed: 91, got: true });
+    expect(play.got.map((got, index) => (got ? index : -1)).filter((index) => index >= 0)).toEqual([5]);
+    play.events.splice(0);
+    driven(play, () => ({}), 2);
+    expect(play.events.filter((event) => event.kind === 'announce')).toEqual([]);
+  });
+
+  it('keeps the runner standing where it was rather than dropping it to the ground', () => {
+    const play = climbed();
+    const { PY } = play.level.geometry;
+    const above = PY - play.runner.y;
+    expect(above).toBeGreaterThan(100);
+
+    resizePlay(play, { W: 640, H: 360 });
+    const next = play.level.geometry;
+    driven(play, () => ({}), 1);
+
+    expect(play.runner.air).toBe(0);
+    expect(next.PY - play.runner.y).toBeGreaterThan(100);
   });
 });
