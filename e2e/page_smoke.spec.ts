@@ -317,6 +317,7 @@ test.describe('every published page', () => {
 
       await expect(page.locator('.caption h2')).toBeVisible();
       await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
+      await expect(page.locator('.story-game p[aria-live]')).toHaveText(/^Level 1, Boot\. /);
       const { violations } = await new AxeBuilder({ page }).include('.caption').include('.hud').analyze();
       expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
     });
@@ -345,6 +346,9 @@ test.describe('every published page', () => {
         await skip.click({ timeout: 1_000 });
         await expect(runAgain).toBeVisible({ timeout: 1_000 });
       }).toPass({ timeout: 20_000 });
+
+      await page.keyboard.press('r');
+      await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
     });
   });
 

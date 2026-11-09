@@ -182,8 +182,8 @@ const start = () => {
     view: { W: view.W, H: view.H },
     still: window.matchMedia(REDUCED_MOTION).matches,
   });
-  draw();
   if (moment === 'playable') live();
+  draw();
 };
 
 const refit = () => {
