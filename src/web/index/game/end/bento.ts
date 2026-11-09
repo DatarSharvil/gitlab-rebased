@@ -1,7 +1,7 @@
 // Ported from kit 2026-11-08: the bento, the record and the card's picker (game.js 1278-1289).
 import { MONTHS, peakOf } from '../../../components/months';
+import { gateHeat } from '../gateField';
 import { clamp } from '../kitPalette';
-import { gateHeat } from '../loader';
 import type { EndCard, StatKey } from './endCard';
 
 export interface Tile {

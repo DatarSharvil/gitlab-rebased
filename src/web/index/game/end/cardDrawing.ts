@@ -1,9 +1,9 @@
 // Ported from kit 2026-11-08: the card, its beam and the link preview (game.js 1258-1277).
 import { formatFigure } from '../../../components/figureFormat';
 import { hexRGB } from '../../../components/hex';
+import { GR, GSTOPS, LUT_SIZE, lutOf } from '../gateField';
 import { bay, fbm } from '../kitDither';
 import { clamp, mixc } from '../kitPalette';
-import { GR, GSTOPS, LUT_SIZE, lutOf } from '../loader';
 import { cardPanel, cardPanelArgs } from './cardPanel';
 import { type CardFont, type Drawing, type Measure, type Op, type Raster, textWidth } from './drawList';
 import { type EndCard, STAT_LABELS, type StatKey } from './endCard';

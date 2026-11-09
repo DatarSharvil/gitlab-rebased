@@ -1,8 +1,8 @@
 // Ported from kit 2026-11-08: the finale, the last frame gathering to the runner's point (game.js 1320-1328).
 import { rng } from '~/shared/seededRandom';
+import type { Point } from './gateField';
 import type { CanvasOf } from './kitDither';
 import { clamp, rgba } from './kitPalette';
-import type { Point } from './loader';
 import type { G2 } from './paint';
 
 export interface BeamedOut {

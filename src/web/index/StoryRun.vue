@@ -7,12 +7,14 @@ import './game/gameTokens.css';
 import type { Level } from './game/engine';
 import { type BeamedOut, drawFinale, type Finale, finaleOf } from './game/finale';
 import { frameLoop } from './game/frameLoop';
+import type { Point } from './game/gateField';
+import { drawLoader, type LoaderField, loaderField } from './game/gateLoader';
 import { controlFor, ownsKeys } from './game/input';
 import { type CanvasOf, contextOf } from './game/kitDither';
 import { clamp } from './game/kitPalette';
 import { type RunLevel, runLevels } from './game/levelPlans';
 import { padded } from './game/levelText';
-import { drawGather, drawLoader, drawOpening, type GateField, gateField, type Point } from './game/loader';
+import { drawGather, drawOpening } from './game/opening';
 import type { KeyScript } from './game/playLevel';
 import {
   beamedOut,
@@ -77,7 +79,7 @@ const reduced = useReducedMotion();
 let run: Run | undefined;
 
 let view: View = { W: 480, H: 300, S: 1 };
-let field: GateField | undefined;
+let field: LoaderField | undefined;
 let wipeAt: WipeSurface | undefined;
 let wiping: WipeField | undefined;
 let scratch: HTMLCanvasElement | undefined;
@@ -140,7 +142,7 @@ const draw = () => {
   if (!target || !run) return;
   const X = contextOf(target);
   if (run.phase === 'loading' || run.phase === 'ready' || run.phase === 'gathering') {
-    field ??= gateField(canvasOf, view.W, view.H);
+    field ??= loaderField(canvasOf, view.W, view.H);
     if (run.phase === 'gathering') drawGather(X, field, run.warp, point, T);
     else drawLoader(X, field, { t: run.loader.t, u: run.loader.u, T, still: reduced.value });
   } else if (run.phase === 'opening' && field) {
