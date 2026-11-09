@@ -17,6 +17,7 @@ describe('LEVEL_PLANS', () => {
       'first-light',
       'camp',
       'beacons',
+      'canal',
     ]);
   });
 });
