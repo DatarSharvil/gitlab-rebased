@@ -66,6 +66,7 @@ export interface GlowBud {
 
 export interface LevelScene {
   glow?: { buds: GlowBud[] };
+  canal?: { depths: number[] };
 }
 
 export type StoryLevel = LevelBase &
@@ -341,6 +342,10 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ monthlyMerges }) => monthlyMerges.some((merged) => merged > 0),
     code: () => 'MAIN/HEAD',
     copy: canalCopy,
+    scene: ({ monthlyMerges }) => {
+      const peak = Math.max(...monthlyMerges);
+      return { canal: { depths: monthlyMerges.map((merged) => merged / peak) } };
+    },
   }),
   yourClass,
 ];
