@@ -37,7 +37,7 @@ describe('an address in browser-facing source', () => {
     expect(browserSources().length).toBeGreaterThan(50);
     expect(
       offendingIn(documentRelative),
-      'a page of the site is `pageHref(base, path)` in a template and `pageUrl(base, path, location.href)` in an island, and an asset is whatever address the build emitted for it. Each of those resolves wherever the page is served from; `./` resolves against the document, which is one depth in a fork and another in the service.',
+      'a page of the site is `pageHref(base, path)`, and an asset is whatever address the build emitted for it. Each of those resolves wherever the page is served from; `./` resolves against the document, which is one depth in a fork and another in the service.',
     ).toEqual([]);
   });
 

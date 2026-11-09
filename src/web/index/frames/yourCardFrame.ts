@@ -4,15 +4,15 @@ import { MONTHS, peakOf } from '../peakMonth';
 import type { StoryFigures } from '../storyFigures';
 import { EMBLEM } from './emblems';
 
-export type YourCardSources = ArchetypeFigures &
+type YourCardSources = ArchetypeFigures &
   Pick<StoryFigures, 'monthlyMerges' | 'totalMergedMRs' | 'projectMerges' | 'longestStreak'>;
 
-export interface RoadCardStat {
+interface RoadCardStat {
   value: string;
   label: string;
 }
 
-export interface RoadCard {
+interface RoadCard {
   handle: string;
   archetype: ArchetypeKey | null;
   title?: string;
@@ -21,15 +21,7 @@ export interface RoadCard {
 }
 
 export const CARD = {
-  pad: 4.4,
-  radius: 4,
-  body: { angle: 165 },
-  header: { size: 2.7, icon: 6.6, below: 2.6, spacing: 0.08 },
-  art: { aspect: 0.82, radius: 1.2, emblem: 0.92, tanuki: 0.4, faint: 0.22 },
-  handle: { above: 3.4, size: 7.4, spacing: -0.03, room: 130 },
-  type: { above: 1.2, size: 2.9, spacing: 0.1 },
-  stats: { above: 3.2, columns: 3, rowGap: 2.6, columnGap: 2, value: 6, gap: 0.8, label: 2.4 },
-  landscape: { gap: 4, columns: 2 },
+  art: { aspect: 0.82, emblem: 0.92, faint: 0.22 },
 } as const;
 
 const viewWidth = EMBLEM.width / CARD.art.emblem;

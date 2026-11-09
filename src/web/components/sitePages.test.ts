@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageHref, pageUrl } from './sitePages';
+import { pageHref } from './sitePages';
 
 describe('where a page of a site is', () => {
   it.each([
@@ -8,42 +8,5 @@ describe('where a page of a site is', () => {
     ['a page of theirs', '/dmeister/2025', 'overview', '/dmeister/2025/overview'],
   ])('is %s', (_case, base, path, expected) => {
     expect(pageHref(base, path)).toBe(expected);
-  });
-});
-
-describe('where a page of a site is for a browser already reading one', () => {
-  const PUBLISHED = 'https://a-namespace.gitlab.io/a-project';
-  const SERVED = 'https://rebased.example.com';
-
-  it.each([
-    [
-      'the directory a fork was published to, which it could not have known when it was built',
-      `${PUBLISHED}/index.html`,
-    ], // biome-ignore format: one case a line
-    ['that directory named as itself', `${PUBLISHED}/`],
-    ['that directory with no trailing slash to resolve against, which drops it for a plain `new URL`', PUBLISHED], // biome-ignore format: one case a line
-    ['that directory named twice over, which a host may answer for', `${PUBLISHED}//`],
-  ])('is under %s', (_case, story) => {
-    expect(pageUrl('', 'overview', story)).toBe(`${PUBLISHED}/overview`);
-  });
-
-  it('is under a project whose name carries a dot, which is no filename for all that it looks like one', () => {
-    const dotted = 'https://a-namespace.gitlab.io/a.project';
-
-    expect(pageUrl('', 'overview', dotted)).toBe(`${dotted}/overview`);
-    expect(pageUrl('', 'overview', `${dotted}/index.html`)).toBe(`${dotted}/overview`);
-  });
-
-  it.each([['named by the page in it', 'https://a-namespace.gitlab.io/index.html']])(
-    'is under the root of a fork published to one %s, that being the whole of the site',
-    (_case, story) => {
-      expect(pageUrl('', 'overview', story)).toBe('https://a-namespace.gitlab.io/overview');
-    },
-  );
-
-  it.each([
-    ['the story, which the service serves with no trailing slash to resolve against', `${SERVED}/dmeister/2025`],
-  ])('is under the subject whose site it is, read from %s', (_case, story) => {
-    expect(pageUrl('/dmeister/2025', 'overview', story)).toBe('/dmeister/2025/overview');
   });
 });

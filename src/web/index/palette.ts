@@ -2,7 +2,7 @@ export type Rgb = readonly [number, number, number];
 
 export const ORANGE: Rgb = [255, 138, 58];
 export const INK: Rgb = [244, 241, 248];
-export const MUTED_INK: Rgb = [165, 161, 182];
+const MUTED_INK: Rgb = [165, 161, 182];
 export const NEUTRAL_1000: Rgb = [5, 4, 8];
 
 const tokenInk = (name: string): Rgb | undefined => {

@@ -97,7 +97,7 @@ export interface EmblemGradient {
   stops: EmblemStops;
 }
 
-export type EmblemPaint = Rgb | EmblemGradient;
+type EmblemPaint = Rgb | EmblemGradient;
 
 export interface EmblemLayer {
   d: string;
