@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import { LIVE } from '../../testing/visualShots';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, type StoryFixture } from '../figureFixtures';
+import { DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES, type StoryFixture } from '../figureFixtures';
 import StoryRun, { type RunOpening } from '../StoryRun.vue';
 
 interface RunArgs {
@@ -37,3 +37,4 @@ export const LevelCard: Story = opening('card');
 export const Minimum: Story = opening('loader', FIXTURES.minimum);
 export const Maximum: Story = opening('loader', FIXTURES.maximum);
 export const NothingMerged: Story = opening('loader', { ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged });
+export const DuoReviews: Story = opening('loader', { ...FIXTURES.guardian, figures: DUO_CASES.reviewed });

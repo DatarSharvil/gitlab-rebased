@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../figureFixtures';
+import { BEACON_CASES, COMPLEX_CASES, DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../figureFixtures';
 import { storyLevels } from '../storyLevels';
 import { LEVEL_PLANS, runLevels } from './levelPlans';
 import { playLevel } from './playLevel';
@@ -42,6 +42,12 @@ describe('runLevels', () => {
     );
   });
 
+  it('plays Duo bay straight after Glow water in a year Duo reviewed', () => {
+    const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
+    const ids = runLevels(storyLevels(DUO_CASES.reviewed, context)).map(({ story }) => story.id);
+    expect(ids.indexOf('duo-bay')).toBe(ids.indexOf('glow-water') + 1);
+  });
+
   it('numbers the HUD across the levels it plays, so the count is honest', () => {
     const run = runLevels(stories());
     expect(run.map(({ story }) => story.hud)).toEqual(
@@ -55,6 +61,9 @@ const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
 const YEARS = {
   ...Object.fromEntries(Object.entries(FIXTURES).map(([name, { figures }]) => [name, figures])),
   ...EDGE_CASES,
+  ...Object.fromEntries(Object.entries(DUO_CASES).map(([name, figures]) => [`Duo ${name}`, figures])),
+  ...Object.fromEntries(Object.entries(BEACON_CASES).map(([name, figures]) => [`beacons ${name}`, figures])),
+  ...Object.fromEntries(Object.entries(COMPLEX_CASES).map(([name, figures]) => [`complex ${name}`, figures])),
 };
 
 const runs = LEVEL_PLANS.flatMap((plan) =>
