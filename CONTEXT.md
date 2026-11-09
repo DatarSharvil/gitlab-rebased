@@ -133,64 +133,53 @@ requests, issues and epics, code, people.
 **Chrome** — what is drawn around a view: the layout, the action bar, the footer. None of it reads a report or an
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
 
-**Branded moment** — a large display element styled outside the design system on purpose: a frame, a view's title.
-Anything a reader operates or reads a figure off — a control, a chart, a card — is not one, and follows Pajamas.
+**Branded moment** — a large display element styled outside the design system on purpose: a level, its HUD and
+caption, a view's title. Anything a reader operates or reads a figure off — a control, a chart, a card — is not one, and
+follows Pajamas.
 _Avoid_: hero, custom section, off-system
 
-**Frame** — one pinned, full-height screen of the Rebased story on the homepage. A content frame pairs a figure and its
-context with a visualisation that illustrates what the copy already states, so it is a branded moment whole and its
-visualisation is not a chart; the cover opens them, on the sunset, and the reader's card closes them. Eight content
-frames are the journey's parts, numbered "03 / 08" in their eyebrow; The crew, there only when Duo reviewed the reader's
-work, stands unnumbered between the climb and the hearts. Build with GitLab, The question and Your builder type follow
-the parts, the last two and the card on a blank stage. A reader steps between frames as parts: "Part 3 of 13". A
-Storybook story is always called that in full, never a story.
-_Avoid_: slide, chapter, Storybook "story" unqualified
+**Level** — one playable place in the run on the homepage, in the kit's order from Boot to Your class, each a module in
+`src/web/index/game/levels/` handed only its own figures. `storyLevels()` in `src/web/index/storyLevels.ts` decides
+which are shown: Boot and Your class always, any other only where its figure is present and not zero. The run opens on
+the loader and closes on the card. A level's Storybook stories are `Levels/<name>`; a Storybook story is always called
+that in full, never a story.
+_Avoid_: frame, slide, chapter, room, scene, Storybook "story" unqualified
 
-**Frame copy** — what a content frame says, in two parts: a headline whose key figure is set in orange, and a body in
-the second person that carries the reader's other figures. A clause whose figure the run withheld is left out, never
-filled.
-_Avoid_: slide text, blurb, fact, caption
+**Level copy** — what a level says, in two parts: a headline whose key figure is set in orange, and a body in the
+second person that carries the reader's other figures, with a counter line that counts up as the level fills. A clause
+whose figure the run withheld is left out, never filled.
+_Avoid_: frame copy, slide text, blurb, fact
 
-**Road** — the one unlit path down through every room, top to bottom in the order of the frames, winding across the
-screen between rooms. Its head stands in each room where that room's visualisation is drawn about it. The cover's sky
-and the reader's card have none.
-_Avoid_: thread, trail line, path, walker
+**Runner** — the reader's character: beams in on a pad, runs, jumps, double jumps and glides through a level, and beams
+out on the pad at its end. Brand orange belongs to the runner, a collectible's glow and the HUD's marker, and nowhere
+else in a level.
+_Avoid_: player, protagonist, avatar, lead block
 
-**Lead block** — the road's head, drawn as a star: it comes down out of the cover's sky to the campfire, then follows
-the road from room to room, trailing a short comet tail of pixel sparkles. In each room it leaves the road for the
-room's focus and rests there until the frame changes. A service page carries none.
-_Avoid_: protagonist, cursor, block grid, guide star, trail line
+**Collectible** — the object above a ledge in most levels; each one taken widens the runner's visor light and threads
+its cloak.
+_Avoid_: artifact, which here is a claude.ai page
 
-**Opening frame** — the cover's stage, a pixel sunset, without the cover's copy. Every service page stands on it, with
-the HUD and no road.
-_Avoid_: ground, service ground, theme
+**Gate field** — the loader's stage: a dithered beam over a breathing grid. Every service page stands on it, with the
+HUD.
+_Avoid_: opening frame, ground, service ground, theme
 
-**HUD** — a run's figures where a frame carries its eyebrow: `QUEUE 03`, `RECORD SETS 04 / 09`, `HELD 04 / 09`,
+**HUD** — a run's figures around the edge of the screen: in a level, its number among the levels shown (`04 / 09`), its
+objective and the collectibles carried; on a service page, `QUEUE 03`, `RECORD SETS 04 / 09`, `HELD 04 / 09`,
 `GATHERED 09 / 09`.
 _Avoid_: status bar
 
-**Room** — the patch of land beside the road where a content frame's visualisation sits. Its focus is the one thing in
-it the reader's eye should land on, where the lead block rests: the campfire, the plank being laid, the top gem.
-A room is how a frame looks, not a unit of the story: it carries no copy or figure of its own.
-_Avoid_: level, scene, slide
-
-**Place** — what a room is dressed as, after the quest map: a gate, a bridge, a mine, a meadow, a camp, a garden, a
-climb, a gathering of hearts, a village, an emblem. Its things count what the copy says, each plank or gem or flower
-standing for a stated number.
+**Place** — what a level is dressed as: a boardwalk, glow water, a camp, beacons, a climb, a stilt village, a canal.
+Its things count what the level copy says, each plank or bud or window standing for a stated number.
 _Avoid_: biome, location, theme
-
-**Backdrop** — the one continuous pixel land the road runs down, its ground changing to suit each room's place.
-_Avoid_: background, wallpaper, texture, terrain, fog
 
 **Archetype** — the one of six kinds a reader's year is read as: Guardian, Mentor, Engine, Pioneer, Refactorer,
 Artisan, decided by how much they reviewed against wrote, how much they merged, and what they added against removed.
 _Avoid_: personality, code personality, Machine, Builder
 
-**Emblem** — an archetype's pixel mark, built from the bottom up in The question and named by Your builder type, then
-carried onto the card.
+**Emblem** — an archetype's pixel mark, printed in Your class and carried onto the card.
 _Avoid_: builder's scene, icon, badge
 
-**Card** — the reader's year as a card, closing the story: their handle, their archetype's emblem, and a grid of what
+**Card** — the reader's year as a card, closing the run: their handle, their archetype's emblem, and a grid of what
 they shipped and reviewed. Their link's preview and the image they share show the same card.
 _Avoid_: imprint, badge, avatar, trading card
 
