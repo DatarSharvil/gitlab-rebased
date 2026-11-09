@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
-import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
+import { useReducedMotion } from '../components/composables/useReducedMotion';
 import GameHud from './GameHud.vue';
 import './game/gameTokens.css';
 import { rng } from '~/shared/seededRandom';
@@ -62,6 +62,11 @@ const tip = shallowRef<{ id: string; key: string; text: string; x: number; y: nu
 const canvasSize = ref({ width: '0px', height: '0px' });
 
 let play: Play | undefined;
+
+const reduced = useReducedMotion();
+watch(reduced, (still) => {
+  if (play) play.still = still;
+});
 let surface: Surface | undefined;
 let view: View = { W: 480, H: 300, S: 1 };
 let toasts = 0;
@@ -180,7 +185,7 @@ const start = () => {
   fitView();
   play = atMoment(level, moment, route, {
     view: { W: view.W, H: view.H },
-    still: window.matchMedia(REDUCED_MOTION).matches,
+    still: reduced.value,
   });
   if (moment === 'playable') live();
   draw();

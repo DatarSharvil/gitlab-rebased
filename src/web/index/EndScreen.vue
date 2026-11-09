@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
-import { REDUCED_MOTION } from '../components/composables/useReducedMotion';
+import { useReducedMotion } from '../components/composables/useReducedMotion';
 import { useCountUp } from '../components/countup/useCountUp';
 import { formatFigure } from '../components/figureFormat';
 import { measure as measured } from '../components/measure';
@@ -81,7 +81,7 @@ const counted = useCountUp(
   { delay: COUNT.from, stagger: COUNT.each, duration: COUNT.for, ease: eo },
 );
 
-let still = false;
+const reduced = useReducedMotion();
 let focusing = 0;
 let ready = false;
 
@@ -174,7 +174,7 @@ const save = () => say(() => saveCard(browserSaveDevice(), cardImage, cardFileNa
 
 const tiltTo = (event: PointerEvent) => {
   const element = wrap.value;
-  if (!element || still) return;
+  if (!element || reduced.value) return;
   const r = element.getBoundingClientRect();
   const px = (event.clientX - r.left) / r.width;
   const py = (event.clientY - r.top) / r.height;
@@ -208,6 +208,9 @@ const fontsLoaded = async () => {
 };
 
 watch([shown, picks], paintCard);
+watch(reduced, (still) => {
+  if (still) left();
+});
 watch(archOpen, async (open) => {
   if (open) {
     await nextTick();
@@ -219,16 +222,15 @@ watch(archOpen, async (open) => {
 });
 
 onMounted(async () => {
-  still = window.matchMedia(REDUCED_MOTION).matches;
   paintField();
   window.addEventListener('resize', paintField);
   await fontsLoaded();
   ready = true;
   paintCard();
-  arrive.value = !still;
+  arrive.value = !reduced.value;
   focusing = window.setTimeout(
     () => headline.value?.focus({ preventScroll: true }),
-    still ? FOCUS_AFTER.still : FOCUS_AFTER.full,
+    reduced.value ? FOCUS_AFTER.still : FOCUS_AFTER.full,
   );
   requestAnimationFrame(() => {
     on.value = true;
