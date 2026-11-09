@@ -60,10 +60,7 @@ describe('shareCardFigures', () => {
       '2026',
     );
 
-    expect(figures.card.stats.slice(0, 2)).toMatchObject([
-      { value: '2', label: 'merged' },
-      { value: '1', label: 'reviewed' },
-    ]);
+    expect(figures.card.stats).toMatchObject({ mrs: 2, reviews: 1 });
   });
 
   it('counts only what merged within the year', () => {
@@ -71,15 +68,14 @@ describe('shareCardFigures', () => {
     const thisYear = authoredMR({ createdAt: '2026-04-01T00:00:00Z', mergedAt: '2026-04-01T08:00:00Z' });
     const { card } = shareCardFigures(sources(authored(lastYear, thisYear)), '2026');
 
-    expect(card.stats[0]).toMatchObject({ value: '1', label: 'merged' });
+    expect(card.stats.mrs).toBe(1);
   });
 
   it('names the archetype, and withholds it when the run read no diff statistics', () => {
     const read = shareCardFigures(sources(), '2026');
     const withheld = shareCardFigures(sources({}, { diffStats: false }), '2026');
 
-    expect(read.card).toMatchObject({ archetype: 'artisan', title: 'The Artisan' });
-    expect(withheld.card.archetype).toBeNull();
-    expect(withheld.card.title).toBeUndefined();
+    expect(read.card).toMatchObject({ archetype: 'artisan', role: 'Artisan' });
+    expect(withheld.card).toMatchObject({ archetype: null, role: 'Builder' });
   });
 });

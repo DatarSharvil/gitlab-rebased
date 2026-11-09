@@ -106,7 +106,7 @@ const along = (stops: readonly [number, Hex][], s: number) => {
   return mixLCH(c0, c1, clamp((s - a0) / (a1 - a0)));
 };
 
-const gateHeat = (r: number) => along(GHEAT, r);
+export const gateHeat = (r: number) => along(GHEAT, r);
 
 export const LUT_SIZE = 44;
 
