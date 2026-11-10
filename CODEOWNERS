@@ -1,9 +1,9 @@
 # Code owners for GitLab Rebased
 
 # Top-level catch-all, so every new or unlisted file has an owner.
-* @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sabadi1 @stingrayza
+* @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sina-gitlab @stingrayza
 
-[Data handling] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sabadi1 @stingrayza
+[Data handling] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sina-gitlab @stingrayza
 # Everything below decides what is safe to publish. A mistake here does not
 # surface as a visible bug -- it silently publishes private data to a public
 # site. Changes want a deliberate review, not a rubber stamp.
@@ -41,14 +41,14 @@
 # a page and is reviewed for correctness instead.
 /src/web/projections/
 
-[Pipeline and publishing] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sabadi1 @stingrayza
+[Pipeline and publishing] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sina-gitlab @stingrayza
 # The pipeline is what actually puts generated output on the public internet,
 # and every fork inherits it.
 /.gitlab-ci.yml
 /astro.config.ts
 /astro.config.service.ts
 
-[Project governance] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sabadi1 @stingrayza
+[Project governance] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sina-gitlab @stingrayza
 /CONTRIBUTING.md
 /CODEOWNERS
 /LICENSE
