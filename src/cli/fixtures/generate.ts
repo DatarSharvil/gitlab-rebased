@@ -9,6 +9,7 @@ import { saveToDotEnv } from '../dot_env';
 import { PUBLISHED_DATA_DIR, PUBLISHED_SCHEMAS } from '../published_data';
 import { logger } from '../run/logger';
 import { buildFixtures, type FixtureBundle } from './builders';
+import { markFixtures, whyNotOverwrite } from './overwrite';
 import { buildWorld, DEMO_SEED, DEMO_USERNAME } from './world';
 
 const SCHEMAS: { [Name in keyof FixtureBundle]: z.ZodType<FixtureBundle[Name]> } = PUBLISHED_SCHEMAS;
@@ -31,6 +32,7 @@ const program = new Command()
     '',
   )
   .option(`--${INCLUDE_PRIVATE_OPTION}`, 'Add private work, as `pnpm cli:run --includePrivate` does', false)
+  .option('-f, --force', 'Overwrite a report and .env that fixtures:generate did not write', false)
   .parse();
 
 const options = program.opts<{
@@ -40,7 +42,14 @@ const options = program.opts<{
   seed: string;
   without: string;
   includePrivate: boolean;
+  force: boolean;
 }>();
+
+const refusal = options.force ? undefined : await whyNotOverwrite(process.cwd());
+if (refusal !== undefined) {
+  logger.error(refusal);
+  process.exit(1);
+}
 
 const numeric = (flag: string, raw: string): number => {
   const value = Number(raw);
@@ -112,3 +121,4 @@ for (const [name, data] of validated) {
 logger.success(`Wrote ${validated.length} fixture files to ${outputPath} for ${world.username} ${year}`);
 
 await saveToDotEnv({ instanceUrl: options.instanceUrl, year }, logger);
+await markFixtures(process.cwd());
