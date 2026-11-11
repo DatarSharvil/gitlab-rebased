@@ -162,6 +162,7 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
         {{ sending ? 'Publishing…' : 'Publish my report' }}
       </RebasedButton>
       <RebasedButton v-if="heldHere" category="tertiary" @click="start">Gather my {{ year }} again</RebasedButton>
+      <RebasedButton v-else-if="viewer" category="tertiary" @click="askToGather">Let this tab gather</RebasedButton>
     </template>
 
     <p v-if="refusal" class="gl-m-0 gl-text-base gl-leading-20 gl-text-subtle">{{ refusal }}</p>
