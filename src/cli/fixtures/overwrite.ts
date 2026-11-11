@@ -28,7 +28,6 @@ const fingerprint = async (root: string): Promise<Record<string, string>> => {
   return Object.fromEntries([...files, ...values.map(([key, value]) => [`${DOT_ENV} ${key}`, value])]);
 };
 
-/** Records what fixtures:generate just wrote, so a later run can tell it from a report another writer left. */
 export const markFixtures = async (root: string): Promise<void> => {
   await writeFile(path.join(root, MARK), JSON.stringify(await fingerprint(root), null, 2));
 };

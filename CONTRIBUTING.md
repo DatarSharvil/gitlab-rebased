@@ -78,7 +78,7 @@ token:
 ```sh
 pnpm fixtures:generate                      # writes the same JSON into tmp/published/, plus a matching .env
 pnpm fixtures:generate --includePrivate     # the same, with private work, as GITLAB_PRIVATE_WORK=true
-pnpm fixtures:generate --force              # overwrite a report it did not write, where it and the verify gates stop
+pnpm fixtures:generate --force              # the same over a report it did not write, which it otherwise refuses
 pnpm astro:dev
 ```
 
