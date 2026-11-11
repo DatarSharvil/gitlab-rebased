@@ -8,11 +8,9 @@ import type { Logger } from './run/logger';
 import { toDirectory } from './run/sink';
 
 export interface Pulling {
-  /** The service's own address, as a browser opens it. */
   readonly from: string;
   readonly username: string;
   readonly year: number;
-  /** `REBASED_GATE_PASSWORD` of a service behind a gate. */
   readonly gate?: string;
   readonly fetch?: typeof fetch;
   readonly logger: Logger;
@@ -20,7 +18,7 @@ export interface Pulling {
 
 const REDIRECTS_FOLLOWED = 3;
 
-const unlocked = async ({ from, gate, fetch: fetching = fetch }: Pulling): Promise<string | undefined> => {
+const gateCookie = async ({ from, gate, fetch: fetching = fetch }: Pulling): Promise<string | undefined> => {
   if (gate === undefined) return undefined;
 
   const answered = await fetching(new URL(UNLOCK_PATH, from), {
@@ -54,7 +52,7 @@ const answerAt = async (pulling: Pulling, address: URL, cookie: string | undefin
 export const pullReport = async (pulling: Pulling): Promise<void> => {
   const { from, username, year, logger } = pulling;
   const address = new URL(`/${encodeURIComponent(username)}/${year}/${REPORT_FILE}`, from);
-  const answered = await answerAt(pulling, address, await unlocked(pulling));
+  const answered = await answerAt(pulling, address, await gateCookie(pulling));
 
   if (answered.status === 404) throw new Error(`${from} holds no public report of ${username} for ${year}`);
   if (!answered.ok) throw new Error(`${address} answered ${answered.status}`);

@@ -28,7 +28,6 @@ interface Serving {
   readonly gate?: string;
 }
 
-/** The service as `report.json.ts` and the gate in front of it answer, for the one report it holds. */
 const aService =
   ({ body = PULLED, gate }: Serving = {}): typeof fetch =>
   async (input, init) => {

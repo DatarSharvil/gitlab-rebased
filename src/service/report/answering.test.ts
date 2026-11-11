@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CORPUS_YEAR, publicCorpus as corpus, publishedCorpus } from '~/cli/published_data_double';
 import { REPORT_FILE } from '~/shared/pulling';
 import { pageHref, SHARE_CARD } from '~/web/components/sitePages';
@@ -9,6 +9,7 @@ import { CACHING, PAGES_VERSION, pagesOf, reportsIn } from '../serving/reports';
 import type { Provenance, Store } from '../serving/store';
 import { THE_INSTANCE } from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
+import { writtenLines } from '../testing/stdout';
 import { type Answer, type Answering, answerFor, askedFor } from './answering';
 
 const publicCorpus = publicReport(corpus, 'the public corpus');
@@ -248,7 +249,7 @@ describe('what the service answers at the address of a subject’s report', () =
   it('is the stored report and where it was gathered, at the address the page it renders has', async () => {
     const answer = await answering(`/${SUBJECT}/${REPORT}`, REPORT, asAnyone(await storeOf(YEAR)));
 
-    expect(answer.kind === 'report' && answer.pulled).toEqual({ ...GATHERED, report: publicCorpus });
+    expect(answer.kind === 'report' && answer.held).toEqual({ ...GATHERED, report: publicCorpus });
     expect(answer.kind === 'report' && answer.headers.get('cache-control')).toBe(CACHING);
   });
 
@@ -274,10 +275,24 @@ describe('what the service answers at the address of a subject’s report', () =
     expect(answer).toEqual({ kind: 'elsewhere', at: `/${SUBJECT}/${REPORT}` });
   });
 
-  it('refuses a stored report carrying private work rather than serving it', async () => {
-    const carrying = aStore({ ...UNPAGED, report: publishedCorpus });
+  describe('of a stored report carrying private work', () => {
+    afterEach(() => vi.restoreAllMocks());
 
-    await expect(answering(`/${SUBJECT}/${REPORT}`, REPORT, asAnyone(carrying))).rejects.toThrow(/private work/);
+    it('is nothing, and one line saying the service withheld it, naming only the year', async () => {
+      const written = writtenLines();
+      const carrying = aStore({ ...UNPAGED, report: publishedCorpus });
+
+      expect((await answering(`/${SUBJECT}/${REPORT}`, REPORT, asAnyone(carrying))).kind).toBe('nothing');
+      expect(written).toEqual([
+        expect.objectContaining({
+          severity: 'WARNING',
+          message: 'Report withheld',
+          reason: 'private work',
+          year: YEAR,
+        }),
+      ]);
+      expect(JSON.stringify(written)).not.toContain(SUBJECT);
+    });
   });
 });
 

@@ -1,6 +1,7 @@
 import { fromReport, readPublishedData } from '~/cli/published_data';
 import { PAGE_DATA, type PageData, type PagePath } from '~/web/projections/pageData';
-import { type PublicReport, publicReport } from './publicReport';
+import { log } from '../logging/serviceLog';
+import { isPublic, type PublicReport, publicReport } from './publicReport';
 import { type Pages, type Provenance, type Store, type StoredPage, theStore } from './store';
 import { accountIn } from './viewing';
 
@@ -40,23 +41,22 @@ interface Again {
   readonly pages: Pages;
 }
 
-export interface Pulled extends Provenance {
+export interface HeldReport extends Provenance {
   readonly report: PublicReport;
 }
 
 export interface Reports extends Pick<Store, 'stampOf' | 'yearsFor'> {
   save(report: PublicReport, year: string, provenance: Provenance): Promise<void>;
   pageFor(asked: Asked): Promise<Served | undefined>;
-  reportOf(subject: string, year: string): Promise<Pulled | undefined>;
+  reportOf(subject: string, year: string): Promise<HeldReport | undefined>;
 }
 
 const computing = new Map<string, Promise<Again | undefined>>();
 
-const readBack = async (report: unknown, year: string): Promise<PublicReport> => {
-  const at = `a stored report of ${year}`;
+const storedAt = (year: string): string => `a stored report of ${year}`;
 
-  return publicReport(await readPublishedData(fromReport(report, at)), at);
-};
+const readBack = async (report: unknown, year: string): Promise<PublicReport> =>
+  publicReport(await readPublishedData(fromReport(report, storedAt(year))), storedAt(year));
 
 const computedAgain = async (found: StoredPage, store: Store): Promise<Again | undefined> => {
   const stored = await store.find(found.username, found.year);
@@ -102,7 +102,12 @@ export const reportsIn = (store: Store): Reports => ({
   reportOf: async (subject, year) => {
     const stored = await store.find(subject, year);
 
-    return stored && { ...stored.provenance, report: await readBack(stored.report, stored.year) };
+    if (stored === undefined) return undefined;
+    const report = await readPublishedData(fromReport(stored.report, storedAt(stored.year)));
+
+    if (isPublic(report)) return { ...stored.provenance, report };
+    log.write('Report withheld', { year: stored.year, reason: 'private work' });
+    return undefined;
   },
   stampOf: (subject, year) => store.stampOf(subject, year),
   yearsFor: (subject) => store.yearsFor(subject),

@@ -14,5 +14,5 @@ export const GET: APIRoute = async ({ url, request, params, redirect }) => {
   if (answer.kind !== 'report') return new Response(null, { status: 404, headers: answer.headers });
 
   answer.headers.set('content-type', 'application/json');
-  return new Response(JSON.stringify(answer.pulled), { headers: answer.headers });
+  return new Response(JSON.stringify(answer.held), { headers: answer.headers });
 };

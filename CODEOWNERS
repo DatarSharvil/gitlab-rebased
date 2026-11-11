@@ -32,6 +32,7 @@
 /src/cli/run/etl_processor.ts
 /src/cli/published_data.ts
 /src/cli/pulled_report.ts
+/src/shared/pulling.ts
 /src/service/
 # A sink writes the published files, and what the run gathers is what a processor classifies.
 /src/cli/run/sink.ts

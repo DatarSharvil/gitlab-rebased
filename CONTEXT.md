@@ -213,9 +213,9 @@ and the year, found by the username, and `REBASED_DATABASE_URL` names the databa
 writer stores a **public report** through `save` on `Reports` in `src/service/serving/reports.ts`, which computes its
 page data, and `savedSet` in `src/service/running/gathering.ts` refuses a record set carrying any **private work**.
 
-A route is typed against `Reports`, from `theReports()`: save a report, find a page of one, its stamp or its
-subject's years. `Store` adds what an operator needs — listing reports and runs, whether the database
-is reachable, closing it — and what a subject needs to take a year down with its runs and record sets, and implements
+A route is typed against `Reports`, from `theReports()`: save a report, find a page of one, the report itself, its
+stamp or its subject's years. `Store` adds what an operator needs — listing reports and runs, whether the database is
+reachable, closing it — and what a subject needs to take a year down with its runs and record sets, and implements
 `Sessions`, which holds what a jar refers to and when its subject first came in a season. The in-memory store the
 tests use mirrors the SQL's folding and ordering through `src/service/serving/holding.ts`; `theStoreContract` runs one
 suite against both.
@@ -307,10 +307,15 @@ Prometheus text format on a port of its own that Runway's collector scrapes. A l
 report page or a processor, never a subject or a path: the series budget is shared with every Runway service.
 `src/rules/runway_manifests.test.ts` holds the manifests to the port and path it serves.
 
-**Answer** — what the service answers at a subject's address, from `answerFor` in
-`src/service/report/answering.ts`: another address to go to, the years it holds and no report, a page of one, or that
-the page the reader holds is unchanged. It decides which, and a route applies it. The address a redirect names is a
-path on this origin, through `aPathHere`.
+**Answer** — what the service answers at a subject's address, from `answerFor` in `src/service/report/answering.ts`:
+another address to go to, the years it holds and no report, a page of one, a **held report**, or that the page the
+reader holds is unchanged. It decides which, and a route applies it. The address a redirect names is a path on this
+origin, through `aPathHere`.
+
+**Held report** — a stored **public report** with its **provenance**, as `reportOf` on `Reports` reads it back:
+`HeldReport` in `src/service/serving/reports.ts`. Served at `/<subject>/<year>/report.json`, in the shape
+`pnpm report:pull` reads off `src/shared/pulling.ts`. A stored row carrying private work is answered 404, and
+`Report withheld` says so.
 
 **Caching licence** — how long an answer at a subject's address may be kept: `CACHING` in
 `src/service/serving/reports.ts`, the same hour for every year and for a miss. A page's `ETag` is when its report was
