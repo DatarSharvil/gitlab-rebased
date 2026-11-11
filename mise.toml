@@ -26,20 +26,26 @@ description = "Check out a merge request into a worktree beside this one and sta
 usage = '''
 arg "<n>" help="The merge request's number"
 flag "-R --repo <repo>" help="The project, as glab -R takes it; glab infers it from git remote otherwise"
-flag "--dry-run" help="Print the commands instead of running them"
+flag "--dry-run" help="Print the commands instead of running them, asking GitLab nothing"
 '''
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-run() { if [ "${usage_dry_run:-false}" = true ]; then echo "+ $*"; else "$@"; fi; }
+dry="${usage_dry_run:-false}"
+run() { if [ "$dry" = true ]; then echo "+ $*"; else "$@"; fi; }
 
-web_url=$(glab mr view "$usage_n" ${usage_repo:+-R "$usage_repo"} -F json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).web_url')
-project="${web_url%/-/merge_requests/*}.git"
 common=$(git rev-parse --path-format=absolute --git-common-dir)
 dir="$(dirname "$(dirname "$common")")/rebased-mr-$usage_n"
 
-git fetch --quiet "$project" "refs/merge-requests/$usage_n/head"
-sha=$(git rev-parse FETCH_HEAD)
+if [ "$dry" = true ]; then
+  run glab mr view "$usage_n" ${usage_repo:+-R "$usage_repo"} -F json
+  project='<project>'
+else
+  web_url=$(glab mr view "$usage_n" ${usage_repo:+-R "$usage_repo"} -F json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).web_url')
+  project="${web_url%/-/merge_requests/*}.git"
+fi
+run git fetch --quiet "$project" "refs/merge-requests/$usage_n/head"
+sha=$(if [ "$dry" = true ]; then echo '<head>'; else git rev-parse FETCH_HEAD; fi)
 if [ -e "$dir" ]; then
   run git -C "$dir" checkout --detach "$sha"
 else
@@ -48,5 +54,5 @@ fi
 run mise trust --quiet "$dir"
 run mise -C "$dir" install
 run mise -C "$dir" exec -- pnpm install
-run mise -C "$dir" exec -- pnpm storybook
+run mise -C "$dir" exec -- pnpm exec storybook dev --port 6007 --ci
 '''
