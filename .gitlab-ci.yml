@@ -94,8 +94,11 @@ build:
     - pnpm service:build
     - pnpm storybook:build
   artifacts:
+    # GitLab links a job's whole artifact browser here; where Pages is on, an .html file in it opens as a page.
+    expose_as: 'Storybook and sample site'
     paths:
       - public/
+      - tmp/storybook/
       - tmp/service/
     expire_in: 1 week
   rules: *canonical-only
