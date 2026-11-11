@@ -1,14 +1,11 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { documents, ROOT, scripts } from './tree';
+import { documents, scripts, tasks } from './tree';
 
 const FENCE = /^```(\S*)/;
 const A_SHELL = ['', 'sh', 'bash'];
 
 const A_COMMAND = /^pnpm\s+(\S+)(?:\s+(\S+))?/;
 const A_TASK_COMMAND = /^mise\s+run\s+(\S+)/;
-const A_TASK = /^\[tasks\.([^\]]+)\]/gm;
 
 const BUILT_IN = ['install', 'exec', 'add', 'remove', 'dlx', 'vitest', 'astro', 'run'];
 
@@ -43,9 +40,6 @@ const missing = (command: RegExp, declared: ReadonlySet<string>): string[] =>
       .filter(({ script }) => !declared.has(script))
       .map(({ line, script }) => `${name}:${line}: ${script}`),
   );
-
-const tasks = (): ReadonlySet<string> =>
-  new Set([...readFileSync(join(ROOT, 'mise.toml'), 'utf8').matchAll(A_TASK)].map(([, task]) => task));
 
 describe('a pnpm command a document offers to be pasted', () => {
   it('is read in every project skill as in the docs, since a skill runs its commands unread', () => {

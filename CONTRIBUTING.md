@@ -49,16 +49,17 @@ GitLab data. Use [GitLab's responsible disclosure process](https://about.gitlab.
 
 ## Getting set up
 
-With `brew install mise git glab` and `glab auth login` done, in a clone:
+With what [doc/Design.md](doc/Design.md) installs first, in a clone:
 
 ```sh
+mise trust       # once a clone: mise runs no task from a mise.toml it was not told to trust
 mise run setup   # Node and pnpm at their pinned versions, dependencies, sample data
 ```
 
 Node is pinned in `mise.toml`, pnpm by `packageManager` in `package.json`, and
 [mise](https://mise.jdx.dev/) reads both. pnpm refuses to run at any other version, so match
 them by hand if you do not use mise. Storybook and `pnpm astro:dev` need nothing more;
-[doc/Design.md](doc/Design.md) is the short version for previewing a design change.
+doc/Design.md is the short version for previewing a design change.
 
 Docker is only for the service and its tests:
 
