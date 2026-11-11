@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { takeDownYourYear, waitingOnGitLab, yearsToGather, yourYears } from './yourYears';
+import { clockAt, takeDownYourYear, waitingOnGitLab, yearsToGather, yourYears } from './yourYears';
 
 const answering = (answer: { status?: number; body?: unknown } | Error) => {
   const asked: { url: string; init?: RequestInit }[] = [];
@@ -82,5 +82,9 @@ describe('a run waiting on GitLab', () => {
   it('says until when, as hours and minutes on the reader’s clock', () => {
     expect(waitingOnGitLab('2027-01-02T16:04:05.000Z', 'UTC')).toBe("Waiting for GitLab's rate limit until 16:04");
     expect(waitingOnGitLab('2027-01-02T16:04:05.000Z', 'Asia/Kolkata')).toBe("Waiting for GitLab's rate limit until 21:34"); // biome-ignore format: one case a line
+  });
+
+  it('reads the clock it waits until on its own, for the loader to set beside the sets', () => {
+    expect(clockAt('2027-01-02T16:04:05.000Z', 'Asia/Kolkata')).toBe('21:34');
   });
 });

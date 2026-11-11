@@ -115,47 +115,56 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
 </script>
 
 <template>
-  <StorySurface :gathering="drawn" :year="year">
-    <h2 v-if="!showsARun(drawn)" :class="LEDE">Gather your {{ year }}</h2>
+  <StorySurface :gathering="drawn" :year="year" :handle="viewer?.username">
+    <template v-if="!showsARun(drawn)">
+      <h2 :class="LEDE">Gather your {{ year }}</h2>
 
-    <p v-if="!application" :class="LEDE">
-      No sign-in here, so no gather either. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
-    </p>
+      <p v-if="!application" :class="LEDE">
+        No sign-in here, so no gather either. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
+      </p>
 
-    <p v-else-if="asking" :class="LEDE">One moment…</p>
+      <p v-else-if="asking" :class="LEDE">One moment…</p>
 
-    <template v-else>
-      <div v-if="!viewer" class="gl-mt-7">
-        <RebasedButton variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
-      </div>
-      <div v-else-if="heldHere" class="gl-mt-7">
-        <RebasedButton variant="confirm" :disabled="gathering" @click="start">
-          {{ gathering ? 'Gathering…' : `Gather my ${year}` }}
-        </RebasedButton>
-      </div>
-      <div v-else class="gl-mt-7">
-        <RebasedButton variant="confirm" @click="askToGather">Let this tab gather</RebasedButton>
-      </div>
+      <template v-else>
+        <div v-if="!viewer" class="gl-mt-7">
+          <RebasedButton variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
+        </div>
+        <div v-else-if="heldHere" class="gl-mt-7">
+          <RebasedButton variant="confirm" :disabled="gathering" @click="start">
+            {{ gathering ? 'Gathering…' : `Gather my ${year}` }}
+          </RebasedButton>
+        </div>
+        <div v-else class="gl-mt-7">
+          <RebasedButton variant="confirm" @click="askToGather">Let this tab gather</RebasedButton>
+        </div>
+      </template>
+
+      <GatherSets v-if="run" :sets="sets">
+        <span>{{ run.arrivals.length }} of {{ EVERY_SET }} record sets</span>
+        <span v-if="firstFigure !== undefined">first figure after {{ seconds(firstFigure) }}</span>
+        <span v-if="run.endedMs !== undefined">
+          {{ run.failure ? 'stopped after' : 'whole run' }} {{ seconds(run.endedMs) }}
+        </span>
+      </GatherSets>
+
+      <SignedInAs v-if="viewer" :viewer="viewer" class="gl-mt-6" />
     </template>
 
-    <GatherSets v-if="run" :sets="sets">
-      <span>{{ run.arrivals.length }} of {{ EVERY_SET }} record sets</span>
-      <span v-if="firstFigure !== undefined">first figure after {{ seconds(firstFigure) }}</span>
-      <span v-if="!gathering && run.endedMs !== undefined">
-        {{ run.failure ? 'stopped after' : 'whole run' }} {{ seconds(run.endedMs) }}
-      </span>
-      <template #beside>
-        <span v-if="gathering" class="gl-font-monospace gl-text-sm text-(--mute)">{{ seconds(runningMs) }}</span>
-        <template v-if="whole">
-          <RebasedButton v-if="served" variant="confirm" :href="served">Open my {{ run.year }}</RebasedButton>
-          <RebasedButton v-else variant="confirm" :disabled="sending" @click="publish">
-            {{ sending ? 'Publishing…' : 'Publish my report' }}
-          </RebasedButton>
-        </template>
-      </template>
-    </GatherSets>
-    <p v-if="refusal" class="gl-mt-4 gl-text-base gl-leading-20 gl-text-subtle">{{ refusal }}</p>
+    <p v-else-if="gathering" class="gl-m-0 gl-font-monospace gl-text-sm text-(--fg2) tabular-nums" aria-hidden="true">
+      {{ seconds(runningMs) }}
+    </p>
 
-    <SignedInAs v-if="viewer" :viewer="viewer" class="gl-mt-6" />
+    <template v-else-if="whole && run">
+      <RebasedButton v-if="served" variant="confirm" :href="served" data-loader-action>
+        Open my {{ run.year }}
+      </RebasedButton>
+      <RebasedButton v-else variant="confirm" :disabled="sending" data-loader-action @click="publish">
+        {{ sending ? 'Publishing…' : 'Publish my report' }}
+      </RebasedButton>
+      <RebasedButton v-if="heldHere" category="tertiary" @click="start">Gather my {{ year }} again</RebasedButton>
+      <RebasedButton v-else-if="viewer" category="tertiary" @click="askToGather">Let this tab gather</RebasedButton>
+    </template>
+
+    <p v-if="refusal" class="gl-m-0 gl-text-base gl-leading-20 gl-text-subtle">{{ refusal }}</p>
   </StorySurface>
 </template>

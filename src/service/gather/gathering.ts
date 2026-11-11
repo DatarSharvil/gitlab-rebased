@@ -52,7 +52,7 @@ export const setsIn = (run: Run): { name: string; tallies?: Tally[] }[] =>
   });
 
 export const gatheringIn = (run: Run | undefined, going: boolean): Gathering => {
-  if (going && run !== undefined) return { kind: 'sets', done: run.arrivals.length, of: EVERY_SET, held: false };
+  if (going && run !== undefined) return { kind: 'sets', done: run.arrivals.length, of: EVERY_SET };
   if (run?.endedMs === undefined) return REST;
   return run.failure === undefined ? { kind: 'whole', of: EVERY_SET } : { kind: 'stopped' };
 };

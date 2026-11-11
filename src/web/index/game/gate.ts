@@ -1,8 +1,8 @@
 // Ported from kit 2026-11-08: the gate field before sign-in, the beam over the breathing grid (game.js 1333-1393).
 import { hexRGB } from '../../components/hex';
+import { angleOf, beamField, breathing, type Cells, cellsOf, GR, GSTOPS, LUT_SIZE, lutOf } from './gateField';
 import { bay, type CanvasOf, contextOf, ditherV, makeShimmer } from './kitDither';
 import { clamp, type Hex, mixLCH, rgba, TAU } from './kitPalette';
-import { angleOf, beamField, breathing, type Cells, cellsOf, GR, GSTOPS, LUT_SIZE, lutOf } from './loader';
 import type { G2 } from './paint';
 
 const BASE_RAMP = ['#141318', '#1a191f', '#211f27', '#24222a', '#1c1b21'];

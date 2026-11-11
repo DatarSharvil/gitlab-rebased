@@ -133,7 +133,7 @@ test.describe('a run a signed-in subject asks for', () => {
     await page.getByRole('button', { name: `Gather my ${THIS_YEAR}` }).click();
 
     await expect(page.getByRole('heading', { name: `Gathering your ${THIS_YEAR}.` })).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText(`3 of 8 record sets ${WAITING_UNTIL}`, { useInnerText: true });
+    await expect(page.getByRole('status')).toHaveText(`3 of 8 record sets. ${WAITING_UNTIL}.`);
   });
 
   test('gathers again a year already held, picked from those since the account was created', async ({

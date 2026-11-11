@@ -1,13 +1,19 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, useTemplateRef, watch } from 'vue';
 import GateCanvas from '~/web/index/GateCanvas.vue';
 import GameLockup from '~/web/index/game/GameLockup.vue';
 import { STORY_INKS } from '~/web/index/palette';
-import { type Gathering, hudOf, REST } from './runShown';
+import GatherLoader from './GatherLoader.vue';
+import { type Gathering, hudOf, loaderOf, REST, showsARun } from './runShown';
 
-const { gathering = REST, year = new Date().getUTCFullYear() } = defineProps<{
+const {
+  gathering = REST,
+  year = new Date().getUTCFullYear(),
+  handle = undefined,
+} = defineProps<{
   gathering?: Gathering;
   year?: number;
+  handle?: string;
 }>();
 
 const thisYear = new Date().getUTCFullYear();
@@ -20,22 +26,70 @@ const sentence = computed(() => {
 });
 
 const hud = computed(() => hudOf(gathering));
+
+const run = computed(() => (showsARun(gathering) ? gathering : undefined));
+
+const lines = computed(() => (run.value ? loaderOf(run.value).lines : []));
+
+const hex = (index: number) => `0x${String(index).padStart(4, '0')}`;
+
+const panel = useTemplateRef<HTMLElement>('panel');
+const title = useTemplateRef<HTMLElement>('title');
+
+let offered: HTMLElement | undefined;
+
+const focusLost = () => document.activeElement === null || document.activeElement === document.body;
+
+const settleFocus = () => {
+  const action = panel.value?.querySelector<HTMLElement>('[data-loader-action]') ?? undefined;
+
+  if (action && action !== offered) action.focus({ preventScroll: true });
+  else if (!action && run.value && focusLost()) title.value?.focus({ preventScroll: true });
+  offered = action;
+};
+
+let watching: MutationObserver | undefined;
+
+onMounted(() => {
+  watching = new MutationObserver(settleFocus);
+  if (panel.value) watching.observe(panel.value, { childList: true, subtree: true });
+  if (run.value) settleFocus();
+});
+
+onUnmounted(() => watching?.disconnect());
+
+watch(
+  () => run.value !== undefined,
+  async () => {
+    await nextTick();
+    if (focusLost()) title.value?.focus({ preventScroll: true });
+    settleFocus();
+  },
+);
 </script>
 
 <template>
-  <div class="surface gl-dark-scope gl-antialiased scheme-dark" :style="STORY_INKS">
-    <GateCanvas />
+  <div :class="['surface gl-dark-scope gl-antialiased scheme-dark', { loading: run }]" :style="STORY_INKS">
+    <GatherLoader v-if="run" :gathering="run" :year="year" :handle="handle" />
+    <GateCanvas v-else />
     <div class="hud">
       <p class="lockup"><GameLockup /><span class="gl-sr-only">GitLab</span></p>
       <p v-if="hud" class="readout" aria-hidden="true" data-hud>{{ hud }}</p>
     </div>
     <div class="column">
-      <div class="panel">
-        <div aria-live="polite">
-          <h1 class="view-title">
-            {{ sentence }}
-          </h1>
-        </div>
+      <div ref="panel" class="panel">
+        <h1 ref="title" tabindex="-1" :class="['view-title', { 'gl-sr-only': run }]">
+          {{ sentence }}
+        </h1>
+        <ol v-if="lines.length > 0" class="glog" aria-hidden="true">
+          <li v-for="(line, index) in lines" :key="line.label" :class="line.done ? 'ok' : 'run'">
+            <b>{{ hex(index) }}</b><span>{{ line.label }}</span><em>{{ line.value }}</em
+            ><i
+              ><template v-if="line.done">OK</template
+              ><s v-else class="gspin"><span></span><span></span><span></span><span></span></s></i
+            >
+          </li>
+        </ol>
         <slot />
       </div>
     </div>
@@ -46,9 +100,12 @@ const hud = computed(() => hudOf(gathering));
 .surface {
   --fg: #f7f7f5;
   --fg2: rgba(247, 247, 245, 0.62);
+  --fg3: rgba(247, 247, 245, 0.22);
+  --acc: #fb8017;
   --st: env(safe-area-inset-top, 0px);
   --sl: env(safe-area-inset-left, 0px);
   --sr: env(safe-area-inset-right, 0px);
+  --f-sans: "GitLab Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   --f-mono: "GitLab Mono", "JetBrains Mono", ui-monospace, monospace;
   position: relative;
   min-height: 100svh;
@@ -71,9 +128,11 @@ const hud = computed(() => hudOf(gathering));
 }
 .readout {
   position: absolute;
-  right: max(24px, var(--sr));
-  top: calc(28px + var(--st));
+  right: max(18px, calc(var(--sr) - 6px));
+  top: calc(24px + var(--st));
   margin: 0;
+  padding: 4px 6px;
+  background: rgba(15, 14, 19, 0.8);
   font: 500 12px / 1 var(--f-mono);
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -94,6 +153,148 @@ const hud = computed(() => hudOf(gathering));
   background: #050408;
   color: var(--ink);
 }
+.view-title:focus {
+  outline: none;
+}
+.loading .column {
+  position: absolute;
+  left: 50%;
+  top: calc(49.5% + 28px);
+  display: block;
+  width: max(320px, 27.6vw);
+  min-height: 0;
+  padding: 0 0 24px;
+  transform: translateX(-50%);
+}
+.loading .panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  background: none;
+  color: var(--fg);
+}
+.loading .panel :deep(a),
+.loading .panel :deep(button) {
+  width: 100%;
+  min-height: 44px;
+  border-color: var(--fg3);
+  border-radius: 0;
+  background: rgba(24, 23, 29, 0.9);
+  color: var(--fg);
+}
+.loading .panel :deep(p) {
+  margin: 0;
+  padding: 8px 12px;
+  background: rgba(24, 23, 29, 0.9);
+}
+.loading .panel :deep([data-loader-action]) {
+  min-height: 48px;
+  padding: 0 24px;
+  border-color: var(--fg);
+  border-radius: 0;
+  background: var(--fg);
+  color: #18171d;
+  font: 500 14px / 1.5 var(--f-sans);
+  letter-spacing: -0.01em;
+}
+.loading .panel :deep([data-loader-action]:hover) {
+  border-color: #fff;
+  background: #fff;
+  color: #18171d;
+}
+.loading .panel :deep([data-loader-action]:focus-visible) {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.loading .panel :deep([data-loader-action][disabled]) {
+  border-color: transparent;
+  background: rgba(247, 247, 245, 0.1);
+  color: var(--fg2);
+}
+.glog {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 12px / 1.9 var(--f-mono);
+}
+.glog li {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 12px;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.glog li b {
+  font-weight: 500;
+  color: var(--fg3);
+}
+.glog li em {
+  font-style: normal;
+  text-align: right;
+}
+.glog li > i {
+  font-style: normal;
+  color: var(--acc);
+  min-width: 2ch;
+}
+.glog li.ok {
+  color: var(--fg2);
+}
+.glog li.ok em {
+  color: var(--fg);
+}
+.glog li.ok > i {
+  color: var(--mint, #84d4b6);
+}
+.gspin {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  width: 9px;
+  height: 9px;
+  vertical-align: -1px;
+  text-decoration: none;
+  color: var(--acc);
+}
+.gspin span {
+  background: currentColor;
+  animation: gspinf 0.8s steps(1) infinite;
+}
+.gspin span:nth-child(2) {
+  animation-delay: -0.6s;
+}
+.gspin span:nth-child(4) {
+  animation-delay: -0.4s;
+}
+.gspin span:nth-child(3) {
+  animation-delay: -0.2s;
+}
+@keyframes gspinf {
+  0% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (max-width: 759px) {
+  .loading .column {
+    width: min(88vw, 360px);
+  }
+  .glog {
+    font-size: 11px;
+  }
+  .glog li {
+    gap: 9px;
+  }
+}
 @media (max-height: 520px) and (orientation: landscape) {
   .lockup {
     left: max(18px, var(--sl));
@@ -101,12 +302,20 @@ const hud = computed(() => hudOf(gathering));
     height: 15px;
   }
   .readout {
-    right: max(18px, var(--sr));
-    top: calc(15px + var(--st));
+    right: max(12px, calc(var(--sr) - 6px));
+    top: calc(11px + var(--st));
     font-size: 11px;
   }
   .column {
     padding-top: calc(44px + var(--st));
+  }
+  .loading .column {
+    padding-top: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gspin span {
+    animation: none;
   }
 }
 </style>

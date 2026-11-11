@@ -2,30 +2,19 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import EndScreen from './EndScreen.vue';
-import GameLoader from './GameLoader.vue';
 import './game/gameTokens.css';
 import type { Level } from './game/engine';
 import { type BeamedOut, drawFinale, type Finale, finaleOf } from './game/finale';
 import { frameLoop } from './game/frameLoop';
-import { controlFor, ownsKeys } from './game/input';
+import { cellsOf, type Point } from './game/gateField';
+import { controlFor } from './game/input';
 import { type CanvasOf, contextOf } from './game/kitDither';
 import { clamp } from './game/kitPalette';
 import { type RunLevel, runLevels } from './game/levelPlans';
 import { padded } from './game/levelText';
-import { drawGather, drawLoader, drawOpening, type GateField, gateField, type Point } from './game/loader';
+import { drawOpening, type OpeningField } from './game/opening';
 import type { KeyScript } from './game/playLevel';
-import {
-  beamedOut,
-  createRun,
-  type LoaderStep,
-  type Run,
-  type RunEvent,
-  restartRun,
-  startRun,
-  stepRun,
-  stepSeconds,
-  wipeSeconds,
-} from './game/run';
+import { beamedOut, createRun, type Run, type RunEvent, restartRun, startRun, stepRun, wipeSeconds } from './game/run';
 import { cssSize, fitView as fitted, type View } from './game/view';
 import { drawWipe, type WipeField, type WipeSurface, wipeAtmosphere, wipeField, wipeSurface } from './game/wipe';
 import LevelCard from './LevelCard.vue';
@@ -34,12 +23,12 @@ import type { StoryFigures } from './storyFigures';
 import type { StoryContext } from './storyLevels';
 import { storyLevels } from './storyLevels';
 
-export type RunOpening = 'loader' | 'ready' | 'card';
+export type RunOpening = 'boot' | 'card';
 
 const {
   figures,
   context,
-  opens = 'loader',
+  opens = 'boot',
 } = defineProps<{
   figures: StoryFigures;
   context: StoryContext;
@@ -60,8 +49,7 @@ let levels: RunLevel[] = [];
 const root = useTemplateRef<HTMLElement>('root');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 
-const phase = ref<Run['phase']>('loading');
-const loader = ref({ t: 0, u: 0, step: 0, word: 'Loading' });
+const phase = ref<Run['phase']>('opening');
 const chrome = ref(false);
 const card = ref({ shown: false, light: false, number: '', name: '', objective: '' });
 const atmosphere = ref(1);
@@ -70,22 +58,19 @@ const canvasSize = ref({ width: '0px', height: '0px' });
 const got = ref(0);
 const total = ref(0);
 
-const steps = shallowRef<LoaderStep[]>([]);
-const per = ref(0);
-
 const reduced = useReducedMotion();
 let run: Run | undefined;
 
 let view: View = { W: 480, H: 300, S: 1 };
-let field: GateField | undefined;
+let field: OpeningField | undefined;
 let wipeAt: WipeSurface | undefined;
 let wiping: WipeField | undefined;
 let scratch: HTMLCanvasElement | undefined;
+let resizing: ResizeObserver | undefined;
 let first: Playing | undefined;
 let pending: Playing | undefined;
 let finale: Finale | undefined;
 let point: Point = { x: 240, y: 150 };
-let T = 0;
 
 const canvasOf: CanvasOf = (width, height) =>
   Object.assign(document.createElement('canvas'), { width: Math.max(1, width | 0), height: Math.max(1, height | 0) });
@@ -125,9 +110,6 @@ const handle = (events: RunEvent[]) => {
 const sync = () => {
   if (!run) return;
   phase.value = run.phase;
-  const { t, u, step, word } = run.loader;
-  if (loader.value.step !== step || loader.value.word !== word || loader.value.u !== u)
-    loader.value = { t, u, step, word };
   chrome.value = run.chrome;
   const fade = run.wipe ? wipeAtmosphere(run.wipe.t) : 1;
   if (atmosphere.value !== fade) atmosphere.value = fade;
@@ -139,11 +121,8 @@ const draw = () => {
   const target = canvas.value;
   if (!target || !run) return;
   const X = contextOf(target);
-  if (run.phase === 'loading' || run.phase === 'ready' || run.phase === 'gathering') {
-    field ??= gateField(canvasOf, view.W, view.H);
-    if (run.phase === 'gathering') drawGather(X, field, run.warp, point, T);
-    else drawLoader(X, field, { t: run.loader.t, u: run.loader.u, T, still: reduced.value });
-  } else if (run.phase === 'opening' && field) {
+  if (run.phase === 'opening') {
+    field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
     scratch ??= canvasOf(view.W, view.H);
     drawOpening(X, scratch, field, run.warp, point);
   } else if (run.phase === 'finale' && finale) {
@@ -157,7 +136,6 @@ const draw = () => {
 const advance = (dt: number) => {
   if (!run) return;
   handle(stepRun(run, dt));
-  if (!reduced.value) T += dt;
   draw();
   sync();
 };
@@ -178,7 +156,7 @@ const fitView = () => {
 };
 
 const start = () => {
-  if (run?.phase !== 'ready') return;
+  if (!run) return;
   first = firstLevel();
   handle(startRun(run));
   sync();
@@ -233,8 +211,6 @@ const again = () => {
 };
 
 const opened = (run: Run) => {
-  handle(stepRun(run, SETTLE));
-  if (opens === 'ready') return;
   start();
   handle(stepRun(run, SETTLE));
   toNext();
@@ -250,42 +226,36 @@ const keyDown = (event: KeyboardEvent) => {
   if (run?.phase === 'ended' && controlFor(event) === 'restart') {
     event.preventDefault();
     if (!event.repeat) again();
-    return;
   }
-  if (event.key !== 'Enter' || run?.phase !== 'ready' || ownsKeys(event.target)) return;
-  event.preventDefault();
-  start();
 };
 
 onMounted(() => {
   levels = runLevels(storyLevels(figures, context));
   total.value = levels.length;
-  const started = createRun({ figures, levels: levels.length, still: reduced.value });
+  const started = createRun({ levels: levels.length, still: reduced.value });
   run = started;
-  steps.value = started.steps;
-  per.value = stepSeconds(started);
   fitView();
   window.addEventListener('keydown', keyDown);
-  window.addEventListener('resize', refit);
-  if (opens !== 'loader') {
+  resizing = new ResizeObserver(refit);
+  if (root.value) resizing.observe(root.value);
+  if (opens === 'card') {
     opened(started);
     draw();
     sync();
     return;
   }
+  start();
   loop.start();
 });
 
 watch(reduced, (still) => {
-  if (!run) return;
-  run.still = still;
-  per.value = stepSeconds(run);
+  if (run) run.still = still;
 });
 
 onUnmounted(() => {
   loop.stop();
   window.removeEventListener('keydown', keyDown);
-  window.removeEventListener('resize', refit);
+  resizing?.disconnect();
 });
 </script>
 
@@ -302,20 +272,6 @@ onUnmounted(() => {
       :on-restarted="again"
     />
     <canvas ref="canvas" class="overlay" aria-hidden="true" :style="canvasSize" />
-    <GameLoader
-      v-if="phase === 'loading' || phase === 'ready' || phase === 'gathering'"
-      :steps="steps"
-      :step="loader.step"
-      :t="loader.t"
-      :per="per"
-      :word="loader.word"
-      :u="loader.u"
-      :ready="phase === 'ready'"
-      :warping="phase === 'gathering'"
-      :handle="context.reader.username"
-      :year="context.gitlabYear"
-      @start="start"
-    />
     <LevelCard v-bind="card" />
     <EndScreen
       v-if="phase === 'ended'"

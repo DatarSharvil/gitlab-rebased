@@ -5,6 +5,7 @@ import {
   ASKING,
   askedForAGather,
   holding,
+  IN_AN_HOUR,
   SIGNED_IN,
   SIGNED_OUT,
   theQueue,
@@ -44,6 +45,23 @@ export const LookingForYears: Story = { parameters: { replies: { ...SIGNED_IN, '
 export const RunQueued: Story = {
   args: { offersAGather: true },
   parameters: { replies: { ...NOTHING_HELD, ...theQueue({ state: 'queued', position: 3, of: 9 }) } },
+  play: askedForAGather,
+};
+
+export const RunRunning: Story = {
+  parameters: { replies: { ...NOTHING_HELD, ...theQueue({ state: 'running', sets: 4, of: 9 }) } },
+  play: askedForAGather,
+};
+
+export const RunWaitingOnGitLab: Story = {
+  parameters: {
+    replies: { ...NOTHING_HELD, ...theQueue({ state: 'waiting', until: IN_AN_HOUR, sets: 4, of: 9 }) },
+  },
+  play: askedForAGather,
+};
+
+export const RunStopped: Story = {
+  parameters: { replies: { ...NOTHING_HELD, ...theQueue({ state: 'stopped' }) } },
   play: askedForAGather,
 };
 

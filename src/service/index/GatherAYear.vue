@@ -2,12 +2,10 @@
 import { computed, onUnmounted, ref, watch } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedFormSelect from '~/web/components/rebased/RebasedFormSelect.vue';
-import { css } from '~/web/index/palette';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
-import { waitingOnGitLab, type YearHeld, yearsToGather } from '../serving/yourYears';
-import GatherSets from '../surface/GatherSets.vue';
-import { type Gathering, gatheringOf } from '../surface/runShown';
+import { type YearHeld, yearsToGather } from '../serving/yourYears';
+import { type Gathering, gatheringOf, showsARun } from '../surface/runShown';
 
 interface Props {
   joinedAt: string;
@@ -20,8 +18,6 @@ const props = defineProps<Props>();
 const emit = defineEmits<{ stored: []; gathering: [year: number, gathering: Gathering] }>();
 
 const thisYear = new Date().getUTCFullYear();
-
-const ORANGE_INK = css([255, 138, 58]);
 
 const offered = computed(() => yearsToGather(props.joinedAt, Date.now()));
 
@@ -40,9 +36,11 @@ const asked = ref(thisYear);
 
 const run = ref<RunState>();
 
+const gathering = computed(() => gatheringOf(run.value));
+
 const failure = ref<string>();
 
-watch(run, (now) => emit('gathering', asked.value, gatheringOf(now)));
+watch(gathering, (now) => emit('gathering', asked.value, now));
 
 const ASK_EVERY_MS = 1000;
 
@@ -103,30 +101,15 @@ const invitation = computed(() => {
 </script>
 
 <template>
-  <div>
-    <GatherSets v-if="run && run.state !== 'stopped'">
-      <span v-if="run.state === 'queued'">number {{ run.position }} in the queue</span>
-      <template v-else-if="run.state === 'running' || run.state === 'waiting'">
-        <span>{{ run.sets }} of {{ run.of }} record sets</span>
-        <span v-if="run.state === 'waiting'" :style="{ color: ORANGE_INK }">{{ waitingOnGitLab(run.until) }}</span>
-      </template>
-      <template #beside>
-        <a
-          v-if="run.state === 'queued' && offersAGather && asked === thisYear"
-          href="/gather"
-          class="gl-font-bold gl-text-link"
-        >
-          Gather in browser
-        </a>
-        <RebasedButton v-if="run.state === 'stored'" variant="confirm" :href="run.at">
-          Open my {{ asked }}
-        </RebasedButton>
-      </template>
-    </GatherSets>
-    <div
-      v-if="!run || run.state === 'stopped' || run.state === 'stored'"
-      class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-3"
-    >
+  <div :class="showsARun(gathering) && 'gl-flex gl-flex-col gl-gap-3'">
+    <template v-if="run?.state === 'queued' && offersAGather && asked === thisYear">
+      <RebasedButton variant="confirm" href="/gather" data-loader-action>Gather in browser</RebasedButton>
+    </template>
+    <template v-if="run?.state === 'stored'">
+      <RebasedButton variant="confirm" :href="run.at" data-loader-action>Open my {{ asked }}</RebasedButton>
+      <RebasedButton category="tertiary" @click="run = undefined">Back</RebasedButton>
+    </template>
+    <div v-if="!run || run.state === 'stopped'" class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-3">
       <RebasedFormSelect v-model="chosenYear" label="Year to gather" :options="yearChoices" />
       <RebasedButton variant="confirm" @click="askForARun(chosen)">{{ invitation }}</RebasedButton>
     </div>
