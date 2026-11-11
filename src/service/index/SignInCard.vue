@@ -41,7 +41,7 @@ const takenDown = (taken: string): void => {
 
 const asked = ref<number>();
 const gathering = ref<Gathering>(REST);
-const inFlight = computed(() => gathering.value.kind === 'queued' || gathering.value.kind === 'sets');
+const loading = computed(() => showsARun(gathering.value));
 
 const follow = (year: number, now: Gathering): void => {
   asked.value = year;
@@ -52,7 +52,7 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
 </script>
 
 <template>
-  <StorySurface :gathering="viewer ? gathering : REST" :year="asked">
+  <StorySurface :gathering="viewer ? gathering : REST" :year="asked" :handle="viewer?.username">
     <p v-if="!application" :class="LEDE">
       No sign-in here. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
     </p>
@@ -62,7 +62,7 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
     <template v-else-if="viewer">
       <p v-if="years === undefined" :class="LEDE">Looking for your Rebased…</p>
       <template v-else>
-        <p v-if="years.length === 0 && !showsARun(gathering)" :class="LEDE">
+        <p v-if="years.length === 0 && !loading" :class="LEDE">
           There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.
         </p>
         <GatherAYear
@@ -72,12 +72,12 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
           @stored="stored"
           @gathering="follow"
         />
-        <div v-if="years.length > 0 && !inFlight" class="gl-max-w-62">
+        <div v-if="years.length > 0 && !loading" class="gl-max-w-62">
           <YearsYouHold :years="years" @taken-down="takenDown" />
         </div>
       </template>
 
-      <SignedInAs v-if="!inFlight" :viewer="viewer" class="gl-mt-6">
+      <SignedInAs v-if="!loading" :viewer="viewer" class="gl-mt-6">
         <RebasedButton category="tertiary" @click="signOut">Sign out</RebasedButton>
       </SignedInAs>
     </template>

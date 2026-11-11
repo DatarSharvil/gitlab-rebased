@@ -1,10 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
-import { IN_AN_HOUR } from '../testing/stories';
-import GatherLoader from './GatherLoader.vue';
-import GatherSets from './GatherSets.vue';
-import { type Gathering, showsARun } from './runShown';
+import { A_VIEWER, IN_AN_HOUR } from '../testing/stories';
+import type { Gathering } from './runShown';
 import StorySurface from './StorySurface.vue';
 
 interface GatherArgs {
@@ -18,15 +16,15 @@ const meta = {
   render:
     ({ gathering }) =>
     () =>
-      h(StorySurface, { gathering, year: YEAR }, () => [
-        showsARun(gathering) ? h(GatherLoader, { gathering }) : null,
+      h(StorySurface, { gathering, year: YEAR, handle: A_VIEWER.username }, () =>
         gathering.kind === 'whole'
-          ? h(GatherSets, null, {
-              beside: () =>
-                h(RebasedButton, { variant: 'confirm', href: `/a-viewer/${YEAR}` }, () => `Open my ${YEAR}`),
-            })
+          ? h(
+              RebasedButton,
+              { variant: 'confirm', href: `/${A_VIEWER.username}/${YEAR}`, 'data-loader-action': '' },
+              () => `Open my ${YEAR}`,
+            )
           : null,
-      ]),
+      ),
 } satisfies Meta<GatherArgs>;
 
 export default meta;

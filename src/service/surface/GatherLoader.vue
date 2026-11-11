@@ -5,10 +5,18 @@ import '~/web/index/game/gameTokens.css';
 import { frameLoop } from '~/web/index/game/frameLoop';
 import { drawLoader, type LoaderField, loaderField } from '~/web/index/game/gateLoader';
 import { type CanvasOf, contextOf } from '~/web/index/game/kitDither';
-import { cssSize, viewOf } from '~/web/index/game/view';
-import { type Gathering, loaderOf } from './runShown';
+import { cssSize, fitView } from '~/web/index/game/view';
+import { type Gathering, loaderMark, loaderOf } from './runShown';
 
-const { gathering } = defineProps<{ gathering: Extract<Gathering, { of: number }> }>();
+const {
+  gathering,
+  year,
+  handle = undefined,
+} = defineProps<{
+  gathering: Extract<Gathering, { of: number }>;
+  year: number;
+  handle?: string;
+}>();
 
 const shown = computed(() => loaderOf(gathering));
 
@@ -28,13 +36,11 @@ let u = 0;
 const canvasOf: CanvasOf = (width, height) =>
   Object.assign(document.createElement('canvas'), { width: Math.max(1, width | 0), height: Math.max(1, height | 0) });
 
-const hex = (index: number) => `0x${String(index).padStart(4, '0')}`;
-
 const fitField = () => {
   const element = root.value;
   const target = canvas.value;
   if (!element || !target) return;
-  const view = viewOf(element.clientWidth, element.clientHeight);
+  const view = fitView(element);
   if (field?.W === view.W && field.H === view.H) return;
   target.width = view.W;
   target.height = view.H;
@@ -79,31 +85,26 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="gather-loader game-tokens gl-mt-7">
-    <div ref="root" class="field" aria-hidden="true">
-      <canvas ref="canvas" :style="size" />
-      <b :class="['gword', { ready: gathering.kind === 'whole' }]"
+  <div ref="root" class="gather-loader game-tokens">
+    <canvas ref="canvas" :style="size" aria-hidden="true" />
+    <div class="gword" aria-hidden="true">
+      <b :class="{ ready: gathering.kind === 'whole' }"
         ><i class="gchip"><span></span><span></span></i><span>{{ shown.word }}</span></b
       >
-      <ol class="glog">
-        <li v-for="(line, index) in shown.lines" :key="line.label" :class="line.done ? 'ok' : 'run'">
-          <b>{{ hex(index) }}</b><span>{{ line.label }}</span><em>{{ line.value }}</em
-          ><i
-            ><template v-if="line.done">OK</template
-            ><s v-else class="gspin"><span></span><span></span><span></span><span></span></s></i
-          >
-        </li>
-      </ol>
+    </div>
+    <div class="gmeta" aria-hidden="true">
+      <span>{{ loaderMark(year) }}</span><span v-if="handle">@{{ handle }}</span>
     </div>
     <p class="gl-sr-only" role="status">{{ shown.said }}</p>
   </div>
 </template>
 
 <style scoped>
-.field {
-  position: relative;
-  height: 288px;
+.gather-loader {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
+  pointer-events: none;
   background: #0f0e13;
   color: var(--fg);
   font-family: var(--f-mono);
@@ -119,12 +120,15 @@ canvas {
 .gword {
   position: absolute;
   left: 50%;
-  top: 38%;
+  top: 40%;
   transform: translate(-50%, -50%);
+  text-align: center;
+}
+.gword b {
   display: flex;
   align-items: center;
   gap: 0.22em;
-  font: 600 48px / 1 var(--f-sans);
+  font: 600 clamp(48px, 8vw, 120px) / 1 var(--f-sans);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.05em;
   white-space: nowrap;
@@ -174,79 +178,18 @@ canvas {
 .ready .gchip::after {
   display: block;
 }
-.glog {
+.gmeta {
   position: absolute;
   left: 50%;
-  top: calc(49.5% + 28px);
+  top: calc(40% - 15vh - 32px);
   transform: translateX(-50%);
-  width: min(88%, 360px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font: 500 12px / 1.9 var(--f-mono);
-}
-.glog li {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  gap: 12px;
-  color: var(--fg);
-  font-variant-numeric: tabular-nums;
-}
-.glog li b {
-  font-weight: 500;
-  color: var(--fg3);
-}
-.glog li em {
-  font-style: normal;
-  text-align: right;
-}
-.glog li > i {
-  font-style: normal;
-  color: var(--acc);
-  min-width: 2ch;
-}
-.glog li.ok {
+  width: max(46vw, min(88vw, 360px));
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font: 500 10px / 1 var(--f-mono);
+  letter-spacing: 0.08em;
   color: var(--fg2);
-}
-.glog li.ok em {
-  color: var(--fg);
-}
-.glog li.ok > i {
-  color: var(--mint, #84d4b6);
-}
-.gspin {
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  width: 9px;
-  height: 9px;
-  vertical-align: -1px;
-  text-decoration: none;
-  color: var(--acc);
-}
-.gspin span {
-  background: currentColor;
-  animation: gspinf 0.8s steps(1) infinite;
-}
-.gspin span:nth-child(2) {
-  animation-delay: -0.6s;
-}
-.gspin span:nth-child(4) {
-  animation-delay: -0.4s;
-}
-.gspin span:nth-child(3) {
-  animation-delay: -0.2s;
-}
-@keyframes gspinf {
-  0% {
-    opacity: 1;
-  }
-  25% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 0;
-  }
 }
 @keyframes blocksRelay {
   0% {
@@ -397,21 +340,12 @@ canvas {
     opacity: 0;
   }
 }
-@media (max-width: 759px) {
-  .gword {
-    font-size: 40px;
-  }
-  .glog {
-    font-size: 11px;
-  }
-  .glog li {
-    gap: 9px;
+@media (max-height: 520px) and (orientation: landscape) {
+  .gword b {
+    font-size: clamp(32px, 15vh, 64px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gspin span {
-    animation: none;
-  }
   .gchip span {
     display: none;
   }

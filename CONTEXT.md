@@ -159,8 +159,8 @@ _Avoid_: player, protagonist, avatar, lead block
 its cloak. What the reader reads calls it an artifact, the kit's word: the HUD, Boot and the end screen.
 _Avoid_: artifact, which here is a claude.ai page
 
-**Gate field** — a dithered beam over a breathing grid. Every service page stands on it, with the HUD, and the loader
-over a gather fills it as the run's record sets arrive.
+**Gate field** — a dithered beam over a breathing grid. Every service page stands on it, with the HUD, except while a
+gather is queued, running or just whole: then the page is the loader, its field filling as the record sets arrive.
 _Avoid_: opening frame, ground, service ground, theme
 
 **HUD** — a run's figures around the edge of the screen: in a level, its number among the levels shown (`04 / 09`), its

@@ -5,8 +5,6 @@ import RebasedFormSelect from '~/web/components/rebased/RebasedFormSelect.vue';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import { type YearHeld, yearsToGather } from '../serving/yourYears';
-import GatherLoader from '../surface/GatherLoader.vue';
-import GatherSets from '../surface/GatherSets.vue';
 import { type Gathering, gatheringOf, showsARun } from '../surface/runShown';
 
 interface Props {
@@ -103,26 +101,15 @@ const invitation = computed(() => {
 </script>
 
 <template>
-  <div>
-    <GatherLoader v-if="showsARun(gathering)" :gathering="gathering" />
-    <GatherSets v-if="run && run.state !== 'stopped'">
-      <template #beside>
-        <a
-          v-if="run.state === 'queued' && offersAGather && asked === thisYear"
-          href="/gather"
-          class="gl-font-bold gl-text-link"
-        >
-          Gather in browser
-        </a>
-        <RebasedButton v-if="run.state === 'stored'" variant="confirm" :href="run.at">
-          Open my {{ asked }}
-        </RebasedButton>
-      </template>
-    </GatherSets>
-    <div
-      v-if="!run || run.state === 'stopped' || run.state === 'stored'"
-      class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-3"
-    >
+  <div :class="showsARun(gathering) && 'gl-flex gl-flex-col gl-gap-3'">
+    <template v-if="run?.state === 'queued' && offersAGather && asked === thisYear">
+      <RebasedButton variant="confirm" href="/gather" data-loader-action>Gather in browser</RebasedButton>
+    </template>
+    <template v-if="run?.state === 'stored'">
+      <RebasedButton variant="confirm" :href="run.at" data-loader-action>Open my {{ asked }}</RebasedButton>
+      <RebasedButton category="tertiary" @click="run = undefined">Back</RebasedButton>
+    </template>
+    <div v-if="!run || run.state === 'stopped'" class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-3">
       <RebasedFormSelect v-model="chosenYear" label="Year to gather" :options="yearChoices" />
       <RebasedButton variant="confirm" @click="askForARun(chosen)">{{ invitation }}</RebasedButton>
     </div>
