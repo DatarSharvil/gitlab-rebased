@@ -12,6 +12,7 @@
       "Bash(mise -C * exec -- pnpm visual:compare)",
       "Bash(mise -C * exec -- pnpm exec playwright install chromium)",
       "Bash(mise tasks)",
+      "Bash(mise trust)",
       "Bash(pnpm install)",
       "Bash(pnpm storybook)",
       "Bash(pnpm astro:dev)",
@@ -26,7 +27,7 @@
       "Bash(git status)",
       "Bash(git log *)",
       "Bash(open http://localhost:*)",
-      "Bash(open */tmp/visual-compare/results)"
+      "Bash(open */tmp/visual-compare/results*)"
     ]
   }
 }

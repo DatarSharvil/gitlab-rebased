@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ROOT, scripts } from './tree';
+import { ROOT, scripts, tasks } from './tree';
 
 const SETTINGS = '.claude/settings.json';
 const SKILL = '.claude/skills/preview/SKILL.md';
@@ -20,7 +20,6 @@ const asPattern = (rule: string): RegExp =>
 
 const A_PLACEHOLDER = /<[^>]+>|…|\[[^\]]+\]/g;
 
-/** Every command the skill offers: its shell fences' lines, and inline code that starts with a tool. */
 const offeredBy = (source: string): string[] => {
   const fenced = [...source.matchAll(/^```(?:sh|bash)?\n([\s\S]*?)^```/gm)].flatMap(([, body]) =>
     body.split('\n').map((line) => line.replace(/\s+#.*$/, '').trim()),
@@ -32,9 +31,6 @@ const offeredBy = (source: string): string[] => {
 
 const example = (command: string): string => command.replace(A_PLACEHOLDER, 'x').replace(/\s+/g, ' ').trim();
 
-const TASKS = new Set([...read('mise.toml').matchAll(/^\[tasks\.([\w:-]+)\]$/gm)].map(([, name]) => name));
-
-/** What a preview never needs: anything that publishes, writes to GitLab, forces past a guard or runs a gate. */
 const UNSAFE =
   /\bpush\b|--force\b|\s-f\b|\bverify\b|glab (?!mr (?:view|list)\b)|\bgit (?!fetch|worktree list|status|log)/;
 
@@ -52,13 +48,14 @@ describe(`what ${SETTINGS} lets Claude Code run unasked`, () => {
 
   it('names only a pnpm script or mise task that exists', () => {
     const declared = new Set(Object.keys(scripts()));
+    const declaredTasks = tasks();
     const stale = allowed().filter((command) => {
       const script = /\bpnpm ([\w:-]+)/.exec(command)?.[1];
       const task = /\bmise (?:-C \S+ )?run ([\w:-]+)/.exec(command)?.[1];
 
       return (
         (script !== undefined && !['exec', 'install'].includes(script) && !declared.has(script)) ||
-        (task !== undefined && !TASKS.has(task))
+        (task !== undefined && !declaredTasks.has(task))
       );
     });
 

@@ -16,6 +16,7 @@
       "!**/.git",
       "!**/.astro",
       "!.claude/worktrees",
+      "!.claude/skills/**/SKILL.md",
       "!**/*.svg",
       "!doc/generated",
       "!src/cli/reference/expected",

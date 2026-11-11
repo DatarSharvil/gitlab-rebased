@@ -1,5 +1,4 @@
 ---
-
 name: preview
 description: Preview Rebased without changing it. Use for "preview MR N" or "show me MR !N in Storybook", "run the scroll with my data", "open Storybook", or "compare this MR with main".
 ---
@@ -13,9 +12,13 @@ it with the one the designer asked for.
 
 Storybook and the site are servers that stay up. Start each with `run_in_background`, watch its
 output for the local address it prints, then `open` that address. Storybook answers on
-`http://localhost:6006`, the site on `http://localhost:4321`, unless the output names another port.
+`http://localhost:6006`, a merge request's Storybook on `http://localhost:6007`, and the site on
+`http://localhost:4321`, unless the output names another port.
 
 ## 1. Pick the checkout
+
+mise runs no task from a `mise.toml` it has not been told to trust: when it says so, run
+`mise trust` in this checkout once.
 
 - **A merge request**: `mise run mr <n> --dry-run` prints, without running them, the commands that
   check it out; the `git worktree add` line names its worktree, `rebased-mr-<n>` beside the main

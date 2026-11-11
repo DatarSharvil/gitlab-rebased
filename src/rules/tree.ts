@@ -124,6 +124,12 @@ export const tally = (
 export const scripts = (): Readonly<Record<string, string>> =>
   JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts ?? {};
 
+const A_TASK = /^\[tasks\.([^\]]+)\]$/gm;
+
+/** Read by line: no TOML parser is a dependency. */
+export const tasks = (): ReadonlySet<string> =>
+  new Set([...readFileSync(join(ROOT, 'mise.toml'), 'utf8').matchAll(A_TASK)].map(([, task]) => task));
+
 export interface Binding {
   readonly imported: string;
   readonly local: string;
