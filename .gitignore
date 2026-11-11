@@ -25,3 +25,7 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# Claude Code: skills/ and settings.json are shared, these are one person's
+.claude/worktrees/
+.claude/settings.local.json

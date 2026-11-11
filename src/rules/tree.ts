@@ -88,7 +88,7 @@ const markdownUnder = (dir: string): string[] =>
 let written: readonly SourceFile[] | undefined;
 
 export const documents = (): readonly SourceFile[] => {
-  written ??= [...DOCUMENTS, ...markdownUnder('doc')]
+  written ??= [...DOCUMENTS, ...markdownUnder('doc'), ...markdownUnder('.claude/skills')]
     .sort()
     .map((name) => ({ path: join(ROOT, name), name, source: readFileSync(join(ROOT, name), 'utf8') }));
 

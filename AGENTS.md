@@ -1,5 +1,11 @@
 # AGENTS.md
 
+## Previewing
+
+A request to see something rather than change it — a merge request in Storybook, the scroll with
+someone's data, a comparison with main — follows `.claude/skills/preview/SKILL.md`. A preview takes
+no branch and no verify gate.
+
 ## What to read for what you are changing
 
 Open the rows matching the paths you touch. `CONTEXT.md` is a glossary: read the section
@@ -17,6 +23,7 @@ named, not the file.
 | `Dockerfile`, `astro.config.service.ts` | `doc/Service.md` § Running from a container                             |
 | `.gitlab-ci.yml`, `mise.toml`           | `doc/decisions/ci-runner-tags-exemption.md`                             |
 | `doc/`, `README.md`, this file          | § Conventions below; `src/rules/document_scripts.test.ts`               |
+| `.claude/`                              | `src/rules/preview_permissions.test.ts`                                 |
 | `CODEOWNERS`                            | `CODEOWNERS` itself, it explains its own paths                          |
 
 `.gitlab-ci.yml` has to run in a fork in any namespace, and the canonical project switches

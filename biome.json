@@ -15,6 +15,7 @@
       "!**/node_modules",
       "!**/.git",
       "!**/.astro",
+      "!.claude/worktrees",
       "!**/*.svg",
       "!doc/generated",
       "!src/cli/reference/expected",

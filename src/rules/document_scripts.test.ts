@@ -44,6 +44,10 @@ const missing = (): string[] => {
 };
 
 describe('a pnpm command a document offers to be pasted', () => {
+  it('is read in every project skill as in the docs, since a skill runs its commands unread', () => {
+    expect(documents().map(({ name }) => name)).toContain('.claude/skills/preview/SKILL.md');
+  });
+
   it('names a script package.json has, so a rename cannot leave one that fails on its first line', () => {
     expect(documents().length).toBeGreaterThan(5);
     expect(
