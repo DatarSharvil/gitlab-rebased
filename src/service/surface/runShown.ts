@@ -61,6 +61,12 @@ const setsLine = (done: number, of: number): LoaderLine => ({
   done: done === of,
 });
 
+export const loaderMark = (year: number): string => {
+  const figures = String(year).slice(-2);
+
+  return `RB${figures} · FY${figures}`;
+};
+
 const saying = (...sentences: string[]): string => sentences.map((sentence) => `${sentence}.`).join(' ');
 
 export const loaderOf = (gathering: Extract<Gathering, { of: number }>, timeZone?: string): LoaderShown => {
@@ -79,7 +85,7 @@ export const loaderOf = (gathering: Extract<Gathering, { of: number }>, timeZone
       u: 1,
       word: 'Ready',
       said: saying(`${gathering.of} of ${gathering.of} record sets`),
-      lines: [setsLine(gathering.of, gathering.of)],
+      lines: [],
     };
   }
   const { done, of, until } = gathering;

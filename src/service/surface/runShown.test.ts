@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gatheringOf, hudOf, loaderOf } from './runShown';
+import { gatheringOf, hudOf, loaderMark, loaderOf } from './runShown';
 
 const UNTIL = '2026-10-23T14:00:00.000Z';
 
@@ -91,16 +91,17 @@ describe('the loader over a gather', () => {
       },
     ],
     [
-      'a whole one as ready, every set done',
+      'a whole one as ready, its log giving way to what to do next',
       { kind: 'whole', of: 9 },
-      {
-        u: 1,
-        word: 'Ready',
-        said: '9 of 9 record sets.',
-        lines: [{ label: 'record sets', value: '9 of 9', done: true }],
-      },
+      { u: 1, word: 'Ready', said: '9 of 9 record sets.', lines: [] },
     ],
   ] as const)('shows %s', (_case, gathering, shown) => {
     expect(loaderOf(gathering, 'UTC')).toEqual(shown);
+  });
+});
+
+describe('the mark over the loader', () => {
+  it('names the year by its last two figures', () => {
+    expect(loaderMark(2026)).toBe('RB26 · FY26');
   });
 });
