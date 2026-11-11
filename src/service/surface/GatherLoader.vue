@@ -93,7 +93,7 @@ onUnmounted(() => {
       >
     </div>
     <div class="gmeta" aria-hidden="true">
-      <span>{{ loaderMark(year) }}</span><span v-if="handle">@{{ handle }}</span>
+      <span class="gtag">{{ loaderMark(year) }}</span><span v-if="handle" class="gtag">@{{ handle }}</span>
     </div>
     <p class="gl-sr-only" role="status">{{ shown.said }}</p>
   </div>
@@ -190,6 +190,10 @@ canvas {
   font: 500 10px / 1 var(--f-mono);
   letter-spacing: 0.08em;
   color: var(--fg2);
+}
+.gtag {
+  padding: 3px 5px;
+  background: rgba(15, 14, 19, 0.8);
 }
 @keyframes blocksRelay {
   0% {

@@ -128,9 +128,11 @@ watch(
 }
 .readout {
   position: absolute;
-  right: max(24px, var(--sr));
-  top: calc(28px + var(--st));
+  right: max(18px, calc(var(--sr) - 6px));
+  top: calc(24px + var(--st));
   margin: 0;
+  padding: 4px 6px;
+  background: rgba(15, 14, 19, 0.8);
   font: 500 12px / 1 var(--f-mono);
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -300,8 +302,8 @@ watch(
     height: 15px;
   }
   .readout {
-    right: max(18px, var(--sr));
-    top: calc(15px + var(--st));
+    right: max(12px, calc(var(--sr) - 6px));
+    top: calc(11px + var(--st));
     font-size: 11px;
   }
   .column {
