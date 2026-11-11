@@ -83,6 +83,10 @@ that subject does have. `/<subject>` redirects to the newest, query string and a
 A page previews as its subject's share card, `/<subject>/<year>/rebased.png` on the host it was
 asked at, over `https` unless that host is the server's own.
 
+`/<subject>/<year>/report.json` is the stored report that page is rendered from, with the instance and
+the date it was gathered, answered wherever the page is and a 404 wherever it is not.
+`pnpm report:pull` downloads it — see [`CLI.md`](CLI.md#pulling-a-report-from-a-service).
+
 A build compresses every text answer, `br` or `gzip` as the request accepts, and tags a page: a
 browser that holds it is answered 304 until the year is gathered again, a year is added or taken
 down, or the service restarts. `pnpm service:dev` does neither.

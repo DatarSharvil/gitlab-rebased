@@ -21,12 +21,12 @@ const besides = (held: string, owned: Set<string>): string[] => {
   return kept;
 };
 
-export const saveToDotEnv = async (config: SiteEnvironment, logger: Logger) => {
+export const saveToDotEnv = async (config: SiteEnvironment, logger: Logger, gatheredAt = new Date().toISOString()) => {
   logger.info('Saving config to .env file');
   const envObject = {
     PUBLIC_GITLAB_INSTANCE_URL: config.instanceUrl,
     PUBLIC_GITLAB_YEAR: config.year,
-    PUBLIC_LAST_RUN_DATE: new Date().toISOString(),
+    PUBLIC_LAST_RUN_DATE: gatheredAt,
   };
   const file = path.join(process.cwd(), DOT_ENV);
   const held = await readFile(file, 'utf8').catch((error: NodeJS.ErrnoException) => {

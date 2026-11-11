@@ -42,6 +42,16 @@ also run the gather itself — see
 - `issues.json`, `epics.json`
 - `contributions.json`: the date and kind of each push, comment, approval and other contribution
 
+## Pulling a report from a service
+
+```bash
+pnpm report:pull -u <username> -y <year> --from <service URL> [--gate <password>]
+```
+
+Writes a report a Rebased service already serves publicly into `tmp/published/`, and the instance,
+year and gather date into `.env`, as a run would; no token. `--gate` falls back to
+`REBASED_GATE_PASSWORD`.
+
 ## Rate Limiting
 
 A run sends at most `--requestsPerMinute` requests in any minute, 90 unless set, under the 100

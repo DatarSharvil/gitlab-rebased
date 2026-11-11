@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CORPUS_YEAR, publicCorpus as corpus } from '~/cli/published_data_double';
+import { CORPUS_YEAR, publicCorpus as corpus, publishedCorpus } from '~/cli/published_data_double';
+import { REPORT_FILE } from '~/shared/pulling';
 import { pageHref, SHARE_CARD } from '~/web/components/sitePages';
 import { dashboardData } from '~/web/projections/dashboardSources';
 import { storyData } from '~/web/projections/storySources';
@@ -238,6 +239,45 @@ describe('what a cache may do with what the service answered', () => {
 
     expect(directives(answer)).toContain('s-maxage=3600');
     expect(answer.kind !== 'elsewhere' && answer.headers.get('vary')).toBe('cookie, host');
+  });
+});
+
+describe('what the service answers at the address of a subject’s report', () => {
+  const REPORT = `${YEAR}/${REPORT_FILE}`;
+
+  it('is the stored report and where it was gathered, at the address the page it renders has', async () => {
+    const answer = await answering(`/${SUBJECT}/${REPORT}`, REPORT, asAnyone(await storeOf(YEAR)));
+
+    expect(answer.kind === 'report' && answer.pulled).toEqual({ ...GATHERED, report: publicCorpus });
+    expect(answer.kind === 'report' && answer.headers.get('cache-control')).toBe(CACHING);
+  });
+
+  it.each([
+    ['a person no report is about', `/someone-else/${REPORT}`, REPORT, []],
+    ['a year not held of them', `/${SUBJECT}/2019/${REPORT_FILE}`, `2019/${REPORT_FILE}`, [YEAR]],
+    ['a file it does not serve', `/${SUBJECT}/${YEAR}/report.csv`, `${YEAR}/report.csv`, [YEAR]],
+  ])('is nothing for %s', async (_case, path, rest) => {
+    expect((await answering(path, rest, asAnyone(await storeOf(YEAR)))).kind).toBe('nothing');
+  });
+
+  it('is nothing once the year is taken down', async () => {
+    const store = await storeOf(YEAR);
+
+    await store.takeDown({ subjectId: publicCorpus.user_info.id, username: SUBJECT, year: YEAR });
+
+    expect((await answering(`/${SUBJECT}/${REPORT}`, REPORT, asAnyone(store))).kind).toBe('nothing');
+  });
+
+  it('sends a username spelled another way to the one address the report has', async () => {
+    const answer = await answering(`/${SUBJECT.toUpperCase()}/${REPORT}`, REPORT, asAnyone(await storeOf(YEAR)));
+
+    expect(answer).toEqual({ kind: 'elsewhere', at: `/${SUBJECT}/${REPORT}` });
+  });
+
+  it('refuses a stored report carrying private work rather than serving it', async () => {
+    const carrying = aStore({ ...UNPAGED, report: publishedCorpus });
+
+    await expect(answering(`/${SUBJECT}/${REPORT}`, REPORT, asAnyone(carrying))).rejects.toThrow(/private work/);
   });
 });
 

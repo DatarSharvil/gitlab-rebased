@@ -1,15 +1,17 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { REPORT_FILE } from '~/shared/pulling';
 import { isYear } from '~/shared/years';
 import { pageHref, previewImageAt, SHARE_CARD, SITE_PAGES } from '~/web/components/sitePages';
 import type { PagePath } from '~/web/projections/pageData';
 import { aPathHere } from '../authorising/authorisation';
-import { CACHING, type Reports, type Served, theReports } from '../serving/reports';
+import { CACHING, type Pulled, type Reports, type Served, theReports } from '../serving/reports';
 import type { Stamp } from '../serving/store';
 
 export interface Asked {
   readonly year?: string;
   readonly page: PagePath;
   readonly card?: true;
+  readonly report?: true;
 }
 
 export const askedFor = (rest: string | undefined): Asked => {
@@ -17,11 +19,14 @@ export const askedFor = (rest: string | undefined): Asked => {
 
   if (beyond.length > 0 || !isYear(year)) return { page: '' };
   if (page === SHARE_CARD) return { year, page: '', card: true };
+  if (page === REPORT_FILE) return { year, page: '', report: true };
   if (!Object.hasOwn(SITE_PAGES, page)) return { page: '' };
   return { year, page: page as PagePath };
 };
 
-const addressOf = (base: string, { page, card }: Asked): string => pageHref(base, card ? SHARE_CARD : page);
+const fileOf = ({ page, card, report }: Asked): string => (card ? SHARE_CARD : report ? REPORT_FILE : page);
+
+const addressOf = (base: string, asked: Asked): string => pageHref(base, fileOf(asked));
 
 const headersFor = (etag?: string): Headers => {
   const headers = new Headers();
@@ -61,6 +66,7 @@ export type Answer =
       readonly years: readonly string[];
       readonly headers: Headers;
     }
+  | { readonly kind: 'report'; readonly pulled: Pulled; readonly headers: Headers }
   | {
       readonly kind: 'page';
       readonly page: PagePath;
@@ -132,6 +138,15 @@ export const answerFor = async (
     return elsewhere(itsAddress);
   }
 
+  const etag = tagOf({ gatheredAt: served.provenance.gatheredAt, years }, deploy);
+
+  if (asked.report) {
+    const pulled = await reports.reportOf(served.data.userInfo.username, served.year);
+
+    if (pulled === undefined) return { kind: 'nothing', subject, year: asked.year, years, headers: headersFor() };
+    return { kind: 'report', pulled, headers: headersFor(etag) };
+  }
+
   return {
     kind: 'page',
     page: asked.page,
@@ -139,6 +154,6 @@ export const answerFor = async (
     served,
     years,
     previewImage: previewImageAt(siteOf({ url, headers }), base, served.provenance.gatheredAt),
-    headers: headersFor(tagOf({ gatheredAt: served.provenance.gatheredAt, years }, deploy)),
+    headers: headersFor(etag),
   };
 };

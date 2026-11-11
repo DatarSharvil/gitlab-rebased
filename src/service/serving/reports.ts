@@ -40,20 +40,30 @@ interface Again {
   readonly pages: Pages;
 }
 
+export interface Pulled extends Provenance {
+  readonly report: PublicReport;
+}
+
 export interface Reports extends Pick<Store, 'stampOf' | 'yearsFor'> {
   save(report: PublicReport, year: string, provenance: Provenance): Promise<void>;
   pageFor(asked: Asked): Promise<Served | undefined>;
+  reportOf(subject: string, year: string): Promise<Pulled | undefined>;
 }
 
 const computing = new Map<string, Promise<Again | undefined>>();
+
+const readBack = async (report: unknown, year: string): Promise<PublicReport> => {
+  const at = `a stored report of ${year}`;
+
+  return publicReport(await readPublishedData(fromReport(report, at)), at);
+};
 
 const computedAgain = async (found: StoredPage, store: Store): Promise<Again | undefined> => {
   const stored = await store.find(found.username, found.year);
 
   if (stored === undefined) return undefined;
   const { subjectId, year, provenance } = stored;
-  const at = `a stored report of ${year}`;
-  const pages = pagesOf(publicReport(await readPublishedData(fromReport(stored.report, at)), at));
+  const pages = pagesOf(await readBack(stored.report, year));
 
   await store.savePages({ subjectId, year, gatheredAt: provenance.gatheredAt }, pages);
   return { where: { year, provenance }, pages };
@@ -88,6 +98,11 @@ export const reportsIn = (store: Store): Reports => ({
     const again = await onceComputedAgain(found, store);
 
     return again && servedAs(again.where, again.pages.byPage[asked.page]);
+  },
+  reportOf: async (subject, year) => {
+    const stored = await store.find(subject, year);
+
+    return stored && { ...stored.provenance, report: await readBack(stored.report, stored.year) };
   },
   stampOf: (subject, year) => store.stampOf(subject, year),
   yearsFor: (subject) => store.yearsFor(subject),

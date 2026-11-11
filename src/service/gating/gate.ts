@@ -1,16 +1,16 @@
+import { UNLOCK_PATH } from '~/shared/gating';
+
+export { PASSWORD_FIELD } from '~/shared/gating';
+
 const GATE_PASSWORD = 'REBASED_GATE_PASSWORD';
 
 export const COOKIE_NAME = 'rebased_gate';
-
-const UNLOCK_PATH = '/unlock';
 
 export const HEALTH_PATH = '/up';
 
 export const LIVENESS_PATH = '/live';
 
 export const RETURN_FIELD = 'to';
-
-export const PASSWORD_FIELD = 'password';
 
 const A_FORTNIGHT = 60 * 60 * 24 * 14;
 
