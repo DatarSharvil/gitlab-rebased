@@ -21,8 +21,8 @@ const pathsOf = (artifacts: string): string[] => {
   return [...block.matchAll(/^ {6}- ['"]?([^'"\n]+?)['"]?\s*$/gm)].map(([, path]) => path);
 };
 
-/** GitLab saves such a path but leaves it out of the merge request's links. */
-const HIDDEN_FROM_THE_MERGE_REQUEST = /\$|\*|^\.\//;
+/** GitLab links a path only if the job's artifact metadata holds it, as no variable or slashless directory is. */
+const HIDDEN_FROM_THE_MERGE_REQUEST = /\$|(?:^|\/)[^./]+$/;
 
 const storybookOutput = (): string => `${/\s-o\s+(\S+)/.exec(scripts()['storybook:build'])?.[1]}/`;
 
@@ -37,15 +37,16 @@ describe('the previews a merge request links to', () => {
     expect(artifacts, 'the build job must set artifacts:expose_as').toMatch(/^ {4}expose_as: '[^']+'$/m);
   });
 
-  it('keeps every path one GitLab links, it hiding one with a variable, a glob or a leading ./', () => {
+  it('keeps every path one GitLab links, it hiding one with a variable or a directory without its trailing /', () => {
     expect(pathsOf(artifacts).filter((path) => HIDDEN_FROM_THE_MERGE_REQUEST.test(path))).toEqual([]);
   });
 
   it.each([
     ['a variable', '$CI_PROJECT_DIR/public/', true],
-    ['a glob', 'public/**/*', true],
-    ['a leading ./', './public/', true],
+    ['a directory without its trailing /', 'tmp/storybook', true],
     ['a directory', 'tmp/storybook/', false],
+    ['a directory behind ./', './public/', false],
+    ['a file', 'public/index.html', false],
   ])('finds %s', (_case, path, expected) => {
     expect(HIDDEN_FROM_THE_MERGE_REQUEST.test(path)).toBe(expected);
   });
