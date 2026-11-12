@@ -58,9 +58,9 @@ mise trust && mise install
 pnpm install
 ```
 
-Storybook (`pnpm storybook`) needs nothing more, and the fork opens no store:
-`pnpm fixtures:generate && pnpm astro:dev`. [doc/Design.md](doc/Design.md) is the short version
-for previewing a design change. Docker is only for the service and its tests:
+Storybook and the homepage need nothing more:
+[README § Previewing a change](README.md#previewing-a-change). Docker is only for the service and
+its tests:
 
 ```sh
 cp .env.example .env && docker compose up -d --build
