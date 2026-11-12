@@ -56,6 +56,13 @@ them by hand if you do not use mise.
 ```sh
 mise trust && mise install
 pnpm install
+```
+
+Storybook (`pnpm storybook`) needs nothing more, and the fork opens no store:
+`pnpm fixtures:generate && pnpm astro:dev`. [doc/Design.md](doc/Design.md) is the short version
+for previewing a design change. Docker is only for the service and its tests:
+
+```sh
 cp .env.example .env && docker compose up -d --build
 ```
 
@@ -63,7 +70,7 @@ cp .env.example .env && docker compose up -d --build
 `docker compose` brings up the store, the service and demo reports — see
 [Service.md § Getting one running](doc/Service.md#getting-one-running). Only the store is needed
 for the tests and for `pnpm service:dev`, so `docker compose up -d postgres` is enough to work on
-the service. The fork needs neither: `pnpm fixtures:generate && pnpm astro:dev` opens no store.
+the service.
 
 To generate your own data, export a GitLab access token with `read_api` as `GITLAB_TOKEN`.
 

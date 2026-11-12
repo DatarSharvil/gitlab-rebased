@@ -126,6 +126,8 @@ the pipeline on a protected branch.
 
 Open an issue or a merge request; [CONTRIBUTING.md](./CONTRIBUTING.md) says how.
 
+To preview a design change in Storybook or the homepage scroll, see [doc/Design.md](./doc/Design.md).
+
 # License
 
 This project is open source under the MIT Expat license. See the [LICENSE](./LICENSE) file for details.
