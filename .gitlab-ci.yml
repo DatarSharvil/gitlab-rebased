@@ -110,7 +110,7 @@ build:
   stage: build
   needs:
     - build
-  image: alpine:3.22
+  image: alpine:3.24
   variables:
     GIT_STRATEGY: none
   script:
