@@ -126,6 +126,25 @@ the pipeline on a protected branch.
 
 Open an issue or a merge request; [CONTRIBUTING.md](./CONTRIBUTING.md) says how.
 
+## Previewing a change
+
+On a merge request, **Storybook and sample site** opens its build: `tmp/storybook/index.html` is
+Storybook, `public/index.html` the homepage with sample data. Nothing to install.
+
+Locally, in a clone, with Node at the version `mise.toml` pins (`mise install`, or any Node
+installer) and `corepack enable` for the pnpm `package.json` pins. No Docker, no token:
+
+```sh
+pnpm install                                # once, and after a pull that changes the lockfile
+pnpm storybook                              # Storybook, on http://localhost:6006
+pnpm fixtures:generate && pnpm astro:dev    # the homepage with sample data, on http://localhost:4321
+pnpm visual:compare                         # before and after, against main
+```
+
+Storybook always draws the sample year. `visual:compare` keeps each difference's images under
+`tmp/visual-compare/results/`, and needs `pnpm exec playwright install chromium` once. Your own
+year, the service and the gates are in [CONTRIBUTING.md](./CONTRIBUTING.md#getting-set-up).
+
 # License
 
 This project is open source under the MIT Expat license. See the [LICENSE](./LICENSE) file for details.
