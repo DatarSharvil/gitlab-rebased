@@ -126,7 +126,7 @@ the pipeline on a protected branch.
 
 Open an issue or a merge request; [CONTRIBUTING.md](./CONTRIBUTING.md) says how.
 
-To preview a design change in Storybook or the homepage scroll, see [doc/Design.md](./doc/Design.md).
+To preview a design change in Storybook or on the homepage, see [doc/Design.md](./doc/Design.md).
 
 # License
 
