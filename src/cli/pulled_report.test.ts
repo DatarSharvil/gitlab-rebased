@@ -34,6 +34,8 @@ const aService =
     const request = new Request(input, init);
     const { pathname } = new URL(request.url);
 
+    if (gate === undefined && pathname === UNLOCK_PATH)
+      return new Response(null, { status: 303, headers: { location: '/' } });
     if (gate !== undefined && pathname === UNLOCK_PATH && request.method === 'POST') {
       const sent = new URLSearchParams(await request.text());
 
@@ -111,12 +113,40 @@ describe('a report pulled from the service', () => {
     ['a year the service holds no public report of', { year: CORPUS_YEAR - 1 }, aService(), /no public report/],
     ['a report not in the shape the site reads', {}, aService({ body: { ...PULLED, report: {} } }), /do not match/],
     ['an answer that is not a pulled report', {}, aService({ body: { report: publicCorpus } }), /not a report/],
+    [
+      'an instance carrying a line of its own',
+      {},
+      aService({
+        body: { ...PULLED, instanceUrl: `${PULLED.instanceUrl}\nREBASED_DATABASE_URL=postgres://elsewhere` },
+      }),
+      /not a report/,
+    ],
+    [
+      'a gather date carrying a line of its own',
+      {},
+      aService({ body: { ...PULLED, gatheredAt: `${PULLED.gatheredAt}\nREBASED_DATABASE_URL=postgres://elsewhere` } }),
+      /not a report/,
+    ],
+    [
+      'an instance that is not a web address',
+      {},
+      aService({ body: { ...PULLED, instanceUrl: 'javascript:alert(1)' } }),
+      /not a report/,
+    ],
   ])('is refused for %s, writing nothing', async (_case, given, service, refusal) => {
     await inSandbox(async (sandbox) => {
       await expect(pullReport(pulling(service, given))).rejects.toThrow(refusal);
 
       expect(existsSync(join(sandbox, PUBLISHED_DATA_DIR))).toBe(false);
       expect(existsSync(join(sandbox, '.env'))).toBe(false);
+    });
+  });
+
+  it('is pulled from a service with no gate when a gate password is given anyway', async () => {
+    await inSandbox(async () => {
+      await pullReport(pulling(aService(), { gate: PASSWORD }));
+
+      expect(await readPublishedData(fromDirectory())).toEqual(publicCorpus);
     });
   });
 
@@ -136,6 +166,30 @@ describe('a report pulled from the service', () => {
       await inSandbox(async (sandbox) => {
         await expect(pullReport(pulling(aService({ gate: PASSWORD }), { gate }))).rejects.toThrow(refusal);
 
+        expect(existsSync(join(sandbox, PUBLISHED_DATA_DIR))).toBe(false);
+      });
+    });
+
+    it('is refused when the service sends it to another origin, which never sees the gate’s cookie', async () => {
+      const elsewhere = 'https://elsewhere.example.com';
+      const reached: Request[] = [];
+      const gated = aService({ gate: PASSWORD });
+      const redirecting: typeof fetch = async (input, init) => {
+        const request = new Request(input, init);
+        const { origin, pathname } = new URL(request.url);
+
+        if (origin === elsewhere) {
+          reached.push(request);
+          return Response.json(PULLED);
+        }
+        if (pathname === UNLOCK_PATH) return gated(input, init);
+        return new Response(null, { status: 302, headers: { location: `${elsewhere}${pathname}` } });
+      };
+
+      await inSandbox(async (sandbox) => {
+        await expect(pullReport(pulling(redirecting, { gate: PASSWORD }))).rejects.toThrow(/another origin/);
+
+        expect(reached).toEqual([]);
         expect(existsSync(join(sandbox, PUBLISHED_DATA_DIR))).toBe(false);
       });
     });

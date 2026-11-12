@@ -18,8 +18,10 @@ export interface Pulling {
 
 const REDIRECTS_FOLLOWED = 3;
 
-const gateCookie = async ({ from, gate, fetch: fetching = fetch }: Pulling): Promise<string | undefined> => {
-  if (gate === undefined) return undefined;
+const gateCookie = async ({ from, gate, fetch: fetching = fetch }: Pulling): Promise<string> => {
+  if (gate === undefined) {
+    throw new Error(`${from} is behind a gate: pass its password with --gate, or set REBASED_GATE_PASSWORD`);
+  }
 
   const answered = await fetching(new URL(UNLOCK_PATH, from), {
     method: 'POST',
@@ -32,7 +34,7 @@ const gateCookie = async ({ from, gate, fetch: fetching = fetch }: Pulling): Pro
   return cookie;
 };
 
-const answerAt = async (pulling: Pulling, address: URL, cookie: string | undefined): Promise<Response> => {
+const answerAt = async (pulling: Pulling, address: URL, cookie?: string): Promise<Response | undefined> => {
   const { from, fetch: fetching = fetch } = pulling;
   let at = address;
 
@@ -42,9 +44,9 @@ const answerAt = async (pulling: Pulling, address: URL, cookie: string | undefin
 
     if (location === null || answered.status < 300 || answered.status >= 400) return answered;
     at = new URL(location, at);
-    if (at.pathname === UNLOCK_PATH) {
-      throw new Error(`${from} is behind a gate: pass its password with --gate, or set REBASED_GATE_PASSWORD`);
-    }
+    if (at.origin !== address.origin)
+      throw new Error(`${from} redirected ${address.pathname} to another origin, ${at.origin}`);
+    if (at.pathname === UNLOCK_PATH) return undefined;
   }
   throw new Error(`${from} redirected ${address.pathname} more than ${REDIRECTS_FOLLOWED} times`);
 };
@@ -52,8 +54,9 @@ const answerAt = async (pulling: Pulling, address: URL, cookie: string | undefin
 export const pullReport = async (pulling: Pulling): Promise<void> => {
   const { from, username, year, logger } = pulling;
   const address = new URL(`/${encodeURIComponent(username)}/${year}/${REPORT_FILE}`, from);
-  const answered = await answerAt(pulling, address, await gateCookie(pulling));
+  const answered = (await answerAt(pulling, address)) ?? (await answerAt(pulling, address, await gateCookie(pulling)));
 
+  if (answered === undefined) throw new Error(`${from} refused the gate password`);
   if (answered.status === 404) throw new Error(`${from} holds no public report of ${username} for ${year}`);
   if (!answered.ok) throw new Error(`${address} answered ${answered.status}`);
 

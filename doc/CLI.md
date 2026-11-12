@@ -50,7 +50,7 @@ pnpm report:pull -u <username> -y <year> --from <service URL> [--gate <password>
 
 Writes a report a Rebased service already serves publicly into `tmp/published/`, and the instance,
 year and gather date into `.env`, as a run would; no token. `--gate` falls back to
-`REBASED_GATE_PASSWORD`.
+`REBASED_GATE_PASSWORD`; prefer the variable, since `--gate` leaves the password in shell history.
 
 ## Rate Limiting
 
