@@ -21,3 +21,8 @@ peerDependencyRules:
     - dompurify
     # Storybook's manager bundles its own React; two of its dependencies name it as a peer for addons, and there are none here.
     - react
+
+# rolldown and @napi-rs/wasm-runtime accept @emnapi 2.0 betas, whose runtime crashes loading @astrojs/check.
+overrides:
+  '@emnapi/runtime': 1.11.3
+  '@emnapi/core': 1.11.3
