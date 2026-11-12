@@ -93,6 +93,8 @@ build:
     - pnpm astro:build
     - pnpm service:build
     - pnpm storybook:build
+    # Another job sees this one's ID only through a dotenv report.
+    - echo "BUILD_JOB_ID=$CI_JOB_ID" > build.env
   artifacts:
     # GitLab links a job's whole artifact browser here; where Pages is on, an .html file in it opens as a page.
     expose_as: 'Storybook and sample site'
@@ -100,8 +102,41 @@ build:
       - public/
       - tmp/storybook/
       - tmp/service/
+    reports:
+      dotenv: build.env
     expire_in: 1 week
   rules: *canonical-only
+.preview:
+  stage: build
+  needs:
+    - build
+  image: alpine:3.22
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - echo "PREVIEW_URL=https://$CI_PROJECT_ROOT_NAMESPACE.$CI_PAGES_DOMAIN/-/$CI_PROJECT_NAME/-/jobs/$BUILD_JOB_ID/artifacts/$PREVIEW_PATH" | tee preview.env
+  artifacts:
+    reports:
+      # GitLab expands environment:url from the job's own dotenv report once the job finishes.
+      dotenv: preview.env
+  environment:
+    url: $PREVIEW_URL
+    deployment_tier: development
+    auto_stop_in: 1 week
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_PROJECT_ID == "85606680"'
+storybook-preview:
+  extends: '.preview'
+  variables:
+    PREVIEW_PATH: tmp/storybook/index.html
+  environment:
+    name: review/$CI_COMMIT_REF_SLUG/storybook
+site-preview:
+  extends: '.preview'
+  variables:
+    PREVIEW_PATH: public/index.html
+  environment:
+    name: review/$CI_COMMIT_REF_SLUG/site
 container:
   stage: build
   needs: []
