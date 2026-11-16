@@ -73,7 +73,7 @@
     "@astrojs/check": "^0.9.12",
     "@astrojs/vue": "^7.1.5",
     "@axe-core/playwright": "4.14.0",
-    "@biomejs/biome": "^2.6.6",
+    "@biomejs/biome": "^2.6.7",
     "@faker-js/faker": "^10.6.0",
     "@playwright/test": "1.65.0",
     "@storybook/vue3-vite": "10.6.7",
