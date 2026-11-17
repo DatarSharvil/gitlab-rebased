@@ -140,9 +140,9 @@ site-preview:
 container:
   stage: build
   needs: []
-  image: docker:29.9.3-cli
+  image: docker:29.10.0-cli
   services:
-    - docker:29.9.3-dind
+    - docker:29.10.0-dind
   variables:
     DOCKER_HOST: tcp://docker:2376
     DOCKER_TLS_CERTDIR: /certs
