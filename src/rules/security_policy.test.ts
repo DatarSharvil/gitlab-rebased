@@ -47,7 +47,7 @@ const MEASURED_ENV = {
 
 const CONSENT_ONLY_ENV = { REBASED_ONETRUST_DOMAIN_ID: '01a18d63-908e-7b8f-89b2-309caaa4347c-test' };
 
-const GOOGLE = /google/;
+const THE_TAGS = /google|analytics\.gitlab\.com|run\.app/;
 
 const csp = () => {
   const policy = service.security?.csp;
@@ -120,8 +120,8 @@ describe('the policy the service answers with', () => {
       'https://cdn.cookielaw.org',
     ]);
     expect(
-      page.inserted.filter((directive) => GOOGLE.test(directive)),
-      `${MEASUREMENT} lets a page reach Google with no container set.`,
+      page.inserted.filter((directive) => THE_TAGS.test(directive)),
+      `${MEASUREMENT} lets a page reach Google or GitLab's server container with no container set.`,
     ).toEqual([]);
   });
 
