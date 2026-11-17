@@ -2,14 +2,6 @@ const GATE_PASSWORD = 'REBASED_GATE_PASSWORD';
 
 export const COOKIE_NAME = 'rebased_gate';
 
-const UNLOCK_PATH = '/unlock';
-
-export const HEALTH_PATH = '/up';
-
-export const LIVENESS_PATH = '/live';
-
-export const RETURN_FIELD = 'to';
-
 export const PASSWORD_FIELD = 'password';
 
 const A_FORTNIGHT = 60 * 60 * 24 * 14;
@@ -76,30 +68,12 @@ export const unlocked = async (request: Request, password: string): Promise<bool
   return presented !== undefined && indistinguishable(presented, await digestOf(password));
 };
 
-export const unlockedCookie = async (password: string): Promise<string> =>
+export const unlockedCookie = async (password: string, path: string): Promise<string> =>
   [
     `${COOKIE_NAME}=${await digestOf(password)}`,
-    'Path=/',
+    `Path=${path}`,
     'HttpOnly',
     'SameSite=Lax',
     `Max-Age=${A_FORTNIGHT}`,
     'Secure',
   ].join('; ');
-
-export type Passage = 'through' | 'unauthorised' | { readonly unlockAt: string };
-
-export const passageFor = async (
-  request: Request,
-  url: URL,
-  env: Record<string, string | undefined> = process.env,
-): Promise<Passage> => {
-  const password = passwordHeld(env);
-
-  if (password === undefined || [UNLOCK_PATH, HEALTH_PATH, LIVENESS_PATH].includes(url.pathname)) return 'through';
-  if (await unlocked(request, password)) return 'through';
-  if (request.method !== 'GET') return 'unauthorised';
-
-  const asked = new URLSearchParams({ [RETURN_FIELD]: `${url.pathname}${url.search}` });
-
-  return { unlockAt: `${UNLOCK_PATH}?${asked}` };
-};

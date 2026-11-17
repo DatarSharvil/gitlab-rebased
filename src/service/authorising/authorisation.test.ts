@@ -14,6 +14,7 @@ import {
 } from '../testing/authorisationDouble';
 import { aBrowser, type HeldBrowser } from '../testing/browserDouble';
 import {
+  aPathHere,
   beginAuthorisation,
   completeAuthorisation,
   credentialPresented,
@@ -460,6 +461,32 @@ describe('a failure of the dance', () => {
     'is shown to a person as %s',
     (_case, cause, expected) => {
       expect(failureIn(cause)).toBe(expected);
+    },
+  );
+});
+
+describe('a path a redirect names', () => {
+  const ORIGIN = 'https://rebased.example.com';
+
+  const back = (given: string): string => aPathHere(given, ORIGIN);
+
+  it('is the path asked for', () => {
+    expect(back('/dmeister93/2025')).toBe('/dmeister93/2025');
+    expect(back('/gather?year=2025')).toBe('/gather?year=2025');
+  });
+
+  it.each([
+    ['another site', 'https://example.com/'],
+    ['another site on the scheme the browser is already on', '//example.com/'],
+    ['another site behind a backslash, which a browser reads as a second slash', '/\\example.com'],
+  ])('is the front page where %s was asked for, so a redirect cannot be aimed off this site', (_case, given) => {
+    expect(back(given)).toBe('/');
+  });
+
+  it.each([['a dot segment', '/.//example.com']])(
+    'confines a return path that normalises to another origin, behind %s',
+    (_case, given) => {
+      expect(back(given)).toBe('/');
     },
   );
 });

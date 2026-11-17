@@ -50,7 +50,9 @@ const MIDDLEWARE = `${SERVICE}/middleware.ts`;
 /** Reached by Astro's logger entrypoint alone, which the server bundles and no page ships. */
 const LIFECYCLE = `${SERVICE}/logging/lifecycle.ts`;
 
-const GATE = `${SERVICE}/gating/gate.ts`;
+const GATE = `${SERVICE}/operator/gate.ts`;
+const OPERATORS = `${SERVICE}/operator/operators.ts`;
+
 const METRICS = `${SERVICE}/metrics/exposing.ts`;
 const MEASUREMENT = `${SERVICE}/measuring/measurement.ts`;
 
@@ -202,6 +204,7 @@ describe('the authorisation a viewer gives the service', () => {
         GATE,
         MEASUREMENT,
         METRICS,
+        OPERATORS,
         PUBLISH_CHECK,
         REGISTRATION,
         SERVICE_ACCOUNT,
@@ -217,7 +220,7 @@ describe('the authorisation a viewer gives the service', () => {
       serviceSources()
         .filter((file) => takesTheRegistration(file) && !isRoute(file.name))
         .map(({ name }) => name)
-        .filter((name) => ![LIFECYCLE, MIDDLEWARE, SERVICE_ACCOUNT, MODE].includes(name)),
+        .filter((name) => ![LIFECYCLE, MIDDLEWARE, OPERATORS, SERVICE_ACCOUNT, MODE].includes(name)),
       'an island taking the registration reads a server\u2019s environment in a browser: let a route hand it what it needs.',
     ).toEqual([]);
   });

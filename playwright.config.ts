@@ -1,6 +1,5 @@
 import { defineConfig } from '@playwright/test';
 import { config } from 'dotenv';
-import { GATE_PASSWORD, GATED_PORT } from './e2e/gated';
 import {
   INSTANCE_PORT,
   instanceUrl,
@@ -8,6 +7,7 @@ import {
   SERVICE_ACCOUNT_TOKEN,
   THE_APPLICATION,
 } from './e2e/instance';
+import { AN_OPERATOR, GATE_PASSWORD } from './e2e/operator';
 import { THE_SESSION_KEY } from './e2e/signed_in';
 import { databaseUrl } from './src/service/serving/store';
 
@@ -77,19 +77,18 @@ export default defineConfig({
       // Playwright reads the 404 a subject-less URL answers with as a server that never came up.
       port: servicePort,
       // Playwright replaces the environment rather than extending it, so the store is named here.
-      env: { PORT: String(servicePort), ...signingIn },
+      env: {
+        PORT: String(servicePort),
+        ...signingIn,
+        REBASED_GATE_PASSWORD: GATE_PASSWORD,
+        REBASED_OPERATORS: AN_OPERATOR.username,
+      },
       reuseExistingServer: false,
     },
     {
       command: 'pnpm service:start',
       port: browserGatherPort,
       env: { PORT: String(browserGatherPort), ...signingIn, REBASED_BROWSER_GATHER: 'on', REBASED_PUBLISH_CHECK: 'on' },
-      reuseExistingServer: false,
-    },
-    {
-      command: 'pnpm service:start',
-      port: GATED_PORT,
-      env: { PORT: String(GATED_PORT), REBASED_DATABASE_URL: databaseUrl(), REBASED_GATE_PASSWORD: GATE_PASSWORD },
       reuseExistingServer: false,
     },
   ],

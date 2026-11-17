@@ -1,10 +1,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { type Page, test } from '@playwright/test';
-import { PASSWORD_FIELD } from '~/service/gating/gate';
+import { OPERATOR_PATH, UNLOCK_PATH } from '~/service/operator/operating';
 import type { RunState } from '~/service/running/queue';
 import { A_VIEWER, IN_AN_HOUR, YEARS } from '~/service/testing/stories';
-import { GATE_PASSWORD, gatedUrl } from './gated';
 import { subject, year } from './served_pages';
+import { asAnOperator, unlocked } from './signed_in';
 
 const OUT = 'tmp/service-gallery';
 const BROWSER_GATHER = 'http://localhost:4325';
@@ -26,12 +26,7 @@ const queueAnswers = (page: Page, answer: RunState | { status: number; refused: 
       : route.fulfill({ json: answer }),
   );
 
-const unlock = async (page: Page) => {
-  await page.goto(`${gatedUrl()}/unlock`);
-  await page.getByLabel('Password').fill(GATE_PASSWORD);
-  await page.getByRole('button', { name: 'Unlock' }).click();
-  await page.waitForURL((url) => !url.pathname.startsWith('/unlock'));
-};
+const SERVICE = 'http://localhost:4322';
 
 const gatheringAsked = async (page: Page, answer: Parameters<typeof queueAnswers>[1]) => {
   await seated(page);
@@ -55,14 +50,6 @@ const VARIATIONS: Variation[] = [
     show: async (page) => {
       await page.route('**/session', () => new Promise(() => {}));
       await page.goto('/');
-    },
-  },
-  {
-    name: 'No sign-in offered',
-    page: 'Sign-in',
-    show: async (page) => {
-      await unlock(page);
-      await page.goto(`${gatedUrl()}/`);
     },
   },
   {
@@ -155,56 +142,39 @@ const VARIATIONS: Variation[] = [
     page: 'No report',
     show: async (page) => page.goto(`/${await subject()}/2019`),
   },
-  { name: 'Asking', page: 'Unlock', show: (page) => page.goto(`${gatedUrl()}/unlock`) },
+  {
+    name: 'Asking',
+    page: 'Unlock',
+    show: async (page) => {
+      await asAnOperator(page.context(), SERVICE);
+      await page.goto(UNLOCK_PATH);
+    },
+  },
   {
     name: 'Wrong password',
     page: 'Unlock',
     show: async (page) => {
-      await page.goto(`${gatedUrl()}/unlock`);
+      await asAnOperator(page.context(), SERVICE);
+      await page.goto(UNLOCK_PATH);
       await page.getByLabel('Password').fill('not-the-password');
       await page.getByRole('button', { name: 'Unlock' }).click();
     },
   },
-  {
-    name: 'Forms',
-    page: 'Operator',
-    show: async (page) => {
-      await unlock(page);
-      await page.goto(`${gatedUrl()}/operator`);
-    },
-  },
-  {
-    name: 'Recent runs',
-    page: 'Operator',
-    show: async (page) => {
-      await unlock(page);
-      await page.goto(`${gatedUrl()}/operator`);
-      await page.locator('#recent-password').fill(GATE_PASSWORD);
-      await page.getByRole('button', { name: 'List', exact: true }).click();
-    },
-  },
+  { name: 'Forms', page: 'Operator', show: (page) => unlocked(page, SERVICE) },
   {
     name: 'Refused',
     page: 'Operator',
     show: async (page) => {
-      await unlock(page);
-      await page.goto(`${gatedUrl()}/operator?refused=${PASSWORD_FIELD}`);
+      await unlocked(page, SERVICE);
+      await page.goto(`${OPERATOR_PATH}?refused=years`);
     },
   },
   {
     name: 'Runs queued',
     page: 'Operator',
     show: async (page) => {
-      await unlock(page);
-      await page.goto(`${gatedUrl()}/operator?asked=4&queued=3&cooling=1`);
-    },
-  },
-  {
-    name: 'Store wiped',
-    page: 'Operator',
-    show: async (page) => {
-      await unlock(page);
-      await page.goto(`${gatedUrl()}/operator?reports=3&gathers=5&runSets=40&sessions=2&dropped=1`);
+      await unlocked(page, SERVICE);
+      await page.goto(`${OPERATOR_PATH}?asked=4&queued=3&cooling=1`);
     },
   },
   { name: 'Signed out', page: 'Gather in browser', show: (page) => page.goto(`${BROWSER_GATHER}/gather`) },

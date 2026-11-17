@@ -1,8 +1,9 @@
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { databaseUrl, openStore } from '~/service/serving/store';
 import { SESSION } from '~/service/session/jar';
 import { sealedUnder } from '~/service/testing/sealingDouble';
 import { accountToken } from './instance';
+import { AN_OPERATOR, GATE_PASSWORD } from './operator';
 
 export const THE_SESSION_KEY = Buffer.alloc(32, 'a-smoke-run').toString('base64');
 
@@ -34,4 +35,19 @@ export const signedIn = async (context: BrowserContext, baseURL: string, who: Ac
 
   await context.addCookies([{ name: SESSION, value: session.reference, url: baseURL, httpOnly: true }]);
   return session;
+};
+
+const AN_HOUR_MS = 3_600_000;
+
+export const anOperatorsSession = () => aSession(AN_OPERATOR, AN_HOUR_MS);
+
+export const asAnOperator = (context: BrowserContext, baseURL: string) =>
+  signedIn(context, baseURL, AN_OPERATOR, AN_HOUR_MS);
+
+export const unlocked = async (page: Page, baseURL: string) => {
+  await asAnOperator(page.context(), baseURL);
+  await page.goto(`${baseURL}/operator`, { waitUntil: 'load' });
+  await page.getByLabel('Password').fill(GATE_PASSWORD);
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await page.waitForURL((url) => url.pathname === '/operator');
 };

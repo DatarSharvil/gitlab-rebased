@@ -73,9 +73,6 @@ const SERVES_A_REPORT = /\b(?:pageFor|answerFor)\s*\(/;
 /** Where the licence is decided, so the rules below name a module rather than a vacuous route. */
 const ANSWERS_FOR_A_SUBJECT = `${SERVICE}/report/answering.ts`;
 
-/** The one route with a licence of its own to issue: a password form is nobody's to keep. */
-const THE_GATE = `${SERVICE}/pages/unlock.astro`;
-
 const COMPILED = new Map(sourcesOf('compiled').map(({ name, source }) => [name, source]));
 
 const sourceOf = (name: string): string => {
@@ -136,7 +133,7 @@ describe('a report the service serves', () => {
     expect(
       deciding.map(({ name }) => name),
       'a header a route spells is a licence decided twice: take the headers off the answer and set what it carried.',
-    ).toEqual([THE_GATE]);
+    ).toEqual([]);
     expect(
       silent.map(({ name }) => name),
       'a route that comes by an answer and sets none of its headers leaves a shared cache to keep the page as it likes.',
@@ -166,7 +163,7 @@ describe('a report the service serves', () => {
 
     expect(
       readers,
-      `a run names whose year was gathered, which only an operator who gave the gate's password is shown: list runs through recentBy in ${OPERATING}, and resume one through ${QUEUE}.`,
+      `a run names whose year was gathered, which only a signed-in operator who gave the gate's password is shown: list runs through pageAt in ${OPERATING}, and resume one through ${QUEUE}.`,
     ).toEqual([OPERATING, QUEUE]);
   });
 

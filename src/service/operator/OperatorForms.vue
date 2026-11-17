@@ -1,31 +1,26 @@
 <script setup lang="ts">
 import { cardClasses } from '~/web/components/rebased/card';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
-import type { GatherRun } from '../serving/store';
-import type { Outcome } from './operating';
+import type { Outcome, Recent } from './operating';
 
 interface Props {
   outcome?: Outcome;
-  recent?: { readonly runs: readonly GatherRun[]; readonly of: number };
+  recent: Recent;
   runsPath: string;
-  recentPath: string;
   wipePath: string;
   usernamesField: string;
   yearsField: string;
-  passwordField: string;
   mostRuns: number;
   mostRecent: number;
 }
 
 const {
   outcome = undefined,
-  recent = undefined,
+  recent,
   runsPath,
-  recentPath,
   wipePath,
   usernamesField,
   yearsField,
-  passwordField,
   mostRuns,
   mostRecent,
 } = defineProps<Props>();
@@ -46,11 +41,6 @@ const cell = 'gl-px-3 gl-py-2-5 gl-align-top';
   >
     {{ outcome.refused }}
   </p>
-  <p v-if="outcome !== undefined && 'wiped' in outcome" role="status" :class="said">
-    Wiped {{ outcome.wiped.reports }} reports, {{ outcome.wiped.gathers }} runs, {{ outcome.wiped.runSets }} record sets
-    and {{ outcome.wiped.sessions }} sessions, and dropped {{ outcome.dropped }} runs from the queue. Everybody is
-    signed out.
-  </p>
   <p v-if="outcome !== undefined && 'asked' in outcome" role="status" :class="said">
     Of {{ outcome.asked }} runs asked for, {{ outcome.queued }} are queued or running, and {{ outcome.cooling }} were
     stored in the last ten minutes.
@@ -65,37 +55,16 @@ const cell = 'gl-px-3 gl-py-2-5 gl-align-top';
     <textarea :id="usernamesField" :name="usernamesField" rows="4" required :class="input"></textarea>
     <label :class="label" :for="yearsField">Years</label>
     <input :id="yearsField" :name="yearsField" type="text" required :class="input" />
-    <label :class="label" for="queue-password">Password</label>
-    <input
-      id="queue-password"
-      :name="passwordField"
-      type="password"
-      autocomplete="current-password"
-      required
-      :class="input"
-    />
     <RebasedButton type="submit" variant="confirm" class="gl-mt-5">Queue</RebasedButton>
   </form>
 
-  <form method="POST" :action="recentPath" :class="card">
+  <section :class="card">
     <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong">Recent runs</h2>
     <p class="gl-mt-3 gl-text-base gl-leading-20 gl-text-subtle">
       The last {{ mostRecent }} runs in the store, newest first, and why each stopped.
     </p>
-    <label :class="label" for="recent-password">Password</label>
-    <input
-      id="recent-password"
-      :name="passwordField"
-      type="password"
-      autocomplete="current-password"
-      required
-      :class="input"
-    />
-    <RebasedButton type="submit" variant="confirm" class="gl-mt-5">List</RebasedButton>
-    <p v-if="recent !== undefined && recent.runs.length === 0" role="status" :class="['gl-mt-5', said]">
-      The store holds no runs.
-    </p>
-    <div v-if="recent !== undefined && recent.runs.length > 0" class="gl-mt-5 gl-overflow-x-auto">
+    <p v-if="recent.runs.length === 0" role="status" :class="['gl-mt-5', said]">The store holds no runs.</p>
+    <div v-else class="gl-mt-5 gl-overflow-x-auto">
       <table class="gl-w-full gl-text-left gl-text-sm gl-leading-16 gl-text-default">
         <thead class="gl-font-semibold gl-text-strong">
           <tr>
@@ -124,7 +93,7 @@ const cell = 'gl-px-3 gl-py-2-5 gl-align-top';
         </tbody>
       </table>
     </div>
-  </form>
+  </section>
 
   <form method="POST" :action="wipePath" :class="card">
     <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong">Wipe the store</h2>
@@ -132,15 +101,6 @@ const cell = 'gl-px-3 gl-py-2-5 gl-align-top';
       Deletes every report, run, record set and session, and drops every queued and running run. Everybody is signed
       out, you included.
     </p>
-    <label :class="label" for="wipe-password">Password</label>
-    <input
-      id="wipe-password"
-      :name="passwordField"
-      type="password"
-      autocomplete="current-password"
-      required
-      :class="input"
-    />
     <RebasedButton type="submit" variant="danger" class="gl-mt-5">Wipe</RebasedButton>
   </form>
 </template>

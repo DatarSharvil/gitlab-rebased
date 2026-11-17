@@ -1,8 +1,6 @@
 import type { APIContext, MiddlewareHandler, MiddlewareNext } from 'astro';
 import type { PagePath } from '~/web/projections/pageData';
-import { aPathHere } from './authorising/authorisation';
 import { applicationOffered } from './authorising/registration';
-import { passageFor } from './gating/gate';
 import { correlationIdFrom, inCorrelation } from './logging/correlation';
 import type { Events } from './logging/events';
 import { failureOf, log, scrubbed } from './logging/serviceLog';
@@ -17,19 +15,8 @@ const SERVER_ERROR = 500;
 
 const MS = 1000;
 
-const gated = async ({ request, url }: APIContext, next: MiddlewareNext): Promise<Response> => {
-  const passage = await passageFor(request, url);
-
-  if (passage === 'through') {
-    return fromThisOrigin(request) ? next() : new Response(null, { status: 403, headers: NOT_KEPT });
-  }
-  if (passage === 'unauthorised') return new Response(null, { status: 401, headers: NOT_KEPT });
-
-  return new Response(null, {
-    status: 303,
-    headers: { ...NOT_KEPT, location: aPathHere(passage.unlockAt, url.origin) },
-  });
-};
+const fromHere = async ({ request }: APIContext, next: MiddlewareNext): Promise<Response> =>
+  fromThisOrigin(request) ? next() : new Response(null, { status: 403, headers: NOT_KEPT });
 
 /** Astro renders a failed request's error page through the middleware again, handing it the same `Request`. */
 const correlated = new WeakMap<Request, string>();
@@ -46,7 +33,7 @@ const failure = ({ request, routePattern }: APIContext, cause: unknown): Events[
 
 const answered = async (context: APIContext, next: MiddlewareNext): Promise<Response> => {
   try {
-    return await gated(context, next);
+    return await fromHere(context, next);
   } catch (cause) {
     log.write('Request failed', failure(context, cause));
     // Astro logs a failure handed to it, and shows it in the dev overlay.
@@ -59,7 +46,7 @@ export const onRequest: MiddlewareHandler = (context, next) => {
   const { request } = context;
   const already = correlated.get(request);
 
-  if (already !== undefined) return inCorrelation(already, () => gated(context, next));
+  if (already !== undefined) return inCorrelation(already, () => fromHere(context, next));
 
   const id = correlationIdFrom(request.headers);
 

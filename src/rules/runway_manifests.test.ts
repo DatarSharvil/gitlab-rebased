@@ -1,15 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { HEALTH_PATH, LIVENESS_PATH, passageFor } from '~/service/gating/gate';
 import { METRICS_PATH, metricsPort } from '~/service/metrics/exposing';
+import { HEALTH_PATH, LIVENESS_PATH } from '~/service/up/probing';
 import { ROOT } from './tree';
 
 const MANIFESTS = ['.runway/runway.yml', '.runway/runway-staging.yml'];
-
-const PROBES = ['startup_probe', 'readiness_probe', 'liveness_probe'] as const;
-
-const A_GATE = { REBASED_GATE_PASSWORD: 'a-password-long-enough-to-be-a-gate' };
 
 /** Read by line: no YAML parser is a dependency. */
 const blockOf = (manifest: string, key: string): string => {
@@ -50,14 +46,5 @@ describe.each(MANIFESTS)('the Runway manifest %s', (name) => {
       manifest,
       `${name} must set spec.request_based_billing: false: Cloud Run throttles CPU once a request is answered`,
     ).toMatch(/^ {2}request_based_billing: false$/m);
-  });
-
-  it.each(PROBES)('probes with %s a path the gate lets through, a probe having no password', async (probe) => {
-    const path = fieldOf(blockOf(manifest, probe), 'path') ?? '';
-    const url = new URL(path, 'https://rebased.example.com');
-
-    expect(await passageFor(new Request(url), url, A_GATE), `${name}: ${probe} reads ${path || 'nothing'}`).toBe(
-      'through',
-    );
   });
 });

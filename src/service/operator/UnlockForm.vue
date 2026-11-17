@@ -3,13 +3,11 @@ import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedCard from '~/web/components/rebased/RebasedCard.vue';
 
 interface Props {
-  returnTo: string;
-  returnField: string;
   passwordField: string;
   refused?: boolean;
 }
 
-const { returnTo, returnField, passwordField, refused = false } = defineProps<Props>();
+const { passwordField, refused = false } = defineProps<Props>();
 </script>
 
 <template>
@@ -17,7 +15,6 @@ const { returnTo, returnField, passwordField, refused = false } = defineProps<Pr
     <h1 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong">GitLab Rebased</h1>
 
     <form method="POST" class="gl-mt-5">
-      <input type="hidden" :name="returnField" :value="returnTo" />
       <label class="gl-block gl-text-base gl-leading-20 gl-font-semibold gl-text-default" :for="passwordField">
         Password
       </label>
