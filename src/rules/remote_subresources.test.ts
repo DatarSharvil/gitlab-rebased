@@ -8,7 +8,7 @@ const FETCHING_REL = /\brel=["'](?:stylesheet|preload|modulepreload|prefetch)["'
 const CONNECTING_REL = /\brel=["'](?:preconnect|dns-prefetch)["']/i;
 const RUNTIME_SCRIPT = /\bcreateElement\s*\(\s*[`'"]script[`'"]/g;
 const TAG_ORIGIN =
-  /\b(?:googletagmanager\.com|google-analytics\.com|analytics\.google\.com|cookielaw\.org|onetrust\.com)\b/g;
+  /\b(?:googletagmanager\.com|google-analytics\.com|analytics\.google\.com|analytics\.gitlab\.com|server-side-tagging-\w+-uc\.a\.run\.app|cookielaw\.org|onetrust\.com)\b/g;
 
 const MEASURING = 'src/service/measuring/';
 
