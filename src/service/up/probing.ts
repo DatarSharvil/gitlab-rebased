@@ -3,6 +3,10 @@ import type { Store } from '../serving/store';
 
 const NOT_KEPT = { 'cache-control': 'no-store' };
 
+export const HEALTH_PATH = '/up';
+
+export const LIVENESS_PATH = '/live';
+
 export const upFor = async (open: () => Store, health: Health<unknown> = theStoreHealth): Promise<Response> => {
   try {
     await open().reachable();

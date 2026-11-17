@@ -1,0 +1,31 @@
+---
+import ThemeClass from '~/web/components/ThemeClass.astro';
+import '~/web/styles/theme.css';
+import { PASSWORD_FIELD } from '../../operator/gate';
+import { unlockingBy } from '../../operator/operating';
+import { theAdmitting } from '../../operator/operators';
+import UnlockForm from '../../operator/UnlockForm.vue';
+
+const unlocking = await unlockingBy(Astro.request, theAdmitting());
+
+if (unlocking instanceof Response) return unlocking;
+
+for (const [name, value] of Object.entries(unlocking.headers)) Astro.response.headers.set(name, value);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <title>GitLab Rebased</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <ThemeClass />
+  </head>
+  <body class="gl-grid gl-min-h-screen gl-place-items-center gl-bg-application-chrome gl-p-6">
+    <main class="gl-w-full gl-max-w-62">
+      <UnlockForm passwordField={PASSWORD_FIELD} refused={unlocking.refused} />
+    </main>
+  </body>
+</html>

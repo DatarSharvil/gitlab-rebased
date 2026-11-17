@@ -1,11 +1,13 @@
-import { type APIResponse, expect, type Page, test } from '@playwright/test';
-import { PASSWORD_FIELD, RETURN_FIELD } from '~/service/gating/gate';
+import { type APIResponse, expect, test } from '@playwright/test';
+import { PASSWORD_FIELD } from '~/service/operator/gate';
+import { OPERATOR_PATH, UNLOCK_PATH } from '~/service/operator/operating';
 import { openStore, type ReportAddress } from '~/service/serving/store';
 import { NAVIGATED_PAGES, pageHref } from '~/web/components/sitePages';
 import type { PagePath } from '~/web/projections/pageData';
-import { GATE_PASSWORD, gatedUrl } from './gated';
+import { GATE_PASSWORD } from './operator';
 import { privateRecordsIn, serialisedProps } from './page_source';
 import { paintedIslands, subject, year } from './served_pages';
+import { anOperatorsSession, unlocked } from './signed_in';
 import { aSeededReport, storedAs } from './stored_reports';
 
 const held = async (): Promise<ReportAddress[]> => {
@@ -297,22 +299,14 @@ test.describe('a report served at a URL', () => {
   });
 });
 
-const unlock = async (page: Page) => {
-  await page.goto(`${gatedUrl()}/unlock`, { waitUntil: 'load' });
-  await page.getByLabel('Password').fill(GATE_PASSWORD);
-  await page.getByRole('button', { name: 'Unlock' }).click();
-  await expect(page).not.toHaveURL(/\/unlock/);
-};
-
-test('unlocks the gate from a labelled password field and its Unlock button', async ({ page }) => {
-  await unlock(page);
+test('unlocks the gate from a labelled password field and its Unlock button', async ({ page, baseURL }) => {
+  await unlocked(page, baseURL ?? '');
 });
 
-test('names the operator’s three forms by their buttons', async ({ page }) => {
-  await unlock(page);
-  await page.goto(`${gatedUrl()}/operator`, { waitUntil: 'load' });
+test('names the operator’s two forms by their buttons', async ({ page, baseURL }) => {
+  await unlocked(page, baseURL ?? '');
 
-  for (const name of ['Queue', 'List', 'Wipe']) {
+  for (const name of ['Queue', 'Wipe']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
   }
 });
@@ -320,29 +314,29 @@ test('names the operator’s three forms by their buttons', async ({ page }) => 
 test('answers every redirect with a path on this origin', async ({ request, baseURL }) => {
   const username = await subject();
   const served = new URL(baseURL ?? '').origin;
-  const gated = new URL(gatedUrl()).origin;
-  const unlocking = (to: string) =>
-    request.post(`${gated}/unlock`, {
-      form: { [PASSWORD_FIELD]: GATE_PASSWORD, [RETURN_FIELD]: to },
-      headers: { origin: gated },
-      maxRedirects: 0,
-    });
-  const asked: [string, string, () => Promise<APIResponse>][] = [
-    [served, 'a person alone', () => request.get(`/${SOMEBODY_WITH_TWO_YEARS.username}`, { maxRedirects: 0 })],
-    [served, 'another spelling', () => request.get(`/${username.toUpperCase()}/${year()}`, { maxRedirects: 0 })],
-    [served, 'a trailing separator', () => request.get(`/${username}/${year()}/dashboard/`, { maxRedirects: 0 })],
-    [gated, 'a locked page', () => request.get(`${gated}/${username}/${year()}`, { maxRedirects: 0 })],
-    [gated, 'a locked path of two slashes', () => request.get(`${gated}//example.com`, { maxRedirects: 0 })],
-    [gated, 'an unlock sent back to a dot segment', () => unlocking('/.//example.com')],
-    [gated, 'an unlock sent back to a backslash', () => unlocking('/\\example.com')],
+  const { cookie } = await anOperatorsSession();
+  const asked: [string, () => Promise<APIResponse>][] = [
+    ['a person alone', () => request.get(`/${SOMEBODY_WITH_TWO_YEARS.username}`, { maxRedirects: 0 })],
+    ['another spelling', () => request.get(`/${username.toUpperCase()}/${year()}`, { maxRedirects: 0 })],
+    ['a trailing separator', () => request.get(`/${username}/${year()}/dashboard/`, { maxRedirects: 0 })],
+    ['the operator’s page, locked', () => request.get(OPERATOR_PATH, { headers: { cookie }, maxRedirects: 0 })],
+    [
+      'an unlock',
+      () =>
+        request.post(UNLOCK_PATH, {
+          form: { [PASSWORD_FIELD]: GATE_PASSWORD },
+          headers: { cookie, origin: served },
+          maxRedirects: 0,
+        }),
+    ],
   ];
 
-  for (const [here, of, answer] of asked) {
+  for (const [of, answer] of asked) {
     const response = await answer();
     const location = response.headers().location ?? '';
 
     expect([302, 303], of).toContain(response.status());
     expect(location, of).toMatch(/^\/(?![/\\])/);
-    expect(new URL(location, here).origin, of).toBe(here);
+    expect(new URL(location, served).origin, of).toBe(served);
   }
 });

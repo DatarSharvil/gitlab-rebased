@@ -288,10 +288,11 @@ finished record set once the service is shutting down; `gatherAsAsked` beside it
 `doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else. What a route
 is sent is accepted through `theSending` in `src/service/serving/mode.ts`, the one module that reads the mode.
 
-**Gate** — a password shared across a deployment, in front of every route but its own page and the two probes:
-`src/service/gating/gate.ts`, set by `REBASED_GATE_PASSWORD`. It is not part of who may publish or read.
+**Gate** — what stands in front of `/operator`: a signed-in username `REBASED_OPERATORS` lists, then the password
+`REBASED_GATE_PASSWORD` sets, given once at `/operator/unlock`. `src/service/operator/operating.ts` admits through it,
+and answers anybody else 404. It is not part of who may publish or read.
 
-**Origin check** — what the middleware asks, after the gate, of any request but a GET or HEAD that carries a cookie:
+**Origin check** — what the middleware asks of any request but a GET or HEAD that carries a cookie:
 an `Origin` whose host is the request's `Host`, or a 403. `fromThisOrigin` in `src/service/writing/admitting.ts`.
 Never `X-Forwarded-Host`, which carries whatever a client sent. Astro's own `checkOrigin` stays off, and
 `form_submissions.test.ts` holds the middleware to calling `fromThisOrigin`.

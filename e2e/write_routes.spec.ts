@@ -1,7 +1,9 @@
 import { request as httpRequest } from 'node:http';
 import { expect, test } from '@playwright/test';
-import { COOKIE_NAME, PASSWORD_FIELD, RETURN_FIELD } from '~/service/gating/gate';
-import { GATE_PASSWORD, gatedUrl } from './gated';
+import { COOKIE_NAME, PASSWORD_FIELD } from '~/service/operator/gate';
+import { UNLOCK_PATH } from '~/service/operator/operating';
+import { GATE_PASSWORD } from './operator';
+import { anOperatorsSession } from './signed_in';
 
 const MB = 1024 * 1024;
 
@@ -37,10 +39,11 @@ const answeredTo = (at: string, { method = 'POST', headers, body, finished }: Ra
   });
 
 test.describe('a write carrying a cookie', () => {
-  test('accepts the gate’s form posted through a TLS-terminating proxy', async ({ request }) => {
-    const unlocked = await request.post(`${gatedUrl()}/unlock`, {
-      form: { [PASSWORD_FIELD]: GATE_PASSWORD, [RETURN_FIELD]: '/' },
-      headers: { cookie: 'theme=dark', origin: gatedUrl().replace(/^http:/, 'https:') },
+  test('accepts the gate’s form posted through a TLS-terminating proxy', async ({ request, baseURL }) => {
+    const { cookie } = await anOperatorsSession();
+    const unlocked = await request.post(UNLOCK_PATH, {
+      form: { [PASSWORD_FIELD]: GATE_PASSWORD },
+      headers: { cookie: `theme=dark; ${cookie}`, origin: (baseURL ?? '').replace(/^http:/, 'https:') },
       maxRedirects: 0,
     });
 
@@ -52,9 +55,10 @@ test.describe('a write carrying a cookie', () => {
 test.describe('the gate’s form', () => {
   const FORM_TYPE = { 'content-type': 'application/x-www-form-urlencoded' };
 
-  test('answers a body over the limit with 413, without reading it', async () => {
-    const status = await answeredTo(`${gatedUrl()}/unlock`, {
-      headers: { ...FORM_TYPE, 'content-length': MB },
+  test('answers a body over the limit with 413, without reading it', async ({ baseURL }) => {
+    const { cookie } = await anOperatorsSession();
+    const status = await answeredTo(`${baseURL}${UNLOCK_PATH}`, {
+      headers: { ...FORM_TYPE, 'content-length': MB, cookie, origin: baseURL ?? '' },
       body: `${PASSWORD_FIELD}=`,
       finished: false,
     });

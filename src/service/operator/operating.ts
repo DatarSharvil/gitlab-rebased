@@ -1,13 +1,15 @@
 import { usernameKey } from '~/shared/usernames';
 import { isYear } from '~/shared/years';
 import { EVERY_SET } from '../gather/gathering';
-import { admits, PASSWORD_FIELD } from '../gating/gate';
 import { log } from '../logging/serviceLog';
 import type { RunQueue } from '../running/queue';
-import type { GatherRun, Store, Wiped } from '../serving/store';
-import { A_BATCH, refusedUnread } from '../writing/admitting';
+import type { GatherRun, Store } from '../serving/store';
+import { A_BATCH, A_PASSWORD, refusedUnread } from '../writing/admitting';
+import { admits, PASSWORD_FIELD, unlocked, unlockedCookie } from './gate';
 
 export const OPERATOR_PATH = '/operator';
+
+export const UNLOCK_PATH = `${OPERATOR_PATH}/unlock`;
 
 export const WIPE_PATH = `${OPERATOR_PATH}/wipe`;
 
@@ -27,7 +29,6 @@ const A_USERNAME = /^[A-Za-z0-9_.][A-Za-z0-9_.-]{0,254}$/;
 const LISTED = /[\s,]+/;
 
 const REFUSALS = {
-  password: 'That is not the password.',
   usernames: 'Name each username GitLab issued, separated by spaces, commas or lines.',
   years: 'Name each year as four digits, up to this one.',
   many: `Queue at most ${MOST_RUNS} runs at once.`,
@@ -36,12 +37,18 @@ const REFUSALS = {
 
 type Refusal = keyof typeof REFUSALS;
 
-const WIPE_COUNTS = ['reports', 'gathers', 'runSets', 'sessions', 'dropped'] as const;
-
 const QUEUE_COUNTS = ['asked', 'queued', 'cooling'] as const;
 
-export interface Wiping {
+export type Operator = 'operator' | 'nobody' | 'unanswered';
+
+export type Operating = (request: Request, asking?: { readonly afresh?: boolean }) => Promise<Operator>;
+
+export interface Admitting {
   readonly password: string | undefined;
+  readonly operator: Operating;
+}
+
+export interface Wiping extends Admitting {
   readonly holding: () => Promise<{ readonly store: Store; readonly queue: RunQueue | undefined }>;
 }
 
@@ -50,53 +57,95 @@ export interface Running {
   readonly instanceUrl: string;
 }
 
-export interface Queueing {
-  readonly password: string | undefined;
+export interface Queueing extends Admitting {
   readonly running: () => Promise<Running | undefined>;
   readonly now?: number;
 }
 
-export interface Listing {
-  readonly password: string | undefined;
+export interface Showing extends Admitting {
   readonly store: () => Pick<Store, 'runs'>;
 }
 
 export interface Recent {
   readonly runs: readonly GatherRun[];
   readonly of: number;
-  readonly headers: Readonly<Record<string, string>>;
 }
 
 export type Outcome =
   | { readonly refused: string }
-  | { readonly wiped: Wiped; readonly dropped: number }
   | { readonly asked: number; readonly queued: number; readonly cooling: number };
 
-const NOT_FOUND = (): Response => new Response(null, { status: 404 });
+export interface Page {
+  readonly outcome?: Outcome;
+  readonly recent: Recent;
+  readonly headers: Readonly<Record<string, string>>;
+}
+
+export interface Unlocking {
+  readonly refused: boolean;
+  readonly headers: Readonly<Record<string, string>>;
+}
 
 const NOT_KEPT = { 'cache-control': 'no-store' } as const;
 
+const answered = (status: number, headers: Record<string, string> = {}): Response =>
+  new Response(null, { status, headers: { ...NOT_KEPT, ...headers } });
+
 const back = (said: Record<string, string | number>): Response =>
-  new Response(null, {
-    status: 303,
-    headers: {
-      location: `${OPERATOR_PATH}?${new URLSearchParams(Object.entries(said).map(([name, value]) => [name, String(value)]))}`,
-      ...NOT_KEPT,
-    },
+  answered(303, {
+    location: `${OPERATOR_PATH}?${new URLSearchParams(Object.entries(said).map(([name, value]) => [name, String(value)]))}`,
   });
 
 const refusedWith = (refusal: Refusal): Response => back({ refused: refusal });
 
-const admitted = async (request: Request, password: string | undefined): Promise<Response | FormData> => {
-  if (password === undefined) return NOT_FOUND();
+const operatorsGate = async (request: Request, { password, operator }: Admitting): Promise<Response | string> => {
+  if (password === undefined) return answered(404);
 
-  const unread = refusedUnread(request, A_BATCH);
+  const who = await operator(request, request.method === 'GET' ? {} : { afresh: true });
+
+  if (who === 'nobody') return answered(404);
+  if (who === 'unanswered') return answered(503);
+  return password;
+};
+
+const throughTheGate = async (request: Request, admitting: Admitting): Promise<Response | undefined> => {
+  const password = await operatorsGate(request, admitting);
+
+  if (password instanceof Response) return password;
+  return (await unlocked(request, password)) ? undefined : answered(303, { location: UNLOCK_PATH });
+};
+
+const admitted = async (request: Request, admitting: Admitting): Promise<Response | FormData> => {
+  const refusal = (await throughTheGate(request, admitting)) ?? refusedUnread(request, A_BATCH);
+
+  return refusal ?? request.formData();
+};
+
+export const unlockingBy = async (request: Request, admitting: Admitting): Promise<Response | Unlocking> => {
+  const password = await operatorsGate(request, admitting);
+
+  if (password instanceof Response) return password;
+  if (request.method !== 'POST') return { refused: false, headers: NOT_KEPT };
+
+  const unread = refusedUnread(request, A_PASSWORD);
 
   if (unread !== undefined) return unread;
 
   const sent = await request.formData();
 
-  return (await admits(password, String(sent.get(PASSWORD_FIELD) ?? ''))) ? sent : refusedWith('password');
+  if (!(await admits(password, String(sent.get(PASSWORD_FIELD) ?? '')))) return { refused: true, headers: NOT_KEPT };
+  return answered(303, { location: OPERATOR_PATH, 'set-cookie': await unlockedCookie(password, OPERATOR_PATH) });
+};
+
+export const pageAt = async (request: Request, showing: Showing): Promise<Response | Page> => {
+  const refusal = await throughTheGate(request, showing);
+
+  if (refusal !== undefined) return refusal;
+  return {
+    outcome: outcomeIn(new URL(request.url).searchParams),
+    recent: { runs: await showing.store().runs(MOST_RECENT), of: EVERY_SET },
+    headers: NOT_KEPT,
+  };
 };
 
 const listed = (sent: FormDataEntryValue | null, keyOf: (one: string) => string = (one) => one): string[] => {
@@ -107,12 +156,12 @@ const listed = (sent: FormDataEntryValue | null, keyOf: (one: string) => string 
   return all.filter((one, at) => all.findIndex((other) => keyOf(other) === keyOf(one)) === at);
 };
 
-export const wipedBy = async (request: Request, { password, holding }: Wiping): Promise<Response> => {
-  const sent = await admitted(request, password);
+export const wipedBy = async (request: Request, wiping: Wiping): Promise<Response> => {
+  const sent = await admitted(request, wiping);
 
   if (sent instanceof Response) return sent;
 
-  const { store, queue } = await holding();
+  const { store, queue } = await wiping.holding();
   const { wiped, dropped } = queue === undefined ? { wiped: await store.wipe(), dropped: 0 } : await queue.wipe();
 
   log.write('Store wiped', {
@@ -122,14 +171,12 @@ export const wipedBy = async (request: Request, { password, holding }: Wiping): 
     sessions: wiped.sessions,
     runs_dropped: dropped,
   });
-  return back({ ...wiped, dropped });
+  return answered(303, { location: '/' });
 };
 
-export const queuedBy = async (
-  request: Request,
-  { password, running, now = Date.now() }: Queueing,
-): Promise<Response> => {
-  const sent = await admitted(request, password);
+export const queuedBy = async (request: Request, queueing: Queueing): Promise<Response> => {
+  const { running, now = Date.now() } = queueing;
+  const sent = await admitted(request, queueing);
 
   if (sent instanceof Response) return sent;
 
@@ -167,14 +214,6 @@ export const queuedBy = async (
   return back({ asked: usernames.length * years.length, queued, cooling });
 };
 
-export const recentBy = async (request: Request, { password, store }: Listing): Promise<Response | Recent> => {
-  const sent = await admitted(request, password);
-
-  if (sent instanceof Response) return sent;
-
-  return { runs: await store().runs(MOST_RECENT), of: EVERY_SET, headers: NOT_KEPT };
-};
-
 const countsIn = <Name extends string>(
   asked: URLSearchParams,
   names: readonly Name[],
@@ -191,15 +230,5 @@ const outcomeIn = (asked: URLSearchParams): Outcome | undefined => {
 
   if (refusal !== null) return Object.hasOwn(REFUSALS, refusal) ? { refused: REFUSALS[refusal as Refusal] } : undefined;
 
-  const wiped = countsIn(asked, WIPE_COUNTS);
-
-  if (wiped !== undefined) {
-    const { dropped, ...counts } = wiped;
-
-    return { wiped: counts, dropped };
-  }
   return countsIn(asked, QUEUE_COUNTS);
 };
-
-export const pageAt = (url: URL, password: string | undefined): Response | { readonly outcome?: Outcome } =>
-  password === undefined ? NOT_FOUND() : { outcome: outcomeIn(url.searchParams) };

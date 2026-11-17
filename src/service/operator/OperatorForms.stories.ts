@@ -35,12 +35,11 @@ const RUNS: GatherRun[] = [
 const meta = {
   component: OperatorForms,
   args: {
+    recent: { runs: RUNS, of: 8 },
     runsPath: '/operator/runs',
-    recentPath: '/operator',
     wipePath: '/operator/wipe',
     usernamesField: 'usernames',
     yearsField: 'years',
-    passwordField: 'password',
     mostRuns: 1000,
     mostRecent: 100,
   },
@@ -53,20 +52,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const RecentRuns: Story = {
-  args: { recent: { runs: RUNS, of: 8 } },
-};
-
 export const EmptyStore: Story = {
   args: { recent: { runs: [], of: 8 } },
 };
 
 export const Refused: Story = {
-  args: { outcome: { refused: 'That is not the password.' } },
-};
-
-export const Wiped: Story = {
-  args: { outcome: { wiped: { reports: 12, gathers: 30, runSets: 240, sessions: 4 }, dropped: 2 } },
+  args: { outcome: { refused: 'Name each year as four digits, up to this one.' } },
 };
 
 export const Queued: Story = {

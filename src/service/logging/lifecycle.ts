@@ -1,6 +1,6 @@
 import { signInOffered } from '../authorising/registration';
-import { gateSet } from '../gating/gate';
 import { exposeMetrics } from '../metrics/exposing';
+import { gateSet } from '../operator/gate';
 import { publishesChecked } from '../publish/checking';
 import { runsForgotten } from '../running/forgetting';
 import { runsResumed, runsStopped } from '../running/queue';

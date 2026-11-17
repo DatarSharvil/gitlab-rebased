@@ -40,7 +40,8 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_SESSION_KEY`           | What a session's token is sealed under in the store: see **Signing in**                  |
 | `REBASED_DB_PORT`               | Where compose publishes the store. Defaults to `5432`                                    |
 | `REBASED_PORT`                  | Where compose publishes the service. Defaults to `4321`                                  |
-| `REBASED_GATE_PASSWORD`         | Locks every route behind it, so a deployment is not open. Unset, no gate and no operator |
+| `REBASED_GATE_PASSWORD`         | What `/operator` asks an operator for. Unset, no operator                                |
+| `REBASED_OPERATORS`             | Usernames that may operate, by commas or spaces. Unset, no operator                      |
 | `REBASED_PUBLISH_CHECK`         | `on` asks the instance about each sent report, as the service account. Else, no call     |
 | `REBASED_BROWSER_GATHER`        | `on` serves `/gather` and `POST /publish`: see **Gathering in the browser**. Else, 404   |
 | `REBASED_SERVICE_ACCOUNT_TOKEN` | The service account's token, on `REBASED_INSTANCE_URL`: see **The service account**      |
@@ -155,31 +156,31 @@ in a pipe, a job, or `docker run` without `-it` — it rotates nothing.
 Put the new token where the deployment's environment comes from — for a Runway deployment, the
 service's secrets in Vault — and redeploy: a running service read the old one at start.
 
-## Gating the deployment
+## Probing the deployment
 
-`REBASED_GATE_PASSWORD` locks every route behind a password, with a form at `/unlock`. Nothing
-throttles a guess, so length stands in for a lockout: under 24 characters is refused, and
-every request, `/up` included, is answered 500 until it has one (`openssl rand -base64 24` makes one). The cookie holds
-a digest, never the password, and the redirect after unlocking stays on this origin.
-
-`/up` and `/live` are outside the gate, a probe having nobody to enter a password. `/up` opens the
-store and answers `200`, or `503` where it cannot reach one, which is what the Runway startup and
+`/up` opens the store and answers `200`, or `503` where it cannot reach one, which is what the Runway startup and
 readiness probes, the compose healthcheck and the pipeline's image smoke test all read. `/live`
 answers `200` without the store, for the liveness probe: a store outage takes the replica out of
 rotation rather than restarting it.
 
 ## Operating the deployment
 
-`/operator` is served only where `REBASED_GATE_PASSWORD` is set, and answers 404 elsewhere. Each of its three
-actions asks for that password again:
+`/operator` is served only where `REBASED_GATE_PASSWORD` and `REBASED_OPERATORS` are both set, and only to a
+signed-in username the second lists: anybody else is answered 404, and 503 where the instance does not say who is
+signed in. An operator gives the password once, at `/operator/unlock`, and holds a cookie for `/operator` for a
+fortnight. Nothing throttles a guess, so length stands in for a lockout: under 24 characters is refused, and
+`/operator` is answered 500 until it has one (`openssl rand -base64 24` makes one). The cookie holds a digest, never
+the password.
+
+The page has three parts:
 
 - **Queue runs** puts usernames × years, at most 1000 runs, on the queue `POST /runs` uses, under the same
   `REBASED_SERVER_RUNS_AT_ONCE` and rate limit. A year stored in the last 10 minutes is skipped.
 - **Wipe the store** deletes every row of `reports`, `pages`, `gathers`, `run_sets` and `sessions`, and drops every
   queued and running run, none of which writes anything after. A run asked for during a wipe is queued once it is
-  done. Everybody is signed out, the operator included.
-- **Recent runs** lists the last 100 runs in the store, newest first: the username, the year, when each was asked
-  for and ended, the record sets it reached, and the `reason` it stopped for.
+  done. Everybody is signed out, and the operator is sent to `/`.
+- **Recent runs** are the last 100 in the store, newest first: the username, the year, when each was asked for and
+  ended, the record sets it reached, and the `reason` it stopped for.
 
 The log writes `Store wiped` and `Runs queued`, with counts and no username.
 
@@ -217,7 +218,7 @@ tag, because Playground deletes a dashboard without it a week after its last edi
 ## The season's numbers
 
 `POST /stats` answers the store's counts per season and day to `Authorization: Bearer $REBASED_STATS_TOKEN`,
-24 characters or more and kept in Vault, and is behind the gate where one is set. The body is
+24 characters or more and kept in Vault. The body is
 `{"team": [], "forks": []}` of usernames, either list optional: who published in a season is split into `team`
 and `community`, and counted in `onBothPaths` where `forks` names them too. `publishRate` is published of signed
 in. No username is answered.

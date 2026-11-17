@@ -1,33 +1,24 @@
 ---
 import ThemeClass from '~/web/components/ThemeClass.astro';
 import '~/web/styles/theme.css';
-import { PASSWORD_FIELD, passwordHeld } from '../../gating/gate';
 import OperatorForms from '../../operator/OperatorForms.vue';
 import {
   MOST_RECENT,
   MOST_RUNS,
-  OPERATOR_PATH,
   pageAt,
   RUNS_PATH,
-  recentBy,
   USERNAMES_FIELD,
   WIPE_PATH,
   YEARS_FIELD,
 } from '../../operator/operating';
+import { theAdmitting } from '../../operator/operators';
 import { theStore } from '../../serving/store';
 
-const password = passwordHeld();
-const page =
-  Astro.request.method === 'POST'
-    ? await recentBy(Astro.request, { password, store: theStore })
-    : pageAt(Astro.url, password);
+const page = await pageAt(Astro.request, { ...theAdmitting(), store: theStore });
 
 if (page instanceof Response) return page;
 
-const outcome = 'outcome' in page ? page.outcome : undefined;
-const recent = 'runs' in page ? page : undefined;
-
-for (const [name, value] of Object.entries(recent?.headers ?? {})) Astro.response.headers.set(name, value);
+for (const [name, value] of Object.entries(page.headers)) Astro.response.headers.set(name, value);
 ---
 
 <!doctype html>
@@ -43,14 +34,12 @@ for (const [name, value] of Object.entries(recent?.headers ?? {})) Astro.respons
   <body class="gl-grid gl-min-h-screen gl-place-items-center gl-bg-application-chrome gl-p-6">
     <main class="gl-w-full gl-max-w-62 gl-space-y-5">
       <OperatorForms
-        outcome={outcome}
-        recent={recent}
+        outcome={page.outcome}
+        recent={page.recent}
         runsPath={RUNS_PATH}
-        recentPath={OPERATOR_PATH}
         wipePath={WIPE_PATH}
         usernamesField={USERNAMES_FIELD}
         yearsField={YEARS_FIELD}
-        passwordField={PASSWORD_FIELD}
         mostRuns={MOST_RUNS}
         mostRecent={MOST_RECENT}
       />

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
-import { passwordHeld } from '../../gating/gate';
 import { queuedBy, type Running } from '../../operator/operating';
+import { theAdmitting } from '../../operator/operators';
 import { theRunQueue } from '../../running/queue';
 import { theServiceAccount } from '../../serving/serviceAccount';
 
@@ -11,4 +11,4 @@ const running = async (): Promise<Running | undefined> => {
   return queue === undefined || 'withheld' in account ? undefined : { queue, instanceUrl: account.instanceUrl };
 };
 
-export const POST: APIRoute = async ({ request }) => queuedBy(request, { password: passwordHeld(), running });
+export const POST: APIRoute = async ({ request }) => queuedBy(request, { ...theAdmitting(), running });

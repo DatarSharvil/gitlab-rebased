@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COOKIE_NAME, unlockedCookie } from './gating/gate';
 import { log } from './logging/serviceLog';
 import { countedVisit } from './measuring/counting';
 import { theMeters } from './metrics/meters';
@@ -8,8 +7,6 @@ import { scraped } from './testing/scraped';
 import { writtenLines } from './testing/stdout';
 
 vi.mock('./measuring/counting', () => ({ countedVisit: vi.fn(async () => undefined) }));
-
-const PASSWORD = 'a-password-long-enough-to-be-a-gate';
 
 const WENT_THROUGH = new Response('went through');
 
@@ -38,52 +35,14 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const tokenFor = async (password: string): Promise<string> =>
-  (await unlockedCookie(password)).slice(`${COOKIE_NAME}=`.length).split(';')[0];
-
 describe('what the middleware does with a request', () => {
-  describe('where the deployment is gated', () => {
-    beforeEach(() => vi.stubEnv('REBASED_GATE_PASSWORD', PASSWORD));
+  it.each([
+    ['a read', '/dmeister93/2025', 'GET'],
+    ['a write that carries no cookie', '/publish', 'POST'],
+  ])('lets %s through, whatever the deployment set', async (_case, path, method) => {
+    vi.stubEnv('REBASED_GATE_PASSWORD', 'a-password-long-enough-to-be-a-gate');
 
-    it('sends a reader who has not unlocked to the page that unlocks it, and back after', async () => {
-      const answered = await ran('/dmeister93/2025?a=1');
-
-      expect(answered.status).toBe(303);
-      expect(answered.headers.get('location')).toBe('/unlock?to=%2Fdmeister93%2F2025%3Fa%3D1');
-      expect(answered.headers.get('cache-control')).toBe('no-store');
-    });
-
-    it('lets the unlock page itself through, or there would be no way in', async () => {
-      expect(await ran('/unlock')).toBe(WENT_THROUGH);
-    });
-
-    it.each(['/up', '/live'])(
-      'lets the probe at %s through, a probe having nobody to enter a password',
-      async (path) => {
-        expect(await ran(path)).toBe(WENT_THROUGH);
-      },
-    );
-
-    it('lets a reader who has unlocked through', async () => {
-      expect(await ran('/', 'GET', `${COOKIE_NAME}=${await tokenFor(PASSWORD)}`)).toBe(WENT_THROUGH);
-    });
-
-    it.each(['POST'])('answers %s with 401 rather than sending it to a form', async (method) => {
-      const answered = await ran('/publish', method);
-
-      expect(answered.status).toBe(401);
-      expect(answered.headers.get('location')).toBeNull();
-      expect(answered.headers.get('cache-control')).toBe('no-store');
-    });
-  });
-
-  describe('where it is not', () => {
-    it.each([['nothing is set', undefined]])('lets everything through where %s', async (_case, password) => {
-      vi.stubEnv('REBASED_GATE_PASSWORD', password);
-
-      expect(await ran('/dmeister93/2025')).toBe(WENT_THROUGH);
-      expect(await ran('/publish', 'POST')).toBe(WENT_THROUGH);
-    });
+    expect(await ran(path, method)).toBe(WENT_THROUGH);
   });
 
   describe('with a write that carries a cookie', () => {
@@ -130,10 +89,10 @@ describe('what the middleware does with a request', () => {
       expect(answered.status).toBe(403);
     });
 
-    it('accepts the gate’s form posted through a TLS-terminating proxy', async () => {
-      vi.stubEnv('REBASED_GATE_PASSWORD', PASSWORD);
-
-      expect(await sent('POST', { origin: `https://${HOST}` }, { at: `http://${HOST}/unlock` })).toBe(WENT_THROUGH);
+    it('accepts one from this origin posted through a TLS-terminating proxy', async () => {
+      expect(await sent('POST', { origin: `https://${HOST}` }, { at: `http://${HOST}/operator/unlock` })).toBe(
+        WENT_THROUGH,
+      );
     });
 
     it('lets a write that carries no cookie through from anywhere, having nobody to act as', async () => {

@@ -1,6 +1,6 @@
 import { expect, type Page, type Request, test } from '@playwright/test';
+import { OPERATOR_PATH, UNLOCK_PATH } from '~/service/operator/operating';
 import { NAVIGATED_PAGES, pageHref } from '~/web/components/sitePages';
-import { gatedUrl } from './gated';
 import { instanceUrl } from './instance';
 import { paintedIslands, subject, year } from './served_pages';
 import { signedIn } from './signed_in';
@@ -18,7 +18,8 @@ const EVERY_ROUTE: readonly Asked[] = [
   { of: 'the landing page', method: 'GET', path: () => '/', status: 200 },
   { of: 'the gather page, with the browser gather off', method: 'GET', path: () => '/gather', status: 404 },
   { of: 'the page signing in returns to', method: 'GET', path: () => '/authorised', status: 200 },
-  { of: 'the unlock page, which returns early without a gate', method: 'GET', path: () => '/unlock', status: 303 },
+  { of: 'the operator’s page, signed out', method: 'GET', path: () => OPERATOR_PATH, status: 404 },
+  { of: 'the gate in front of it, signed out', method: 'GET', path: () => UNLOCK_PATH, status: 404 },
   { of: 'a report', method: 'GET', path: (at) => `/${at}/${year()}`, status: 200 },
   { of: 'a report spelled another way', method: 'GET', path: (at) => `/${at.toUpperCase()}/${year()}`, status: 302 },
   { of: 'nobody’s report', method: 'GET', path: (at) => `/not-${at}/${year()}`, status: 404 },
@@ -31,8 +32,6 @@ const EVERY_ROUTE: readonly Asked[] = [
   { of: 'the readiness probe', method: 'GET', path: () => '/up', status: 200 },
   { of: 'the liveness probe', method: 'GET', path: () => '/live', status: 200 },
   { of: 'a file served as it is on disk', method: 'GET', path: () => '/favicon.ico', status: 200 },
-  { of: 'a read the gate sends to its page', method: 'GET', path: () => `${gatedUrl()}/`, status: 303 },
-  { of: 'a write the gate refuses', method: 'POST', path: () => `${gatedUrl()}/publish`, status: 401 },
 ];
 
 const A_BUILT_SCRIPT = /\/_astro\/[\w.-]+\.js/;
