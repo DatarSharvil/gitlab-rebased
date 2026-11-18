@@ -1,4 +1,6 @@
+import { lookup } from 'node:dns/promises';
 import { request as httpRequest } from 'node:http';
+import { connect } from 'node:net';
 import { expect, test } from '@playwright/test';
 import { COOKIE_NAME, PASSWORD_FIELD } from '~/service/operator/gate';
 import { UNLOCK_PATH } from '~/service/operator/operating';
@@ -16,10 +18,36 @@ interface RawRequest {
   readonly finished: boolean;
 }
 
+const opens = (host: string, port: number): Promise<boolean> =>
+  new Promise((answer) => {
+    const probe = connect({ host, port }, () => {
+      probe.destroy();
+      answer(true);
+    });
+    probe.on('error', () => answer(false));
+  });
+
+/** The service listens on one of the addresses `localhost` resolves to, and the client may try only another. */
+const listeningAt = async ({ hostname, port }: URL): Promise<string> => {
+  for (const { address } of await lookup(hostname, { all: true })) {
+    if (await opens(address, Number(port))) return address;
+  }
+  return hostname;
+};
+
+const stillUp = (at: string): Promise<string> =>
+  fetch(new URL('/up', at)).then(
+    (answer) => `answered ${answer.status}`,
+    (why: Error) => `did not answer either: ${why.cause instanceof Error ? why.cause.message : why.message}`,
+  );
+
 /** Below Playwright's client, which always declares a length and always sends the body it declared. */
-const answeredTo = (at: string, { method = 'POST', headers, body, finished }: RawRequest): Promise<number> =>
-  new Promise((resolve, reject) => {
-    const asked = httpRequest(at, { method, headers });
+const answeredTo = async (at: string, { method = 'POST', headers, body, finished }: RawRequest): Promise<number> => {
+  const url = new URL(at);
+  const host = await listeningAt(url);
+
+  return new Promise((resolve, reject) => {
+    const asked = httpRequest(at, { hostname: host, method, headers: { host: url.host, ...headers } });
     const timer = setTimeout(() => {
       asked.destroy();
       reject(new Error(`No answer within ${ANSWER_WITHIN_MS} ms: the service is waiting for the body`));
@@ -32,11 +60,12 @@ const answeredTo = (at: string, { method = 'POST', headers, body, finished }: Ra
     });
     asked.on('error', (error) => {
       clearTimeout(timer);
-      reject(error);
+      void stillUp(at).then((up) => reject(new Error(`${error.message}, while /up ${up}`, { cause: error })));
     });
     asked.write(body);
     if (finished) asked.end();
   });
+};
 
 test.describe('a write carrying a cookie', () => {
   test('accepts the gate’s form posted through a TLS-terminating proxy', async ({ request, baseURL }) => {
