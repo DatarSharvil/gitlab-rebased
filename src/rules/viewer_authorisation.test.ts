@@ -44,6 +44,11 @@ const SEALING = `${SERVICE}/session/sealing.ts`;
 /** Reads the bearer header a request to `/stats` carries, and sends none. */
 const STATS = `${SERVICE}/stats/tallying.ts`;
 
+/** Sends the stats token and a Google token, under Google's names for one, and holds no viewer's. */
+const SEASON_REPORT = `${SERVICE}/season/reporting.ts`;
+
+const SEASON_COMMAND = `${SERVICE}/running/report.ts`;
+
 /** Runs before every route, on the server alone. */
 const MIDDLEWARE = `${SERVICE}/middleware.ts`;
 
@@ -175,11 +180,13 @@ describe('the authorisation a viewer gives the service', () => {
   });
 
   it('is held by the four modules that answer for it, and named in no template a page publishes', () => {
-    expect(naming(THE_TOKEN, [A_DOUBLE, STORE_CONTRACT])).toEqual([AUTHORISATION, GATHERING, STORE, VIEWING].sort());
+    expect(naming(THE_TOKEN, [A_DOUBLE, STORE_CONTRACT, SEASON_REPORT])).toEqual(
+      [AUTHORISATION, GATHERING, STORE, VIEWING].sort(),
+    );
   });
 
   it('is sent as a bearer token by the one module that builds a request to an instance, the stats route reading another', () => {
-    expect(naming(BEARER, [A_DOUBLE])).toEqual([AUTHORISATION, STATS]);
+    expect(naming(BEARER, [A_DOUBLE, SEASON_REPORT])).toEqual([AUTHORISATION, STATS]);
   });
 
   it('is for two grants, each named once, and spelled out in no template', () => {
@@ -214,6 +221,7 @@ describe('the authorisation a viewer gives the service', () => {
         SERVER_START,
         SEALING,
         STATS,
+        SEASON_COMMAND,
       ].sort(),
     );
     expect(
