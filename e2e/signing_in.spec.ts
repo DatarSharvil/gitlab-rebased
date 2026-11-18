@@ -178,21 +178,22 @@ test.describe('signing in with GitLab', () => {
   });
 
   // A token merely forgotten is one the instance answers for until its lifetime runs out.
-  test('hands the authorisation back to the instance when signing out', async ({ page, context, request }) => {
-    const theirs = accountToken(A_VIEWER.id, 'a-viewer-signing-out');
+  test('hands the authorisation back to the instance when signing out', async ({ page, context, request }, run) => {
+    const username = `a-viewer-signing-out-${run.repeatEachIndex}`;
+    const theirs = accountToken(A_VIEWER.id, username);
     await anInstance(page, { as: theirs });
 
     await page.goto(await servedPage());
     await signInButton(page).click();
-    await expect(page.getByRole('button', { name: 'Signed in as @a-viewer-signing-out' })).toBeVisible();
+    await expect(page.getByRole('button', { name: `Signed in as @${username}` })).toBeVisible();
     expect(await revoked(request)).not.toContain(theirs);
 
-    await page.getByRole('button', { name: 'Signed in as @a-viewer-signing-out' }).click();
+    await page.getByRole('button', { name: `Signed in as @${username}` }).click();
     await signOutButton(page).click();
     await expect(signInButton(page)).toBeVisible();
 
     await expect.poll(() => revoked(request)).toContain(theirs);
-    expect(await context.cookies()).toEqual([]);
+    await expect.poll(() => context.cookies()).toEqual([]);
     expect(await page.evaluate(() => JSON.stringify(Object.entries(sessionStorage)))).not.toContain(theirs);
   });
 
