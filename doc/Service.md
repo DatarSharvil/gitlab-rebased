@@ -223,6 +223,25 @@ tag, because Playground deletes a dashboard without it a week after its last edi
 and `community`, and counted in `onBothPaths` where `forks` names them too. `publishRate` is published of signed
 in. No username is answered.
 
+```sh
+pnpm season:report --dry-run   # to this terminal
+pnpm season:report             # a comment on team-task#1051
+```
+
+It posts as whoever `REBASED_REPORT_TOKEN` is: pages published on the service, on fork sites and on both, `/stats`'s
+numbers, GA4 sessions where it is read, and a JSON snapshot of it all, naming nobody. A fork counts when its public
+site's title is its owner's for the season. A fork owner ending `-ext` or a bot is not community, which the service's
+split cannot tell. The canonical project runs it on a pipeline schedule, `0 7 * 12,1 1` and once after January, that
+runs nothing else.
+
+| Variable                                              | What it names                                                                                                                                       |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REBASED_SERVICE_URL`                                 | The service to ask, with `REBASED_STATS_TOKEN`                                                                                                      |
+| `REBASED_REPORT_TOKEN`                                | A personal access token, `api`, expiring after the season: it walks the forks and posts the comment                                                 |
+| `REBASED_GA4_PROPERTY`                                | The GA4 property, `561964069`. Unset, GA4 is not read                                                                                               |
+| `REBASED_GCP_PROVIDER`, `REBASED_GCP_SERVICE_ACCOUNT` | In CI: the workload identity provider, `projects/<n>/locations/global/workloadIdentityPools/…`, and the service account with Viewer on the property |
+| `REBASED_GA4_TOKEN`, `GOOGLE_CLOUD_QUOTA_PROJECT`     | Locally instead: `gcloud auth application-default print-access-token`, and a project with the Analytics Data API on                                 |
+
 ## Gathering in the browser
 
 Served only with `REBASED_BROWSER_GATHER=on`, for bursts the server run queue cannot absorb: `/`

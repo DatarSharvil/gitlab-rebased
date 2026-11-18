@@ -1,6 +1,8 @@
 include:
   - template: Jobs/SAST.gitlab-ci.yml
     rules: &canonical-only
+      - if: '$CI_PIPELINE_SOURCE == "schedule"'
+        when: never
       - if: '$CI_PROJECT_ID == "85606680"'
       - if: '$CI_MERGE_REQUEST_PROJECT_ID == "85606680"'
   - template: Jobs/Dependency-Scanning.gitlab-ci.yml
@@ -9,6 +11,8 @@ include:
     rules: *canonical-only
   - local: '.gitlab/ci/runway.yml'
     rules:
+      - if: '$CI_PIPELINE_SOURCE == "schedule"'
+        when: never
       - if: '$CI_PROJECT_ID == "85606680"'
 workflow:
   rules:
@@ -42,6 +46,11 @@ stages:
     # The store has to sit under the build directory: a runner caches nothing outside it.
     - pnpm config set store-dir .pnpm-store
     - pnpm install --frozen-lockfile
+.not-scheduled:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - when: on_success
 .playwright:
   # Playwright publishes no browser build for musl, so a job driving a browser cannot run on the
   # default node:24-alpine. The image carries the same Node major and ships the browsers.
@@ -55,7 +64,9 @@ stages:
     POSTGRES_PASSWORD: rebased
     REBASED_DATABASE_URL: postgres://rebased:rebased@postgres:5432/rebased
 lint:
-  extends: '.node'
+  extends:
+    - '.node'
+    - '.not-scheduled'
   stage: verify
   script:
     - pnpm lint
@@ -63,6 +74,7 @@ unit-tests:
   extends:
     - '.node'
     - '.postgres'
+    - '.not-scheduled'
   stage: verify
   script:
     - pnpm test:verbose --coverage --reporter=junit --outputFile=tmp/junit.xml
@@ -75,7 +87,9 @@ unit-tests:
         coverage_format: cobertura
         path: tmp/coverage/cobertura-coverage.xml
 typecheck:
-  extends: '.node'
+  extends:
+    - '.node'
+    - '.not-scheduled'
   stage: verify
   script:
     - pnpm compile:cli
@@ -83,6 +97,19 @@ typecheck:
     - pnpm astro sync
     - pnpm compile:vue
     - pnpm compile:astro
+season-report:
+  extends: '.node'
+  stage: verify
+  needs: []
+  # GitLab cancels an older pipeline's interruptible jobs when the branch moves.
+  interruptible: false
+  id_tokens:
+    REBASED_GCP_ID_TOKEN:
+      aud: https://iam.googleapis.com/$REBASED_GCP_PROVIDER
+  script:
+    - pnpm season:report
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_PROJECT_ID == "85606680"'
 build:
   extends: '.node'
   stage: build
