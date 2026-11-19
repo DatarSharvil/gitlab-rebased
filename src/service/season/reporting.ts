@@ -122,13 +122,14 @@ const forkSites = async (season: number, reporting: Reporting): Promise<string[]
   return [...new Set(owners.filter((owner) => owner !== undefined))];
 };
 
-const ga4Of = async (season: number, { send, ga4 }: Reporting): Promise<Row[][] | undefined> => {
+const ga4Of = async (season: number, { send, ga4, service }: Reporting): Promise<Row[][] | undefined> => {
   if (ga4 === undefined) return undefined;
   const dateRanges = [{ startDate: `${season}-02-01`, endDate: '2daysAgo' }];
   const report = (dimensions: string[], metric: string) => ({
     dateRanges,
     dimensions: dimensions.map((name) => ({ name })),
     metrics: [{ name: metric }],
+    dimensionFilter: { filter: { fieldName: 'hostName', stringFilter: { value: new URL(service.url).hostname } } },
     orderBys: [{ metric: { metricName: metric }, desc: true }],
     limit: TOP,
   });

@@ -107,6 +107,11 @@ describe('the season, reported on 1051', () => {
     expect(asked('https://rebased.example.com/stats')?.headers).toMatchObject({
       authorization: 'Bearer a-stats-token',
     });
+    expect(
+      JSON.parse(String(asked('https://analyticsdata.googleapis.com/')?.body)).requests[0].dimensionFilter,
+    ).toEqual({
+      filter: { fieldName: 'hostName', stringFilter: { value: 'rebased.example.com' } },
+    });
     expect(asked('https://analyticsdata.googleapis.com/')?.headers).toMatchObject({
       authorization: 'Bearer a-ga4-token',
       'x-goog-user-project': 'a-project',
