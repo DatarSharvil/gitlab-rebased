@@ -28,6 +28,11 @@ const fork = (id: number, path: string, over: object = {}) => ({
   ...over,
 });
 
+const ga4Row = (dimensions: string[], count: number) => ({
+  dimensionValues: dimensions.map((value) => ({ value })),
+  metricValues: [{ value: String(count) }],
+});
+
 const site =
   (owner: string, year = 2026) =>
   () =>
@@ -47,19 +52,26 @@ const sending = (routes: Record<string, (init?: RequestInit) => Response>) => {
 };
 
 describe('the season, reported on 1051', () => {
-  it('counts each fork site of its owner this season, splits both paths by team, counts no bot or -ext owner as community, and names nobody', async () => {
+  it('counts each fork site of its owner this season, splits both paths by team, counts no bot or -ext owner as community, compares with its own last post, and names nobody', async () => {
     const SEASON = {
       signedIn: 8,
       started: 6,
       published: 4,
-      publishRate: 0.5,
       team: 1,
       community: 3,
       onBothPaths: 1,
       takenDown: 0,
+      pagesVisited: { '1+': 3, '10+': 0, '100+': 0 },
+      mostViews: 7,
       visits: { linkedin: 7, none: 2 },
       unfurls: { slack: 3 },
+      cardFetches: {},
+      days: {
+        '2026-11-01': { visits: { none: 2 }, unfurls: { slack: 3 }, cardFetches: {} },
+        '2026-12-08': { visits: { linkedin: 7 }, unfurls: {}, cardFetches: {} },
+      },
     };
+    const LAST_POST = `<!-- rebased-season-report -->\n\n\`\`\`json\n${JSON.stringify({ published: 1, service: { signedIn: 2, started: 1, published: 1, takenDown: 0 } })}\n\`\`\``; // biome-ignore format: one post a line
     const { send, sent } = sending({
       'https://about.gitlab.com/company/team/team.yml': () => new Response(TEAM_YML),
       [`${API}/projects/85606680/forks?`]: () =>
@@ -81,11 +93,22 @@ describe('the season, reported on 1051', () => {
       'https://some-group.gitlab.io/rebased/': site('some-group'),
       'https://frank-ext.gitlab.io/rebased/': site('frank-ext'),
       'https://project_7_bot.gitlab.io/rebased/': site('project_7_bot'),
-      [`${API}/projects/gitlab-org`]: () => Response.json({}, { status: 201 }),
+      [`${API}/projects/gitlab-org`]: (init) =>
+        init?.method === 'POST'
+          ? Response.json({}, { status: 201 })
+          : Response.json([
+              { id: 43, author: { id: 9 }, body: '<!-- rebased-season-report -->\n\n```json\nnull\n```' },
+              { id: 42, author: { id: 7 }, body: 'A test run' },
+              { id: 41, author: { id: 7 }, body: LAST_POST },
+            ]),
+      [`${API}/user`]: () => Response.json({ id: 7 }),
       'https://rebased.example.com/stats': () => Response.json({ seasons: { 2026: SEASON } }),
       'https://analyticsdata.googleapis.com/': () =>
         Response.json({
-          reports: [{ rows: [{ dimensionValues: [{ value: 'linkedin' }, { value: 'social' }, { value: 'launch\n/close @gitlab-org #1 | `x`' }], metricValues: [{ value: '12' }] }] }, {}, {}], // biome-ignore format: one answer a line
+          reports: [
+            { rows: [ga4Row(['linkedin', 'social', 'launch\n/close @gitlab-org #1 | `x`'], 12)] },
+            { rows: [ga4Row(['share', 'native', 'date_range_0'], 3), ga4Row(['share', 'native', 'date_range_1'], 2), ga4Row(['share', 'copy', 'date_range_0'], 1), ga4Row(['story_complete', '(not set)', 'date_range_0'], 5)] }, // biome-ignore format: one report a line
+          ],
         }),
     });
     const reporting: Reporting = {
@@ -93,6 +116,7 @@ describe('the season, reported on 1051', () => {
       gitlab: { api: API, token: 'a-gitlab-token' },
       service: { url: 'https://rebased.example.com', token: 'a-stats-token' },
       ga4: { property: '123', token: async () => 'a-ga4-token', quotaProject: 'a-project' },
+      job: { url: 'https://gitlab.example.com/jobs/1', sha: 'abcdef0123456789' },
       now: NOW,
     };
 
@@ -116,10 +140,21 @@ describe('the season, reported on 1051', () => {
       authorization: 'Bearer a-ga4-token',
       'x-goog-user-project': 'a-project',
     });
-    expect(body).toContain('| Everyone | 4 | 4 | 1 | 7 |\n| Team | 1 | 1 |  |  |\n| Community | 3 | 1 |  |  |');
-    expect(body).toContain('| Publish rate | 50% |');
-    expect(body).toContain('| linkedin | 7 |\n| none | 2 |');
+    expect(body).toMatch(/^<!-- rebased-season-report -->\n\n## GitLab Rebased 2026 · week of 7 Dec\n/);
+    expect(body).toContain(
+      '**Total of published pages: 7** (+6 since [last week](https://gitlab.example.com/gitlab-org/developer-relations/contributor-success/team-task/-/issues/1051#note_41))', // biome-ignore format: one line a line
+    );
+    expect(body).toContain('| Everyone | 4 | 4 | 1 | **7** | +6 |\n| Team | 1 | 1 |  |  |  |\n| Community | 3 | 1 |  |  |  |'); // biome-ignore format: one table a line
+    expect(body).toContain('| Started a gather | 6 | 75% | 2 never started | +5 |\n| Page live | 4 | **50%** | 2 failed or still running | +3 |'); // biome-ignore format: one table a line
+    expect(body).toContain('| Page views by others | 9 | 7 |');
+    expect(body).toContain('| Published pages seen by someone else | 3 of 4 |  |');
+    expect(body).toContain('Views came from: linkedin 7, none 2');
+    expect(body).toContain('| Share clicks: native / copy | 3 / 1 | 2 / 0 | GA4, consenting visitors only |');
+    expect(body).toContain('| Link previews (Slack, LinkedIn, …) | 3 (slack 3) | 0 | Store, everyone |');
+    expect(body).toContain('| Views from social sites and shared links | 7 | 7 | Store, everyone |');
+    expect(body).toContain('| Story finished / dashboard opened from the card | 5 / 0 | 0 / 0 |');
     expect(body).toContain('| linkedin | social | launchclose gitlab-org 1  x | 12 |');
+    expect(body).toContain('[`abcdef01`](https://gitlab.example.com/gitlab-org/gitlab-rebased/-/commit/abcdef0123456789) | [Job log](https://gitlab.example.com/jobs/1) |'); // biome-ignore format: one row a line
     expect(body).not.toMatch(/alice|frank|gina/i);
     expect(body).not.toMatch(/@gitlab-org|\/close|#1/);
     expect(sent.at(-1)).toMatchObject({

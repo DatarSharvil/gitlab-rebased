@@ -12,6 +12,9 @@ const TAG_ORIGIN =
 
 const MEASURING = 'src/service/measuring/';
 
+// A command no page loads: it reads GA4, and links its report to it.
+const SEASON_REPORT = 'src/service/season/reporting.ts';
+
 // Attribute order is free in HTML, so the URL is read from the tag rather than matched in sequence.
 const attribute = (tag: string, name: string) => new RegExp(`\\b${name}=["']([^"']*)["']`, 'i').exec(tag)?.[1] ?? '';
 
@@ -104,7 +107,9 @@ describe('what loads the measurement tags', () => {
 
   it('is the service’s measuring alone', () => {
     expect(
-      offendingIn(tagsLoaded, 'service').filter((offender) => !offender.startsWith(MEASURING)),
+      offendingIn(tagsLoaded, 'service').filter(
+        (offender) => !offender.startsWith(MEASURING) && !offender.startsWith(SEASON_REPORT),
+      ),
       `A service page writes a script at runtime or names a tag's origin outside ${MEASURING}, which the policy is widened for.`,
     ).toEqual([]);
   });

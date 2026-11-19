@@ -46,7 +46,10 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
     handlers: 1,
     why: 'The run keeps why it stopped, and `Gather ended` says it did',
   },
-  'src/service/season/reporting.ts': { handlers: 1, why: 'A fork site that does not answer is not counted' },
+  'src/service/season/reporting.ts': {
+    handlers: 2,
+    why: 'A fork site that does not answer is not counted, and a last post it cannot read leaves no Δ week',
+  },
   'src/service/serving/serviceAccount.ts': {
     handlers: 3,
     why: 'The account is withheld, and `Service started` says why; an unreadable rotation is thrown just after',

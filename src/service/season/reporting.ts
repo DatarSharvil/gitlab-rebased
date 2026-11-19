@@ -22,6 +22,15 @@ const NOT_PLAIN = /[^\w .()+-]/g;
 
 const JSON_BODY = { 'content-type': 'application/json' };
 
+/** How the job finds its own last post among 1051's comments. */
+const MARK = '<!-- rebased-season-report -->';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+const NOT_SHARED = new Set(['internal', 'none', 'search', 'other']);
+
+const MOMENTS = ['share', 'story_complete', 'select_content'];
+
 type Row = (string | number)[];
 
 interface Fork {
@@ -33,17 +42,36 @@ interface Fork {
   readonly namespace: { readonly kind: string; readonly path: string };
 }
 
-interface Season {
+type Tally = Record<string, number>;
+
+interface Counts {
+  readonly visits: Tally;
+  readonly unfurls: Tally;
+  readonly cardFetches: Tally;
+}
+
+interface Season extends Counts {
   readonly signedIn: number;
   readonly started: number;
   readonly published: number;
-  readonly publishRate: number | null;
   readonly team: number;
   readonly community: number;
   readonly onBothPaths: number;
   readonly takenDown: number;
-  readonly visits: Record<string, number>;
-  readonly unfurls: Record<string, number>;
+  readonly pagesVisited: Tally;
+  readonly mostViews: number;
+  readonly days: Record<string, Counts>;
+}
+
+interface Ga4 {
+  readonly sessions: Row[];
+  readonly season: Tally;
+  readonly week: Tally;
+}
+
+interface Snapshot {
+  readonly published?: number;
+  readonly service?: Partial<Season>;
 }
 
 export interface Reporting {
@@ -51,6 +79,7 @@ export interface Reporting {
   readonly gitlab: { readonly api: string; readonly token: string };
   readonly service: { readonly url: string; readonly token: string };
   readonly ga4?: { readonly property: string; readonly token: () => Promise<string>; readonly quotaProject?: string };
+  readonly job?: { readonly url: string; readonly sha: string };
   readonly now?: number;
 }
 
@@ -122,17 +151,11 @@ const forkSites = async (season: number, reporting: Reporting): Promise<string[]
   return [...new Set(owners.filter((owner) => owner !== undefined))];
 };
 
-const ga4Of = async (season: number, { send, ga4, service }: Reporting): Promise<Row[][] | undefined> => {
+const ga4Of = async (season: number, { send, ga4, service }: Reporting): Promise<Ga4 | undefined> => {
   if (ga4 === undefined) return undefined;
-  const dateRanges = [{ startDate: `${season}-02-01`, endDate: '2daysAgo' }];
-  const report = (dimensions: string[], metric: string) => ({
-    dateRanges,
-    dimensions: dimensions.map((name) => ({ name })),
-    metrics: [{ name: metric }],
-    dimensionFilter: { filter: { fieldName: 'hostName', stringFilter: { value: new URL(service.url).hostname } } },
-    orderBys: [{ metric: { metricName: metric }, desc: true }],
-    limit: TOP,
-  });
+  const seasonRange = { startDate: `${season}-02-01`, endDate: '2daysAgo' };
+  const host = { filter: { fieldName: 'hostName', stringFilter: { value: new URL(service.url).hostname } } };
+  const moments = { filter: { fieldName: 'eventName', inListFilter: { values: MOMENTS } } };
   const { reports } = await answered<{ reports: Ga4Report[] }>(
     'GA4',
     send(`https://analyticsdata.googleapis.com/v1beta/properties/${ga4.property}:batchRunReports`, {
@@ -144,20 +167,37 @@ const ga4Of = async (season: number, { send, ga4, service }: Reporting): Promise
       },
       body: JSON.stringify({
         requests: [
-          report(['sessionSource', 'sessionMedium', 'sessionCampaignName'], 'sessions'),
-          report(['country', 'deviceCategory'], 'sessions'),
-          report(['eventName'], 'eventCount'),
+          {
+            dateRanges: [seasonRange],
+            dimensions: [{ name: 'sessionSource' }, { name: 'sessionMedium' }, { name: 'sessionCampaignName' }],
+            metrics: [{ name: 'sessions' }],
+            dimensionFilter: host,
+            orderBys: [{ metric: { metricName: 'sessions' }, desc: true }],
+            limit: TOP,
+          },
+          {
+            dateRanges: [seasonRange, { startDate: '8daysAgo', endDate: '2daysAgo' }],
+            dimensions: [{ name: 'eventName' }, { name: 'customEvent:method' }],
+            metrics: [{ name: 'eventCount' }],
+            dimensionFilter: { andGroup: { expressions: [host, moments] } },
+          },
         ],
       }),
     }),
   );
-
-  return reports.map(({ rows = [] }) =>
+  const [sessions, events] = reports.map(({ rows = [] }) =>
     rows.map((row) => [
       ...row.dimensionValues.map(({ value }) => value.replace(NOT_PLAIN, '')),
       Number(row.metricValues[0].value),
     ]),
   );
+  const told: Ga4 = { sessions, season: {}, week: {} };
+
+  // GA4 adds a `dateRange` dimension, last, to a report over more than one range.
+  for (const [name, method, range, count] of events) {
+    add(range === 'date_range_1' ? told.week : told.season, name === 'share' ? `share ${method}` : String(name), Number(count)); // biome-ignore format: one row a line
+  }
+  return told;
 };
 
 export const federatedToken = async (send: typeof fetch, { provider, serviceAccount, idToken }: Federation) => {
@@ -188,24 +228,70 @@ export const federatedToken = async (send: typeof fetch, { provider, serviceAcco
   return impersonated.accessToken;
 };
 
-const table = (head: string[], rows: Row[]): string =>
-  [head, head.map((_, at) => (at === 0 ? '---' : '---:')), ...rows].map((row) => `| ${row.join(' | ')} |`).join('\n');
+const add = (tally: Tally, key: string, count: number): void => {
+  tally[key] = (tally[key] ?? 0) + count;
+};
 
-const tally = (counts: Record<string, number>): Row[] =>
-  Object.entries(counts)
+const sum = (tally: Tally = {}): number => Object.values(tally).reduce((all, count) => all + count, 0);
+
+const listed = (tally: Tally): string =>
+  Object.entries(tally)
     .sort(([, one], [, other]) => other - one)
-    .slice(0, TOP);
+    .map(([name, count]) => `${name} ${count}`)
+    .join(', ');
+
+const table = (head: string[], rows: Row[], left: number[] = [0]): string =>
+  [head, head.map((_, at) => (left.includes(at) ? ':--' : '--:')), ...rows]
+    .map((row) => `| ${row.join(' | ')} |`)
+    .join('\n');
+
+const signed = (now: number, was: unknown): string => {
+  if (typeof was !== 'number') return '–';
+  const by = now - was;
+
+  return by > 0 ? `+${by}` : by < 0 ? `−${-by}` : '0';
+};
+
+const shareOf = (part: number, whole: number): string => (whole === 0 ? '–' : `${Math.round((part / whole) * 100)}%`);
+
+const dayOf = (at: number, timeZone = 'UTC'): string =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone }).format(at);
 
 const isCommunity = (username: string, team: Set<string>): boolean =>
   !team.has(username) && !username.endsWith('-ext') && isPerson(username);
 
+const lastPost = async ({ send, gitlab }: Reporting): Promise<{ at: number; snapshot: Snapshot } | undefined> => {
+  const headers = { 'private-token': gitlab.token };
+  const [poster, notes] = await Promise.all([
+    answered<{ id: number }>('The user API', send(`${gitlab.api}/user`, { headers })),
+    answered<{ id: number; body: string; author: { id: number } }[]>(
+      'The notes API',
+      send(`${gitlab.api}/${THE_ISSUE}/notes?sort=desc&order_by=created_at&per_page=${A_PAGE}`, { headers }),
+    ),
+  ]);
+  const last = notes.find(({ body, author }) => author.id === poster.id && body.startsWith(MARK));
+  const json = last && /```json\n(.*)\n```/.exec(last.body)?.[1];
+
+  if (last === undefined || json === undefined) return undefined;
+  try {
+    const snapshot: unknown = JSON.parse(json);
+
+    return typeof snapshot === 'object' && snapshot !== null
+      ? { at: last.id, snapshot: snapshot as Snapshot }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export const reportSeason = async (reporting: Reporting): Promise<string> => {
-  const { send, service, now = Date.now() } = reporting;
+  const { send, service, gitlab, ga4: reading, job, now = Date.now() } = reporting;
   const season = seasonOf(now - TWO_DAYS);
-  const [yml, forks, ga4] = await Promise.all([
+  const [yml, forks, ga4, last] = await Promise.all([
     ok('team.yml', send(TEAM_YML)).then((answer) => answer.text()),
     forkSites(season, reporting),
     ga4Of(season, reporting),
+    lastPost(reporting),
   ]);
   const team = new Set(teamIn(yml).map(usernameKey));
   const { seasons } = await answered<{ seasons: Record<string, Season> }>(
@@ -217,37 +303,102 @@ export const reportSeason = async (reporting: Reporting): Promise<string> => {
     }),
   );
   const ours = seasons[season];
+  const was = last?.snapshot.service ?? {};
+  const web = gitlab.api.replace(/\/api\/v4$/, '');
+  const issue = `${web}/gitlab-org/developer-relations/contributor-success/team-task/-/issues/1051`;
+  const project = `${web}/gitlab-org/gitlab-rebased`;
   const forkTeam = forks.filter((owner) => team.has(owner)).length;
-  const rate = ours.publishRate === null ? '–' : `${Math.round(ours.publishRate * 100)}%`;
   const community = forks.filter((owner) => isCommunity(owner, team)).length;
+  const published = ours.published + forks.length - ours.onBothPaths;
   const day = new Date(now).toISOString().slice(0, 10);
-  const snapshot = { day, season, service: ours, forks: { sites: forks.length, team: forkTeam, community }, ga4 };
+  const snapshot = { day, season, published, service: ours, forks: { sites: forks.length, team: forkTeam, community }, ga4 }; // biome-ignore format: one snapshot a line
+  const week = Object.entries(ours.days)
+    .filter(([on]) => on > new Date(now - 7 * DAY).toISOString().slice(0, 10))
+    .map(([, counts]) => counts);
+  const inWeek = (pick: (counts: Counts) => Tally) => week.reduce((all, counts) => all + sum(pick(counts)), 0);
+  const shared = (visits: Tally): Tally =>
+    Object.fromEntries(Object.entries(visits).filter(([source]) => !NOT_SHARED.has(source)));
+  const told = (key: string, at: 'season' | 'week') => (ga4 === undefined ? '–' : (ga4[at][key] ?? 0));
+  const both = (one: string, other: string, at: 'season' | 'week') => `${told(one, at)} / ${told(other, at)}`;
+  const previews = (tally: Tally) => (sum(tally) === 0 ? 'none yet' : `${sum(tally)} (${listed(tally)})`);
+  const ga4Day = dayOf(now - TWO_DAYS, 'America/Los_Angeles');
+  const sources = Object.keys(ours.visits).length;
+  const monday = now - ((new Date(now).getUTCDay() + 6) % 7) * DAY;
 
   return [
-    `### GitLab Rebased ${season}, ${day}`,
+    MARK,
+    `## GitLab Rebased ${season} · week of ${dayOf(monday)}`,
+    `**Total of published pages: ${published}**${last === undefined ? '' : ` (${signed(published, last.snapshot.published)} since [last week](${issue}#note_${last.at}))`}`, // biome-ignore format: one line a line
+    '### Who published',
     table(
-      ['Published pages', 'Service', 'Forks', 'Both', 'One per person'],
+      ['', 'Service', 'Forks', 'Both', 'One per person', 'Δ week'],
       [
-        ['Everyone', ours.published, forks.length, ours.onBothPaths, ours.published + forks.length - ours.onBothPaths],
-        ['Team', ours.team, forkTeam, '', ''],
-        ['Community', ours.community, community, '', ''],
+        ['Everyone', ours.published, forks.length, ours.onBothPaths, `**${published}**`, signed(published, last?.snapshot.published)], // biome-ignore format: one row a line
+        ['Team', ours.team, forkTeam, '', '', ''],
+        ['Community', ours.community, community, '', '', ''],
       ],
     ),
+    '### From signing in to a live page',
     table(
-      ['On the service', ''],
+      ['Step', 'People', 'Of signed in', 'Dropped here', 'Δ week'],
       [
-        ['Signed in', ours.signedIn],
-        ['Started', ours.started],
-        ['Published', ours.published],
-        ['Publish rate', rate],
-        ['Taken down', ours.takenDown],
+        ['Signed in', ours.signedIn, shareOf(ours.signedIn, ours.signedIn), '', signed(ours.signedIn, was.signedIn)],
+        ['Started a gather', ours.started, shareOf(ours.started, ours.signedIn), `${Math.max(0, ours.signedIn - ours.started)} never started`, signed(ours.started, was.started)], // biome-ignore format: one row a line
+        ['Page live', ours.published, `**${shareOf(ours.published, ours.signedIn)}**`, `${Math.max(0, ours.started - ours.published)} failed or still running`, signed(ours.published, was.published)], // biome-ignore format: one row a line
+        ['Took a year down', ours.takenDown, '', '', signed(ours.takenDown, was.takenDown)],
+      ],
+      [0, 3],
+    ),
+    '### Reach',
+    table(
+      ['Measure', 'Season', 'Last 7 days'],
+      [
+        ['Page views by others', sum(ours.visits), inWeek(({ visits }) => visits)],
+        ['Published pages seen by someone else', `${ours.pagesVisited['1+']} of ${ours.published}`, ''],
+        ['… seen 10+ / 100+ times', `${ours.pagesVisited['10+']} / ${ours.pagesVisited['100+']}`, ''],
+        ['Most views on one page', ours.mostViews, ''],
       ],
     ),
-    table(['Visits by others', ''], tally(ours.visits)),
-    table(['Unfurls', ''], tally(ours.unfurls)),
-    ga4 === undefined
-      ? 'GA4 was not read.'
-      : table(['GA4 source', 'Medium', 'Campaign', 'Sessions to two days ago'], ga4[0]),
+    sources === 0
+      ? 'No views by others yet.'
+      : sources < 3
+        ? `Views came from: ${listed(ours.visits)}`
+        : table(
+            ['Source', 'Views'],
+            Object.entries(ours.visits).sort(([, one], [, other]) => other - one),
+          ),
+    '### Sharing',
+    table(
+      ['Measure', 'Season', 'Last 7 days', 'Source'],
+      [
+        ['Share clicks: native / copy', both('share native', 'share copy', 'season'), both('share native', 'share copy', 'week'), 'GA4, consenting visitors only'], // biome-ignore format: one row a line
+        ['Link previews (Slack, LinkedIn, …)', previews(ours.unfurls), inWeek(({ unfurls }) => unfurls), 'Store, everyone'], // biome-ignore format: one row a line
+        ['Card image fetched by a platform', previews(ours.cardFetches), inWeek(({ cardFetches }) => cardFetches), 'Store, everyone'], // biome-ignore format: one row a line
+        ['Views from social sites and shared links', sum(shared(ours.visits)), inWeek(({ visits }) => shared(visits)), 'Store, everyone'], // biome-ignore format: one row a line
+        ['Story finished / dashboard opened from the card', both('story_complete', 'select_content', 'season'), both('story_complete', 'select_content', 'week'), 'GA4, consenting visitors only'], // biome-ignore format: one row a line
+      ],
+      [0, 3],
+    ),
+    `<details><summary>GA4 sessions by source, medium and campaign</summary>\n\n${
+      ga4 === undefined
+        ? 'GA4 was not read.'
+        : ga4.sessions.length === 0
+          ? `No sessions up to ${ga4Day}.`
+          : table(['Source', 'Medium', 'Campaign', 'Sessions'], ga4.sessions, [0, 1, 2])
+    }\n\n</details>`,
+    '### Where each number comes from',
+    table(
+      ['Number', 'Source', 'Check it'],
+      [
+        ['People, pages, views, previews', "The service's store, `POST /stats`", `[Definitions](${project}/-/blob/main/doc/Service.md#the-seasons-numbers)`], // biome-ignore format: one row a line
+        ['Fork sites', "Public forks whose Pages site carries their owner's page for the season", `[Forks](${project}/-/forks)`], // biome-ignore format: one row a line
+        ['Team', '`gitlab:` handles in `team.yml`, Core Team not counted', `[team.yml](${TEAM_YML})`],
+        ['GA4', reading === undefined ? 'Not read' : `Property ${reading.property}, \`${new URL(service.url).hostname}\` only, up to two days ago`, reading === undefined ? '' : `[GA4](https://analytics.google.com/analytics/web/#/p${reading.property}/reports/intelligenthome) (needs access)`], // biome-ignore format: one row a line
+        ['This post', job === undefined ? 'A run by hand' : `Scheduled job at [\`${job.sha.slice(0, 8)}\`](${project}/-/commit/${job.sha})`, job === undefined ? '' : `[Job log](${job.url})`], // biome-ignore format: one row a line
+      ],
+      [0, 1, 2],
+    ),
+    `<sub>Service and forks as of ${dayOf(now)} ${new Date(now).toISOString().slice(11, 16)} UTC · GA4 up to ${ga4Day}, Pacific time</sub>`, // biome-ignore format: one line a line
     `<details><summary>Snapshot</summary>\n\n\`\`\`json\n${JSON.stringify(snapshot)}\n\`\`\`\n\n</details>`,
   ].join('\n\n');
 };
