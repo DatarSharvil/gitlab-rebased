@@ -104,6 +104,7 @@ const tallied = async (store: Tallying['store'], roster: z.infer<typeof rosterSc
         pagesVisited: Object.fromEntries(
           LEAST_VISITS.map((least) => [`${least}+`, visited.filter((n) => n >= least).length]),
         ),
+        mostViews: Math.max(0, ...visited),
         ...totals,
         days,
       },

@@ -32,6 +32,7 @@ const reporting: Reporting = {
   },
   service: { url: required('REBASED_SERVICE_URL'), token: required('REBASED_STATS_TOKEN') },
   ga4: property && token ? { property, token, quotaProject: env.GOOGLE_CLOUD_QUOTA_PROJECT } : undefined,
+  job: env.CI_JOB_URL && env.CI_COMMIT_SHA ? { url: env.CI_JOB_URL, sha: env.CI_COMMIT_SHA } : undefined,
 };
 
 try {

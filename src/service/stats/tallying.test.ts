@@ -71,6 +71,7 @@ describe('the season’s numbers, answered to a token', () => {
           onBothPaths: 0,
           takenDown: 0,
           pagesVisited: { '1+': 2, '10+': 1, '100+': 0 },
+          mostViews: 10,
           visits: { linkedin: 10, none: 1 },
           unfurls: { slack: 1 },
           cardFetches: { slack: 1 },

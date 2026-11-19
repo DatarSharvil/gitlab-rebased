@@ -229,10 +229,11 @@ pnpm season:report             # a comment on team-task#1051
 ```
 
 It posts as whoever `REBASED_REPORT_TOKEN` is: pages published on the service, on fork sites and on both, `/stats`'s
-numbers, GA4 sessions on `REBASED_SERVICE_URL`'s host where it is read, and a JSON snapshot of it all, naming nobody.
-A fork counts when its public site's title is its owner's for the season. A fork owner ending `-ext` or a bot is not
-community, which the service's split cannot tell. The canonical project runs it on a pipeline schedule,
-`0 7 * 12,1 1` and once after January, that runs nothing else.
+numbers, GA4 sessions and share clicks on `REBASED_SERVICE_URL`'s host where it is read, and a JSON snapshot of it
+all, naming nobody. Its Δ week is against the last comment on 1051 that starts `<!-- rebased-season-report -->`, as
+each of its own does. A fork counts when its public site's title is its owner's for the season. A fork owner ending
+`-ext` or a bot is not community, which the service's split cannot tell. The canonical project runs it on a pipeline
+schedule, `0 7 * 12,1 1` and once after January, that runs nothing else.
 
 | Variable                                              | What it names                                                                                                                                       |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
