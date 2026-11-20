@@ -317,15 +317,21 @@ test.describe('every published page', () => {
       expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
     });
 
-    test('skips from the start screen to the card, and runs again from Boot', async ({ page }) => {
+    test('skips from the start screen to the card, and runs again from Boot, the action bar off its HUD', async ({
+      page,
+    }) => {
       await page.goto('/index.html', { waitUntil: 'load' });
+      await expect(actionBar(page)).toBeVisible();
 
       await page.getByRole('button', { name: 'Skip to the card' }).click();
       await expect(page.getByText('run complete')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Run again' })).toBeVisible();
+      await expect(actionBar(page)).toBeVisible();
       await page.getByRole('button', { name: 'Run again' }).click();
 
       await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
       await expect(page.getByRole('button', { name: 'Play', exact: true })).toHaveCount(0);
+      await expect(actionBar(page)).toBeHidden();
     });
 
     test('plays on into Boot, announced, with no loader', async ({ page }) => {

@@ -29,7 +29,7 @@ import {
   stepRun,
   wipeSeconds,
 } from './game/run';
-import { cssSize, fitView as fitted, type View } from './game/view';
+import { cssSize, fitView as fitted, sameView, type View } from './game/view';
 import { drawWipe, type WipeField, type WipeSurface, wipeAtmosphere, wipeField, wipeSurface } from './game/wipe';
 import { useInvitation } from './invitation';
 import LevelCard from './LevelCard.vue';
@@ -100,6 +100,7 @@ const canvasOf: CanvasOf = (width, height) =>
 const gated = computed(
   () => (!chrome.value && phase.value !== 'ended') || phase.value === 'finale' || phase.value === 'start',
 );
+const inLevel = computed(() => ['playing', 'wiping', 'finale'].includes(phase.value));
 const whoseYear = computed(() => `@${context.reader.username}'s ${context.gitlabYear}`);
 
 const playingOf = (runLevel: RunLevel): Playing => {
@@ -276,6 +277,7 @@ const opened = (run: Run) => {
 };
 
 const refit = () => {
+  if (root.value && sameView(fitted(root.value), view)) return;
   fitView();
   draw();
 };
@@ -330,7 +332,7 @@ onUnmounted(() => {
     :class="[
       'story-run',
       'game-tokens',
-      { gated, opening: phase === 'opening', spread: card.shown, wiping: phase === 'wiping' },
+      { gated, 'in-level': inLevel, opening: phase === 'opening', spread: card.shown, wiping: phase === 'wiping' },
     ]"
   >
     <StoryGame
@@ -378,7 +380,7 @@ onUnmounted(() => {
 .story-run {
   position: relative;
   width: 100%;
-  height: 100svh;
+  height: 100dvh;
   overflow: hidden;
   background: #0f0e13;
   color: var(--fg);

@@ -35,4 +35,6 @@ export const screenRatio = (): number => window.devicePixelRatio || 1;
 
 export const fitView = (element: HTMLElement): View => viewOf(element.clientWidth, element.clientHeight, screenRatio());
 
+export const sameView = (a: View, b: View) => a.W === b.W && a.H === b.H && a.S === b.S;
+
 export const cssSize = ({ W, H, S }: View) => ({ width: `${W * S}px`, height: `${H * S}px` });

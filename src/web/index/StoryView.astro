@@ -26,7 +26,11 @@ const { data, year, lastUpdated, base } = Astro.props;
 
 <style>
   .story-unmounted {
-    height: 100svh;
+    height: 100dvh;
     background: #0f0e13;
+  }
+
+  :global(#container:has(.story-run.in-level) :is(#action-bar, .bleed-controls)) {
+    visibility: hidden;
   }
 </style>
