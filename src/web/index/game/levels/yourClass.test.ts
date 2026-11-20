@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawnRun } from '../../../testing/drawnRun';
 import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from '../../figureFixtures';
+import { spoken } from '../../phrases';
 import type { StoryFigures } from '../../storyFigures';
 import { type StoryLevel, storyLevels } from '../../storyLevels';
 import { emblemRelic } from '../end/emblemArt';
@@ -58,7 +59,7 @@ describe('Your class', () => {
     playLevel(
       level,
       (now) => {
-        const line = captionOf(story, now.level.done, now.level.counted).counter;
+        const line = spoken(captionOf(story, now.level.done, now.level.counted).counter);
         if (lines.at(-1) !== line) lines.push(line);
         return yourClassRoute()(now);
       },
@@ -116,6 +117,38 @@ describe('Your class', () => {
     expect(level.reveal).toBe('Mentor');
     driven(play, () => ({}), 3);
     expect(level.reveal).toBeUndefined();
+  });
+
+  it('waits 0.42 seconds after the class name fades before the caption comes back and the toast fires', () => {
+    const level = levelOf(FIXTURES.mentor.figures);
+    const play = createPlay(level);
+    driven(play, yourClassRoute(), 30, (now) => now.level.done);
+    driven(
+      play,
+      () => ({}),
+      3,
+      (now) => now.level.reveal === undefined,
+    );
+    play.events.splice(0);
+    const faded = { held: level.captionHeld, said: said(play) };
+    driven(play, () => ({}), 0.38);
+    const pausing = { held: level.captionHeld, said: said(play) };
+    driven(play, () => ({}), 0.08);
+
+    expect([faded, pausing, { held: level.captionHeld, said: said(play) }]).toEqual([
+      { held: true, said: [] },
+      { held: true, said: [] },
+      { held: false, said: ['Mentor · your class'] },
+    ]);
+  });
+
+  it('holds the caption from the moment the class name shows', () => {
+    const level = levelOf(FIXTURES.mentor.figures);
+    const play = createPlay(level);
+    const before = level.captionHeld;
+    driven(play, yourClassRoute(), 30, (now) => now.level.done);
+
+    expect({ before, held: level.captionHeld }).toEqual({ before: false, held: true });
   });
 
   it('keeps the pad dark until the reading is done and the gate has opened', () => {

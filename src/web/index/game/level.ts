@@ -132,6 +132,7 @@ export interface LevelPlay<P> {
   counted?: number;
   flare?: number;
   reveal?: string;
+  captionHeld?: boolean;
   layout: (H: number) => void;
   build: (canvasOf: CanvasOf, view: Pick<View, 'W' | 'H'>) => Built;
   step: (dt: number, play: P) => void;

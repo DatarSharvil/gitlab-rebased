@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import CaptionPhrases from './CaptionPhrases.vue';
 import { captionOf, padded } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
 
@@ -18,15 +19,9 @@ const caption = computed(() => captionOf(story, done, counted));
     <p class="eyebrow">
       <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em>{{ story.code }}</em>
     </p>
-    <h2>
-      <template v-for="(phrase, index) in caption.headline" :key="index">
-        <template v-if="typeof phrase === 'string'">{{ phrase }}</template>
-        <b v-else-if="phrase.key">{{ phrase.text }}</b>
-        <template v-else>{{ phrase.text }}</template>
-      </template>
-    </h2>
+    <h2><CaptionPhrases :phrases="caption.headline" /></h2>
     <p v-if="caption.body" class="body">{{ caption.body }}</p>
-    <p v-if="caption.counter" class="counter">{{ caption.counter }}</p>
+    <p v-if="caption.counter.length" class="counter"><CaptionPhrases :phrases="caption.counter" /></p>
   </div>
 </template>
 
@@ -75,7 +70,7 @@ h2 {
     0 1px 0 rgba(11, 12, 34, 0.35),
     0 0 18px rgba(11, 12, 34, 0.35);
 }
-h2 b {
+h2 :deep(b) {
   font-weight: inherit;
   background: var(--fg);
   color: var(--bg);
@@ -97,6 +92,10 @@ p.counter {
 p.counter {
   margin-top: 10px;
   color: var(--fg2);
+}
+p.counter :deep(b) {
+  color: var(--fg);
+  font-weight: 600;
 }
 @keyframes caption-in {
   0% {

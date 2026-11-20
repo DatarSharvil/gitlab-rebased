@@ -81,6 +81,7 @@ export interface YourClassLevel extends Level {
   flash: number;
   flare: number;
   handed: boolean;
+  handoff: number;
 }
 
 export const RELIC = [
@@ -104,6 +105,7 @@ const LILAC = '#a997e1';
 const PALE = '#e1daf7';
 const PS = 5;
 const TILES = 14;
+const HANDOFF = 0.42;
 
 /** The kit's relic inks, the same for every archetype: the shape says which class it is, not the colour. */
 export const RELIC_INKS: { X: Hex; H: Hex } = { X: LILAC, H: PALE };
@@ -157,6 +159,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
     flash: 0,
     flare: 0,
     handed: false,
+    handoff: 0,
     motes: [],
     done: false,
     fall: 0,
@@ -175,7 +178,9 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       level.flash = 0;
       level.flare = 0;
       level.handed = false;
+      level.handoff = 0;
       level.reveal = undefined;
+      level.captionHeld = false;
       level.gate = { x: Math.round(LW * 0.8), w: 80, h: Math.round(H * 0.5), open: 0 };
       const pad = { x: level.gate.x + 25, w: 30, y: PY };
       level.ledge = { x: Math.round(LW * 0.2), w: 26, h: 30 };
@@ -356,6 +361,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
         level.rev = 0;
         level.flare = 1;
         level.reveal = className ?? undefined;
+        level.captionHeld = className !== null;
         if (print) print.rate = 0;
         const random = play.random;
         for (let i = 0; i < 120; i++)
@@ -378,7 +384,13 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
         if (level.rev >= 1 && !level.handed) {
           level.handed = true;
           level.reveal = undefined;
-          if (className) toast(play, `${className} · your class`);
+          level.handoff = HANDOFF;
+        } else if (level.handed && level.captionHeld) {
+          level.handoff -= dt;
+          if (level.handoff <= 0) {
+            level.captionHeld = false;
+            if (className) toast(play, `${className} · your class`);
+          }
         }
         const Gt = level.gate;
         if (level.handed && (Gt.open > 0 || ch.x > Gt.x - 230)) {

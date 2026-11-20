@@ -11,10 +11,12 @@ import {
   enter,
   type Level,
   type Play,
+  poppedSlot,
   pressJump,
   resizePlay,
   restart,
   skip,
+  slotsFilled,
   stepPlay,
 } from './game/engine';
 import type { BeamedOut } from './game/finale';
@@ -67,7 +69,10 @@ const grain = useTemplateRef<HTMLCanvasElement>('grain');
 const done = ref(false);
 const counted = ref<number>();
 const reveal = ref('');
+const revealing = ref(false);
+const held = ref(false);
 const carried = ref<boolean[]>([]);
+const popped = ref<number>();
 const toast = ref<{ text: string; key: number } | null>(null);
 const spokenText = ref('');
 const tip = shallowRef<{ id: string; key: string; text: string; x: number; y: number } | null>(null);
@@ -120,8 +125,11 @@ const placeTip = (now: Play) => {
 const sync = (now: Play, live: boolean) => {
   done.value = now.level.done;
   counted.value = now.level.counted;
-  reveal.value = now.level.reveal ?? '';
-  carried.value = [...now.got];
+  revealing.value = !!now.level.reveal;
+  reveal.value = now.level.reveal ?? (now.level.captionHeld ? reveal.value : '');
+  held.value = !!now.level.captionHeld;
+  carried.value = slotsFilled(now);
+  popped.value = poppedSlot(now);
   for (const event of now.events.splice(0)) {
     if (event.kind === 'toast') {
       toast.value = { text: event.text, key: ++toasts };
@@ -308,7 +316,15 @@ onUnmounted(() => {
     <canvas ref="canvas" class="world" aria-hidden="true" :style="canvasSize" />
     <canvas ref="grain" class="grain" aria-hidden="true" />
     <div class="vignette" aria-hidden="true"></div>
-    <GameHud :story="story" :done="done" :carried="carried" :toast="toast" @skip="onSkip" @restart="onRestart" />
+    <GameHud
+      :story="story"
+      :done="done"
+      :carried="carried"
+      :popped="popped"
+      :toast="toast"
+      @skip="onSkip"
+      @restart="onRestart"
+    />
     <div class="tips" aria-hidden="true">
       <div
         v-if="tip"
@@ -321,13 +337,13 @@ onUnmounted(() => {
     </div>
     <LevelCaption
       :key="story.id"
-      :class="{ dim: reveal }"
+      :class="{ dim: held }"
       :story="story"
       :done="done"
       :counted="counted"
       :band="level.captionBand"
     />
-    <div class="reveal" :class="{ on: reveal }" aria-hidden="true">
+    <div class="reveal" :class="{ on: revealing }" aria-hidden="true">
       <b>{{ reveal }}</b>
     </div>
     <div class="rotate" role="status">

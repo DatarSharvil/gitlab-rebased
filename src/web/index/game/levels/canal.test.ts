@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { drawnRun } from '../../../testing/drawnRun';
 import { FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import { counterLine } from '../../levelCopy';
+import { spoken } from '../../phrases';
 import type { StoryFigures } from '../../storyFigures';
 import { storyLevels } from '../../storyLevels';
 import { createPlay, type Play } from '../engine';
@@ -29,7 +30,7 @@ describe('The canal', () => {
     const play = playLevel(level, boardwalkRoute(), 60);
 
     expect({
-      counter: counterLine(story.copy.counter, level.counted),
+      counter: spoken(counterLine(story.copy.counter, level.counted)),
       collected: level.geometry.collectible?.got,
       done: level.done,
       beamedOut: play.beamedOut,
@@ -50,7 +51,7 @@ describe('The canal', () => {
     driven(play, boardwalkRoute(), 60, () => level.counted >= 6);
 
     expect({ counted: level.counted, done: level.done }).toEqual({ counted: 6, done: false });
-    expect(captionOf(story, level.done, level.counted).counter).toBe('6 of 12 months flowing');
+    expect(spoken(captionOf(story, level.done, level.counted).counter)).toBe('6 of 12 months flowing');
   });
 
   it('waits on its headline until merged, then says it all runs to main with no branch count', () => {
@@ -59,8 +60,8 @@ describe('The canal', () => {
     const caption = captionOf(story, play.level.done, play.level.counted);
 
     expect(captionOf(story, false, 0).headline).toEqual([]);
-    expect(caption.counter).toBe('34 changes · one head');
-    expect(caption.counter).not.toMatch(/branch/);
+    expect(spoken(caption.counter)).toBe('34 changes · one head');
+    expect(spoken(caption.counter)).not.toMatch(/branch/);
   });
 
   it('runs deepest under the peak month', () => {

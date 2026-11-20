@@ -470,7 +470,7 @@ describe('the objects a counting level draws', () => {
     expect(boardwalk.objects).toEqual({
       planks: { per: 1, count: 34, monthLines: [2, 5, 13, 17, 20, 22, 23, 26, 30, 32, 33] },
     });
-    expect(counterLine(boardwalk.copy.counter, 20)).toBe('20 of 34 planks laid');
+    expect(spoken(counterLine(boardwalk.copy.counter, 20))).toBe('20 of 34 planks laid');
   });
 
   it('draws no month line where a year’s merges all fall in one month', () => {
@@ -482,7 +482,7 @@ describe('the objects a counting level draws', () => {
   it('bundles a heavy year’s planks so the boardwalk stays walkable, and the counter names the bundle', () => {
     const boardwalk = levelOf({ ...guardian, totalMergedMRs: 390 }, 'boardwalk');
     expect(boardwalk.objects?.planks).toMatchObject({ per: 10, count: 39 });
-    expect(counterLine(boardwalk.copy.counter, 37)).toBe('37 of 390 changes, ten per plank');
+    expect(spoken(counterLine(boardwalk.copy.counter, 37))).toBe('37 of 390 changes, ten per plank');
   });
 
   it('picks the bundle per level, not for the whole run', () => {
@@ -500,7 +500,9 @@ describe('the objects a counting level draws', () => {
   });
 
   it('names each level’s bundle in its counter line on the maximum year', () => {
-    const lines = Object.fromEntries(levelsOf(maximum).map(({ id, copy }) => [id, counterLine(copy.counter, 1)]));
+    const lines = Object.fromEntries(
+      levelsOf(maximum).map(({ id, copy }) => [id, spoken(counterLine(copy.counter, 1))]),
+    );
     expect(lines).toMatchObject({
       boardwalk: '1 of 1,362 changes, twenty-five per plank',
       'glow-water': '1 of 105 days, two per light',
@@ -520,7 +522,7 @@ describe('the objects a counting level draws', () => {
     ];
     const village = levelOf({ ...guardian, topCollaborators }, 'stilt-village');
     expect(village.objects).toEqual({ houses: { per: 1, count: 3 }, windows: { per: 5, counts: [8, 4, 1] } });
-    expect(counterLine(village.copy.counter, 9)).toBe('9 of 59 exchanges lit, five per window');
+    expect(spoken(counterLine(village.copy.counter, 9))).toBe('9 of 59 exchanges lit, five per window');
   });
 
   it('bundles the houses past twenty-four, so every teammate’s exchanges still light a window', () => {
@@ -534,7 +536,7 @@ describe('the objects a counting level draws', () => {
       windows: { per: 5, counts: [12, 11, 11, 10, 9, 8, 7, 7, 6, 5, 4, 3, 3, 2, 1] },
     });
     expect(village.code).toBe('RV/465');
-    expect(counterLine(village.copy.counter, 0)).toBe(
+    expect(spoken(counterLine(village.copy.counter, 0))).toBe(
       '0 of 465 exchanges lit, five per window, two teammates per house',
     );
   });
@@ -550,7 +552,7 @@ describe('the objects a counting level draws', () => {
     ];
     const village = levelOf({ ...guardian, topCollaborators }, 'stilt-village');
     expect(village.objects).toEqual({ houses: { per: 1, count: 2 }, windows: { per: 1, counts: [16, 2] } });
-    expect(counterLine(village.copy.counter, 18)).toBe('18 of 18 exchanges lit');
+    expect(spoken(counterLine(village.copy.counter, 18))).toBe('18 of 18 exchanges lit');
   });
 
   it('raises a beacon for each other project, named for it and as tall as its changes', () => {
