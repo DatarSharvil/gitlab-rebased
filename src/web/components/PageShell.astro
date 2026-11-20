@@ -25,7 +25,7 @@ const { currentPage, base, userInfo, lastUpdated, bleed = false, footer = true }
           'gl-flex gl-flex-wrap gl-items-center gl-justify-between gl-gap-3',
           bleed
             ? [
-                'gl-pointer-events-none gl-absolute gl-inset-x-0 gl-top-0 gl-z-200 gl-pt-5 *:gl-pointer-events-auto',
+                'bleed-controls gl-pointer-events-none gl-absolute gl-inset-x-0 gl-top-0 gl-z-200 *:gl-pointer-events-auto',
                 PAGE_CONTAINER,
               ]
             : 'gl-pt-3',
@@ -39,3 +39,11 @@ const { currentPage, base, userInfo, lastUpdated, bleed = false, footer = true }
 
   {footer && <Footer lastUpdated={lastUpdated} />}
 </div>
+
+<style>
+  .bleed-controls {
+    padding: calc(var(--gl-spacing-scale-5) + env(safe-area-inset-top, 0px))
+      max(var(--gl-spacing-scale-5), env(safe-area-inset-right, 0px)) 0
+      max(var(--gl-spacing-scale-5), env(safe-area-inset-left, 0px));
+  }
+</style>

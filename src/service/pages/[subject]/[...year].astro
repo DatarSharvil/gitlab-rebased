@@ -67,6 +67,7 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
     year={answer.served.year}
     instanceUrl={answer.served.provenance.instanceUrl}
     previewImage={answer.previewImage}
+    edgeToEdge={View === StoryView}
   >
     {measurement && <MeasurementTags slot="head" measured={measurement} />}
     {measurement && <CookiePreferences slot="foot" />}

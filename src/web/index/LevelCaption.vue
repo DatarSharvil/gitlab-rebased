@@ -170,6 +170,7 @@ p.counter {
   .caption {
     top: calc(34px + var(--st));
   }
+  .eyebrow,
   p.body {
     display: none;
   }

@@ -319,7 +319,8 @@ onUnmounted(() => {
 .gated :deep(.caption),
 .gated :deep(.pad),
 .gated :deep(.tips),
-.gated :deep(.invite-pill) {
+.gated :deep(.invite-pill),
+.gated :deep(.rotate) {
   visibility: hidden;
 }
 .spread :deep(.hud > :not(.top-left)) {
