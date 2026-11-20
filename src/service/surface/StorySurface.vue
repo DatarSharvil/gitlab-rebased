@@ -11,11 +11,13 @@ const {
   year = new Date().getUTCFullYear(),
   handle = undefined,
   greeting = undefined,
+  leaving = false,
 } = defineProps<{
   gathering?: Gathering;
   year?: number;
   handle?: string;
   greeting?: string;
+  leaving?: boolean;
 }>();
 
 const thisYear = new Date().getUTCFullYear();
@@ -68,8 +70,11 @@ watch(
 </script>
 
 <template>
-  <div :class="['surface gl-dark-scope gl-antialiased scheme-dark', { loading: run, greets }]" :style="STORY_INKS">
-    <GatherLoader v-if="run" :gathering="run" :year="year" :handle="handle" />
+  <div
+    :class="['surface gl-dark-scope gl-antialiased scheme-dark', { loading: run, greets, leaving }]"
+    :style="STORY_INKS"
+  >
+    <GatherLoader v-if="run" :gathering="run" :year="year" :handle="handle" :leaving="leaving" />
     <GateCanvas v-else />
     <div class="hud">
       <p class="lockup">
@@ -369,6 +374,9 @@ h1:focus {
 @media (prefers-reduced-motion: no-preference) {
   .glog {
     animation: arrive 0.01s steps(1, end) 0.95s both;
+  }
+  .leaving .glog {
+    visibility: hidden;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -10,6 +10,8 @@ export const lerp = (from: number, to: number, t: number) => from + (to - from) 
 
 export const eo = (t: number) => 1 - (1 - clamp(t)) ** 3;
 
+export const eio = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+
 export const eback = (t0: number) => {
   const t = clamp(t0);
   return 1 + 2.25 * (t - 1) ** 3 + 1.25 * (t - 1) ** 2;

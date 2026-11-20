@@ -153,7 +153,8 @@ _Avoid_: frame copy, slide text, blurb, fact
 
 **Start screen** — what the run pauses on once its opening has revealed Boot: Play, the invitation's pill, "Skip to
 the card", the dashboard and every level shown, in `StartScreen.vue`. Play carries on with Boot from where it paused. Run
-again, R and a link with a hash (`#card`, `#big-climb`) go past it.
+again, R and a link with a hash (`#card`, `#big-climb`) go past it; `#from-loader`, on the loader's Start, flies the
+loader's field in before the opening.
 _Avoid_: title screen, menu, landing, level select
 
 **Runner** — the reader's character: beams in on a pad, runs, jumps, double jumps and glides through a level, and beams
