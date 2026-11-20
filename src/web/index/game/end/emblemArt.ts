@@ -367,8 +367,8 @@ const along = (stops: readonly (readonly [number, Rgb])[], t: number): Rgb => {
 
 const backgrounds = new Map<string, Uint8ClampedArray>();
 
-const backgroundOf = (size: number, key: ArchetypeKey): Uint8ClampedArray => {
-  const known = backgrounds.get(`${key}:${size}`);
+const backgroundOf = (size: number, key: ArchetypeKey, shadow = true): Uint8ClampedArray => {
+  const known = backgrounds.get(`${key}:${size}:${shadow}`);
   if (known) return known;
   const pal = PALETTES[key];
   const canvas = new Canvas(size);
@@ -451,14 +451,14 @@ const backgroundOf = (size: number, key: ArchetypeKey): Uint8ClampedArray => {
     }
   }
   const sy = size * 0.86;
-  for (let y = sy - size * 0.05; y < sy + size * 0.05; y += px * 2) {
+  for (let y = sy - size * 0.05; shadow && y < sy + size * 0.05; y += px * 2) {
     for (let x = 0; x < size; x += px * 2) {
       const d = ((x - size / 2) / (size * 0.25)) ** 2 + ((y - sy) / (size * 0.04)) ** 2;
       if (d < 1 && (1 - d) * 10 > bayer((x / (px * 2)) | 0, (y / (px * 2)) | 0))
         canvas.rect(x, y, px * 2, px * 2, pal.shadow);
     }
   }
-  backgrounds.set(`${key}:${size}`, canvas.data);
+  backgrounds.set(`${key}:${size}:${shadow}`, canvas.data);
   return canvas.data;
 };
 
@@ -619,9 +619,9 @@ export const emblemArt = (key: ArchetypeKey, size: number, t: number, build?: nu
   return { width: size, height: size, data: canvas.data };
 };
 
-/** A background only, with no emblem on it: the art panel of a card whose year reads as no archetype. */
+/** A background with neither an emblem nor its shadow: the art panel of a card whose year reads as no archetype. */
 export const emblemGround = (key: ArchetypeKey, size: number): Raster => {
-  const canvas = new Canvas(size, backgroundOf(size, key));
+  const canvas = new Canvas(size, backgroundOf(size, key, false));
   return { width: size, height: size, data: canvas.data };
 };
 
