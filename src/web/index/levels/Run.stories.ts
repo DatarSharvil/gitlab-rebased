@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
-import { LIVE } from '../../testing/visualShots';
 import { DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES, type StoryFixture } from '../figureFixtures';
 import StoryRun, { type RunOpening } from '../StoryRun.vue';
 
@@ -27,13 +26,18 @@ type Story = StoryObj<typeof meta>;
 const opening = (opens: RunOpening, fixture: StoryFixture = FIXTURES.guardian): Story => ({
   args: { opens },
   parameters: { fixture },
-  ...(opens === 'boot' && { tags: [LIVE] }),
 });
 
-export const Run: Story = opening('boot');
+export const Run: Story = { ...opening('boot'), tags: ['live'] };
 export const LevelCard: Story = opening('card');
 
-export const Minimum: Story = opening('boot', FIXTURES.minimum);
-export const Maximum: Story = opening('boot', FIXTURES.maximum);
-export const NothingMerged: Story = opening('boot', { ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged });
-export const DuoReviews: Story = opening('boot', { ...FIXTURES.guardian, figures: DUO_CASES.reviewed });
+export const Minimum: Story = { ...opening('boot', FIXTURES.minimum), tags: ['live'] };
+export const Maximum: Story = { ...opening('boot', FIXTURES.maximum), tags: ['live'] };
+export const NothingMerged: Story = {
+  ...opening('boot', { ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged }),
+  tags: ['live'],
+};
+export const DuoReviews: Story = {
+  ...opening('boot', { ...FIXTURES.guardian, figures: DUO_CASES.reviewed }),
+  tags: ['live'],
+};
