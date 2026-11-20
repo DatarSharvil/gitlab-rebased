@@ -39,6 +39,8 @@ const {
   atmosphere = 1,
   invitation = undefined,
   whoseYear = '',
+  final = false,
+  wiping = false,
 } = defineProps<{
   story: StoryLevel;
   level: Level;
@@ -49,6 +51,8 @@ const {
   atmosphere?: number;
   invitation?: Invitation;
   whoseYear?: string;
+  final?: boolean;
+  wiping?: boolean;
 }>();
 
 const pill = computed(() => pillOf(invitation, story.id));
@@ -181,6 +185,7 @@ const draw = () => {
 const loop = frameLoop((dt) => {
   if (!play) return;
   play.paused = portrait?.matches ?? false;
+  play.wiping = wiping;
   stepPlay(play, dt);
   draw();
 });
@@ -194,6 +199,7 @@ const start = () => {
   play = atMoment(level, moment, route, {
     view: { W: view.W, H: view.H },
     still: reduced.value,
+    final,
   });
   if (moment === 'playable') live();
   draw();
@@ -260,6 +266,7 @@ watch(
   () => level,
   (next) => {
     if (!play || play.level === next) return;
+    play.final = final;
     enter(play, next);
     draw();
   },

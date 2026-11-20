@@ -40,6 +40,7 @@ interface Playing {
   story: RunLevel['story'];
   level: Level;
   route: KeyScript;
+  final: boolean;
 }
 
 const CARD_AT = 0.45;
@@ -79,11 +80,10 @@ const canvasOf: CanvasOf = (width, height) =>
 
 const gated = computed(() => (!chrome.value && phase.value !== 'ended') || phase.value === 'finale');
 
-const playingOf = ({ story, plan }: RunLevel): Playing => ({
-  story,
-  level: plan.build(story, context),
-  route: plan.route(),
-});
+const playingOf = (runLevel: RunLevel): Playing => {
+  const { story, plan } = runLevel;
+  return { story, level: plan.build(story, context), route: plan.route(), final: runLevel === levels.at(-1) };
+};
 
 const firstLevel = () => {
   const [opening] = levels;
@@ -269,6 +269,8 @@ onUnmounted(() => {
       :level="playing.level"
       moment="playable"
       :route="playing.route"
+      :final="playing.final"
+      :wiping="phase === 'wiping'"
       :atmosphere="atmosphere"
       :on-beamed-out="toNext"
       :on-restarted="again"

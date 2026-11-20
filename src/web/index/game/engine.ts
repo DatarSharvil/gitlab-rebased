@@ -64,6 +64,8 @@ export const COYOTE = 0.1;
 export const LAND_HOLD = 0.12;
 export const JUMP_BUFFER = 0.12;
 const PAD_HOLD = 0.45;
+const BEAM_OUT = 1;
+const FINAL_BEAM_OUT = 1.8;
 const WALL = 44;
 
 export interface Play {
@@ -82,7 +84,9 @@ export interface Play {
   pb: Pickup | null;
   glitch: number;
   still: boolean;
+  final: boolean;
   paused: boolean;
+  wiping: boolean;
   held: Keys;
   touchDir: number;
   beamedOut: boolean;
@@ -96,6 +100,7 @@ export interface PlayOptions {
   view?: Pick<View, 'W' | 'H'>;
   still?: boolean;
   seed?: number;
+  final?: boolean;
 }
 
 const freshRunner = (): Runner => ({
@@ -128,6 +133,14 @@ export const announce = (play: Play, text: string) => play.events.push({ kind: '
 
 export const teleport = (play: Play, dur: number, rev = false, final = false) => {
   play.tp = { t: 0, dur, g: false, rev, final };
+};
+
+const inTransition = (play: Play) => !!play.tp || play.wiping;
+
+const beamOutSeconds = (play: Play, from: 'pad' | 'skip') => {
+  if (play.still) return 0.05;
+  if (from === 'pad' && play.final) return FINAL_BEAM_OUT;
+  return BEAM_OUT;
 };
 
 const placeCollectible = (level: Level) => {
@@ -167,7 +180,10 @@ export const enter = (play: Play, level: Level) => {
   play.events.push({ kind: 'entered' });
 };
 
-export const createPlay = (level: Level, { view = { W: 480, H: 300 }, still = false, seed = 1 }: PlayOptions = {}) => {
+export const createPlay = (
+  level: Level,
+  { view = { W: 480, H: 300 }, still = false, seed = 1, final = false }: PlayOptions = {},
+) => {
   const play: Play = {
     T: 0,
     level,
@@ -184,7 +200,9 @@ export const createPlay = (level: Level, { view = { W: 480, H: 300 }, still = fa
     pb: null,
     glitch: 0,
     still,
+    final,
     paused: false,
+    wiping: false,
     held: { left: false, right: false, jump: false },
     touchDir: 0,
     beamedOut: false,
@@ -196,7 +214,7 @@ export const createPlay = (level: Level, { view = { W: 480, H: 300 }, still = fa
 };
 
 export const pressJump = (play: Play) => {
-  if (play.tp) return;
+  if (inTransition(play)) return;
   play.runner.buf = JUMP_BUFFER;
 };
 
@@ -217,9 +235,9 @@ const doJump = (play: Play) => {
 };
 
 export const skip = (play: Play) => {
-  if (play.tp || play.beamedOut) return;
+  if (inTransition(play) || play.beamedOut) return;
   announce(play, `Skipping ${play.level.name}`);
-  teleport(play, play.still ? 0.05 : 1, true);
+  teleport(play, beamOutSeconds(play, 'skip'), true, play.final);
 };
 
 export const restart = (play: Play) => {
@@ -390,7 +408,8 @@ export const stepPlay = (play: Play, dt: number) => {
     }
   }
   const held = play.held;
-  const dir = play.tp || ch.hidden || play.paused ? 0 : (held.right ? 1 : 0) - (held.left ? 1 : 0) || play.touchDir;
+  const dir =
+    inTransition(play) || ch.hidden || play.paused ? 0 : (held.right ? 1 : 0) - (held.left ? 1 : 0) || play.touchDir;
   if (dir && !play.moved) play.moved = true;
   ch.vx = lerp(ch.vx, dir * RUN_SPEED, Math.min(1, dt * 12));
   if (dir) ch.face = dir > 0 ? 1 : -1;
@@ -406,13 +425,13 @@ export const stepPlay = (play: Play, dt: number) => {
   }
   if (ch.buf > 0) {
     ch.buf -= dt;
-    if (!play.tp && !ch.hidden) {
+    if (!inTransition(play) && !ch.hidden) {
       doJump(play);
       ch.buf = 0;
     }
   }
   if (ch.coy > 0) ch.coy -= dt;
-  ch.glide = !!ch.air && held.jump && ch.vy > 0 && ch.jumps >= 2 && !play.tp;
+  ch.glide = !!ch.air && held.jump && ch.vy > 0 && ch.jumps >= 2 && !inTransition(play);
   if (ch.glide) {
     ch.vy = Math.min(ch.vy, GLIDE_FALL);
     if (Math.abs(ch.vx) > 20) play.glided = true;
@@ -450,7 +469,7 @@ export const stepPlay = (play: Play, dt: number) => {
   level.step(dt, play);
   stepMotes(play, dt);
   if (
-    !play.tp &&
+    !inTransition(play) &&
     !ch.hidden &&
     !ch.air &&
     !padOff &&
@@ -460,7 +479,7 @@ export const stepPlay = (play: Play, dt: number) => {
   ) {
     ch.onPad += dt;
     if (ch.onPad > PAD_HOLD) {
-      teleport(play, play.still ? 0.05 : 1, true);
+      teleport(play, beamOutSeconds(play, 'pad'), true, play.final);
       ch.vx = 0;
     }
   } else ch.onPad = 0;
