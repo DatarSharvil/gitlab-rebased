@@ -11,6 +11,7 @@ import {
   theQueue,
   YEARS,
 } from '../testing/stories';
+import { GITLAB_COM } from './contributing';
 import SignInCard from './SignInCard.vue';
 
 const meta = {
@@ -38,6 +39,15 @@ export const SignedInYearsHeld: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByText('My years (2)'));
   },
+};
+
+const ON_GITLAB = { ...AN_APPLICATION, instanceUrl: GITLAB_COM };
+
+export const ContributeSignedOut: Story = { args: { application: ON_GITLAB } };
+
+export const ContributeSignedIn: Story = {
+  args: { application: ON_GITLAB },
+  parameters: { replies: { ...SIGNED_IN, ...holding(YEARS) } },
 };
 
 export const LookingForYears: Story = { parameters: { replies: { ...SIGNED_IN, '/years': 'pending' } } };

@@ -84,7 +84,9 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
           years={answer.years}
           page={answer.page}
         />
-        {application && <ViewerMenu client:only="vue" application={application} />}
+        {application && (
+          <ViewerMenu client:only="vue" application={application} subject={answer.served.data.userInfo.username} />
+        )}
       </Fragment>
     </View>
   </Layout>

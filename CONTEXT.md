@@ -190,6 +190,11 @@ _Avoid_: imprint, badge, avatar, trading card
 **Foil** — the card's iridescent frame, in its archetype's colours.
 _Avoid_: border, holo, rim
 
+**Invitation** — what a page offers a reader whose page it is not: "Play your own GitLab Rebased", a pill on each
+level and the end screen's main action, from `invitationFor()` in `src/web/index/invitation.ts`. The service's
+`ViewerMenu` decides it, so a fork, having no service, invites no one.
+_Avoid_: CTA, call to action
+
 **Rebased component** — this app's recreation of a Pajamas component, named `Rebased<Name>`: `RebasedButton`. It
 carries only the props and states the app uses today, copied from `@gitlab/ui` where one fits. A `Gl` name means
 imported from `@gitlab/ui`, never recreated.

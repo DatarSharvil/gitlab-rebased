@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import GameHud from './GameHud.vue';
 import './game/gameTokens.css';
@@ -23,7 +23,9 @@ import { COARSE, controlFor, controlOf, PORTRAIT_TOUCH } from './game/input';
 import { arrivalAnnouncement } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
 import { cssSize, fitView as fitted, type View } from './game/view';
+import { type Invitation, pillOf } from './invitation';
 import LevelCaption from './LevelCaption.vue';
+import PlayYourOwn from './PlayYourOwn.vue';
 import type { StoryLevel } from './storyLevels';
 import TouchPad from './TouchPad.vue';
 
@@ -35,6 +37,8 @@ const {
   onBeamedOut = undefined,
   onRestarted = undefined,
   atmosphere = 1,
+  invitation = undefined,
+  whoseYear = '',
 } = defineProps<{
   story: StoryLevel;
   level: Level;
@@ -43,7 +47,11 @@ const {
   onBeamedOut?: (beamed: BeamedOut) => void;
   onRestarted?: () => void;
   atmosphere?: number;
+  invitation?: Invitation;
+  whoseYear?: string;
 }>();
+
+const pill = computed(() => pillOf(invitation, story.id));
 
 const BEAT_AFTER_BEAM_OUT = 900;
 const GRAIN_TILE = 220;
@@ -318,6 +326,7 @@ onUnmounted(() => {
     <div class="rotate" role="status">
       <div><i></i><b>Turn your phone sideways</b><span>Rebased plays in landscape</span></div>
     </div>
+    <PlayYourOwn v-if="pill" :pill="pill" :whose-year="whoseYear" />
     <TouchPad @hold="hold" />
     <p class="gl-sr-only" aria-live="polite">{{ spokenText }}</p>
   </div>

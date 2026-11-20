@@ -37,31 +37,54 @@ describe('what Google is told about a page', () => {
   });
 });
 
+const aTaggedPage = () => {
+  const document = Object.assign(new EventTarget(), {
+    referrer: '',
+    head: { append: () => undefined },
+    createElement: () => ({ setAttribute: () => undefined }),
+  });
+  const page = { location: { href: `${SITE}/alice/2025?traffic_type=internal` }, document, dataLayer: [] };
+  const held = new Map<string, string>();
+
+  tagThePage(
+    page as unknown as Window,
+    { container: 'GTM-TEST', consentDomain: 'test' },
+    { getItem: (key) => held.get(key) ?? null, setItem: (key, value) => void held.set(key, value) },
+  );
+  return {
+    measured: (name: string, params: Record<string, unknown>) =>
+      document.dispatchEvent(new CustomEvent(MEASURED, { detail: { name, params } })),
+    pushed: () => page.dataLayer.slice(1),
+  };
+};
+
+const NOTHING_SET = { method: undefined, content_type: undefined, placement: undefined, traffic_type: 'internal' };
+
 describe('what Google is told about a moment', () => {
   it('sets every allowed key on each push, and pushes only values from its fixed lists', () => {
-    const document = Object.assign(new EventTarget(), {
-      referrer: '',
-      head: { append: () => undefined },
-      createElement: () => ({ setAttribute: () => undefined }),
-    });
-    const page = { location: { href: `${SITE}/alice/2025?traffic_type=internal` }, document, dataLayer: [] };
-    const held = new Map<string, string>();
-    const measured = (name: string, params: Record<string, unknown>) =>
-      document.dispatchEvent(new CustomEvent(MEASURED, { detail: { name, params } }));
+    const { measured, pushed } = aTaggedPage();
 
-    tagThePage(
-      page as unknown as Window,
-      { container: 'GTM-TEST', consentDomain: 'test' },
-      { getItem: (key) => held.get(key) ?? null, setItem: (key, value) => void held.set(key, value) },
-    );
     measured('share', { method: 'copy', content_type: 'card', username: 'alice' });
     measured('share', { method: 'alice', content_type: 'card' });
     measured('/alice/2025', {});
     measured('page_takedown', { page_location: `${SITE}/alice/2025` });
 
-    expect(page.dataLayer.slice(1)).toStrictEqual([
-      { event: 'rebased.share', method: 'copy', content_type: 'card', traffic_type: 'internal' },
-      { event: 'rebased.page_takedown', method: undefined, content_type: undefined, traffic_type: 'internal' },
+    expect(pushed()).toStrictEqual([
+      { ...NOTHING_SET, event: 'rebased.share', method: 'copy', content_type: 'card' },
+      { ...NOTHING_SET, event: 'rebased.page_takedown' },
+    ]);
+  });
+
+  it('tells where a visitor was invited to play their own, and which contributor line they followed', () => {
+    const { measured, pushed } = aTaggedPage();
+
+    measured('create_own', { placement: 'boot' });
+    measured('create_own', { placement: 'chrome' });
+    measured('contribute_open', { placement: 'home', content_type: 'level_up' });
+
+    expect(pushed()).toStrictEqual([
+      { ...NOTHING_SET, event: 'rebased.create_own', placement: 'boot' },
+      { ...NOTHING_SET, event: 'rebased.contribute_open', placement: 'home', content_type: 'level_up' },
     ]);
   });
 });

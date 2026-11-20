@@ -8,6 +8,7 @@ import { useViewer } from '../authorising/useViewer';
 import { type YearHeld, yourYears } from '../serving/yourYears';
 import { type Gathering, REST, showsARun } from '../surface/runShown';
 import StorySurface from '../surface/StorySurface.vue';
+import { contributingLine } from './contributing';
 import GatherAYear from './GatherAYear.vue';
 import YearsYouHold from './YearsYouHold.vue';
 
@@ -48,6 +49,15 @@ const follow = (year: number, now: Gathering): void => {
   gathering.value = now;
 };
 
+const contributing = computed(() =>
+  contributingLine(props.application?.instanceUrl, viewer.value !== undefined, Date.now()),
+);
+
+const followContributing = (): void => {
+  if (contributing.value)
+    measure('contribute_open', { placement: 'home', content_type: contributing.value.contentType });
+};
+
 const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
 </script>
 
@@ -86,6 +96,20 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
       <RebasedButton variant="confirm" @click="startSignIn">Sign in with GitLab</RebasedButton>
       <span class="gl-font-monospace gl-text-sm text-(--mute)">read-only, nothing is posted</span>
     </div>
+
+    <p v-if="contributing && !asking && !loading" class="gl-mt-6 gl-text-sm gl-leading-20 text-(--mute)">
+      {{ contributing.lead }}
+      <a
+        :href="contributing.href"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="gl-font-bold gl-text-link"
+        @click="followContributing"
+        >{{
+          contributing.link
+        }}</a
+      >
+    </p>
 
     <p v-if="failure" class="gl-mt-5 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
   </StorySurface>

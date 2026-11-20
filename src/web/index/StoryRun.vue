@@ -17,6 +17,7 @@ import type { KeyScript } from './game/playLevel';
 import { beamedOut, createRun, type Run, type RunEvent, restartRun, startRun, stepRun, wipeSeconds } from './game/run';
 import { cssSize, fitView as fitted, type View } from './game/view';
 import { drawWipe, type WipeField, type WipeSurface, wipeAtmosphere, wipeField, wipeSurface } from './game/wipe';
+import { useInvitation } from './invitation';
 import LevelCard from './LevelCard.vue';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
@@ -59,6 +60,7 @@ const got = ref(0);
 const total = ref(0);
 
 const reduced = useReducedMotion();
+const invitation = useInvitation();
 let run: Run | undefined;
 
 let view: View = { W: 480, H: 300, S: 1 };
@@ -270,6 +272,8 @@ onUnmounted(() => {
       :atmosphere="atmosphere"
       :on-beamed-out="toNext"
       :on-restarted="again"
+      :invitation="invitation"
+      :whose-year="`@${context.reader.username}'s ${context.gitlabYear}`"
     />
     <canvas ref="canvas" class="overlay" aria-hidden="true" :style="canvasSize" />
     <LevelCard v-bind="card" />
@@ -280,6 +284,7 @@ onUnmounted(() => {
       :year="context.gitlabYear"
       :got="got"
       :levels="total"
+      :invitation="invitation"
       @replay="again"
     />
   </div>
@@ -313,14 +318,16 @@ onUnmounted(() => {
 .gated :deep(.hud),
 .gated :deep(.caption),
 .gated :deep(.pad),
-.gated :deep(.tips) {
+.gated :deep(.tips),
+.gated :deep(.invite-pill) {
   visibility: hidden;
 }
 .spread :deep(.hud > :not(.top-left)) {
   visibility: hidden;
 }
 .wiping :deep(.tips),
-.wiping :deep(.caption) {
+.wiping :deep(.caption),
+.wiping :deep(.invite-pill) {
   visibility: hidden;
   animation: none;
 }

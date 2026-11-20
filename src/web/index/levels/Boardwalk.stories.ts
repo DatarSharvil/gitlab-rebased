@@ -2,7 +2,7 @@ import type { StoryObj } from '@storybook/vue3-vite';
 import { FIXTURES } from '../figureFixtures';
 import { boardwalk } from '../game/levels/boardwalk';
 import { boardwalkRoute } from '../game/levels/boardwalkRoute';
-import { levelMeta, levelStory } from '../levelStorybook';
+import { levelMeta, levelStory, visitorStory } from '../levelStorybook';
 
 const meta = { title: 'Levels/Boardwalk', ...levelMeta({ id: 'boardwalk', build: boardwalk, route: boardwalkRoute }) };
 
@@ -22,3 +22,5 @@ export const Engine: Story = levelStory(FIXTURES.engine.figures);
 export const Pioneer: Story = levelStory(FIXTURES.pioneer.figures);
 export const Refactorer: Story = levelStory(FIXTURES.refactorer.figures);
 export const Artisan: Story = levelStory(FIXTURES.artisan.figures);
+
+export const Visitor: Story = visitorStory(FIXTURES.guardian.figures);
