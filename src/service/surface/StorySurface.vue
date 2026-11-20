@@ -4,30 +4,29 @@ import GateCanvas from '~/web/index/GateCanvas.vue';
 import GameLockup from '~/web/index/game/GameLockup.vue';
 import { STORY_INKS } from '~/web/index/palette';
 import GatherLoader from './GatherLoader.vue';
-import { type Gathering, hudOf, loaderOf, REST, showsARun } from './runShown';
+import { type Gathering, headlineOf, hudOf, loaderOf, REST, showsARun } from './runShown';
 
 const {
   gathering = REST,
   year = new Date().getUTCFullYear(),
   handle = undefined,
+  greeting = undefined,
 } = defineProps<{
   gathering?: Gathering;
   year?: number;
   handle?: string;
+  greeting?: string;
 }>();
 
 const thisYear = new Date().getUTCFullYear();
 
-const sentence = computed(() => {
-  if (gathering.kind === 'queued') return `Your ${year} is in the queue.`;
-  if (gathering.kind === 'sets') return `Gathering your ${year}.`;
-  if (gathering.kind === 'whole') return `Your ${year} is gathered.`;
-  return `Rebased ${thisYear}`;
-});
+const sentence = computed(() => headlineOf(gathering, year, greeting ?? `Rebased ${thisYear}`));
 
 const hud = computed(() => hudOf(gathering));
 
 const run = computed(() => (showsARun(gathering) ? gathering : undefined));
+
+const greets = computed(() => greeting !== undefined && !run.value);
 
 const lines = computed(() => (run.value ? loaderOf(run.value).lines : []));
 
@@ -73,24 +72,30 @@ watch(
     <GatherLoader v-if="run" :gathering="run" :year="year" :handle="handle" />
     <GateCanvas v-else />
     <div class="hud">
-      <p class="lockup"><GameLockup /><span class="gl-sr-only">GitLab</span></p>
+      <p class="lockup">
+        <GameLockup /><span class="gl-sr-only">GitLab</span>
+        <span v-if="greets" class="gname" aria-hidden="true">Rebased {{ thisYear }}</span>
+      </p>
       <p v-if="hud" class="readout" aria-hidden="true" data-hud>{{ hud }}</p>
     </div>
     <div class="column">
       <div ref="panel" class="panel">
-        <h1 ref="title" tabindex="-1" :class="['view-title', { 'gl-sr-only': run }]">
-          {{ sentence }}
-        </h1>
-        <ol v-if="lines.length > 0" class="glog" aria-hidden="true">
-          <li v-for="(line, index) in lines" :key="line.label" :class="line.done ? 'ok' : 'run'">
-            <b>{{ hex(index) }}</b><span>{{ line.label }}</span><em>{{ line.value }}</em
-            ><i
-              ><template v-if="line.done">OK</template
-              ><s v-else class="gspin"><span></span><span></span><span></span><span></span></s></i
-            >
-          </li>
-        </ol>
-        <slot />
+        <div :class="['hello', { greets }]">
+          <h1 ref="title" tabindex="-1" :class="[greets ? 'greeting' : 'view-title', { 'gl-sr-only': run }]">
+            {{ sentence }}
+          </h1>
+          <ol v-if="lines.length > 0" class="glog" aria-hidden="true">
+            <li v-for="(line, index) in lines" :key="line.label" :class="line.done ? 'ok' : 'run'">
+              <b>{{ hex(index) }}</b><span>{{ line.label }}</span><em>{{ line.value }}</em
+              ><i
+                ><template v-if="line.done">OK</template
+                ><s v-else class="gspin"><span></span><span></span><span></span><span></span></s></i
+              >
+            </li>
+          </ol>
+          <slot />
+        </div>
+        <slot name="bar" />
       </div>
     </div>
   </div>
@@ -102,6 +107,7 @@ watch(
   --fg2: rgba(247, 247, 245, 0.62);
   --fg3: rgba(247, 247, 245, 0.22);
   --acc: #fb8017;
+  --gate-focus: var(--acc);
   --st: env(safe-area-inset-top, 0px);
   --sl: env(safe-area-inset-left, 0px);
   --sr: env(safe-area-inset-right, 0px);
@@ -122,9 +128,22 @@ watch(
   position: absolute;
   left: max(24px, var(--sl));
   top: calc(24px + var(--st));
+  display: flex;
+  align-items: center;
   height: 20px;
   margin: 0;
   color: var(--fg);
+}
+.gname {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  margin-left: 14px;
+  padding-left: 14px;
+  border-left: 1px solid var(--fg3);
+  font: 500 11px / 1 var(--f-mono);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 .readout {
   position: absolute;
@@ -149,11 +168,21 @@ watch(
 }
 .panel {
   width: min(100%, 560px);
-  padding: 30px 24px 24px;
-  background: #050408;
   color: var(--ink);
 }
-.view-title:focus {
+.hello {
+  padding: 30px 24px 24px;
+  background: #050408;
+}
+.greets {
+  text-align: center;
+}
+.greeting {
+  margin: 0 0 10px;
+  font: 500 30px / 1.2 var(--f-sans);
+  letter-spacing: -0.02em;
+}
+h1:focus {
   outline: none;
 }
 .loading .column {
@@ -167,16 +196,17 @@ watch(
   transform: translateX(-50%);
 }
 .loading .panel {
+  width: 100%;
+  color: var(--fg);
+}
+.loading .hello {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: 100%;
   padding: 0;
   background: none;
-  color: var(--fg);
 }
-.loading .panel :deep(a),
-.loading .panel :deep(button) {
+:where(.loading .panel) :deep(:where(a, button)) {
   width: 100%;
   min-height: 44px;
   border-color: var(--fg3);
@@ -189,7 +219,7 @@ watch(
   padding: 8px 12px;
   background: rgba(24, 23, 29, 0.9);
 }
-.loading .panel :deep([data-loader-action]) {
+:where(.loading .panel) :deep(:where([data-loader-action])) {
   min-height: 48px;
   padding: 0 24px;
   border-color: var(--fg);
@@ -199,17 +229,17 @@ watch(
   font: 500 14px / 1.5 var(--f-sans);
   letter-spacing: -0.01em;
 }
-.loading .panel :deep([data-loader-action]:hover) {
+:where(.loading .panel) :deep(:where([data-loader-action]:hover)) {
   border-color: #fff;
   background: #fff;
   color: #18171d;
 }
-.loading .panel :deep([data-loader-action]:focus-visible) {
+:where(.loading .panel) :deep(:where([data-loader-action]:focus-visible)) {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
   box-shadow: none;
 }
-.loading .panel :deep([data-loader-action][disabled]) {
+:where(.loading .panel) :deep(:where([data-loader-action][disabled])) {
   border-color: transparent;
   background: rgba(247, 247, 245, 0.1);
   color: var(--fg2);

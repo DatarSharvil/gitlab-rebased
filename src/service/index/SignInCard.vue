@@ -6,6 +6,7 @@ import type { Application } from '../authorising/authorisation';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
 import { type YearHeld, yourYears } from '../serving/yourYears';
+import GateBar from '../surface/GateBar.vue';
 import { type Gathering, REST, showsARun } from '../surface/runShown';
 import StorySurface from '../surface/StorySurface.vue';
 import { contributingLine } from './contributing';
@@ -58,16 +59,39 @@ const followContributing = (): void => {
     measure('contribute_open', { placement: 'home', content_type: contributing.value.contentType });
 };
 
+const phase = computed(() => {
+  if (!props.application) return 'no-sign-in';
+  if (asking.value) return 'asking';
+  return viewer.value ? 'signed-in' : 'signed-out';
+});
+
 const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
 </script>
 
 <template>
-  <StorySurface :gathering="viewer ? gathering : REST" :year="asked" :handle="viewer?.username">
-    <p v-if="!application" :class="LEDE">
+  <StorySurface
+    :gathering="viewer ? gathering : REST"
+    :year="asked"
+    :handle="viewer?.username"
+    :greeting="phase === 'signed-out' ? 'Hello, builder.' : undefined"
+  >
+    <p v-if="phase === 'no-sign-in'" :class="LEDE">
       No sign-in here. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
     </p>
 
-    <p v-else-if="asking" :class="LEDE">One moment…</p>
+    <p v-else-if="phase === 'asking'" :class="LEDE">One moment…</p>
+
+    <template v-else-if="phase === 'signed-out'">
+      <p class="gdesc">
+        Rebased turns your year on GitLab into a game you can play. Every level is built from your own work.
+      </p>
+      <ul class="gchips" aria-label="What Rebased reads">
+        <li>Merge requests</li>
+        <li>Reviews</li>
+        <li>Contributions</li>
+      </ul>
+      <p class="gtrust">read-only, nothing is posted</p>
+    </template>
 
     <template v-else-if="viewer">
       <p v-if="years === undefined" :class="LEDE">Looking for your Rebased…</p>
@@ -92,11 +116,6 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
       </SignedInAs>
     </template>
 
-    <div v-else class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-5">
-      <RebasedButton variant="confirm" @click="startSignIn">Sign in with GitLab</RebasedButton>
-      <span class="gl-font-monospace gl-text-sm text-(--mute)">read-only, nothing is posted</span>
-    </div>
-
     <p v-if="contributing && !asking && !loading" class="gl-mt-6 gl-text-sm gl-leading-20 text-(--mute)">
       {{ contributing.lead }}
       <a
@@ -112,5 +131,40 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
     </p>
 
     <p v-if="failure" class="gl-mt-5 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
+
+    <template v-if="phase === 'signed-out'" #bar>
+      <GateBar @click="startSignIn">Sign in with GitLab</GateBar>
+    </template>
   </StorySurface>
 </template>
+
+<style scoped>
+.gdesc {
+  max-width: 40ch;
+  margin: 0 auto 18px;
+  font: 400 13px / 1.5 var(--f-sans);
+  color: var(--fg2);
+}
+.gchips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gchips li {
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: #18171d;
+  font: 400 12px / 20px var(--f-sans);
+  color: var(--fg);
+}
+.gtrust {
+  margin: 16px 0 0;
+  font: 500 11px / 1 var(--f-mono);
+  letter-spacing: 0.04em;
+  color: var(--fg2);
+}
+</style>

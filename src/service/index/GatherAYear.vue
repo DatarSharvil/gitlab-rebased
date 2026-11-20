@@ -5,6 +5,7 @@ import RebasedFormSelect from '~/web/components/rebased/RebasedFormSelect.vue';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import { type YearHeld, yearsToGather } from '../serving/yourYears';
+import GateBar from '../surface/GateBar.vue';
 import { type Gathering, gatheringOf, showsARun } from '../surface/runShown';
 
 interface Props {
@@ -106,8 +107,8 @@ const invitation = computed(() => {
       <RebasedButton variant="confirm" href="/gather" data-loader-action>Gather in browser</RebasedButton>
     </template>
     <template v-if="run?.state === 'stored'">
-      <RebasedButton variant="confirm" :href="run.at" data-loader-action>Open my {{ asked }}</RebasedButton>
-      <RebasedButton category="tertiary" @click="run = undefined">Back</RebasedButton>
+      <GateBar start :href="run.at" data-loader-action>Start your run</GateBar>
+      <RebasedButton class="glink" category="tertiary" @click="run = undefined">Back</RebasedButton>
     </template>
     <div v-if="!run || run.state === 'stopped'" class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-3">
       <RebasedFormSelect v-model="chosenYear" label="Year to gather" :options="yearChoices" />
@@ -116,3 +117,35 @@ const invitation = computed(() => {
     <p v-if="failure" class="gl-mt-4 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
   </div>
 </template>
+
+<style scoped>
+.glink {
+  align-self: center;
+  width: auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--fg2);
+  font: 500 11px / 1 var(--f-mono);
+  letter-spacing: 0.04em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.glink:hover {
+  background: none;
+  color: var(--fg);
+}
+.glink:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+@media (pointer: coarse) {
+  .glink {
+    min-height: 44px;
+  }
+}
+</style>

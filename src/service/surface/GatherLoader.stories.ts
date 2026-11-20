@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
-import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import { A_VIEWER, IN_AN_HOUR } from '../testing/stories';
+import GateBar from './GateBar.vue';
 import type { Gathering } from './runShown';
 import StorySurface from './StorySurface.vue';
 
@@ -19,9 +19,9 @@ const meta = {
       h(StorySurface, { gathering, year: YEAR, handle: A_VIEWER.username }, () =>
         gathering.kind === 'whole'
           ? h(
-              RebasedButton,
-              { variant: 'confirm', href: `/${A_VIEWER.username}/${YEAR}`, 'data-loader-action': '' },
-              () => `Open my ${YEAR}`,
+              GateBar,
+              { start: true, href: `/${A_VIEWER.username}/${YEAR}`, 'data-loader-action': '' },
+              () => 'Start your run',
             )
           : null,
       ),
