@@ -1,185 +1,112 @@
 import { rng } from '~/shared/seededRandom';
 import { beam, glowAt, soft } from './atmosphere';
-import { collected, glitch, type Play, RANGE, SH, SW, visorOrigin, visorStage } from './engine';
+import { collected, glitch, type Play, RANGE, type Runner, SH, SW, visorOrigin, visorStage } from './engine';
 import { bay } from './kitDither';
 import { clamp, DAWN, eo, HC, lerp, mixc, ORANGE, rgba, TAU, Vb } from './kitPalette';
 import type { Frame } from './level';
 import { type G2, rect } from './paint';
 import { duoDraw, duoW, glyph } from './pixelType';
+import { RUNNER_FRAMES, RUNNER_PALETTE } from './runnerFrames';
 
-const SPR = `
-.......oo......oo.......
-......oEEo....oEEo......
-......oEeEoooooEeEo.....
-......ooEhhhhhhhEoo.....
-.......ohhhhhhhhhcco....
-.......ohhhhhhhhhhhco...
-......ohhhommmmmmmhco...
-......ohhommmmmmmmmoo...
-......ohhomFVVWVVVVmo...
-......ohhomFvvVVVVvmo...
-......ohhommFmmMMMFmo...
-.......ohhommmFMFmmo....
-.......oohhhhommmoho....
-......oAAaAchhhhhhhco...
-.....oAaAAAAhhhhhhhhco..
-.....oAAAAAhhhhhhhhhco..
-....oochhhhhhhhhhhhhhco.
-...oTochhhhhhhhhhhhhhco.
-..oUtTochhhhhhhhhhhhhco.
-.oUtTtTochhhhhhhhhhhhco.
-.oUtTtochhhhhhhhhhhhhco.
-..oTtToochhhhhhhhhhhco..
-...oooochhhhohhhhhhhco..`
-  .trim()
-  .split('\n');
-
-const LEGS = {
-  idle: `.......ohhhoo.ohhhhhhco.
-.......ohhho...ohhhhho..
-........ohho....ohhoh...
-........oAAo....oAAo.o..
-........oAAo....oAAo....
-........obbo....obbo....
-.......obbbbo..obbbbo...
-.......ogggbo..ogggbo...
-.......ooooo...ooooo....`,
-  r1: `.......ohhhoo.ohhhhhhco.
-......ohhho.....ohhhhho.
-.....ohhoo.......ohhoh..
-....oAAo..........oAAo..
-...oAAo............oAAo.
-...obbo............obbo.
-..obbbbo..........obbbbo
-..ogggbo..........ogggbo
-..ooooo............ooooo`,
-  r2: `.......ohhhoo.ohhhhhhco.
-.......ohhho...ohhhhho..
-........ohho....ohhoh...
-........oAAo...oAAo.....
-........oAAo...oAAo.....
-........obboo..obbo.....
-.......obbbbo.obbbbo....
-.......ogggbo.ogggbo....
-.......ooooo..ooooo.....`,
-  jump: `.......ohhhoo.ohhhhhhco.
-.......ohhho...ohhhhho..
-........ohhoo..oohhoh...
-.......oAAAo..oAAAo.o...
-......oAAo....obbbo.....
-......obbbbo..ogggbo....
-.....obbbbbo..ooooo.....
-.....ogggbo.............
-.....ooooo..............`,
-} as const;
-
-const LEG_ROWS = Object.fromEntries(Object.entries(LEGS).map(([key, rows]) => [key, rows.split('\n')])) as Record<
-  keyof typeof LEGS,
-  string[]
->;
-
-export const SC: Readonly<Record<string, string>> = {
-  o: '#0a0a18',
-  E: '#9a97a6',
-  e: '#2c2836',
-  h: '#3b2f46',
-  c: '#5a4a66',
-  m: '#1e1a28',
-  F: '#8d8a98',
-  V: '#ffd27a',
-  v: ORANGE,
-  W: '#fff6e0',
-  M: '#d8d6de',
-  A: '#8d8c9a',
-  a: '#d2d0d8',
-  T: '#8a8796',
-  t: '#2a2733',
-  U: '#c9c7cf',
-  b: '#16151f',
-  g: ORANGE,
-};
+export const SC = RUNNER_PALETTE;
 
 const RUN = { acc: ORANGE, glow: '#ffd27a' } as const;
 
 export const RUNNER_GLOW = RUN.glow;
 
+export const IDLE_MS = 220;
+export const RUN_MS = 90;
+const AIR_TURN = 60;
+
+export const FUR = new Set(['E', 'e', 'r', 'T', 'U', 'u', 'x', 'X', 'j']);
+export const LENS = new Set(['V', 'v', 'w', 'W']);
+export const COLLAR = new Set(['C', 'L']);
+const TAIL = new Set(['T', 'U', 'u', 'x', 'X', 'P', 'Q', 'p', 'j']);
+const SUIT = new Set(['S', 's', 'd', 'A', 'a', 'b', 'F', 'G', 'D']);
+const SPARKLE = [RUNNER_PALETTE.C ?? '#9a86d8', RUNNER_PALETTE.V ?? '#ffe27a'] as const;
+const RING = [RUNNER_PALETTE.T ?? '#c8762f', RUNNER_PALETTE.Q ?? '#efe4d0'] as const;
+
+export type Pose = { set: keyof typeof RUNNER_FRAMES; i: number };
+
 type Px = [x: number, y: number, col: string];
 
-const colour = (key: string) => SC[key] ?? '#000000';
+type Motion = Pick<Runner, 'air' | 'vx' | 'vy' | 'walk' | 'land' | 'glide'>;
 
-export const sprPx = (play: Play, fr: number, face: number, air: boolean, spin: number, flare = 0): Px[] => {
-  const ch = play.runner;
-  const T = play.T;
-  const out: Px[] = [];
-  const run = Math.abs(ch.vx) > 20 || air;
-  const wave = Math.floor(ch.walk * 9) % 2;
-  const legs = air ? LEG_ROWS.jump : fr ? LEG_ROWS[fr === 1 ? 'r1' : 'r2'] : LEG_ROWS.idle;
-  for (let r = 0; r < SH; r++) {
-    const row = (r < SPR.length ? SPR[r] : legs[r - SPR.length]) ?? '';
-    const lean = run && r < 13 ? 1 : 0;
-    const trail = r >= 16 && r <= 22 ? (air ? -(r - 16) * 0.3 : run ? -1 - wave : 0) : 0;
-    const tailLift = r >= 17 && r <= 21 && air ? -2 : 0;
+export const pose = (ch: Motion, T: number): Pose => {
+  if (ch.glide) return { set: 'top', i: 0 };
+  if (ch.air) return { set: ch.vy < -AIR_TURN ? 'rise' : ch.vy > AIR_TURN ? 'fall' : 'top', i: 0 };
+  if (ch.land > 0) return { set: 'land', i: 0 };
+  if (Math.abs(ch.vx) > 8) return { set: 'run', i: Math.floor((ch.walk * 1000) / RUN_MS) % RUNNER_FRAMES.run.length };
+  return { set: 'idle', i: Math.floor((T * 1000) / IDLE_MS) % RUNNER_FRAMES.idle.length };
+};
+
+export interface Cell {
+  x: number;
+  y: number;
+  k: string;
+}
+
+const CELLS = new Map<string, Cell[]>();
+
+export const cellsOf = ({ set, i }: Pose): Cell[] => {
+  const key = `${set}:${i}`;
+  const cached = CELLS.get(key);
+  if (cached) return cached;
+  const frame = RUNNER_FRAMES[set][i] ?? RUNNER_FRAMES.idle[0];
+  const out: Cell[] = [];
+  frame.rows.forEach((row, r) => {
     for (let q = 0; q < row.length; q++) {
       const k = row[q] ?? '.';
-      if (k === '.') continue;
-      let col = colour(k);
-      if ((k === 'V' || k === 'v' || k === 'W') && ch.blink > 0) col = '#5a3a2e';
-      const isTrail =
-        k === 'T' || k === 't' || k === 'U' || (q < 8 && r >= 16 && r <= 22 && (k === 'h' || k === 'c' || k === 'o'));
-      const qq = q + lean + (isTrail ? Math.round(trail) : 0);
-      const rr = r + (isTrail ? tailLift : 0);
-      if (spin && (k === 'T' || k === 't' || k === 'U')) continue;
-      out.push([face > 0 ? qq : SW - 1 - qq, rr, col]);
+      if (k !== '.') out.push({ x: q, y: frame.top + r, k });
     }
+  });
+  CELLS.set(key, out);
+  return out;
+};
+
+export const collarOrder = (cells: Cell[]) =>
+  cells.filter((c) => COLLAR.has(c.k)).sort((a, b) => (a.k === b.k ? a.y - b.y || a.x - b.x : a.k === 'C' ? -1 : 1));
+
+export const litCount = (cells: Cell[], n: number) =>
+  Math.round((collarOrder(cells).length * Math.min(Math.max(n, 0), 8)) / 8);
+
+export const sprPx = (play: Play, face: number, spin: number, flare = 0): Px[] => {
+  const ch = play.runner;
+  const T = play.T;
+  const cells = cellsOf(pose(ch, T));
+  const flip = (x: number) => (face > 0 ? x : SW - 1 - x);
+  const lit = new Map<Cell, string>();
+  const collar = collarOrder(cells);
+  const count = litCount(cells, collected(play));
+  for (let i = 0; i < count; i++) {
+    const cell = collar[i];
+    if (cell) lit.set(cell, HC(i * 3, T));
   }
-  const n = collected(play);
-  if (n > 0) {
-    const hem: number[] = [];
-    out.forEach(([, y, c], i) => {
-      if (c === SC.h && y >= 18) hem.push(i);
-    });
-    hem.sort((a, b) => (out[b]?.[1] ?? 0) - (out[a]?.[1] ?? 0) || (out[a]?.[0] ?? 0) - (out[b]?.[0] ?? 0));
-    for (let k = 0; k < Math.min(n, 8); k++)
-      for (let j = 0; j < 5; j++) {
-        const idx = hem[(k * 7 + j * 3) % hem.length];
-        const px = idx === undefined ? undefined : out[idx];
-        if (px) px[2] = HC(k * 8 + j * 3, T);
-      }
-    if (n >= 4)
-      for (const px of out)
-        if (px[2] === SC.h && px[1] >= 23 && (px[0] + px[1]) % 2 === 0) px[2] = HC(px[0] * 3 + px[1], T * 0.8);
-    if (n >= 6)
-      for (const px of out) {
-        const [x, y, c] = px;
-        if ((c === SC.h || c === SC.c) && y >= 16 && y <= 22 && (x < 8 || x > SW - 9) && (x + y) % 3 === 0)
-          px[2] = HC(x * 4 + y * 2, T * 0.6);
-      }
-    out.forEach((px, i) => {
-      const c = px[2];
-      if (n >= 3 && c === SC.U) px[2] = HC(20 + i, T);
-      if (n >= 5 && c === SC.a) px[2] = HC(40 + i, T * 0.7);
-      if (n >= 7 && c === SC.c && i % 3 === 0) px[2] = HC(i, T * 0.5);
-      if (n >= 8 && c === SC.E && i % 2) px[2] = HC(50 + i, T);
-    });
-  }
-  if (flare > 0)
-    out.forEach((px, i) => {
-      if (px[2] === SC.h || px[2] === SC.c) px[2] = mixc(px[2], HC(i, T * 2), flare);
-    });
+  const out: Px[] = [];
+  cells.forEach((cell, i) => {
+    if (spin && TAIL.has(cell.k)) return;
+    let col = lit.get(cell) ?? SC[cell.k] ?? '#000000';
+    if (flare > 0 && SUIT.has(cell.k)) col = mixc(col, HC(i, T * 2), flare);
+    out.push([flip(cell.x), cell.y, col]);
+  });
   if (ch.glide && !spin) {
-    for (let k = 0; k < 7; k++) {
-      out.push([face > 0 ? 3 - k + 2 : SW - 1 - (3 - k + 2), 13 + k, k % 2 ? colour('c') : colour('h')]);
-      out.push([face > 0 ? 2 - k + 1 : SW - 1 - (2 - k + 1), 14 + k, colour('h')]);
+    const tail = cells.filter((c) => TAIL.has(c.k));
+    const ax = Math.min(...tail.map((c) => c.x));
+    const ay = Math.round(tail.reduce((sum, c) => sum + c.y, 0) / Math.max(1, tail.length));
+    for (let i = 0; i < 6; i++) {
+      const p = (T * 1.5 + i / 6) % 1;
+      if (p > 0.6 && (i + Math.floor(T * 10)) % 2) continue;
+      const x = ax - 1 - Math.floor(p * 12);
+      const y = ay + Math.round(Math.sin(i * 1.7 + T * 4) * 1.5) + Math.floor(p * 2);
+      out.push([flip(x), y, SPARKLE[i % 2] ?? SPARKLE[0]]);
     }
-    for (let k = 0; k < 5; k++)
-      out.push([face > 0 ? 18 + k : SW - 1 - (18 + k), 13 + k, k % 2 ? colour('c') : colour('h')]);
   }
   if (spin) {
     const cx = face > 0 ? 12 : 11;
     const cy = 19;
     for (let i = 0; i < 10; i++) {
       const a = spin * 14 + (i * TAU) / 10;
-      out.push([Math.round(cx + Math.cos(a) * 9), Math.round(cy + Math.sin(a) * 5), i % 3 ? colour('T') : colour('U')]);
+      out.push([Math.round(cx + Math.cos(a) * 9), Math.round(cy + Math.sin(a) * 5), i % 3 ? RING[0] : RING[1]]);
     }
   }
   return out;
@@ -191,12 +118,9 @@ export const drawChar = (g: G2, play: Play, H: number) => {
   const T = play.T;
   const fx = Math.round(ch.x);
   const fy = Math.round(ch.y);
-  const air = ch.air > 0;
-  const fr = !air && Math.abs(ch.vx) > 8 ? 1 + (Math.floor(ch.walk * 7) % 2) : 0;
-  const bob = fr === 1 ? -1 : 0;
-  const px = sprPx(play, fr, ch.face, air, Math.max(ch.spin, 0), play.level.flare ?? 0);
+  const px = sprPx(play, ch.face, Math.max(ch.spin, 0), play.level.flare ?? 0);
   const ox = fx - Math.floor(SW / 2);
-  const oy = fy - SH + bob;
+  const oy = fy - SH;
   const tp = play.tp;
   if (!tp) {
     g.fillStyle = rgba(Vb[0], 0.5);
