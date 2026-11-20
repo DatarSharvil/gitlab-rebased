@@ -104,6 +104,32 @@ describe('the runner art', () => {
     }
   });
 
+  it('hides the tail’s outline with the tail', () => {
+    for (const p of everyPose()) {
+      const cells = cellsOf(p);
+      const at = new Map(cells.map((c) => [`${c.x},${c.y}`, c.k]));
+      for (const c of cells.filter((cell) => cell.k === 'o')) {
+        const near = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => at.get(`${c.x + dx},${c.y + dy}`)));
+        const body = near.some((k) => k && k !== 'o' && !TAIL.has(k));
+        expect(body, `${p.set} ${p.i} outline at ${c.x},${c.y} borders only the tail`).toBe(true);
+      }
+    }
+  });
+
+  it('draws the same ears in every frame', () => {
+    const ears = (p: Pose) => {
+      const cells = cellsOf(p);
+      const hood = Math.min(...cells.filter((c) => c.k === 'H').map((c) => c.y));
+      const left = Math.min(...cells.filter((c) => c.k === 'H' && c.y === hood).map((c) => c.x));
+      return cells
+        .filter((c) => c.y < hood)
+        .map((c) => `${c.x - left},${c.y - hood},${c.k}`)
+        .sort();
+    };
+    const idle = ears({ set: 'idle', i: 0 });
+    for (const p of everyPose()) expect(ears(p), `${p.set} ${p.i}`).toEqual(idle);
+  });
+
   it('makes the visor lens the brightest colour on the runner', () => {
     const lens = Math.max(...[...LENS].map((k) => luma(SC[k] ?? '#000000')));
     const rest = Object.entries(SC)

@@ -68,11 +68,13 @@ const PLACED: Record<string, string> = {
   p: '#d4c4a4',
   C: '#9a86d8',
   L: '#9a86d8',
+  Y: '#0c0a1e',
 };
 
 const LENS = new Set(['f', 'V', 'v', 'w', 'W']);
 const BODY_ROWS = 9;
 const TAIL_TONES = new Set(['e', 'T', 'U', 'u', 'x', 'X']);
+const TAIL = new Set(['T', 'U', 'u', 'x', 'X', 'P', 'Q', 'p', 'j']);
 
 const grid = (cells: Cell[]) => {
   const map = new Map<string, string>();
@@ -84,8 +86,38 @@ const grid = (cells: Cell[]) => {
   return map;
 };
 
-const place = (cells: Cell[]) => {
+const hood = (map: Map<string, string>) => {
+  const cells = [...map].filter(([, letter]) => letter === 'H').map(([key]) => key.split(',').map(Number));
+  const row = Math.min(...cells.map(([r = 0]) => r));
+  const col = Math.min(...cells.filter(([r]) => r === row).map(([, c = 0]) => c));
+  return { row, col };
+};
+
+// The handoff's frames.json crops the ear tips in rise and top; runner_v1.py draws the same ears in every frame.
+const restoreEars = (map: Map<string, string>, from: Map<string, string>) => {
+  const at = hood(map);
+  const ref = hood(from);
+  for (const key of [...map.keys()]) if (Number(key.split(',')[0]) < at.row) map.delete(key);
+  for (const [key, letter] of from) {
+    const [row = 0, col = 0] = key.split(',').map(Number);
+    if (row < ref.row) map.set(`${row - ref.row + at.row},${col - ref.col + at.col}`, letter);
+  }
+};
+
+const outlineTail = (map: Map<string, string>) => {
+  for (const [key, letter] of map) {
+    if (letter !== 'o') continue;
+    const [row = 0, col = 0] = key.split(',').map(Number);
+    const near = [-1, 0, 1].flatMap((dr) => [-1, 0, 1].map((dc) => map.get(`${row + dr},${col + dc}`)));
+    const tail = near.some((l) => l && TAIL.has(l));
+    const body = near.some((l) => l && l !== 'o' && l !== 'Y' && !TAIL.has(l));
+    if (tail && !body) map.set(key, 'Y');
+  }
+};
+
+const place = (cells: Cell[], ears: Map<string, string>) => {
   const map = grid(cells);
+  restoreEars(map, ears);
   const at = (row: number, col: number) => map.get(`${row},${col}`);
   for (const [key, letter] of map) {
     const col = Number(key.split(',')[1]);
@@ -104,6 +136,7 @@ const place = (cells: Cell[]) => {
       queue.push(next);
     }
   }
+  outlineTail(map);
   const accent: [number, number][] = [];
   for (const [key, letter] of map) {
     if (letter !== 'Z') continue;
@@ -144,13 +177,17 @@ if (handoff.colorway !== 'graphite_lilac') throw new Error(`Expected graphite_li
 const [, , rise, top, fall, land] = handoff.jump;
 if (!rise || !top || !fall || !land) throw new Error('Expected six jump frames');
 
+const [still] = handoff.idle;
+if (!still) throw new Error('Expected idle frames');
+const ears = grid(still);
+
 const sets = {
-  idle: handoff.idle.map((cells) => rows(place(cells), false)),
-  run: handoff.run.map((cells) => rows(place(cells), false)),
-  rise: [rows(place(rise), true)],
-  top: [rows(place(top), true)],
-  fall: [rows(place(fall), true)],
-  land: [rows(place(land), false)],
+  idle: handoff.idle.map((cells) => rows(place(cells, ears), false)),
+  run: handoff.run.map((cells) => rows(place(cells, ears), false)),
+  rise: [rows(place(rise, ears), true)],
+  top: [rows(place(top, ears), true)],
+  fall: [rows(place(fall, ears), true)],
+  land: [rows(place(land, ears), false)],
 };
 
 const palette = Object.fromEntries([
