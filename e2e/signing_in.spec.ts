@@ -69,36 +69,36 @@ const revoked = async (request: APIRequestContext): Promise<string[]> =>
 
 const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in with GitLab' });
 const signOutButton = (page: Page) => page.getByRole('button', { name: 'Sign out' });
-const viewerMenu = (page: Page) => page.getByRole('button', { name: `Signed in as @${A_VIEWER.username}` });
-
-const signOutOfReport = async (page: Page): Promise<void> => {
-  await viewerMenu(page).click();
-  await signOutButton(page).click();
-};
+const signedIn = (page: Page, username = A_VIEWER.username) => page.getByText(`signed in as @${username}`);
 
 test.describe('signing in with GitLab', () => {
   test('names who is signed in, and signs out back to the sign-in it started from', async ({ page }) => {
-    const report = await servedPage();
     await anInstance(page);
 
-    await page.goto(report);
+    await page.goto('/');
     await signInButton(page).click();
 
-    await expect(page).toHaveURL(new RegExp(`${report}$`));
-    await expect(viewerMenu(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(signedIn(page)).toBeVisible();
 
-    await signOutOfReport(page);
+    await signOutButton(page).click();
     await expect(signInButton(page)).toBeVisible();
   });
 
-  test('is still signed in in another tab, and on the landing page, having signed in once', async ({
-    page,
-    context,
-  }) => {
+  test('offers no sign-in or viewer menu on a report, only on the landing page', async ({ page }) => {
     await anInstance(page);
     await page.goto(await servedPage());
+
+    await expect(page.getByRole('heading').first()).toBeVisible();
+    await expect(signInButton(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Signed in as/ })).toHaveCount(0);
+  });
+
+  test('is still signed in in another tab, having signed in once', async ({ page, context }) => {
+    await anInstance(page);
+    await page.goto('/');
     await signInButton(page).click();
-    await expect(viewerMenu(page)).toBeVisible();
+    await expect(signedIn(page)).toBeVisible();
 
     const next = await context.newPage();
     await anInstance(next);
@@ -152,9 +152,9 @@ test.describe('signing in with GitLab', () => {
     context,
   }) => {
     await anInstance(page);
-    await page.goto(await servedPage());
+    await page.goto('/');
     await signInButton(page).click();
-    await expect(viewerMenu(page)).toBeVisible();
+    await expect(signedIn(page)).toBeVisible();
 
     const kept = await page.evaluate(() => ({
       local: JSON.stringify(Object.entries(localStorage)),
@@ -183,12 +183,11 @@ test.describe('signing in with GitLab', () => {
     const theirs = accountToken(A_VIEWER.id, username);
     await anInstance(page, { as: theirs });
 
-    await page.goto(await servedPage());
+    await page.goto('/');
     await signInButton(page).click();
-    await expect(page.getByRole('button', { name: `Signed in as @${username}` })).toBeVisible();
+    await expect(signedIn(page, username)).toBeVisible();
     expect(await revoked(request)).not.toContain(theirs);
 
-    await page.getByRole('button', { name: `Signed in as @${username}` }).click();
     await signOutButton(page).click();
     await expect(signInButton(page)).toBeVisible();
 
@@ -202,13 +201,12 @@ test.describe('signing in with GitLab', () => {
     context,
   }) => {
     await anInstance(page);
-    await page.goto(await servedPage());
+    await page.goto('/');
     await signInButton(page).click();
-    await expect(viewerMenu(page)).toBeVisible();
+    await expect(signedIn(page)).toBeVisible();
 
     const other = await context.newPage();
-    await other.goto(await servedPage());
-    await viewerMenu(other).click();
+    await other.goto('/');
     await signOutButton(other).click();
     await expect(signInButton(other)).toBeVisible();
     await other.close();
@@ -222,16 +220,16 @@ test.describe('signing in with GitLab', () => {
     const lifetime = 3;
 
     await anInstance(page, { lifetime, as: accountToken(A_VIEWER.id, A_VIEWER.username, { secondsLeft: lifetime }) });
-    await page.goto(await servedPage());
+    await page.goto('/');
     await signInButton(page).click();
-    await expect(viewerMenu(page)).toBeVisible();
+    await expect(signedIn(page)).toBeVisible();
 
     await expect(signInButton(page)).toBeVisible({ timeout: 10_000 });
   });
 
   test('says so where the person refused, rather than signing in as nobody', async ({ page }) => {
     await anInstance(page, { refuses: 'access_denied' });
-    await page.goto(await servedPage());
+    await page.goto('/');
     await signInButton(page).click();
 
     await expect(page).toHaveURL(new RegExp(`${RETURN_PATH}\\?`));

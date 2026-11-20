@@ -124,15 +124,6 @@ const VARIATIONS: Variation[] = [
     show: async (page) => page.goto(`/${await subject()}/${year()}/dashboard`),
   },
   {
-    name: 'Viewer menu open',
-    page: 'Report',
-    show: async (page) => {
-      await seated(page);
-      await page.goto(`/${await subject()}/${year()}/dashboard`);
-      await page.getByRole('button', { name: `Signed in as @${A_VIEWER.username}` }).click();
-    },
-  },
-  {
     name: 'Nobody held',
     page: 'No report',
     show: (page) => page.goto('/nobody-the-store-holds/2019'),

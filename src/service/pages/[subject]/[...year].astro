@@ -13,7 +13,6 @@ import { measured } from '../../measuring/measurement';
 import { renderedPages } from '../../middleware';
 import { answerFor } from '../../report/answering';
 import NoReport from '../../report/NoReport.astro';
-import ViewerMenu from '../../report/ViewerMenu.vue';
 import YearsHeld from '../../report/YearsHeld.vue';
 
 const VIEWS = {
@@ -84,7 +83,6 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
           years={answer.years}
           page={answer.page}
         />
-        {application && <ViewerMenu client:only="vue" application={application} />}
       </Fragment>
     </View>
   </Layout>
