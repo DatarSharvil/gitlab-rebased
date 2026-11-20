@@ -344,6 +344,49 @@ canvas {
     opacity: 0;
   }
 }
+@keyframes arrive {
+  from {
+    visibility: hidden;
+  }
+}
+@keyframes hairline {
+  25% {
+    opacity: 1;
+    transform: scaleX(0.12);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(0.55);
+  }
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gchip {
+    animation: arrive 0.01s steps(1, end) 0.35s both;
+  }
+  .gword::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -0.08em;
+    height: 1px;
+    background: var(--fg);
+    transform-origin: left;
+    opacity: 0;
+    animation: hairline 0.35s steps(1, end) 0.35s both;
+  }
+  .gword b > span {
+    animation: arrive 0.01s steps(1, end) 0.63s both;
+  }
+  .gtag {
+    animation: arrive 0.01s steps(1, end) 0.7s both;
+  }
+  .gtag + .gtag {
+    animation-delay: 0.77s;
+  }
+}
 @media (max-height: 520px) and (orientation: landscape) {
   .gword b {
     font-size: clamp(32px, 15vh, 64px);

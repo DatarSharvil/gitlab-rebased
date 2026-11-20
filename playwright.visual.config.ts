@@ -5,7 +5,7 @@ const CARDS = /og card/;
 
 const ROTATE = /--rotate-prompt/;
 
-const UPRIGHT = /--rotate-prompt|levels-end-screen--|levels-start-screen--/;
+const UPRIGHT = /--rotate-prompt|levels-end-screen--|levels-start-screen--|service-surface-storysurface--greeting$/;
 
 const PHONE = { deviceScaleFactor: 3, isMobile: true, hasTouch: true };
 

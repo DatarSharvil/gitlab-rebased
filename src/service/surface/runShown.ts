@@ -104,6 +104,6 @@ export const loaderOf = (gathering: Extract<Gathering, { of: number }>, timeZone
     u,
     word: 'Held',
     said: saying(sets, waitingOnGitLab(until, timeZone)),
-    lines: [setsLine(done, of), { label: 'rate limit', value: `until ${clockAt(until, timeZone)}`, done: false }],
+    lines: [{ label: 'rate limit', value: `until ${clockAt(until, timeZone)}`, done: false }],
   };
 };
