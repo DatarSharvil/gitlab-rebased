@@ -7,12 +7,15 @@ import {
   enter,
   type Play,
   type PlayOptions,
+  poppedSlot,
   pressJump,
   resizePlay,
   skip,
+  slotsFilled,
   stepPlay,
   visorStage,
 } from './engine';
+import { COLLECTIBLES } from './level';
 import { bigClimb } from './levels/bigClimb';
 import { bigClimbRoute } from './levels/bigClimbRoute';
 import { type BootLevel, boot } from './levels/boot';
@@ -20,6 +23,8 @@ import { bootRoute } from './levels/bootRoute';
 import { driven } from './playLevel';
 
 const BEAMED_IN = 1.3;
+
+const SUMMIT_FLAG = COLLECTIBLES.findIndex(({ name }) => name === 'Summit flag');
 
 const standing = (): Play & { level: BootLevel } => {
   const play = createPlay(boot({ id: 'boot', name: 'Boot' })) as Play & { level: BootLevel };
@@ -283,5 +288,27 @@ describe('resizing the view mid-level', () => {
 
     expect(play.runner.air).toBe(0);
     expect(next.PY - play.runner.y).toBeGreaterThan(100);
+  });
+});
+
+describe('the HUD slots', () => {
+  it('fills the Summit flag’s HUD slot when the flag reaches the runner, not on contact, and pops it', () => {
+    const story = storyLevels(FIXTURES.guardian.figures, {
+      reader: FIXTURES.guardian.subject,
+      gitlabYear: FIXTURE_YEAR,
+    }).find(({ id }) => id === 'big-climb');
+    if (!story) throw new Error('The big climb is not in the run');
+    const play = createPlay(bigClimb(story));
+    driven(play, bigClimbRoute(), 60, (now) => !!now.level.geometry.collectible?.got);
+    const touched = { carried: slotsFilled(play)[SUMMIT_FLAG], popped: poppedSlot(play) };
+    driven(play, () => ({}), 0.45);
+    const flying = { carried: slotsFilled(play)[SUMMIT_FLAG], popped: poppedSlot(play) };
+    driven(play, () => ({}), 0.1);
+
+    expect([touched, flying, { carried: slotsFilled(play)[SUMMIT_FLAG], popped: poppedSlot(play) }]).toEqual([
+      { carried: false, popped: undefined },
+      { carried: false, popped: undefined },
+      { carried: true, popped: SUMMIT_FLAG },
+    ]);
   });
 });

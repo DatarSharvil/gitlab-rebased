@@ -123,6 +123,13 @@ const freshRunner = (): Runner => ({
 
 export const collected = (play: Play) => play.got.filter(Boolean).length;
 
+export const slotsFilled = (play: Play) => {
+  const landing = play.pb && !play.pb.slot ? play.pb.i : undefined;
+  return play.got.map((got, i) => got && i !== landing);
+};
+
+export const poppedSlot = (play: Play) => (play.pb?.slot ? play.pb.i : undefined);
+
 export const glitch = (play: Play, frames: number) => {
   if (!play.still) play.glitch = Math.max(play.glitch, frames);
 };

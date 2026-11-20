@@ -45,7 +45,7 @@ export interface LevelCopyText {
   body: readonly (readonly Phrase[])[];
 }
 
-export type ShownPhrase = string | { text: string; key: boolean; dim: boolean };
+export type ShownPhrase = string | { text: string; key: boolean; dim: boolean; running?: boolean };
 
 interface ShownCopy {
   headline: ShownPhrase[];

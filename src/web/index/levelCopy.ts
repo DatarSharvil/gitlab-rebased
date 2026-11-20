@@ -4,7 +4,7 @@ import { MONTH_ABBREVIATIONS, MONTHS, peakOf } from '../components/months';
 import type { DayPart } from '../figures/activity';
 import type { Archetype } from './archetype';
 import { builderTypeCopy } from './archetypeCopy';
-import { counted, type Figure, inWords, type LevelCopyText, type Phrase, plural } from './phrases';
+import { counted, type Figure, inWords, type LevelCopyText, type Phrase, plural, type ShownPhrase } from './phrases';
 import type { StoryFigures } from './storyFigures';
 
 export interface LevelCounter {
@@ -14,10 +14,15 @@ export interface LevelCounter {
   percent?: boolean;
 }
 
-export const counterLine = (counter: LevelCounter | undefined, done: number): string => {
-  if (!counter) return '';
-  if (counter.percent) return `${counter.unit} · ${Math.round((done / counter.total) * 100)}%`;
-  return `${formatFigure(done)} of ${formatFigure(counter.total)} ${counter.unit}${counter.per ? `, ${counter.per}` : ''}`;
+const running = (text: string): ShownPhrase => ({ text, key: false, dim: false, running: true });
+
+export const counterLine = (counter: LevelCounter | undefined, done: number): ShownPhrase[] => {
+  if (!counter) return [];
+  if (counter.percent) return [`${counter.unit} · `, running(String(Math.round((done / counter.total) * 100))), '%'];
+  return [
+    running(formatFigure(done)),
+    ` of ${formatFigure(counter.total)} ${counter.unit}${counter.per ? `, ${counter.per}` : ''}`,
+  ];
 };
 
 export interface LevelCopy {

@@ -5,10 +5,11 @@ import { letGoOfPointer } from './game/input';
 import { padded } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
 
-defineProps<{
+const { popped = undefined } = defineProps<{
   story: StoryLevel;
   done: boolean;
   carried: readonly boolean[];
+  popped?: number;
   toast: { text: string; key: number } | null;
 }>();
 
@@ -30,7 +31,7 @@ defineEmits<{ skip: []; restart: [] }>();
         <span>Artifacts</span><b>{{ padded(carried.filter(Boolean).length) }}</b><i>/ {{ padded(carried.length) }}</i>
       </div>
       <ul class="slots">
-        <li v-for="(got, index) in carried" :key="index" :class="{ got }"></li>
+        <li v-for="(got, index) in carried" :key="index" :class="{ got, pop: index === popped }"></li>
       </ul>
     </div>
     <div class="bottom-right">
@@ -198,6 +199,18 @@ defineEmits<{ skip: []; restart: [] }>();
 .slots li.got {
   background: var(--fg);
 }
+.slots li.pop {
+  animation: pop 0.5s steps(4);
+}
+@keyframes pop {
+  0% {
+    background: var(--acc);
+    box-shadow: 0 0 0 3px var(--acc);
+  }
+  60% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
 .bottom-right {
   position: absolute;
   right: max(24px, var(--sr));
@@ -236,6 +249,9 @@ defineEmits<{ skip: []; restart: [] }>();
     animation: none;
     opacity: 1;
     transform: translateX(-50%);
+  }
+  .slots li.pop {
+    animation: none;
   }
 }
 @media (pointer: coarse) {
