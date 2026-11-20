@@ -15,17 +15,13 @@ describe('who a page invites to play their own', () => {
   });
 });
 
-describe('the pill a level draws', () => {
-  it('is Boot’s own, where a visitor arrives', () => {
-    expect(pillOf({ href: '/' }, 'boot')).toEqual({ placement: 'boot', href: '/' });
-  });
-
-  it('is the smaller one on every level after it', () => {
-    expect(pillOf({ href: '/' }, 'boardwalk')).toEqual({ placement: 'level', href: '/' });
+describe('the pill a page draws', () => {
+  it('is placed where it is drawn', () => {
+    expect(pillOf({ href: '/' }, 'start')).toEqual({ placement: 'start', href: '/' });
   });
 
   it('is none where no one is invited', () => {
-    expect(pillOf(undefined, 'boot')).toBeUndefined();
+    expect(pillOf(undefined, 'start')).toBeUndefined();
   });
 });
 

@@ -58,7 +58,13 @@ const aTaggedPage = () => {
   };
 };
 
-const NOTHING_SET = { method: undefined, content_type: undefined, placement: undefined, traffic_type: 'internal' };
+const NOTHING_SET = {
+  method: undefined,
+  content_type: undefined,
+  placement: undefined,
+  from: undefined,
+  traffic_type: 'internal',
+};
 
 describe('what Google is told about a moment', () => {
   it('sets every allowed key on each push, and pushes only values from its fixed lists', () => {
@@ -78,13 +84,26 @@ describe('what Google is told about a moment', () => {
   it('tells where a visitor was invited to play their own, and which contributor line they followed', () => {
     const { measured, pushed } = aTaggedPage();
 
+    measured('create_own', { placement: 'start' });
     measured('create_own', { placement: 'boot' });
-    measured('create_own', { placement: 'chrome' });
     measured('contribute_open', { placement: 'home', content_type: 'level_up' });
 
     expect(pushed()).toStrictEqual([
-      { ...NOTHING_SET, event: 'rebased.create_own', placement: 'boot' },
+      { ...NOTHING_SET, event: 'rebased.create_own', placement: 'start' },
       { ...NOTHING_SET, event: 'rebased.contribute_open', placement: 'home', content_type: 'level_up' },
+    ]);
+  });
+
+  it('tells which way a reader left the start screen', () => {
+    const { measured, pushed } = aTaggedPage();
+
+    measured('story_start', { from: 'level' });
+    measured('story_start', { from: 'big-climb' });
+    measured('dashboard_open', { content_type: 'dashboard' });
+
+    expect(pushed()).toStrictEqual([
+      { ...NOTHING_SET, event: 'rebased.story_start', from: 'level' },
+      { ...NOTHING_SET, event: 'rebased.dashboard_open', content_type: 'dashboard' },
     ]);
   });
 });

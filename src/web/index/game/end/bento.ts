@@ -8,7 +8,7 @@ export interface Tile {
   key?: StatKey;
   label: string;
   value?: number | string;
-  size?: 'l' | 'm';
+  size?: 'l' | 'm' | 'fill';
   months?: { heights: number[]; peak: number };
   ratio: number;
   heat: string;
@@ -21,7 +21,7 @@ interface Weighed extends Omit<Tile, 'ratio' | 'heat'> {
 export interface BentoInputs {
   card: EndCard;
   duo: number;
-  got: number;
+  got?: number;
   collectibles: number;
 }
 
@@ -36,7 +36,9 @@ export const bento = ({ card, duo, got, collectibles }: BentoInputs): Tile[] => 
     { key: 'projects', label: 'projects', value: projects, weight: people * 3 },
     { key: 'people', label: 'people you built with', value: people, weight: people * 3 },
     { label: 'through Duo', value: duo, weight: duo },
-    { label: 'artifacts', value: `${got}/${collectibles}`, weight: (got / Math.max(1, collectibles)) * max },
+    ...(got === undefined
+      ? []
+      : [{ label: 'artifacts', value: `${got}/${collectibles}`, weight: (got / Math.max(1, collectibles)) * max }]),
   ];
   const ranked = tiles.slice().sort((a, b) => b.weight - a.weight);
   const [large, medium] = ranked;
@@ -56,9 +58,8 @@ export const bento = ({ card, duo, got, collectibles }: BentoInputs): Tile[] => 
     const ratio = clamp(weight / max);
     return { ...tile, ratio, heat: gateHeat(0.25 + ratio * 0.75) };
   };
-  return [
-    ...[large, medium].flatMap((tile) => (tile ? [weighed(tile)] : [])),
-    months,
-    ...tiles.filter((tile) => tile !== large && tile !== medium).map(weighed),
-  ];
+  const rest = tiles.filter((tile) => tile !== large && tile !== medium).map(weighed);
+  const last = rest.at(-1);
+  if (got === undefined && last) last.size = 'fill';
+  return [...[large, medium].flatMap((tile) => (tile ? [weighed(tile)] : [])), months, ...rest];
 };

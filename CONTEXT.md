@@ -150,6 +150,11 @@ second person that carries the reader's other figures, with a counter line that 
 whose figure the run withheld is left out, never filled.
 _Avoid_: frame copy, slide text, blurb, fact
 
+**Start screen** — what the run pauses on once its opening has revealed Boot: Play, the invitation's pill, "Skip to
+the card", the dashboard and every level shown, in `StartScreen.vue`. Play carries on with Boot from where it paused. Run
+again, R and a link with a hash (`#card`, `#big-climb`) go past it.
+_Avoid_: title screen, menu, landing, level select
+
 **Runner** — the reader's character: beams in on a pad, runs, jumps, double jumps and glides through a level, and beams
 out on the pad at its end. Brand orange belongs to the runner, a collectible's glow and the HUD's marker; elsewhere in a
 level it appears only where the kit draws it.
@@ -190,9 +195,9 @@ _Avoid_: imprint, badge, avatar, trading card
 **Foil** — the card's iridescent frame, in its archetype's colours.
 _Avoid_: border, holo, rim
 
-**Invitation** — what a page offers a reader whose page it is not: "Play your own GitLab Rebased", a pill on each
-level and the end screen's main action, from `invitationFor()` in `src/web/index/invitation.ts`. The service's
-`ViewerMenu` decides it, so a fork, having no service, invites no one.
+**Invitation** — what a page offers a reader whose page it is not: "Play your own", a pill on the
+start screen and on each level, and the end screen's main action, from `invitationFor()` in
+`src/web/index/invitation.ts`. The service's `ViewerMenu` decides it, so a fork, having no service, invites no one.
 _Avoid_: CTA, call to action
 
 **Rebased component** — this app's recreation of a Pajamas component, named `Rebased<Name>`: `RebasedButton`. It

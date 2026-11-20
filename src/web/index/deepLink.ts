@@ -1,0 +1,11 @@
+import type { LevelId } from './storyLevels';
+
+export type DeepLink = 'card' | number;
+
+export const deepLinkOf = (hash: string, shown: readonly LevelId[]): DeepLink | undefined => {
+  if (!hash.startsWith('#')) return undefined;
+  const id = hash.slice(1);
+  if (id === 'card') return 'card';
+  const index = shown.indexOf(id as LevelId);
+  return index < 0 ? undefined : index;
+};

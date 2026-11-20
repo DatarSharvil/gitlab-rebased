@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { beamedOut, createRun, type Run, restartRun, startRun, stepRun } from './run';
+import {
+  beamedOut,
+  createRun,
+  pickLevel,
+  playFromStart,
+  type Run,
+  restartRun,
+  skipToCard,
+  startRun,
+  stepRun,
+} from './run';
 
 const advance = (run: Run, seconds: number, step = 1 / 60) => {
   const events = [];
@@ -37,6 +47,74 @@ describe('the way in', () => {
     const run = created();
     startRun(run);
     expect(startRun(run)).toEqual([]);
+  });
+});
+
+describe('the start screen', () => {
+  const waiting = (levels = 4, still = false) => {
+    const run = createRun({ levels, still, startScreen: true });
+    startRun(run);
+    advance(run, 1.6);
+    return run;
+  };
+
+  it('pauses on the first level once the field has opened, and waits there', () => {
+    const run = waiting();
+    expect(advance(run, 30)).toEqual([]);
+    expect({ phase: run.phase, index: run.index }).toEqual({ phase: 'start', index: 0 });
+  });
+
+  it('shows at once under reduced motion', () => {
+    const run = createRun({ levels: 4, still: true, startScreen: true });
+    startRun(run);
+    expect(run.phase).toBe('start');
+  });
+
+  it('plays on from the first level without entering it again', () => {
+    const run = waiting();
+    expect(playFromStart(run)).toEqual([]);
+    expect({ phase: run.phase, index: run.index }).toEqual({ phase: 'playing', index: 0 });
+  });
+
+  it('wipes to a picked level, then carries on in order', () => {
+    const run = waiting();
+    pickLevel(run, 2);
+    expect(run.wipe?.to).toBe(2);
+    expect(advance(run, 3)).toEqual([{ kind: 'entered', index: 2 }]);
+    beamedOut(run);
+    expect(advance(run, 3)).toEqual([{ kind: 'entered', index: 3 }]);
+  });
+
+  it('plays on when the first level is picked', () => {
+    const run = waiting();
+    expect(pickLevel(run, 0)).toEqual([]);
+    expect({ phase: run.phase, wipe: run.wipe }).toEqual({ phase: 'playing', wipe: null });
+  });
+
+  it('skips to the end screen without the finale', () => {
+    const run = waiting();
+    expect(skipToCard(run)).toEqual([{ kind: 'ended' }]);
+    expect(run.phase).toBe('ended');
+  });
+
+  it('skips to the end screen from the opening, the way a link to the card does', () => {
+    const run = createRun({ levels: 4, startScreen: true });
+    startRun(run);
+    expect(skipToCard(run)).toEqual([{ kind: 'ended' }]);
+  });
+
+  it('takes no choice once it has left', () => {
+    const run = waiting();
+    playFromStart(run);
+    expect([pickLevel(run, 2), skipToCard(run)]).toEqual([[], []]);
+    expect(run.phase).toBe('playing');
+  });
+
+  it('is skipped by running again, straight onto the first level', () => {
+    const run = waiting();
+    skipToCard(run);
+    expect(restartRun(run)).toEqual([{ kind: 'entered', index: 0 }]);
+    expect(run.phase).toBe('playing');
   });
 });
 

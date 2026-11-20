@@ -30,6 +30,15 @@ describe('bento', () => {
     expect(tiles.find(({ label }) => label === 'through Duo')?.value).toBe(4);
   });
 
+  it('counts no collectibles where nothing was played, the last tile filling the gap their tile leaves', () => {
+    const tiles = bento({ card, duo: 4, collectibles: 8 });
+
+    expect(tiles.map(({ label }) => label)).not.toContain('artifacts');
+    expect(tiles).toHaveLength(8);
+    expect(tiles.at(-1)?.size).toBe('fill');
+    expect(tiles.slice(0, -1).map(({ size }) => size)).not.toContain('fill');
+  });
+
   it('marks the peak month, and none in a year with nothing merged', () => {
     const peaked = bento({
       card: { ...card, monthly: [1, 9, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0] },

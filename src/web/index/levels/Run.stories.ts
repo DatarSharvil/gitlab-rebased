@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import { DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES, type StoryFixture } from '../figureFixtures';
+import { invite } from '../invitation';
 import StoryRun, { type RunOpening } from '../StoryRun.vue';
 
 interface RunArgs {
@@ -10,7 +11,7 @@ interface RunArgs {
 const meta = {
   title: 'Levels/Run',
   parameters: { layout: 'fullscreen' },
-  argTypes: { opens: { control: { type: 'inline-radio' }, options: ['boot', 'card'] } },
+  argTypes: { opens: { control: { type: 'inline-radio' }, options: ['boot', 'level-card'] } },
   args: { opens: 'boot' },
   render: (args, { parameters }) => {
     const fixture: StoryFixture = parameters.fixture ?? FIXTURES.guardian;
@@ -29,7 +30,7 @@ const opening = (opens: RunOpening, fixture: StoryFixture = FIXTURES.guardian): 
 });
 
 export const Run: Story = { ...opening('boot'), tags: ['live'] };
-export const LevelCard: Story = opening('card');
+export const LevelCard: Story = opening('level-card');
 
 export const Minimum: Story = { ...opening('boot', FIXTURES.minimum), tags: ['live'] };
 export const Maximum: Story = { ...opening('boot', FIXTURES.maximum), tags: ['live'] };
@@ -40,4 +41,12 @@ export const NothingMerged: Story = {
 export const DuoReviews: Story = {
   ...opening('boot', { ...FIXTURES.guardian, figures: DUO_CASES.reviewed }),
   tags: ['live'],
+};
+export const Visitor: Story = {
+  ...opening('boot', FIXTURES.maximum),
+  tags: ['live'],
+  beforeEach: () => {
+    invite({ href: '/' });
+    return () => invite(undefined);
+  },
 };
