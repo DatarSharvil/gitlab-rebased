@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import RebasedAvatar from '~/web/components/rebased/RebasedAvatar.vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
+import { invitationFor, invite } from '~/web/index/invitation';
 import type { Application } from '../authorising/authorisation';
 import { useViewer } from '../authorising/useViewer';
 
 interface Props {
   application: Application;
+  subject?: string;
 }
 
 const props = defineProps<Props>();
@@ -27,6 +29,10 @@ const PANEL = {
 
 const { viewer, asking, signIn, signOut } = useViewer(() => props.application);
 
+watch([asking, viewer], ([stillAsking, signedIn]) => {
+  if (!stillAsking && props.subject !== undefined) invite(invitationFor(props.subject, signedIn));
+});
+
 const menu = ref<HTMLElement | null>(null);
 const open = ref(false);
 
@@ -42,6 +48,7 @@ const closeOnEscape = (event: KeyboardEvent) => {
 onMounted(() => {
   document.addEventListener('click', closeUnlessWithin);
   document.addEventListener('keydown', closeOnEscape);
+  document.addEventListener('astro:before-swap', () => invite(undefined), { once: true });
 });
 
 onBeforeUnmount(() => {

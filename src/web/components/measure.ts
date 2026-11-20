@@ -6,6 +6,8 @@ export const MOMENTS = {
   story_complete: { content_type: ['story'] },
   dashboard_open: { content_type: ['dashboard'] },
   page_takedown: {},
+  create_own: { placement: ['boot', 'level', 'end'] },
+  contribute_open: { placement: ['home'], content_type: ['join', 'level_up'] },
 } as const;
 
 type Moments = typeof MOMENTS;

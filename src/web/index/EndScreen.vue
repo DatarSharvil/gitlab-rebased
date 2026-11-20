@@ -37,6 +37,7 @@ import './game/gameTokens.css';
 import { eo } from './game/kitPalette';
 import { COLLECTIBLES } from './game/level';
 import { screenRatio } from './game/view';
+import type { Invitation } from './invitation';
 
 const {
   figures,
@@ -44,12 +45,14 @@ const {
   year,
   got = 0,
   levels = 13,
+  invitation = undefined,
 } = defineProps<{
   figures: EndCardSources;
   username: string;
   year: string;
   got?: number;
   levels?: number;
+  invitation?: Invitation;
 }>();
 
 const emit = defineEmits<{ replay: [] }>();
@@ -190,8 +193,10 @@ const copy = computed(() =>
     : {
         eyebrow: `Rebased ${year} · run complete`,
         headline: 'What a year.',
-        body: 'This card is your year in one place. Share it with your team and show them what you grew.',
-        label: `Your Rebased ${year} card: ${cardLabel(shown.value, picks.value)}`,
+        body: invitation
+          ? `@${username}'s year in one card. Now play your own.`
+          : 'This card is your year in one place. Share it with your team and show them what you grew.',
+        label: `${invitation ? `@${username}'s` : 'Your'} Rebased ${year} card: ${cardLabel(shown.value, picks.value)}`,
       },
 );
 
@@ -419,10 +424,22 @@ onUnmounted(() => {
         </div>
       </div>
       <div class="actbar">
-        <RebasedButton class="gbar actmain" :disabled="busy" @click="share">
+        <RebasedButton
+          v-if="invitation"
+          class="gbar actmain"
+          :href="invitation.href"
+          @click="measured('create_own', { placement: 'end' })"
+        >
+          <span class="gbart">Play your own GitLab Rebased</span
+          ><span class="gkey" aria-hidden="true"><EnterMark /></span>
+        </RebasedButton>
+        <RebasedButton v-else class="gbar actmain" :disabled="busy" @click="share">
           <span class="gbart">Share your card</span><span class="gkey" aria-hidden="true"><EnterMark /></span>
         </RebasedButton>
         <div class="actlinks">
+          <RebasedButton v-if="invitation" class="glink" category="tertiary" :disabled="busy" @click="share">
+            Share this card
+          </RebasedButton>
           <RebasedButton
             class="glink"
             category="tertiary"
@@ -794,6 +811,7 @@ h2 {
   background: var(--fg);
   color: #18171d;
   font: 500 14px / 1.5 var(--f-sans);
+  text-decoration: none;
   cursor: pointer;
 }
 .actmain:hover {

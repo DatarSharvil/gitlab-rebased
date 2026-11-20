@@ -22,6 +22,7 @@ const meta = {
           year: FIXTURE_YEAR,
           got: args.got,
           levels: 13,
+          invitation: parameters.invitation,
         }),
       ]);
   },
@@ -43,3 +44,4 @@ export const Minimum: Story = ending(FIXTURES.minimum);
 export const Maximum: Story = ending(FIXTURES.maximum);
 export const ArchetypeWithheld: Story = ending(linesWithheld(FIXTURES.maximum));
 export const NothingMerged: Story = ending({ ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged });
+export const Visitor: Story = { parameters: { fixture: FIXTURES.guardian, invitation: { href: '/' } } };

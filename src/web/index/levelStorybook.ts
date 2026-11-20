@@ -31,6 +31,8 @@ export const levelMeta = (plan: LevelPlan): Meta<LevelArgs> => ({
         level: plan.build(story, context),
         moment: args.moment,
         route: plan.route(),
+        invitation: parameters.invitation,
+        whoseYear: `@${context.reader.username}'s ${FIXTURE_YEAR}`,
       });
   },
 });
@@ -39,4 +41,9 @@ export const levelStory = (figures: StoryFigures, moment: Moment = 'payoff'): St
   args: { moment },
   parameters: { figures },
   ...(moment === 'playable' && { tags: [LIVE] }),
+});
+
+export const visitorStory = (figures: StoryFigures): StoryObj<Meta<LevelArgs>> => ({
+  ...levelStory(figures, 'arrival'),
+  parameters: { figures, invitation: { href: '/' } },
 });
