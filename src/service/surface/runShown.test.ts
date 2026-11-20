@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gatheringOf, hudOf, loaderMark, loaderOf } from './runShown';
+import { gatheringOf, headlineOf, hudOf, loaderMark, loaderOf } from './runShown';
 
 const UNTIL = '2026-10-23T14:00:00.000Z';
 
@@ -13,6 +13,23 @@ describe('what a server run is drawn as', () => {
     ['a stopped one', { state: 'stopped' }, { kind: 'stopped' }],
   ] as const)('is %s', (_case, run, drawn) => {
     expect(gatheringOf(run)).toEqual(drawn);
+  });
+});
+
+describe('the headline', () => {
+  it.each([
+    ['a queued run', { kind: 'queued', position: 3, of: 9 }, 'Your 2025 is in the queue.'],
+    ['a running one', { kind: 'sets', done: 4, of: 9 }, 'Gathering your 2025.'],
+    ['a stored one', { kind: 'whole', of: 9 }, 'Your 2025 is gathered.'],
+  ] as const)('says where %s of the asked year stands, over what the page says at rest', (_case, gathering, said) => {
+    expect(headlineOf(gathering, 2025, 'Hello, builder.')).toBe(said);
+  });
+
+  it.each([
+    ['no run asked for', { kind: 'rest' }],
+    ['a stopped one', { kind: 'stopped' }],
+  ] as const)('says what the page says at rest for %s', (_case, gathering) => {
+    expect(headlineOf(gathering, 2025, 'Hello, builder.')).toBe('Hello, builder.');
   });
 });
 

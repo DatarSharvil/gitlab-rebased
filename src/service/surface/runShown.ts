@@ -22,6 +22,13 @@ export const gatheringOf = (run: RunState | undefined): Gathering => {
   return { kind: 'stopped' };
 };
 
+export const headlineOf = (gathering: Gathering, year: number, atRest: string): string => {
+  if (gathering.kind === 'queued') return `Your ${year} is in the queue.`;
+  if (gathering.kind === 'sets') return `Gathering your ${year}.`;
+  if (gathering.kind === 'whole') return `Your ${year} is gathered.`;
+  return atRest;
+};
+
 const twoDigits = (figure: number): string => String(figure).padStart(2, '0');
 
 export const hudOf = (gathering: Gathering): string | undefined => {

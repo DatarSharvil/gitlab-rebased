@@ -124,13 +124,11 @@ test.describe('signing in with GitLab', () => {
     await expect(signOutButton(page)).toBeVisible();
   });
 
-  test('offers a read-only sign-in under the cover’s title, then names who signed in beside a way out', async ({
-    page,
-  }) => {
+  test('greets a builder with a read-only sign-in, then names who signed in beside a way out', async ({ page }) => {
     await anInstance(page);
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: `Rebased ${new Date().getUTCFullYear()}` })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Hello, builder.' })).toBeVisible();
     await expect(page.getByText('read-only, nothing is posted')).toBeVisible();
     await signInButton(page).click();
 
