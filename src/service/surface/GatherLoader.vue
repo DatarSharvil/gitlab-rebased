@@ -12,10 +12,12 @@ const {
   gathering,
   year,
   handle = undefined,
+  leaving = false,
 } = defineProps<{
   gathering: Extract<Gathering, { of: number }>;
   year: number;
   handle?: string;
+  leaving?: boolean;
 }>();
 
 const shown = computed(() => loaderOf(gathering));
@@ -85,7 +87,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="gather-loader game-tokens">
+  <div ref="root" :class="['gather-loader game-tokens', { leaving }]">
     <canvas ref="canvas" :style="size" aria-hidden="true" />
     <div class="gword" aria-hidden="true">
       <b :class="{ ready: gathering.kind === 'whole' }"
@@ -349,6 +351,15 @@ canvas {
     visibility: hidden;
   }
 }
+@keyframes unline {
+  from {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(0.4);
+  }
+}
 @keyframes hairline {
   25% {
     opacity: 1;
@@ -385,6 +396,13 @@ canvas {
   }
   .gtag + .gtag {
     animation-delay: 0.77s;
+  }
+  .leaving .gword::after {
+    animation: unline 0.21s steps(1, end) 0.05s;
+  }
+  .leaving .gword b,
+  .leaving .gmeta {
+    visibility: hidden;
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {

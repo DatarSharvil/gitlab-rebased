@@ -118,6 +118,34 @@ describe('the start screen', () => {
   });
 });
 
+describe('the way in from the loader', () => {
+  const flying = (still = false) => {
+    const run = createRun({ levels: 4, still, startScreen: true, flyIn: true });
+    startRun(run);
+    return run;
+  };
+
+  it('enters the first level once the blocks have arrived, then opens onto the start screen', () => {
+    const run = flying();
+    expect(advance(run, 0.8)).toEqual([]);
+    expect(run.phase).toBe('flying');
+    expect(advance(run, 0.1)).toEqual([{ kind: 'entered', index: 0 }]);
+    expect(run.phase).toBe('opening');
+    advance(run, 1.5);
+    expect(run.phase).toBe('start');
+  });
+
+  it('goes straight to the start screen under reduced motion', () => {
+    expect(flying(true).phase).toBe('start');
+  });
+
+  it('skips to the card from the fly-in, and runs again from the first level', () => {
+    const run = flying();
+    expect(skipToCard(run)).toEqual([{ kind: 'ended' }]);
+    expect(restartRun(run)).toEqual([{ kind: 'entered', index: 0 }]);
+  });
+});
+
 describe('the run between levels', () => {
   const playing = (levels = 3, still = false) => {
     const run = created(levels, still);

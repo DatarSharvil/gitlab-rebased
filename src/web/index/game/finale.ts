@@ -2,7 +2,7 @@
 import { rng } from '~/shared/seededRandom';
 import type { Point } from './gateField';
 import type { CanvasOf } from './kitDither';
-import { clamp, rgba } from './kitPalette';
+import { clamp, eio, rgba } from './kitPalette';
 import type { G2 } from './paint';
 
 export interface BeamedOut {
@@ -25,8 +25,6 @@ const NIGHT = '#050408';
 const HOT = '#fbe7d4';
 const WHITE = '#f7f7f5';
 
-const eio = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
-
 export const finaleOf = (
   canvasOf: CanvasOf,
   from: CanvasImageSource | null,
@@ -46,7 +44,7 @@ export const finaleOf = (
   return { snap, cell, cols, rows, jit, p, to };
 };
 
-const hotPoint = (X: G2, x: number, y: number, rr: number, core: number, halo: number) => {
+export const hotPoint = (X: G2, x: number, y: number, rr: number, core: number, halo: number) => {
   X.fillStyle = rgba(HOT, core);
   X.fillRect(Math.round(x - rr / 2), Math.round(y - rr / 2), rr, rr);
   X.fillStyle = rgba(WHITE, halo);

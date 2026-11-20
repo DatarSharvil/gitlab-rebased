@@ -76,8 +76,10 @@ const heatOf = (canvasOf: CanvasOf, base: HTMLCanvasElement, W: number, H: numbe
   return heat;
 };
 
+export const loaderBase = (canvasOf: CanvasOf, W: number, H: number) => ditherV(canvasOf, W, H, BASE_RAMP, 7, 2);
+
 export const loaderField = (canvasOf: CanvasOf, W: number, H: number): LoaderField => {
-  const base = ditherV(canvasOf, W, H, BASE_RAMP, 7, 2);
+  const base = loaderBase(canvasOf, W, H);
   return {
     W,
     H,

@@ -1,5 +1,5 @@
 // Ported from kit 2026-11-08: the opening, the wipe and the finale (game.js 1153-1161, 1320-1328, 1402-1412).
-export type RunPhase = 'opening' | 'start' | 'playing' | 'wiping' | 'finale' | 'ended';
+export type RunPhase = 'flying' | 'opening' | 'start' | 'playing' | 'wiping' | 'finale' | 'ended';
 
 export interface Wipe {
   t: number;
@@ -26,10 +26,12 @@ export interface RunOptions {
   levels: number;
   still?: boolean;
   startScreen?: boolean;
+  flyIn?: boolean;
 }
 
 const WIPE = { full: 2.8, short: 1.2 } as const;
 export const FINALE = 1.45;
+const FLY_IN = 0.85;
 const OPEN = 1.5;
 const CHROME_AT = 0.8;
 export const CARD_FROM = 0.2;
@@ -38,8 +40,8 @@ export const CARD_UNTIL = 0.84;
 
 export const wipeSeconds = (run: Pick<Run, 'still'>) => (run.still ? WIPE.short : WIPE.full);
 
-export const createRun = ({ levels, still = false, startScreen = false }: RunOptions): Run => ({
-  phase: 'opening',
+export const createRun = ({ levels, still = false, startScreen = false, flyIn = false }: RunOptions): Run => ({
+  phase: flyIn && !still ? 'flying' : 'opening',
   still,
   startScreen,
   levels,
@@ -56,7 +58,7 @@ const enterLevel = (run: Run, index: number): RunEvent => {
 };
 
 export const startRun = (run: Run): RunEvent[] => {
-  if (run.index >= 0) return [];
+  if (run.index >= 0 || run.phase === 'flying') return [];
   run.warp = 0;
   if (run.still) {
     run.phase = openedOnto(run);
@@ -86,7 +88,7 @@ const ended = (run: Run): RunEvent[] => {
 };
 
 export const skipToCard = (run: Run): RunEvent[] =>
-  run.phase === 'start' || (run.startScreen && run.phase === 'opening') ? ended(run) : [];
+  run.phase === 'start' || run.phase === 'flying' || (run.startScreen && run.phase === 'opening') ? ended(run) : [];
 
 export const beamedOut = (run: Run): RunEvent[] => {
   const clearing = run.phase === 'wiping' && run.wipe?.swapped;
@@ -105,7 +107,7 @@ export const beamedOut = (run: Run): RunEvent[] => {
 };
 
 export const restartRun = (run: Run): RunEvent[] => {
-  if (run.index < 0) return [];
+  if (run.index < 0 && run.phase !== 'ended') return [];
   run.phase = 'playing';
   run.wipe = null;
   run.finale = 0;
@@ -131,6 +133,12 @@ const stepWipe = (run: Run, wipe: Wipe, dt: number): RunEvent[] => {
 
 export const stepRun = (run: Run, dt: number): RunEvent[] => {
   switch (run.phase) {
+    case 'flying':
+      run.warp += dt;
+      if (run.warp < FLY_IN) return [];
+      run.warp = 0;
+      run.phase = 'opening';
+      return [enterLevel(run, 0)];
     case 'opening':
       run.warp += dt;
       run.chrome = run.warp >= CHROME_AT;

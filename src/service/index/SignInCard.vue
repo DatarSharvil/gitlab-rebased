@@ -44,6 +44,7 @@ const takenDown = (taken: string): void => {
 const asked = ref<number>();
 const gathering = ref<Gathering>(REST);
 const loading = computed(() => showsARun(gathering.value));
+const leaving = ref(false);
 
 const follow = (year: number, now: Gathering): void => {
   asked.value = year;
@@ -74,6 +75,7 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
     :year="asked"
     :handle="viewer?.username"
     :greeting="phase === 'signed-out' ? 'Hello, builder.' : undefined"
+    :leaving="leaving"
   >
     <p v-if="phase === 'no-sign-in'" :class="LEDE">
       No sign-in here. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
@@ -100,6 +102,7 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
           There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.
         </p>
         <GatherAYear
+          v-model:leaving="leaving"
           :joined-at="viewer.joinedAt"
           :years="years"
           :offers-a-gather="offersAGather"

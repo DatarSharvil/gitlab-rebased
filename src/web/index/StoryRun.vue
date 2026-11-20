@@ -2,19 +2,20 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import { pageHref } from '../components/sitePages';
-import { type DeepLink, deepLinkOf } from './deepLink';
+import { type DeepLink, deepLinkOf, FROM_LOADER } from './deepLink';
 import EndScreen from './EndScreen.vue';
 import './game/gameTokens.css';
 import type { Level } from './game/engine';
 import { type BeamedOut, drawFinale, type Finale, finaleOf } from './game/finale';
 import { frameLoop } from './game/frameLoop';
 import { cellsOf, type Point } from './game/gateField';
+import { loaderBase } from './game/gateLoader';
 import { controlFor } from './game/input';
 import { type CanvasOf, contextOf } from './game/kitDither';
 import { clamp } from './game/kitPalette';
 import { type RunLevel, runLevels } from './game/levelPlans';
 import { padded } from './game/levelText';
-import { drawOpening, type OpeningField } from './game/opening';
+import { drawFlyIn, drawOpening, type OpeningField } from './game/opening';
 import type { KeyScript } from './game/playLevel';
 import {
   beamedOut,
@@ -84,6 +85,7 @@ let run: Run | undefined;
 
 let view: View = { W: 480, H: 300, S: 1 };
 let field: OpeningField | undefined;
+let base: HTMLCanvasElement | undefined;
 let wipeAt: WipeSurface | undefined;
 let wiping: WipeField | undefined;
 let scratch: HTMLCanvasElement | undefined;
@@ -147,7 +149,11 @@ const draw = () => {
   const target = canvas.value;
   if (!target || !run) return;
   const X = contextOf(target);
-  if (run.phase === 'opening') {
+  if (run.phase === 'flying') {
+    field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
+    base ??= loaderBase(canvasOf, view.W, view.H);
+    drawFlyIn(X, base, field, run.warp, point);
+  } else if (run.phase === 'opening') {
     field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
     scratch ??= canvasOf(view.W, view.H);
     drawOpening(X, scratch, field, run.warp, point);
@@ -178,6 +184,7 @@ const fitView = () => {
   target.height = view.H;
   canvasSize.value = cssSize(view);
   field = undefined;
+  base = undefined;
   wipeAt = undefined;
   scratch = undefined;
 };
@@ -299,7 +306,8 @@ onMounted(() => {
       window.location.hash,
       stories.value.map(({ id }) => id),
     );
-  const started = createRun({ levels: levels.length, still: reduced.value, startScreen });
+  const flyIn = startScreen && window.location.hash === FROM_LOADER;
+  const started = createRun({ levels: levels.length, still: reduced.value, startScreen, flyIn });
   run = started;
   fitView();
   window.addEventListener('keydown', keyDown);

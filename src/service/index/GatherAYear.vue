@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
+import { useReducedMotion } from '~/web/components/composables/useReducedMotion';
 import EnterBar from '~/web/components/EnterBar.vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedFormSelect from '~/web/components/rebased/RebasedFormSelect.vue';
+import { FROM_LOADER } from '~/web/index/deepLink';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import { type YearHeld, yearsToGather } from '../serving/yourYears';
@@ -17,6 +19,8 @@ interface Props {
 const props = defineProps<Props>();
 
 const emit = defineEmits<{ stored: []; gathering: [year: number, gathering: Gathering] }>();
+
+const leaving = defineModel<boolean>('leaving', { default: false });
 
 const thisYear = new Date().getUTCFullYear();
 
@@ -93,6 +97,26 @@ const askForARun = (year: number): Promise<void> =>
     body: JSON.stringify({ year }),
   });
 
+const reduced = useReducedMotion();
+
+const OUT_BEATS_MS = 260;
+
+const leave = (event: MouseEvent, at: string): void => {
+  if (event.defaultPrevented || event.button !== 0 || reduced.value) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  leaving.value = true;
+  // A page restored from the back-forward cache keeps the state it was left in.
+  addEventListener(
+    'pageshow',
+    () => {
+      leaving.value = false;
+    },
+    { once: true },
+  );
+  setTimeout(() => location.assign(at), OUT_BEATS_MS);
+};
+
 const invitation = computed(() => {
   if (run.value?.state === 'stopped' && chosen.value === asked.value) return `Your ${asked.value} stopped. Ask again`;
   const held = props.years.some(({ year }) => year === String(chosen.value));
@@ -107,8 +131,14 @@ const invitation = computed(() => {
       <RebasedButton variant="confirm" href="/gather" data-loader-action>Gather in browser</RebasedButton>
     </template>
     <template v-if="run?.state === 'stored'">
-      <EnterBar :href="run.at" class="start" data-loader-action>Start your run</EnterBar>
-      <RebasedButton class="glink" category="tertiary" @click="run = undefined">Back</RebasedButton>
+      <EnterBar
+        :href="run.at + FROM_LOADER"
+        :class="['start', { leaving }]"
+        data-loader-action
+        @click="leave($event, run.at + FROM_LOADER)"
+        >Start your run</EnterBar
+      >
+      <RebasedButton v-if="!leaving" class="glink" category="tertiary" @click="run = undefined">Back</RebasedButton>
     </template>
     <div v-if="!run || run.state === 'stopped'" class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-3">
       <RebasedFormSelect v-model="chosenYear" label="Year to gather" :options="yearChoices" />
@@ -161,12 +191,35 @@ const invitation = computed(() => {
     visibility: hidden;
   }
 }
+@keyframes leave {
+  from {
+    background: #0f0e13;
+    box-shadow: 0 0 0 1px var(--fg3);
+  }
+  33.33% {
+    background: none;
+    box-shadow: 0 0 0 1px var(--fg);
+  }
+  66.67% {
+    clip-path: inset(0 0 calc(100% - 1px) 0);
+    background: var(--fg);
+  }
+  to {
+    visibility: hidden;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .start {
     animation: ready 0.21s steps(1, end) both;
   }
   .start > :deep(span) {
     animation: arrive 0.01s steps(1, end) 0.28s both;
+  }
+  .leaving {
+    animation: leave 0.21s steps(1, end) 0.04s forwards;
+  }
+  .leaving > :deep(span) {
+    visibility: hidden;
   }
 }
 @media (pointer: coarse) {
