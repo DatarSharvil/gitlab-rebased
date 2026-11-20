@@ -1,5 +1,5 @@
 import opentype, { type Font } from 'opentype.js';
-import type { CardFont, Drawing, Measure, Op, Raster, Stops } from '../../index/game/end/drawList';
+import type { CardFont, Drawing, Linear, Measure, Op, Raster, Stops } from '../../index/game/end/drawList';
 import { base64Of, pngOf } from './pngOf';
 
 export interface CardFontFiles {
@@ -107,6 +107,15 @@ class Defs {
   }
 }
 
+const linearOf = (defs: Defs, { from, to, stops }: Linear) =>
+  defs.add((id) =>
+    element(
+      'linearGradient',
+      { id, gradientUnits: 'userSpaceOnUse', x1: from[0], y1: from[1], x2: to[0], y2: to[1] },
+      stopsOf(stops),
+    ),
+  );
+
 const box = (op: { x: number; y: number; w: number; h: number }) => ({
   x: op.x,
   y: op.y,
@@ -118,16 +127,19 @@ const drawSvg = (faces: CardFaces, defs: Defs, op: Op): string => {
   switch (op.kind) {
     case 'fill':
       return element('rect', { ...box(op), ...fillOf(op.colour) });
-    case 'linear': {
-      const fill = defs.add((id) =>
-        element(
-          'linearGradient',
-          { id, gradientUnits: 'userSpaceOnUse', x1: op.from[0], y1: op.from[1], x2: op.to[0], y2: op.to[1] },
-          stopsOf(op.stops),
-        ),
-      );
-      return element('rect', { ...box(op), fill });
+    case 'rrect': {
+      const { colour: stroke, opacity } = op.stroke ? colourOf(op.stroke) : { colour: undefined, opacity: undefined };
+      return element('rect', {
+        ...box(op),
+        rx: op.r,
+        ...(op.fill ? fillOf(op.fill) : { fill: 'none' }),
+        stroke,
+        'stroke-opacity': opacity,
+        'stroke-width': op.stroke ? (op.lineWidth ?? 1) : undefined,
+      });
     }
+    case 'linear':
+      return element('rect', { ...box(op), fill: linearOf(defs, op) });
     case 'radial': {
       const fill = defs.add((id) =>
         element(
@@ -145,7 +157,7 @@ const drawSvg = (faces: CardFaces, defs: Defs, op: Op): string => {
         ...box(op),
         href: defs.image(op.raster),
         preserveAspectRatio: 'none',
-        'image-rendering': 'optimizeSpeed',
+        'image-rendering': op.smooth ? 'optimizeQuality' : 'optimizeSpeed',
       });
     case 'grain': {
       const href = defs.image(op.raster);
@@ -163,7 +175,13 @@ const drawSvg = (faces: CardFaces, defs: Defs, op: Op): string => {
       const face = faceOf(faces, op.font);
       const { placed } = glyphRun(face, op.text, op.font.size, op.spacing);
       const d = placed.map(({ glyph, x }) => glyph.getPath(op.x + x, op.y, op.font.size).toPathData(2)).join('');
-      return d ? element('path', { d, ...fillOf(op.colour, op.alpha) }) : '';
+      if (!d) return '';
+      return element('path', {
+        d,
+        ...(op.gradient
+          ? { fill: linearOf(defs, op.gradient), 'fill-opacity': op.alpha }
+          : fillOf(op.colour, op.alpha)),
+      });
     }
     case 'path':
       return element('path', {
@@ -171,12 +189,18 @@ const drawSvg = (faces: CardFaces, defs: Defs, op: Op): string => {
         transform: `translate(${n(op.x)} ${n(op.y)}) scale(${n(op.scale)})`,
         ...fillOf(op.colour),
       });
-    case 'group':
+    case 'group': {
+      const { clip } = op;
+      const inside = op.ops.map((inner) => drawSvg(faces, defs, inner)).join('');
+      const clipPath = clip
+        ? defs.add((id) => element('clipPath', { id }, element('rect', { ...box(clip), rx: clip.r })))
+        : undefined;
       return element(
         'g',
         { transform: `translate(${n(op.x)} ${n(op.y)}) scale(${n(op.scale)})` },
-        op.ops.map((inner) => drawSvg(faces, defs, inner)).join(''),
+        clipPath ? element('g', { 'clip-path': clipPath }, inside) : inside,
       );
+    }
   }
 };
 

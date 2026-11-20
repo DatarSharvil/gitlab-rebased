@@ -23,12 +23,21 @@ export interface Box {
   h: number;
 }
 
+export interface Linear {
+  from: [number, number];
+  to: [number, number];
+  stops: Stops;
+}
+
+export type Rounded = Box & { r: number };
+
 export type Op =
   | ({ kind: 'fill'; colour: string } & Box)
+  | ({ kind: 'rrect'; fill?: string; stroke?: string; lineWidth?: number } & Rounded)
   | ({ kind: 'linear'; from: [number, number]; to: [number, number]; stops: Stops } & Box)
   | ({ kind: 'radial'; cx: number; cy: number; r: number; stops: Stops } & Box)
   | { kind: 'disc'; cx: number; cy: number; r: number; colour: string }
-  | ({ kind: 'raster'; raster: Raster } & Box)
+  | ({ kind: 'raster'; raster: Raster; smooth?: boolean } & Box)
   | ({ kind: 'grain'; raster: Raster; alpha: number; blend: Blend } & Box)
   | {
       kind: 'text';
@@ -39,9 +48,10 @@ export type Op =
       colour: string;
       spacing: number;
       alpha?: number;
+      gradient?: Linear;
     }
   | { kind: 'path'; d: string; x: number; y: number; scale: number; colour: string }
-  | { kind: 'group'; x: number; y: number; scale: number; ops: Op[] };
+  | { kind: 'group'; x: number; y: number; scale: number; ops: Op[]; clip?: Rounded };
 
 export interface Drawing {
   width: number;

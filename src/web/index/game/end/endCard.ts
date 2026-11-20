@@ -3,7 +3,7 @@ import { formatFigure } from '../../../components/figureFormat';
 import { MONTH_ABBREVIATIONS, peakOf } from '../../../components/months';
 import { type ArchetypeFigures, type ArchetypeKey, archetype } from '../../archetype';
 import type { StoryFigures } from '../../storyFigures';
-import { type ArchetypeLook, lookOf } from './cardPanel';
+import { type ArchetypeLook, lookOf, NO_ARCHETYPE } from './archetypeLooks';
 
 export type EndCardSources = ArchetypeFigures &
   Pick<
@@ -38,8 +38,10 @@ export interface EndCard {
   year: string;
   handle: string;
   archetype: ArchetypeKey | null;
+  /** The colours the card is drawn in; a year with no archetype takes the dark ground's, and no emblem. */
   look: ArchetypeLook;
-  role: string;
+  /** Null where the year reads as no archetype: the card then names none, never a stand-in. */
+  role: string | null;
   tag: string;
   serial: string;
   since: string;
@@ -83,8 +85,8 @@ export const endCard = (sources: EndCardSources, username: string, year: string)
     year,
     handle,
     archetype: found?.key ?? null,
-    look: lookOf(found?.key ?? 'guardian'),
-    role: found ? lookOf(found.key).role : 'Builder',
+    look: lookOf(found?.key ?? NO_ARCHETYPE),
+    role: found ? lookOf(found.key).role : null,
     tag: tagOf(sources),
     serial: serialOf(handle),
     since: sinceOf(sources),
@@ -131,7 +133,7 @@ export const cardLine = (card: EndCard, picks: readonly StatKey[]) =>
   [
     `Rebased ${card.year}`,
     card.handle,
-    `The ${card.role}`,
+    ...(card.role ? [`The ${card.role}`] : []),
     ...picks.map((key) => `${formatFigure(card.stats[key])} ${STAT_LABELS[key]}`),
   ].join(' · ');
 

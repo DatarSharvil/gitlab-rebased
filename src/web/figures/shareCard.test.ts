@@ -71,11 +71,11 @@ describe('shareCardFigures', () => {
     expect(card.stats.mrs).toBe(1);
   });
 
-  it('names the archetype, and withholds it when the run read no diff statistics', () => {
+  it('names the archetype, and names none, never a stand-in, when the run read no diff statistics', () => {
     const read = shareCardFigures(sources(), '2026');
     const withheld = shareCardFigures(sources({}, { diffStats: false }), '2026');
 
     expect(read.card).toMatchObject({ archetype: 'artisan', role: 'Artisan' });
-    expect(withheld.card).toMatchObject({ archetype: null, role: 'Builder' });
+    expect(withheld.card).toMatchObject({ archetype: null, role: null });
   });
 });

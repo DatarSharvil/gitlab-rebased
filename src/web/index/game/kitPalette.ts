@@ -1,5 +1,4 @@
 import { hexRGB } from '../../components/hex';
-import type { ArchetypeKey } from '../archetype';
 
 export type Hex = string;
 
@@ -252,13 +251,4 @@ export const FAM: Readonly<Partial<Record<number, Family>>> = {
   12: { sky: [B.v600, B.v300, B.bone], acc: B.v300, haze: B.v300, horizon: B.v200, card: B.v600 },
   13: { sky: [B.v900, B.v500, B.bone], acc: B.v200, haze: B.v500, horizon: B.v300, card: B.v900 },
   14: { sky: [B.bone, B.o300, B.o500, B.o600], acc: B.o500, haze: B.o300, horizon: B.o300, card: B.o600 },
-};
-
-export const ARCH_ACCENT: Readonly<Record<ArchetypeKey, Hex>> = {
-  guardian: '#9fb6d6',
-  mentor: '#ffb347',
-  engine: '#ff6a3a',
-  pioneer: '#ff5fa2',
-  refactorer: '#d8f55a',
-  artisan: '#c79bff',
 };

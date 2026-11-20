@@ -1,5 +1,5 @@
 import type { CanvasOf } from '../kitDither';
-import type { CardFont, Drawing, Measure, Op, Raster, Stops } from './drawList';
+import type { CardFont, Drawing, Linear, Measure, Op, Raster, Rounded, Stops } from './drawList';
 
 type G = CanvasRenderingContext2D;
 
@@ -41,9 +41,16 @@ const stopped = (gradient: CanvasGradient, stops: Stops) => {
   return gradient;
 };
 
+const linear = (g: G, { from, to, stops }: Linear) => stopped(g.createLinearGradient(...from, ...to), stops);
+
+const rounded = (g: G, { x, y, w, h, r }: Rounded) => {
+  g.beginPath();
+  g.roundRect(x, y, w, h, r);
+};
+
 const writeText = (g: G, op: Extract<Op, { kind: 'text' }>) => {
   g.font = canvasFont(op.font);
-  g.fillStyle = op.colour;
+  g.fillStyle = op.gradient ? linear(g, op.gradient) : op.colour;
   g.globalAlpha = op.alpha ?? 1;
   g.textBaseline = 'alphabetic';
   if (spaced(g, op.spacing) || op.spacing === 0) g.fillText(op.text, op.x, op.y);
@@ -64,8 +71,20 @@ const paintOp = (g: G, op: Op, canvasOf: CanvasOf) => {
       g.fillStyle = op.colour;
       g.fillRect(op.x, op.y, op.w, op.h);
       return;
+    case 'rrect':
+      rounded(g, op);
+      if (op.fill) {
+        g.fillStyle = op.fill;
+        g.fill();
+      }
+      if (op.stroke) {
+        g.strokeStyle = op.stroke;
+        g.lineWidth = op.lineWidth ?? 1;
+        g.stroke();
+      }
+      return;
     case 'linear':
-      g.fillStyle = stopped(g.createLinearGradient(...op.from, ...op.to), op.stops);
+      g.fillStyle = linear(g, op);
       g.fillRect(op.x, op.y, op.w, op.h);
       return;
     case 'radial':
@@ -79,7 +98,10 @@ const paintOp = (g: G, op: Op, canvasOf: CanvasOf) => {
       g.fill();
       return;
     case 'raster':
+      g.imageSmoothingEnabled = !!op.smooth;
+      g.imageSmoothingQuality = 'high';
       g.drawImage(canvasOfRaster(op.raster, canvasOf), op.x, op.y, op.w, op.h);
+      g.imageSmoothingEnabled = false;
       return;
     case 'grain': {
       const pattern = g.createPattern(canvasOfRaster(op.raster, canvasOf), 'repeat');
@@ -107,6 +129,10 @@ const paintOp = (g: G, op: Op, canvasOf: CanvasOf) => {
       g.save();
       g.translate(op.x, op.y);
       g.scale(op.scale, op.scale);
+      if (op.clip) {
+        rounded(g, op.clip);
+        g.clip();
+      }
       for (const inner of op.ops) paintOp(g, inner, canvasOf);
       g.restore();
       return;
