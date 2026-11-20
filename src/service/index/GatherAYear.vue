@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
+import EnterBar from '~/web/components/EnterBar.vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedFormSelect from '~/web/components/rebased/RebasedFormSelect.vue';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import { type YearHeld, yearsToGather } from '../serving/yourYears';
-import GateBar from '../surface/GateBar.vue';
 import { type Gathering, gatheringOf, showsARun } from '../surface/runShown';
 
 interface Props {
@@ -107,7 +107,7 @@ const invitation = computed(() => {
       <RebasedButton variant="confirm" href="/gather" data-loader-action>Gather in browser</RebasedButton>
     </template>
     <template v-if="run?.state === 'stored'">
-      <GateBar start :href="run.at" data-loader-action>Start your run</GateBar>
+      <EnterBar :href="run.at" data-loader-action>Start your run</EnterBar>
       <RebasedButton class="glink" category="tertiary" @click="run = undefined">Back</RebasedButton>
     </template>
     <div v-if="!run || run.state === 'stopped'" class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-3">

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import EnterBar from '~/web/components/EnterBar.vue';
 import { measure } from '~/web/components/measure';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import type { Application } from '../authorising/authorisation';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
 import { type YearHeld, yourYears } from '../serving/yourYears';
-import GateBar from '../surface/GateBar.vue';
 import { type Gathering, REST, showsARun } from '../surface/runShown';
 import StorySurface from '../surface/StorySurface.vue';
 import { contributingLine } from './contributing';
@@ -133,7 +133,7 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
     <p v-if="failure" class="gl-mt-5 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
 
     <template v-if="phase === 'signed-out'" #bar>
-      <GateBar @click="startSignIn">Sign in with GitLab</GateBar>
+      <EnterBar prompt @click="startSignIn">Sign in with GitLab</EnterBar>
     </template>
   </StorySurface>
 </template>

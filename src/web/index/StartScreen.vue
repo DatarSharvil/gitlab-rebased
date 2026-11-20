@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue';
+import EnterBar from '../components/EnterBar.vue';
 import { measure } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
-import EnterMark from './game/EnterMark.vue';
 import GameLockup from './game/GameLockup.vue';
 import './game/gameButtons.css';
 import './game/gameTokens.css';
@@ -29,7 +29,7 @@ const pill = computed(() => pillOf(invitation, 'start'));
 const rows = computed(() => Math.ceil(levels.length / 2));
 const focused = ref(0);
 
-const playButton = useTemplateRef<InstanceType<typeof RebasedButton>>('playButton');
+const playButton = useTemplateRef<InstanceType<typeof EnterBar>>('playButton');
 const list = useTemplateRef<HTMLOListElement>('list');
 
 const play = () => {
@@ -78,9 +78,7 @@ onMounted(() => {
     <span class="lk" aria-hidden="true"><GameLockup /></span>
     <h1 id="starth">Rebased</h1>
     <div class="acts">
-      <RebasedButton ref="playButton" class="actmain" @click="play">
-        <span>Play</span><span class="gkey" aria-hidden="true"><EnterMark /></span>
-      </RebasedButton>
+      <EnterBar ref="playButton" class="actmain" @click="play">Play</EnterBar>
       <PlayYourOwn v-if="pill" :pill="pill" :whose-year="whoseYear" />
       <div class="actlinks">
         <RebasedButton class="glink" category="tertiary" @click="card">Skip to the card</RebasedButton>

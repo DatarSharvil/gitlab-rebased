@@ -2,11 +2,11 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import { useCountUp } from '../components/countup/useCountUp';
+import EnterBar from '../components/EnterBar.vue';
 import { formatFigure } from '../components/figureFormat';
 import { measure as measured } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import type { ArchetypeKey } from './archetype';
-import EnterMark from './game/EnterMark.vue';
 import { LOOKS } from './game/end/archetypeLooks';
 import { bento } from './game/end/bento';
 import { ART_WINDOW, artChips, cardDrawing, cardLabel } from './game/end/cardDrawing';
@@ -432,17 +432,15 @@ onUnmounted(() => {
         </div>
       </div>
       <div class="actbar">
-        <RebasedButton
+        <EnterBar
           v-if="invitation"
-          class="gbar actmain"
+          class="actmain"
           :href="invitation.href"
           @click="measured('create_own', { placement: 'end' })"
         >
-          <span class="gbart">Play your own</span><span class="gkey" aria-hidden="true"><EnterMark /></span>
-        </RebasedButton>
-        <RebasedButton v-else class="gbar actmain" :disabled="busy" @click="share">
-          <span class="gbart">Share your card</span><span class="gkey" aria-hidden="true"><EnterMark /></span>
-        </RebasedButton>
+          Play your own
+        </EnterBar>
+        <EnterBar v-else class="actmain" :disabled="busy" @click="share">Share your card</EnterBar>
         <div class="actlinks">
           <RebasedButton v-if="invitation" class="glink" category="tertiary" :disabled="busy" @click="share">
             Share this card
@@ -916,7 +914,7 @@ small {
 .end.arrive .actmain::before {
   animation: ebarover 0.28s steps(1, end) 1.25s backwards;
 }
-.end.arrive .actmain > * {
+.end.arrive .actmain > :deep(*) {
   animation: ecut 0.01s steps(1, end) 1.46s backwards;
 }
 .end.arrive .actlinks > * {
