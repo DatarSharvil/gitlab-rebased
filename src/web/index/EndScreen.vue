@@ -33,6 +33,7 @@ import {
   shareCard,
 } from './game/end/sharing';
 import GameLockup from './game/GameLockup.vue';
+import './game/gameButtons.css';
 import './game/gameTokens.css';
 import { eo } from './game/kitPalette';
 import { COLLECTIBLES } from './game/level';
@@ -45,6 +46,7 @@ const {
   year,
   got = 0,
   levels = 13,
+  played = true,
   invitation = undefined,
 } = defineProps<{
   figures: EndCardSources;
@@ -52,6 +54,7 @@ const {
   year: string;
   got?: number;
   levels?: number;
+  played?: boolean;
   invitation?: Invitation;
 }>();
 
@@ -73,7 +76,12 @@ const picks = ref<StatKey[]>([...FIRST_PICKS]);
 const viewing = ref<ArchetypeKey | null>(null);
 const shown = computed(() => (viewing.value ? sampleCard(card.value, viewing.value) : card.value));
 const tiles = computed(() =>
-  bento({ card: card.value, duo: figures.duoReviewedMRs, got, collectibles: COLLECTIBLES.length }),
+  bento({
+    card: card.value,
+    duo: figures.duoReviewedMRs,
+    got: played ? got : undefined,
+    collectibles: COLLECTIBLES.length,
+  }),
 );
 const archOpen = ref(false);
 const note = ref('');
@@ -191,7 +199,7 @@ const copy = computed(() =>
         label: `A sample ${shown.value.role} card`,
       }
     : {
-        eyebrow: `Rebased ${year} · run complete`,
+        eyebrow: played ? `Rebased ${year} · run complete` : `Rebased ${year}`,
         headline: 'What a year.',
         body: invitation
           ? `@${username}'s year in one card. Now play your own.`
@@ -359,7 +367,7 @@ onUnmounted(() => {
     <canvas ref="field" class="endbg" aria-hidden="true" />
     <div class="endchrome" aria-hidden="true">
       <span class="lk"><GameLockup /></span>
-      <span class="fol">{{ levels }}<i> / {{ levels }}</i> · run complete</span>
+      <span v-if="played" class="fol">{{ levels }}<i> / {{ levels }}</i> · run complete</span>
     </div>
     <div class="ex">
       <div class="infocol">
@@ -430,8 +438,7 @@ onUnmounted(() => {
           :href="invitation.href"
           @click="measured('create_own', { placement: 'end' })"
         >
-          <span class="gbart">Play your own GitLab Rebased</span
-          ><span class="gkey" aria-hidden="true"><EnterMark /></span>
+          <span class="gbart">Play your own</span><span class="gkey" aria-hidden="true"><EnterMark /></span>
         </RebasedButton>
         <RebasedButton v-else class="gbar actmain" :disabled="busy" @click="share">
           <span class="gbart">Share your card</span><span class="gkey" aria-hidden="true"><EnterMark /></span>
@@ -700,6 +707,9 @@ h2 {
 .bento > .wide {
   grid-column: span 3;
 }
+.bento > .fill {
+  grid-column: span 2;
+}
 .lb {
   font: 500 10px / 1.3 var(--f-mono);
   letter-spacing: 0.06em;
@@ -798,83 +808,11 @@ h2 {
   padding-top: 28px;
   border-top: 1px solid rgba(247, 247, 245, 0.14);
 }
-.actmain {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: min(100%, 360px);
-  height: 48px;
-  padding: 0 48px 0 24px;
-  border: 0;
-  border-radius: 0;
-  background: var(--fg);
-  color: #18171d;
-  font: 500 14px / 1.5 var(--f-sans);
-  text-decoration: none;
-  cursor: pointer;
-}
-.actmain:hover {
-  background: #fff;
-  color: #18171d;
-}
-.actmain:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 2px;
-}
-.gkey {
-  position: absolute;
-  right: 0;
-  top: 0;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  background: #18171d;
-}
-.gkey::before {
-  content: "";
-  grid-area: 1 / 1;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--fg);
-}
-.gkey :deep(svg) {
-  grid-area: 1 / 1;
-  color: #18171d;
-  position: relative;
-  z-index: 1;
-}
 .actlinks {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 22px;
-}
-.glink {
-  position: static;
-  min-height: 0;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  color: var(--fg2);
-  font: 500 12px / 1 var(--f-mono);
-  letter-spacing: 0.04em;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.glink:hover {
-  background: none;
-  color: var(--fg);
-}
-.glink:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 3px;
 }
 small {
   font: 500 10px / 1.5 var(--f-mono);
@@ -1072,13 +1010,6 @@ small {
   }
   .bento > .l b {
     font-size: 44px;
-  }
-}
-@media (pointer: coarse) {
-  .glink {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
   }
 }
 </style>

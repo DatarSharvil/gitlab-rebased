@@ -43,6 +43,7 @@ const {
   whoseYear = '',
   final = false,
   wiping = false,
+  paused = false,
 } = defineProps<{
   story: StoryLevel;
   level: Level;
@@ -55,9 +56,10 @@ const {
   whoseYear?: string;
   final?: boolean;
   wiping?: boolean;
+  paused?: boolean;
 }>();
 
-const pill = computed(() => pillOf(invitation, story.id));
+const pill = computed(() => pillOf(invitation, 'level'));
 
 const BEAT_AFTER_BEAM_OUT = 900;
 const GRAIN_TILE = 220;
@@ -130,7 +132,7 @@ const sync = (now: Play, live: boolean) => {
   held.value = !!now.level.captionHeld;
   carried.value = slotsFilled(now);
   popped.value = poppedSlot(now);
-  for (const event of now.events.splice(0)) {
+  for (const event of paused ? [] : now.events.splice(0)) {
     if (event.kind === 'toast') {
       toast.value = { text: event.text, key: ++toasts };
       if (live) speak(event.text);
@@ -199,7 +201,7 @@ const loop = frameLoop((dt) => {
 });
 
 const live = () => {
-  if (play) loop.start();
+  if (play && !paused) loop.start();
 };
 
 const start = () => {
@@ -215,17 +217,18 @@ const start = () => {
 
 const refit = () => {
   if (!play) return;
-  if (!loop.running) {
+  if (!loop.running && !paused) {
     start();
     return;
   }
   fitView();
   resizePlay(play, { W: view.W, H: view.H });
+  if (paused) draw();
 };
 
 const keyDown = (event: KeyboardEvent) => {
   const control = controlFor(event);
-  if (!control || !play) return;
+  if (!control || !play || paused) return;
   event.preventDefault();
   live();
   if (control === 'restart') {
@@ -238,7 +241,7 @@ const keyDown = (event: KeyboardEvent) => {
 
 const keyUp = (event: KeyboardEvent) => {
   const control = controlOf(event.key);
-  if (!play || !control || control === 'restart') return;
+  if (!play || !control || control === 'restart' || paused) return;
   play.held[control] = false;
 };
 
@@ -249,7 +252,7 @@ const letGo = () => {
 };
 
 const hold = (thumb: 'left' | 'right' | 'jump', down: boolean) => {
-  if (!play) return;
+  if (!play || paused) return;
   live();
   if (thumb === 'jump') {
     if (down) pressJump(play);
@@ -269,6 +272,15 @@ const onRestart = () => {
   restart(play);
   onRestarted?.();
 };
+
+watch(
+  () => paused,
+  (now) => {
+    if (!now) return live();
+    loop.stop();
+    letGo();
+  },
+);
 
 watch(
   () => level,

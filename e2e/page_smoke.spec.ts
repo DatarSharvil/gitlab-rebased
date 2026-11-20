@@ -304,13 +304,33 @@ test.describe('every published page', () => {
 
     const started = async (page: Page) => {
       await page.goto('/index.html', { waitUntil: 'load' });
+      await page.getByRole('button', { name: 'Play', exact: true }).press('Enter');
       await expect(page.getByRole('button', { name: 'Skip level and beam to the next' })).toBeVisible();
     };
 
-    test('opens straight onto Boot, announced, with no loader and nothing to start', async ({ page }) => {
+    test('pauses on a start screen over Boot, with Play focused and nothing else to operate', async ({ page }) => {
+      await page.goto('/index.html', { waitUntil: 'load' });
+
+      await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeFocused();
+      await expect(page.getByRole('button', { name: 'Skip level and beam to the next' })).toBeHidden();
+      const { violations } = await new AxeBuilder({ page }).include('.start-screen').analyze();
+      expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
+    });
+
+    test('skips from the start screen to the card, and runs again from Boot', async ({ page }) => {
+      await page.goto('/index.html', { waitUntil: 'load' });
+
+      await page.getByRole('button', { name: 'Skip to the card' }).click();
+      await expect(page.getByText('run complete')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Run again' }).click();
+
+      await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
+      await expect(page.getByRole('button', { name: 'Play', exact: true })).toHaveCount(0);
+    });
+
+    test('plays on into Boot, announced, with no loader', async ({ page }) => {
       await started(page);
 
-      await expect(page.getByRole('button', { name: /Start your run/ })).toHaveCount(0);
       await expect(page.getByRole('main')).toBeAttached();
       await expect(page.locator('.caption h2')).toBeVisible();
       await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
@@ -352,10 +372,15 @@ test.describe('every published page', () => {
   test.describe('the run on a phone held upright', () => {
     test.use({ reducedMotion: 'reduce', viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
 
-    test('asks for the phone to be turned sideways', async ({ page }) => {
+    test('asks for the phone to be turned sideways once a level starts, not on the start screen', async ({ page }) => {
       await page.goto('/index.html', { waitUntil: 'load' });
+      const rotate = page.getByRole('status').filter({ hasText: 'Turn your phone sideways' });
+      await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+      await expect(rotate).toBeHidden();
 
-      await expect(page.getByRole('status').filter({ hasText: 'Turn your phone sideways' })).toBeVisible();
+      await page.getByRole('button', { name: 'Play', exact: true }).tap();
+
+      await expect(rotate).toBeVisible();
     });
   });
 

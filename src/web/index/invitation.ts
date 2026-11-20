@@ -1,6 +1,5 @@
 import { type ShallowRef, shallowReadonly, shallowRef } from 'vue';
 import { sameUsername } from '~/shared/usernames';
-import type { LevelId } from './storyLevels';
 
 export interface Invitation {
   readonly href: string;
@@ -12,13 +11,11 @@ export const invitationFor = (subject: string, viewer: { username: string } | un
   viewer !== undefined && sameUsername(viewer.username, subject) ? undefined : { href: HOME };
 
 export interface Pill extends Invitation {
-  readonly placement: 'boot' | 'level';
+  readonly placement: 'start' | 'level';
 }
 
-export const pillOf = (invitation: Invitation | undefined, level: LevelId): Pill | undefined => {
-  if (invitation === undefined) return undefined;
-  return { ...invitation, placement: level === 'boot' ? 'boot' : 'level' };
-};
+export const pillOf = (invitation: Invitation | undefined, placement: Pill['placement']): Pill | undefined =>
+  invitation === undefined ? undefined : { ...invitation, placement };
 
 const held = shallowRef<Invitation>();
 

@@ -1,5 +1,5 @@
 // Ported from kit 2026-11-08: the opening, the wipe and the finale (game.js 1153-1161, 1320-1328, 1402-1412).
-export type RunPhase = 'opening' | 'playing' | 'wiping' | 'finale' | 'ended';
+export type RunPhase = 'opening' | 'start' | 'playing' | 'wiping' | 'finale' | 'ended';
 
 export interface Wipe {
   t: number;
@@ -13,6 +13,7 @@ export type RunEvent = { kind: 'entered'; index: number } | { kind: 'ended' };
 export interface Run {
   phase: RunPhase;
   still: boolean;
+  startScreen: boolean;
   levels: number;
   index: number;
   warp: number;
@@ -24,6 +25,7 @@ export interface Run {
 export interface RunOptions {
   levels: number;
   still?: boolean;
+  startScreen?: boolean;
 }
 
 const WIPE = { full: 2.8, short: 1.2 } as const;
@@ -36,9 +38,10 @@ export const CARD_UNTIL = 0.84;
 
 export const wipeSeconds = (run: Pick<Run, 'still'>) => (run.still ? WIPE.short : WIPE.full);
 
-export const createRun = ({ levels, still = false }: RunOptions): Run => ({
+export const createRun = ({ levels, still = false, startScreen = false }: RunOptions): Run => ({
   phase: 'opening',
   still,
+  startScreen,
   levels,
   index: -1,
   warp: 0,
@@ -56,10 +59,24 @@ export const startRun = (run: Run): RunEvent[] => {
   if (run.index >= 0) return [];
   run.warp = 0;
   if (run.still) {
-    run.phase = 'playing';
+    run.phase = openedOnto(run);
     run.chrome = true;
   }
   return [enterLevel(run, 0)];
+};
+
+const openedOnto = (run: Run): RunPhase => (run.startScreen ? 'start' : 'playing');
+
+export const playFromStart = (run: Run): RunEvent[] => {
+  if (run.phase === 'start') run.phase = 'playing';
+  return [];
+};
+
+export const pickLevel = (run: Run, index: number): RunEvent[] => {
+  if (run.phase !== 'start' || index <= 0) return playFromStart(run);
+  run.phase = 'wiping';
+  run.wipe = { t: 0, to: index, card: false, swapped: false };
+  return [];
 };
 
 const ended = (run: Run): RunEvent[] => {
@@ -67,6 +84,9 @@ const ended = (run: Run): RunEvent[] => {
   run.wipe = null;
   return [{ kind: 'ended' }];
 };
+
+export const skipToCard = (run: Run): RunEvent[] =>
+  run.phase === 'start' || (run.startScreen && run.phase === 'opening') ? ended(run) : [];
 
 export const beamedOut = (run: Run): RunEvent[] => {
   const clearing = run.phase === 'wiping' && run.wipe?.swapped;
@@ -114,7 +134,7 @@ export const stepRun = (run: Run, dt: number): RunEvent[] => {
     case 'opening':
       run.warp += dt;
       run.chrome = run.warp >= CHROME_AT;
-      if (run.warp >= OPEN) run.phase = 'playing';
+      if (run.warp >= OPEN) run.phase = openedOnto(run);
       return [];
     case 'wiping':
       return run.wipe ? stepWipe(run, run.wipe, dt) : [];

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
+import { pageHref } from '../components/sitePages';
+import { type DeepLink, deepLinkOf } from './deepLink';
 import EndScreen from './EndScreen.vue';
 import './game/gameTokens.css';
 import type { Level } from './game/engine';
@@ -14,17 +16,30 @@ import { type RunLevel, runLevels } from './game/levelPlans';
 import { padded } from './game/levelText';
 import { drawOpening, type OpeningField } from './game/opening';
 import type { KeyScript } from './game/playLevel';
-import { beamedOut, createRun, type Run, type RunEvent, restartRun, startRun, stepRun, wipeSeconds } from './game/run';
+import {
+  beamedOut,
+  createRun,
+  pickLevel,
+  playFromStart,
+  type Run,
+  type RunEvent,
+  restartRun,
+  skipToCard,
+  startRun,
+  stepRun,
+  wipeSeconds,
+} from './game/run';
 import { cssSize, fitView as fitted, type View } from './game/view';
 import { drawWipe, type WipeField, type WipeSurface, wipeAtmosphere, wipeField, wipeSurface } from './game/wipe';
 import { useInvitation } from './invitation';
 import LevelCard from './LevelCard.vue';
+import StartScreen from './StartScreen.vue';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
-import type { StoryContext } from './storyLevels';
+import type { StoryContext, StoryLevel } from './storyLevels';
 import { storyLevels } from './storyLevels';
 
-export type RunOpening = 'boot' | 'card';
+export type RunOpening = 'boot' | 'level-card';
 
 const {
   figures,
@@ -59,6 +74,9 @@ const playing = shallowRef<Playing | null>(null);
 const canvasSize = ref({ width: '0px', height: '0px' });
 const got = ref(0);
 const total = ref(0);
+const stories = shallowRef<StoryLevel[]>([]);
+const skipped = ref(false);
+const picking = ref(false);
 
 const reduced = useReducedMotion();
 const invitation = useInvitation();
@@ -73,12 +91,16 @@ let resizing: ResizeObserver | undefined;
 let first: Playing | undefined;
 let pending: Playing | undefined;
 let finale: Finale | undefined;
+let linkedTo: DeepLink | undefined;
 let point: Point = { x: 240, y: 150 };
 
 const canvasOf: CanvasOf = (width, height) =>
   Object.assign(document.createElement('canvas'), { width: Math.max(1, width | 0), height: Math.max(1, height | 0) });
 
-const gated = computed(() => (!chrome.value && phase.value !== 'ended') || phase.value === 'finale');
+const gated = computed(
+  () => (!chrome.value && phase.value !== 'ended') || phase.value === 'finale' || phase.value === 'start',
+);
+const whoseYear = computed(() => `@${context.reader.username}'s ${context.gitlabYear}`);
 
 const playingOf = (runLevel: RunLevel): Playing => {
   const { story, plan } = runLevel;
@@ -105,6 +127,7 @@ const handle = (events: RunEvent[]) => {
       playing.value = opening ?? (each ? playingOf(each) : null);
       first = undefined;
       pending = undefined;
+      picking.value = false;
     } else if (event.kind === 'ended') playing.value = null;
   }
 };
@@ -138,6 +161,7 @@ const draw = () => {
 const advance = (dt: number) => {
   if (!run) return;
   handle(stepRun(run, dt));
+  followLink();
   draw();
   sync();
 };
@@ -161,6 +185,7 @@ const start = () => {
   if (!run) return;
   first = firstLevel();
   handle(startRun(run));
+  followLink();
   sync();
 };
 
@@ -181,17 +206,8 @@ const cardPoint = (): Point => {
   };
 };
 
-const toNext = (beamed?: BeamedOut) => {
-  if (!run) return;
-  if (beamed) got.value = beamed.got;
-  const next = levels[run.index + 1];
-  if (!next) {
-    const at = beamed?.at ?? { x: view.W / 2, y: view.H / 2 };
-    finale = finaleOf(canvasOf, beamed?.frame ?? null, view.W, view.H, at, cardPoint());
-    handle(beamedOut(run));
-    sync();
-    return;
-  }
+const wipeTo = (index: number) => {
+  const next = levels[index];
   pending = next ? playingOf(next) : undefined;
   const story = pending?.story;
   wiping = wipeField(canvasOf, view.W, view.H, pending?.level.kitId ?? null, story?.name ?? '');
@@ -202,14 +218,54 @@ const toNext = (beamed?: BeamedOut) => {
     name: story?.name ?? '',
     objective: story?.objective ?? '',
   };
+};
+
+const toNext = (beamed?: BeamedOut) => {
+  if (!run) return;
+  if (beamed) got.value = beamed.got;
+  if (levels[run.index + 1]) wipeTo(run.index + 1);
+  else {
+    const at = beamed?.at ?? { x: view.W / 2, y: view.H / 2 };
+    finale = finaleOf(canvasOf, beamed?.frame ?? null, view.W, view.H, at, cardPoint());
+  }
   handle(beamedOut(run));
   sync();
 };
 
 const again = () => {
   if (!run) return;
+  skipped.value = false;
   handle(restartRun(run));
   sync();
+};
+
+const playOn = () => {
+  if (!run) return;
+  handle(playFromStart(run));
+  sync();
+};
+
+const pick = (index: number) => {
+  if (!run) return;
+  if (index > 0) wipeTo(index);
+  picking.value = index > 0;
+  handle(pickLevel(run, index));
+  sync();
+};
+
+const toCard = () => {
+  if (!run) return;
+  skipped.value = true;
+  handle(skipToCard(run));
+  sync();
+};
+
+const followLink = () => {
+  if (!run || linkedTo === undefined || (linkedTo !== 'card' && run.phase !== 'start')) return;
+  const to = linkedTo;
+  linkedTo = undefined;
+  if (to === 'card') toCard();
+  else pick(to);
 };
 
 const opened = (run: Run) => {
@@ -234,13 +290,20 @@ const keyDown = (event: KeyboardEvent) => {
 onMounted(() => {
   levels = runLevels(storyLevels(figures, context));
   total.value = levels.length;
-  const started = createRun({ levels: levels.length, still: reduced.value });
+  stories.value = levels.map(({ story }) => story);
+  const startScreen = opens === 'boot';
+  if (startScreen)
+    linkedTo = deepLinkOf(
+      window.location.hash,
+      stories.value.map(({ id }) => id),
+    );
+  const started = createRun({ levels: levels.length, still: reduced.value, startScreen });
   run = started;
   fitView();
   window.addEventListener('keydown', keyDown);
   resizing = new ResizeObserver(refit);
   if (root.value) resizing.observe(root.value);
-  if (opens === 'card') {
+  if (opens === 'level-card') {
     opened(started);
     draw();
     sync();
@@ -262,7 +325,14 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="root" :class="['story-run', 'game-tokens', { gated, spread: card.shown, wiping: phase === 'wiping' }]">
+  <div
+    ref="root"
+    :class="[
+      'story-run',
+      'game-tokens',
+      { gated, opening: phase === 'opening', spread: card.shown, wiping: phase === 'wiping' },
+    ]"
+  >
     <StoryGame
       v-if="playing"
       :story="playing.story"
@@ -275,10 +345,21 @@ onUnmounted(() => {
       :on-beamed-out="toNext"
       :on-restarted="again"
       :invitation="invitation"
-      :whose-year="`@${context.reader.username}'s ${context.gitlabYear}`"
+      :whose-year="whoseYear"
+      :paused="phase === 'start' || picking"
     />
     <canvas ref="canvas" class="overlay" aria-hidden="true" :style="canvasSize" />
     <LevelCard v-bind="card" />
+    <StartScreen
+      v-if="phase === 'start'"
+      :levels="stories"
+      :dashboard-href="pageHref(context.base ?? '', 'dashboard')"
+      :whose-year="whoseYear"
+      :invitation="invitation"
+      @play="playOn"
+      @card="toCard"
+      @level="pick"
+    />
     <EndScreen
       v-if="phase === 'ended'"
       :figures="figures"
@@ -286,6 +367,7 @@ onUnmounted(() => {
       :year="context.gitlabYear"
       :got="got"
       :levels="total"
+      :played="!skipped"
       :invitation="invitation"
       @replay="again"
     />
@@ -317,20 +399,21 @@ onUnmounted(() => {
   display: block;
   pointer-events: none;
 }
-.gated :deep(.hud),
-.gated :deep(.caption),
-.gated :deep(.pad),
-.gated :deep(.tips),
-.gated :deep(.invite-pill),
-.gated :deep(.rotate) {
+.gated > .story-game :deep(.hud),
+.gated > .story-game :deep(.caption),
+.gated > .story-game :deep(.pad),
+.gated > .story-game :deep(.tips),
+.gated > .story-game :deep(.invite-pill),
+.gated > .story-game :deep(.rotate),
+.opening > .story-game :deep(.rotate) {
   visibility: hidden;
 }
 .spread :deep(.hud > :not(.top-left)) {
   visibility: hidden;
 }
-.wiping :deep(.tips),
-.wiping :deep(.caption),
-.wiping :deep(.invite-pill) {
+.wiping > .story-game :deep(.tips),
+.wiping > .story-game :deep(.caption),
+.wiping > .story-game :deep(.invite-pill) {
   visibility: hidden;
   animation: none;
 }
