@@ -155,8 +155,8 @@ out on the pad at its end. Brand orange belongs to the runner, a collectible's g
 level it appears only where the kit draws it.
 _Avoid_: player, protagonist, avatar, lead block
 
-**Collectible** — the object above a ledge in most levels; each one taken widens the runner's visor light and threads
-its cloak. What the reader reads calls it an artifact, the kit's word: the HUD, Boot and the end screen.
+**Collectible** — the object above a ledge in most levels; each one taken widens the runner's visor light and lights
+more of its collar. What the reader reads calls it an artifact, the kit's word: the HUD, Boot and the end screen.
 _Avoid_: artifact, which here is a claude.ai page
 
 **Gate field** — a dithered beam over a breathing grid. Every service page stands on it, with the HUD, except while a

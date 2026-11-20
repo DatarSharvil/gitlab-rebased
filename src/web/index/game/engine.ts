@@ -18,7 +18,7 @@ export interface Runner {
   jumps: number;
   face: 1 | -1;
   walk: number;
-  blink: number;
+  land: number;
   hidden: boolean;
   coy: number;
   buf: number;
@@ -61,6 +61,7 @@ export const GRAVITY = 420;
 export const GLIDE_GRAVITY = 120;
 export const GLIDE_FALL = 34;
 export const COYOTE = 0.1;
+export const LAND_HOLD = 0.12;
 export const JUMP_BUFFER = 0.12;
 const PAD_HOLD = 0.45;
 const WALL = 44;
@@ -106,7 +107,7 @@ const freshRunner = (): Runner => ({
   jumps: 0,
   face: 1,
   walk: 0,
-  blink: 0,
+  land: 0,
   hidden: false,
   coy: 0,
   buf: 0,
@@ -298,8 +299,8 @@ const stepMotes = (play: Play, dt: number) => {
 };
 
 const visorXY = (ch: Runner): [number, number] => [
-  Math.round(ch.x) - Math.floor(SW / 2) + (ch.face > 0 ? 14 : 9),
-  Math.round(ch.y) - SH + 9,
+  Math.round(ch.x) - Math.floor(SW / 2) + (ch.face > 0 ? 19 : SW - 1 - 19),
+  Math.round(ch.y) - SH + 8,
 ];
 
 export const RANGE = [64, 84, 108, 136] as const;
@@ -426,6 +427,7 @@ export const stepPlay = (play: Play, dt: number) => {
       ch.air = 0;
       ch.jumps = 0;
       ch.spin = 0;
+      ch.land = LAND_HOLD;
     } else ch.y = ny;
   } else {
     const floor = floorBelow(plats, ch.x, ch.y - 2, ch.y + 2);
@@ -440,8 +442,7 @@ export const stepPlay = (play: Play, dt: number) => {
     ch.spin += dt;
     if (ch.spin > 0.5 || !ch.air) ch.spin = 0;
   }
-  if (ch.blink > 0) ch.blink -= dt;
-  else if (play.random() < dt * 0.3) ch.blink = 0.1;
+  if (ch.land > 0) ch.land -= dt;
   const { W, H } = play.view;
   play.cam = lerp(play.cam, clamp(ch.x - W * 0.42, 0, Math.max(0, LW - W)), Math.min(1, dt * 4));
   play.camY = lerp(play.camY, clamp(ch.y - H * 0.62, 0, Math.max(0, LH - H)), Math.min(1, dt * 3.5));

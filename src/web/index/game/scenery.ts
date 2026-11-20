@@ -469,7 +469,7 @@ export const reflect = (frame: Frame<Play>, mid: HTMLCanvasElement, PY: number, 
   const fy = Math.round(ch.y);
   const ox = fx - Math.floor(SW / 2);
   X.globalAlpha = 0.4;
-  for (const [x, y, c] of sprPx(play, 0, ch.face, ch.air > 0, 0)) {
+  for (const [x, y, c] of sprPx(play, ch.face, 0)) {
     if (c === SC.o || (y + Math.floor(T * 4)) % 5 === 0) continue;
     X.fillStyle = mixc(c, Vb[3], 0.5);
     X.fillRect(ox + x + Math.round(Math.sin(y * 0.5 + T * 2.2)), y0 + (SH - 1 - y) - (PY - fy), 1, 1);
