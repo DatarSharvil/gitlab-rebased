@@ -59,6 +59,7 @@ export interface CampLevel extends Level {
   fire: { x: number; on: boolean; lit: number };
   tent: { x: number };
   ledges: Ledge[];
+  board: { x: number; y: number; w: number; h: number; lines: string[] };
   blocks: Block[];
   litN: number;
   counted: number;
@@ -91,7 +92,12 @@ const blockAt = (hut: Hut, PY: number, { q, r }: Block): [number, number] => [
 export const camp = (story: CampStory): CampLevel => {
   const count = story.objects?.blocks?.count ?? 0;
   const lit = story.objects?.blocks?.lit ?? 0;
-  const sign = (story.sign ?? '').toUpperCase().replace(/[^A-Z-]/g, '');
+  const lines =
+    (story.sign ?? '')
+      .normalize('NFD')
+      .toUpperCase()
+      .replace(/[^A-Z0-9_./ -]/g, '')
+      .match(/.{1,20}$|.{0,19}[-_. ]|.{20}/g) ?? [];
   const stagger = Math.min(STAGGER, SPREAD / Math.max(1, lit));
   const per = story.objects?.blocks?.per ?? 1;
   const here = story.copy.counter?.total ?? lit * per;
@@ -105,6 +111,7 @@ export const camp = (story: CampStory): CampLevel => {
     fire: { x: 0, on: false, lit: 0 },
     tent: { x: 0 },
     ledges: [],
+    board: { x: 0, y: 0, w: 0, h: 0, lines },
     blocks: [],
     litN: 0,
     counted: 0,
@@ -130,6 +137,9 @@ export const camp = (story: CampStory): CampLevel => {
         { x: Math.round(LW * 0.22), w: 28, h: 22 },
         { x: Math.round(LW * 0.34), w: 26, h: 40 },
       ];
+      const w = Math.max(36, 4 * Math.max(...lines.map((line) => line.length)) + 4);
+      const h = 4 + 6 * Math.max(1, lines.length);
+      level.board = { x: hut.x - 50 - w, y: PY - 26 - h, w, h, lines };
       level.blocks = Array.from({ length: count }, (_, i) => {
         const c = i % PER_ROW;
         return { i, q: c < DOOR ? c : c + 1, r: Math.floor(i / PER_ROW), lit: 0, on: false };
@@ -245,16 +255,11 @@ export const camp = (story: CampStory): CampLevel => {
       }
       rect(g, hu.x + hu.w - 22, hu.roofY - 10, 8, 12, Vb[3]);
       rect(g, hu.x + hu.w - 22, hu.roofY - 10, 8, 1, Vb[6]);
-      const sx = hu.x - 70;
-      rect(g, sx, PY - 30, 3, 30, Vb[2]);
-      rect(g, sx - 16, PY - 36, 36, 10, Vb[2]);
-      rect(g, sx - 15, PY - 35, 34, 8, Vb[0]);
-      g.save();
-      g.beginPath();
-      g.rect(sx - 15, PY - 35, 34, 8);
-      g.clip();
-      digits(g, sign, sx - 13, PY - 34, 1, Vb[8]);
-      g.restore();
+      const bd = level.board;
+      rect(g, bd.x + bd.w / 2 - 2, PY - 30, 3, 30, Vb[2]);
+      rect(g, bd.x, bd.y, bd.w, bd.h, Vb[2]);
+      rect(g, bd.x + 1, bd.y + 1, bd.w - 2, bd.h - 2, Vb[0]);
+      for (const [i, line] of bd.lines.entries()) digits(g, line, bd.x + 3, bd.y + 2 + 6 * i, 1, Vb[8]);
       const F = level.fire;
       for (let k = 0; k < 7; k++) rect(g, F.x - 10 + k * 3, PY - 2, 2, 2, k % 2 ? Vb[4] : Vb[5]);
       rect(g, F.x - 5, PY - 4, 4, 2, '#2a1e22');

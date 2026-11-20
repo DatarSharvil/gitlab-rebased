@@ -50,6 +50,15 @@ describe('digits', () => {
     const columns = new Set(rects().map(([x]) => x));
     expect([...columns].sort((a, b) => Number(a) - Number(b))).toEqual([0, 1, 2, 6, 7, 8]);
   });
+
+  it('has a shape for every letter, digit and mark a project name keeps', () => {
+    const blank = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./'].filter((q) => {
+      const { g, rects } = recorded();
+      digits(g, q, 0, 0, 1, '#ffffff');
+      return rects().length === 0;
+    });
+    expect(blank).toEqual([]);
+  });
 });
 
 describe('the Duo block letters', () => {
