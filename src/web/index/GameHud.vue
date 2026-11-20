@@ -221,11 +221,27 @@ defineEmits<{ skip: []; restart: [] }>();
 }
 .control {
   pointer-events: auto;
+  gap: 8px;
+  min-height: 0;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
   font: 500 10px / 1 var(--f-mono);
   letter-spacing: 0.08em;
   color: var(--fg2);
 }
-.control kbd {
+.control:hover {
+  color: var(--fg);
+  border-bottom-color: var(--fg3);
+}
+.control:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.hud .control kbd {
   font-size: 10px;
   padding: 2px 4px 1px;
 }

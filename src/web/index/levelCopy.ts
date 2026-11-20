@@ -70,7 +70,7 @@ export const firstCommitCopy = (
   const [, month, day] = firstMergedOn.split('-').map(Number);
   return {
     arrival: {
-      headline: ['Your journey began on ', { figure: `${MONTH_ABBREVIATIONS[(month ?? 1) - 1]} ${day}`, key: true }],
+      headline: ['Your journey began on ', { figure: `${MONTH_ABBREVIATIONS[(month ?? 1) - 1]} ${day}` }],
       body: [['Your first step was one merge request.'], ['Everything after traces back to it.']],
     },
     tally: [
@@ -83,7 +83,7 @@ export const firstCommitCopy = (
 
 export const boardwalkCopy = (merged: number): LevelCopy => ({
   arrival: {
-    headline: ['You shipped ', { figure: merged, key: true }, ` ${plural(merged, 'change')}`],
+    headline: ['You shipped ', { figure: merged }, ` ${plural(merged, 'change')}`],
     body:
       merged === 1
         ? [['It went through review and landed.'], ['One plank, and the way across.']]
@@ -344,7 +344,11 @@ export const complexCopy = ({
   const litInWindows: Phrase[] = [{ figure: named }, ' lit in the windows.'];
   return {
     arrival: {
-      headline: [{ figure: counted(projects, 'project'), key: true }, ...(named ? ['. ', { figure: named }] : []), '.'],
+      headline: [
+        { figure: counted(projects, 'project'), key: true },
+        ...(named ? ['. ', { figure: named, key: true }] : []),
+        '.',
+      ],
       body: [alongTheWay(issueCount, commentCount)],
     },
     payoff:

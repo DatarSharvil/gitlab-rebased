@@ -134,8 +134,9 @@ requests, issues and epics, code, people.
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
 
 **Branded moment** — a large display element styled outside the design system on purpose: a level, its HUD and
-caption, a view's title. Anything a reader operates or reads a figure off — a control, a chart, a card — is not one, and
-follows Pajamas.
+caption, a view's title. Anything a reader reads a figure off — a chart, a dashboard card — is not one, and follows
+Pajamas. A control follows Pajamas too, except on the start screen, the end screen, the gate bar and in the HUD, where it
+is a `RebasedButton` drawn in the kit's style.
 _Avoid_: hero, custom section, off-system
 
 **Level** — one playable place in the run on the homepage, in the kit's order from Boot to Your class, each a module in
@@ -145,7 +146,7 @@ Boot and closes on the card. A level's Storybook stories are `Levels/<name>`; a 
 that in full, never a story.
 _Avoid_: frame, slide, chapter, room, scene, Storybook "story" unqualified
 
-**Level copy** — what a level says, in two parts: a headline whose key figure is set in orange, and a body in the
+**Level copy** — what a level says, in two parts: a headline whose key figure is boxed, and a body in the
 second person that carries the reader's other figures, with a counter line that counts up as the level fills. A clause
 whose figure the run withheld is left out, never filled.
 _Avoid_: frame copy, slide text, blurb, fact

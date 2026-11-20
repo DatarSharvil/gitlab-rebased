@@ -156,24 +156,24 @@ describe('Duo bay', () => {
 });
 
 describe('the level copy', () => {
-  it('sets each headline’s key figure for orange', () => {
+  it('boxes each headline’s key figure, at arrival and at payoff', () => {
     const headlines = Object.fromEntries(
-      levelsOf(duoReviewed).map(({ id, copy }) => [id, keyed((copy.payoff ?? copy.arrival).headline)]),
+      levelsOf(duoReviewed).map(({ id, copy }) => [id, [copy.arrival, copy.payoff].map((c) => c && keyed(c.headline))]),
     );
     expect(headlines).toEqual({
-      boot: ['2026'],
-      'first-commit': ['Jan 8'],
-      boardwalk: [34],
-      'glow-water': [18],
-      'duo-bay': [42],
-      'first-light': ['12 to 18'],
-      camp: [18],
-      beacons: ['8 beacons'],
-      'big-climb': ['March'],
-      'stilt-village': [244],
-      complex: ['9 projects'],
-      canal: ['main'],
-      'your-class': ['the Guardian'],
+      boot: [['2026'], undefined],
+      'first-commit': [[], undefined],
+      boardwalk: [[], [34]],
+      'glow-water': [[18], [18]],
+      'duo-bay': [[42], [42]],
+      'first-light': [['afternoon'], ['12 to 18']],
+      camp: [['gitlab-rebased'], [18]],
+      beacons: [[8], ['8 beacons']],
+      'big-climb': [[], ['March']],
+      'stilt-village': [['22 teammates'], [244]],
+      complex: [['9 projects', '22 people'], ['9 projects']],
+      canal: [[], ['main']],
+      'your-class': [[], ['the Guardian']],
     });
   });
 
