@@ -3,9 +3,9 @@ import { ICONS } from '../web/components/rebased/icon';
 import { markupOutsideRebased as markup } from './rebased_markup';
 
 const ARTWORK = new Set([
+  'src/web/components/EnterBar.vue',
   'src/web/components/Tanuki.astro',
   'src/web/components/readerCard/ArchetypeEmblem.vue',
-  'src/web/index/game/EnterMark.vue',
   'src/web/index/game/GameLockup.vue',
 ]);
 
