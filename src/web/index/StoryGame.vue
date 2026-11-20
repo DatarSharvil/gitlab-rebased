@@ -24,7 +24,7 @@ import { frameLoop } from './game/frameLoop';
 import { COARSE, controlFor, controlOf, PORTRAIT_TOUCH } from './game/input';
 import { arrivalAnnouncement } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
-import { cssSize, fitView as fitted, type View } from './game/view';
+import { cssSize, fitView as fitted, sameView, type View } from './game/view';
 import { type Invitation, pillOf } from './invitation';
 import LevelCaption from './LevelCaption.vue';
 import PlayYourOwn from './PlayYourOwn.vue';
@@ -216,7 +216,7 @@ const start = () => {
 };
 
 const refit = () => {
-  if (!play) return;
+  if (!play || !root.value || sameView(fitted(root.value), view)) return;
   if (!loop.running && !paused) {
     start();
     return;
@@ -294,11 +294,6 @@ watch(
 
 const orientationChanged = () => window.setTimeout(refit, 350);
 
-const viewportChanged = () => {
-  const height = window.visualViewport?.height ?? 0;
-  if (Math.abs(height - view.H * view.S) > 8) refit();
-};
-
 onMounted(() => {
   coarse = window.matchMedia(COARSE);
   portrait = window.matchMedia(PORTRAIT_TOUCH);
@@ -308,7 +303,6 @@ onMounted(() => {
   window.addEventListener('blur', letGo);
   window.addEventListener('resize', refit);
   window.addEventListener('orientationchange', orientationChanged);
-  window.visualViewport?.addEventListener('resize', viewportChanged);
 });
 
 onUnmounted(() => {
@@ -319,7 +313,6 @@ onUnmounted(() => {
   window.removeEventListener('blur', letGo);
   window.removeEventListener('resize', refit);
   window.removeEventListener('orientationchange', orientationChanged);
-  window.visualViewport?.removeEventListener('resize', viewportChanged);
 });
 </script>
 
@@ -371,7 +364,7 @@ onUnmounted(() => {
 .story-game {
   position: relative;
   width: 100%;
-  height: 100svh;
+  height: 100dvh;
   overflow: hidden;
   background: var(--ink);
   color: var(--fg);
