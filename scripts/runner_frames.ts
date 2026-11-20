@@ -72,6 +72,7 @@ const PLACED: Record<string, string> = {
 
 const LENS = new Set(['f', 'V', 'v', 'w', 'W']);
 const BODY_ROWS = 9;
+const TAIL_TONES = new Set(['e', 'T', 'U', 'u', 'x', 'X']);
 
 const grid = (cells: Cell[]) => {
   const map = new Map<string, string>();
@@ -92,6 +93,16 @@ const place = (cells: Cell[]) => {
     if (letter === 'e') map.set(key, 'T');
     if (letter === 'K') map.set(key, 'P');
     if (letter === 'q') map.set(key, 'p');
+  }
+  const queue = [...map].filter(([, letter]) => letter === 'T').map(([key]) => key);
+  for (const key of queue) {
+    const [row = 0, col = 0] = key.split(',').map(Number);
+    for (const next of [`${row - 1},${col}`, `${row + 1},${col}`, `${row},${col - 1}`, `${row},${col + 1}`]) {
+      const letter = map.get(next);
+      if (!letter || !TAIL_TONES.has(letter) || queue.includes(next)) continue;
+      if (letter === 'e') map.set(next, 'T');
+      queue.push(next);
+    }
   }
   const accent: [number, number][] = [];
   for (const [key, letter] of map) {

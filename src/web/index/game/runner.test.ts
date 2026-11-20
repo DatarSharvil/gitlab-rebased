@@ -3,7 +3,7 @@ import { hexRGB } from '../../components/hex';
 import { createPlay, type Play } from './engine';
 import { boot } from './levels/boot';
 import { driven } from './playLevel';
-import { COLLAR, cellsOf, collarOrder, FUR, LENS, litCount, type Pose, pose, SC, sprPx } from './runner';
+import { COLLAR, cellsOf, collarOrder, FUR, LENS, litCount, type Pose, pose, SC, sprPx, TAIL } from './runner';
 import { RUNNER_FRAMES } from './runnerFrames';
 
 const still = { air: 0, vx: 0, vy: 0, walk: 0, land: 0, glide: false };
@@ -83,6 +83,25 @@ describe('the runner art', () => {
         const hex = SC[cell.k] ?? '';
         if (ORANGE_HUE(hex)) expect(FUR.has(cell.k), `${p.set} ${p.i} ${cell.k} ${hex}`).toBe(true);
       }
+  });
+
+  it('marks the whole tail as tail, so the double-jump spin hides all of it', () => {
+    for (const p of everyPose()) {
+      const cells = cellsOf(p);
+      const at = new Map(cells.map((c) => [`${c.x},${c.y}`, c.k]));
+      for (const c of cells.filter((cell) => cell.k === 'e')) {
+        const near = [
+          at.get(`${c.x - 1},${c.y}`),
+          at.get(`${c.x + 1},${c.y}`),
+          at.get(`${c.x},${c.y - 1}`),
+          at.get(`${c.x},${c.y + 1}`),
+        ];
+        expect(
+          near.some((k) => k && TAIL.has(k)),
+          `${p.set} ${p.i} at ${c.x},${c.y}`,
+        ).toBe(false);
+      }
+    }
   });
 
   it('makes the visor lens the brightest colour on the runner', () => {
