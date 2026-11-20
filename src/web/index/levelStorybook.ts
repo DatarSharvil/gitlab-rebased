@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
-import { LIVE } from '../testing/visualShots';
 import { FIXTURE_YEAR, FIXTURES } from './figureFixtures';
 import type { LevelPlan } from './game/levelPlans';
 import { MOMENTS, type Moment } from './game/playLevel';
@@ -40,7 +39,6 @@ export const levelMeta = (plan: LevelPlan): Meta<LevelArgs> => ({
 export const levelStory = (figures: StoryFigures, moment: Moment = 'payoff'): StoryObj<Meta<LevelArgs>> => ({
   args: { moment },
   parameters: { figures },
-  ...(moment === 'playable' && { tags: [LIVE] }),
 });
 
 export const visitorStory = (figures: StoryFigures): StoryObj<Meta<LevelArgs>> => ({

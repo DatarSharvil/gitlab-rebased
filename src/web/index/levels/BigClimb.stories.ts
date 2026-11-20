@@ -14,7 +14,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Arrival: Story = levelStory(FIXTURES.guardian.figures, 'arrival');
-export const Playable: Story = levelStory(FIXTURES.guardian.figures, 'playable');
+export const Playable: Story = { ...levelStory(FIXTURES.guardian.figures, 'playable'), tags: ['live'] };
 
 export const Minimum: Story = levelStory(FIXTURES.minimum.figures);
 export const Sparse: Story = levelStory(FIXTURES.sparse.figures);

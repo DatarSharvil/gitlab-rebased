@@ -11,7 +11,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Arrival: Story = levelStory(DUO_CASES.reviewed, 'arrival');
-export const Playable: Story = levelStory(DUO_CASES.reviewed, 'playable');
+export const Playable: Story = { ...levelStory(DUO_CASES.reviewed, 'playable'), tags: ['live'] };
 
 export const Minimum: Story = levelStory(DUO_CASES.once);
 export const Duo: Story = levelStory(DUO_CASES.reviewed);
