@@ -359,12 +359,15 @@ test.describe('every published page', () => {
     });
   });
 
-  test('leaves the story by the action bar', async ({ page }) => {
+  test('leaves the story by the action bar, and the story’s edge-to-edge viewport with it', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'load' });
+    const viewport = page.locator('meta[name="viewport"]');
+    await expect(viewport).toHaveAttribute('content', /viewport-fit=cover/);
 
     await actionBar(page).getByRole('link', { name: 'Dashboard' }).click();
 
     await expect(page).toHaveURL(/dashboard/);
+    await expect(viewport).not.toHaveAttribute('content', /viewport-fit=cover/);
   });
 
   test('keeps each card’s filters behind a Filter button that says whether they are shown', async ({ page }) => {

@@ -18,7 +18,7 @@ const { currentPage, base, userInfo } = Astro.props;
 <nav
   id="action-bar"
   aria-label="Main"
-  class="rebased-action-bar gl-fixed gl-top-5 gl-inset-x-0 gl-mx-auto gl-w-fit gl-z-200 gl-flex gl-items-center gl-gap-2 gl-p-2 gl-rounded-full gl-border-1 gl-border-subtle gl-shadow-lg"
+  class="rebased-action-bar gl-fixed gl-inset-x-0 gl-mx-auto gl-w-fit gl-z-200 gl-flex gl-items-center gl-gap-2 gl-p-2 gl-rounded-full gl-border-1 gl-border-subtle gl-shadow-lg"
 >
   {NAVIGATED_PAGES.map(({ path, label, icon }) => (
     <RebasedButton
@@ -47,6 +47,7 @@ const { currentPage, base, userInfo } = Astro.props;
 
 <style>
   .rebased-action-bar {
+    top: calc(var(--gl-spacing-scale-5) + env(safe-area-inset-top, 0px));
     background-color: color-mix(in srgb, var(--gl-application-chrome-background-color) 70%, transparent);
     backdrop-filter: blur(20px) saturate(180%);
   }

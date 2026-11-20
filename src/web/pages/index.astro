@@ -10,6 +10,6 @@ const data = storyData(await readPublishedData());
 const { year, instanceUrl, lastUpdated, previewImage } = theRun;
 ---
 
-<Layout username={data.userInfo.username} year={year} instanceUrl={instanceUrl} previewImage={previewImage}>
+<Layout username={data.userInfo.username} year={year} instanceUrl={instanceUrl} previewImage={previewImage} edgeToEdge>
   <StoryView data={data} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="" />
 </Layout>
