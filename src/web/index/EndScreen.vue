@@ -7,9 +7,12 @@ import { measure as measured } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import type { ArchetypeKey } from './archetype';
 import EnterMark from './game/EnterMark.vue';
+import { LOOKS } from './game/end/archetypeLooks';
 import { bento } from './game/end/bento';
-import { cardDrawing, cardLabel } from './game/end/cardDrawing';
-import { type ArchetypeLook, cardPanel, cardPanelArgs, LOOKS } from './game/end/cardPanel';
+import { ART_WINDOW, artChips, cardDrawing, cardLabel } from './game/end/cardDrawing';
+import { buildAt, CARD_MOTION, cardMoves, frameDue } from './game/end/cardMotion';
+import type { Drawing } from './game/end/drawList';
+import { emblemArt } from './game/end/emblemArt';
 import {
   cardLine,
   type EndCardSources,
@@ -60,6 +63,7 @@ const field = useTemplateRef<HTMLCanvasElement>('field');
 const cardCanvas = useTemplateRef<HTMLCanvasElement>('cardCanvas');
 const headline = useTemplateRef<HTMLElement>('headline');
 const wrap = useTemplateRef<HTMLElement>('wrap');
+const live = useTemplateRef<HTMLCanvasElement>('live');
 
 const card = computed(() => endCard(figures, username, year));
 const picks = ref<StatKey[]>([...FIRST_PICKS]);
@@ -76,6 +80,8 @@ const on = ref(false);
 const tilt = ref('');
 const foil = ref({ x: '50%', y: '50%' });
 const touched = ref(false);
+const stage = ref<'still' | 'pre' | 'sweep'>('still');
+const liveOn = ref(false);
 const counted = useCountUp(
   () => (on.value ? tiles.value.map(({ value }) => (typeof value === 'number' ? value : 0)) : []),
   { delay: COUNT.from, stagger: COUNT.each, duration: COUNT.for, ease: eo },
@@ -84,6 +90,12 @@ const counted = useCountUp(
 const reduced = useReducedMotion();
 let focusing = 0;
 let ready = false;
+let animating = 0;
+let thumbing = 0;
+let introducing = 0;
+let introduced = false;
+let onScreen = true;
+let watcher: IntersectionObserver | undefined;
 
 const canvasOf = (width: number, height: number) =>
   Object.assign(document.createElement('canvas'), { width: Math.max(1, width | 0), height: Math.max(1, height | 0) });
@@ -104,15 +116,68 @@ const cardImage = () => {
   return new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
 };
 
-const thumb = (element: unknown, look: ArchetypeLook) => {
-  if (!(element instanceof HTMLCanvasElement) || !ready) return;
-  const drawing = {
-    width: 140,
-    height: 140,
-    ops: [cardPanel(0, 0, 140, cardPanelArgs(look, card.value.monthly, card.value.changes))],
-  };
-  paintDrawing(element, drawing, canvasOf);
+const artDrawing = (key: (typeof LOOKS)[number]['key'], size: number, t: number, build?: number): Drawing => ({
+  width: size,
+  height: size,
+  ops: [{ kind: 'raster', raster: emblemArt(key, size, t, build), x: 0, y: 0, w: size, h: size }],
+});
+
+/** One frame of the live layer: the art moving over the card's art window, its chips redrawn on top. */
+const liveFrame = (canvas: HTMLCanvasElement, key: (typeof LOOKS)[number]['key'], t: number, build?: number) => {
+  const size = CARD_MOTION.liveSize;
+  const k = size / ART_WINDOW.size;
+  const drawing = artDrawing(key, size, t, build);
+  drawing.ops.push({
+    kind: 'group',
+    x: -ART_WINDOW.x * k,
+    y: -ART_WINDOW.y * k,
+    scale: k,
+    ops: artChips(shown.value, measurer, ART_WINDOW.x, ART_WINDOW.y, ART_WINDOW.size),
+  });
+  paintDrawing(canvas, drawing, canvasOf);
 };
+
+const stopLive = () => {
+  cancelAnimationFrame(animating);
+  clearTimeout(introducing);
+  liveOn.value = false;
+};
+
+/** The shimmer, then the emblem building itself on the live layer, which then keeps moving. */
+const intro = (first: boolean) => {
+  stopLive();
+  const key = shown.value.archetype;
+  if (!key || !cardMoves({ reduced: reduced.value, archetype: key })) {
+    stage.value = 'still';
+    return;
+  }
+  const run = () => {
+    stage.value = 'pre';
+    requestAnimationFrame(() => {
+      stage.value = 'sweep';
+      liveOn.value = true;
+      const start = performance.now();
+      let last = Number.NEGATIVE_INFINITY;
+      const tick = (now: number) => {
+        animating = requestAnimationFrame(tick);
+        if (!frameDue({ now, last, hidden: document.hidden, onScreen })) return;
+        last = now;
+        if (live.value) liveFrame(live.value, key, now / 1000, buildAt(now - start));
+      };
+      animating = requestAnimationFrame(tick);
+    });
+  };
+  if (first) introducing = window.setTimeout(run, CARD_MOTION.delay);
+  else run();
+};
+
+const thumbs = () => [...(root.value?.querySelectorAll<HTMLCanvasElement>('.archrow canvas') ?? [])];
+
+const paintThumbs = (t: number) =>
+  thumbs().forEach((element, index) => {
+    const look = LOOKS[index];
+    if (look) paintDrawing(element, artDrawing(look.key, CARD_MOTION.thumbSize, t), canvasOf);
+  });
 
 const copy = computed(() =>
   shown.value.sample
@@ -208,18 +273,54 @@ const fontsLoaded = async () => {
 };
 
 watch([shown, picks], paintCard);
+watch(shown, () => {
+  if (introduced) intro(false);
+});
 watch(reduced, (still) => {
-  if (still) left();
+  if (!still) return;
+  left();
+  stopLive();
+  cancelAnimationFrame(thumbing);
+  stage.value = 'still';
 });
 watch(archOpen, async (open) => {
-  if (open) {
-    await nextTick();
-    root.value?.querySelectorAll<HTMLCanvasElement>('.archrow canvas').forEach((element, index) => {
-      const look = LOOKS[index];
-      if (look) thumb(element, look);
-    });
-  }
+  cancelAnimationFrame(thumbing);
+  if (!open) return;
+  await nextTick();
+  paintThumbs(1);
+  if (reduced.value) return;
+  let last = Number.NEGATIVE_INFINITY;
+  const tick = (now: number) => {
+    thumbing = requestAnimationFrame(tick);
+    if (!frameDue({ now, last, hidden: document.hidden, onScreen: true, every: CARD_MOTION.thumbFrame })) return;
+    last = now;
+    paintThumbs(now / 1000 + 1);
+  };
+  thumbing = requestAnimationFrame(tick);
 });
+
+/** The card shimmers in once it is at least 45% on screen; the live layer pauses whenever it is off. */
+const watchCard = () => {
+  const element = wrap.value;
+  if (!element || typeof IntersectionObserver === 'undefined') {
+    introduced = true;
+    intro(true);
+    return;
+  }
+  watcher = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        onScreen = entry.isIntersecting;
+        if (!introduced && entry.intersectionRatio >= CARD_MOTION.visible) {
+          introduced = true;
+          intro(true);
+        }
+      }
+    },
+    { threshold: [0, CARD_MOTION.visible] },
+  );
+  watcher.observe(element);
+};
 
 onMounted(async () => {
   paintField();
@@ -227,6 +328,8 @@ onMounted(async () => {
   await fontsLoaded();
   ready = true;
   paintCard();
+  if (cardMoves({ reduced: reduced.value, archetype: shown.value.archetype })) stage.value = 'pre';
+  watchCard();
   arrive.value = !reduced.value;
   focusing = window.setTimeout(
     () => headline.value?.focus({ preventScroll: true }),
@@ -240,6 +343,9 @@ onMounted(async () => {
 onUnmounted(() => {
   clearTimeout(focusing);
   window.removeEventListener('resize', paintField);
+  stopLive();
+  cancelAnimationFrame(thumbing);
+  watcher?.disconnect();
 });
 </script>
 
@@ -297,8 +403,17 @@ onUnmounted(() => {
           @pointerleave="left"
           @pointerup="lifted"
         >
-          <div class="tilt" :style="{ transform: tilt }">
+          <div :class="['tilt', stage]" :style="{ transform: tilt }">
             <canvas ref="cardCanvas" width="900" height="1240" role="img" :aria-label="copy.label" />
+            <canvas
+              ref="live"
+              class="live"
+              :width="CARD_MOTION.liveSize"
+              :height="CARD_MOTION.liveSize"
+              aria-hidden="true"
+              :hidden="!liveOn"
+              :style="CARD_MOTION.livePosition"
+            />
             <div class="foil" aria-hidden="true" :style="{ '--fx': foil.x, '--fy': foil.y }" />
           </div>
         </div>
@@ -334,8 +449,8 @@ onUnmounted(() => {
           </div>
           <ul class="archrow">
             <li v-for="look in LOOKS" :key="look.key">
-              <RebasedButton :aria-pressed="look.key === (shown.archetype ?? 'guardian')" @click="view(look.key)">
-                <canvas width="140" height="140" aria-hidden="true" />
+              <RebasedButton :aria-pressed="look.key === shown.archetype" @click="view(look.key)">
+                <canvas :width="CARD_MOTION.thumbSize" :height="CARD_MOTION.thumbSize" aria-hidden="true" />
                 <span>{{ look.role }}{{ look.key === card.archetype ? ' (you)' : '' }}</span>
               </RebasedButton>
             </li>
@@ -418,8 +533,66 @@ onUnmounted(() => {
   transform-style: preserve-3d;
   transition: transform 0.12s ease-out;
   overflow: hidden;
-  border: 1px solid rgba(247, 247, 245, 0.14);
+  border: 0;
+  border-radius: 4% / 2.9032%;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+.tilt.pre {
+  opacity: 0;
+}
+.tilt::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 60%;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 3;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    105deg,
+    transparent 0,
+    rgba(255, 255, 255, 0) 18%,
+    rgba(255, 255, 255, 0.55) 46%,
+    rgba(201, 190, 255, 0.5) 54%,
+    transparent 82%
+  );
+  transform: translateX(-112%);
+}
+.tilt.sweep {
+  animation: cmask 1.1s cubic-bezier(0.45, 0.05, 0.2, 1) backwards;
+}
+.tilt.sweep::after {
+  animation: cband 1.1s cubic-bezier(0.45, 0.05, 0.2, 1) backwards;
+}
+.tilt canvas.live {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+  z-index: 1;
+}
+.tilt canvas.live[hidden] {
+  display: none;
+}
+@keyframes cmask {
+  from {
+    mask: linear-gradient(105deg, #000 40%, transparent 60%) 100% 0 / 250% 100% no-repeat;
+  }
+  to {
+    mask: linear-gradient(105deg, #000 40%, transparent 60%) 0 0 / 250% 100% no-repeat;
+  }
+}
+@keyframes cband {
+  from {
+    opacity: 1;
+    transform: translateX(-112%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(138%);
+  }
 }
 .tilt canvas {
   display: block;
@@ -472,7 +645,7 @@ h2 {
   margin: 0;
   border: 0;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-auto-rows: minmax(92px, auto);
   grid-auto-flow: dense;
   gap: 1px;
@@ -762,27 +935,6 @@ small {
 .end.arrive .body {
   animation: ecut 0.01s steps(1, end) 0.4s backwards;
 }
-.cardwrap::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 9px;
-  height: 9px;
-  margin: -4px 0 0 -4px;
-  background: #f7f7f5;
-  opacity: 0;
-  pointer-events: none;
-  z-index: 2;
-}
-.end.arrive .cardwrap::before {
-  animation:
-    epoint 0.01s steps(1, end) 0.2s backwards,
-    ecut 0.01s steps(1, end) 0.5s reverse backwards;
-}
-.end.arrive .tilt {
-  animation: ecard 0.36s steps(1, end) 0.34s backwards;
-}
 .end.arrive .bento > * {
   animation: etile 0.28s steps(1, end) backwards;
   animation-delay: calc(0.62s + var(--i, 0) * 0.06s);
@@ -820,32 +972,6 @@ small {
   }
   100% {
     visibility: visible;
-  }
-}
-@keyframes epoint {
-  0% {
-    opacity: 0;
-  }
-  10%,
-  100% {
-    opacity: 1;
-  }
-}
-@keyframes ecard {
-  0% {
-    clip-path: inset(50% 50% 50% 50%);
-  }
-  25% {
-    clip-path: inset(46% 46% 46% 46%);
-  }
-  50% {
-    clip-path: inset(34% 34% 34% 34%);
-  }
-  75% {
-    clip-path: inset(14% 14% 14% 14%);
-  }
-  100% {
-    clip-path: inset(0 0 0 0);
   }
 }
 @keyframes etile {
@@ -897,11 +1023,19 @@ small {
   }
 }
 @media (max-width: 860px) {
+  .end {
+    padding-inline: max(16px, var(--sl)) max(16px, var(--sr));
+  }
+  .endchrome {
+    left: max(16px, var(--sl));
+    right: max(16px, var(--sr));
+  }
   .archrow {
     grid-template-columns: repeat(3, 1fr);
   }
   .ex {
-    grid-template-columns: 1fr;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "info" "card" "acts";
     gap: 28px;
   }
@@ -910,7 +1044,7 @@ small {
     margin: 0 auto;
   }
   .bento {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .bento > .l {
     grid-column: span 2;

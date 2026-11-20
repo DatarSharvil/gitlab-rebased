@@ -4,9 +4,10 @@ import type { Archetype } from '../../archetype';
 import type { Phrase } from '../../phrases';
 import type { StoryLevel } from '../../storyLevels';
 import { beam, glowAt, mist, rays, soft } from '../atmosphere';
+import { emblemRelic } from '../end/emblemArt';
 import { announce, collected, glitch, type Level, type Play, toast } from '../engine';
 import { bay, contextOf, ditherV } from '../kitDither';
-import { AMB, ARCH_ACCENT, B, COLD, clamp, eo, HC, type Hex, mixc, NIGHT_V, rgba, STONE, TAU, Vb } from '../kitPalette';
+import { AMB, B, COLD, clamp, eo, HC, type Hex, mixc, NIGHT_V, rgba, STONE, TAU, Vb } from '../kitPalette';
 import { COLLECTIBLES, type Frame, type LevelGeometry } from '../level';
 import { captionOf } from '../levelText';
 import { concrete, hazard, m4, PLATE, PT, padDraw, plating, slab } from '../materials';
@@ -67,7 +68,7 @@ interface Backdrop {
 
 export interface YourClassLevel extends Level {
   archetype: Archetype | null;
-  className: string;
+  className: string | null;
   plinth: Plinth;
   gate: Gate;
   ledge: { x: number; w: number; h: number };
@@ -104,11 +105,12 @@ const PALE = '#e1daf7';
 const PS = 5;
 const TILES = 14;
 
-export const relicInks = (archetype: Archetype | null): { X: Hex; H: Hex } => {
-  if (!archetype) return { X: LILAC, H: PALE };
-  const accent = ARCH_ACCENT[archetype.key];
-  return { X: accent, H: mixc(accent, B.bone, 0.6) };
-};
+/** The kit's relic inks, the same for every archetype: the shape says which class it is, not the colour. */
+export const RELIC_INKS: { X: Hex; H: Hex } = { X: LILAC, H: PALE };
+
+/** The relic the plinth prints: the archetype's emblem, or with no archetype the kit's neutral shield. */
+export const relicOf = (archetype: Archetype | null): readonly string[] =>
+  archetype ? emblemRelic(archetype.key) : RELIC;
 
 const figureOf = (phrases: readonly Phrase[] | undefined) => {
   const [first] = phrases ?? [];
@@ -129,8 +131,9 @@ const empty: LevelGeometry = {
 
 export const yourClass = (story: StoryLevel): YourClassLevel => {
   const archetype = 'archetype' in story ? story.archetype : null;
-  const className = archetype ? archetype.title.replace(/^The /, '') : 'Builder';
-  const ink = relicInks(archetype);
+  const className = archetype ? archetype.title.replace(/^The /, '') : null;
+  const ink = RELIC_INKS;
+  const relic = relicOf(archetype);
   const reviews = figureOf(story.copy.tally?.[0]);
   const changes = figureOf(story.copy.tally?.[1]);
   let backdrop: Backdrop | null = null;
@@ -267,8 +270,8 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
         hazard(g, a.x - 16, PY - 3, 32, 3, Vb[4], Vb[1]);
         rect(g, a.x - 6, PY - 22, 12, 8, Vb[3]);
       }
-      const rw = RELIC[0].length * PS;
-      const rh = RELIC.length * PS;
+      const rw = (relic[0] ?? '').length * PS;
+      const rh = relic.length * PS;
       const fx = P.x - rw / 2;
       const top = PY - P.h - 12 - rh - 30;
       const base = PY - P.h;
@@ -352,7 +355,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
         glitch(play, 4);
         level.rev = 0;
         level.flare = 1;
-        level.reveal = className;
+        level.reveal = className ?? undefined;
         if (print) print.rate = 0;
         const random = play.random;
         for (let i = 0; i < 120; i++)
@@ -366,7 +369,8 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
             p: random() * TAU,
             c: HC(random() * 64, play.T),
           });
-        announce(play, `Your class: ${className}. ${captionOf(story, true).body}`);
+        const body = captionOf(story, true).body;
+        announce(play, className ? `Your class: ${className}. ${body}` : body);
       }
       if (level.done) {
         level.rev = Math.min(1, level.rev + dt * 0.4);
@@ -374,7 +378,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
         if (level.rev >= 1 && !level.handed) {
           level.handed = true;
           level.reveal = undefined;
-          toast(play, `${className} · your class`);
+          if (className) toast(play, `${className} · your class`);
         }
         const Gt = level.gate;
         if (level.handed && (Gt.open > 0 || ch.x > Gt.x - 230)) {
@@ -396,8 +400,8 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       if (!backdrop) return;
       const { PY, pad } = level.geometry;
       const F = backdrop.frame;
-      const rows = RELIC.length;
-      const cols = RELIC[0].length;
+      const rows = relic.length;
+      const cols = (relic[0] ?? '').length;
       const q = level.asm * rows;
       const layer = Math.min(rows, Math.floor(q));
       const f = q - layer;
@@ -450,7 +454,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       for (let y = 0; y < rows; y++) {
         const li = rows - 1 - y;
         if (li > layer) continue;
-        const row = RELIC[y] ?? '';
+        const row = relic[y] ?? '';
         for (let x = 0; x < cols; x++) {
           const cell = row[x];
           if (cell === '.') continue;
@@ -559,7 +563,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
         rays(frame, px, py, W * 0.7, ink.X, 0.07 * u, 11, Math.PI * 1.7, -Math.PI / 2 + Math.sin(T * 0.1) * 0.1);
         soft(frame, px, py, W * 0.3, ink.X, 0.14 * u);
         X.globalCompositeOperation = 'source-over';
-        const nm = className.toUpperCase();
+        const nm = (className ?? '').toUpperCase();
         const h = Math.round(H * 0.05);
         const x0 = Math.round((W - duoW(nm, h)) / 2);
         const y0 = Math.round(H * 0.47);

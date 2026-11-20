@@ -24,7 +24,7 @@ export const CARD = {
   art: { aspect: 0.82, emblem: 0.92, faint: 0.22 },
 } as const;
 
-const viewWidth = EMBLEM.width / CARD.art.emblem;
+const viewWidth = Math.max(EMBLEM.width, EMBLEM.height / CARD.art.aspect) / CARD.art.emblem;
 
 export const EMBLEM_VIEW = {
   x: -(viewWidth - EMBLEM.width) / 2,

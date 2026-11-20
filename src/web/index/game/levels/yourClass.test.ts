@@ -3,10 +3,11 @@ import { drawnRun } from '../../../testing/drawnRun';
 import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
 import { type StoryLevel, storyLevels } from '../../storyLevels';
+import { emblemRelic } from '../end/emblemArt';
 import { createPlay, type Play } from '../engine';
 import { captionOf } from '../levelText';
 import { atMoment, driven, playLevel } from '../playLevel';
-import { relicInks, yourClass } from './yourClass';
+import { RELIC, relicOf, yourClass } from './yourClass';
 import { yourClassRoute } from './yourClassRoute';
 
 const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
@@ -70,40 +71,41 @@ describe('Your class', () => {
   });
 
   it.each([
-    ['guardian', 'Guardian', '#9fb6d6'],
-    ['mentor', 'Mentor', '#ffb347'],
-    ['engine', 'Engine', '#ff6a3a'],
-    ['pioneer', 'Pioneer', '#ff5fa2'],
-    ['refactorer', 'Refactorer', '#d8f55a'],
-    ['artisan', 'Artisan', '#c79bff'],
-  ] as const)('prints the %s relic in its emblem colour and reveals the class by name', (fixture, name, ink) => {
+    ['guardian', 'Guardian'],
+    ['mentor', 'Mentor'],
+    ['engine', 'Engine'],
+    ['pioneer', 'Pioneer'],
+    ['refactorer', 'Refactorer'],
+    ['artisan', 'Artisan'],
+  ] as const)('prints the %s relic in its own emblem’s shape and reveals the class by name', (fixture, name) => {
     const level = levelOf(FIXTURES[fixture].figures);
     const play = playLevel(level, yourClassRoute(), 40);
 
-    expect({ ink: relicInks(level.archetype).X, said: said(play) }).toEqual({
-      ink,
+    expect({ relic: relicOf(level.archetype), said: said(play) }).toEqual({
+      relic: emblemRelic(fixture),
       said: expect.arrayContaining([expect.stringMatching(`^Your class: ${name}\\. `), `${name} · your class`]),
     });
   });
 
-  it('prints the kit’s own relic and reveals a builder, no archetype, when the line counts were withheld', () => {
+  it('prints the kit’s own relic and reveals no class, never a stand-in, when the line counts were withheld', () => {
     const level = levelOf(linesWithheld(FIXTURES.guardian).figures);
     const play = playLevel(level, yourClassRoute(), 40);
 
     expect({
       archetype: level.archetype,
-      ink: relicInks(level.archetype),
+      relic: relicOf(level.archetype),
       said: said(play).slice(0, 2),
       beamedOut: play.beamedOut,
     }).toEqual({
       archetype: null,
-      ink: { X: '#a997e1', H: '#e1daf7' },
+      relic: RELIC,
       said: [
-        'Your class: Builder. Every change, review and comment shaped your year. The way out is ahead.',
-        'Builder · your class',
+        'Every change, review and comment shaped your year. The way out is ahead.',
+        expect.not.stringMatching(/your class/),
       ],
       beamedOut: true,
     });
+    expect(said(play).join('|')).not.toMatch(/Builder|your class/);
   });
 
   it('holds the class name across the frame while the reading lands, then hands it to the caption', () => {

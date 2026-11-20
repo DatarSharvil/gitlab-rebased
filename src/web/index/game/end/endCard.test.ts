@@ -53,12 +53,13 @@ describe('endCard', () => {
     expect(endCard(EDGE_CASES.nothingMerged, 'reader', FIXTURE_YEAR).tag).not.toMatch(/surge/);
   });
 
-  it('names the archetype by its role, and a withheld one a builder on the first material', () => {
+  it('names the archetype by its role, and names none where the year reads as no archetype', () => {
     const guardian = endCard(FIXTURES.guardian.figures, 'reader', FIXTURE_YEAR);
     const withheld = endCard(linesWithheld(FIXTURES.guardian).figures, 'reader', FIXTURE_YEAR);
 
     expect([guardian.archetype, guardian.role]).toEqual(['guardian', 'Guardian']);
-    expect([withheld.archetype, withheld.role, withheld.look.key]).toEqual([null, 'Builder', 'guardian']);
+    expect([withheld.archetype, withheld.role, withheld.look.key]).toEqual([null, null, 'refactorer']);
+    expect(cardLine(withheld, ['mrs'])).not.toMatch(/The /);
   });
 
   it('shows another archetype on the sample record, never the reader’s', () => {

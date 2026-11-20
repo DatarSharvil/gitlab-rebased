@@ -176,14 +176,19 @@ _Avoid_: biome, location, theme
 Artisan, decided by how much they reviewed against wrote, how much they merged, and what they added against removed.
 _Avoid_: personality, code personality, Machine, Builder
 
-**Emblem** — an archetype's pixel mark, drawn at the top of the dashboard by `ArchetypeEmblem.vue` in
-`src/web/components/readerCard/`.
-_Avoid_: builder's scene, icon, badge
+**Emblem** — an archetype's shape, one per archetype, drawn three ways: flat at the top of the dashboard, as the relic
+Your class assembles, and in depth in the card's art panel. What the reader reads calls the Your class drawing a relic,
+the kit's word.
+_Avoid_: symbol, relic, builder's scene, icon, badge
 
 **Card** — the reader's year as a card, closing the run: their handle, their archetype, the three numbers of their year
 they pick, and an art panel drawn in their archetype's look. Their link's preview and the image they share show the same
-card. What the reader reads calls a sample card an imprint, the kit's word.
+card. A year the run can't read as an archetype gets a card with neither an archetype nor an emblem, never a stand-in.
+What the reader reads calls a sample card an imprint, the kit's word.
 _Avoid_: imprint, badge, avatar, trading card
+
+**Foil** — the card's iridescent frame, in its archetype's colours.
+_Avoid_: border, holo, rim
 
 **Rebased component** — this app's recreation of a Pajamas component, named `Rebased<Name>`: `RebasedButton`. It
 carries only the props and states the app uses today, copied from `@gitlab/ui` where one fits. A `Gl` name means

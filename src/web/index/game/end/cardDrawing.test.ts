@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
-import { bannerDrawing, cardDrawing } from './cardDrawing';
+import { artOf, bannerDrawing, cardDrawing } from './cardDrawing';
 import type { Measure, Op } from './drawList';
 import { endCard, sampleCard } from './endCard';
 
@@ -22,12 +22,23 @@ describe('cardDrawing', () => {
 
     expect(written).toContain('Guardian');
     expect(written).toContain(card.handle);
-    expect(written).toContain(`no. ${card.serial}`);
+    expect(written).toContain(`NO. ${card.serial}`);
     expect(written).toContain(`rebased ${FIXTURE_YEAR}`);
+    expect(written).toContain('ARCHETYPE I / VI');
     expect(written).toContain(card.stats.mrs.toLocaleString('en-US'));
-    expect(written).toContain('reviews|');
-    expect(written).toContain('active days');
-    expect(written).not.toContain('people you built with');
+    expect(written).toContain('REVIEWS|');
+    expect(written).toContain('ACTIVE DAYS');
+    expect(written).not.toContain('PEOPLE YOU BUILT WITH');
+  });
+
+  it('names no archetype and draws no emblem where the year reads as none', () => {
+    const none = { ...card, archetype: null, role: null };
+    const written = texts(cardDrawing(none, ['mrs'], measure).ops).join('|');
+
+    expect(written).not.toContain('ARCHETYPE');
+    expect(written).not.toContain('Guardian');
+    expect(written).toContain(`REBASED ${FIXTURE_YEAR}`);
+    expect(artOf(none)).not.toBe(artOf(card));
   });
 
   it('draws a sample card with the sample record, not the reader’s', () => {
