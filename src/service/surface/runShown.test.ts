@@ -95,16 +95,13 @@ describe('the loader over a gather', () => {
       },
     ],
     [
-      'one waiting on GitLab as held, and until when',
+      'one waiting on GitLab as held, its one line the wait until when',
       { kind: 'sets', done: 4, of: 9, until: UNTIL },
       {
         u: 4 / 9,
         word: 'Held',
         said: "4 of 9 record sets. Waiting for GitLab's rate limit until 14:00.",
-        lines: [
-          { label: 'record sets', value: '4 of 9', done: false },
-          { label: 'rate limit', value: 'until 14:00', done: false },
-        ],
+        lines: [{ label: 'rate limit', value: 'until 14:00', done: false }],
       },
     ],
     [

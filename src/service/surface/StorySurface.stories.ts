@@ -14,6 +14,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+export const Greeting: Story = { args: { greeting: 'Hello, builder.' } };
+
 export const Queued: Story = { args: { gathering: { kind: 'queued', position: 3, of: 9 } } };
 
 export const RunningPartWay: Story = { args: { gathering: { kind: 'sets', done: 4, of: 9 } } };

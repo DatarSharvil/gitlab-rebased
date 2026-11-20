@@ -107,7 +107,7 @@ const invitation = computed(() => {
       <RebasedButton variant="confirm" href="/gather" data-loader-action>Gather in browser</RebasedButton>
     </template>
     <template v-if="run?.state === 'stored'">
-      <EnterBar :href="run.at" data-loader-action>Start your run</EnterBar>
+      <EnterBar :href="run.at" class="start" data-loader-action>Start your run</EnterBar>
       <RebasedButton class="glink" category="tertiary" @click="run = undefined">Back</RebasedButton>
     </template>
     <div v-if="!run || run.state === 'stopped'" class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-3">
@@ -142,6 +142,32 @@ const invitation = computed(() => {
   outline: 2px solid var(--fg);
   outline-offset: 3px;
   box-shadow: none;
+}
+@keyframes ready {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  33.33% {
+    clip-path: inset(0 0 calc(100% - 1px) 0);
+  }
+  66.67% {
+    clip-path: none;
+    background: #0f0e13;
+    box-shadow: 0 0 0 1px var(--fg);
+  }
+}
+@keyframes arrive {
+  from {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .start {
+    animation: ready 0.21s steps(1, end) both;
+  }
+  .start > :deep(span) {
+    animation: arrive 0.01s steps(1, end) 0.28s both;
+  }
 }
 @media (pointer: coarse) {
   .glink {

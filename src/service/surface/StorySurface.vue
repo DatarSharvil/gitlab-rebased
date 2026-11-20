@@ -68,7 +68,7 @@ watch(
 </script>
 
 <template>
-  <div :class="['surface gl-dark-scope gl-antialiased scheme-dark', { loading: run }]" :style="STORY_INKS">
+  <div :class="['surface gl-dark-scope gl-antialiased scheme-dark', { loading: run, greets }]" :style="STORY_INKS">
     <GatherLoader v-if="run" :gathering="run" :year="year" :handle="handle" />
     <GateCanvas v-else />
     <div class="hud">
@@ -80,7 +80,7 @@ watch(
     </div>
     <div class="column">
       <div ref="panel" class="panel">
-        <div :class="['hello', { greets }]">
+        <div class="hello">
           <h1 ref="title" tabindex="-1" :class="[greets ? 'greeting' : 'view-title', { 'gl-sr-only': run }]">
             {{ sentence }}
           </h1>
@@ -111,6 +111,7 @@ watch(
   --st: env(safe-area-inset-top, 0px);
   --sl: env(safe-area-inset-left, 0px);
   --sr: env(safe-area-inset-right, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
   --f-sans: "GitLab Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   --f-mono: "GitLab Mono", "JetBrains Mono", ui-monospace, monospace;
   position: relative;
@@ -174,7 +175,7 @@ watch(
   padding: 30px 24px 24px;
   background: #050408;
 }
-.greets {
+.greets .hello {
   text-align: center;
 }
 .greeting {
@@ -303,6 +304,11 @@ h1:focus {
 .gspin span:nth-child(3) {
   animation-delay: -0.2s;
 }
+@keyframes arrive {
+  from {
+    visibility: hidden;
+  }
+}
 @keyframes gspinf {
   0% {
     opacity: 1;
@@ -324,6 +330,23 @@ h1:focus {
   .glog li {
     gap: 9px;
   }
+  .greets .column {
+    align-items: flex-end;
+    padding-inline: 20px;
+    padding-bottom: calc(52px + var(--sb));
+  }
+  .greets .panel {
+    width: 100%;
+  }
+  .greets .hello {
+    padding: 26px 18px 20px;
+  }
+  .greeting {
+    font-size: 26px;
+  }
+  .gname {
+    display: none;
+  }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .lockup {
@@ -341,6 +364,11 @@ h1:focus {
   }
   .loading .column {
     padding-top: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glog {
+    animation: arrive 0.01s steps(1, end) 0.95s both;
   }
 }
 @media (prefers-reduced-motion: reduce) {
