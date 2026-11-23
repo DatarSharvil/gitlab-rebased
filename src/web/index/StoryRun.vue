@@ -112,8 +112,10 @@ const playingOf = (runLevel: RunLevel): Playing => {
   return { story, level: plan.build(story, context), route: plan.route(), final: runLevel === levels.at(-1) };
 };
 
-const firstLevel = () => {
-  const [opening] = levels;
+const firstLevel = () => arrivalAt(0);
+
+const arrivalAt = (index: number) => {
+  const opening = levels[index];
   if (!opening) return undefined;
   const level = playingOf(opening);
   level.level.layout(view.H);
@@ -283,8 +285,16 @@ const playOn = () => {
 
 const pick = (index: number) => {
   if (!run) return;
-  if (index > 0) wipeTo(index);
-  picking.value = index > 0;
+  const wiped = index > 0 && run.still;
+  if (wiped) wipeTo(index);
+  else if (index > 0) {
+    pending = arrivalAt(index);
+    base = undefined;
+  } else {
+    first = firstLevel();
+    base = undefined;
+  }
+  picking.value = wiped;
   handle(pickLevel(run, index));
   sync();
 };
@@ -292,6 +302,10 @@ const pick = (index: number) => {
 const toCard = () => {
   if (!run) return;
   skipped.value = true;
+  if (run.phase === 'start' && !run.still) {
+    const middle = { x: view.W / 2, y: view.H / 2 };
+    finale = finaleOf(canvasOf, gateFrame(), view.W, view.H, middle, cardPoint());
+  }
   handle(skipToCard(run));
   sync();
 };

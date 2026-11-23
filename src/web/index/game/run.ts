@@ -20,6 +20,7 @@ export interface Run {
   wipe: Wipe | null;
   finale: number;
   chrome: boolean;
+  target: number;
 }
 
 export interface RunOptions {
@@ -56,6 +57,7 @@ export const createRun = ({ levels, still = false, startScreen = false, flyIn = 
   wipe: null,
   finale: 0,
   chrome: false,
+  target: 0,
 });
 
 const enterLevel = (run: Run, index: number): RunEvent => {
@@ -87,7 +89,10 @@ export const playFromStart = (run: Run): RunEvent[] => {
 };
 
 export const pickLevel = (run: Run, index: number): RunEvent[] => {
-  if (run.phase !== 'start' || index <= 0) return playFromStart(run);
+  if (run.phase !== 'start') return [];
+  run.target = Math.max(0, index);
+  if (index <= 0 || !run.still) return playFromStart(run);
+  run.target = 0;
   run.phase = 'wiping';
   run.chrome = true;
   run.wipe = { t: 0, to: index, card: false, swapped: false };
@@ -100,8 +105,16 @@ const ended = (run: Run): RunEvent[] => {
   return [{ kind: 'ended' }];
 };
 
-export const skipToCard = (run: Run): RunEvent[] =>
-  run.phase === 'start' || run.phase === 'flying' || (run.startScreen && run.phase === 'opening') ? ended(run) : [];
+export const skipToCard = (run: Run): RunEvent[] => {
+  if (run.phase === 'start' && !run.still) {
+    run.phase = 'finale';
+    run.finale = 0;
+    return [];
+  }
+  return run.phase === 'start' || run.phase === 'flying' || (run.startScreen && run.phase === 'opening')
+    ? ended(run)
+    : [];
+};
 
 export const beamedOut = (run: Run): RunEvent[] => {
   const clearing = run.phase === 'wiping' && run.wipe?.swapped;
@@ -133,6 +146,7 @@ export const backToStart = (run: Run): RunEvent[] => {
   if (!run.startScreen) return restartRun(run);
   run.phase = 'start';
   run.index = -1;
+  run.target = 0;
   run.wipe = null;
   run.finale = 0;
   run.chrome = false;
@@ -162,7 +176,7 @@ export const stepRun = (run: Run, dt: number): RunEvent[] => {
       if (run.warp < FLY_IN) return [];
       run.warp = 0;
       run.phase = 'opening';
-      return [enterLevel(run, 0)];
+      return [enterLevel(run, run.target)];
     case 'opening':
       run.warp += dt;
       run.chrome = run.warp >= CHROME_AT;

@@ -3,7 +3,7 @@ import { measure } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import type { Pill } from './invitation';
 
-const { pill, whoseYear } = defineProps<{
+const { pill } = defineProps<{
   pill: Pill;
   whoseYear: string;
 }>();
@@ -15,7 +15,7 @@ const { pill, whoseYear } = defineProps<{
     :href="pill.href"
     @click="measure('create_own', { placement: pill.placement })"
   >
-    <span v-if="pill.placement === 'start'" class="whose">{{ whoseYear }} ·</span>
+    <span v-if="pill.placement === 'start'" class="whose">Want to see yours?</span>
     <b>Play your own</b>
     <span aria-hidden="true">→</span>
   </RebasedButton>
