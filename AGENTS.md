@@ -106,4 +106,5 @@ shows files you never touched, and your commit lands on the other session's bran
 git worktree add ../rebased-<topic> -b <branch> origin/main
 ```
 
+A new worktree has no `.env`, so the store tests have no Postgres: `cp .env.example .env`.
 Stage explicit pathspecs. `git add -A` sweeps in whatever else is in the tree.

@@ -25,7 +25,18 @@ export const rowsOf = async (url: string, sql: string, values: unknown[] = []): 
   }
 };
 
-const onTheServer = async (statement: string): Promise<void> => void (await rowsOf(databaseUrl(), statement));
+export const storeUrl = (env?: Record<string, string | undefined>): string => {
+  try {
+    return databaseUrl(env);
+  } catch (cause) {
+    throw new Error(
+      'The store tests need a Postgres, and no REBASED_DATABASE_URL names one. Vitest reads it from .env, which a new worktree has none of: `cp .env.example .env`, and start the store with `docker compose up -d postgres`.',
+      { cause },
+    );
+  }
+};
+
+const onTheServer = async (statement: string): Promise<void> => void (await rowsOf(storeUrl(), statement));
 
 interface OwnSchema {
   /** `options` is what libpq passes the server at startup, and `pg` reads it off the connection string. */
@@ -36,7 +47,7 @@ interface OwnSchema {
 /** A schema rather than a database, Postgres having no `:memory:`. */
 const ownSchema = async (): Promise<OwnSchema> => {
   const name = `rebased_test_${RUN}_${++made}`;
-  const url = new URL(databaseUrl());
+  const url = new URL(storeUrl());
 
   url.searchParams.set('options', `-c search_path=${name}`);
   await onTheServer(`CREATE SCHEMA ${name}`);

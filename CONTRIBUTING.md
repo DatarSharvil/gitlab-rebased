@@ -217,6 +217,9 @@ fields there are — if you add one, say where it comes from there.
 [Biome](https://biomejs.dev/) formats everything and lints the code, and eslint-plugin-vue lints Vue
 templates — `pnpm lint:fix` runs both. Don't hand-format.
 
+Names in code, tests and copy use [CONTEXT.md](CONTEXT.md)'s words, never the ones its entries
+list under _Avoid_.
+
 An import that crosses between the parts of `src/` — the CLI, the web app, the service, the
 shared modules and the rules — names its target `~/…`, so moving the file that holds it changes
 nothing. One to a neighbour in the same part stays relative.
