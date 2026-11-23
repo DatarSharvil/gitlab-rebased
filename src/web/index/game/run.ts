@@ -1,5 +1,5 @@
 // Ported from kit 2026-11-08: the opening, the wipe and the finale (game.js 1153-1161, 1320-1328, 1402-1412).
-export type RunPhase = 'flying' | 'opening' | 'start' | 'playing' | 'wiping' | 'finale' | 'ended';
+export type RunPhase = 'flying' | 'opening' | 'closing' | 'start' | 'playing' | 'wiping' | 'finale' | 'ended';
 
 export interface Wipe {
   t: number;
@@ -21,12 +21,14 @@ export interface Run {
   finale: number;
   chrome: boolean;
   target: number;
+  resuming: boolean;
 }
 
 export interface RunOptions {
   levels: number;
   still?: boolean;
   startScreen?: boolean;
+  menuFirst?: boolean;
   flyIn?: boolean;
 }
 
@@ -34,6 +36,7 @@ const WIPE = { full: 2.8, short: 1.2 } as const;
 export const FINALE = 1.45;
 const FLY_IN = 0.85;
 const OPEN = 1.5;
+export const CLOSE = 0.8;
 const CHROME_AT = 0.8;
 export const CARD_FROM = 0.2;
 export const SWAP_AT = 0.5;
@@ -41,23 +44,25 @@ export const CARD_UNTIL = 0.84;
 
 export const wipeSeconds = (run: Pick<Run, 'still'>) => (run.still ? WIPE.short : WIPE.full);
 
-// PROTOTYPE, not for main: the start screen now comes first, and Start flies its field into Boot.
-const firstPhase = ({ still = false, startScreen = false, flyIn = false }: RunOptions): RunPhase => {
-  if (startScreen) return 'start';
+// PROTOTYPE, not for main: the menu comes first unless the loader sent the reader straight in, and
+// Start flies its field into Boot.
+const firstPhase = ({ still = false, startScreen = false, menuFirst = true, flyIn = false }: RunOptions): RunPhase => {
+  if (startScreen && menuFirst) return 'start';
   return flyIn && !still ? 'flying' : 'opening';
 };
 
-export const createRun = ({ levels, still = false, startScreen = false, flyIn = false }: RunOptions): Run => ({
-  phase: firstPhase({ levels, still, startScreen, flyIn }),
-  still,
-  startScreen,
-  levels,
+export const createRun = (options: RunOptions): Run => ({
+  phase: firstPhase(options),
+  still: options.still ?? false,
+  startScreen: options.startScreen ?? false,
+  levels: options.levels,
   index: -1,
   warp: 0,
   wipe: null,
   finale: 0,
   chrome: false,
   target: 0,
+  resuming: false,
 });
 
 const enterLevel = (run: Run, index: number): RunEvent => {
@@ -75,8 +80,32 @@ export const startRun = (run: Run): RunEvent[] => {
   return [enterLevel(run, 0)];
 };
 
+// PROTOTYPE, not for main: the in-game menu. The iris closes on the runner, and Continue flies back in.
+export const openMenu = (run: Run): RunEvent[] => {
+  if (run.phase !== 'playing' || !run.startScreen) return [];
+  run.resuming = true;
+  run.warp = 0;
+  run.chrome = false;
+  run.phase = run.still ? 'start' : 'closing';
+  return [];
+};
+
+export const resumeFromMenu = (run: Run): RunEvent[] => {
+  if (run.phase !== 'start' || !run.resuming) return [];
+  run.warp = 0;
+  if (run.still) {
+    run.phase = 'playing';
+    run.chrome = true;
+    run.resuming = false;
+    return [];
+  }
+  run.phase = 'flying';
+  return [];
+};
+
 export const playFromStart = (run: Run): RunEvent[] => {
   if (run.phase !== 'start') return [];
+  run.resuming = false;
   run.warp = 0;
   if (run.still) {
     run.phase = 'playing';
@@ -106,6 +135,7 @@ const ended = (run: Run): RunEvent[] => {
 };
 
 export const skipToCard = (run: Run): RunEvent[] => {
+  if (run.phase === 'start') run.resuming = false;
   if (run.phase === 'start' && !run.still) {
     run.phase = 'finale';
     run.finale = 0;
@@ -147,6 +177,7 @@ export const backToStart = (run: Run): RunEvent[] => {
   run.phase = 'start';
   run.index = -1;
   run.target = 0;
+  run.resuming = false;
   run.wipe = null;
   run.finale = 0;
   run.chrome = false;
@@ -176,11 +207,21 @@ export const stepRun = (run: Run, dt: number): RunEvent[] => {
       if (run.warp < FLY_IN) return [];
       run.warp = 0;
       run.phase = 'opening';
-      return [enterLevel(run, run.target)];
+      return run.resuming ? [] : [enterLevel(run, run.target)];
     case 'opening':
       run.warp += dt;
       run.chrome = run.warp >= CHROME_AT;
-      if (run.warp >= OPEN) run.phase = 'playing';
+      if (run.warp >= OPEN) {
+        run.phase = 'playing';
+        run.resuming = false;
+      }
+      return [];
+    case 'closing':
+      run.warp += dt;
+      if (run.warp >= CLOSE) {
+        run.phase = 'start';
+        run.warp = 0;
+      }
       return [];
     case 'wiping':
       return run.wipe ? stepWipe(run, run.wipe, dt) : [];

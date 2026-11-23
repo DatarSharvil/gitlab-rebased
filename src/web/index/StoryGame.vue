@@ -38,6 +38,7 @@ const {
   route,
   onBeamedOut = undefined,
   onRestarted = undefined,
+  onMenu = undefined,
   atmosphere = 1,
   invitation = undefined,
   whoseYear = '',
@@ -51,6 +52,7 @@ const {
   route: KeyScript;
   onBeamedOut?: (beamed: BeamedOut) => void;
   onRestarted?: () => void;
+  onMenu?: (at: { x: number; y: number }) => void;
   atmosphere?: number;
   invitation?: Invitation;
   whoseYear?: string;
@@ -226,7 +228,22 @@ const refit = () => {
   if (paused) draw();
 };
 
+// PROTOTYPE, not for main: Menu and Esc hand the run the runner's spot for the iris to close on.
+const onMenuPressed = () => {
+  if (!play || paused || !onMenu) return;
+  play.held = { left: false, right: false, jump: false };
+  onMenu({
+    x: Math.round(play.runner.x) - Math.round(play.cam),
+    y: Math.round(play.runner.y) - Math.round(play.camY) - 6,
+  });
+};
+
 const keyDown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && !event.repeat && onMenu && play && !paused) {
+    event.preventDefault();
+    onMenuPressed();
+    return;
+  }
   const control = controlFor(event);
   if (!control || !play || paused) return;
   event.preventDefault();
@@ -329,6 +346,7 @@ onUnmounted(() => {
       :toast="toast"
       @skip="onSkip"
       @restart="onRestart"
+      @menu="onMenuPressed"
     />
     <div class="tips" aria-hidden="true">
       <div

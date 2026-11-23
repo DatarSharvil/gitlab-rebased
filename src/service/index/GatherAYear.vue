@@ -114,7 +114,9 @@ const leave = (event: MouseEvent, at: string): void => {
     },
     { once: true },
   );
-  setTimeout(() => location.assign(at), OUT_BEATS_MS);
+  // PROTOTYPE, not for main: lets the Full journey story follow the loader out without leaving Storybook.
+  const go = (window as { prototypeGo?: (to: string) => void }).prototypeGo;
+  setTimeout(() => (go ? go(at) : location.assign(at)), OUT_BEATS_MS);
 };
 
 const invitation = computed(() => {

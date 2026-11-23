@@ -20,6 +20,7 @@ const {
   username,
   finished,
   invitation = undefined,
+  paused = false,
 } = defineProps<{
   levels: readonly StoryLevel[];
   dashboardHref: string;
@@ -28,14 +29,15 @@ const {
   username: string;
   finished: boolean;
   invitation?: Invitation;
+  paused?: boolean;
 }>();
 
-const emit = defineEmits<{ play: []; card: []; level: [index: number] }>();
+const emit = defineEmits<{ play: []; card: []; level: [index: number]; resume: [] }>();
 
 const act = startActions({ play: () => emit('play'), card: () => emit('card'), level: (i) => emit('level', i) });
 const visitor = computed(() => invitation !== undefined);
 const unlocked = computed(() => visitor.value || finished);
-const menu = computed(() => menuOf(levels.length, visitor.value, unlocked.value));
+const menu = computed(() => menuOf(levels.length, visitor.value, unlocked.value, paused));
 const pill = computed(() => pillOf(invitation, 'start'));
 
 const screen = ref<'menu' | 'levels'>('menu');
@@ -50,10 +52,18 @@ const open = async (to: 'menu' | 'levels', at: number) => {
 };
 
 const choose = (key: MenuKey) => {
-  if (key === 'play') act.play();
+  if (key === 'resume') emit('resume');
+  else if (key === 'play') act.play();
   else if (key === 'levels') void open('levels', 1);
   else if (key === 'card') act.card();
 };
+
+const levelSelectAt = computed(() =>
+  Math.max(
+    0,
+    menu.value.findIndex(({ key }) => key === 'levels'),
+  ),
+);
 
 const onMove = (event: KeyboardEvent) => moveIn(event, list.value, selected);
 
@@ -63,7 +73,8 @@ const hover = (index: number) => {
 };
 
 const back = () => {
-  if (screen.value === 'levels') void open('menu', 1);
+  if (screen.value === 'levels') void open('menu', levelSelectAt.value);
+  else if (paused) emit('resume');
 };
 
 const hint = computed(() => {
@@ -168,7 +179,7 @@ onMounted(() => focusItem(list.value, 0));
     <p class="keys" aria-hidden="true">
       <span v-if="menu.length > 1 || screen === 'levels'"><kbd>↑</kbd><kbd>↓</kbd> select</span>
       <span><kbd>⏎</kbd> {{ menu.length > 1 || screen === 'levels' ? 'confirm' : 'start' }}</span>
-      <span v-if="screen === 'levels'"><kbd>esc</kbd> back</span>
+      <span v-if="screen === 'levels' || paused"><kbd>esc</kbd> {{ screen === 'levels' ? 'back' : 'continue' }}</span>
     </p>
   </section>
 </template>

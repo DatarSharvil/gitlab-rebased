@@ -19,9 +19,10 @@ const props = defineProps<{
   username: string;
   finishedKey: string;
   invitation?: Invitation;
+  paused?: boolean;
 }>();
 
-const emit = defineEmits<{ play: []; card: []; level: [index: number] }>();
+const emit = defineEmits<{ play: []; card: []; level: [index: number]; resume: [] }>();
 
 const VARIANTS = [
   { key: 'A', name: 'Arcade title', component: StartScreenA },
@@ -50,6 +51,7 @@ const toggleFinished = () => {
     @play="emit('play')"
     @card="emit('card')"
     @level="(index: number) => emit('level', index)"
+    @resume="emit('resume')"
   />
   <PrototypeSwitcher
     v-if="dev"

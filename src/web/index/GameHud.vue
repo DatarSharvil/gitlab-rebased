@@ -13,7 +13,7 @@ const { popped = undefined } = defineProps<{
   toast: { text: string; key: number } | null;
 }>();
 
-defineEmits<{ skip: []; restart: [] }>();
+defineEmits<{ skip: []; restart: []; menu: [] }>();
 </script>
 
 <template>
@@ -55,6 +55,16 @@ defineEmits<{ skip: []; restart: [] }>();
           $emit('restart');
         "
         >Restart <kbd aria-hidden="true">R</kbd></RebasedButton
+      >
+      <RebasedButton
+        category="tertiary"
+        size="small"
+        class="control"
+        @click="
+          letGoOfPointer($event);
+          $emit('menu');
+        "
+        >Menu <kbd aria-hidden="true">Esc</kbd></RebasedButton
       >
     </div>
   </div>

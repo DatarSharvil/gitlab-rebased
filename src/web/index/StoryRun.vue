@@ -26,6 +26,9 @@ import {
   type Run,
   type RunEvent,
   restartRun,
+  openMenu,
+  resumeFromMenu,
+  CLOSE,
   skipToCard,
   startRun,
   stepRun,
@@ -102,8 +105,14 @@ const canvasOf: CanvasOf = (width, height) =>
   Object.assign(document.createElement('canvas'), { width: Math.max(1, width | 0), height: Math.max(1, height | 0) });
 
 const gated = computed(
-  () => (!chrome.value && phase.value !== 'ended') || phase.value === 'finale' || phase.value === 'start',
+  () =>
+    (!chrome.value && phase.value !== 'ended') ||
+    phase.value === 'finale' ||
+    phase.value === 'start' ||
+    phase.value === 'closing',
 );
+const resuming = ref(false);
+const startScreenOn = opens === 'boot';
 const inLevel = computed(() => ['playing', 'wiping', 'finale'].includes(phase.value));
 const whoseYear = computed(() => `@${context.reader.username}'s ${context.gitlabYear}`);
 
@@ -143,6 +152,7 @@ const sync = () => {
   if (!run) return;
   phase.value = run.phase;
   chrome.value = run.chrome;
+  resuming.value = run.resuming;
   const fade = run.wipe ? wipeAtmosphere(run.wipe.t) : 1;
   if (atmosphere.value !== fade) atmosphere.value = fade;
   const shown = run.wipe?.card ?? false;
@@ -171,6 +181,10 @@ const draw = () => {
     field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
     scratch ??= canvasOf(view.W, view.H);
     drawOpening(X, scratch, field, run.warp, point);
+  } else if (run.phase === 'closing') {
+    field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
+    scratch ??= canvasOf(view.W, view.H);
+    drawOpening(X, scratch, field, OPENED * (1 - run.warp / CLOSE), point);
   } else if (run.phase === 'finale' && finale) {
     drawFinale(X, finale, run.finale, view.W, view.H);
   } else if (run.wipe && wiping) {
@@ -261,6 +275,22 @@ const again = () => {
   sync();
 };
 
+const OPENED = 1.25;
+
+const pauseToMenu = (at: Point) => {
+  if (!run) return;
+  point = at;
+  handle(openMenu(run));
+  sync();
+};
+
+const resume = () => {
+  if (!run) return;
+  base = undefined;
+  handle(resumeFromMenu(run));
+  sync();
+};
+
 const toMenu = () => {
   if (!run) return;
   skipped.value = false;
@@ -348,8 +378,8 @@ onMounted(() => {
       window.location.hash,
       stories.value.map(({ id }) => id),
     );
-  const flyIn = startScreen && window.location.hash === FROM_LOADER;
-  const started = createRun({ levels: levels.length, still: reduced.value, startScreen, flyIn });
+  const fromLoader = startScreen && window.location.hash === FROM_LOADER;
+  const started = createRun({ levels: levels.length, still: reduced.value, startScreen, menuFirst: !fromLoader });
   run = started;
   fitView();
   window.addEventListener('keydown', keyDown);
@@ -396,9 +426,12 @@ onUnmounted(() => {
       :atmosphere="atmosphere"
       :on-beamed-out="toNext"
       :on-restarted="again"
+      :on-menu="startScreenOn ? pauseToMenu : undefined"
       :invitation="invitation"
       :whose-year="whoseYear"
-      :paused="phase === 'start' || picking"
+      :paused="
+        phase === 'start' || phase === 'closing' || picking || (resuming && (phase === 'flying' || phase === 'opening'))
+      "
     />
     <canvas ref="canvas" class="overlay" aria-hidden="true" :style="canvasSize" />
     <LevelCard v-bind="card" />
@@ -414,6 +447,8 @@ onUnmounted(() => {
       @play="playOn"
       @card="toCard"
       @level="pick"
+      :paused="resuming"
+      @resume="resume"
     />
     <EndScreen
       v-if="phase === 'ended'"

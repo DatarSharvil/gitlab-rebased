@@ -3,7 +3,7 @@
 import type { Ref } from 'vue';
 import { measure } from '../components/measure';
 
-export type MenuKey = 'play' | 'levels' | 'card' | 'dashboard';
+export type MenuKey = 'resume' | 'play' | 'levels' | 'card' | 'dashboard';
 
 export interface MenuItem {
   key: MenuKey;
@@ -11,11 +11,16 @@ export interface MenuItem {
   hint: string;
 }
 
-export const menuOf = (levels: number, visitor: boolean, unlocked: boolean): MenuItem[] => {
-  const start: MenuItem = { key: 'play', label: 'Start', hint: `From Boot, all ${levels} levels` };
-  if (!unlocked) return [start];
+export const menuOf = (levels: number, visitor: boolean, unlocked: boolean, paused = false): MenuItem[] => {
+  const start: MenuItem = paused
+    ? { key: 'play', label: 'Restart', hint: 'Back to Boot, the run starts over' }
+    : { key: 'play', label: 'Start', hint: `From Boot, all ${levels} levels` };
+  const opening: MenuItem[] = paused
+    ? [{ key: 'resume', label: 'Continue', hint: 'Back to where you left the runner' }, start]
+    : [start];
+  if (!unlocked) return opening;
   return [
-    start,
+    ...opening,
     { key: 'levels', label: 'Level select', hint: 'Jump in at any level, the run goes on from there' },
     {
       key: 'card',
