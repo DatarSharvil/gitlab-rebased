@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { publishedCorpus } from '~/cli/published_data_double';
+import { storyData } from '../projections/storySources';
+import { ACHIEVEMENT_YEAR, AWARDS, ON_GITLAB_COM, SELF_MANAGED } from './achievementFixtures';
 import { type ShareCardSources, shareCardFigures } from './shareCard';
 
 type Story = ShareCardSources['story'];
@@ -41,7 +44,7 @@ const authored = (...publicMergeRequests: Authored[]) => ({
 
 describe('shareCardFigures', () => {
   it('names whose year it is and which year', () => {
-    const figures = shareCardFigures(sources(), '2026');
+    const figures = shareCardFigures(sources(), '2026', SELF_MANAGED);
 
     expect(figures.year).toBe('2026');
     expect(figures.card).toMatchObject({ handle: '@reader' });
@@ -58,6 +61,7 @@ describe('shareCardFigures', () => {
         reviewedMergeRequests: { publicMergeRequests: [reviewedMR()], privateMergeRequests: [] },
       }),
       '2026',
+      SELF_MANAGED,
     );
 
     expect(figures.card.stats).toMatchObject({ mrs: 2, reviews: 1 });
@@ -66,14 +70,23 @@ describe('shareCardFigures', () => {
   it('counts only what merged within the year', () => {
     const lastYear = authoredMR({ createdAt: '2025-04-01T00:00:00Z', mergedAt: '2025-04-01T08:00:00Z' });
     const thisYear = authoredMR({ createdAt: '2026-04-01T00:00:00Z', mergedAt: '2026-04-01T08:00:00Z' });
-    const { card } = shareCardFigures(sources(authored(lastYear, thisYear)), '2026');
+    const { card } = shareCardFigures(sources(authored(lastYear, thisYear)), '2026', SELF_MANAGED);
 
     expect(card.stats.mrs).toBe(1);
   });
 
+  it('tags a Notable Contributor of the year, on gitlab.com and nowhere else', () => {
+    const report = { ...publishedCorpus, awards: AWARDS.contributor };
+
+    expect(shareCardFigures(storyData(report), ACHIEVEMENT_YEAR, ON_GITLAB_COM).card.tag).toBe('Notable Contributor');
+    expect(shareCardFigures(storyData(report), ACHIEVEMENT_YEAR, SELF_MANAGED).card.tag).not.toBe(
+      'Notable Contributor',
+    );
+  });
+
   it('names the archetype, and names none, never a stand-in, when the run read no diff statistics', () => {
-    const read = shareCardFigures(sources(), '2026');
-    const withheld = shareCardFigures(sources({}, { diffStats: false }), '2026');
+    const read = shareCardFigures(sources(), '2026', SELF_MANAGED);
+    const withheld = shareCardFigures(sources({}, { diffStats: false }), '2026', SELF_MANAGED);
 
     expect(read.card).toMatchObject({ archetype: 'artisan', role: 'Artisan' });
     expect(withheld.card).toMatchObject({ archetype: null, role: null });

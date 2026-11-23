@@ -5,5 +5,6 @@
   "issueBlocking": true,
   "diffStats": true,
   "privateWork": true,
-  "activityEvents": true
+  "activityEvents": true,
+  "achievements": true
 }

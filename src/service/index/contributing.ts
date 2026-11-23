@@ -1,4 +1,5 @@
-export const GITLAB_COM = 'https://gitlab.com';
+import { onGitLabCom } from '~/shared/gitlabCom';
+
 const PLATFORM = 'https://contributors.gitlab.com/';
 
 export interface ContributingLine {
@@ -22,7 +23,7 @@ export const contributingLine = (
   signedIn: boolean,
   now: number,
 ): ContributingLine | undefined => {
-  if (instanceUrl === undefined || new URL(instanceUrl).origin !== GITLAB_COM) return undefined;
+  if (!onGitLabCom(instanceUrl)) return undefined;
   const href = linkIn(now);
 
   return signedIn

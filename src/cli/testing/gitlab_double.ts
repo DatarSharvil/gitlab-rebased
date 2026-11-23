@@ -26,7 +26,15 @@ import { pageFrom } from './connections';
 import { GITLAB_SCHEMA } from './gitlab_schema';
 import { type CapturedResponse, clientErrorFrom } from './graphql_responses';
 import { NOT_A_PERSONAL_ACCESS_TOKEN, NOT_AN_OAUTH_TOKEN, OAUTH_TOKEN_INFO } from './token_endpoints';
-import type { World, WorldEpic, WorldGroup, WorldIssue, WorldMergeRequest, WorldProject } from './world';
+import type {
+  World,
+  WorldAchievement,
+  WorldEpic,
+  WorldGroup,
+  WorldIssue,
+  WorldMergeRequest,
+  WorldProject,
+} from './world';
 import { WORLD } from './world';
 
 export interface DoubleOptions {
@@ -169,6 +177,7 @@ export const gitlabDouble = (
     readonly Project: Resolvers<WorldProject>;
     readonly Issue: Resolvers<WorldIssue>;
     readonly MergeRequest: Resolvers<WorldMergeRequest>;
+    readonly Achievement: Resolvers<WorldAchievement>;
   } = {
     Query: {
       user: () => profile,
@@ -201,6 +210,12 @@ export const gitlabDouble = (
       authoredMergeRequests: (_, args) => connection(mergeRequestsOf('Authored', args), args),
       reviewRequestedMergeRequests: (_, args) => connection(mergeRequestsOf('Reviewed', args), args),
       assignedMergeRequests: (_, args) => connection(mergeRequestsOf('Assigned', args), args),
+      userAchievements: (_, args) =>
+        connection(
+          world.awards.filter(({ showOnProfile }) => showOnProfile || args.includeHidden === true),
+          args,
+        ),
+      achievementCounts: (_, args) => connection([], args),
     },
     Group: {
       epic: (group, { iid }) => epicsIn(group, [iid])[0] ?? null,
@@ -230,6 +245,9 @@ export const gitlabDouble = (
       projectId: (issue) => String(issue.project.id),
       assignees: (issue, args) => connection(issue.assignees.map(named), args),
       blockedByIssues: (_, args) => connection([], args),
+    },
+    Achievement: {
+      namespace: ({ group }) => (group === null ? null : readable(group)),
     },
     MergeRequest: {
       ...tracked,

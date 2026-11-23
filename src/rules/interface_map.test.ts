@@ -48,6 +48,7 @@ const mapped = (source: string): Set<string> => {
 };
 
 const UNREAD: Record<string, string> = {
+  'awards.awards.showOnProfile': 'True wherever it is published: the raw fact that made the award public',
   'issues.issues.issueId': 'The one identifier a redacted issue carries',
 };
 

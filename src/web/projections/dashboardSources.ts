@@ -2,10 +2,20 @@ import type { z } from 'zod';
 import type { mergeRequestsSchema } from '~/cli/merge_request/merge_request_bucketing';
 import type { PublishedData } from '~/cli/published_data';
 import type { InteractionSources } from '../dashboard/people/interactions';
+import type { AwardSources } from '../figures/achievements';
 import type { ActivitySources } from '../figures/activity';
 import type { MergeRequestDurationSource } from '../figures/mergeRequestDurations';
 import { fields } from './fields';
-import { contributionsOf, epicFields, issueFields, itemised, mergeRequestFields, population } from './population';
+import {
+  awardFields,
+  awardsOf,
+  contributionsOf,
+  epicFields,
+  issueFields,
+  itemised,
+  mergeRequestFields,
+  population,
+} from './population';
 import { storySources } from './storySources';
 
 export const activitySources = (data: PublishedData): ActivitySources => ({
@@ -119,6 +129,15 @@ export const mrCollaboratorSources = (data: PublishedData) =>
     'totalLinesDeleted',
   );
 
+export const achievementSources = (data: PublishedData): AwardSources | undefined => {
+  const awards = awardsOf(data);
+
+  return (
+    awards &&
+    awardFields(awards, { shared: ['createdAt'], publicOnly: ['name', 'description', 'avatarUrl', 'groupFullPath'] })
+  );
+};
+
 export const dashboardData = (report: PublishedData) => ({
   userInfo: report.user_info,
   capabilities: report.run_capabilities,
@@ -131,4 +150,5 @@ export const dashboardData = (report: PublishedData) => ({
   diffs: diffSources(report),
   network: socialNetworkSources(report),
   collaborators: mrCollaboratorSources(report),
+  achievements: achievementSources(report),
 });

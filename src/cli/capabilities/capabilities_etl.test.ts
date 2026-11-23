@@ -41,6 +41,7 @@ describe('asking the instance what it can answer', () => {
       ...NO_CAPABILITY,
       diffStats: true,
       privateWork: true,
+      achievements: true,
     });
   });
 
@@ -55,7 +56,12 @@ describe('asking the instance what it can answer', () => {
 
 // `DiffStats` has no `authorize_granular_token`, so this asks about the token rather than the instance.
 describe('asking the token what it may read', () => {
-  const FILTERED: RunCapabilities = { ...EVERY_CAPABILITY, diffStats: false, assignedEpics: false };
+  const FILTERED: RunCapabilities = {
+    ...EVERY_CAPABILITY,
+    diffStats: false,
+    assignedEpics: false,
+    achievements: false,
+  };
 
   it.each([
     ['a legacy token', {}, EVERY_CAPABILITY],
@@ -66,6 +72,22 @@ describe('asking the token what it may read', () => {
     'reports what %s collects',
     async (_case, token, expected) => {
       expect(await probeAgainst(gitlabDouble(token))).toEqual(expected);
+    },
+  );
+});
+
+// Before 19.6 a flag that may be off, and a fine-grained token, both answer awards with an empty list and no error.
+describe('asking whether the reader’s awards can be trusted', () => {
+  it.each([
+    ['an instance counting achievements, with a legacy token', {}, true],
+    ['an instance from before achievements were counted', { absentFields: ['User.achievementCounts'] }, false],
+    ['a fine-grained token', { granularToken: true }, false],
+  ] satisfies [string, DoubleOptions, boolean][])(
+    'reports whether %s gathers them',
+    async (_case, options, expected) => {
+      const { achievements } = await probeAgainst(gitlabDouble(options));
+
+      expect(achievements).toBe(expected);
     },
   );
 });

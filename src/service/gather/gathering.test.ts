@@ -242,8 +242,8 @@ describe('what a gather in the browser is drawn as', () => {
 
   it.each([
     ['nothing before a run', undefined, false, { kind: 'rest' }],
-    ['the sets arrived, of every published one, while it goes', run(3), true, { kind: 'sets', done: 3, of: 8 }], // biome-ignore format: one case a line
-    ['whole once it ended with every set', run(8, { endedMs: 900 }), false, { kind: 'whole', of: 8 }],
+    ['the sets arrived, of every published one, while it goes', run(3), true, { kind: 'sets', done: 3, of: 9 }], // biome-ignore format: one case a line
+    ['whole once it ended with every set', run(9, { endedMs: 900 }), false, { kind: 'whole', of: 9 }],
     ['stopped once it ended on a failure', run(3, { endedMs: 300, failure: 'refused' }), false, { kind: 'stopped' }],
     ['nothing for one the shelf kept from a tab since closed', run(3), false, { kind: 'rest' }],
   ])('is %s', (_case, gathered, going, drawn) => {

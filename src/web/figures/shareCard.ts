@@ -6,7 +6,7 @@ import { storyYear } from '../index/storyYear';
 export interface ShareCardSources {
   userInfo: { username: string; joinedAt?: string };
   capabilities: Pick<RunCapabilities, 'diffStats'>;
-  story: Omit<StorySources, 'username' | 'joinedAt'>;
+  story: Omit<StorySources, 'username' | 'joinedAt' | 'instanceUrl'>;
 }
 
 export interface ShareCardFigures {
@@ -22,7 +22,8 @@ export const shareCardOf = (sources: EndCardSources, username: string, year: str
 export const shareCardFigures = (
   { userInfo, capabilities, story }: ShareCardSources,
   year: string,
+  instanceUrl: string,
 ): ShareCardFigures => {
-  const sources = { ...story, username: userInfo.username, joinedAt: userInfo.joinedAt };
+  const sources = { ...story, username: userInfo.username, joinedAt: userInfo.joinedAt, instanceUrl };
   return shareCardOf(storyFigures(storyYear(sources, year, capabilities)), userInfo.username, year);
 };

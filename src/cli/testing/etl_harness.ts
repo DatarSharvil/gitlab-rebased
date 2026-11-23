@@ -17,6 +17,7 @@ export const NO_CAPABILITY: RunCapabilities = {
   issueBlocking: false,
   diffStats: false,
   privateWork: false,
+  achievements: false,
 };
 
 export const testConfig = (overrides: Partial<ETLConfig> = {}): ETLConfig => ({

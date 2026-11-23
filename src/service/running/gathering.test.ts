@@ -213,7 +213,7 @@ describe('what a server run writes when it ends', () => {
         error_type: 'Error',
         error_message: [
           'Failed to process probed_capabilities',
-          '  caused by: Failed to fetch GQL (ProbeIssueWeight + ProbeIssueEpic + ProbeIssueBlocking + ProbeGroupEpic) after 1 attempts',
+          '  caused by: Failed to fetch GQL (ProbeIssueWeight + ProbeIssueEpic + ProbeIssueBlocking + ProbeGroupEpic + ProbeAchievementCounts) after 1 attempts',
           `    caused by: ${REFUSED.message}`,
         ].join('\n'),
       }),

@@ -6,6 +6,7 @@ import EnterBar from '../components/EnterBar.vue';
 import { formatFigure } from '../components/figureFormat';
 import { type MOMENTS, measure as measured } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
+import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import { ARCHETYPE_HOW, type ArchetypeKey } from './archetype';
 import { archetypeFigures } from './archetypeCopy';
 import { LOOKS } from './game/end/archetypeLooks';
@@ -16,6 +17,7 @@ import type { Drawing } from './game/end/drawList';
 import { emblemArt } from './game/end/emblemArt';
 import { type EndCardSources, endCard, FIRST_PICKS, type StatKey, sampleCard, togglePick } from './game/end/endCard';
 import { paintEndField } from './game/end/endField';
+import { type NextContributorLevelSources, nextContributorLevel } from './game/end/nextContributorLevel';
 import { canvasMeasure, paintDrawing } from './game/end/paintCard';
 import {
   browserSaveDevice,
@@ -51,7 +53,7 @@ const {
   invitation = undefined,
   dashboardHref = undefined,
 } = defineProps<{
-  figures: EndCardSources;
+  figures: EndCardSources & NextContributorLevelSources;
   username: string;
   year: string;
   got?: number;
@@ -86,6 +88,7 @@ defineExpose({ collapsePoint });
 const live = useTemplateRef<HTMLCanvasElement>('live');
 
 const card = computed(() => endCard(figures, username, year));
+const nextContributorLevelLink = computed(() => nextContributorLevel(figures));
 const picks = ref<StatKey[]>([...FIRST_PICKS]);
 const viewing = ref<ArchetypeKey | null>(null);
 const shown = computed(() => (viewing.value ? sampleCard(card.value, viewing.value) : card.value));
@@ -440,6 +443,18 @@ onUnmounted(() => {
         <p class="eyb">{{ copy.eyebrow }}</p>
         <h2 id="endh" ref="headline" tabindex="-1">{{ copy.headline }}</h2>
         <p class="body">{{ copy.body }}</p>
+        <p v-if="nextContributorLevelLink" class="nextcontributorlevel">
+          <RebasedButton
+            class="glink"
+            category="tertiary"
+            :href="nextContributorLevelLink.href"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ nextContributorLevelLink.text }}
+            <RebasedIcon name="external-link" :size="12" />
+          </RebasedButton>
+        </p>
         <fieldset class="bento" aria-label="Your year in numbers. Tap a tile to put it on the card.">
           <template v-for="(tile, index) in tiles" :key="tile.label">
             <div v-if="tile.months" class="wide m" :style="{ '--i': index, '--heat': tile.heat }">
@@ -795,6 +810,9 @@ h2 {
   max-width: 46ch;
   letter-spacing: 0.02em;
 }
+.nextcontributorlevel {
+  margin: -12px 0 28px;
+}
 .bento {
   min-width: 0;
   margin: 0;
@@ -840,6 +858,9 @@ h2 {
 }
 .bento > .fill {
   grid-column: span 2;
+}
+.bento > .full {
+  grid-column: 1 / -1;
 }
 .lb {
   font: 500 10px / 1.3 var(--f-mono);
@@ -1069,7 +1090,8 @@ small {
 .end.arrive h2 {
   animation: ecut 0.01s steps(1, end) 0.26s backwards;
 }
-.end.arrive .body {
+.end.arrive .body,
+.end.arrive .nextcontributorlevel {
   animation: ecut 0.01s steps(1, end) 0.4s backwards;
 }
 .end.arrive .bento > * {

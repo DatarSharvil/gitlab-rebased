@@ -1,5 +1,6 @@
 // Ported from kit 2026-11-08: the bento, the record and the card's picker (game.js 1278-1289).
 import { MONTHS, peakOf } from '../../../components/months';
+import { TOP_CONTRIBUTOR_LEVEL } from '../../../figures/achievements';
 import { gateHeat } from '../gateField';
 import { clamp } from '../kitPalette';
 import type { EndCard, StatKey } from './endCard';
@@ -8,7 +9,7 @@ export interface Tile {
   key?: StatKey;
   label: string;
   value?: number | string;
-  size?: 'l' | 'm' | 'fill';
+  size?: 'l' | 'm' | 'fill' | 'full';
   months?: { heights: number[]; peak: number };
   ratio: number;
   heat: string;
@@ -25,8 +26,10 @@ export interface BentoInputs {
   collectibles: number;
 }
 
+const SMALL_TILES_FILLING_THE_GRID = 6;
+
 export const bento = ({ card, duo, got, collectibles }: BentoInputs): Tile[] => {
-  const { mrs, reviews, contrib, days, projects, people } = card.stats;
+  const { mrs, reviews, contrib, days, projects, people, contributorLevel } = card.stats;
   const max = Math.max(mrs, reviews, contrib / 4, days, people * 3, duo, 1);
   const tiles: Weighed[] = [
     { key: 'mrs', label: 'changes merged', value: mrs, weight: mrs },
@@ -35,6 +38,16 @@ export const bento = ({ card, duo, got, collectibles }: BentoInputs): Tile[] => 
     { key: 'days', label: 'days live', value: days, weight: days },
     { key: 'projects', label: 'projects', value: projects, weight: people * 3 },
     { key: 'people', label: 'people you built with', value: people, weight: people * 3 },
+    ...(contributorLevel === undefined
+      ? []
+      : [
+          {
+            key: 'contributorLevel',
+            label: 'contributor level',
+            value: contributorLevel,
+            weight: (contributorLevel / TOP_CONTRIBUTOR_LEVEL) * max,
+          } satisfies Weighed,
+        ]),
     { label: 'through Duo', value: duo, weight: duo },
     ...(got === undefined
       ? []
@@ -60,6 +73,7 @@ export const bento = ({ card, duo, got, collectibles }: BentoInputs): Tile[] => 
   };
   const rest = tiles.filter((tile) => tile !== large && tile !== medium).map(weighed);
   const last = rest.at(-1);
-  if (got === undefined && last) last.size = 'fill';
+  if (last && rest.length < SMALL_TILES_FILLING_THE_GRID) last.size = 'fill';
+  if (last && rest.length > SMALL_TILES_FILLING_THE_GRID) last.size = 'full';
   return [...[large, medium].flatMap((tile) => (tile ? [weighed(tile)] : [])), months, ...rest];
 };

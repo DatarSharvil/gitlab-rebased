@@ -1,9 +1,9 @@
 import type { PublishedData } from '~/cli/published_data';
 import type { StorySources } from '../index/storyFigures';
 import type { StoryCapabilities } from '../index/storyYear';
-import { contributionsOf, epicFields, issueFields, mergeRequestFields } from './population';
+import { awardFields, awardsOf, contributionsOf, epicFields, issueFields, mergeRequestFields } from './population';
 
-export const storySources = (data: PublishedData): Omit<StorySources, 'username' | 'joinedAt'> => {
+export const storySources = (data: PublishedData): Omit<StorySources, 'username' | 'joinedAt' | 'instanceUrl'> => {
   const authoredMergeRequests = mergeRequestFields(data.authored_merge_requests, {
     shared: ['createdAt', 'mergedAt', 'projectId', 'totalLinesAdded', 'totalLinesDeleted'],
     publicOnly: ['commentCounts', 'projectName', 'title', 'reviewerUsernames', 'commitCounts'],
@@ -14,8 +14,16 @@ export const storySources = (data: PublishedData): Omit<StorySources, 'username'
   });
   const issues = issueFields(data.issues, { shared: ['createdAt', 'closedAt'], publicOnly: ['commentCounts'] });
   const epics = epicFields(data.epics, { shared: ['createdAt', 'closedAt'], publicOnly: ['commentCounts'] });
+  const awards = awardsOf(data);
 
-  return { authoredMergeRequests, reviewedMergeRequests, issues, epics, contributions: contributionsOf(data) };
+  return {
+    authoredMergeRequests,
+    reviewedMergeRequests,
+    issues,
+    epics,
+    contributions: contributionsOf(data),
+    awards: awards && awardFields(awards, { shared: ['createdAt'], publicOnly: ['name', 'groupFullPath'] }),
+  };
 };
 
 export const storyReader = ({ user_info: { username, avatarUrl, joinedAt } }: PublishedData) => ({

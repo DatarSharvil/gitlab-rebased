@@ -27,6 +27,7 @@ describe('the published fields', () => {
       'diffStats',
       'privateWork',
       'activityEvents',
+      'achievements',
     ]);
     expect(forFile('user_info').map(label)).toEqual(['user_info']);
   });

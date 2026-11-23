@@ -12,6 +12,8 @@ const props = defineProps<{
   issues: StorySources['issues'];
   epics: StorySources['epics'];
   contributions?: StorySources['contributions'];
+  awards?: StorySources['awards'];
+  instanceUrl: string;
   reader: StoryContext['reader'];
   gitlabYear: string;
   capabilities: StoryCapabilities;

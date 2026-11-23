@@ -1,6 +1,7 @@
 // Ported from kit 2026-11-08: the card's record, its tag, serial and three numbers (game.js 1252-1257).
 import { formatFigure } from '../../../components/figureFormat';
 import { MONTH_ABBREVIATIONS, peakOf } from '../../../components/months';
+import type { JourneyTag } from '../../../figures/achievements';
 import { type ArchetypeFigures, type ArchetypeKey, archetype } from '../../archetype';
 import type { StoryFigures } from '../../storyFigures';
 import { type ArchetypeLook, lookOf, NO_ARCHETYPE } from './archetypeLooks';
@@ -17,9 +18,11 @@ export type EndCardSources = ArchetypeFigures &
     | 'longestStreak'
     | 'firstMergedOn'
     | 'duoReviewedMRs'
+    | 'contributorJourneyTag'
+    | 'contributorLevelAwarded'
   >;
 
-export const STAT_KEYS = ['mrs', 'reviews', 'people', 'contrib', 'days', 'projects'] as const;
+export const STAT_KEYS = ['mrs', 'reviews', 'people', 'contrib', 'days', 'projects', 'contributorLevel'] as const;
 
 export type StatKey = (typeof STAT_KEYS)[number];
 
@@ -30,7 +33,19 @@ export const STAT_LABELS: Record<StatKey, string> = {
   contrib: 'contributions',
   days: 'active days',
   projects: 'projects',
+  contributorLevel: 'contributor level',
 };
+
+export const statPhrase = (key: StatKey, value: number, label = STAT_LABELS[key]) =>
+  key === 'contributorLevel' ? `${label} ${formatFigure(value)}` : `${formatFigure(value)} ${label}`;
+
+export type Stats = Record<Exclude<StatKey, 'contributorLevel'>, number> & { contributorLevel?: number };
+
+export const pickedStats = (card: EndCard, picks: readonly StatKey[]) =>
+  picks.flatMap((key) => {
+    const value = card.stats[key];
+    return value === undefined ? [] : [{ key, value }];
+  });
 
 export const FIRST_PICKS: readonly StatKey[] = ['mrs', 'reviews', 'people'];
 
@@ -45,7 +60,7 @@ export interface EndCard {
   tag: string;
   serial: string;
   since: string;
-  stats: Record<StatKey, number>;
+  stats: Stats;
   monthly: number[];
   changes: number;
   sample: boolean;
@@ -59,7 +74,15 @@ export const serialOf = (handle: string) => {
   return String((h % 9000) + 1000).padStart(4, '0');
 };
 
+const JOURNEY_TAG_TEXT: Record<JourneyTag, string> = {
+  'Notable Contributor': 'Notable Contributor',
+  'Hackathon First Place': 'Hackathon 1st place',
+  'Hackathon Second Place': 'Hackathon 2nd place',
+  'Hackathon Third Place': 'Hackathon 3rd place',
+};
+
 const tagOf = (sources: EndCardSources) => {
+  if (sources.contributorJourneyTag) return JOURNEY_TAG_TEXT[sources.contributorJourneyTag];
   const mrs = sources.totalMergedMRs;
   const peak = peakOf(sources.monthlyMerges);
   const tags: [boolean, string][] = [
@@ -81,6 +104,7 @@ const sinceOf = ({ firstMergedOn, activeDays }: EndCardSources) => {
 export const endCard = (sources: EndCardSources, username: string, year: string): EndCard => {
   const found = archetype(sources);
   const handle = `@${username}`;
+  const contributorLevel = sources.contributorLevelAwarded;
   return {
     year,
     handle,
@@ -97,6 +121,7 @@ export const endCard = (sources: EndCardSources, username: string, year: string)
       contrib: sources.contributions,
       days: sources.activeDays,
       projects: sources.projectMerges.length,
+      ...(contributorLevel === null ? {} : { contributorLevel }),
     },
     monthly: [...sources.monthlyMerges],
     changes: sources.totalMergedMRs + sources.totalReviewedMRs,
@@ -104,13 +129,14 @@ export const endCard = (sources: EndCardSources, username: string, year: string)
   };
 };
 
-const SAMPLE_STATS: Record<StatKey, number> = {
+const SAMPLE_STATS: Stats = {
   mrs: 71,
   reviews: 143,
   people: 33,
   contrib: 612,
   days: 160,
   projects: 9,
+  contributorLevel: 3,
 };
 
 export const sampleCard = (card: EndCard, key: ArchetypeKey): EndCard =>

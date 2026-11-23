@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import type { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
+import type { awardsSchema } from '../awards/award_bucketing';
 import type { ContributionAction, contributionsSchema } from '../contributions/contribution_bucketing';
 import { EPICS, type epicsSchema, type UniqueEpic } from '../epics/epics_bucketing';
 import { ISSUES, type issuesSchema, type UniqueIssue } from '../issues/issue_bucketing';
@@ -34,6 +35,7 @@ type ReviewedMergeRequests = z.infer<typeof reviewedMergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
 type Epics = z.infer<typeof epicsSchema>;
 type Contributions = z.infer<typeof contributionsSchema>;
+type Awards = z.infer<typeof awardsSchema>;
 type MrType = 'Authored' | 'Reviewed' | 'Assigned';
 
 export type FixtureBundle = {
@@ -45,6 +47,7 @@ export type FixtureBundle = {
   reviewed_merge_requests: ReviewedMergeRequests;
   authored_merge_requests: MergeRequests;
   contributions: Contributions;
+  awards: Awards;
 };
 
 const VOLUMES = {
@@ -323,6 +326,33 @@ const buildContributions = (
   };
 };
 
+const ACHIEVEMENTS = [
+  ['Level 2 Contributor', 'Reached level 2 in the GitLab contributor programme', 1],
+  ['Level 3 Contributor', 'Reached level 3 in the GitLab contributor programme', 1],
+  ['100 Reviews!', 'Reviewed a hundred merge requests', 3],
+  ['Merger', null, 1],
+] as const;
+
+const buildAwards = (world: FixtureWorld): Awards => {
+  if (!world.capabilities.achievements) return { publicAwards: [], privateAwards: [] };
+
+  const publicAwards = ACHIEVEMENTS.flatMap(([name, description, count], at) =>
+    times(count, () => ({
+      createdAt: activityTimestamp(world.year),
+      showOnProfile: true as const,
+      name,
+      description,
+      avatarUrl: `${world.instanceUrl}/uploads/-/system/achievements/achievement/avatar/${at + 1}/award.png`,
+      groupFullPath: 'gitlab-org/achievements',
+    })),
+  );
+  const privateAwards = world.capabilities.privateWork
+    ? times(2, () => ({ createdAt: activityTimestamp(world.year) }))
+    : [];
+
+  return { publicAwards, privateAwards };
+};
+
 const userGid = (username: string): string => {
   let id = 0;
   for (const character of username) id = (id * 31 + (character.codePointAt(0) ?? 0)) % 1_000_003;
@@ -358,5 +388,6 @@ export const buildFixtures = async (world: FixtureWorld): Promise<FixtureBundle>
     reviewed_merge_requests: approvedOnOpening(reviewed),
     authored_merge_requests: authored,
     contributions: buildContributions(world, issues, authored, reviewed),
+    awards: buildAwards(world),
   };
 };

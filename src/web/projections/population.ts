@@ -12,11 +12,14 @@ export type ContributionBuckets<Public, Private = Public> = {
   privateContributions: Private[];
 };
 
+export type AwardBuckets<Public, Private = Public> = { publicAwards: Public[]; privateAwards: Private[] };
+
 export type BucketPair<Public, Private> =
   | MergeRequestBuckets<Public, Private>
   | IssueBuckets<Public, Private>
   | EpicBuckets<Public, Private>
-  | ContributionBuckets<Public, Private>;
+  | ContributionBuckets<Public, Private>
+  | AwardBuckets<Public, Private>;
 
 const buckets = <Public, Private>(family: BucketPair<Public, Private> | undefined): [Public[], Private[]] => {
   if (!family) {
@@ -30,6 +33,9 @@ const buckets = <Public, Private>(family: BucketPair<Public, Private> | undefine
   }
   if ('publicContributions' in family) {
     return [family.publicContributions, family.privateContributions];
+  }
+  if ('publicAwards' in family) {
+    return [family.publicAwards, family.privateAwards];
   }
   return [family.publicEpics, family.privateEpics];
 };
@@ -102,6 +108,22 @@ export const epicFields = <
   publicEpics: fields(family.publicEpics, ...publicKeys(reading)),
   privateEpics: fields(family.privateEpics, ...reading.shared),
 });
+
+export const awardFields = <
+  Public,
+  Private,
+  Shared extends keyof Public & keyof Private,
+  PublicOnly extends Exclude<keyof Public, Shared> = never,
+>(
+  family: AwardBuckets<Public, Private>,
+  reading: FamilyReading<Public, Private, Shared, PublicOnly>,
+): AwardBuckets<Pick<Public, Shared | PublicOnly>, Pick<Private, Shared>> => ({
+  publicAwards: fields(family.publicAwards, ...publicKeys(reading)),
+  privateAwards: fields(family.privateAwards, ...reading.shared),
+});
+
+export const awardsOf = ({ run_capabilities, awards }: PublishedData) =>
+  run_capabilities.achievements ? awards : undefined;
 
 export const contributionsOf = ({ run_capabilities, contributions }: PublishedData) =>
   run_capabilities.activityEvents ? contributions : undefined;

@@ -40,6 +40,7 @@ also run the gather itself — see
 - `authored_merge_requests.json`, `assigned_merge_requests.json`, `reviewed_merge_requests.json`
 - `issues.json`, `epics.json`
 - `contributions.json`: the date and kind of each push, comment, approval and other contribution
+- `awards.json`: the achievements awarded to the reader
 
 ## Rate Limiting
 
@@ -68,3 +69,4 @@ aggregates — counts, durations, dates. See **Bucketing** and **Private aggrega
 - **Merge request**: not confidential, the project checks, and `merge_requests_access_level` and
   `repository_access_level` are `enabled`.
 - **Epic**: not confidential, and its group passes.
+- **Award**: shown on the reader's profile, and its awarding group passes. One the reader hides is not read.

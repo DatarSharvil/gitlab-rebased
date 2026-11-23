@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { runCapabilitiesSchema } from '~/shared/capabilities';
+import { awardsSchema } from '../awards/award_bucketing';
 import { contributionsSchema } from '../contributions/contribution_bucketing';
 import { epicsSchema } from '../epics/epics_bucketing';
 import { groupsSchema } from '../groups/group_schema';
@@ -17,6 +18,7 @@ export const RECORD_SETS = {
   reviewed_merge_requests: reviewedMergeRequestsSchema,
   authored_merge_requests: mergeRequestsSchema,
   contributions: contributionsSchema,
+  awards: awardsSchema,
   groups: groupsSchema,
 } satisfies Record<string, z.ZodType>;
 

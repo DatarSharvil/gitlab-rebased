@@ -13,6 +13,7 @@ import GitLabDiffAnalytics from './code/GitLabDiffAnalytics.vue';
 import IssueEpicStats from './issues/IssueEpicStats.vue';
 import MergeRequestStats from './mergeRequests/MergeRequestStats.vue';
 import ReviewSpeedGauge from './mergeRequests/ReviewSpeedGauge.vue';
+import GitLabAchievements from './people/GitLabAchievements.vue';
 import GitLabMRCollaborators from './people/GitLabMRCollaborators.vue';
 import GitLabSocialNetwork from './people/GitLabSocialNetwork.vue';
 
@@ -71,5 +72,7 @@ const { data, year, years, instanceUrl, lastUpdated, base } = Astro.props;
         capabilities={data.capabilities}
       />
     </div>
+
+    <GitLabAchievements client:only="vue" awards={data.achievements} gitlabYear={year} instanceUrl={instanceUrl} />
   </div>
 </PageShell>

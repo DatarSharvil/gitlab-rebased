@@ -12,6 +12,8 @@ export const withinTheYear = (instant: string, year: number): boolean => {
   return at >= opens(year) && at <= closes(year);
 };
 
+export const byTheEndOf = (instant: string, year: number): boolean => new Date(instant).getTime() <= closes(year);
+
 export interface GatheredYear {
   readonly year: string;
   readonly gatheredAt: string;

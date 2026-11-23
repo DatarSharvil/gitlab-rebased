@@ -3,7 +3,13 @@ import type { Answered } from '../client';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
 import { ETLProcessor } from '../run/etl_processor';
 import { grantsAreFiltered, readTokenClass, type TokenClass } from '../token';
-import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } from './capabilities_fetch';
+import {
+  achievementCountsProbe,
+  groupEpicProbe,
+  issueBlockingProbe,
+  issueEpicProbe,
+  issueWeightProbe,
+} from './capabilities_fetch';
 
 interface ProbedField {
   document: string;
@@ -16,6 +22,7 @@ const PROBES = {
   issueEpic: { document: issueEpicProbe, typeName: 'Issue', fieldName: 'epic' },
   issueBlocking: { document: issueBlockingProbe, typeName: 'Issue', fieldName: 'blockedByIssues' },
   groupEpic: { document: groupEpicProbe, typeName: 'Group', fieldName: 'epic' },
+  achievementCounts: { document: achievementCountsProbe, typeName: 'User', fieldName: 'achievementCounts' },
 } satisfies Record<string, ProbedField>;
 
 type ProbeResults = Record<keyof typeof PROBES, boolean>;
@@ -51,6 +58,8 @@ const capabilitiesFrom = ({ fields, tokenClass, publicOnly }: CapabilityEvidence
   // No `authorize_granular_token` on `DiffStats`, and no REST route while `repository_diff_stats_api` is off.
   diffStats: !grantsAreFiltered(tokenClass),
   privateWork: !publicOnly,
+  // 19.6 brought this field, after the `achievements` flag was gone, and the grant a fine-grained token needs.
+  achievements: fields.achievementCounts && !grantsAreFiltered(tokenClass),
 });
 
 export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, RunCapabilities> {

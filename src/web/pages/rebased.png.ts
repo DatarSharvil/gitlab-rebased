@@ -6,7 +6,9 @@ import { shareCardFigures } from '../figures/shareCard';
 import { storyData } from '../projections/storySources';
 
 export const GET: APIRoute = async () => {
-  const png = await renderShareCard(shareCardFigures(storyData(await readPublishedData()), theRun.year));
+  const png = await renderShareCard(
+    shareCardFigures(storyData(await readPublishedData()), theRun.year, theRun.instanceUrl),
+  );
 
   return new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png' } });
 };
