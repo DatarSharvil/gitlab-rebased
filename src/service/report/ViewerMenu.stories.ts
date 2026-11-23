@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import { BLEED_CONTROLS, PAGE_CONTAINER } from '~/web/components/pageContainer';
 import { A_VIEWER, AN_APPLICATION, SIGNED_IN, SIGNED_OUT } from '../testing/stories';
 import ViewerMenu from './ViewerMenu.vue';
 
@@ -28,3 +29,15 @@ export const MenuOpenWithoutAProfile: Story = {
   ...MenuOpen,
   parameters: { replies: { 'GET /session': { json: { viewer: { ...A_VIEWER, webUrl: null }, expiresIn: 3600 } } } },
 };
+
+const overTheRun = () => ({
+  template: `<div class="gl-relative gl-w-full gl-min-h-80" style="background: #0f0e13"><div class="${BLEED_CONTROLS} ${PAGE_CONTAINER} gl-flex gl-pt-5"><story /></div></div>`,
+});
+
+export const OverTheRun: Story = {
+  ...SignedIn,
+  parameters: { ...SignedIn.parameters, layout: 'fullscreen' },
+  decorators: [overTheRun],
+};
+
+export const OverTheRunMenuOpen: Story = { ...MenuOpen, ...OverTheRun };
