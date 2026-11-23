@@ -4,8 +4,9 @@ import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_
 import { WORLD } from '~/cli/testing/world';
 import { instanceHealth } from '../logging/health';
 import { aRunQueue, type RunQueue } from '../running/queue';
+import { TEAM_YML } from '../season/team';
 import { aRationing } from '../serving/rationing';
-import type { GatherRun } from '../serving/store';
+import type { GatherRun, Store, StoredReport } from '../serving/store';
 import { SESSION } from '../session/jar';
 import { A_USER, anInstance, THE_INSTANCE } from '../testing/authorisationDouble';
 import { aStore, EVERY_RUN } from '../testing/memoryStore';
@@ -14,6 +15,8 @@ import { report } from '../testing/storeContract';
 import { COOKIE_NAME } from './gate';
 import {
   type Admitting,
+  type Batching,
+  batchedBy,
   OPERATOR_PATH,
   type Operating,
   type Operator,
@@ -23,6 +26,7 @@ import {
   queuedBy,
   RUNS_PATH,
   type Showing,
+  TEAM_PATH,
   UNLOCK_PATH,
   type Unlocking,
   unlockingBy,
@@ -31,6 +35,7 @@ import {
   wipedBy,
 } from './operating';
 import { operatorOf } from './operators';
+import type { Chunk } from './teamBatch';
 
 const PASSWORD = 'a-gate-password-long-enough-to-hold';
 
@@ -47,10 +52,43 @@ const as =
 
 const AN_OPERATOR = as('operator');
 
-const operating = (gated = true, operator: Operating = AN_OPERATOR) => {
+const membersIn = (yml: string, usernames: readonly string[]): string =>
+  usernames.reduce(
+    (all, username) =>
+      `${all}- slug: ${username}\n  type: person\n  gitlab: ${username}\n  departments:\n  - Engineering\n`,
+    yml,
+  );
+
+const THE_TEAM = Array.from({ length: 2000 }, (_, at) => `member${at}`);
+
+const TEAM_YML_SERVED = `${membersIn('---\n', THE_TEAM)}- slug: core
+  type: person
+  gitlab: Core-Member
+  departments:
+  - Core Team
+- slug: luke
+  type: person
+  gitlab: ".luke"
+- slug: again
+  type: person
+  gitlab: MEMBER0
+- slug: vacancy
+  type: vacancy
+  gitlab:
+  departments:
+  - Engineering
+`;
+
+const EVERYONE = THE_TEAM.length + 2;
+
+const serving =
+  (answer: () => Response | Promise<Response> = () => new Response(TEAM_YML_SERVED)): typeof fetch =>
+  async (input) =>
+    String(input) === TEAM_YML ? answer() : new Response(null, { status: 404 });
+
+const operating = (gated = true, operator: Operating = AN_OPERATOR, store = aStore(report()), atOnce = 1) => {
   const password = gated ? PASSWORD : undefined;
-  const store = aStore(report());
-  const queue = aRunQueue(NEVER_ANSWERING, store, 1, () => NOW);
+  const queue = aRunQueue(NEVER_ANSWERING, store, atOnce, () => NOW);
   const admitting: Admitting = { password, operator };
   const wiping: Wiping = { ...admitting, holding: async () => ({ store, queue }) };
   const queueing = (over: Partial<Queueing> = {}): Queueing => ({
@@ -59,9 +97,15 @@ const operating = (gated = true, operator: Operating = AN_OPERATOR) => {
     now: NOW,
     ...over,
   });
-  const showing: Showing = { ...admitting, store: () => store };
+  const showing: Showing = { ...admitting, store: () => store, send: serving() };
+  const batching = (over: Partial<Batching> = {}): Batching => ({
+    ...queueing(),
+    store: () => store,
+    send: serving(),
+    ...over,
+  });
 
-  return { store, queue, admitting, wiping, queueing, showing };
+  return { store, queue, admitting, wiping, queueing, showing, batching };
 };
 
 const posting = (path: string, fields: Record<string, string>, cookie: string | null = null): Request => {
@@ -99,6 +143,9 @@ const wiping = (cookie: string | null = unlockedCookie): Request => posting(WIPE
 
 const queueing = (usernames: string, years: string, cookie: string | null = unlockedCookie): Request =>
   posting(RUNS_PATH, { usernames, years }, cookie);
+
+const batched = (chunk: number | string, action: string, cookie: string | null = unlockedCookie): Request =>
+  posting(TEAM_PATH, { chunk: String(chunk), action }, cookie);
 
 function aResponse(answer: Response | object): Response {
   if (!(answer instanceof Response)) throw new Error('Answered a page where it should have answered without');
@@ -156,6 +203,7 @@ describe('the operator page', () => {
     ['the gate', (deps: ReturnType<typeof operating>) => unlockingBy(unlocking(), deps.admitting).then(aResponse)],
     ['a wipe', (deps: ReturnType<typeof operating>) => wipedBy(wiping(), deps.wiping)],
     ['runs queued', (deps: ReturnType<typeof operating>) => queuedBy(queueing('bob', '2026'), deps.queueing())],
+    ['a chunk run', (deps: ReturnType<typeof operating>) => batchedBy(batched(1, 'run'), deps.batching())],
   ] as const;
 
   it.each(EVERY_WAY_IN)('answers 404 to %s where no gate is set, and changes nothing', async (_case, asking) => {
@@ -201,11 +249,24 @@ describe('the operator page', () => {
     expect((await wipedBy(wiping(), { ...ungated, holding: unreachable })).status).toBe(404);
     expect((await queuedBy(queueing('bob', '2026'), { ...ungated, running: unreachable })).status).toBe(404);
     expect(
+      (
+        await batchedBy(batched(1, 'run'), {
+          ...ungated,
+          running: unreachable,
+          store: () => {
+            throw new Error('reached');
+          },
+          send: unreachable,
+        })
+      ).status,
+    ).toBe(404);
+    expect(
       await pageAt(reading(), {
         ...ungated,
         store: () => {
           throw new Error('reached');
         },
+        send: unreachable,
       }),
     ).toMatchObject({ status: 404 });
   });
@@ -312,6 +373,7 @@ describe('the gate in front of it', () => {
       expect((await queuedBy(queueing('bob', '2026', cookie), deps.queueing())).headers.get('location')).toBe(
         UNLOCK_PATH,
       );
+      expect((await batchedBy(batched(1, 'run', cookie), deps.batching())).headers.get('location')).toBe(UNLOCK_PATH);
       expect(await deps.store.list()).toHaveLength(1);
       expect(await deps.store.runs(EVERY_RUN)).toEqual([]);
       expect(lines).toEqual([]);
@@ -522,5 +584,192 @@ describe('queueing runs', () => {
     ).toEqual({
       refused: expect.stringContaining('unavailable'),
     });
+  });
+});
+
+describe('the team batch', () => {
+  const CHUNKS = Array.from({ length: 10 }, (_, at) => at + 1);
+  const EVERY_USERNAME = [...THE_TEAM, 'core-member', '.luke'];
+
+  const chunksOn = async (showing: Showing): Promise<readonly Chunk[]> => {
+    const { batch } = aPage(await pageAt(reading(), showing));
+
+    if ('unread' in batch) throw new Error(`team.yml was not read: ${batch.unread}`);
+    return batch.chunks;
+  };
+
+  const COUNTS = ['stored', 'going', 'stopped', 'notRun'] as const;
+
+  const total = (chunks: readonly Chunk[], count: 'people' | (typeof COUNTS)[number]): number =>
+    chunks.reduce((all, chunk) => all + chunk[count], 0);
+
+  const everyChunk = async (deps: ReturnType<typeof operating>, action: string, over: Partial<Batching> = {}) => {
+    const outcomes: unknown[] = [];
+
+    for (const chunk of CHUNKS)
+      outcomes.push(await shown(await batchedBy(batched(chunk, action), deps.batching(over))));
+    return outcomes;
+  };
+
+  const queuedIn = (outcomes: unknown[]): number =>
+    outcomes.reduce<number>((all, outcome) => all + ((outcome as { queued: number }).queued ?? 0), 0);
+
+  const stored = (usernames: readonly string[], over: Partial<StoredReport> = {}): StoredReport[] =>
+    usernames.map((username) => report({ subjectId: `gid://gitlab/User/${username}`, username, ...over }));
+
+  const aRunOf = (username: string, over: Partial<GatherRun> = {}): GatherRun => ({
+    id: `${username}-${over.failure ?? 'going'}`,
+    username,
+    year: '2026',
+    instanceUrl: INSTANCE_URL,
+    startedAt: new Date(NOW - 60_000).toISOString(),
+    sets: 0,
+    ...over,
+  });
+
+  const STOPPED = { endedAt: new Date(NOW).toISOString(), failure: 'refused' } as const;
+
+  const keeping = async (store: Store, runs: GatherRun[]): Promise<Store> => {
+    for (const run of runs) await store.keep(run);
+    return store;
+  };
+
+  it('shows ten chunks of everyone team.yml names, Core Team included and each username once, none of them run', async () => {
+    const chunks = await chunksOn(operating().showing);
+
+    expect(chunks.map(({ chunk }) => chunk)).toEqual(CHUNKS);
+    expect(total(chunks, 'people')).toBe(EVERYONE);
+    expect(chunks.filter(({ people, notRun, state }) => people > 0 && notRun === people && state === 'not run')).toHaveLength(10); // biome-ignore format: one assertion a line
+  });
+
+  it('keeps each chunk’s people however team.yml reorders or grows', async () => {
+    const deps = operating();
+    const before = await chunksOn(deps.showing);
+
+    await batchedBy(batched(4, 'run'), deps.batching());
+    const reordered = serving(() => new Response(membersIn('---\n', [...EVERY_USERNAME].reverse().concat('newcomer'))));
+    const after = await chunksOn({ ...deps.showing, send: reordered });
+
+    expect(after.map(({ going }) => going)).toEqual(CHUNKS.map((chunk) => (chunk === 4 ? before[3].people : 0)));
+    expect(total(after, 'people')).toBe(EVERYONE + 1);
+  });
+
+  it('counts each person by their 2026 report, held or not, and by their runs, as the store has them', async () => {
+    const store = await keeping(
+      aStore(...stored(['member0']), ...stored(['member1'], { revealed: false }), ...stored(['member2'], { year: '2025' })), // biome-ignore format: one store a line
+      [aRunOf('member3'), aRunOf('member4', STOPPED), aRunOf('member5', STOPPED), aRunOf('MEMBER5')],
+    );
+    const chunks = await chunksOn(operating(true, AN_OPERATOR, store).showing);
+
+    expect(COUNTS.map((count) => total(chunks, count))).toEqual([2, 2, 1, EVERYONE - 5]);
+  });
+
+  it('is done where everyone in a chunk is stored, and done with some stopped where the rest stopped', async () => {
+    const store = await keeping(
+      aStore(...stored(EVERY_USERNAME.slice(1))),
+      EVERY_USERNAME.map((username) => aRunOf(username, STOPPED)),
+    );
+    const chunks = await chunksOn(operating(true, AN_OPERATOR, store).showing);
+
+    expect(chunks.map(({ state }) => state).sort()).toEqual([...Array(9).fill('done'), 'stopped']);
+    expect(chunks.find(({ state }) => state === 'stopped')).toMatchObject({ stopped: 1, going: 0, notRun: 0 });
+  });
+
+  it('queues 2026 for each person with no stored report and no run going, once, and logs the counts', async () => {
+    const store = await keeping(
+      aStore(...stored(THE_TEAM.slice(0, 50)), ...stored(THE_TEAM.slice(50, 100), { revealed: false })),
+      THE_TEAM.slice(100, 150).map((username) => aRunOf(username)),
+    );
+    const deps = operating(true, AN_OPERATOR, store);
+
+    const first = await everyChunk(deps, 'run');
+    const again = await everyChunk(deps, 'run');
+
+    expect(queuedIn(first)).toBe(EVERYONE - 150);
+    expect(first.map((outcome) => (outcome as { chunkRun: number }).chunkRun)).toEqual(CHUNKS);
+    expect(queuedIn(again)).toBe(0);
+    expect((await store.runs(Number.MAX_SAFE_INTEGER)).filter(({ year }) => year === '2026')).toHaveLength(
+      EVERYONE - 100,
+    );
+    expect((await chunksOn(deps.showing)).map(({ state }) => state)).toEqual(Array(10).fill('running'));
+    expect(lines.filter(({ message }) => message === 'Team batch queued')).toHaveLength(20);
+    expect(lines[0]).toMatchObject({ severity: 'INFO', chunk: 1, people: expect.any(Number), queued: expect.any(Number) }); // biome-ignore format: one assertion a line
+    expect(JSON.stringify(lines)).not.toMatch(/member|luke|core/i);
+  });
+
+  it('stops a chunk by calling off its queued runs, recorded as stopped, leaving its running one and other chunks be', async () => {
+    const deps = operating();
+
+    const ran = (await shown(await batchedBy(batched(3, 'run'), deps.batching()))) as { queued: number };
+    await batchedBy(batched(4, 'run'), deps.batching());
+
+    expect(await shown(await batchedBy(batched(3, 'stop'), deps.batching()))).toEqual({ chunkStopped: 3, calledOff: ran.queued - 1 }); // biome-ignore format: one assertion a line
+    expect(await shown(await batchedBy(batched(3, 'stop'), deps.batching()))).toEqual({
+      chunkStopped: 3,
+      calledOff: 0,
+    });
+    const [, , third, fourth] = await chunksOn(deps.showing);
+
+    expect(third).toMatchObject({ going: 1, stopped: ran.queued - 1, notRun: 0, state: 'running' });
+    expect(fourth).toMatchObject({ going: fourth.people, state: 'running' });
+    expect(lines).toContainEqual(expect.objectContaining({ message: 'Team batch stopped', chunk: 3, called_off: ran.queued - 1 })); // biome-ignore format: one assertion a line
+  });
+
+  it('reruns a chunk with some stopped, queueing only those not stored', async () => {
+    const store = await keeping(
+      aStore(...stored(THE_TEAM.slice(0, 100))),
+      EVERY_USERNAME.map((username) => aRunOf(username, STOPPED)),
+    );
+    const deps = operating(true, AN_OPERATOR, store, 2);
+
+    expect((await chunksOn(deps.showing)).map(({ state }) => state)).toEqual(Array(10).fill('stopped'));
+    expect(queuedIn(await everyChunk(deps, 'run'))).toBe(EVERYONE - 100);
+  });
+
+  it('stores every run it queues held, which no answer reaches until its subject asks', async () => {
+    const store = aStore(...stored(EVERY_USERNAME));
+    const deps = operating(true, AN_OPERATOR, store);
+    const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 1);
+    const send = serving(() => new Response(membersIn(TEAM_YML_SERVED, [WORLD.username])));
+
+    expect(queuedIn(await everyChunk(deps, 'run', { send, running: async () => ({ queue, instanceUrl: WORLD.instanceUrl }) }))).toBe(1); // biome-ignore format: one assertion a line
+    await vi.waitFor(async () => expect((await store.list()).some(({ username }) => username === WORLD.username)).toBe(true)); // biome-ignore format: one wait a line
+
+    expect(await store.find(WORLD.username, '2026')).toBeUndefined();
+  });
+
+  it.each([
+    ['does not answer', () => Promise.reject(new TypeError('fetch failed')), 'did not answer', 'unanswered'],
+    ['answers with an error', () => new Response(null, { status: 503 }), 'answered 503', 'refused'],
+    ['is not team.yml', () => new Response('<html>Moved</html>'), 'names 0 usernames', 'too few'],
+    ['names too few', () => new Response(membersIn('---\n', THE_TEAM.slice(1))), 'names 1999 usernames, fewer than 2000', 'too few'], // biome-ignore format: one case a line
+  ])('says why and queues nothing where team.yml %s', async (_case, answer, said, why) => {
+    const deps = operating();
+    const send = serving(answer);
+
+    expect(aPage(await pageAt(reading(), { ...deps.showing, send })).batch).toEqual({ unread: expect.stringContaining(said), why }); // biome-ignore format: one assertion a line
+    for (const action of ['run', 'stop']) {
+      expect(await shown(await batchedBy(batched(2, action), deps.batching({ send })))).toEqual({ refused: expect.stringContaining('team.yml could not be read') }); // biome-ignore format: one assertion a line
+    }
+    expect(await deps.store.runs(EVERY_RUN)).toEqual([]);
+    expect(lines).toEqual([expect.objectContaining({ message: 'Team batch refused', chunk: 2, why }), expect.objectContaining({ why })]); // biome-ignore format: one assertion a line
+  });
+
+  it.each([
+    ['no chunk', '', 'run'],
+    ['chunk 0', '0', 'run'],
+    ['chunk 11', '11', 'stop'],
+    ['a chunk that is not a number', '1.5', 'run'],
+    ['something other than run or stop', '1', 'rerun'],
+  ])('refuses %s, queueing nothing', async (_case, chunk, action) => {
+    const deps = operating();
+
+    expect(await shown(await batchedBy(batched(chunk, action), deps.batching()))).toEqual({ refused: expect.stringContaining('chunk from 1 to 10') }); // biome-ignore format: one assertion a line
+    expect(await deps.store.runs(EVERY_RUN)).toEqual([]);
+    expect(lines).toEqual([]);
+  });
+
+  it('says runs are unavailable where the service account is withheld', async () => {
+    expect(await shown(await batchedBy(batched(1, 'run'), operating().batching({ running: async () => undefined })))).toEqual({ refused: expect.stringContaining('unavailable') }); // biome-ignore format: one assertion a line
   });
 });

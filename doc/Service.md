@@ -172,17 +172,22 @@ fortnight. Nothing throttles a guess, so length stands in for a lockout: under 2
 `/operator` is answered 500 until it has one (`openssl rand -base64 24` makes one). The cookie holds a digest, never
 the password.
 
-The page has three parts:
+The page has four parts:
 
 - **Queue runs** puts usernames × years, at most 1000 runs, on the queue `POST /runs` uses, under the same
-  `REBASED_SERVER_RUNS_AT_ONCE` and rate limit. A year stored in the last 10 minutes is skipped.
+  `REBASED_SERVER_RUNS_AT_ONCE` and rate limit, behind every subject's own run. A year stored in the last 10 minutes
+  is skipped.
+- **Team batch** queues 2026 the same way for everyone `team.yml` names, Core Team included, read afresh each time, in
+  10 chunks that keep their people. Run and Rerun skip anybody with a 2026 report or a run going, Stop drops the
+  chunk's queued runs as `called off` and lets the running ones finish. A `team.yml` that fails, or names fewer than
+  2000 usernames, queues nothing.
 - **Wipe the store** deletes every row of `reports`, `pages`, `gathers`, `run_sets` and `sessions`, and drops every
   queued and running run, none of which writes anything after. A run asked for during a wipe is queued once it is
   done. Everybody is signed out, and the operator is sent to `/`.
 - **Recent runs** are the last 100 in the store, newest first: the username, the year, when each was asked for and
   ended, the record sets it reached, and the `reason` it stopped for.
 
-The log writes `Store wiped` and `Runs queued`, with counts and no username.
+The log writes `Store wiped`, `Runs queued` and `Team batch` queued, stopped or refused, with counts and no username.
 
 ## Metrics
 

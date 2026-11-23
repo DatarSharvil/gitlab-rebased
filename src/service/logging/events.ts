@@ -1,4 +1,5 @@
 import type { StopReason } from '~/shared/gatherEndings';
+import type { Unread } from '../operator/teamBatch';
 import type { Impossibility } from '../publish/impossible';
 import type { Withheld } from '../serving/serviceAccount';
 
@@ -75,6 +76,9 @@ export interface Events {
     readonly queued: number;
     readonly cooling: number;
   };
+  'Team batch queued': { readonly chunk: number; readonly people: number; readonly queued: number };
+  'Team batch stopped': { readonly chunk: number; readonly people: number; readonly called_off: number };
+  'Team batch refused': { readonly chunk: number; readonly why: Unread };
   'The command stopped': Failure;
   'Astro reported': { readonly astro_level: 'warn' | 'error'; readonly astro_said: string };
 }
@@ -98,6 +102,9 @@ export const SEVERITIES: { readonly [Name in EventName]: Severity | ((fields: Ev
   'Stored the report': 'INFO',
   'Store wiped': 'INFO',
   'Runs queued': 'INFO',
+  'Team batch queued': 'INFO',
+  'Team batch stopped': 'INFO',
+  'Team batch refused': 'INFO',
   'The command stopped': 'ERROR',
   'Astro reported': ({ astro_level }) => (astro_level === 'warn' ? 'WARNING' : 'ERROR'),
 };

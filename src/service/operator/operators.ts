@@ -1,9 +1,11 @@
 import { usernameKey } from '~/shared/usernames';
 import { applicationOffered } from '../authorising/registration';
+import { theRunQueue } from '../running/queue';
+import { theServiceAccount } from '../serving/serviceAccount';
 import { theStore } from '../serving/store';
 import { type Signing, sessionOf } from '../session/signing';
 import { passwordHeld } from './gate';
-import type { Admitting, Operating } from './operating';
+import type { Admitting, Operating, Running } from './operating';
 
 const OPERATORS = 'REBASED_OPERATORS';
 
@@ -32,3 +34,10 @@ export const theAdmitting = (): Admitting => ({
   password: passwordHeld(),
   operator: operatorOf({ application: applicationOffered(), sessions: theStore() }),
 });
+
+export const theRunning = async (): Promise<Running | undefined> => {
+  const account = await theServiceAccount();
+  const queue = await theRunQueue();
+
+  return queue === undefined || 'withheld' in account ? undefined : { queue, instanceUrl: account.instanceUrl };
+};

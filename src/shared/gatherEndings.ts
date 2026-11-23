@@ -22,6 +22,7 @@ export const STOP_REASONS = [
   'stopped answering',
   'taken down',
   'wiped',
+  'called off',
 ] as const;
 
 export type StopReason = (typeof STOP_REASONS)[number];

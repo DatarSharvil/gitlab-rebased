@@ -37,6 +37,10 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
   'src/service/gathered/telling.ts': { handlers: 1, why: 'An unreadable body is answered 400' },
   'src/service/index/GatherAYear.vue': { handlers: 1, why: `${IN_THE_TAB}, and offers to ask again` },
   'src/service/index/YearsYouHold.vue': { handlers: 1, why: `${IN_THE_TAB}, and offers to take it down again` },
+  'src/service/operator/teamBatch.ts': {
+    handlers: 2,
+    why: 'A team.yml that does not answer or arrives cut short is unread, which the page says and `Team batch refused` writes',
+  },
   'src/service/publish/accepting.ts': {
     handlers: 2,
     why: 'An unreadable body, or an instance that did not answer for a report, is a refusal, and `Report refused` says so',

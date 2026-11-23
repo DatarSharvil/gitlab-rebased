@@ -3,18 +3,22 @@ import ThemeClass from '~/web/components/ThemeClass.astro';
 import '~/web/styles/theme.css';
 import OperatorForms from '../../operator/OperatorForms.vue';
 import {
+  ACTION_FIELD,
+  CHUNK_FIELD,
   MOST_RECENT,
   MOST_RUNS,
   pageAt,
   RUNS_PATH,
+  TEAM_PATH,
   USERNAMES_FIELD,
   WIPE_PATH,
   YEARS_FIELD,
 } from '../../operator/operating';
 import { theAdmitting } from '../../operator/operators';
+import { BATCH_YEAR } from '../../operator/teamBatch';
 import { theStore } from '../../serving/store';
 
-const page = await pageAt(Astro.request, { ...theAdmitting(), store: theStore });
+const page = await pageAt(Astro.request, { ...theAdmitting(), store: theStore, send: fetch });
 
 if (page instanceof Response) return page;
 
@@ -36,12 +40,17 @@ for (const [name, value] of Object.entries(page.headers)) Astro.response.headers
       <OperatorForms
         outcome={page.outcome}
         recent={page.recent}
+        batch={page.batch}
         runsPath={RUNS_PATH}
         wipePath={WIPE_PATH}
+        teamPath={TEAM_PATH}
         usernamesField={USERNAMES_FIELD}
         yearsField={YEARS_FIELD}
+        chunkField={CHUNK_FIELD}
+        actionField={ACTION_FIELD}
         mostRuns={MOST_RUNS}
         mostRecent={MOST_RECENT}
+        batchYear={BATCH_YEAR}
       />
     </main>
   </body>
