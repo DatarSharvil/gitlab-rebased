@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { untilOf, yearUntil } from '~/shared/years';
 import { measure } from '~/web/components/measure';
-import { buttonClasses } from '~/web/components/rebased/button';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
 import { failureIn } from '../authorising/authorisation';
@@ -14,14 +14,6 @@ interface Props {
 defineProps<Props>();
 
 const emit = defineEmits<{ takenDown: [year: string] }>();
-
-const SUMMARY = buttonClasses({
-  variant: 'default',
-  category: 'primary',
-  size: 'medium',
-  selected: false,
-  iconOnly: false,
-});
 
 const confirming = ref<string>();
 
@@ -46,20 +38,24 @@ const takeDown = async (year: string): Promise<void> => {
 </script>
 
 <template>
-  <details class="group gl-mt-5">
-    <summary :class="[SUMMARY, 'gl-list-none']">
-      My years ({{ years.length }})
-      <RebasedIcon name="chevron-down" class="gl-transition-transform group-open:gl-rotate-180" />
-    </summary>
+  <div class="gl-mt-5">
     <ul
-      class="gl-mt-3 gl-divide-y divide-(--gl-border-color-default) gl-rounded-lg gl-border-1 gl-border-default gl-bg-default"
+      class="gl-divide-y divide-(--gl-border-color-default) gl-rounded-lg gl-border-1 gl-border-default gl-bg-default"
     >
       <li
         v-for="held of years"
         :key="held.year"
         class="gl-flex gl-items-center gl-gap-4 gl-px-5 gl-py-3 gl-text-base gl-leading-20"
       >
-        <a :href="held.at" class="gl-font-bold gl-text-link">Open my {{ held.year }}</a>
+        <a
+          :href="held.at"
+          :aria-label="`Open ${yearUntil(held)}`"
+          class="group gl-flex gl-items-center gl-gap-2 gl-text-link gl-font-bold"
+        >
+          <span class="group-hover:gl-underline">{{ held.year }}</span>
+          <span v-if="untilOf(held)" class="gl-font-normal gl-text-subtle">· {{ untilOf(held) }}</span>
+          <RebasedIcon name="chevron-right" class="gl-text-subtle" />
+        </a>
         <span v-if="confirming === held.year" class="gl-ml-auto gl-flex gl-items-center gl-gap-3">
           <span class="gl-text-subtle">Delete {{ held.year }}?</span>
           <RebasedButton variant="danger" size="small" :disabled="takingDown" @click="takeDown(held.year)">
@@ -81,5 +77,5 @@ const takeDown = async (year: string): Promise<void> => {
       </li>
     </ul>
     <p v-if="failure" class="gl-mt-3 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
-  </details>
+  </div>
 </template>

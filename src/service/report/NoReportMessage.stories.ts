@@ -3,7 +3,14 @@ import NoReportMessage from './NoReportMessage.vue';
 
 const meta = {
   component: NoReportMessage,
-  args: { subject: 'rebased-demo', year: '2019', years: ['2026', '2025'] },
+  args: {
+    subject: 'rebased-demo',
+    year: '2019',
+    years: [
+      { year: '2026', gatheredAt: '2026-09-01T14:00:00.000Z' },
+      { year: '2025', gatheredAt: '2026-01-03T08:00:00.000Z' },
+    ],
+  },
   decorators: [
     () => ({ template: '<div class="gl-text-center gl-text-base gl-leading-20 gl-text-default"><story /></div>' }),
   ],

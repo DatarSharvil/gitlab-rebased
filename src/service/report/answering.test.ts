@@ -109,7 +109,7 @@ describe('what the service answers at a subject’s address', () => {
 
     expect(answer.kind).toBe('nothing');
     expect(answer.kind === 'nothing' && answer.year).toBeUndefined();
-    expect(answer.kind === 'nothing' && answer.years).toEqual([YEAR]);
+    expect(answer.kind === 'nothing' && answer.years).toEqual([{ year: YEAR, gatheredAt: GATHERED.gatheredAt }]);
   });
 
   it('offers the years it does hold at an address no report of theirs is at', async () => {
@@ -118,7 +118,23 @@ describe('what the service answers at a subject’s address', () => {
 
     expect(answer.kind).toBe('nothing');
     expect(answer.kind === 'nothing' && answer.year).toBe('2019');
-    expect(answer.kind === 'nothing' && answer.years).toEqual([YEAR, A_FINISHED_YEAR]);
+    expect(answer.kind === 'nothing' && answer.years).toEqual([
+      { year: YEAR, gatheredAt: GATHERED.gatheredAt },
+      { year: A_FINISHED_YEAR, gatheredAt: GATHERED.gatheredAt },
+    ]);
+  });
+
+  it('names when each year it offers on a page was gathered', async () => {
+    const store = await storeOf(YEAR);
+    const midYear = { ...GATHERED, gatheredAt: `${A_FINISHED_YEAR}-09-01T14:00:00.000Z` };
+
+    await saved(store, A_FINISHED_YEAR, midYear);
+    const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asAnyone(store));
+
+    expect(answer.kind === 'page' && answer.years).toEqual([
+      { year: YEAR, gatheredAt: GATHERED.gatheredAt },
+      { year: A_FINISHED_YEAR, gatheredAt: midYear.gatheredAt },
+    ]);
   });
 
   it('answers with the page at the one address that page has', async () => {
@@ -327,6 +343,16 @@ describe('what a reader’s browser revalidates a page it holds against', () => 
     await saved(store, A_FINISHED_YEAR);
 
     expect(await tagOf(store)).not.toBe(before);
+  });
+
+  it('tags it anew when another year is gathered again, the page naming how far each goes', async () => {
+    const store = await storeOf(YEAR, A_FINISHED_YEAR);
+    const before = await tagOf(store);
+
+    await saved(store, A_FINISHED_YEAR, { ...GATHERED, gatheredAt: '2027-02-01T00:00:00.000Z' });
+
+    expect(await tagOf(store)).not.toBe(before);
+    expect((await answering(PATH, REST, deployed(store), holding(before))).kind).toBe('page');
   });
 
   it('answers a year taken down as nothing held, whatever tag the reader holds', async () => {

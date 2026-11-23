@@ -6,18 +6,10 @@ import HomepageStory from './HomepageStory.vue';
 
 type Props = PageView<typeof storyData>;
 
-const { data, year, lastUpdated, base } = Astro.props;
+const { data, year, base } = Astro.props;
 ---
 
-<PageShell
-  currentPage=""
-  base={base}
-  userInfo={data.userInfo}
-  lastUpdated={lastUpdated}
-  bleed
-  footer={false}
-  actionBar={false}
->
+<PageShell currentPage="" base={base} userInfo={data.userInfo} bleed footer={false} actionBar={false}>
   {Astro.slots.has('controls') && <slot name="controls" slot="controls" />}
 
   <HomepageStory

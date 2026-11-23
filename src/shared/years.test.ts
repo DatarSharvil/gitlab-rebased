@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isYear, withinTheYear } from './years';
+import { isYear, withinTheYear, yearUntil } from './years';
 
 describe('a year', () => {
   it.each(['2026', '9999'])('is four digits: %s', (value) => {
@@ -37,4 +37,22 @@ describe('the window a year is', () => {
       expect(withinTheYear(instant, 2026)).toBe(false);
     },
   );
+});
+
+describe('a year named with how far its report goes', () => {
+  it('reads to the UTC day it was gathered while the year was open', () => {
+    expect(yearUntil({ year: '2026', gatheredAt: '2026-09-01T14:00:00.000Z' })).toBe('2026 · until Sep 1');
+  });
+
+  it('reads the day in UTC, where it is a day behind places east of it', () => {
+    expect(yearUntil({ year: '2026', gatheredAt: '2026-08-31T23:30:00.000Z' })).toBe('2026 · until Aug 31');
+  });
+
+  it('still reads to the day when gathered in its last millisecond', () => {
+    expect(yearUntil({ year: '2026', gatheredAt: '2026-12-31T23:59:59.999Z' })).toBe('2026 · until Dec 31');
+  });
+
+  it('is the year alone once gathered after it ended', () => {
+    expect(yearUntil({ year: '2026', gatheredAt: '2027-01-03T08:00:00.000Z' })).toBe('2026');
+  });
 });

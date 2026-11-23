@@ -16,7 +16,7 @@ const answering = (answer: { status?: number; body?: unknown } | Error) => {
   return { asked, send };
 };
 
-const HELD = { years: [{ year: '2026', at: '/dmeister93/2026' }] };
+const HELD = { years: [{ year: '2026', at: '/dmeister93/2026', gatheredAt: '2026-09-01T14:00:00.000Z' }] };
 
 describe('the years a signed-in viewer holds', () => {
   it('are those the service answers for their account', async () => {
@@ -29,7 +29,11 @@ describe('the years a signed-in viewer holds', () => {
   it.each([
     ['it refuses to say', { status: 401, body: { refused: 'Sign in' } }],
     ['it answers with something no reader can make sense of', { body: { years: 'lots' } }],
-    ['it names an address elsewhere', { body: { years: [{ year: '2026', at: 'https://elsewhere.example.com/' }] } }],
+    [
+      'it names an address elsewhere',
+      { body: { years: [{ ...HELD.years[0], at: 'https://elsewhere.example.com/' }] } },
+    ],
+    ['it names no gather time', { body: { years: [{ year: '2026', at: '/dmeister93/2026' }] } }],
     ['it cannot be reached', new Error('offline')],
   ])('are none where %s, rather than a failure', async (_case, answer) => {
     expect(await yourYears(answering(answer).send)).toEqual([]);

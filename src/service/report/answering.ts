@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { isYear } from '~/shared/years';
+import { type GatheredYear, isYear } from '~/shared/years';
 import { pageHref, previewImageAt, SHARE_CARD, SITE_PAGES } from '~/web/components/sitePages';
 import type { PagePath } from '~/web/projections/pageData';
 import { aPathHere } from '../authorising/authorisation';
@@ -58,7 +58,7 @@ export type Answer =
       readonly kind: 'nothing';
       readonly subject: string;
       readonly year?: string;
-      readonly years: readonly string[];
+      readonly years: readonly GatheredYear[];
       readonly headers: Headers;
     }
   | {
@@ -66,7 +66,7 @@ export type Answer =
       readonly page: PagePath;
       readonly base: string;
       readonly served: Served;
-      readonly years: readonly string[];
+      readonly years: readonly GatheredYear[];
       readonly previewImage: string;
       readonly headers: Headers;
     };
@@ -114,7 +114,7 @@ export const answerFor = async (
   const [newest] = years;
 
   if (rest === undefined && newest !== undefined) {
-    return elsewhere(`/${encodeURIComponent(subject)}/${newest}`);
+    return elsewhere(`/${encodeURIComponent(subject)}/${newest.year}`);
   }
 
   const served = asked.year === undefined ? undefined : await reports.pageFor({ ...asked, year: asked.year, subject });

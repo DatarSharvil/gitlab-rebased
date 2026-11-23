@@ -16,8 +16,8 @@ export const A_VIEWER: Viewer = {
 };
 
 export const YEARS: YearHeld[] = [
-  { year: '2025', at: '/a-viewer/2025' },
-  { year: '2024', at: '/a-viewer/2024' },
+  { year: '2025', at: '/a-viewer/2025', gatheredAt: '2025-09-01T14:00:00.000Z' },
+  { year: '2024', at: '/a-viewer/2024', gatheredAt: '2025-01-03T08:00:00.000Z' },
 ];
 
 export const IN_AN_HOUR = new Date(Date.now() + 3_600_000).toISOString();

@@ -2,12 +2,14 @@ import sprite from '@gitlab/svgs/dist/icons.svg?url';
 
 export const ICONS = [
   'chevron-down',
+  'chevron-right',
   'clock',
   'close',
   'comment',
   'dashboard',
   'external-link',
   'filter',
+  'heart',
   'home',
   'leave',
   'moon',
