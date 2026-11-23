@@ -27,7 +27,7 @@ A fork's pipeline passes `-i`, `-u`, `-y` and `--requestsPerMinute` from `CI_SER
 `--includePrivate` where `GITLAB_PRIVATE_WORK` is `true`.
 
 The token must belong to the account reported on where the run is `--includePrivate`. Which token
-types work, and what a fine-grained one cannot read: [README § Step 1](../README.md#step-1-create-a-read-only-access-token).
+types work, and what a fine-grained one cannot read: [Fork.md § Step 1](./Fork.md#step-1-create-a-read-only-access-token).
 
 ### Output
 

@@ -3,7 +3,7 @@ If the defect publishes something the public cannot already see, it is a securit
 issue: report it at https://about.gitlab.com/security/disclosure/, not here.
 
 If a figure is missing or reads zero, check what your token can see first:
-https://gitlab.com/gitlab-org/gitlab-rebased/-/blob/main/README.md#what-your-token-can-see
+https://gitlab.com/gitlab-org/gitlab-rebased/-/blob/main/doc/Fork.md#what-your-token-can-see
 -->
 
 ### What happened, and what did you expect instead?
