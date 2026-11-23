@@ -4,6 +4,7 @@ import { measure } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedDisclosureDropdown from '../components/rebased/RebasedDisclosureDropdown.vue';
 import { type YearAt, yearMenuOf } from '../components/yearMenu';
+import BugRun from '../sideQuest/bugRun/BugRun.vue';
 import GateCanvas from './GateCanvas.vue';
 import GameLockup from './game/GameLockup.vue';
 import './startMenu.css';
@@ -39,9 +40,9 @@ const emit = defineEmits<{ play: []; card: []; level: [index: number]; resume: [
 const menu = computed(() => menuOf({ visitor: invitation !== undefined, finished, fromLevel }));
 const pill = computed(() => pillOf(invitation, 'start'));
 const yearMenu = computed(() => years && yearMenuOf(years, year));
-const levelSelectAt = computed(() => menu.value.findIndex(({ choice }) => choice === 'levels'));
 
-const picking = ref(false);
+const view = ref<'menu' | 'levels' | 'bugRun'>('menu');
+const picking = computed(() => view.value === 'levels');
 const at = ref(0);
 const nav = useTemplateRef<HTMLElement>('nav');
 
@@ -52,15 +53,19 @@ const focusAt = (index: number, options?: FocusOptions) => {
   items()[index]?.focus(options);
 };
 
-const showing = async (levels: boolean, focused: number) => {
-  picking.value = levels;
+const showing = async (shown: typeof view.value, focused: number) => {
+  view.value = shown;
   await nextTick();
   focusAt(focused);
 };
 
 const FIRST_LEVEL = 1;
-const openLevels = () => showing(true, FIRST_LEVEL);
-const closeLevels = () => showing(false, Math.max(0, levelSelectAt.value));
+const openLevels = () => showing('levels', FIRST_LEVEL);
+const backTo = (to: MenuChoice) =>
+  showing(
+    'menu',
+    menu.value.findIndex(({ choice }) => choice === to),
+  );
 
 const play = () => {
   measure('story_start', { from: 'play' });
@@ -83,12 +88,19 @@ const choose = (choice: MenuChoice) => {
   else if (choice === 'play') play();
   else if (choice === 'levels') void openLevels();
   else if (choice === 'card') card();
+  else if (choice === 'bugRun') view.value = 'bugRun';
   else measure('dashboard_open', { content_type: 'dashboard' });
 };
 
 const back = () => {
-  if (picking.value) void closeLevels();
+  if (picking.value) void backTo('levels');
   else if (fromLevel) emit('resume');
+};
+
+const escaped = (event: KeyboardEvent) => {
+  if (view.value === 'bugRun') return;
+  event.stopPropagation();
+  back();
 };
 
 const moved = (event: KeyboardEvent) => {
@@ -107,83 +119,86 @@ onMounted(() => focusAt(0, { preventScroll: true }));
 </script>
 
 <template>
-  <section class="start-screen game-tokens" aria-labelledby="starth" @keydown.esc.stop="back">
+  <section class="start-screen game-tokens" aria-labelledby="starth" @keydown.esc="escaped">
     <div class="field" aria-hidden="true"><GateCanvas /></div>
-    <div :class="['lockup', { 'served gl-dark-scope': years }]">
-      <GameLockup /><span class="gl-sr-only">GitLab</span>
-      <span class="gname">
-        <RebasedDisclosureDropdown
-          v-if="yearMenu"
-          :toggle-text="`Rebased ${year}`"
-          :items="yearMenu"
-          toggle-class="gname-toggle"
-        />
-        <span v-else aria-hidden="true">Rebased {{ year }}</span>
-      </span>
-    </div>
+    <BugRun v-if="view === 'bugRun'" class="bug-run-over" @leave="backTo('bugRun')" />
+    <template v-else>
+      <div :class="['lockup', { 'served gl-dark-scope': years }]">
+        <GameLockup /><span class="gl-sr-only">GitLab</span>
+        <span class="gname">
+          <RebasedDisclosureDropdown
+            v-if="yearMenu"
+            :toggle-text="`Rebased ${year}`"
+            :items="yearMenu"
+            toggle-class="gname-toggle"
+          />
+          <span v-else aria-hidden="true">Rebased {{ year }}</span>
+        </span>
+      </div>
 
-    <div class="stage">
-      <p class="tags" aria-hidden="true">
-        <span>RB{{ year.slice(-2) }} · {{ levels.length }} levels</span><span>@{{ username }}</span>
+      <div class="stage">
+        <p class="tags" aria-hidden="true">
+          <span>RB{{ year.slice(-2) }} · {{ levels.length }} levels</span><span>@{{ username }}</span>
+        </p>
+        <h1 id="starth" class="word"><i class="chip" aria-hidden="true"></i>Rebased</h1>
+        <p class="gl-sr-only">@{{ username }}'s {{ year }}, {{ levels.length }} levels</p>
+
+        <nav ref="nav" class="gmenu" :aria-label="picking ? 'Level select' : 'Main menu'" @keydown="moved">
+          <template v-if="!picking">
+            <RebasedButton
+              v-for="(item, index) in menu"
+              :key="item.choice"
+              data-item
+              category="tertiary"
+              :class="['gmenu-item', { on: index === at }]"
+              :href="item.choice === 'dashboard' ? dashboardHref : undefined"
+              :tabindex="index === at ? 0 : -1"
+              @focus="at = index"
+              @mousemove="pointed(index)"
+              @click="choose(item.choice)"
+              >{{
+                item.label
+              }}</RebasedButton
+            >
+          </template>
+          <template v-else>
+            <h2 class="gmenu-sub">Level select</h2>
+            <RebasedButton
+              data-item
+              category="tertiary"
+              :class="['gmenu-item', 'back', { on: at === 0 }]"
+              :tabindex="at === 0 ? 0 : -1"
+              @focus="at = 0"
+              @mousemove="pointed(0)"
+              @click="back"
+              >Back</RebasedButton
+            >
+            <ol class="gmenu-list">
+              <li v-for="(level, index) in levels" :key="level.id">
+                <RebasedButton
+                  data-item
+                  category="tertiary"
+                  :class="['gmenu-item', 'gmenu-row', { on: index + 1 === at }]"
+                  :tabindex="index + 1 === at ? 0 : -1"
+                  @focus="at = index + 1"
+                  @mousemove="pointed(index + 1)"
+                  @click="pick(index)"
+                >
+                  <span class="n">{{ padded(level.hud.number) }}</span>{{ level.name }}
+                </RebasedButton>
+              </li>
+            </ol>
+          </template>
+        </nav>
+
+        <PlayYourOwn v-if="pill && !picking" class="pill" :pill="pill" />
+      </div>
+
+      <p class="keys" aria-hidden="true">
+        <span><kbd>↑</kbd><kbd>↓</kbd> select</span><span><kbd>⏎</kbd> confirm</span>
+        <span v-if="picking || fromLevel"><kbd>esc</kbd> {{ picking ? 'back' : 'continue' }}</span>
       </p>
-      <h1 id="starth" class="word"><i class="chip" aria-hidden="true"></i>Rebased</h1>
-      <p class="gl-sr-only">@{{ username }}'s {{ year }}, {{ levels.length }} levels</p>
-
-      <nav ref="nav" class="gmenu" :aria-label="picking ? 'Level select' : 'Main menu'" @keydown="moved">
-        <template v-if="!picking">
-          <RebasedButton
-            v-for="(item, index) in menu"
-            :key="item.choice"
-            data-item
-            category="tertiary"
-            :class="['gmenu-item', { on: index === at }]"
-            :href="item.choice === 'dashboard' ? dashboardHref : undefined"
-            :tabindex="index === at ? 0 : -1"
-            @focus="at = index"
-            @mousemove="pointed(index)"
-            @click="choose(item.choice)"
-            >{{
-              item.label
-            }}</RebasedButton
-          >
-        </template>
-        <template v-else>
-          <h2 class="gmenu-sub">Level select</h2>
-          <RebasedButton
-            data-item
-            category="tertiary"
-            :class="['gmenu-item', 'back', { on: at === 0 }]"
-            :tabindex="at === 0 ? 0 : -1"
-            @focus="at = 0"
-            @mousemove="pointed(0)"
-            @click="back"
-            >Back</RebasedButton
-          >
-          <ol class="gmenu-list">
-            <li v-for="(level, index) in levels" :key="level.id">
-              <RebasedButton
-                data-item
-                category="tertiary"
-                :class="['gmenu-item', 'gmenu-row', { on: index + 1 === at }]"
-                :tabindex="index + 1 === at ? 0 : -1"
-                @focus="at = index + 1"
-                @mousemove="pointed(index + 1)"
-                @click="pick(index)"
-              >
-                <span class="n">{{ padded(level.hud.number) }}</span>{{ level.name }}
-              </RebasedButton>
-            </li>
-          </ol>
-        </template>
-      </nav>
-
-      <PlayYourOwn v-if="pill && !picking" class="pill" :pill="pill" />
-    </div>
-
-    <p class="keys" aria-hidden="true">
-      <span><kbd>↑</kbd><kbd>↓</kbd> select</span><span><kbd>⏎</kbd> confirm</span>
-      <span v-if="picking || fromLevel"><kbd>esc</kbd> {{ picking ? 'back' : 'continue' }}</span>
-    </p>
+    </template>
   </section>
 </template>
 
@@ -319,6 +334,9 @@ onMounted(() => focusAt(0, { preventScroll: true }));
   bottom: 0;
   width: 0.26em;
   height: 0.26em;
+}
+.start-screen .bug-run-over {
+  background: none;
 }
 .back {
   min-height: 38px;
