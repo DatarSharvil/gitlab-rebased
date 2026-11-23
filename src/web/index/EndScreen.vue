@@ -48,6 +48,7 @@ const {
   levels = 13,
   played = true,
   invitation = undefined,
+  dashboardHref = undefined,
 } = defineProps<{
   figures: EndCardSources;
   username: string;
@@ -56,6 +57,7 @@ const {
   levels?: number;
   played?: boolean;
   invitation?: Invitation;
+  dashboardHref?: string;
 }>();
 
 const emit = defineEmits<{ replay: [] }>();
@@ -459,6 +461,15 @@ onUnmounted(() => {
           </RebasedButton>
           <RebasedButton class="glink" category="tertiary" @click="emit('replay')">
             Main menu
+          </RebasedButton>
+          <RebasedButton
+            v-if="dashboardHref"
+            class="glink"
+            category="tertiary"
+            :href="dashboardHref"
+            @click="measured('dashboard_open', { content_type: 'dashboard' })"
+          >
+            Dashboard
           </RebasedButton>
           <small aria-live="polite">{{ note }}</small>
         </div>

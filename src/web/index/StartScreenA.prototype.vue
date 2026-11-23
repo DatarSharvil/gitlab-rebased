@@ -68,6 +68,7 @@ const levelSelectAt = computed(() =>
 const onMove = (event: KeyboardEvent) => moveIn(event, list.value, selected);
 
 const hover = (index: number) => {
+  if (selected.value === index) return;
   selected.value = index;
   focusItem(list.value, index);
 };
@@ -76,14 +77,6 @@ const back = () => {
   if (screen.value === 'levels') void open('menu', levelSelectAt.value);
   else if (paused) emit('resume');
 };
-
-const hint = computed(() => {
-  if (screen.value === 'levels') {
-    if (selected.value === 0) return 'Back to the menu';
-    return levels[selected.value - 1]?.objective ?? '';
-  }
-  return menu.value[selected.value]?.hint ?? '';
-});
 
 onMounted(() => focusItem(list.value, 0));
 </script>
@@ -121,7 +114,7 @@ onMounted(() => focusItem(list.value, 0));
               :class="['item', { on: index === selected }]"
               :href="dashboardHref"
               :tabindex="index === selected ? 0 : -1"
-              @mouseenter="hover(index)"
+              @mousemove="hover(index)"
               @focus="selected = index"
               @click="act.dashboard"
               >{{ item.label }}</a
@@ -132,7 +125,7 @@ onMounted(() => focusItem(list.value, 0));
               data-item
               :class="['item', { on: index === selected }]"
               :tabindex="index === selected ? 0 : -1"
-              @mouseenter="hover(index)"
+              @mousemove="hover(index)"
               @focus="selected = index"
               @click="choose(item.key)"
             >
@@ -147,7 +140,7 @@ onMounted(() => focusItem(list.value, 0));
             data-item
             :class="['item', 'back', { on: selected === 0 }]"
             :tabindex="selected === 0 ? 0 : -1"
-            @mouseenter="hover(0)"
+            @mousemove="hover(0)"
             @focus="selected = 0"
             @click="back"
           >
@@ -161,7 +154,7 @@ onMounted(() => focusItem(list.value, 0));
               data-item
               :class="['item', 'level', { on: index + 1 === selected }]"
               :tabindex="index + 1 === selected ? 0 : -1"
-              @mouseenter="hover(index + 1)"
+              @mousemove="hover(index + 1)"
               @focus="selected = index + 1"
               @click="act.level(index)"
             >
@@ -170,7 +163,6 @@ onMounted(() => focusItem(list.value, 0));
             </button>
           </div>
         </template>
-        <p class="hint" aria-live="polite">{{ hint }}</p>
       </nav>
 
       <PlayYourOwn v-if="pill && screen === 'menu'" class="pill" :pill="pill" :whose-year="whoseYear" />
@@ -286,7 +278,7 @@ onMounted(() => focusItem(list.value, 0));
   flex-direction: column;
   align-items: stretch;
   width: min(100%, 460px);
-  padding: 18px 0 0;
+  padding: 18px 0;
   background: #050408;
 }
 .item {
@@ -358,16 +350,6 @@ onMounted(() => focusItem(list.value, 0));
 }
 .level.on .n {
   color: var(--fg2);
-}
-.hint {
-  min-height: 1.4em;
-  margin: 14px 0 0;
-  padding: 12px 24px 14px;
-  border-top: 1px solid rgba(247, 247, 245, 0.08);
-  color: var(--fg2);
-  font: 500 12px / 1.4 var(--f-mono);
-  letter-spacing: 0.04em;
-  text-align: center;
 }
 .pill {
   margin-top: 20px;

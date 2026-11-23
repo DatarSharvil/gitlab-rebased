@@ -1,5 +1,14 @@
 // Ported from kit 2026-11-08: the opening, the wipe and the finale (game.js 1153-1161, 1320-1328, 1402-1412).
-export type RunPhase = 'flying' | 'opening' | 'closing' | 'start' | 'playing' | 'wiping' | 'finale' | 'ended';
+export type RunPhase =
+  | 'flying'
+  | 'opening'
+  | 'closing'
+  | 'returning'
+  | 'start'
+  | 'playing'
+  | 'wiping'
+  | 'finale'
+  | 'ended';
 
 export interface Wipe {
   t: number;
@@ -34,7 +43,7 @@ export interface RunOptions {
 
 const WIPE = { full: 2.8, short: 1.2 } as const;
 export const FINALE = 1.45;
-const FLY_IN = 0.85;
+export const FLY_IN = 0.85;
 const OPEN = 1.5;
 export const CLOSE = 0.8;
 const CHROME_AT = 0.8;
@@ -174,7 +183,8 @@ export const restartRun = (run: Run): RunEvent[] => {
 // PROTOTYPE, not for main: the end screen's "Main menu" goes back to the start screen over Boot.
 export const backToStart = (run: Run): RunEvent[] => {
   if (!run.startScreen) return restartRun(run);
-  run.phase = 'start';
+  run.phase = run.still ? 'start' : 'returning';
+  run.warp = 0;
   run.index = -1;
   run.target = 0;
   run.resuming = false;
@@ -214,6 +224,13 @@ export const stepRun = (run: Run, dt: number): RunEvent[] => {
       if (run.warp >= OPEN) {
         run.phase = 'playing';
         run.resuming = false;
+      }
+      return [];
+    case 'returning':
+      run.warp += dt;
+      if (run.warp >= FLY_IN) {
+        run.phase = 'start';
+        run.warp = 0;
       }
       return [];
     case 'closing':

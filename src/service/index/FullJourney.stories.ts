@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h, onMounted, onUnmounted, ref } from 'vue';
-import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import { FIXTURES } from '~/web/index/figureFixtures';
 import StoryRun from '~/web/index/StoryRun.vue';
 import { DashboardHead } from '~/web/testing/dashboardHead';
@@ -24,6 +23,11 @@ const meta = {
 
       const follow = (event: MouseEvent) => {
         const target = event.target instanceof Element ? event.target : undefined;
+        if (target?.closest('a[href="/dashboard"]')) {
+          event.preventDefault();
+          toTheDashboard();
+          return;
+        }
         const moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (moving && target?.closest(`a[href^="/${A_VIEWER.username}/"][data-loader-action]`)) return;
         if (target?.closest(`a[href^="/${A_VIEWER.username}/"]`)) {
@@ -62,14 +66,7 @@ const meta = {
       return () => {
         if (shown.value === 'dashboard') return h(DashboardHead);
         if (shown.value === 'sign-in') return h(SignInCard, { key: signedIn.value, application: AN_APPLICATION });
-        return [
-          h(StoryRun, { figures: FIXTURES.guardian.figures, context }),
-          h(
-            'div',
-            { class: 'gl-fixed gl-inset-x-0 gl-top-5 gl-z-200 gl-flex gl-justify-center' },
-            h(RebasedButton, { icon: 'dashboard', onClick: toTheDashboard }, () => 'Dashboard'),
-          ),
-        ];
+        return h(StoryRun, { figures: FIXTURES.guardian.figures, context });
       };
     },
   }),

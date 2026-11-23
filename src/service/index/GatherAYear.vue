@@ -138,7 +138,7 @@ const invitation = computed(() => {
         :class="['start', { leaving }]"
         data-loader-action
         @click="leave($event, run.at + FROM_LOADER)"
-        >Start your run</EnterBar
+        >Start</EnterBar
       >
       <RebasedButton v-if="!leaving" class="glink" category="tertiary" @click="run = undefined">Back</RebasedButton>
     </template>

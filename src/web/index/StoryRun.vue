@@ -29,6 +29,7 @@ import {
   openMenu,
   resumeFromMenu,
   CLOSE,
+  FLY_IN,
   skipToCard,
   startRun,
   stepRun,
@@ -109,7 +110,8 @@ const gated = computed(
     (!chrome.value && phase.value !== 'ended') ||
     phase.value === 'finale' ||
     phase.value === 'start' ||
-    phase.value === 'closing',
+    phase.value === 'closing' ||
+    phase.value === 'returning',
 );
 const resuming = ref(false);
 const startScreenOn = opens === 'boot';
@@ -181,6 +183,10 @@ const draw = () => {
     field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
     scratch ??= canvasOf(view.W, view.H);
     drawOpening(X, scratch, field, run.warp, point);
+  } else if (run.phase === 'returning') {
+    field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
+    base ??= gateFrame();
+    drawFlyIn(X, base, field, FLY_IN - run.warp, point);
   } else if (run.phase === 'closing') {
     field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
     scratch ??= canvasOf(view.W, view.H);
@@ -295,6 +301,10 @@ const toMenu = () => {
   if (!run) return;
   skipped.value = false;
   picking.value = false;
+  if (!run.still) {
+    point = cardPoint();
+    base = gateFrame();
+  }
   handle(backToStart(run));
   sync();
 };
@@ -458,6 +468,7 @@ onUnmounted(() => {
       :got="got"
       :levels="total"
       :played="!skipped"
+      :dashboard-href="pageHref(context.base ?? '', 'dashboard')"
       :invitation="invitation"
       @replay="toMenu"
     />
