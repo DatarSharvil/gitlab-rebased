@@ -156,6 +156,18 @@ describe('what the service answers at a subject’s address', () => {
     );
   });
 
+  it.each([
+    ['the person alone', `/${SUBJECT}`, undefined],
+    ['the year', `/${SUBJECT}/${YEAR}`, YEAR],
+    ['its share card', `/${SUBJECT}/${YEAR}/${SHARE_CARD}`, `${YEAR}/${SHARE_CARD}`],
+  ])('answers %s of a year its subject has not asked for as it would were none held', async (_case, path, rest) => {
+    const unasked = aStore();
+
+    await reportsIn(unasked).save(publicCorpus, YEAR, GATHERED, 'unrevealed');
+
+    expect(await answering(path, rest, asAnyone(unasked))).toEqual(await answering(path, rest, asAnyone(aStore())));
+  });
+
   it('sends a reader to the year the store answered with, rather than the year they asked for', async () => {
     const store = await storeOf(YEAR);
     const answeringWith: Store = { ...store, pageOf: (_subject, _year, page) => store.pageOf(SUBJECT, YEAR, page) };

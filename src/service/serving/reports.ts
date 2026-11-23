@@ -40,8 +40,10 @@ interface Again {
   readonly pages: Pages;
 }
 
+export type Shown = 'revealed' | 'unrevealed';
+
 export interface Reports extends Pick<Store, 'stampOf' | 'yearsFor'> {
-  save(report: PublicReport, year: string, provenance: Provenance): Promise<void>;
+  save(report: PublicReport, year: string, provenance: Provenance, shown?: Shown): Promise<void>;
   pageFor(asked: Asked): Promise<Served | undefined>;
 }
 
@@ -74,11 +76,14 @@ const servedAs = ({ year, provenance }: Where, computed: unknown): Served => ({
 });
 
 export const reportsIn = (store: Store): Reports => ({
-  save: async (report, year, provenance) => {
+  save: async (report, year, provenance, shown = 'revealed') => {
     const { id: subjectId, username } = report.user_info;
 
     if (accountIn(subjectId) === undefined) throw new Error('The report names its subject by no account number');
-    await store.writeReport({ subjectId, username, year, provenance, report }, pagesOf(report));
+    await store.writeReport(
+      { subjectId, username, year, provenance, report, revealed: shown === 'revealed' },
+      pagesOf(report),
+    );
   },
   pageFor: async (asked) => {
     const found = await store.pageOf(asked.subject, asked.year, asked.page);

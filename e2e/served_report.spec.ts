@@ -1,7 +1,8 @@
 import { type APIResponse, expect, test } from '@playwright/test';
+import { Pool } from 'pg';
 import { PASSWORD_FIELD } from '~/service/operator/gate';
 import { OPERATOR_PATH, UNLOCK_PATH } from '~/service/operator/operating';
-import { openStore, type ReportAddress } from '~/service/serving/store';
+import { databaseUrl, type ReportAddress } from '~/service/serving/store';
 import { NAVIGATED_PAGES, pageHref } from '~/web/components/sitePages';
 import type { PagePath } from '~/web/projections/pageData';
 import { GATE_PASSWORD } from './operator';
@@ -10,15 +11,23 @@ import { paintedIslands, subject, year } from './served_pages';
 import { anOperatorsSession, unlocked } from './signed_in';
 import { aSeededReport, storedAs } from './stored_reports';
 
-const held = async (): Promise<ReportAddress[]> => {
-  const store = openStore();
+const SERVED = 'SELECT subject_id AS "subjectId", username, year FROM reports WHERE revealed';
+
+const servedIn = async (sql: string, values: unknown[] = []): Promise<ReportAddress[]> => {
+  const pool = new Pool({ connectionString: databaseUrl() });
 
   try {
-    return await store.list();
+    return (await pool.query<ReportAddress>(sql, values)).rows;
   } finally {
-    await store.close();
+    await pool.end();
   }
 };
+
+const held = (): Promise<ReportAddress[]> => servedIn(SERVED);
+
+/** Another spec deletes and gathers again a year of its own while this one runs. */
+const stillServed = async ({ subjectId, year }: ReportAddress): Promise<boolean> =>
+  (await servedIn(`${SERVED} AND subject_id = $1 AND year = $2`, [subjectId, year])).length > 0;
 
 const servedPage = async (): Promise<string> => `/${await subject()}/${year()}`;
 
@@ -168,9 +177,11 @@ test.describe('a report served at a URL', () => {
     expect(names.size).toBeGreaterThan(1);
     expect(new Set(reports.map(({ year: of }) => of)).size).toBeGreaterThan(1);
 
-    for (const { username, year: of } of reports) {
+    for (const report of reports) {
+      const { username, year: of } = report;
       const response = await request.get(`/${username}/${of}`);
 
+      if (response.status() === 404 && !(await stillServed(report))) continue;
       expect(response.status(), `/${username}/${of}`).toBe(200);
       expect(await response.text(), `/${username}/${of}`).toContain(`<title>GitLab Rebased ${of} - @${username}`);
     }

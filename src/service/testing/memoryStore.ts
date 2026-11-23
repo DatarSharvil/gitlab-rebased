@@ -82,13 +82,14 @@ export const aStore = (...reports: StoredReport[]): Store => {
   const keepPages = (of: PagesOf, pages: Pages): void =>
     void paged.set(heldAt(of), { ...of, computed: asTheColumnHoldsIt(pages) as Pages });
 
-  const put = ({ subjectId, username, year, provenance, report }: StoredReport): void => {
+  const put = ({ subjectId, username, year, provenance, report, revealed = true }: StoredReport): void => {
     const stored: StoredReport = {
       subjectId,
       username,
       year,
       provenance: { ...provenance, gatheredAt: anInstant(provenance.gatheredAt, 'reports') },
       report: asTheColumnHoldsIt(report),
+      revealed: revealed || held.get(heldAt({ subjectId, year }))?.revealed === true,
     };
 
     held.set(heldAt(stored), stored);
@@ -96,11 +97,15 @@ export const aStore = (...reports: StoredReport[]): Store => {
 
   for (const report of reports) put(report);
 
+  const shown = (): StoredReport[] => [...held.values()].filter(({ revealed }) => revealed);
+
   const newestAt = (subject: string, year: string): StoredReport | undefined =>
-    [...held.values()].filter((stored) => addressedAt(stored) === askedAt(subject, year)).sort(byGatheredAt)[0];
+    shown()
+      .filter((stored) => addressedAt(stored) === askedAt(subject, year))
+      .sort(byGatheredAt)[0];
 
   const yearsOf = (subject: string): string[] => {
-    const years = [...held.values()]
+    const years = shown()
       .filter((stored) => usernameKey(stored.username) === usernameKey(subject))
       .map(({ year }) => year);
 
@@ -137,7 +142,10 @@ export const aStore = (...reports: StoredReport[]): Store => {
     find: async (subject, year) => {
       const newest = newestAt(subject, year);
 
-      return newest === undefined ? undefined : { ...newest, report: asTheColumnHoldsIt(newest.report) };
+      if (newest === undefined) return undefined;
+      const { revealed: _, ...found } = newest;
+
+      return { ...found, report: asTheColumnHoldsIt(newest.report) };
     },
     stampOf: async (subject, year) => {
       const newest = newestAt(subject, year);
@@ -154,10 +162,17 @@ export const aStore = (...reports: StoredReport[]): Store => {
     list: async (): Promise<ReportAddress[]> =>
       [...held.values()].map(({ subjectId, username, year }) => ({ subjectId, username, year })).sort(byAddress),
     addressesOf: async (subjectId) =>
-      [...held.values()]
+      shown()
         .filter((stored) => stored.subjectId === subjectId)
         .map(({ username, year }) => ({ subjectId, username, year }))
         .sort((one, other) => byYearDescending(one.year, other.year)),
+    reveal: async (address) => {
+      const stored = held.get(heldAt(address));
+
+      if (stored === undefined || stored.revealed) return false;
+      held.set(heldAt(address), { ...stored, revealed: true });
+      return true;
+    },
     takeDown: async (address, at = Date.now()) => {
       const { subjectId, username, year } = address;
 
@@ -181,7 +196,7 @@ export const aStore = (...reports: StoredReport[]): Store => {
       const startedAt = anInstant(run.startedAt, 'runs');
       const before = kept.get(run.id);
 
-      kept.set(run.id, { ...(before ?? { ...run, startedAt }), sets: run.sets, endedAt: run.endedAt, failure: run.failure }); // biome-ignore format: one row a line
+      kept.set(run.id, { ...(before ?? { ...run, startedAt }), sets: run.sets, endedAt: run.endedAt, failure: run.failure, askedBy: before?.askedBy ?? run.askedBy }); // biome-ignore format: one row a line
     },
     runs: async (most) => [...kept.values()].sort(byStartedAt).slice(0, most),
     beat: async (runs, at) => {

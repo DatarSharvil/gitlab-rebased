@@ -490,7 +490,7 @@ describe('queueing runs', () => {
     const running = async () => ({ queue, instanceUrl: WORLD.instanceUrl });
 
     await queue.ask({ username: WORLD.username, instanceUrl: WORLD.instanceUrl, year: WORLD.year });
-    await vi.waitFor(async () => expect(await store.find(WORLD.username, String(WORLD.year))).toBeDefined());
+    await vi.waitFor(async () => expect(await store.list()).toHaveLength(1));
 
     expect(
       await shown(await queuedBy(queueing(WORLD.username, String(WORLD.year)), operating().queueing({ running }))),

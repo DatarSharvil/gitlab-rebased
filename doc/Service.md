@@ -270,8 +270,9 @@ The tab tells `POST /gathered` that a run started and how it ended, and the serv
 The same core again, public-only and as the service account, started one of two ways:
 
 - A signed-in subject picks any year of theirs on `/`, from their account's creation on, and asks
-  through `POST /runs`. A year already held is gathered again, replacing it.
+  through `POST /runs`. A year they already have is gathered again, replacing it.
 - An operator gathers anybody's: `pnpm store:gather -u <username> -y <year>`, or on `/operator`.
+  Nobody, its subject included, sees that report until they ask for its year, which shows it at once.
 
 All read `REBASED_SERVICE_ACCOUNT_TOKEN` alone. Where the service account is withheld, `POST /runs`
 answers that runs are unavailable, which `/` shows, and `pnpm store:gather` stops before reading
@@ -285,7 +286,7 @@ that would wait longer than an hour stops instead, and one still going after two
 as having run too long.
 
 Asking for a year already queued or running hands back that run, and asking within 10 minutes of a
-stored run is answered `429`. A run unfinished at shutdown is recorded as stopped, and one whose
+run that stored a report they could see is answered `429`. A run unfinished at shutdown is recorded as stopped, and one whose
 instance went quiet for 3 minutes is recorded as stopped by the next; either is queued again within
 a minute of the service being back. A stopped run's finished record sets are kept for 24 hours, and
 the next run of that subject and year gathers only the rest.
@@ -333,7 +334,8 @@ That is the address a checkout serves on, with an empty store behind it: every r
 404 until a report reaches one. A `localhost` in that connection string is the container's own, so
 name the host the database is on.
 
-The shortest way to a report being served is a gather straight into the store:
+A gather straight into the store keeps its report from every reader until its subject asks for
+that year on `/`:
 
 ```sh
 docker run --rm -e REBASED_DATABASE_URL -e REBASED_INSTANCE_URL -e REBASED_SERVICE_ACCOUNT_TOKEN rebased pnpm store:gather -u <username>

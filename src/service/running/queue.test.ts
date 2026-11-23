@@ -3,17 +3,18 @@ import { around, type GitLabTransport } from '~/cli/client';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { aPause } from '~/cli/rate_limit';
 import { ApiRequestError } from '~/cli/run/request_failure';
-import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
+import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
 import { mostInAMinute } from '~/cli/testing/most_in_a_minute';
 import { WORLD } from '~/cli/testing/world';
 import { type Meters, meters } from '../metrics/meters';
+import { seasonOf } from '../serving/holding';
 import type { ServiceAccount } from '../serving/serviceAccount';
 import { openStore, type Store } from '../serving/store';
 import { aStore, EVERY_RUN } from '../testing/memoryStore';
 import { scraped } from '../testing/scraped';
 import { writtenLines } from '../testing/stdout';
 import { onOneSchema } from '../testing/storeDouble';
-import { aRunQueue, gatherAsAsked, runsAtOnce } from './queue';
+import { aRunQueue, gatherAsAsked, type RunQueue, runsAtOnce } from './queue';
 
 const OF = { username: WORLD.username, instanceUrl: WORLD.instanceUrl, year: WORLD.year };
 
@@ -80,6 +81,14 @@ const askedAgainAfterStoppingInTheLastSet = async (laterMs: number) => {
   return { finished, again: await requestsBefore(counted, 'user_details') };
 };
 
+const storedAt = async (store: Store, username: string, year: string): Promise<boolean> =>
+  (await store.list()).some((address) => address.username === username && address.year === year);
+
+const revealedIn = async (store: Store, username: string, year: string): Promise<unknown> => {
+  await store.reveal({ subjectId: THE_SUBJECT_ID, year });
+  return (await store.find(username, year))?.report;
+};
+
 let written: Record<string, unknown>[] = [];
 
 beforeEach(() => {
@@ -104,7 +113,7 @@ describe('the run queue', () => {
     for (const { by, of } of YEARS) {
       await vi.waitFor(() => expect(queue.stateOf(by)).toEqual({ state: 'stored', at: `/${of.username}/${of.year}`, of: PUBLISHED_FILES.length })); // biome-ignore format: one wait a line
     }
-    expect((await store.find(OF.username, String(OF.year)))?.report).toMatchObject({
+    expect(await revealedIn(store, OF.username, String(OF.year))).toMatchObject({
       run_capabilities: { privateWork: false },
     });
   });
@@ -162,7 +171,7 @@ describe('the run queue', () => {
     const asking = queue.ask(YEARS[1].of, YEARS[1].by);
 
     open();
-    await vi.waitFor(async () => expect(await store.find(OF.username, String(YEARS[0].of.year))).toBeDefined());
+    await vi.waitFor(async () => expect(await storedAt(store, OF.username, String(YEARS[0].of.year))).toBe(true));
     await new Promise((settled) => setTimeout(settled, 100));
     written();
     await asking;
@@ -326,7 +335,7 @@ describe('the run queue', () => {
     ]);
     await aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 2).resume();
     for (const { of } of YEARS.slice(0, 2)) {
-      await vi.waitFor(async () => expect(await store.find(of.username, String(of.year))).toBeDefined());
+      await vi.waitFor(async () => expect(await storedAt(store, of.username, String(of.year))).toBe(true));
     }
   });
 
@@ -340,7 +349,7 @@ describe('the run queue', () => {
     await before.stop();
     await aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 2, at).resume();
     for (const { of } of YEARS.slice(0, 2)) {
-      await vi.waitFor(async () => expect(await store.find(of.username, String(of.year))).toBeDefined());
+      await vi.waitFor(async () => expect(await storedAt(store, of.username, String(of.year))).toBe(true));
     }
 
     expect(await store.season(2026)).toMatchObject({ published: 1 });
@@ -359,7 +368,7 @@ describe('the run queue', () => {
 
     at += A_MINUTE_MS + 1;
     await after.resume();
-    await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
+    await vi.waitFor(async () => expect(await storedAt(store, OF.username, String(OF.year))).toBe(true));
     expect((await store.runs(EVERY_RUN)).at(-1)).toMatchObject({ failure: 'stopped answering' });
   });
 
@@ -405,10 +414,10 @@ describe('the run queue', () => {
     await before.stop();
     open();
     await vi.waitFor(async () => expect(await store.setsOf(OF.username, String(OF.year), Date.now())).toHaveProperty('size', PUBLISHED_FILES.length + 2)); // biome-ignore format: one wait a line
-    expect(await store.find(OF.username, String(OF.year))).toBeUndefined();
+    expect(await storedAt(store, OF.username, String(OF.year))).toBe(false);
 
     await aRunQueue(double, store, 1, Date.now, counted).resume();
-    await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
+    await vi.waitFor(async () => expect(await storedAt(store, OF.username, String(OF.year))).toBe(true));
     expect(await counted.exposition()).not.toMatch(/^rebased_gather_requests_total\{.*\} [1-9]/m);
     expect(await store.setsOf(OF.username, String(OF.year), Date.now())).toEqual(new Map());
   });
@@ -485,7 +494,7 @@ describe('the run queue', () => {
 
     expect(asked).toBe(before);
     expect(await store.runs(EVERY_RUN)).toEqual([]);
-    expect(await store.find(OF.username, String(OF.year))).toBeUndefined();
+    expect(await storedAt(store, OF.username, String(OF.year))).toBe(false);
     expect((await store.setsOf(OF.username, String(OF.year), Date.now())).size).toBe(0);
     await vi.waitFor(() =>
       expect(written).toContainEqual(
@@ -642,12 +651,90 @@ describe('the run queue', () => {
     expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'running' });
   });
 
+  describe('a run its subject did not ask for', () => {
+    const stored = async (queue: RunQueue, store: Store): Promise<void> => {
+      await queue.ask(OF);
+      await vi.waitFor(async () => expect(await storedAt(store, OF.username, String(OF.year))).toBe(true));
+    };
+
+    it('stores its report where no answer reaches it, where the subject’s own run is stored for all to see', async () => {
+      const store = aStore();
+      const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 1);
+      const lastYear = { ...OF, year: OF.year - 1 };
+
+      await stored(queue, store);
+      expect(await store.find(OF.username, String(OF.year))).toBeUndefined();
+      await queue.ask(lastYear, SESSIONS[0], THE_SUBJECT_ID);
+      await vi.waitFor(async () => expect(await store.find(OF.username, String(lastYear.year))).toBeDefined());
+    });
+
+    it('is revealed to its subject the moment they ask for its year, cooling or not, gathering nothing again', async () => {
+      const store = aStore();
+      const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 1);
+      await stored(queue, store);
+
+      expect(await queue.ask(OF, SESSIONS[0], THE_SUBJECT_ID)).toEqual({
+        state: 'stored',
+        at: `/${OF.username}/${OF.year}`,
+        of: PUBLISHED_FILES.length,
+      });
+      expect(await store.find(OF.username, String(OF.year))).toBeDefined();
+      expect(await store.runs(EVERY_RUN)).toHaveLength(1);
+      expect(await store.season(seasonOf(Date.now()))).toMatchObject({ published: 1 });
+    });
+
+    it('reveals nothing to a subject who asks for another account’s year', async () => {
+      const store = aStore();
+      const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 1);
+
+      await stored(queue, store);
+
+      expect(await queue.ask(OF, SESSIONS[0], 'gid://gitlab/User/999')).toEqual({ state: 'cooling', until: expect.any(Number) }); // biome-ignore format: one assertion a line
+      expect(await store.find(OF.username, String(OF.year))).toBeUndefined();
+    });
+
+    it('becomes the run of the subject who asks while it is going, and is stored for all to see', async () => {
+      const { open, transport } = held();
+      const store = aStore();
+      const queue = aRunQueue(transport, store, 1);
+
+      await queue.ask(OF);
+      expect(await queue.ask(OF, SESSIONS[0], THE_SUBJECT_ID)).toMatchObject({ state: 'running' });
+      open();
+      await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
+      expect(await store.season(seasonOf(Date.now()))).toMatchObject({ published: 1 });
+    });
+
+    it('becomes the run of the subject who asks while its report is being written, and is stored for all to see', async () => {
+      const store = aStore();
+      const writing = Promise.withResolvers<void>();
+      const written = Promise.withResolvers<void>();
+      const slow: Store = {
+        ...store,
+        writeReport: async (stored, pages) => {
+          writing.resolve();
+          await written.promise;
+          await store.writeReport(stored, pages);
+        },
+      };
+      const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), slow, 1);
+
+      await queue.ask(OF);
+      await writing.promise;
+      await queue.ask(OF, SESSIONS[0], THE_SUBJECT_ID);
+      written.resolve();
+
+      await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
+      expect(await store.season(seasonOf(Date.now()))).toMatchObject({ published: 1 });
+    });
+  });
+
   it('queues a run asked for by no session, which no session is then answered about', async () => {
     const store = aStore();
     const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 1);
 
     expect(await queue.ask(OF)).toEqual({ state: 'running', sets: 0, of: PUBLISHED_FILES.length });
-    await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
+    await vi.waitFor(async () => expect(await storedAt(store, OF.username, String(OF.year))).toBe(true));
     expect(queue.stateOf('')).toBeUndefined();
   });
 });
@@ -680,13 +767,14 @@ describe('a gather the command line asked for', () => {
     };
   };
 
-  it('gathers the subject’s public work as the service account, stores the run, and closes the store', async () => {
+  it('gathers the subject’s public work as the service account, stores the run unrevealed, and closes the store', async () => {
     const store = aStore();
     const { counted, open } = opening(store);
     const { run } = await gatherAsAsked(AS_ASKED, THE_SERVICE_ACCOUNT, open);
 
     expect(await store.runs(EVERY_RUN)).toEqual([run]);
-    expect((await store.find(WORLD.username, YEAR))?.report).toMatchObject({
+    expect(await store.find(WORLD.username, YEAR)).toBeUndefined();
+    expect(await revealedIn(store, WORLD.username, YEAR)).toMatchObject({
       run_capabilities: { privateWork: false },
     });
     expect(counted.closed).toBe(1);
@@ -722,7 +810,7 @@ describe('a gather the command line asked for', () => {
     const { run } = await gatherAsAsked(AS_ASKED, THE_SERVICE_ACCOUNT, () => holding);
 
     expect(run.failure).toBeUndefined();
-    expect(await store.find(WORLD.username, YEAR)).toBeDefined();
+    expect(await storedAt(store, WORLD.username, YEAR)).toBe(true);
   });
 
   it('waits out a 429 with no queue to pause it, and stores the year', async () => {
@@ -736,7 +824,7 @@ describe('a gather the command line asked for', () => {
 
       await vi.advanceTimersByTimeAsync(60_000);
       expect((await running).run.failure).toBeUndefined();
-      expect(await store.find(WORLD.username, YEAR)).toBeDefined();
+      expect(await storedAt(store, WORLD.username, YEAR)).toBe(true);
     } finally {
       vi.useRealTimers();
     }
