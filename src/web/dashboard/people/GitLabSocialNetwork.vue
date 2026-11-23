@@ -27,7 +27,8 @@ import {
   interactions,
   RANKED_INTERACTIONS,
 } from './interactions';
-import UserProfileTooltip from './UserProfileTooltip.vue';
+import PrototypeSwitcher574 from './PrototypeSwitcher574.vue';
+import { conversationsIn, together, variant } from './prototype574';
 
 const props = defineProps<Props>();
 
@@ -41,24 +42,6 @@ interface Props extends InteractionSources {
 }
 
 const epicsUnavailable = computed(() => selectedDimension.value === 'epics' && !props.capabilities.epics);
-
-type UserData = Props['userDetails']['users'][number];
-
-const tooltipState = ref<{ show: boolean; x: number; y: number; userData?: UserData }>({ show: false, x: 0, y: 0 });
-
-const showTooltip = (event: MouseEvent | FocusEvent, username: string) => {
-  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-  tooltipState.value = {
-    show: true,
-    x: event instanceof MouseEvent ? event.clientX : box.left + box.width / 2,
-    y: event instanceof MouseEvent ? event.clientY : box.bottom,
-    userData: userDetailsMap.value.get(username),
-  };
-};
-
-const hideTooltip = () => {
-  tooltipState.value.show = false;
-};
 
 const ACTIVITIES: FormSelectOption<InteractionActivity>[] = [
   { value: 'comments', text: 'Comments' },
@@ -122,7 +105,6 @@ const projectChoices = computed(() =>
   })),
 );
 
-const userDetailsMap = computed(() => new Map(props.userDetails.users.map((user) => [user.username, user])));
 
 const truncate = (text: string, maxLength: number) => {
   return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
@@ -136,8 +118,7 @@ const interactionStats = computed(() =>
     props.currentUser,
   ).map((interaction) => ({
     ...interaction,
-    avatarUrl: userDetailsMap.value.get(interaction.username)?.avatarUrl,
-    organization: userDetailsMap.value.get(interaction.username)?.organization,
+    conversations: conversationsIn(interaction.items),
   })),
 );
 
@@ -200,6 +181,21 @@ const barChartOption = computed<EChartsOption>(() => ({
   ],
 }));
 
+const togetherWith = (username: string) =>
+  together(props, { dimension: selectedDimension.value, path: selectedProject.value }, props.currentUser, username);
+
+const togetherLine = (username: string): string => {
+  const t = togetherWith(username);
+  return [
+    t.comments > 0 && `${pluralize(t.comments, 'comment')} from them`,
+    t.reviewsReceived > 0 && `reviewed ${t.reviewsReceived} of your merge requests`,
+    t.reviewsGiven > 0 && `you reviewed ${t.reviewsGiven} of theirs`,
+    t.conversations > 0 && pluralize(t.conversations, 'conversation'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+};
+
 const listTitle = computed(() => {
   const projectFilter = selectedProject.value === 'all' ? '' : ` in ${selectedProject.value}`;
 
@@ -246,59 +242,192 @@ const listTitle = computed(() => {
         </div>
       </div>
     </div>
-    <ul class="gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 md:gl-grid-cols-3 lg:gl-grid-cols-4 gl-gap-3 gl-mt-3">
-      <li
-        v-for="stat in chartStats"
-        :key="stat.username"
-        class="gl-flex gl-items-center gl-gap-3 gl-bg-subtle gl-p-3 gl-rounded-lg gl-border-1 gl-border-subtle hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
-        @mouseenter="showTooltip($event, stat.username)"
-        @mouseleave="hideTooltip"
-      >
-        <button
-          type="button"
-          class="gl-flex gl-flex-1 gl-items-center gl-gap-3 gl-min-w-0 gl-text-left focus-visible:gl-focus"
-          :aria-pressed="selected === stat.username"
-          @click="select(stat.username)"
+    <!-- A: tiles as today, organization line → conversations; one together line under the panel heading -->
+    <template v-if="variant === 'A'">
+      <ul class="gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 md:gl-grid-cols-3 lg:gl-grid-cols-4 gl-gap-3 gl-mt-3">
+        <li
+          v-for="stat in chartStats"
+          :key="stat.username"
+          class="gl-flex gl-items-center gl-gap-3 gl-bg-subtle gl-p-3 gl-rounded-lg gl-border-1 gl-border-subtle hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
         >
-          <RebasedAvatar :entity-name="stat.username" :src="stat.avatarUrl" :size="24" />
-          <div class="gl-min-w-0 gl-flex-1">
-            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-default gl-truncate">
-              {{ truncate(stat.username, 20) }}
-            </p>
-
-            <p class="gl-text-xs gl-text-subtle">
-              {{ truncate(stat.organization || 'Independent', 20) }}
-            </p>
-            <p class="gl-text-xs gl-text-subtle">
-              {{ activityCount(stat.count) }}
-            </p>
-            <p class="gl-text-xs gl-text-subtle">{{ pluralize(stat.items.length, 'item') }} together</p>
-          </div>
-        </button>
-      </li>
-    </ul>
-
-    <section v-if="selectedPerson" ref="workPanel" tabindex="-1" class="gl-mt-5 focus-visible:gl-focus">
-      <h3 class="gl-heading-4">Work with @{{ selectedPerson.username }}</h3>
-      <ul class="gl-max-h-48 gl-overflow-y-auto gl-space-y-3">
-        <li v-for="item in selectedPerson.items" :key="item.webUrl">
-          <RebasedCard variant="subtle" padding="compact">
-            <a
-              :href="item.webUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="gl-text-base gl-leading-20 gl-text-link hover:gl-underline gl-wrap-break-word gl-font-semibold"
-            >
-              {{ item.title }}
-            </a>
-            <div class="gl-mt-2 gl-flex gl-flex-wrap gl-items-center gl-gap-3 gl-text-sm gl-text-subtle">
-              <span>{{ pluralize(item.comments, 'comment') }} from @{{ selectedPerson.username }}</span>
-              <RebasedBadge v-if="item.conversation" variant="info">Conversation</RebasedBadge>
+          <button
+            type="button"
+            class="gl-flex gl-flex-1 gl-items-center gl-gap-3 gl-min-w-0 gl-text-left focus-visible:gl-focus"
+            :aria-pressed="selected === stat.username"
+            @click="select(stat.username)"
+          >
+            <RebasedAvatar :entity-name="stat.username" :size="24" />
+            <div class="gl-min-w-0 gl-flex-1">
+              <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-default gl-truncate">
+                {{ truncate(stat.username, 20) }}
+              </p>
+              <p class="gl-text-xs gl-text-subtle">{{ activityCount(stat.count) }}</p>
+              <p class="gl-text-xs gl-text-subtle">{{ pluralize(stat.items.length, 'item') }} together</p>
+              <p v-if="stat.conversations" class="gl-text-xs gl-text-subtle">
+                {{ pluralize(stat.conversations, 'conversation') }}
+              </p>
             </div>
-          </RebasedCard>
+          </button>
         </li>
       </ul>
-    </section>
+
+      <section v-if="selectedPerson" ref="workPanel" tabindex="-1" class="gl-mt-5 focus-visible:gl-focus">
+        <h3 class="gl-heading-4 gl-mb-2">Work with @{{ selectedPerson.username }}</h3>
+        <p class="gl-text-sm gl-text-subtle gl-mb-4">{{ togetherLine(selectedPerson.username) }}</p>
+        <ul class="gl-max-h-48 gl-overflow-y-auto gl-space-y-3">
+          <li v-for="item in selectedPerson.items" :key="item.webUrl">
+            <RebasedCard variant="subtle" padding="compact">
+              <a
+                :href="item.webUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="gl-text-base gl-leading-20 gl-text-link hover:gl-underline gl-wrap-break-word gl-font-semibold"
+              >
+                {{ item.title }}
+              </a>
+              <div class="gl-mt-2 gl-flex gl-flex-wrap gl-items-center gl-gap-3 gl-text-sm gl-text-subtle">
+                <span>{{ pluralize(item.comments, 'comment') }} from @{{ selectedPerson.username }}</span>
+                <RebasedBadge v-if="item.conversation" variant="info">Conversation</RebasedBadge>
+              </div>
+            </RebasedCard>
+          </li>
+        </ul>
+      </section>
+    </template>
+
+    <!-- B: every tile carries the four numbers, the selected activity's highlighted; the panel gets nothing new -->
+    <template v-else-if="variant === 'B'">
+      <ul class="gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 lg:gl-grid-cols-3 gl-gap-3 gl-mt-3">
+        <li
+          v-for="stat in chartStats"
+          :key="stat.username"
+          class="gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+        >
+          <button
+            type="button"
+            class="gl-w-full gl-p-3 gl-text-left focus-visible:gl-focus"
+            :aria-pressed="selected === stat.username"
+            @click="select(stat.username)"
+          >
+            <div class="gl-flex gl-items-center gl-gap-3 gl-mb-3">
+              <RebasedAvatar :entity-name="stat.username" :size="32" />
+              <p class="gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-truncate gl-min-w-0">
+                @{{ stat.username }}
+              </p>
+            </div>
+            <dl class="gl-grid gl-grid-cols-4 gl-gap-2 gl-text-center">
+              <div
+                v-for="[label, value, activity] in [
+                  ['Comments', togetherWith(stat.username).comments, 'comments'],
+                  ['Reviewed yours', togetherWith(stat.username).reviewsReceived, 'reviews_received'],
+                  ['You reviewed', togetherWith(stat.username).reviewsGiven, 'reviews_given'],
+                  ['Conversations', togetherWith(stat.username).conversations, ''],
+                ]"
+                :key="label"
+                class="gl-rounded-base gl-p-2"
+                :class="activity === selectedActivity ? 'gl-bg-blue-50 dark:gl-bg-blue-900' : ''"
+              >
+                <dd class="gl-text-lg gl-font-bold gl-text-strong gl-m-0">{{ value }}</dd>
+                <dt class="gl-text-xs gl-text-subtle gl-leading-16">{{ label }}</dt>
+              </div>
+            </dl>
+          </button>
+        </li>
+      </ul>
+
+      <section v-if="selectedPerson" ref="workPanel" tabindex="-1" class="gl-mt-5 focus-visible:gl-focus">
+        <h3 class="gl-heading-4">Work with @{{ selectedPerson.username }}</h3>
+        <ul class="gl-max-h-48 gl-overflow-y-auto gl-space-y-3">
+          <li v-for="item in selectedPerson.items" :key="item.webUrl">
+            <RebasedCard variant="subtle" padding="compact">
+              <a
+                :href="item.webUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="gl-text-base gl-leading-20 gl-text-link hover:gl-underline gl-wrap-break-word gl-font-semibold"
+              >
+                {{ item.title }}
+              </a>
+              <div class="gl-mt-2 gl-flex gl-flex-wrap gl-items-center gl-gap-3 gl-text-sm gl-text-subtle">
+                <span>{{ pluralize(item.comments, 'comment') }} from @{{ selectedPerson.username }}</span>
+                <RebasedBadge v-if="item.conversation" variant="info">Conversation</RebasedBadge>
+              </div>
+            </RebasedCard>
+          </li>
+        </ul>
+      </section>
+    </template>
+
+    <!-- C: lean tiles (name + selected count); the panel becomes a person panel: big initials, four stats, then the items -->
+    <template v-else>
+      <ul class="gl-flex gl-flex-wrap gl-gap-2 gl-mt-3">
+        <li v-for="stat in chartStats" :key="stat.username">
+          <button
+            type="button"
+            class="gl-flex gl-items-center gl-gap-2 gl-rounded-full gl-border-1 gl-border-subtle gl-bg-subtle gl-py-1 gl-pl-1 gl-pr-3 hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus"
+            :class="selected === stat.username ? 'gl-border-blue-500' : ''"
+            :aria-pressed="selected === stat.username"
+            @click="select(stat.username)"
+          >
+            <RebasedAvatar :entity-name="stat.username" :size="24" />
+            <span class="gl-text-sm gl-font-semibold gl-text-default">{{ truncate(stat.username, 20) }}</span>
+            <RebasedBadge>{{ stat.count }}</RebasedBadge>
+          </button>
+        </li>
+      </ul>
+
+      <section
+        v-if="selectedPerson"
+        ref="workPanel"
+        tabindex="-1"
+        class="gl-mt-5 gl-grid gl-grid-cols-1 md:gl-grid-cols-[16rem_1fr] gl-gap-5 focus-visible:gl-focus"
+      >
+        <div class="gl-flex gl-flex-col gl-items-center gl-gap-3 gl-bg-subtle gl-rounded-lg gl-p-5 gl-text-center">
+          <RebasedAvatar :entity-name="selectedPerson.username" :size="64" />
+          <a
+            :href="`${instanceUrl}/${selectedPerson.username}`"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="gl-heading-4 gl-text-link hover:gl-underline gl-m-0"
+          >
+            @{{ selectedPerson.username }}
+          </a>
+          <dl class="gl-grid gl-grid-cols-2 gl-gap-3 gl-w-full">
+            <div
+              v-for="[label, value] in [
+                ['Comments from them', togetherWith(selectedPerson.username).comments],
+                ['Reviewed yours', togetherWith(selectedPerson.username).reviewsReceived],
+                ['You reviewed', togetherWith(selectedPerson.username).reviewsGiven],
+                ['Conversations', togetherWith(selectedPerson.username).conversations],
+              ]"
+              :key="label"
+            >
+              <dd class="gl-text-size-h2 gl-font-bold gl-text-strong gl-m-0">{{ value }}</dd>
+              <dt class="gl-text-xs gl-text-subtle">{{ label }}</dt>
+            </div>
+          </dl>
+        </div>
+        <ul class="gl-max-h-62 gl-overflow-y-auto gl-space-y-3">
+          <li v-for="item in selectedPerson.items" :key="item.webUrl">
+            <RebasedCard variant="subtle" padding="compact">
+              <a
+                :href="item.webUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="gl-text-base gl-leading-20 gl-text-link hover:gl-underline gl-wrap-break-word gl-font-semibold"
+              >
+                {{ item.title }}
+              </a>
+              <div class="gl-mt-2 gl-flex gl-flex-wrap gl-items-center gl-gap-3 gl-text-sm gl-text-subtle">
+                <span>{{ pluralize(item.comments, 'comment') }} from @{{ selectedPerson.username }}</span>
+                <RebasedBadge v-if="item.conversation" variant="info">Conversation</RebasedBadge>
+              </div>
+            </RebasedCard>
+          </li>
+        </ul>
+      </section>
+      <p v-else class="gl-mt-5 gl-text-sm gl-text-subtle">Pick a person to see what you did together.</p>
+    </template>
 
     <details v-if="!epicsUnavailable" class="gl-mt-7 gl-border-1 gl-border-default gl-rounded-lg">
       <summary
@@ -312,13 +441,9 @@ const listTitle = computed(() => {
           v-for="user in interactionStats"
           :key="user.username"
           class="gl-p-3 gl-bg-subtle gl-rounded-lg hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
-          @mouseenter="showTooltip($event, user.username)"
-          @mouseleave="hideTooltip"
-          @focusin="showTooltip($event, user.username)"
-          @focusout="hideTooltip"
         >
           <div class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3">
-            <RebasedAvatar :entity-name="user.username" :src="user.avatarUrl" :size="32" />
+            <RebasedAvatar :entity-name="user.username" :size="32" />
             <div class="gl-flex-1 gl-min-w-0">
               <div
                 class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-2 gl-text-base gl-leading-20"
@@ -331,8 +456,10 @@ const listTitle = computed(() => {
                 >
                   @{{ user.username }}
                 </a>
-                <span class="gl-hidden sm:gl-inline gl-text-subtle">•</span>
-                <span class="gl-text-subtle">{{ user.organization || 'Independent' }}</span>
+                <template v-if="user.conversations">
+                  <span class="gl-hidden sm:gl-inline gl-text-subtle">•</span>
+                  <span class="gl-text-subtle">{{ pluralize(user.conversations, 'conversation') }}</span>
+                </template>
               </div>
               <div class="gl-mt-2 gl-flex gl-items-center gl-gap-3">
                 <RebasedBadge>
@@ -355,12 +482,6 @@ const listTitle = computed(() => {
       </ul>
     </details>
 
-    <UserProfileTooltip
-      v-if="tooltipState.userData"
-      :show="tooltipState.show"
-      :x="tooltipState.x"
-      :y="tooltipState.y"
-      v-bind="tooltipState.userData"
-    />
+    <PrototypeSwitcher574 />
   </RebasedCard>
 </template>

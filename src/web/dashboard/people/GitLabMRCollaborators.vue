@@ -10,12 +10,14 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import { asAxisRows } from '../../components/charts';
 import { useChart } from '../../components/composables/useChart';
 import RebasedAvatar from '../../components/rebased/RebasedAvatar.vue';
+import RebasedBadge from '../../components/rebased/RebasedBadge.vue';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import RebasedSegmentedControl from '../../components/rebased/RebasedSegmentedControl.vue';
 import { html } from '../../components/tooltip';
 import { pluralize } from '../../components/utils';
 import { useRecordFilter } from '../useRecordFilter';
 import MergeRequestList from './MergeRequestList.vue';
+import { lastMerged, variant } from './prototype574';
 import {
   type CommittedMergeRequest,
   commitCollaborators,
@@ -133,7 +135,6 @@ const barChartOption = computed<EChartsOption>(() => {
   };
 });
 
-const userDetailsMap = computed(() => new Map(props.userDetails.users.map((user) => [user.username, user])));
 </script>
 
 <template>
@@ -155,17 +156,17 @@ const userDetailsMap = computed(() => new Map(props.userDetails.users.map((user)
       <VChart :theme="theme" :option="barChartOption" autoresize class="gl-w-full gl-h-full" />
     </div>
 
-    <div class="gl-mt-5 gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 md:gl-grid-cols-3 lg:gl-grid-cols-4 gl-gap-3">
+    <!-- A: tile as today, organization line → last merged -->
+    <div
+      v-if="variant === 'A'"
+      class="gl-mt-5 gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 md:gl-grid-cols-3 lg:gl-grid-cols-4 gl-gap-3"
+    >
       <div
         v-for="collaborator in ranked"
         :key="collaborator.username"
         class="gl-flex gl-items-center gl-gap-3 gl-bg-subtle gl-p-3 gl-rounded-lg gl-border-1 gl-border-subtle hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
       >
-        <RebasedAvatar
-          :entity-name="collaborator.username"
-          :src="userDetailsMap.get(collaborator.username)?.avatarUrl"
-          :size="24"
-        />
+        <RebasedAvatar :entity-name="collaborator.username" :size="24" />
         <div class="gl-min-w-0 gl-flex-1">
           <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-default gl-truncate">
             {{ collaborator.username }}
@@ -174,21 +175,67 @@ const userDetailsMap = computed(() => new Map(props.userDetails.users.map((user)
             {{ pluralize(collaborator.commitCount, 'commit') }} in
             {{ pluralize(collaborator.mergeRequests.length, 'merge request') }}
           </p>
-          <p class="gl-text-xs gl-text-subtle gl-truncate">
-            {{ userDetailsMap.get(collaborator.username)?.organization || 'Independent' }}
+          <p v-if="lastMerged(collaborator.mergeRequests)" class="gl-text-xs gl-text-subtle gl-truncate">
+            Last merged {{ lastMerged(collaborator.mergeRequests) }}
           </p>
         </div>
       </div>
     </div>
+
+    <!-- B: numbers on every tile -->
+    <div v-else-if="variant === 'B'" class="gl-mt-5 gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 lg:gl-grid-cols-3 gl-gap-3">
+      <div
+        v-for="collaborator in ranked"
+        :key="collaborator.username"
+        class="gl-bg-subtle gl-p-3 gl-rounded-lg gl-border-1 gl-border-subtle"
+      >
+        <div class="gl-flex gl-items-center gl-gap-3 gl-mb-3">
+          <RebasedAvatar :entity-name="collaborator.username" :size="32" />
+          <p class="gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-truncate gl-min-w-0">
+            @{{ collaborator.username }}
+          </p>
+        </div>
+        <dl class="gl-grid gl-grid-cols-3 gl-gap-2 gl-text-center">
+          <div>
+            <dd class="gl-text-lg gl-font-bold gl-text-strong gl-m-0">{{ collaborator.commitCount }}</dd>
+            <dt class="gl-text-xs gl-text-subtle">Commits</dt>
+          </div>
+          <div>
+            <dd class="gl-text-lg gl-font-bold gl-text-strong gl-m-0">{{ collaborator.mergeRequests.length }}</dd>
+            <dt class="gl-text-xs gl-text-subtle">Merge requests</dt>
+          </div>
+          <div>
+            <dd class="gl-text-lg gl-font-bold gl-text-strong gl-m-0">
+              {{ lastMerged(collaborator.mergeRequests) ?? '—' }}
+            </dd>
+            <dt class="gl-text-xs gl-text-subtle">Last merged</dt>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <!-- C: chips; last merged moves into each list's title -->
+    <ul v-else class="gl-mt-5 gl-flex gl-flex-wrap gl-gap-2">
+      <li
+        v-for="collaborator in ranked"
+        :key="collaborator.username"
+        class="gl-flex gl-items-center gl-gap-2 gl-rounded-full gl-border-1 gl-border-subtle gl-bg-subtle gl-py-1 gl-pl-1 gl-pr-3"
+      >
+        <RebasedAvatar :entity-name="collaborator.username" :size="24" />
+        <span class="gl-text-sm gl-font-semibold gl-text-default">{{ collaborator.username }}</span>
+        <RebasedBadge>{{ collaborator.commitCount }}</RebasedBadge>
+      </li>
+    </ul>
 
     <div class="gl-mt-5 gl-space-y-2">
       <MergeRequestList
         v-for="collaborator in ranked"
         :key="collaborator.username"
         :title="
-          role === 'reviewed'
+          (role === 'reviewed'
             ? `Merge requests authored by ${collaborator.username}`
             : `Merge requests with contributions from ${collaborator.username}`
+        ) + (variant === 'C' && lastMerged(collaborator.mergeRequests) ? ` · last merged ${lastMerged(collaborator.mergeRequests)}` : '')
         "
         :instance-url="props.instanceUrl"
         :merge-requests="collaborator.mergeRequests"
