@@ -116,7 +116,7 @@ export const dayPartOf = (hour: number): DayPart =>
 
 interface TimeOfDayFigures {
   hourly: number[];
-  peakHour: { hour: number; contributions: number };
+  busiestHour: { hour: number; contributions: number };
   parts: { part: DayPart; contributions: number }[];
   busiestPart: DayPart;
 }
@@ -136,7 +136,7 @@ export const timeOfDayFigures = (sources: ActivitySources, year: string | number
 
   return {
     hourly,
-    peakHour: { hour: hour.slot, contributions: hour.total },
+    busiestHour: { hour: hour.slot, contributions: hour.total },
     parts,
     busiestPart: parts[peak(parts.map((part) => part.contributions)).slot].part,
   };

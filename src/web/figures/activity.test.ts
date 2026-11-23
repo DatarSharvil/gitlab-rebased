@@ -174,11 +174,27 @@ describe('timeOfDayFigures', () => {
     expect(placed.slice(18)).toEqual(new Array(6).fill('evening'));
   });
 
-  it('reads the peak hour and the busiest part off the same buckets', () => {
+  it('reads the busiest hour and the busiest part off the same buckets', () => {
     const figures = timeOfDayFigures(roundTheClock, 2026);
 
-    expect(figures.peakHour).toEqual({ hour: 9, contributions: 3 });
+    expect(figures.busiestHour).toEqual({ hour: 9, contributions: 3 });
     expect(figures.busiestPart).toBe('evening');
+  });
+
+  it('names the busiest hour in the morning while the afternoon is the busiest part', () => {
+    const morningSpike = authored(
+      mr('2026-03-02T10:05:00Z', '2026-03-02T10:40:00Z'),
+      mr('2026-03-03T12:00:00Z'),
+      mr('2026-03-04T13:00:00Z'),
+      mr('2026-03-05T14:00:00Z'),
+      mr('2026-03-06T15:00:00Z'),
+    );
+
+    const figures = timeOfDayFigures(morningSpike, 2026);
+
+    expect(figures.busiestHour).toEqual({ hour: 10, contributions: 5 });
+    expect(dayPartOf(figures.busiestHour.hour)).toBe('morning');
+    expect(figures.busiestPart).toBe('afternoon');
   });
 
   it('reads the same hour whatever zone the page is read in', () => {

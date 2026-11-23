@@ -3,11 +3,11 @@ import { BarChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
-import type { ChartColors } from '../../components/charts';
 import { useChart } from '../../components/composables/useChart';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import { html } from '../../components/tooltip';
-import { type ActivitySources, type DayPart, dayPartOf, timeOfDayFigures } from '../../figures/activity';
+import { type ActivitySources, type DayPart, timeOfDayFigures } from '../../figures/activity';
+import { formatHour, hourBars } from './hourBars';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
@@ -17,11 +17,11 @@ type AxisTooltipParams = { dataIndex: number; value: number }[];
 
 const figures = computed(() => timeOfDayFigures(props, props.gitlabYear));
 
-const PART_STYLE: Record<DayPart, { name: string; icon: string; bar: (colors: ChartColors) => string }> = {
-  night: { name: 'Night', icon: '🌙', bar: ({ neutral }) => neutral },
-  morning: { name: 'Morning', icon: '🌅', bar: ({ step }) => step.orange[300] },
-  afternoon: { name: 'Afternoon', icon: '☀️', bar: ({ hue }) => hue.orange },
-  evening: { name: 'Evening', icon: '🌆', bar: ({ hue }) => hue.purple },
+const PART_STYLE: Record<DayPart, { name: string; icon: string }> = {
+  night: { name: 'Night', icon: '🌙' },
+  morning: { name: 'Morning', icon: '🌅' },
+  afternoon: { name: 'Afternoon', icon: '☀️' },
+  evening: { name: 'Evening', icon: '🌆' },
 };
 
 const parts = computed(() =>
@@ -29,19 +29,6 @@ const parts = computed(() =>
 );
 
 const busiestPart = computed(() => PART_STYLE[figures.value.busiestPart]);
-
-const barColor = (hour: number): string => {
-  if (hour === figures.value.peakHour.hour) {
-    return colors.value.step.orange[700];
-  }
-  return PART_STYLE[dayPartOf(hour)].bar(colors.value);
-};
-
-const formatHour = (hour: number) => {
-  const ampm = hour >= 12 ? 'PM' : 'AM';
-  const h = hour % 12 || 12;
-  return `${h}${ampm}`;
-};
 
 const chartOption = computed(() => ({
   tooltip: {
@@ -76,7 +63,7 @@ const chartOption = computed(() => ({
   },
   series: [
     {
-      data: figures.value.hourly.map((value, hour) => ({ value, itemStyle: { color: barColor(hour) } })),
+      data: hourBars(figures.value.hourly, figures.value.busiestHour, colors.value),
       type: 'bar',
       barWidth: '60%',
       itemStyle: {
@@ -103,7 +90,8 @@ const chartOption = computed(() => ({
           {{ busiestPart.name }}
         </div>
         <div class="gl-text-sm gl-leading-16 gl-text-subtle">
-          Peak at {{ formatHour(figures.peakHour.hour) }} with {{ figures.peakHour.contributions }} contributions
+          Busiest hour: {{ formatHour(figures.busiestHour.hour) }},
+          {{ figures.busiestHour.contributions }} contributions
         </div>
       </div>
     </RebasedCard>
