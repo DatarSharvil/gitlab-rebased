@@ -31,6 +31,7 @@ export interface RunQueue {
   ): Promise<RunState | { readonly state: 'cooling'; readonly until: number }>;
   stateOf(by: string): RunState | undefined;
   drop(of: Pick<RunOf, 'username' | 'year'>, whileHeld?: () => Promise<void>): Promise<void>;
+  callOff(runs: readonly Pick<RunOf, 'username' | 'year'>[]): Promise<number>;
   wipe(): Promise<{ readonly wiped: Wiped; readonly dropped: number }>;
   stop(): Promise<void>;
   resume(): Promise<void>;
@@ -114,7 +115,7 @@ export const aRunQueue = (
 ): RunQueue => {
   const held = new Map<string, Held>();
   const askedFor = new Map<string, string>();
-  const waiting: Held[] = [];
+  const waiting = { own: [] as Held[], operators: [] as Held[] };
   const dropping = new Map<string, Promise<unknown>>();
   let wiping: Promise<unknown> | undefined;
   let wipes = 0;
@@ -185,14 +186,26 @@ export const aRunQueue = (
       });
   };
 
+  const laneOf = ({ run }: Held): Held[] => (run.askedBy === undefined ? waiting.operators : waiting.own);
+
+  const unqueued = (each: Held): boolean => {
+    const lane = laneOf(each);
+    const at = lane.indexOf(each);
+
+    if (at >= 0) lane.splice(at, 1);
+    return at >= 0;
+  };
+
+  const counted = (): void => meters.queued(waiting.own.length + waiting.operators.length, running);
+
   const startWhatFits = (): void => {
     while (running < atOnce && !stopping) {
-      const next = waiting.shift();
+      const next = waiting.own.shift() ?? waiting.operators.shift();
 
       if (next === undefined) break;
       start(next);
     }
-    meters.queued(waiting.length, running);
+    counted();
   };
 
   const queued = async (of: RunOf, askedBy?: string): Promise<Held> => {
@@ -211,7 +224,7 @@ export const aRunQueue = (
       throw cause;
     });
     if (each.dropped) return each;
-    waiting.push(each);
+    laneOf(each).push(each);
     startWhatFits();
     await into.beat([each.run.id], now()).catch((cause: unknown) => theStoreHealth.failed(cause));
     return each;
@@ -222,8 +235,8 @@ export const aRunQueue = (
     each.dropped = true;
     each.abandoned.abort();
     each.run = { ...each.run, endedAt: each.run.endedAt ?? new Date(now()).toISOString(), failure: why };
-    if (waiting.includes(each)) waiting.splice(waiting.indexOf(each), 1);
-    meters.queued(waiting.length, running);
+    unqueued(each);
+    counted();
   };
 
   const unfinished = (): Held[] => [...held.values()].filter(({ run }) => run.endedAt === undefined);
@@ -234,7 +247,13 @@ export const aRunQueue = (
     const { run } = each;
 
     if (each.dropped) return { state: 'stopped' };
-    if (waiting.includes(each)) return { state: 'queued', position: waiting.indexOf(each) + 1, of: EVERY_SET };
+    const position = laneOf(each).indexOf(each) + 1;
+
+    if (position > 0) {
+      const ahead = laneOf(each) === waiting.own ? 0 : waiting.own.length;
+
+      return { state: 'queued', position: ahead + position, of: EVERY_SET };
+    }
     if (run.endedAt === undefined) {
       const until = pause.until();
 
@@ -270,7 +289,10 @@ export const aRunQueue = (
 
       if (going === undefined || going.run.endedAt !== undefined) return stateIn(await queued(of, subjectId));
       if (going.run.askedBy === undefined && subjectId !== undefined) {
+        const queuedStill = unqueued(going);
+
         going.run = { ...going.run, askedBy: subjectId };
+        if (queuedStill) waiting.own.push(going);
         await written(going, () => into.keep(going.run));
       }
       return stateIn(going);
@@ -297,6 +319,21 @@ export const aRunQueue = (
         if (dropping.get(key) === settled) dropping.delete(key);
       }
     },
+    callOff: async (runs) => {
+      const calledOff = [...new Set(runs.map((of) => held.get(keyOf(of))))].filter(
+        (each): each is Held =>
+          each !== undefined && !each.started && each.run.endedAt === undefined && each.run.askedBy === undefined,
+      );
+
+      for (const each of calledOff) dropFrom(each, 'called off');
+      await Promise.all(
+        calledOff.map(async (each) => {
+          await Promise.allSettled([...each.writing]);
+          await into.keep(each.run);
+        }),
+      );
+      return calledOff.length;
+    },
     wipe: async () => {
       const every = [...held.values()];
       const dropped = unfinished().length;
@@ -318,7 +355,8 @@ export const aRunQueue = (
     },
     stop: async () => {
       stopping = true;
-      waiting.length = 0;
+      waiting.own.length = 0;
+      waiting.operators.length = 0;
       const at = now();
       const stopped = unfinished();
 

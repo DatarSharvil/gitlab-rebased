@@ -292,9 +292,8 @@ arrives, and it keeps what a gather collected and never what it read them with.
 by a signed-in subject for themselves through `POST /runs`, or by an operator through `pnpm store:gather` or
 `/operator`. Always as the service account and public-only. A run its subject did not ask for stores its report
 unrevealed: no read of the store finds it until the subject asks for that year, or for the run while it goes. It is
-written to the store from the moment it is queued, with why it stopped, which only Recent runs on `/operator`
-serves. While a `429` holds the account's one pause, from `aPause` in `src/cli/rate_limit.ts`, a run is waiting, and
-says until when. One still going after `RUNS_AT_MOST_MS` is ended as having run too long.
+written to the store from the moment it is queued, with why it stopped, which only `/operator` reads. While a `429`
+holds the account's one pause, from `aPause` in `src/cli/rate_limit.ts`, a run is waiting, and says until when. One still going after `RUNS_AT_MOST_MS` is ended as having run too long.
 
 **Stop reason** — why a gather stopped, as one of `STOP_REASONS` in `src/shared/gatherEndings.ts` and never the
 failure's text, which can name a subject's projects. `reasonFor` in `src/service/gather/gathering.ts` reads it off the

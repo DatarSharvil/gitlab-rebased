@@ -6,6 +6,7 @@ import type { RunQueue } from '../running/queue';
 import type { GatherRun, Store } from '../serving/store';
 import { A_BATCH, A_PASSWORD, refusedUnread } from '../writing/admitting';
 import { admits, PASSWORD_FIELD, unlocked, unlockedCookie } from './gate';
+import { A_USERNAME, BATCH_YEAR, type Batch, CHUNKS, chunksOf, inChunk, teamFrom, unrun } from './teamBatch';
 
 export const OPERATOR_PATH = '/operator';
 
@@ -15,16 +16,21 @@ export const WIPE_PATH = `${OPERATOR_PATH}/wipe`;
 
 export const RUNS_PATH = `${OPERATOR_PATH}/runs`;
 
+export const TEAM_PATH = `${OPERATOR_PATH}/team`;
+
 export const USERNAMES_FIELD = 'usernames';
 
 export const YEARS_FIELD = 'years';
+
+export const CHUNK_FIELD = 'chunk';
+
+export const ACTION_FIELD = 'action';
 
 export const MOST_RUNS = 1000;
 
 export const MOST_RECENT = 100;
 
-/** GitLab's own rule for a username, less what it refuses at the end of one. */
-const A_USERNAME = /^[A-Za-z0-9_.][A-Za-z0-9_.-]{0,254}$/;
+const EVERY_RUN_KEPT = Number.MAX_SAFE_INTEGER;
 
 const LISTED = /[\s,]+/;
 
@@ -33,11 +39,21 @@ const REFUSALS = {
   years: 'Name each year as four digits, up to this one.',
   many: `Queue at most ${MOST_RUNS} runs at once.`,
   unavailable: 'Runs are unavailable here: this service has no account to gather as.',
+  chunk: `Run or stop a chunk from 1 to ${CHUNKS}.`,
+  team: 'Nothing was queued or called off: team.yml could not be read, as Team batch says.',
 } as const;
 
 type Refusal = keyof typeof REFUSALS;
 
 const QUEUE_COUNTS = ['asked', 'queued', 'cooling'] as const;
+
+const RAN_COUNTS = ['chunkRun', 'queued'] as const;
+
+const STOPPED_COUNTS = ['chunkStopped', 'calledOff'] as const;
+
+const ACTIONS = ['run', 'stop'] as const;
+
+type Action = (typeof ACTIONS)[number];
 
 export type Operator = 'operator' | 'nobody' | 'unanswered';
 
@@ -63,8 +79,11 @@ export interface Queueing extends Admitting {
 }
 
 export interface Showing extends Admitting {
-  readonly store: () => Pick<Store, 'runs'>;
+  readonly store: () => Pick<Store, 'runs' | 'list'>;
+  readonly send: typeof fetch;
 }
+
+export interface Batching extends Queueing, Showing {}
 
 export interface Recent {
   readonly runs: readonly GatherRun[];
@@ -73,11 +92,14 @@ export interface Recent {
 
 export type Outcome =
   | { readonly refused: string }
-  | { readonly asked: number; readonly queued: number; readonly cooling: number };
+  | { readonly asked: number; readonly queued: number; readonly cooling: number }
+  | { readonly chunkRun: number; readonly queued: number }
+  | { readonly chunkStopped: number; readonly calledOff: number };
 
 export interface Page {
   readonly outcome?: Outcome;
   readonly recent: Recent;
+  readonly batch: Batch;
   readonly headers: Readonly<Record<string, string>>;
 }
 
@@ -141,9 +163,14 @@ export const pageAt = async (request: Request, showing: Showing): Promise<Respon
   const refusal = await throughTheGate(request, showing);
 
   if (refusal !== undefined) return refusal;
+
+  const store = showing.store();
+  const [team, stored, runs] = await Promise.all([teamFrom(showing.send), store.list(), store.runs(EVERY_RUN_KEPT)]);
+
   return {
     outcome: outcomeIn(new URL(request.url).searchParams),
-    recent: { runs: await showing.store().runs(MOST_RECENT), of: EVERY_SET },
+    recent: { runs: runs.slice(0, MOST_RECENT), of: EVERY_SET },
+    batch: 'unread' in team ? team : { chunks: chunksOf(team.usernames, stored, runs) },
     headers: NOT_KEPT,
   };
 };
@@ -214,6 +241,61 @@ export const queuedBy = async (request: Request, queueing: Queueing): Promise<Re
   return back({ asked: usernames.length * years.length, queued, cooling });
 };
 
+const chunkIn = (sent: FormDataEntryValue | null): number | undefined => {
+  const chunk = Number(sent ?? Number.NaN);
+
+  return Number.isInteger(chunk) && chunk >= 1 && chunk <= CHUNKS ? chunk : undefined;
+};
+
+const actionIn = (sent: FormDataEntryValue | null): Action | undefined => ACTIONS.find((action) => action === sent);
+
+export const batchedBy = async (request: Request, batching: Batching): Promise<Response> => {
+  const { running, store, send } = batching;
+  const sent = await admitted(request, batching);
+
+  if (sent instanceof Response) return sent;
+
+  const chunk = chunkIn(sent.get(CHUNK_FIELD));
+  const action = actionIn(sent.get(ACTION_FIELD));
+
+  if (chunk === undefined || action === undefined) return refusedWith('chunk');
+
+  const onto = await running();
+
+  if (onto === undefined) return refusedWith('unavailable');
+
+  const team = await teamFrom(send);
+
+  if ('unread' in team) {
+    log.write('Team batch refused', { chunk, why: team.why });
+    return refusedWith('team');
+  }
+
+  const people = inChunk(team.usernames, chunk);
+
+  if (action === 'stop') {
+    const calledOff = await onto.queue.callOff(people.map((username) => ({ username, year: BATCH_YEAR })));
+
+    log.write('Team batch stopped', { chunk, people: people.length, called_off: calledOff });
+    return back({ chunkStopped: chunk, calledOff });
+  }
+
+  const kept = store();
+  const [stored, runs] = await Promise.all([kept.list(), kept.runs(EVERY_RUN_KEPT)]);
+  let queued = 0;
+
+  try {
+    for (const username of unrun(people, stored, runs)) {
+      const { state } = await onto.queue.ask({ username, instanceUrl: onto.instanceUrl, year: BATCH_YEAR });
+
+      if (state === 'queued' || state === 'running' || state === 'waiting') queued += 1;
+    }
+  } finally {
+    log.write('Team batch queued', { chunk, people: people.length, queued });
+  }
+  return back({ chunkRun: chunk, queued });
+};
+
 const countsIn = <Name extends string>(
   asked: URLSearchParams,
   names: readonly Name[],
@@ -230,5 +312,5 @@ const outcomeIn = (asked: URLSearchParams): Outcome | undefined => {
 
   if (refusal !== null) return Object.hasOwn(REFUSALS, refusal) ? { refused: REFUSALS[refusal as Refusal] } : undefined;
 
-  return countsIn(asked, QUEUE_COUNTS);
+  return countsIn(asked, QUEUE_COUNTS) ?? countsIn(asked, RAN_COUNTS) ?? countsIn(asked, STOPPED_COUNTS);
 };

@@ -1,10 +1,9 @@
 import { usernameKey } from '~/shared/usernames';
 import { isPerson } from '~/web/figures/people';
 import { seasonOf } from '../serving/holding';
+import { TEAM_YML, teamIn } from './team';
 
 const CANONICAL = 85606680;
-
-const TEAM_YML = 'https://about.gitlab.com/company/team/team.yml';
 
 const THE_ISSUE = 'projects/gitlab-org%2Fdeveloper-relations%2Fcontributor-success%2Fteam-task/issues/1051';
 
@@ -102,12 +101,6 @@ const ok = async (what: string, answer: Promise<Response>): Promise<Response> =>
 
 const answered = async <T>(what: string, answer: Promise<Response>): Promise<T> =>
   (await (await ok(what, answer)).json()) as T;
-
-const teamIn = (yml: string): string[] =>
-  yml
-    .split(/^- /m)
-    .filter((entry) => !/^ {2}- Core Team$/m.test(entry))
-    .flatMap((entry) => /^ {0,2}gitlab: *(\S+)/m.exec(entry)?.[1] ?? []);
 
 const forksOf = async (id: number, reporting: Reporting): Promise<Fork[]> => {
   const { send, gitlab } = reporting;
@@ -293,7 +286,11 @@ export const reportSeason = async (reporting: Reporting): Promise<string> => {
     ga4Of(season, reporting),
     lastPost(reporting),
   ]);
-  const team = new Set(teamIn(yml).map(usernameKey));
+  const team = new Set(
+    teamIn(yml)
+      .filter(({ coreTeam }) => !coreTeam)
+      .map(({ username }) => usernameKey(username)),
+  );
   const { seasons } = await answered<{ seasons: Record<string, Season> }>(
     'The service',
     send(new URL('/stats', service.url), {

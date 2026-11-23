@@ -729,6 +729,80 @@ describe('the run queue', () => {
     });
   });
 
+  describe('with a subject’s own runs and an operator’s queued', () => {
+    const [OWN, ANOTHER_OWN, OPERATORS, ANOTHER_OPERATORS] = [2026, 2025, 2024, 2023].map((year) => ({ ...OF, year }));
+
+    const storing = () => {
+      const store = aStore();
+      const order: string[] = [];
+      const noting: Store = {
+        ...store,
+        writeReport: async (stored, pages) => {
+          order.push(stored.year);
+          await store.writeReport(stored, pages);
+        },
+      };
+
+      return { store, noting, order };
+    };
+
+    it('gives a free slot to the subject’s run first, whichever was asked for first', async () => {
+      const { open, transport } = held();
+      const { noting, order } = storing();
+      const queue = aRunQueue(transport, noting, 1);
+
+      await queue.ask(OWN, SESSIONS[0], THE_SUBJECT_ID);
+      await queue.ask(OPERATORS);
+      await queue.ask(ANOTHER_OPERATORS);
+      expect(await queue.ask(ANOTHER_OWN, SESSIONS[1], THE_SUBJECT_ID)).toMatchObject({ state: 'queued', position: 1 });
+      open();
+
+      await vi.waitFor(() => expect(order).toEqual(['2026', '2025', '2024', '2023']));
+    });
+
+    it('moves an operator’s queued run ahead of the operator’s others once its subject asks for it', async () => {
+      const { open, transport } = held();
+      const { noting, order } = storing();
+      const queue = aRunQueue(transport, noting, 1);
+
+      await queue.ask(OWN, SESSIONS[0], THE_SUBJECT_ID);
+      await queue.ask(OPERATORS);
+      await queue.ask(ANOTHER_OPERATORS);
+      expect(await queue.ask(ANOTHER_OPERATORS, SESSIONS[1], THE_SUBJECT_ID)).toMatchObject({ state: 'queued', position: 1 }); // biome-ignore format: one assertion a line
+      open();
+
+      await vi.waitFor(() => expect(order).toEqual(['2026', '2023', '2024']));
+    });
+
+    it('calls off only the operator’s runs not yet started, recording each as called off, and lets the rest finish', async () => {
+      const { open, transport } = held();
+      const counted = meters();
+      const { store, noting, order } = storing();
+      const queue = aRunQueue(transport, noting, 1, Date.now, counted);
+
+      await queue.ask(OPERATORS);
+      await queue.ask(ANOTHER_OPERATORS);
+      await queue.ask(ANOTHER_OWN);
+      await queue.ask(OWN, SESSIONS[0], THE_SUBJECT_ID);
+
+      expect(await queue.callOff([OPERATORS, ANOTHER_OPERATORS, ANOTHER_OWN, OWN])).toBe(2);
+      expect(await queue.callOff([ANOTHER_OPERATORS])).toBe(0);
+      open();
+
+      await vi.waitFor(() => expect(order).toEqual(['2024', '2026']));
+      expect(
+        Object.fromEntries((await store.runs(EVERY_RUN)).map(({ year, endedAt, failure }) => [year, { ended: endedAt !== undefined, failure }])), // biome-ignore format: one map a line
+      ).toEqual({
+        2026: { ended: true, failure: undefined },
+        2025: { ended: true, failure: 'called off' },
+        2024: { ended: true, failure: undefined },
+        2023: { ended: true, failure: 'called off' },
+      });
+      expect(await scraped(counted, 'rebased_gathers_total{where="server",outcome="dropped"}')).toBe(2);
+      expect(await queue.ask(ANOTHER_OWN)).toMatchObject({ state: 'running' });
+    });
+  });
+
   it('queues a run asked for by no session, which no session is then answered about', async () => {
     const store = aStore();
     const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 1);

@@ -3,12 +3,13 @@ import { sourcesOf } from './tree';
 
 const HARDCODED_HOST = /\bgitlab\.com\b/g;
 
-// About GitLab itself, not the reader's instance: the footer, the contributor link, the tags, the season report.
+// About GitLab itself, not the reader's instance: the footer, the contributor link, the tags, the season, the team.
 const ALLOWED = new Set([
   'src/web/components/Footer.astro',
   'src/service/index/contributing.ts',
   'src/service/measuring/measurement.ts',
   'src/service/season/reporting.ts',
+  'src/service/season/team.ts',
 ]);
 
 describe('browser-facing source', () => {
