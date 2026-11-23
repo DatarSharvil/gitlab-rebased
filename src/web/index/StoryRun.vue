@@ -34,7 +34,7 @@ import { cssSize, fitView as fitted, sameView, type View } from './game/view';
 import { drawWipe, type WipeField, type WipeSurface, wipeAtmosphere, wipeField, wipeSurface } from './game/wipe';
 import { useInvitation } from './invitation';
 import LevelCard from './LevelCard.vue';
-import StartScreen from './StartScreen.vue';
+import StartScreen from './StartScreen.prototype.vue';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext, StoryLevel } from './storyLevels';
