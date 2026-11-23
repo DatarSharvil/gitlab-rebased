@@ -37,6 +37,7 @@ import './game/gameButtons.css';
 import './game/gameTokens.css';
 import { eo } from './game/kitPalette';
 import { COLLECTIBLES } from './game/level';
+import { COLLAPSE } from './game/run';
 import { screenRatio } from './game/view';
 import type { Invitation } from './invitation';
 
@@ -47,6 +48,7 @@ const {
   got = 0,
   levels = 13,
   played = true,
+  leaving = false,
   invitation = undefined,
   dashboardHref = undefined,
 } = defineProps<{
@@ -56,6 +58,7 @@ const {
   got?: number;
   levels?: number;
   played?: boolean;
+  leaving?: boolean;
   invitation?: Invitation;
   dashboardHref?: string;
 }>();
@@ -71,6 +74,16 @@ const field = useTemplateRef<HTMLCanvasElement>('field');
 const cardCanvas = useTemplateRef<HTMLCanvasElement>('cardCanvas');
 const headline = useTemplateRef<HTMLElement>('headline');
 const wrap = useTemplateRef<HTMLElement>('wrap');
+
+const collapsePoint = () => {
+  const card = wrap.value;
+  if (!card) return undefined;
+  card.scrollIntoView({ block: 'center', behavior: 'instant' });
+  const { left, top, width, height } = card.getBoundingClientRect();
+  return { x: left + width / 2, y: top + height / 2 };
+};
+
+defineExpose({ collapsePoint });
 const live = useTemplateRef<HTMLCanvasElement>('live');
 
 const card = computed(() => endCard(figures, username, year));
@@ -365,7 +378,13 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section ref="root" :class="['end', 'game-tokens', { arrive, on }]" aria-labelledby="endh">
+  <section
+    ref="root"
+    :class="['end', 'game-tokens', { arrive, on, leaving }]"
+    :style="{ '--collapse': `${COLLAPSE}s` }"
+    :inert="leaving"
+    aria-labelledby="endh"
+  >
     <canvas ref="field" class="endbg" aria-hidden="true" />
     <div class="endchrome" aria-hidden="true">
       <span class="lk"><GameLockup /></span>
@@ -606,6 +625,24 @@ onUnmounted(() => {
 }
 .tilt canvas.live[hidden] {
   display: none;
+}
+.end.leaving {
+  pointer-events: none;
+}
+.end.leaving .endbg,
+.end.leaving .endchrome,
+.end.leaving .ex > :not(.cardcol) {
+  opacity: 0;
+  transition: opacity calc(var(--collapse) / 2) linear;
+}
+.end.leaving .cardwrap {
+  animation: collapse var(--collapse) cubic-bezier(0.6, 0, 0.9, 0.4) forwards;
+}
+@keyframes collapse {
+  to {
+    transform: scale(0.02);
+    filter: brightness(4);
+  }
 }
 @keyframes cmask {
   from {

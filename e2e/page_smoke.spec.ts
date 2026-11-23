@@ -476,6 +476,22 @@ test.describe('every published page', () => {
     });
   });
 
+  test.describe('the run in motion', () => {
+    test.use({ reducedMotion: 'no-preference' });
+
+    test('keeps a card shown from the menu unplayed while it collapses back to the menu', async ({ page }) => {
+      await page.goto('/index.html#card', { waitUntil: 'load' });
+      const back = page.getByRole('button', { name: 'Main menu' });
+      await expect(back).toBeVisible({ timeout: 10_000 });
+
+      await back.click();
+
+      await expect(page.locator('.end.leaving')).toBeAttached();
+      expect(await page.locator('.end.leaving .fol').count(), 'the end screen claims a run complete').toBe(0);
+      await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeFocused();
+    });
+  });
+
   test.describe('the run on a phone held upright', () => {
     test.use({ reducedMotion: 'reduce', viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
 

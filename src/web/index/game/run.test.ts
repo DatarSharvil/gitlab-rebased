@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   backToStart,
   beamedOut,
+  COLLAPSE,
   createRun,
   openMenu,
   pickLevel,
@@ -220,11 +221,13 @@ describe('the menu inside a level', () => {
 });
 
 describe('the way back from the card', () => {
-  it('streams back to the start screen, and Start flies into the first level again', () => {
+  it('collapses the card, streams back to the start screen, and Start flies into the first level again', () => {
     const run = createRun({ levels: 4, startScreen: true });
     skipToCard(run);
     advance(run, 1.5);
     expect(backToStart(run)).toEqual([]);
+    expect(run.phase).toBe('collapsing');
+    advance(run, COLLAPSE);
     expect(run.phase).toBe('returning');
     expect(advance(run, 0.9)).toEqual([]);
     expect({ phase: run.phase, index: run.index }).toEqual({ phase: 'start', index: -1 });
@@ -246,7 +249,7 @@ describe('the way back from the card', () => {
     beamedOut(run);
     advance(run, 1.5);
     backToStart(run);
-    advance(run, 0.9);
+    advance(run, COLLAPSE + 0.9);
     expect({ phase: run.phase, index: run.index }).toEqual({ phase: 'start', index: -1 });
   });
 
