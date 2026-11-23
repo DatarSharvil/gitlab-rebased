@@ -333,9 +333,9 @@ the page the reader holds is unchanged. It decides which, and a route applies it
 path on this origin, through `aPathHere`.
 
 **Caching licence** — how long an answer at a subject's address may be kept: `CACHING` in
-`src/service/serving/reports.ts`, the same hour for every year and for a miss. A page's `ETag` is when its report was
-gathered, the years held of its subject and the process serving it; a reader holding it is answered 304 out of
-`stampOf`, which reads no report.
+`src/service/serving/reports.ts`, the same hour for every year and for a miss. A page's `ETag` is when its report and
+every other year held of its subject were gathered, and the process serving it; a reader holding it is answered 304 out
+of `stampOf`, which reads no report.
 
 ## A CI job log is published too
 

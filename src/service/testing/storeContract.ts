@@ -203,9 +203,11 @@ export const theStoreContract = (holding: Holding): void => {
       expect(await held.find('alice', '2026')).toBeUndefined();
       expect(await held.pageOf('alice', '2026', '')).toBeUndefined();
       expect(await held.stampOf('alice', '2026')).toBeUndefined();
-      expect((await held.stampOf('alice', '2025'))?.years).toEqual(['2025']);
-      expect(await held.yearsFor('alice')).toEqual(['2025']);
-      expect(await held.addressesOf(ALICE)).toEqual([{ subjectId: ALICE, username: 'alice', year: '2025' }]);
+      const only2025 = [{ year: '2025', gatheredAt: GATHERED.gatheredAt }];
+
+      expect((await held.stampOf('alice', '2025'))?.years).toEqual(only2025);
+      expect(await held.yearsFor('alice')).toEqual(only2025);
+      expect(await held.addressesOf(ALICE)).toEqual([{ subjectId: ALICE, username: 'alice', ...only2025[0] }]);
     });
 
     it('is revealed once, by its account and year, and answers as any other from then on', async () => {
@@ -213,7 +215,7 @@ export const theStoreContract = (holding: Holding): void => {
 
       expect(await held.reveal(ITS_YEAR)).toBe(true);
       expect((await held.find('alice', '2026'))?.report).toEqual(UNASKED.report);
-      expect(await held.yearsFor('alice')).toEqual(['2026']);
+      expect(await held.yearsFor('alice')).toEqual([{ year: '2026', gatheredAt: GATHERED.gatheredAt }]);
       expect(await held.reveal(ITS_YEAR)).toBe(false);
     });
 
@@ -250,6 +252,8 @@ export const theStoreContract = (holding: Holding): void => {
   });
 
   describe('the years it holds of a subject', () => {
+    const yearsOf = async (store: Store, subject: string) => (await store.yearsFor(subject)).map(({ year }) => year);
+
     it('names them newest first', async () => {
       const held = await holding(
         report({ year: '2025' }),
@@ -257,8 +261,8 @@ export const theStoreContract = (holding: Holding): void => {
         report({ subjectId: 'gid://gitlab/User/2', username: 'bob', year: '2024' }),
       );
 
-      expect(await held.yearsFor('alice')).toEqual(['2026', '2025']);
-      expect(await held.yearsFor('bob')).toEqual(['2024']);
+      expect(await yearsOf(held, 'alice')).toEqual(['2026', '2025']);
+      expect(await yearsOf(held, 'bob')).toEqual(['2024']);
     });
 
     it('names none for a subject it holds none for, rather than somebody else’s', async () => {
@@ -270,24 +274,39 @@ export const theStoreContract = (holding: Holding): void => {
     it('names them whichever case the subject is asked for in, GitLab resolving a username in any case', async () => {
       const held = await holding(report());
 
-      expect(await held.yearsFor('ALICE')).toEqual(['2026']);
+      expect(await yearsOf(held, 'ALICE')).toEqual(['2026']);
     });
 
-    it('names a year once however many subjects have held that name', async () => {
-      const held = await holding(report(), report({ subjectId: 'gid://gitlab/User/2' }));
+    it('names a year once however many subjects have held that name, as gathered most recently', async () => {
+      const later = { ...GATHERED, gatheredAt: '2027-06-01T00:00:00.000Z' };
+      const held = await holding(report(), report({ subjectId: 'gid://gitlab/User/2', provenance: later }));
 
-      expect(await held.yearsFor('alice')).toEqual(['2026']);
+      expect(await held.yearsFor('alice')).toEqual([{ year: '2026', gatheredAt: later.gatheredAt }]);
+    });
+
+    it('names each with when its report was gathered', async () => {
+      const midYear = { ...GATHERED, gatheredAt: '2026-09-01T14:00:00.000Z' };
+      const held = await holding(report({ provenance: midYear }), report({ year: '2025' }));
+
+      expect(await held.yearsFor('alice')).toEqual([
+        { year: '2026', gatheredAt: midYear.gatheredAt },
+        { year: '2025', gatheredAt: GATHERED.gatheredAt },
+      ]);
     });
   });
 
   describe('what it says of a year’s report without reading it', () => {
     it('names the account’s spelling, when the report was gathered and every year held of the subject', async () => {
-      const held = await holding(report({ username: 'Alice' }), report({ year: '2025' }));
+      const midYear = { ...GATHERED, gatheredAt: '2025-09-01T14:00:00.000Z' };
+      const held = await holding(report({ username: 'Alice' }), report({ year: '2025', provenance: midYear }));
 
       expect(await held.stampOf('ALICE', '2026')).toEqual({
         username: 'Alice',
         gatheredAt: GATHERED.gatheredAt,
-        years: ['2026', '2025'],
+        years: [
+          { year: '2026', gatheredAt: GATHERED.gatheredAt },
+          { year: '2025', gatheredAt: midYear.gatheredAt },
+        ],
       });
     });
 
@@ -316,15 +335,16 @@ export const theStoreContract = (holding: Holding): void => {
 
   describe('the years it holds of an account', () => {
     it('names them newest first, under the name each was stored under, and none of another account’s', async () => {
+      const midYear = { ...GATHERED, gatheredAt: '2026-09-01T14:00:00.000Z' };
       const held = await holding(
         report({ year: '2025', username: 'alice-before' }),
-        report({ year: '2026' }),
+        report({ year: '2026', provenance: midYear }),
         report({ subjectId: 'gid://gitlab/User/2', year: '2024' }),
       );
 
       expect(await held.addressesOf('gid://gitlab/User/1')).toEqual([
-        { subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' },
-        { subjectId: 'gid://gitlab/User/1', username: 'alice-before', year: '2025' },
+        { subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026', gatheredAt: midYear.gatheredAt },
+        { subjectId: 'gid://gitlab/User/1', username: 'alice-before', year: '2025', gatheredAt: GATHERED.gatheredAt },
       ]);
       expect(await held.addressesOf('gid://gitlab/User/3')).toEqual([]);
     });

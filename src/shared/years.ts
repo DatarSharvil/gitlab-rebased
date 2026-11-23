@@ -11,3 +11,15 @@ export const withinTheYear = (instant: string, year: number): boolean => {
 
   return at >= opens(year) && at <= closes(year);
 };
+
+export interface GatheredYear {
+  readonly year: string;
+  readonly gatheredAt: string;
+}
+
+const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+export const untilOf = ({ year, gatheredAt }: GatheredYear): string | undefined =>
+  withinTheYear(gatheredAt, Number(year)) ? `until ${DAY.format(new Date(gatheredAt))}` : undefined;
+
+export const yearUntil = (held: GatheredYear): string => [held.year, untilOf(held)].filter(Boolean).join(' · ');

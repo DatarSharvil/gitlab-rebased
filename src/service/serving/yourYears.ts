@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const heldSchema = z.object({
-  years: z.array(z.object({ year: z.string(), at: z.string().regex(/^\/[^/]/) })),
+  years: z.array(z.object({ year: z.string(), at: z.string().regex(/^\/[^/]/), gatheredAt: z.iso.datetime() })),
 });
 
 const refusalSchema = z.object({ refused: z.string() });

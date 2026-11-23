@@ -35,16 +35,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const Open: Story = {
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByText(/^My years/));
-  },
-};
-
 export const ConfirmingADelete: Story = {
-  play: async (context) => {
-    await Open.play?.(context);
-    await context.userEvent.click(await context.canvas.findByRole('button', { name: 'Delete my 2025' }));
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Delete my 2025' }));
   },
 };
 

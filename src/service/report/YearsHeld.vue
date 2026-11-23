@@ -1,35 +1,33 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { type GatheredYear, yearUntil } from '~/shared/years';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import { pageHref } from '~/web/components/sitePages';
 
 interface Props {
   subject: string;
   year?: string;
-  years: readonly string[];
+  years: readonly GatheredYear[];
   page?: string;
 }
 
 const { subject, year = undefined, years, page = '' } = defineProps<Props>();
-
-const elsewhere = computed(() => years.some((held) => held !== year));
 </script>
 
 <template>
   <nav
-    v-if="elsewhere"
+    v-if="years.length > 0"
     aria-label="Years with a report"
     class="gl-flex gl-items-center gl-gap-2 gl-rounded-lg gl-border-1 gl-border-default gl-bg-default gl-p-2"
   >
     <RebasedButton
       v-for="held in years"
-      :key="held"
-      :href="pageHref(`/${encodeURIComponent(subject)}/${held}`, page)"
+      :key="held.year"
+      :href="pageHref(`/${encodeURIComponent(subject)}/${held.year}`, page)"
       category="tertiary"
-      :selected="held === year"
-      :aria-current="held === year ? 'page' : undefined"
+      :selected="held.year === year"
+      :aria-current="held.year === year ? 'page' : undefined"
     >
-      {{ held }}
+      {{ yearUntil(held) }}
     </RebasedButton>
   </nav>
 </template>

@@ -1,4 +1,5 @@
 import { sameUsername, usernameKey } from '~/shared/usernames';
+import type { GatheredYear } from '~/shared/years';
 import type { Authorisation } from '../authorising/authorisation';
 import {
   addressedAt,
@@ -104,12 +105,12 @@ export const aStore = (...reports: StoredReport[]): Store => {
       .filter((stored) => addressedAt(stored) === askedAt(subject, year))
       .sort(byGatheredAt)[0];
 
-  const yearsOf = (subject: string): string[] => {
-    const years = shown()
-      .filter((stored) => usernameKey(stored.username) === usernameKey(subject))
-      .map(({ year }) => year);
+  const yearsOf = (subject: string): GatheredYear[] => {
+    const years = shown().filter((stored) => usernameKey(stored.username) === usernameKey(subject));
 
-    return [...new Set(years)].sort(byYearDescending);
+    return [...new Set(years.map(({ year }) => year))]
+      .sort(byYearDescending)
+      .map((year) => ({ year, gatheredAt: (newestAt(subject, year) as StoredReport).provenance.gatheredAt }));
   };
 
   return {
@@ -164,7 +165,7 @@ export const aStore = (...reports: StoredReport[]): Store => {
     addressesOf: async (subjectId) =>
       shown()
         .filter((stored) => stored.subjectId === subjectId)
-        .map(({ username, year }) => ({ subjectId, username, year }))
+        .map(({ username, year, provenance }) => ({ subjectId, username, year, gatheredAt: provenance.gatheredAt }))
         .sort((one, other) => byYearDescending(one.year, other.year)),
     reveal: async (address) => {
       const stored = held.get(heldAt(address));

@@ -62,10 +62,11 @@ beforeEach(() => {
 });
 
 describe('the years a signed-in subject holds', () => {
-  it('are their account’s, newest first, each at the address it answers at, whatever name it was stored under', async () => {
+  it('are their account’s, newest first, each at its address and as gathered, whatever name it was stored under', async () => {
+    const midYear = { ...GATHERED, gatheredAt: '2026-09-01T14:00:00.000Z' };
     const { deps, aSession } = takingDown(
       report({ year: '2025', username: 'reviewer-before' }),
-      report(),
+      report({ provenance: midYear }),
       report({ subjectId: 'gid://gitlab/User/7', username: 'somebody-else' }),
     );
     const answer = await yearsYouHold(getting(await aSession()), deps);
@@ -74,8 +75,8 @@ describe('the years a signed-in subject holds', () => {
     expect(answer.headers.get('cache-control')).toBe('no-store');
     expect(await answer.json()).toEqual({
       years: [
-        { year: '2026', at: `/${A_USER.username}/2026` },
-        { year: '2025', at: '/reviewer-before/2025' },
+        { year: '2026', at: `/${A_USER.username}/2026`, gatheredAt: midYear.gatheredAt },
+        { year: '2025', at: '/reviewer-before/2025', gatheredAt: GATHERED.gatheredAt },
       ],
     });
   });

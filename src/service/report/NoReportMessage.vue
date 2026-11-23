@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import type { GatheredYear } from '~/shared/years';
 import { rebasedNamed } from './naming';
 import YearsHeld from './YearsHeld.vue';
 
 interface Props {
   subject: string;
   year?: string;
-  years: readonly string[];
+  years: readonly GatheredYear[];
 }
 
 const { subject, year = undefined, years } = defineProps<Props>();

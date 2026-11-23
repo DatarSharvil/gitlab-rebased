@@ -68,7 +68,6 @@ const VARIATIONS: Variation[] = [
       await seated(page);
       await holding(page, YEARS);
       await page.goto('/');
-      await page.getByText('My years (2)').click();
     },
   },
   {
@@ -78,7 +77,6 @@ const VARIATIONS: Variation[] = [
       await seated(page);
       await holding(page, YEARS);
       await page.goto('/');
-      await page.getByText('My years (2)').click();
       await page.getByRole('button', { name: 'Delete my 2025' }).click();
     },
   },

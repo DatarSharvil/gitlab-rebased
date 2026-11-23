@@ -10,7 +10,7 @@ export const aMockedService = () => {
   const theRun = (): Reply => {
     const run = A_WHOLE_RUN_IN_TURNS[Math.min(now.polled, A_WHOLE_RUN_IN_TURNS.length - 1)];
     now.polled += 1;
-    if (run?.state === 'stored') now.years = [{ year: '2026', at: run.at }];
+    if (run?.state === 'stored') now.years = [{ year: '2026', at: run.at, gatheredAt: '2026-09-01T14:00:00.000Z' }];
     return { json: run };
   };
 

@@ -29,7 +29,11 @@ export const yearsYouHold = async (request: Request, deps: TakingDown): Promise<
   if (viewer instanceof Response) return viewer;
 
   const held = await deps.store.addressesOf(subjectIdOf(viewer.id));
-  const years = held.map(({ username, year }) => ({ year, at: `/${encodeURIComponent(username)}/${year}` }));
+  const years = held.map(({ username, year, gatheredAt }) => ({
+    year,
+    at: `/${encodeURIComponent(username)}/${year}`,
+    gatheredAt,
+  }));
 
   return Response.json({ years }, { headers: NO_STORE });
 };

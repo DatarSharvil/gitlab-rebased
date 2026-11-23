@@ -36,9 +36,6 @@ export const SignedInNothingHeld: Story = { parameters: { replies: NOTHING_HELD 
 
 export const SignedInYearsHeld: Story = {
   parameters: { replies: { ...SIGNED_IN, ...holding(YEARS) } },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByText('My years (2)'));
-  },
 };
 
 const ON_GITLAB = { ...AN_APPLICATION, instanceUrl: GITLAB_COM };

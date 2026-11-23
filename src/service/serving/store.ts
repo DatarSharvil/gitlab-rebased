@@ -1,6 +1,7 @@
 import { Pool, type PoolClient } from 'pg';
 import { STOP_REASONS, type StopReason } from '~/shared/gatherEndings';
 import { usernameKey } from '~/shared/usernames';
+import type { GatheredYear } from '~/shared/years';
 import type { Authorisation } from '../authorising/authorisation';
 import { theStoreHealth } from '../logging/health';
 import { digestOf, SESSION_KEY, type Sealing, theSealing } from '../session/sealing';
@@ -42,7 +43,7 @@ export interface StoredPage extends ReportAddress {
 export interface Stamp {
   readonly username: string;
   readonly gatheredAt: string;
-  readonly years: readonly string[];
+  readonly years: readonly GatheredYear[];
 }
 
 export interface GatherRun {
@@ -118,9 +119,9 @@ export interface Store extends Sessions {
   stampOf(subject: string, year: string): Promise<Stamp | undefined>;
   writeReport(stored: StoredReport<PublicReport>, pages: Pages): Promise<void>;
   savePages(of: PagesOf, pages: Pages): Promise<boolean>;
-  yearsFor(subject: string): Promise<string[]>;
+  yearsFor(subject: string): Promise<GatheredYear[]>;
   list(): Promise<ReportAddress[]>;
-  addressesOf(subjectId: string): Promise<ReportAddress[]>;
+  addressesOf(subjectId: string): Promise<(ReportAddress & GatheredYear)[]>;
   reveal(address: Pick<ReportAddress, 'subjectId' | 'year'>): Promise<boolean>;
   takeDown(address: ReportAddress, at?: number): Promise<boolean>;
   forgetRuns(endedBefore: number): Promise<void>;
@@ -300,19 +301,22 @@ const FIND = `
   ORDER BY gathered_at DESC LIMIT 1
 `;
 
+const HELD_YEARS = `
+  SELECT DISTINCT ON (year) year, gathered_at FROM reports WHERE username_key = $1 AND revealed
+  ORDER BY year DESC, gathered_at DESC
+`;
+
 const STAMP = `
   SELECT username, gathered_at,
-    ARRAY(SELECT DISTINCT year FROM reports WHERE username_key = $1 AND revealed ORDER BY year DESC) AS years
+    (SELECT json_agg(held ORDER BY year DESC) FROM (${HELD_YEARS}) held) AS years
   FROM reports WHERE username_key = $1 AND year = $2 AND revealed
   ORDER BY gathered_at DESC LIMIT 1
 `;
 
 const LIST = 'SELECT subject_id, year, username FROM reports ORDER BY username_key, year';
 
-const YEARS = 'SELECT DISTINCT year FROM reports WHERE username_key = $1 AND revealed ORDER BY year DESC';
-
 const ADDRESSES_OF = `
-  SELECT subject_id, year, username FROM reports WHERE subject_id = $1 AND revealed ORDER BY year DESC
+  SELECT subject_id, year, username, gathered_at FROM reports WHERE subject_id = $1 AND revealed ORDER BY year DESC
 `;
 
 const REVEAL = 'UPDATE reports SET revealed = true WHERE subject_id = $1 AND year = $2 AND NOT revealed';
@@ -487,10 +491,12 @@ const reportIn = (row: Row): StoredReport => ({
   report: parsed(row.report, 'report'),
 });
 
+const heldYearIn = (row: Row): GatheredYear => ({ year: String(row.year), gatheredAt: String(row.gathered_at) });
+
 const stampIn = (row: Row): Stamp => ({
   username: String(row.username),
   gatheredAt: String(row.gathered_at),
-  years: (row.years as unknown[]).map(String),
+  years: (row.years as Row[]).map(heldYearIn),
 });
 
 const runIn = (row: Row): GatherRun => ({
@@ -639,8 +645,9 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
       return row === undefined ? undefined : stampIn(row);
     },
     list: async () => (await asked(LIST)).map(addressIn),
-    yearsFor: async (subject) => (await asked(YEARS, [usernameKey(subject)])).map((row) => String(row.year)),
-    addressesOf: async (subjectId) => (await asked(ADDRESSES_OF, [subjectId])).map(addressIn),
+    yearsFor: async (subject) => (await asked(HELD_YEARS, [usernameKey(subject)])).map(heldYearIn),
+    addressesOf: async (subjectId) =>
+      (await asked(ADDRESSES_OF, [subjectId])).map((row) => ({ ...addressIn(row), ...heldYearIn(row) })),
     reveal: async ({ subjectId, year }) => {
       await prepared();
       return ((await pool.query(REVEAL, [subjectId, year])).rowCount ?? 0) > 0;

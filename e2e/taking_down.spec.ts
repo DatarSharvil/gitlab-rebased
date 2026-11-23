@@ -19,7 +19,6 @@ test('a subject takes a year down from the landing page, and its address is a mi
   await signedIn(context, baseURL ?? '', THE_SUBJECT, AN_HOUR_MS);
 
   await page.goto('/');
-  await page.getByText('My years (1)').click();
   await page.getByRole('button', { name: `Delete my ${year}` }).click();
   await expect(page.getByRole('button', { name: 'No' })).toBeVisible();
   await page.getByRole('button', { name: 'Yes' }).click();

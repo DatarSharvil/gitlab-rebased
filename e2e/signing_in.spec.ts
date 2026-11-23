@@ -118,9 +118,8 @@ test.describe('signing in with GitLab', () => {
     await expect(page).toHaveURL(new RegExp(`${report}$`));
 
     await page.goto('/');
-    await page.getByText('My years').click();
 
-    await expect(page.getByRole('link', { name: `Open my ${year}` })).toHaveAttribute('href', report);
+    await expect(page.getByRole('link', { name: new RegExp(`^Open ${year}`) })).toHaveAttribute('href', report);
     await expect(signOutButton(page)).toBeVisible();
   });
 
