@@ -22,6 +22,7 @@ const meta = {
           finished: parameters.finished ?? false,
           invitation: parameters.invitation,
           fromLevel: parameters.fromLevel ?? false,
+          left: parameters.left ?? false,
           years: parameters.years,
         }),
       ]);
@@ -38,6 +39,7 @@ export const Visitor: Story = { parameters: { fixture: FIXTURES.guardian, invita
 export const Minimum: Story = { parameters: { fixture: FIXTURES.minimum, finished: true } };
 export const Maximum: Story = { parameters: { fixture: FIXTURES.maximum, invitation: { href: '/' } } };
 export const Paused: Story = { parameters: { fixture: FIXTURES.guardian, finished: true, fromLevel: true } };
+export const LeftMidway: Story = { parameters: { fixture: FIXTURES.guardian, left: true } };
 
 const HELD = [FIXTURE_YEAR, String(Number(FIXTURE_YEAR) - 1)].map((year) => ({ year, at: `#${year}` }));
 

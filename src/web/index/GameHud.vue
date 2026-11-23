@@ -40,12 +40,12 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
         category="tertiary"
         size="small"
         class="control"
-        aria-label="Skip level and beam to the next"
+        aria-keyshortcuts="N"
         @click="
           letGoOfPointer($event);
           $emit('skip');
         "
-        >Skip level</RebasedButton
+        >Skip level <kbd aria-hidden="true">N</kbd></RebasedButton
       >
       <RebasedButton
         category="tertiary"

@@ -160,8 +160,10 @@ _Avoid_: frame copy, slide text, blurb, fact
 Dashboard, and once the reader is a visitor or has reached the card in this browser, Level select, the card and Bug run.
 Start and a picked level fly the field into the runner, the card's option streams it into the card, Bug run plays over
 it, and the end screen's Main menu and R stream it back. Menu or Esc in a level closes the field onto the runner and
-opens the start screen over the paused level, Continue and Restart first; Continue flies back in. A link with a hash
-(`#card`, `#big-climb`) goes past it, and so does `#from-loader`, the loader's Start, which opens straight onto Boot.
+opens the start screen over the paused level, Continue and Restart first; Continue flies back in. An owner who left a
+level past Boot gets them too on coming back in the same tab, Continue opening that level, until they reach the card. A
+link with a hash (`#card`, `#big-climb`) goes past it, and so does `#from-loader`, the loader's Start, which opens
+straight onto Boot and then leaves the address, so Back and a reload come to the start screen.
 _Avoid_: title screen, landing
 
 **Runner** — the reader's character: beams in on a pad, runs, jumps, double jumps and glides through a level, and beams

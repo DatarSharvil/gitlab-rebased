@@ -247,13 +247,17 @@ const keyDown = (event: KeyboardEvent) => {
     if (!event.repeat) onRestart();
     return;
   }
+  if (control === 'skip') {
+    if (!event.repeat) onSkip();
+    return;
+  }
   play.held[control] = true;
   if (control === 'jump' && !event.repeat) pressJump(play);
 };
 
 const keyUp = (event: KeyboardEvent) => {
   const control = controlOf(event.key);
-  if (!play || !control || control === 'restart' || paused) return;
+  if (!play || !control || control === 'restart' || control === 'skip' || paused) return;
   play.held[control] = false;
 };
 

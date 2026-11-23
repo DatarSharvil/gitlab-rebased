@@ -3,7 +3,7 @@ import { usernameKey } from '~/shared/usernames';
 type Remembering = Pick<Storage, 'getItem' | 'setItem'>;
 
 // A browser that blocks storage, or Safari in a private window, throws on reaching it.
-const attempt = <T>(reach: () => T, otherwise: T): T => {
+export const attempt = <T>(reach: () => T, otherwise: T): T => {
   try {
     return reach();
   } catch {

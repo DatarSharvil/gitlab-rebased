@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { measure } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedDisclosureDropdown from '../components/rebased/RebasedDisclosureDropdown.vue';
@@ -12,7 +12,7 @@ import './game/gameTokens.css';
 import { padded } from './game/levelText';
 import { type Invitation, pillOf } from './invitation';
 import PlayYourOwn from './PlayYourOwn.vue';
-import { cursorAfter, type MenuChoice, menuOf } from './startMenu';
+import { cursorAfter, focusAfter, type MenuChoice, menuOf } from './startMenu';
 import type { StoryLevel } from './storyLevels';
 
 const {
@@ -23,6 +23,7 @@ const {
   finished,
   invitation = undefined,
   fromLevel = false,
+  left = false,
   years = undefined,
 } = defineProps<{
   levels: readonly StoryLevel[];
@@ -32,12 +33,13 @@ const {
   finished: boolean;
   invitation?: Invitation;
   fromLevel?: boolean;
+  left?: boolean;
   years?: readonly YearAt[];
 }>();
 
 const emit = defineEmits<{ play: []; card: []; level: [index: number]; resume: [] }>();
 
-const menu = computed(() => menuOf({ visitor: invitation !== undefined, finished, fromLevel }));
+const menu = computed(() => menuOf({ visitor: invitation !== undefined, finished, fromLevel, left }));
 const pill = computed(() => pillOf(invitation, 'start'));
 const yearMenu = computed(() => years && yearMenuOf(years, year));
 
@@ -114,6 +116,15 @@ const moved = (event: KeyboardEvent) => {
 const pointed = (index: number) => {
   if (at.value !== index) focusAt(index, { preventScroll: true });
 };
+
+watch(menu, async (now, was) => {
+  if (view.value !== 'menu') return;
+  const focused = nav.value?.contains(document.activeElement) ?? false;
+  at.value = focusAfter(was, now, at.value);
+  if (!focused) return;
+  await nextTick();
+  focusAt(at.value, { preventScroll: true });
+});
 
 onMounted(() => focusAt(0, { preventScroll: true }));
 </script>
