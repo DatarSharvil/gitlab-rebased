@@ -1,9 +1,11 @@
+import { MONTH_ABBREVIATIONS } from '../../components/months';
 import { isCollaborator, rankPeople } from '../../figures/people';
 import { sum, sumBy } from '../../figures/sums';
 
 export interface CommittedMergeRequest {
   authorUsername: string;
   commitCounts: { author: string; numberOfCommits: number }[];
+  mergedAt?: string | null;
 }
 
 export type MergeRequestRole = 'assigned' | 'authored' | 'reviewed';
@@ -28,6 +30,15 @@ const creditedBy = (mr: CommittedMergeRequest, reader: string, role: MergeReques
   );
 };
 
+const mergedTime = ({ mergedAt }: CommittedMergeRequest): number => (mergedAt ? Date.parse(mergedAt) : 0);
+
+export const mergedMonth = ({ mergedAt }: Pick<CommittedMergeRequest, 'mergedAt'>): string | undefined => {
+  if (!mergedAt) return undefined;
+  const at = new Date(mergedAt);
+
+  return `${MONTH_ABBREVIATIONS[at.getUTCMonth()]} ${at.getUTCFullYear()}`;
+};
+
 export const commitCollaborators = <MergeRequest extends CommittedMergeRequest>(
   mergeRequests: MergeRequest[],
   reader: string,
@@ -37,4 +48,14 @@ export const commitCollaborators = <MergeRequest extends CommittedMergeRequest>(
     mergeRequests.flatMap((mr) =>
       [...creditedBy(mr, reader, role)].map(([username, count]) => ({ username, count, item: mr })),
     ),
-  ).map(({ username, count, items }) => ({ username, commitCount: count, mergeRequests: items }));
+  ).map(({ username, count, items }) => {
+    const mergeRequests = [...items].sort((a, b) => mergedTime(b) - mergedTime(a));
+
+    return {
+      username,
+      commitCount: count,
+      mergeRequests,
+      merged: mergeRequests.filter(({ mergedAt }) => mergedAt).length,
+      lastMerged: mergeRequests[0] && mergedMonth(mergeRequests[0]),
+    };
+  });

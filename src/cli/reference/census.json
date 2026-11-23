@@ -1,5 +1,5 @@
 {
-  "total": 133,
+  "total": 132,
   "byProcessor": {
     "assigned_merge_requests": {
       "GQL (AssignedMergeRequests)": 12,
@@ -35,9 +35,6 @@
     "reviewed_merge_requests": {
       "GQL (GetMRActivity)": 10,
       "GQL (ReviewedMergeRequests)": 12
-    },
-    "user_details": {
-      "GQL (Users)": 1
     },
     "user_info": {
       "GQL (UserProfile)": 1

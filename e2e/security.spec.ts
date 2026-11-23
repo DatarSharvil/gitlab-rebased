@@ -104,7 +104,7 @@ test.describe('the images a page loads', () => {
 
   test.beforeAll(async () => {
     const seeded = await theLastLoaded();
-    const report = seeded.report as { user_info: object; user_details: { users: object[] } };
+    const report = seeded.report as { user_info: object };
     const elsewhere = (who: string) => `${A_THIRD_PARTY}/${who}.png`;
 
     held = { year: seeded.year, instanceUrl: seeded.provenance.instanceUrl };
@@ -114,7 +114,7 @@ test.describe('the images a page loads', () => {
         report: {
           ...report,
           user_info: { ...report.user_info, avatarUrl: elsewhere('subject') },
-          user_details: { users: report.user_details.users.map((user) => ({ ...user, avatarUrl: elsewhere('them') })) },
+          user_details: { users: [{ username: 'a-colleague', avatarUrl: elsewhere('them') }] },
         },
       },
       { ...SOMEBODY_WITH_A_TRACKER, years: [seeded.year] },
@@ -137,7 +137,10 @@ test.describe('the images a page loads', () => {
       await expect.poll(() => page.evaluate(paintedIslands), { timeout: 20_000 }).toBeGreaterThan(0);
     }
     await page.goto(pageHref(at, 'dashboard'), { waitUntil: 'load' });
-    await expect(page.locator(`img[src^="${A_THIRD_PARTY}/"]`).first(), 'the people the report names').toBeAttached();
+    await expect(page.locator(`img[src="${A_THIRD_PARTY}/subject.png"]`).first(), 'the subject').toBeAttached();
+    await expect(page.locator(`img[src="${A_THIRD_PARTY}/them.png"]`), 'a profile stored before none were').toHaveCount(
+      0,
+    );
 
     // Chromium announces a request the policy refuses, and only then fails it as `csp`.
     await expect

@@ -68,6 +68,19 @@ describe('the report a URL asks for', () => {
     }
   });
 
+  it('computes every page of a report stored while reports held collaborators’ profiles, as if it held none', async () => {
+    const users = [{ username: 'a-colleague', organization: 'An organisation never shown', avatarUrl: null }];
+    const reports = reportsIn(aStore(held({ ...publicCorpus, user_details: { users } })));
+    const without = pagesOf(publicCorpus).byPage;
+
+    for (const page of Object.keys(SITE_PAGES) as PagePath[]) {
+      const served = await reports.pageFor({ subject: SUBJECT, year: YEAR, page });
+
+      expect(served?.data, page).toEqual((without[page] as { data: unknown }).data);
+      expect(JSON.stringify(served?.data), page).not.toContain('An organisation never shown');
+    }
+  });
+
   it('serves no stored report carrying private work, naming where and nobody', async () => {
     const carrying = aStore(held(publishedCorpus));
     const failed: unknown = await reportsIn(carrying)

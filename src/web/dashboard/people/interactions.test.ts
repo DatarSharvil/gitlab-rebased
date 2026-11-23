@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { type InteractionDimension, type InteractionSources, interactionPaths, interactions } from './interactions';
+import {
+  type InteractionDimension,
+  type InteractionSources,
+  interactionPaths,
+  interactions,
+  together,
+} from './interactions';
 
 const commented = (author: string, numberOfComments = 1) => ({ author, numberOfComments });
 
@@ -206,4 +212,33 @@ describe('interactions', () => {
       expect(interactions(sources, activity, everywhere, 'reader')).toEqual([]);
     },
   );
+});
+
+describe('together', () => {
+  it('counts what the reader and one person did with each other, under the filter', () => {
+    const sources = interactionSources({
+      publicAuthoredMergeRequests: [
+        authored('mine', [commented('ada', 3), commented('reader')], ['ada']),
+        authored('elsewhere', [commented('ada', 5)], ['ada'], 'acme/docs'),
+      ],
+      publicReviewedMergeRequests: [reviewed('theirs', [commented('ada')], 'ada')],
+      publicIssueRecords: [issue('issue', [commented('ada', 2), commented('reader')], 'acme/web')],
+    });
+
+    expect(together(sources, { dimension: 'all', path: 'acme/web' }, 'reader', 'ada')).toEqual({
+      comments: 6,
+      reviewsReceived: 1,
+      reviewsGiven: 1,
+      conversations: 2,
+    });
+  });
+
+  it('counts nothing for somebody the reader did nothing with', () => {
+    expect(together(interactionSources(), everywhere, 'reader', 'ada')).toEqual({
+      comments: 0,
+      reviewsReceived: 0,
+      reviewsGiven: 0,
+      conversations: 0,
+    });
+  });
 });

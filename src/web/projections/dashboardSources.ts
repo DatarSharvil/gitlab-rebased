@@ -122,7 +122,6 @@ export const mrCollaboratorSources = (data: PublishedData) =>
 export const dashboardData = (report: PublishedData) => ({
   userInfo: report.user_info,
   capabilities: report.run_capabilities,
-  userDetails: report.user_details,
   story: storySources(report),
   activity: activitySources(report),
   mergeRequestStats: mergeRequestStatSources(report),

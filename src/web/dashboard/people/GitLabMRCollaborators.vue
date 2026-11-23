@@ -4,25 +4,24 @@ import { BarChart } from 'echarts/charts';
 import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { userDetailsOutputSchema } from '~/cli/user_info/user_schema';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { asAxisRows } from '../../components/charts';
 import { useChart } from '../../components/composables/useChart';
-import RebasedAvatar from '../../components/rebased/RebasedAvatar.vue';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import RebasedSegmentedControl from '../../components/rebased/RebasedSegmentedControl.vue';
 import { html } from '../../components/tooltip';
-import { pluralize } from '../../components/utils';
 import { useRecordFilter } from '../useRecordFilter';
-import MergeRequestList from './MergeRequestList.vue';
 import {
   type CommittedMergeRequest,
   commitCollaborators,
   type MergeRequestRole,
+  mergedMonth,
   RANKED_COLLABORATORS,
 } from './mrCollaborators';
+import PersonChips from './PersonChips.vue';
+import PersonPanel from './PersonPanel.vue';
 import { useIsMobile } from './useIsMobile';
+import { usePickedPerson } from './usePickedPerson';
 
 const props = defineProps<Props>();
 
@@ -44,7 +43,6 @@ interface Props {
   publicAssignedMergeRequests: CollaboratorMergeRequest[];
   publicAuthoredMergeRequests: CollaboratorMergeRequest[];
   publicReviewedMergeRequests: CollaboratorMergeRequest[];
-  userDetails: z.infer<typeof userDetailsOutputSchema>;
   capabilities: RunCapabilities;
 }
 
@@ -64,25 +62,17 @@ const collaborators = computed(() => commitCollaborators(mergeRequests.value, pr
 
 const ranked = computed(() => collaborators.value.slice(0, RANKED_COLLABORATORS));
 
-const ROLE_COPY: Record<MergeRequestRole, { description: (people: number) => string; chartTitle: string }> = {
-  authored: {
-    description: (people) => `${people} people have contributed commits to merge requests you authored.
-      This shows everyone who committed directly to your merge requests, helping you identify your closest code collaborators.`,
-    chartTitle: 'Top contributors to your merge requests',
-  },
-  reviewed: {
-    description: (people) => `${people} people have authored or contributed to merge requests you reviewed.
-      This shows the developers whose code you've helped improve through code review.`,
-    chartTitle: "Top developers you've reviewed",
-  },
-  assigned: {
-    description: (people) => `${people} people have contributed to merge requests assigned to you.
-      This shows everyone who committed to merge requests you were responsible for.`,
-    chartTitle: 'Top contributors to assigned merge requests',
-  },
-};
+const chips = computed(() =>
+  collaborators.value.map(({ username, commitCount }) => ({ username, count: commitCount })),
+);
 
-const copy = computed(() => ROLE_COPY[role.value]);
+const { picked, person, pick } = usePickedPerson(() => collaborators.value);
+
+const CHART_TITLES: Record<MergeRequestRole, string> = {
+  authored: 'Top contributors to your merge requests',
+  reviewed: "Top developers you've reviewed",
+  assigned: 'Top contributors to assigned merge requests',
+};
 
 const barChartOption = computed<EChartsOption>(() => {
   const commitAxis = {
@@ -110,7 +100,7 @@ const barChartOption = computed<EChartsOption>(() => {
 
   return {
     color: [colors.value.hue.blue],
-    title: { text: copy.value.chartTitle, left: 'center', textStyle: { fontSize: 18 } },
+    title: { text: CHART_TITLES[role.value], left: 'center', textStyle: { fontSize: 18 } },
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
@@ -119,7 +109,7 @@ const barChartOption = computed<EChartsOption>(() => {
         return html`${rows[0].axisValueLabel ?? ''}: ${Number(rows[0].value)} commits`;
       },
     },
-    grid: { left: '3%', right: '5%', bottom: isMobile.value ? '5%' : 90, top: 60, containLabel: true },
+    grid: { left: '3%', right: '5%', bottom: isMobile.value ? '5%' : 24, top: 60, containLabel: true },
     xAxis: isMobile.value ? commitAxis : collaboratorAxis,
     yAxis: isMobile.value ? collaboratorAxis : commitAxis,
     series: [
@@ -132,8 +122,6 @@ const barChartOption = computed<EChartsOption>(() => {
     ],
   };
 });
-
-const userDetailsMap = computed(() => new Map(props.userDetails.users.map((user) => [user.username, user])));
 </script>
 
 <template>
@@ -147,53 +135,50 @@ const userDetailsMap = computed(() => new Map(props.userDetails.users.map((user)
       />
     </template>
 
-    <p class="gl-text-base gl-leading-20 gl-text-default gl-mb-5">
-      {{ copy.description(collaborators.length) }}
-    </p>
-
     <div class="-gl-mx-4 sm:gl-mx-0 gl-h-31 sm:gl-h-48">
-      <VChart :theme="theme" :option="barChartOption" autoresize class="gl-w-full gl-h-full" />
-    </div>
-
-    <div class="gl-mt-5 gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 md:gl-grid-cols-3 lg:gl-grid-cols-4 gl-gap-3">
-      <div
-        v-for="collaborator in ranked"
-        :key="collaborator.username"
-        class="gl-flex gl-items-center gl-gap-3 gl-bg-subtle gl-p-3 gl-rounded-lg gl-border-1 gl-border-subtle hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
-      >
-        <RebasedAvatar
-          :entity-name="collaborator.username"
-          :src="userDetailsMap.get(collaborator.username)?.avatarUrl"
-          :size="24"
-        />
-        <div class="gl-min-w-0 gl-flex-1">
-          <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-default gl-truncate">
-            {{ collaborator.username }}
-          </p>
-          <p class="gl-text-xs gl-text-subtle">
-            {{ pluralize(collaborator.commitCount, 'commit') }} in
-            {{ pluralize(collaborator.mergeRequests.length, 'merge request') }}
-          </p>
-          <p class="gl-text-xs gl-text-subtle gl-truncate">
-            {{ userDetailsMap.get(collaborator.username)?.organization || 'Independent' }}
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <div class="gl-mt-5 gl-space-y-2">
-      <MergeRequestList
-        v-for="collaborator in ranked"
-        :key="collaborator.username"
-        :title="
-          role === 'reviewed'
-            ? `Merge requests authored by ${collaborator.username}`
-            : `Merge requests with contributions from ${collaborator.username}`
-        "
-        :instance-url="props.instanceUrl"
-        :merge-requests="collaborator.mergeRequests"
-        :capabilities="capabilities"
+      <VChart
+        :theme="theme"
+        :option="barChartOption"
+        autoresize
+        class="gl-w-full gl-h-full"
+        @click="pick($event.name)"
       />
     </div>
+
+    <PersonChips :people="chips" :ranked="RANKED_COLLABORATORS" :picked="picked" @pick="pick" />
+
+    <PersonPanel
+      v-if="person"
+      ref="person-panel"
+      :username="person.username"
+      :instance-url="instanceUrl"
+      :figures="[
+        { label: 'Commits', value: person.commitCount },
+        { label: 'Merge requests', value: person.mergeRequests.length },
+        { label: 'Merged', value: person.merged },
+        { label: 'Last merged', value: person.lastMerged ?? '—' },
+      ]"
+    >
+      <li v-for="mr in person.mergeRequests" :key="mr.webUrl">
+        <RebasedCard variant="subtle" padding="compact">
+          <a
+            :href="mr.webUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="gl-text-base gl-leading-20 gl-text-link hover:gl-underline gl-wrap-break-word gl-font-semibold"
+          >
+            {{ mr.title }}
+          </a>
+          <div class="gl-mt-2 gl-flex gl-flex-wrap gl-items-center gl-gap-3 gl-text-sm gl-text-subtle">
+            <span>{{ mergedMonth(mr) ? `Merged ${mergedMonth(mr)}` : 'Not merged' }}</span>
+            <template v-if="capabilities.diffStats">
+              <span>•</span>
+              <span class="gl-text-success">+{{ mr.totalLinesAdded }}</span>
+              <span class="gl-text-danger">-{{ mr.totalLinesDeleted }}</span>
+            </template>
+          </div>
+        </RebasedCard>
+      </li>
+    </PersonPanel>
   </RebasedCard>
 </template>

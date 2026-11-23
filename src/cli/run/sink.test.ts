@@ -48,8 +48,10 @@ describe('the sink that writes files', () => {
 describe('the sink that keeps the report in memory', () => {
   it('refuses a report the run is a record set short of, and names what is missing', async () => {
     const sink = toMemory();
-    await Promise.all(PUBLISHED_FILES.filter((file) => file !== 'user_details').map((file) => sink.write(file, {})));
+    await Promise.all(
+      PUBLISHED_FILES.filter((file) => file !== 'authored_merge_requests').map((file) => sink.write(file, {})),
+    );
 
-    expect(() => sink.report()).toThrow(/user_details/);
+    expect(() => sink.report()).toThrow(/authored_merge_requests/);
   });
 });

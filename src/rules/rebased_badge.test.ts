@@ -12,6 +12,9 @@ describe('the Rebased badge', () => {
     const handBuilt = markup.flatMap(({ name, source }) =>
       [...source.matchAll(/\bclass="([^"]*)"/g)].filter(([, list]) => pill(list)).map(() => name),
     );
-    expect([...new Set(handBuilt)]).toEqual([]);
+    expect(
+      [...new Set(handBuilt)],
+      'These style a small, padded, rounded pill of text by hand. Draw a badge with RebasedBadge, and a control with RebasedButton.',
+    ).toEqual([]);
   });
 });

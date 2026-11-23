@@ -13,7 +13,7 @@ import type { MergeRequest } from '../merge_request/merge_request_fetch';
 import { bucket } from '../publishability/buckets';
 import { EVERYTHING_PUBLIC } from '../testing/classifier';
 import { withinBound } from '../testing/connections';
-import type { userDetailsOutputSchema, userInfoSchema } from '../user_info/user_schema';
+import type { userInfoSchema } from '../user_info/user_schema';
 import {
   activityTimestamp,
   earlierTimestamp,
@@ -45,7 +45,6 @@ export type FixtureBundle = {
   reviewed_merge_requests: ReviewedMergeRequests;
   authored_merge_requests: MergeRequests;
   contributions: Contributions;
-  user_details: z.infer<typeof userDetailsOutputSchema>;
 };
 
 const VOLUMES = {
@@ -341,20 +340,6 @@ const buildUserInfo = (world: FixtureWorld): z.infer<typeof userInfoSchema> => (
   bio: faker.person.bio(),
 });
 
-const buildUserDetails = (world: FixtureWorld): z.infer<typeof userDetailsOutputSchema> => ({
-  users: [world.username, ...world.collaborators].map((username) => ({
-    username,
-    bio: faker.datatype.boolean({ probability: 0.6 }) ? faker.person.bio() : null,
-    avatarUrl: faker.datatype.boolean({ probability: 0.2 })
-      ? null
-      : `${world.instanceUrl}/uploads/-/system/user/avatar/${faker.number.int({ min: 2, max: 9999 })}/avatar.png`,
-    createdAt: `${world.year - faker.number.int({ min: 1, max: 9 })}-06-02T11:04:00Z`,
-    groupCount: faker.number.int({ min: 0, max: 12 }),
-    jobTitle: faker.datatype.boolean({ probability: 0.7 }) ? faker.person.jobTitle() : null,
-    organization: faker.datatype.boolean({ probability: 0.5 }) ? faker.company.name() : null,
-  })),
-});
-
 export const buildFixtures = async (world: FixtureWorld): Promise<FixtureBundle> => {
   const ids = new Ids();
   const epics = await buildEpics(world, ids, world.capabilities.epics ? VOLUMES.epics : 0);
@@ -363,7 +348,6 @@ export const buildFixtures = async (world: FixtureWorld): Promise<FixtureBundle>
   const reviewed = await buildMergeRequests(world, ids, 'Reviewed', VOLUMES.reviewedMergeRequests);
   const assigned = await buildMergeRequests(world, ids, 'Assigned', VOLUMES.assignedMergeRequests);
   const userInfo = buildUserInfo(world);
-  const userDetails = buildUserDetails(world);
 
   return {
     run_capabilities: world.capabilities,
@@ -374,6 +358,5 @@ export const buildFixtures = async (world: FixtureWorld): Promise<FixtureBundle>
     reviewed_merge_requests: approvedOnOpening(reviewed),
     authored_merge_requests: authored,
     contributions: buildContributions(world, issues, authored, reviewed),
-    user_details: userDetails,
   };
 };

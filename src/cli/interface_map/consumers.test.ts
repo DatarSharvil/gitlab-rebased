@@ -58,7 +58,7 @@ describe('what the pages hand their islands', () => {
     const { islands } = await consumption(wiring());
     const collaborators = islands.find(({ island }) => island === 'GitLabMRCollaborators');
 
-    expect(fieldsOf(collaborators as IslandFields)).toContain('user_details.users.bio');
+    expect(fieldsOf(collaborators as IslandFields)).toContain('run_capabilities.run_capabilities.diffStats');
   });
 
   it('credits each field to the prop that carried it', async () => {

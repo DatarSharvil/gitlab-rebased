@@ -5,7 +5,7 @@ import { epicsSchema } from '../epics/epics_bucketing';
 import { groupsSchema } from '../groups/group_schema';
 import { issuesSchema } from '../issues/issue_bucketing';
 import { mergeRequestsSchema, reviewedMergeRequestsSchema } from '../merge_request/merge_request_bucketing';
-import { userDetailsOutputSchema, userInfoSchema } from '../user_info/user_schema';
+import { userInfoSchema } from '../user_info/user_schema';
 
 export const RECORD_SETS = {
   probed_capabilities: runCapabilitiesSchema,
@@ -17,7 +17,6 @@ export const RECORD_SETS = {
   reviewed_merge_requests: reviewedMergeRequestsSchema,
   authored_merge_requests: mergeRequestsSchema,
   contributions: contributionsSchema,
-  user_details: userDetailsOutputSchema,
   groups: groupsSchema,
 } satisfies Record<string, z.ZodType>;
 

@@ -167,7 +167,6 @@ describe('checkPublishedData', () => {
   it.each([
     ['issues', STRAY, (data: Bag) => data],
     ['user_info', STRAY, (data: Bag) => data],
-    ['user_details', `users.[].${STRAY}`, (data: Bag) => (data.users as Bag[])[0]],
     [
       'issues',
       `publicIssues.[].commentCounts.[].${STRAY}`,

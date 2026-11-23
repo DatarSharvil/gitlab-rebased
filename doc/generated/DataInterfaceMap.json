@@ -1,5 +1,5 @@
 {
-  "total": 133,
+  "total": 132,
   "files": [
     {
       "file": "run_capabilities",
@@ -2641,117 +2641,6 @@
           ]
         }
       ]
-    },
-    {
-      "file": "user_details",
-      "requests": 1,
-      "rows": [
-        {
-          "collection": "users",
-          "field": "username",
-          "cost": "batched",
-          "readOn": [
-            {
-              "island": "GitLabMRCollaborators",
-              "page": "dashboard"
-            },
-            {
-              "island": "GitLabSocialNetwork",
-              "page": "dashboard"
-            }
-          ]
-        },
-        {
-          "collection": "users",
-          "field": "bio",
-          "cost": "batched",
-          "readOn": [
-            {
-              "island": "GitLabMRCollaborators",
-              "page": "dashboard"
-            },
-            {
-              "island": "GitLabSocialNetwork",
-              "page": "dashboard"
-            }
-          ]
-        },
-        {
-          "collection": "users",
-          "field": "avatarUrl",
-          "cost": "batched",
-          "readOn": [
-            {
-              "island": "GitLabMRCollaborators",
-              "page": "dashboard"
-            },
-            {
-              "island": "GitLabSocialNetwork",
-              "page": "dashboard"
-            }
-          ]
-        },
-        {
-          "collection": "users",
-          "field": "createdAt",
-          "cost": "batched",
-          "readOn": [
-            {
-              "island": "GitLabMRCollaborators",
-              "page": "dashboard"
-            },
-            {
-              "island": "GitLabSocialNetwork",
-              "page": "dashboard"
-            }
-          ]
-        },
-        {
-          "collection": "users",
-          "field": "groupCount",
-          "cost": "batched",
-          "readOn": [
-            {
-              "island": "GitLabMRCollaborators",
-              "page": "dashboard"
-            },
-            {
-              "island": "GitLabSocialNetwork",
-              "page": "dashboard"
-            }
-          ]
-        },
-        {
-          "collection": "users",
-          "field": "jobTitle",
-          "cost": "batched",
-          "readOn": [
-            {
-              "island": "GitLabMRCollaborators",
-              "page": "dashboard"
-            },
-            {
-              "island": "GitLabSocialNetwork",
-              "page": "dashboard"
-            }
-          ]
-        },
-        {
-          "collection": "users",
-          "field": "organization",
-          "cost": "batched",
-          "readOn": [
-            {
-              "island": "GitLabMRCollaborators",
-              "page": "dashboard"
-            },
-            {
-              "island": "GitLabSocialNetwork",
-              "page": "dashboard"
-            }
-          ]
-        }
-      ]
     }
   ],
   "islands": [
@@ -2951,11 +2840,10 @@
         "issues",
         "reviewed_merge_requests",
         "run_capabilities",
-        "user_details",
         "user_info"
       ],
-      "fields": 33,
-      "requests": 105
+      "fields": 26,
+      "requests": 104
     },
     {
       "island": "GitLabMRCollaborators",
@@ -2966,11 +2854,10 @@
         "authored_merge_requests",
         "reviewed_merge_requests",
         "run_capabilities",
-        "user_details",
         "user_info"
       ],
-      "fields": 36,
-      "requests": 53
+      "fields": 29,
+      "requests": 52
     },
     {
       "island": "PageShell",

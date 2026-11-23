@@ -7,9 +7,7 @@ import { ISSUE, MERGE_REQUEST, type RecordKind } from '~/cli/publishability/priv
 import { stripMarkupOpeners } from '~/cli/publishability/strip_markup';
 import { Verdicts } from '~/cli/publishability/verdicts';
 import type { Pause } from '~/cli/rate_limit';
-import { Gathered } from '~/cli/run/gathered';
 import { ApiRequestError } from '~/cli/run/request_failure';
-import { UserDetailsETLProcessor } from '~/cli/user_info/user_details_etl';
 import { userInfoSchema } from '~/cli/user_info/user_schema';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
 import { sameUsername } from '~/shared/usernames';
@@ -99,21 +97,6 @@ const checking = async (
 
   if (!sameUsername(who.username, sender.viewer.username)) return DISAGREES;
 
-  const gathered = new Gathered();
-
-  for (const file of ['issues', 'epics', 'reviewed_merge_requests', 'authored_merge_requests'] as const) {
-    gathered.add(file, report[file]);
-  }
-
-  const userDetails = await new UserDetailsETLProcessor({
-    client,
-    logger: SAYS_NOTHING,
-    config,
-    gathered,
-    classifier: verdicts,
-    scope: UNSCOPED,
-  }).process();
-
   const userInfo = userInfoSchema.parse(
     stripMarkupOpeners({
       id: subjectIdOf(who.id),
@@ -126,7 +109,7 @@ const checking = async (
     }).value,
   );
 
-  return { report: { ...report, user_info: userInfo, user_details: userDetails } };
+  return { report: { ...report, user_info: userInfo } };
 };
 
 export interface Asking {

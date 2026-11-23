@@ -38,7 +38,7 @@ describe('commitCollaborators', () => {
     });
 
     expect(commitCollaborators([mr], 'reader', 'authored')).toEqual([
-      { username: 'ada', commitCount: 3, mergeRequests: [mr] },
+      { username: 'ada', commitCount: 3, mergeRequests: [mr], merged: 0, lastMerged: undefined },
     ]);
   });
 
@@ -89,5 +89,34 @@ describe('commitCollaborators', () => {
 
     expect(commitCollaborators([mr], 'reader', 'authored').map(({ username }) => username)).toEqual(['ada']);
     expect(commitCollaborators([mr], 'reader', 'reviewed')).toEqual([]);
+  });
+
+  it('lists their merge requests newest merged first, the unmerged last, and counts and dates the merged', () => {
+    const mr = (mergedAt: string | null) =>
+      committedMR({ mergedAt, commitCounts: [{ author: 'ada', numberOfCommits: 1 }] });
+    const [ada] = commitCollaborators(
+      [mr('2026-03-01T10:00:00Z'), mr(null), mr('2026-11-30T23:59:59Z'), mr('2026-07-15T08:00:00Z')],
+      'reader',
+      'authored',
+    );
+
+    expect(ada.mergeRequests.map(({ mergedAt }) => mergedAt)).toEqual([
+      '2026-11-30T23:59:59Z',
+      '2026-07-15T08:00:00Z',
+      '2026-03-01T10:00:00Z',
+      null,
+    ]);
+    expect(ada.merged).toBe(3);
+    expect(ada.lastMerged).toBe('Nov 2026');
+  });
+
+  it('dates the last merge by its month in UTC, whatever the reading clock says', () => {
+    const [ada] = commitCollaborators(
+      [committedMR({ mergedAt: '2026-12-31T23:30:00-02:00', commitCounts: [{ author: 'ada', numberOfCommits: 1 }] })],
+      'reader',
+      'authored',
+    );
+
+    expect(ada.lastMerged).toBe('Jan 2027');
   });
 });

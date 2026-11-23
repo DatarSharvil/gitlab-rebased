@@ -80,6 +80,11 @@ describe('the reference run', () => {
     ).toEqual([]);
   });
 
+  it('asks for no profile but the reader’s own, and publishes none', () => {
+    expect(first.asked.documents.filter((document) => /\busers\s*\(\s*usernames:/.test(document))).toEqual([]);
+    expect([...first.published.keys()]).not.toContain('user_details');
+  });
+
   it('asks about each project and group once, whether by id, global id or path', () => {
     expect(
       repeated(lookups(first.asked)),

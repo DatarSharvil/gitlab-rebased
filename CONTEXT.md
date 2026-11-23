@@ -130,6 +130,11 @@ time a page of another version is asked for.
 **Dashboard** — every figure of a year on one page, `/dashboard`, its cards in five sections: activity, merge
 requests, issues and epics, code, people.
 
+**Collaborator** — anyone but the reader, and no bot, that the reader's public work names as author, reviewer,
+committer or commenter: `isCollaborator` in `src/web/figures/people.ts`. Shown by username and by what the reader did
+with them, never by a profile: no run asks for one.
+_Avoid_: contact, connection, network
+
 **Chrome** — what is drawn around a view: the layout, the action bar, the footer. None of it reads a report or an
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
 
@@ -173,8 +178,8 @@ gather is queued, running or just whole: then the page is the loader, its field 
 _Avoid_: opening frame, ground, service ground, theme
 
 **HUD** — a run's figures around the edge of the screen: in a level, its number among the levels shown (`04 / 09`), its
-objective and the collectibles carried; on a service page, `QUEUE 03`, `RECORD SETS 04 / 09`, `HELD 04 / 09`,
-`GATHERED 09 / 09`.
+objective and the collectibles carried; on a service page, `QUEUE 03`, `RECORD SETS 04 / 08`, `HELD 04 / 08`,
+`GATHERED 08 / 08`.
 _Avoid_: status bar
 
 **Place** — what a level is dressed as: a boardwalk, glow water, a camp, beacons, a climb, a stilt village, a canal.
@@ -253,8 +258,8 @@ year before 2025, before the account was created or after this one, a record out
 not at the instance's address for it. With `REBASED_PUBLISH_CHECK=on`, `checkedAgainst` asks as the service account,
 never the sender: about the sender's account id, refused under another name, and every record in a public bucket. It
 refuses the report where one is not returned, is returned confidential, sits where `classify` finds it private, or has
-another author, assignees or reviewers than the instance names. Its profiles
-are stored as the instance answers for them. That is all it vouches for: counts, diff stats,
+another author, assignees or reviewers than the instance names. Its subject's profile
+is stored as the instance answers for it. That is all it vouches for: counts, diff stats,
 contributions and run capabilities stay the subject's own account of their own work.
 
 **Browser gather** — the public-only fallback to a server run: a gather in the subject's own tab, on its gather grant,

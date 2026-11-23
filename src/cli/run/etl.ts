@@ -10,7 +10,6 @@ import { type Approvals, type Enriched, MergeRequestETLProcessor } from '../merg
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
 import type { Lookup, Verdicts } from '../publishability/verdicts';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_files';
-import { UserDetailsETLProcessor } from '../user_info/user_details_etl';
 import { UserETLProcessor } from '../user_info/user_etl';
 import type { ETLProcessorOptions, Runnable } from './etl_processor';
 import { Gathered, type Resuming } from './gathered';
@@ -80,5 +79,4 @@ export const processorsFor = (
   ),
   new ContributionETLProcessor({ ...dependencies, logger: logger.prefixed('[Contributions]') }),
   new RunCapabilityETLProcessor({ ...dependencies, logger: logger.prefixed('[Run Capabilities]') }),
-  new UserDetailsETLProcessor({ ...dependencies, logger: logger.prefixed('[User Details]') }),
 ];

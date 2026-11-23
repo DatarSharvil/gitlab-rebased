@@ -2,19 +2,15 @@
 import type { EChartsOption } from 'echarts';
 import { BarChart } from 'echarts/charts';
 import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
-import { computed, nextTick, ref } from 'vue';
+import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { userDetailsOutputSchema } from '~/cli/user_info/user_schema';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../../components/CapabilityNotice.vue';
 import { asAxisRows } from '../../components/charts';
 import { useChart } from '../../components/composables/useChart';
 import { useChoice } from '../../components/composables/useChoice';
 import type { FormSelectOption } from '../../components/rebased/formSelect';
-import RebasedAvatar from '../../components/rebased/RebasedAvatar.vue';
 import RebasedBadge from '../../components/rebased/RebasedBadge.vue';
-import RebasedButton from '../../components/rebased/RebasedButton.vue';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import RebasedFormSelect from '../../components/rebased/RebasedFormSelect.vue';
 import { html } from '../../components/tooltip';
@@ -26,8 +22,11 @@ import {
   interactionPaths,
   interactions,
   RANKED_INTERACTIONS,
+  together,
 } from './interactions';
-import UserProfileTooltip from './UserProfileTooltip.vue';
+import PersonChips from './PersonChips.vue';
+import PersonPanel from './PersonPanel.vue';
+import { usePickedPerson } from './usePickedPerson';
 
 const props = defineProps<Props>();
 
@@ -36,29 +35,10 @@ const { colors, theme } = useChart([BarChart, TitleComponent, TooltipComponent, 
 interface Props extends InteractionSources {
   currentUser: string;
   instanceUrl: string;
-  userDetails: z.infer<typeof userDetailsOutputSchema>;
   capabilities: RunCapabilities;
 }
 
 const epicsUnavailable = computed(() => selectedDimension.value === 'epics' && !props.capabilities.epics);
-
-type UserData = Props['userDetails']['users'][number];
-
-const tooltipState = ref<{ show: boolean; x: number; y: number; userData?: UserData }>({ show: false, x: 0, y: 0 });
-
-const showTooltip = (event: MouseEvent | FocusEvent, username: string) => {
-  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-  tooltipState.value = {
-    show: true,
-    x: event instanceof MouseEvent ? event.clientX : box.left + box.width / 2,
-    y: event instanceof MouseEvent ? event.clientY : box.bottom,
-    userData: userDetailsMap.value.get(username),
-  };
-};
-
-const hideTooltip = () => {
-  tooltipState.value.show = false;
-};
 
 const ACTIVITIES: FormSelectOption<InteractionActivity>[] = [
   { value: 'comments', text: 'Comments' },
@@ -76,41 +56,23 @@ const DIMENSIONS: FormSelectOption<InteractionDimension>[] = [
 
 const selectedDimension = ref<InteractionDimension>('all');
 
-const DIMENSION_SUBTITLES: Record<InteractionDimension, string> = {
-  all: 'across all dimensions',
-  authored_merge_requests: 'on merge requests you authored',
-  reviewed_merge_requests: 'on merge requests you reviewed',
-  issues: 'on your issues',
-  epics: 'on your epics',
-};
-
-const ACTIVITY_COPY: Record<
-  InteractionActivity,
-  { nouns: readonly [string, string]; series: string; chartTitle: string; listTitle: string }
-> = {
+const ACTIVITY_COPY: Record<InteractionActivity, { series: string; chartTitle: string }> = {
   comments: {
-    nouns: ['comment', 'comments'],
     series: 'Comments',
     chartTitle: 'Top 10 commenters',
-    listTitle: 'People who commented',
   },
   reviews_received: {
-    nouns: ['review given', 'reviews given'],
     series: 'Reviews given',
     chartTitle: 'Top reviewers of your merge requests',
-    listTitle: 'People who reviewed your work',
   },
   reviews_given: {
-    nouns: ['merge request reviewed', 'merge requests reviewed'],
     series: 'Merge requests reviewed',
     chartTitle: 'Top authors you reviewed',
-    listTitle: 'People whose work you reviewed',
   },
 };
 
 const selectedActivity = ref<InteractionActivity>('comments');
 const copy = computed(() => ACTIVITY_COPY[selectedActivity.value]);
-const activityCount = (count: number): string => pluralize(count, ...copy.value.nouns);
 
 const projectOptions = computed(() => interactionPaths(props, selectedDimension.value));
 const selectedProject = useChoice(() => projectOptions.value, 'all');
@@ -122,38 +84,27 @@ const projectChoices = computed(() =>
   })),
 );
 
-const userDetailsMap = computed(() => new Map(props.userDetails.users.map((user) => [user.username, user])));
-
 const truncate = (text: string, maxLength: number) => {
   return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
 };
 
-const interactionStats = computed(() =>
-  interactions(
-    props,
-    selectedActivity.value,
-    { dimension: selectedDimension.value, path: selectedProject.value },
-    props.currentUser,
-  ).map((interaction) => ({
-    ...interaction,
-    avatarUrl: userDetailsMap.value.get(interaction.username)?.avatarUrl,
-    organization: userDetailsMap.value.get(interaction.username)?.organization,
-  })),
-);
+const filter = computed(() => ({ dimension: selectedDimension.value, path: selectedProject.value }));
+
+const interactionStats = computed(() => interactions(props, selectedActivity.value, filter.value, props.currentUser));
 
 const chartStats = computed(() => interactionStats.value.slice(0, RANKED_INTERACTIONS));
 
-const selected = useChoice<string | null>(
-  () => [null, ...interactionStats.value.map(({ username }) => username)],
-  null,
-);
-const selectedPerson = computed(() => interactionStats.value.find((stat) => stat.username === selected.value));
-const workPanel = ref<HTMLElement | null>(null);
+const { picked, person, pick } = usePickedPerson(() => interactionStats.value);
 
-const select = async (username: string) => {
-  selected.value = selected.value === username ? null : username;
-  await nextTick();
-  workPanel.value?.focus();
+const figuresOf = (username: string) => {
+  const tally = together(props, filter.value, props.currentUser, username);
+
+  return [
+    { label: 'Comments from them', value: tally.comments },
+    { label: 'Reviewed yours', value: tally.reviewsReceived },
+    { label: 'You reviewed', value: tally.reviewsGiven },
+    { label: 'Conversations', value: tally.conversations },
+  ];
 };
 
 const barChartOption = computed<EChartsOption>(() => ({
@@ -199,12 +150,6 @@ const barChartOption = computed<EChartsOption>(() => ({
     },
   ],
 }));
-
-const listTitle = computed(() => {
-  const projectFilter = selectedProject.value === 'all' ? '' : ` in ${selectedProject.value}`;
-
-  return `${copy.value.listTitle} ${DIMENSION_SUBTITLES[selectedDimension.value]}${projectFilter}`;
-});
 </script>
 
 <template>
@@ -241,126 +186,42 @@ const listTitle = computed(() => {
             :option="barChartOption"
             autoresize
             class="gl-w-full gl-h-full"
-            @click="select($event.name)"
+            @click="pick($event.name)"
           />
         </div>
       </div>
     </div>
-    <ul class="gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 md:gl-grid-cols-3 lg:gl-grid-cols-4 gl-gap-3 gl-mt-3">
-      <li
-        v-for="stat in chartStats"
-        :key="stat.username"
-        class="gl-flex gl-items-center gl-gap-3 gl-bg-subtle gl-p-3 gl-rounded-lg gl-border-1 gl-border-subtle hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
-        @mouseenter="showTooltip($event, stat.username)"
-        @mouseleave="hideTooltip"
-      >
-        <button
-          type="button"
-          class="gl-flex gl-flex-1 gl-items-center gl-gap-3 gl-min-w-0 gl-text-left focus-visible:gl-focus"
-          :aria-pressed="selected === stat.username"
-          @click="select(stat.username)"
-        >
-          <RebasedAvatar :entity-name="stat.username" :src="stat.avatarUrl" :size="24" />
-          <div class="gl-min-w-0 gl-flex-1">
-            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-default gl-truncate">
-              {{ truncate(stat.username, 20) }}
-            </p>
-
-            <p class="gl-text-xs gl-text-subtle">
-              {{ truncate(stat.organization || 'Independent', 20) }}
-            </p>
-            <p class="gl-text-xs gl-text-subtle">
-              {{ activityCount(stat.count) }}
-            </p>
-            <p class="gl-text-xs gl-text-subtle">{{ pluralize(stat.items.length, 'item') }} together</p>
-          </div>
-        </button>
-      </li>
-    </ul>
-
-    <section v-if="selectedPerson" ref="workPanel" tabindex="-1" class="gl-mt-5 focus-visible:gl-focus">
-      <h3 class="gl-heading-4">Work with @{{ selectedPerson.username }}</h3>
-      <ul class="gl-max-h-48 gl-overflow-y-auto gl-space-y-3">
-        <li v-for="item in selectedPerson.items" :key="item.webUrl">
-          <RebasedCard variant="subtle" padding="compact">
-            <a
-              :href="item.webUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="gl-text-base gl-leading-20 gl-text-link hover:gl-underline gl-wrap-break-word gl-font-semibold"
-            >
-              {{ item.title }}
-            </a>
-            <div class="gl-mt-2 gl-flex gl-flex-wrap gl-items-center gl-gap-3 gl-text-sm gl-text-subtle">
-              <span>{{ pluralize(item.comments, 'comment') }} from @{{ selectedPerson.username }}</span>
-              <RebasedBadge v-if="item.conversation" variant="info">Conversation</RebasedBadge>
-            </div>
-          </RebasedCard>
-        </li>
-      </ul>
-    </section>
-
-    <details v-if="!epicsUnavailable" class="gl-mt-7 gl-border-1 gl-border-default gl-rounded-lg">
-      <summary
-        class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3 gl-p-3 gl-action-neutral-colors gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer focus-visible:gl-focus gl-transition-colors"
-      >
-        <span class="gl-font-semibold gl-text-strong">{{ listTitle }}</span>
-        <span class="gl-text-subtle"> ({{ pluralize(interactionStats.length, 'person', 'people') }}) </span>
-      </summary>
-      <ul class="gl-p-3 gl-space-y-3">
-        <li
-          v-for="user in interactionStats"
-          :key="user.username"
-          class="gl-p-3 gl-bg-subtle gl-rounded-lg hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
-          @mouseenter="showTooltip($event, user.username)"
-          @mouseleave="hideTooltip"
-          @focusin="showTooltip($event, user.username)"
-          @focusout="hideTooltip"
-        >
-          <div class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3">
-            <RebasedAvatar :entity-name="user.username" :src="user.avatarUrl" :size="32" />
-            <div class="gl-flex-1 gl-min-w-0">
-              <div
-                class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-2 gl-text-base gl-leading-20"
-              >
-                <a
-                  :href="`${instanceUrl}/${user.username}`"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="gl-text-link hover:gl-underline gl-font-semibold"
-                >
-                  @{{ user.username }}
-                </a>
-                <span class="gl-hidden sm:gl-inline gl-text-subtle">•</span>
-                <span class="gl-text-subtle">{{ user.organization || 'Independent' }}</span>
-              </div>
-              <div class="gl-mt-2 gl-flex gl-items-center gl-gap-3">
-                <RebasedBadge>
-                  {{ activityCount(user.count) }}
-                </RebasedBadge>
-                <RebasedButton
-                  size="small"
-                  category="tertiary"
-                  :selected="selected === user.username"
-                  :aria-pressed="selected === user.username"
-                  @click="select(user.username)"
-                >
-                  {{ pluralize(user.items.length, 'item') }}
-                  together
-                </RebasedButton>
-              </div>
-            </div>
-          </div>
-        </li>
-      </ul>
-    </details>
-
-    <UserProfileTooltip
-      v-if="tooltipState.userData"
-      :show="tooltipState.show"
-      :x="tooltipState.x"
-      :y="tooltipState.y"
-      v-bind="tooltipState.userData"
+    <PersonChips
+      v-if="!epicsUnavailable"
+      :people="interactionStats"
+      :ranked="RANKED_INTERACTIONS"
+      :picked="picked"
+      @pick="pick"
     />
+
+    <PersonPanel
+      v-if="person"
+      ref="person-panel"
+      :username="person.username"
+      :instance-url="instanceUrl"
+      :figures="figuresOf(person.username)"
+    >
+      <li v-for="item in person.items" :key="item.webUrl">
+        <RebasedCard variant="subtle" padding="compact">
+          <a
+            :href="item.webUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="gl-text-base gl-leading-20 gl-text-link hover:gl-underline gl-wrap-break-word gl-font-semibold"
+          >
+            {{ item.title }}
+          </a>
+          <div class="gl-mt-2 gl-flex gl-flex-wrap gl-items-center gl-gap-3 gl-text-sm gl-text-subtle">
+            <span>{{ pluralize(item.comments, 'comment') }} from @{{ person.username }}</span>
+            <RebasedBadge v-if="item.conversation" variant="info">Conversation</RebasedBadge>
+          </div>
+        </RebasedCard>
+      </li>
+    </PersonPanel>
   </RebasedCard>
 </template>
