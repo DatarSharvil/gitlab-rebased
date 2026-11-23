@@ -8,6 +8,7 @@ import { FROM_LOADER } from '~/web/index/deepLink';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import { type YearHeld, yearsToGather } from '../serving/yourYears';
+import { type ReplayStep, replayOf } from '../surface/replay';
 import { type Gathering, gatheringOf, showsARun } from '../surface/runShown';
 
 interface Props {
@@ -52,11 +53,26 @@ const ASK_EVERY_MS = 1000;
 /** A deploy restarts the service under a run, so a poll goes unanswered for as long as one takes. */
 const UNANSWERED_FOR_AT_MOST = 120;
 
-let polling: ReturnType<typeof setTimeout> | undefined;
+let pending: ReturnType<typeof setTimeout> | undefined;
 
 let unanswered = 0;
 
-onUnmounted(() => clearTimeout(polling));
+onUnmounted(() => clearTimeout(pending));
+
+const show = (now: RunState): void => {
+  run.value = now;
+  if (now.state === 'stored') emit('stored');
+};
+
+const replay = (steps: readonly ReplayStep[]): void => {
+  const [step, ...rest] = steps;
+
+  if (step === undefined) return;
+  pending = setTimeout(() => {
+    show(step.run);
+    replay(rest);
+  }, step.after);
+};
 
 const askTheQueue = async (year: number, init?: RequestInit): Promise<void> => {
   let unavailable = true;
@@ -73,15 +89,21 @@ const askTheQueue = async (year: number, init?: RequestInit): Promise<void> => {
     if (!answer.ok) throw new Error(read.refused);
     unanswered = 0;
     asked.value = year;
-    run.value = read as RunState;
-    if (run.value.state === 'queued' || run.value.state === 'running' || run.value.state === 'waiting') {
-      polling = setTimeout(() => void askTheQueue(year), ASK_EVERY_MS);
+    clearTimeout(pending);
+    const answered = read as RunState;
+
+    if (answered.state === 'stored' && !showsARun(gathering.value)) {
+      replay(replayOf(answered));
+      return;
     }
-    if (run.value.state === 'stored') emit('stored');
+    show(answered);
+    if (answered.state === 'queued' || answered.state === 'running' || answered.state === 'waiting') {
+      pending = setTimeout(() => void askTheQueue(year), ASK_EVERY_MS);
+    }
   } catch (cause) {
     unanswered += 1;
     if (init === undefined && unavailable && unanswered < UNANSWERED_FOR_AT_MOST) {
-      polling = setTimeout(() => void askTheQueue(year), ASK_EVERY_MS);
+      pending = setTimeout(() => void askTheQueue(year), ASK_EVERY_MS);
       return;
     }
     unanswered = 0;
