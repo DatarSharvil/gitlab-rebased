@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import GateCanvas from '~/web/index/GateCanvas.vue';
 import GameLockup from '~/web/index/game/GameLockup.vue';
 import { LOADER_BAR_WIDTH } from '~/web/index/game/gateLoader';
 import { STORY_INKS } from '~/web/index/palette';
 import GatherLoader from './GatherLoader.vue';
-import { type Gathering, headlineOf, hudOf, loaderOf, REST, showsARun } from './runShown';
+import { type Gathering, gameOf, headlineOf, hudOf, loaderOf, REST, showsARun } from './runShown';
 
 const {
   gathering = REST,
@@ -40,14 +41,38 @@ const title = useTemplateRef<HTMLElement>('title');
 
 let offered: HTMLElement | undefined;
 
+const loaderAction = () => panel.value?.querySelector<HTMLElement>('[data-loader-action]') ?? undefined;
+
 const focusLost = () => document.activeElement === null || document.activeElement === document.body;
 
 const settleFocus = () => {
-  const action = panel.value?.querySelector<HTMLElement>('[data-loader-action]') ?? undefined;
+  const action = loaderAction();
 
   if (action && action !== offered) action.focus({ preventScroll: true });
   else if (!action && run.value && focusLost()) title.value?.focus({ preventScroll: true });
   offered = action;
+};
+
+const game = shallowRef<typeof import('~/web/sideQuest/bugRun/BugRun.vue').default>();
+const playing = ref(false);
+
+const startPlaying = async () => {
+  game.value ??= await import('~/web/sideQuest/bugRun/BugRun.vue').then(
+    (loaded) => loaded.default,
+    () => undefined,
+  );
+  playing.value = game.value !== undefined && run.value !== undefined;
+};
+
+const play = (event: KeyboardEvent) => {
+  if (playing.value || !run.value || !event.key.startsWith('Arrow')) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  void startPlaying();
+};
+
+const startRun = () => {
+  playing.value = false;
+  loaderAction()?.click();
 };
 
 let watching: MutationObserver | undefined;
@@ -56,13 +81,18 @@ onMounted(() => {
   watching = new MutationObserver(settleFocus);
   if (panel.value) watching.observe(panel.value, { childList: true, subtree: true });
   if (run.value) settleFocus();
+  addEventListener('keydown', play);
 });
 
-onUnmounted(() => watching?.disconnect());
+onUnmounted(() => {
+  watching?.disconnect();
+  removeEventListener('keydown', play);
+});
 
 watch(
   () => run.value !== undefined,
   async () => {
+    playing.value = false;
     await nextTick();
     if (focusLost()) title.value?.focus({ preventScroll: true });
     settleFocus();
@@ -75,16 +105,27 @@ watch(
     :class="['surface gl-dark-scope gl-antialiased scheme-dark', { loading: run, greets, leaving }]"
     :style="STORY_INKS"
   >
-    <GatherLoader v-if="run" :gathering="run" :year="year" :handle="handle" :leaving="leaving" />
+    <component
+      :is="game"
+      v-if="run && playing"
+      class="game"
+      context="gather"
+      v-bind="gameOf(run, year)"
+      @start-run="startRun"
+    >
+      <RebasedButton class="switch" category="tertiary" @click="playing = false">Back to loading</RebasedButton>
+    </component>
+    <GatherLoader v-else-if="run" :gathering="run" :year="year" :handle="handle" :leaving="leaving" />
     <GateCanvas v-else />
-    <div class="hud">
+    <div v-show="!playing" class="hud">
       <p class="lockup">
         <GameLockup /><span class="gl-sr-only">GitLab</span>
         <span v-if="greets" class="gname" aria-hidden="true">Rebased {{ thisYear }}</span>
       </p>
+      <RebasedButton v-if="run" class="switch" category="tertiary" @click="startPlaying">Play Bug run</RebasedButton>
       <p v-if="hud" class="readout" aria-hidden="true" data-hud>{{ hud }}</p>
     </div>
-    <div class="column">
+    <div v-show="!playing" class="column">
       <div ref="panel" class="panel">
         <div class="hello">
           <h1 ref="title" tabindex="-1" :class="[greets ? 'greeting' : 'view-title', { 'gl-sr-only': run }]">
@@ -125,6 +166,10 @@ watch(
   background: #0f0e13;
   color: var(--fg);
 }
+.surface > .game {
+  position: absolute;
+  inset: 0;
+}
 .hud {
   position: absolute;
   inset: 0 0 auto;
@@ -151,6 +196,33 @@ watch(
   font: 500 11px / 1 var(--f-mono);
   letter-spacing: 0.08em;
   white-space: nowrap;
+}
+.switch {
+  min-height: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--fg3);
+  border-radius: 0;
+  background: rgba(15, 14, 19, 0.8);
+  color: var(--fg2);
+  font: 500 11px / 1 var(--f-mono);
+  letter-spacing: 0.08em;
+  pointer-events: auto;
+}
+.switch:hover {
+  border-color: var(--fg2);
+  background: rgba(15, 14, 19, 0.8);
+  color: var(--fg);
+}
+.switch:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.hud .switch {
+  position: absolute;
+  left: 50%;
+  top: calc(24px + var(--st));
+  transform: translateX(-50%);
 }
 .readout {
   position: absolute;
@@ -353,6 +425,9 @@ h1:focus {
   .gname {
     display: none;
   }
+  .hud .switch {
+    top: calc(60px + var(--st));
+  }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .lockup {
@@ -364,6 +439,9 @@ h1:focus {
     right: max(12px, calc(var(--sr) - 6px));
     top: calc(11px + var(--st));
     font-size: 11px;
+  }
+  .hud .switch {
+    top: calc(11px + var(--st));
   }
   .column {
     padding-top: calc(44px + var(--st));

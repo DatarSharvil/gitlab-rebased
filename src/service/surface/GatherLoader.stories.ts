@@ -36,3 +36,8 @@ export const WaitingOnGitLab: Story = { args: { gathering: { kind: 'sets', done:
 export const Stored: Story = { args: { gathering: { kind: 'whole', of: 9 } } };
 
 export const Stopped: Story = { args: { gathering: { kind: 'stopped' } } };
+
+export const Playing: Story = {
+  args: { gathering: { kind: 'sets', done: 4, of: 9 } },
+  play: () => void dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })),
+};

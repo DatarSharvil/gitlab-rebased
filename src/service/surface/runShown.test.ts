@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gatheringOf, headlineOf, hudOf, loaderMark, loaderOf } from './runShown';
+import { gameOf, gatheringOf, headlineOf, hudOf, loaderMark, loaderOf } from './runShown';
 
 const UNTIL = '2026-10-23T14:00:00.000Z';
 
@@ -117,5 +117,15 @@ describe('the loader over a gather', () => {
 describe('the mark over the loader', () => {
   it('names the year by its last two figures', () => {
     expect(loaderMark(2026)).toBe('RB26 · FY26');
+  });
+});
+
+describe('the game played over a gather', () => {
+  it.each([
+    ['a queued run', { kind: 'queued', position: 3, of: 9 }, { status: 'Your 2026 is in the queue.', progress: 0, done: false }], // biome-ignore format: one case a line
+    ['a running one', { kind: 'sets', done: 4, of: 9 }, { status: 'Gathering your 2026.', progress: 4 / 9, done: false }], // biome-ignore format: one case a line
+    ['a stored one', { kind: 'whole', of: 9 }, { status: 'Your 2026 is gathered.', progress: 1, done: true }],
+  ] as const)('reads the headline, the record sets done and whether it is whole of %s', (_case, gathering, game) => {
+    expect(gameOf(gathering, 2026)).toEqual(game);
   });
 });

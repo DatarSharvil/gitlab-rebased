@@ -174,7 +174,8 @@ more of its collar. What the reader reads calls it an artifact, the kit's word: 
 _Avoid_: artifact, which here is a claude.ai page
 
 **Side quest** — a small game beside the run, not a level: its own map, rules and score, in `src/web/sideQuest/`,
-handed where it is played and never a figure. Bug run, a placeholder name, is the first, played from the start screen.
+handed where it is played and never a figure. Bug run, a placeholder name, is the first, played from the start screen
+and on the loader.
 _Avoid_: minigame, easter egg, level
 
 **Gate field** — a dithered beam over a breathing grid. Every service page stands on it, with the HUD, except while a

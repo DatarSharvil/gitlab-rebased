@@ -107,3 +107,9 @@ export const loaderOf = (gathering: Extract<Gathering, { of: number }>, timeZone
     lines: [{ label: 'rate limit', value: `until ${clockAt(until, timeZone)}`, done: false }],
   };
 };
+
+export const gameOf = (gathering: Extract<Gathering, { of: number }>, year: number) => ({
+  status: headlineOf(gathering, year, ''),
+  progress: loaderOf(gathering).u,
+  done: gathering.kind === 'whole',
+});
