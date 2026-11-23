@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from '../../figureFixtures';
-import { cardLine, type EndCardSources, endCard, sampleCard, serialOf, togglePick } from './endCard';
+import { type EndCardSources, endCard, sampleCard, serialOf, togglePick } from './endCard';
 
 const year = (overrides: Partial<EndCardSources> = {}): EndCardSources => ({
   totalAuthoredMRs: 10,
@@ -60,7 +60,6 @@ describe('endCard', () => {
 
     expect([guardian.archetype, guardian.role]).toEqual(['guardian', 'Guardian']);
     expect([withheld.archetype, withheld.role, withheld.look.key]).toEqual([null, null, 'refactorer']);
-    expect(cardLine(withheld, ['mrs'])).not.toMatch(/The /);
   });
 
   it('shows another archetype on the sample record, never the reader’s', () => {
@@ -70,14 +69,6 @@ describe('endCard', () => {
     expect(sample).toMatchObject({ handle: '@username', role: 'Engine', serial: '0424', sample: true });
     expect(sample.stats.mrs).toBe(71);
     expect(sampleCard(card, card.archetype ?? 'guardian')).toBe(card);
-  });
-
-  it('writes the line a share carries from the picked numbers', () => {
-    const card = endCard(year(), 'reader', '2026');
-
-    expect(cardLine(card, ['mrs', 'people'])).toBe(
-      `Rebased 2026 · @reader · The ${card.role} · 10 merge requests · 3 people you built with`,
-    );
   });
 
   it('keeps three numbers on the card, the newest pick pushing out the oldest, and never none', () => {

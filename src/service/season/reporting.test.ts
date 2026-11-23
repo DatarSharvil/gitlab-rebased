@@ -107,7 +107,7 @@ describe('the season, reported on 1051', () => {
         Response.json({
           reports: [
             { rows: [ga4Row(['linkedin', 'social', 'launch\n/close @gitlab-org #1 | `x`'], 12)] },
-            { rows: [ga4Row(['share', 'native', 'date_range_0'], 3), ga4Row(['share', 'native', 'date_range_1'], 2), ga4Row(['share', 'copy', 'date_range_0'], 1), ga4Row(['story_complete', '(not set)', 'date_range_0'], 5)] }, // biome-ignore format: one report a line
+            { rows: [ga4Row(['share', 'native', 'date_range_0'], 3), ga4Row(['share', 'native', 'date_range_1'], 2), ga4Row(['share', 'copy', 'date_range_0'], 1), ga4Row(['share', 'linkedin', 'date_range_0'], 4), ga4Row(['share', 'linkedin', 'date_range_1'], 4), ga4Row(['story_complete', '(not set)', 'date_range_0'], 5)] }, // biome-ignore format: one report a line
           ],
         }),
     });
@@ -149,7 +149,7 @@ describe('the season, reported on 1051', () => {
     expect(body).toContain('| Page views by others | 9 | 7 |');
     expect(body).toContain('| Published pages seen by someone else | 3 of 4 |  |');
     expect(body).toContain('Views came from: linkedin 7, none 2');
-    expect(body).toContain('| Share clicks: native / copy | 3 / 1 | 2 / 0 | GA4, consenting visitors only |');
+    expect(body).toContain('| Share clicks: LinkedIn / X / native / link / copy / download | 4 / 0 / 3 / 0 / 1 / 0 | 4 / 0 / 2 / 0 / 0 / 0 | GA4, consenting visitors only |'); // biome-ignore format: one row a line
     expect(body).toContain('| Link previews (Slack, LinkedIn, …) | 3 (slack 3) | 0 | Store, everyone |');
     expect(body).toContain('| Views from social sites and shared links | 7 | 7 | Store, everyone |');
     expect(body).toContain('| Story finished / dashboard opened from the card | 5 / 0 | 0 / 0 |');

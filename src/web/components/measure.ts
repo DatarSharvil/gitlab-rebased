@@ -2,7 +2,7 @@ export const MEASURED = 'rebased:measure';
 
 export const MOMENTS = {
   sign_in_start: { method: ['gitlab'] },
-  share: { method: ['native', 'copy'], content_type: ['card'] },
+  share: { method: ['linkedin', 'x', 'native', 'link', 'copy', 'download'], content_type: ['card'] },
   story_start: { from: ['play', 'card', 'level'] },
   story_complete: { content_type: ['story'] },
   dashboard_open: { content_type: ['dashboard'] },
