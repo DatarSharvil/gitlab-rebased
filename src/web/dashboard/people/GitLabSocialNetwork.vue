@@ -123,6 +123,8 @@ const interactionStats = computed(() =>
 );
 
 const chartStats = computed(() => interactionStats.value.slice(0, RANKED_INTERACTIONS));
+const everyone = ref(false);
+const chips = computed(() => (everyone.value ? interactionStats.value : chartStats.value));
 
 const selected = useChoice<string | null>(
   () => [null, ...interactionStats.value.map(({ username }) => username)],
@@ -361,7 +363,7 @@ const listTitle = computed(() => {
     <!-- C: lean tiles (name + selected count); the panel becomes a person panel: big initials, four stats, then the items -->
     <template v-else>
       <ul class="gl-flex gl-flex-wrap gl-gap-2 gl-mt-3">
-        <li v-for="stat in chartStats" :key="stat.username">
+        <li v-for="stat in chips" :key="stat.username">
           <button
             type="button"
             class="gl-flex gl-items-center gl-gap-2 gl-rounded-full gl-border-1 gl-border-subtle gl-bg-subtle gl-py-1 gl-pl-1 gl-pr-3 hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus"
@@ -372,6 +374,15 @@ const listTitle = computed(() => {
             <RebasedAvatar :entity-name="stat.username" :size="24" />
             <span class="gl-text-sm gl-font-semibold gl-text-default">{{ truncate(stat.username, 20) }}</span>
             <RebasedBadge>{{ stat.count }}</RebasedBadge>
+          </button>
+        </li>
+        <li v-if="!everyone && interactionStats.length > chartStats.length">
+          <button
+            type="button"
+            class="gl-flex gl-items-center gl-rounded-full gl-border-1 gl-border-subtle gl-py-1 gl-px-3 gl-text-sm gl-font-semibold gl-text-link hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus"
+            @click="everyone = true"
+          >
+            + {{ interactionStats.length - chartStats.length }} more
           </button>
         </li>
       </ul>
@@ -426,10 +437,9 @@ const listTitle = computed(() => {
           </li>
         </ul>
       </section>
-      <p v-else class="gl-mt-5 gl-text-sm gl-text-subtle">Pick a person to see what you did together.</p>
     </template>
 
-    <details v-if="!epicsUnavailable" class="gl-mt-7 gl-border-1 gl-border-default gl-rounded-lg">
+    <details v-if="!epicsUnavailable && variant !== 'C'" class="gl-mt-7 gl-border-1 gl-border-default gl-rounded-lg">
       <summary
         class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3 gl-p-3 gl-action-neutral-colors gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer focus-visible:gl-focus gl-transition-colors"
       >

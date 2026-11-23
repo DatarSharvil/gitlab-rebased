@@ -67,8 +67,10 @@ const collaborators = computed(() => commitCollaborators(mergeRequests.value, pr
 
 const ranked = computed(() => collaborators.value.slice(0, RANKED_COLLABORATORS));
 
-const selected = useChoice<string | null>(() => [null, ...ranked.value.map(({ username }) => username)], null);
-const selectedPerson = computed(() => ranked.value.find((person) => person.username === selected.value));
+const everyone = ref(false);
+const chips = computed(() => (everyone.value ? collaborators.value : ranked.value));
+const selected = useChoice<string | null>(() => [null, ...collaborators.value.map(({ username }) => username)], null);
+const selectedPerson = computed(() => collaborators.value.find((person) => person.username === selected.value));
 const personPanel = ref<HTMLElement | null>(null);
 
 const select = async (username: string) => {
@@ -236,7 +238,7 @@ const barChartOption = computed<EChartsOption>(() => {
     <!-- C: chips like Top interactions; a bar or a chip opens the person panel, which replaces the lists -->
     <template v-else>
       <ul class="gl-mt-5 gl-flex gl-flex-wrap gl-gap-2">
-        <li v-for="collaborator in ranked" :key="collaborator.username">
+        <li v-for="collaborator in chips" :key="collaborator.username">
           <button
             type="button"
             class="gl-flex gl-items-center gl-gap-2 gl-rounded-full gl-border-1 gl-border-subtle gl-bg-subtle gl-py-1 gl-pl-1 gl-pr-3 hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus"
@@ -247,6 +249,15 @@ const barChartOption = computed<EChartsOption>(() => {
             <RebasedAvatar :entity-name="collaborator.username" :size="24" />
             <span class="gl-text-sm gl-font-semibold gl-text-default">{{ collaborator.username }}</span>
             <RebasedBadge>{{ collaborator.commitCount }}</RebasedBadge>
+          </button>
+        </li>
+        <li v-if="!everyone && collaborators.length > ranked.length">
+          <button
+            type="button"
+            class="gl-flex gl-items-center gl-rounded-full gl-border-1 gl-border-subtle gl-py-1 gl-px-3 gl-text-sm gl-font-semibold gl-text-link hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus"
+            @click="everyone = true"
+          >
+            + {{ collaborators.length - ranked.length }} more
           </button>
         </li>
       </ul>
@@ -305,7 +316,6 @@ const barChartOption = computed<EChartsOption>(() => {
           </li>
         </ul>
       </section>
-      <p v-else class="gl-mt-5 gl-text-sm gl-text-subtle">Pick a person to see your merge requests together.</p>
     </template>
 
     <div v-if="variant !== 'C'" class="gl-mt-5 gl-space-y-2">
