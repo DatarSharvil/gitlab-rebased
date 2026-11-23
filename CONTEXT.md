@@ -182,7 +182,7 @@ gather is queued, running or just whole: then the page is the loader, its field 
 _Avoid_: opening frame, ground, service ground, theme
 
 **HUD** — a run's figures around the edge of the screen: in a level, its number among the levels shown (`04 / 09`), its
-objective and the collectibles carried; on a service page, `QUEUE 03`, `RECORD SETS 04 / 08`, `HELD 04 / 08`,
+objective and the collectibles carried; on a service page, `QUEUE 03`, `FETCHING 04 / 08`, `HELD 04 / 08`,
 `GATHERED 08 / 08`.
 _Avoid_: status bar
 

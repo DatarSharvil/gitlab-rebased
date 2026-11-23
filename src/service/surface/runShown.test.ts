@@ -36,7 +36,7 @@ describe('the headline', () => {
 describe('the HUD', () => {
   it.each([
     ['a queued run by its place', { kind: 'queued', position: 3, of: 9 }, 'QUEUE 03'],
-    ['a running one by its record sets', { kind: 'sets', done: 4, of: 9 }, 'RECORD SETS 04 / 09'],
+    ['a running one as fetching', { kind: 'sets', done: 4, of: 9 }, 'FETCHING 04 / 09'],
     ['one GitLab holds as held', { kind: 'sets', done: 4, of: 9, until: UNTIL }, 'HELD 04 / 09'],
     ['a stored one as gathered', { kind: 'whole', of: 9 }, 'GATHERED 09 / 09'],
     ['a place past 99 in full', { kind: 'queued', position: 120, of: 9 }, 'QUEUE 120'],
@@ -70,8 +70,8 @@ describe('the loader over a gather', () => {
       {
         u: 2 / 9,
         word: 'Loading',
-        said: '2 of 9 record sets.',
-        lines: [{ label: 'record sets', value: '2 of 9', done: false }],
+        said: '2 of 9 fetched.',
+        lines: [{ label: 'fetched', value: '2 of 9', done: false }],
       },
     ],
     [
@@ -80,8 +80,8 @@ describe('the loader over a gather', () => {
       {
         u: 4 / 9,
         word: 'Syncing',
-        said: '4 of 9 record sets.',
-        lines: [{ label: 'record sets', value: '4 of 9', done: false }],
+        said: '4 of 9 fetched.',
+        lines: [{ label: 'fetched', value: '4 of 9', done: false }],
       },
     ],
     [
@@ -90,8 +90,8 @@ describe('the loader over a gather', () => {
       {
         u: 7 / 9,
         word: '78%',
-        said: '7 of 9 record sets.',
-        lines: [{ label: 'record sets', value: '7 of 9', done: false }],
+        said: '7 of 9 fetched.',
+        lines: [{ label: 'fetched', value: '7 of 9', done: false }],
       },
     ],
     [
@@ -100,14 +100,14 @@ describe('the loader over a gather', () => {
       {
         u: 4 / 9,
         word: 'Held',
-        said: "4 of 9 record sets. Waiting for GitLab's rate limit until 14:00.",
+        said: "4 of 9 fetched. Waiting for GitLab's rate limit until 14:00.",
         lines: [{ label: 'rate limit', value: 'until 14:00', done: false }],
       },
     ],
     [
       'a whole one as ready, its log giving way to what to do next',
       { kind: 'whole', of: 9 },
-      { u: 1, word: 'Ready', said: '9 of 9 record sets.', lines: [] },
+      { u: 1, word: 'Ready', said: '9 of 9 fetched.', lines: [] },
     ],
   ] as const)('shows %s', (_case, gathering, shown) => {
     expect(loaderOf(gathering, 'UTC')).toEqual(shown);
