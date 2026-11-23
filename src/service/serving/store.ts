@@ -22,6 +22,7 @@ export interface ReportAddress {
 export interface StoredReport<Report = unknown> extends ReportAddress {
   readonly provenance: Provenance;
   readonly report: Report;
+  readonly revealed?: boolean;
 }
 
 export interface Pages {
@@ -120,6 +121,7 @@ export interface Store extends Sessions {
   yearsFor(subject: string): Promise<string[]>;
   list(): Promise<ReportAddress[]>;
   addressesOf(subjectId: string): Promise<ReportAddress[]>;
+  reveal(address: Pick<ReportAddress, 'subjectId' | 'year'>): Promise<boolean>;
   takeDown(address: ReportAddress, at?: number): Promise<boolean>;
   forgetRuns(endedBefore: number): Promise<void>;
   keep(run: GatherRun): Promise<void>;
@@ -179,6 +181,7 @@ const SCHEMA = `
     PRIMARY KEY (subject_id, year)
   );
   ALTER TABLE reports DROP COLUMN IF EXISTS token_owner;
+  ALTER TABLE reports ADD COLUMN IF NOT EXISTS revealed boolean NOT NULL DEFAULT true;
   CREATE INDEX IF NOT EXISTS reports_by_address ON reports (username_key, year);
   CREATE TABLE IF NOT EXISTS pages (
     subject_id  text NOT NULL,
@@ -258,14 +261,15 @@ const SCHEMA = `
 `;
 
 const SAVE = `
-  INSERT INTO reports (subject_id, year, username, username_key, instance_url, gathered_at, report)
-  VALUES ($1, $2, $3, $4, $5, $6, $7)
+  INSERT INTO reports (subject_id, year, username, username_key, instance_url, gathered_at, report, revealed)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
   ON CONFLICT (subject_id, year) DO UPDATE SET
     username = excluded.username,
     username_key = excluded.username_key,
     instance_url = excluded.instance_url,
     gathered_at = excluded.gathered_at,
-    report = excluded.report
+    report = excluded.report,
+    revealed = reports.revealed OR excluded.revealed
 `;
 
 const DROP_PAGES = 'DELETE FROM pages WHERE subject_id = $1 AND year = $2';
@@ -286,28 +290,32 @@ const PAGE_OF = `
   SELECT r.subject_id, r.year, r.username, r.instance_url, r.gathered_at, p.version, p.data
   FROM reports r LEFT JOIN pages p ON p.subject_id = r.subject_id AND p.year = r.year AND p.page = $3
     AND p.gathered_at = r.gathered_at
-  WHERE r.username_key = $1 AND r.year = $2
+  WHERE r.username_key = $1 AND r.year = $2 AND r.revealed
   ORDER BY r.gathered_at DESC LIMIT 1
 `;
 
 const FIND = `
   SELECT subject_id, year, username, instance_url, gathered_at, report
-  FROM reports WHERE username_key = $1 AND year = $2
+  FROM reports WHERE username_key = $1 AND year = $2 AND revealed
   ORDER BY gathered_at DESC LIMIT 1
 `;
 
 const STAMP = `
   SELECT username, gathered_at,
-    ARRAY(SELECT DISTINCT year FROM reports WHERE username_key = $1 ORDER BY year DESC) AS years
-  FROM reports WHERE username_key = $1 AND year = $2
+    ARRAY(SELECT DISTINCT year FROM reports WHERE username_key = $1 AND revealed ORDER BY year DESC) AS years
+  FROM reports WHERE username_key = $1 AND year = $2 AND revealed
   ORDER BY gathered_at DESC LIMIT 1
 `;
 
 const LIST = 'SELECT subject_id, year, username FROM reports ORDER BY username_key, year';
 
-const YEARS = 'SELECT DISTINCT year FROM reports WHERE username_key = $1 ORDER BY year DESC';
+const YEARS = 'SELECT DISTINCT year FROM reports WHERE username_key = $1 AND revealed ORDER BY year DESC';
 
-const ADDRESSES_OF = 'SELECT subject_id, year, username FROM reports WHERE subject_id = $1 ORDER BY year DESC';
+const ADDRESSES_OF = `
+  SELECT subject_id, year, username FROM reports WHERE subject_id = $1 AND revealed ORDER BY year DESC
+`;
+
+const REVEAL = 'UPDATE reports SET revealed = true WHERE subject_id = $1 AND year = $2 AND NOT revealed';
 
 /** One statement, so Postgres takes every row or none. */
 const TAKE_DOWN = `
@@ -330,7 +338,8 @@ const KEEP = `
   ON CONFLICT (id) DO UPDATE SET
     sets = excluded.sets,
     ended_at = excluded.ended_at,
-    failure = excluded.failure
+    failure = excluded.failure,
+    asked_by = COALESCE(gathers.asked_by, excluded.asked_by)
 `;
 
 const OPEN = 'INSERT INTO sessions (reference_digest, sealed_token, expires_at) VALUES ($1, $2, $3)';
@@ -417,7 +426,7 @@ const CLOSE_SEASONS = `
 const VISIT = `
   INSERT INTO page_visits (subject_id, year, day, source, count)
   SELECT subject_id, year, $3, $4, 1 FROM (
-    SELECT subject_id, year FROM reports WHERE username_key = $1 AND year = $2
+    SELECT subject_id, year FROM reports WHERE username_key = $1 AND year = $2 AND revealed
     ORDER BY gathered_at DESC LIMIT 1 FOR KEY SHARE
   ) newest
   ON CONFLICT (subject_id, year, day, source) DO UPDATE SET count = page_visits.count + 1
@@ -598,12 +607,12 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
   };
 
   return {
-    writeReport: ({ subjectId, year, username, provenance, report }, pages) =>
+    writeReport: ({ subjectId, year, username, provenance, report, revealed = true }, pages) =>
       transacted(async (client) => {
         const gatheredAt = anInstant(provenance.gatheredAt, 'reports');
         const values = [subjectId, year, username, usernameKey(username), provenance.instanceUrl, gatheredAt];
 
-        await client.query(SAVE, [...values, JSON.stringify(report)]);
+        await client.query(SAVE, [...values, JSON.stringify(report), revealed]);
         await pagesIn(client, { subjectId, year, gatheredAt }, pages);
       }),
     savePages: (of, pages) =>
@@ -632,6 +641,10 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
     list: async () => (await asked(LIST)).map(addressIn),
     yearsFor: async (subject) => (await asked(YEARS, [usernameKey(subject)])).map((row) => String(row.year)),
     addressesOf: async (subjectId) => (await asked(ADDRESSES_OF, [subjectId])).map(addressIn),
+    reveal: async ({ subjectId, year }) => {
+      await prepared();
+      return ((await pool.query(REVEAL, [subjectId, year])).rowCount ?? 0) > 0;
+    },
     takeDown: async ({ subjectId, username, year }, at = Date.now()) => {
       const [row] = await asked(TAKE_DOWN, [subjectId, year, usernameKey(username), seasonOf(at)]);
 

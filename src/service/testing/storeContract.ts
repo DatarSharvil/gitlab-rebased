@@ -193,6 +193,62 @@ export const theStoreContract = (holding: Holding): void => {
     });
   });
 
+  describe('a report its subject has not asked for', () => {
+    const UNASKED = report({ revealed: false });
+    const ITS_YEAR = { subjectId: ALICE, year: '2026' };
+
+    it('answers no read, nor counts among the years of a report that does', async () => {
+      const held = await holding(UNASKED, report({ year: '2025' }));
+
+      expect(await held.find('alice', '2026')).toBeUndefined();
+      expect(await held.pageOf('alice', '2026', '')).toBeUndefined();
+      expect(await held.stampOf('alice', '2026')).toBeUndefined();
+      expect((await held.stampOf('alice', '2025'))?.years).toEqual(['2025']);
+      expect(await held.yearsFor('alice')).toEqual(['2025']);
+      expect(await held.addressesOf(ALICE)).toEqual([{ subjectId: ALICE, username: 'alice', year: '2025' }]);
+    });
+
+    it('is revealed once, by its account and year, and answers as any other from then on', async () => {
+      const held = await holding(UNASKED);
+
+      expect(await held.reveal(ITS_YEAR)).toBe(true);
+      expect((await held.find('alice', '2026'))?.report).toEqual(UNASKED.report);
+      expect(await held.yearsFor('alice')).toEqual(['2026']);
+      expect(await held.reveal(ITS_YEAR)).toBe(false);
+    });
+
+    it.each([
+      ['another account', { subjectId: 'gid://gitlab/User/2', year: '2026' }],
+      ['another year', { subjectId: ALICE, year: '2025' }],
+    ])('is not revealed by %s', async (_case, address) => {
+      const held = await holding(UNASKED);
+
+      expect(await held.reveal(address)).toBe(false);
+      expect(await held.find('alice', '2026')).toBeUndefined();
+    });
+
+    it('is revealed by a report of the same year its subject asked for', async () => {
+      const held = await holding(UNASKED, report());
+
+      expect(await held.find('alice', '2026')).toBeDefined();
+    });
+
+    it('counts no visit to its year', async () => {
+      const held = await holding(UNASKED);
+
+      await held.count({ subject: 'alice', year: '2026', day: '2027-01-02' }, { source: 'none' });
+
+      expect((await held.counted()).visits).toEqual([]);
+    });
+
+    it('leaves a revealed year revealed when it is gathered again without being asked for', async () => {
+      const held = await holding(report(), UNASKED);
+
+      expect(await held.find('alice', '2026')).toBeDefined();
+      expect(await held.reveal(ITS_YEAR)).toBe(false);
+    });
+  });
+
   describe('the years it holds of a subject', () => {
     it('names them newest first', async () => {
       const held = await holding(
@@ -381,6 +437,12 @@ export const theStoreContract = (holding: Holding): void => {
 
     it('refuses a started-at it could not have ordered them by, rather than keeping one', async () => {
       await expect(kept(run({ startedAt: 'last tuesday' }))).rejects.toThrow('not a timestamp');
+    });
+
+    it('keeps the subject who asked for a run nobody had, however the run is kept after', async () => {
+      const held = await kept(run(), run({ askedBy: ALICE }), run({ sets: 2 }));
+
+      expect((await held.runs(EVERY_RUN))[0]?.askedBy).toBe(ALICE);
     });
   });
 

@@ -11,7 +11,7 @@ import { databaseUrl, openStore } from '~/service/serving/store';
 import { accountIn } from '~/service/serving/viewing';
 import { EVERY_RUN } from '~/service/testing/memoryStore';
 import { instanceUrl, SERVICE_ACCOUNT_PER_MINUTE, SERVICE_ACCOUNT_TOKEN } from './instance';
-import { signedIn } from './signed_in';
+import { aSession, signedIn } from './signed_in';
 
 const run = promisify(execFile);
 
@@ -25,6 +25,16 @@ const RESUMES_AT = '2027-01-02T16:04:05.000Z';
 
 const WAITING_UNTIL = "Waiting for GitLab's rate limit until 16:04";
 
+const withoutTheYear = async (year: string): Promise<void> => {
+  const pool = new Pool({ connectionString: databaseUrl() });
+
+  try {
+    await pool.query('DELETE FROM reports WHERE subject_id = $1 AND year = $2', [THE_SUBJECT_ID, year]);
+  } finally {
+    await pool.end();
+  }
+};
+
 test.describe.configure({ mode: 'serial' });
 
 test.use({ timezoneId: 'UTC' });
@@ -34,6 +44,7 @@ test.describe('a gather run on the server', () => {
   let ended: Record<string, unknown> | undefined;
 
   test.beforeAll(async () => {
+    await withoutTheYear(YEAR);
     const { stdout } = await run(
       'pnpm',
       ['exec', 'tsx', 'src/service/running/gather.ts', '-u', THE_SUBJECT.username, '-y', YEAR],
@@ -56,8 +67,20 @@ test.describe('a gather run on the server', () => {
       .find(({ message }) => message === 'Gather ended');
   });
 
-  test('is served at the address the service answers with, as any other report is', async ({ request }) => {
+  test('answers as no report until its subject asks for the year, and is served from then on', async ({
+    request,
+    baseURL,
+  }) => {
     expect(ended).toMatchObject({ severity: 'INFO', outcome: 'stored' });
+    expect((await request.get(`/${THE_SUBJECT.username}/${YEAR}`)).status()).toBe(404);
+
+    const { cookie } = await aSession(THE_SUBJECT, AN_HOUR_MS);
+    const asked = await request.post('/runs', {
+      headers: { cookie, origin: baseURL ?? '' },
+      data: { year: Number(YEAR) },
+    });
+
+    expect(await asked.json()).toMatchObject({ state: 'stored', at: `/${THE_SUBJECT.username}/${YEAR}` });
 
     const served = await request.get(`/${THE_SUBJECT.username}/${YEAR}`);
 
@@ -101,15 +124,7 @@ test.describe('a gather run on the server', () => {
 test.describe('a run a signed-in subject asks for', () => {
   const THIS_YEAR = String(new Date().getUTCFullYear());
 
-  test.beforeEach(async () => {
-    const pool = new Pool({ connectionString: databaseUrl() });
-
-    try {
-      await pool.query('DELETE FROM reports WHERE subject_id = $1 AND year = $2', [THE_SUBJECT_ID, THIS_YEAR]);
-    } finally {
-      await pool.end();
-    }
-  });
+  test.beforeEach(() => withoutTheYear(THIS_YEAR));
 
   test('is gathered on the server, and the page links the report it stored', async ({ page, context, baseURL }) => {
     await signedIn(context, baseURL ?? '', THE_SUBJECT, AN_HOUR_MS);

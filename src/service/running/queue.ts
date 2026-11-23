@@ -81,7 +81,7 @@ const straightTo = (into: Store): RunHandle => {
     setArrived: (run) => into.keep(run),
     setFinished: (saved) => into.saveSet(saved),
     stored: async ({ username, year, instanceUrl, askedBy }, report, gatheredAt) => {
-      await reports.save(report, year, { instanceUrl, gatheredAt });
+      await reports.save(report, year, { instanceUrl, gatheredAt }, askedBy === undefined ? 'unrevealed' : 'revealed');
       await into.dropSets(username, year).catch((cause: unknown) => theStoreHealth.failed(cause));
       if (askedBy !== undefined) await into.came(askedBy, 'published', Date.parse(gatheredAt));
     },
@@ -137,9 +137,10 @@ export const aRunQueue = (
         written(each, async () => {
           if (!stopping) await write(...args);
         });
+    const asAsked = (run: GatherRun): GatherRun => ({ ...run, askedBy: each.run.askedBy });
     const keep = unlessStopping(async (run: GatherRun) => {
-      each.run = run;
-      await into.keep(run);
+      each.run = asAsked(run);
+      await into.keep(each.run);
     });
     const handle: RunHandle = {
       ...straight,
@@ -153,7 +154,16 @@ export const aRunQueue = (
       started: keep,
       setArrived: keep,
       setFinished: (saved) => written(each, () => straight.setFinished(saved)),
-      stored: unlessStopping(straight.stored),
+      stored: unlessStopping(async (run, report, gatheredAt) => {
+        const asker = each.run.askedBy;
+
+        await straight.stored(asAsked(run), report, gatheredAt);
+        const joined = each.run.askedBy;
+
+        if (asker === undefined && joined !== undefined && (await into.reveal({ subjectId: joined, year: run.year }))) {
+          await into.came(joined, 'published', Date.parse(gatheredAt));
+        }
+      }),
       ended: keep,
     };
     const unlessDropped = around(instance, (send, signal) =>
@@ -243,6 +253,10 @@ export const aRunQueue = (
       if (wiping !== undefined) await wiping;
       if (dropping.has(key)) await dropping.get(key);
       if (stopping) return { state: 'stopped' };
+      if (subjectId !== undefined && (await into.reveal({ subjectId, year: String(of.year) }))) {
+        await into.came(subjectId, 'published', now());
+        return { state: 'stored', at: `/${of.username}/${of.year}`, of: EVERY_SET };
+      }
       const { endedAt, failure } = held.get(key)?.run ?? {};
 
       if (endedAt !== undefined && failure === undefined && ago(endedAt) < COOLDOWN_MS) {
@@ -254,7 +268,12 @@ export const aRunQueue = (
 
       const going = held.get(key);
 
-      return stateIn(going !== undefined && going.run.endedAt === undefined ? going : await queued(of, subjectId));
+      if (going === undefined || going.run.endedAt !== undefined) return stateIn(await queued(of, subjectId));
+      if (going.run.askedBy === undefined && subjectId !== undefined) {
+        going.run = { ...going.run, askedBy: subjectId };
+        await written(going, () => into.keep(going.run));
+      }
+      return stateIn(going);
     },
     stateOf: (by) => {
       const each = held.get(askedFor.get(by) ?? '');
