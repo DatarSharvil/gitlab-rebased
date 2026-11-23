@@ -85,13 +85,19 @@ test.describe('signing in with GitLab', () => {
     await expect(signInButton(page)).toBeVisible();
   });
 
-  test('offers no sign-in or viewer menu on a report, only on the landing page', async ({ page }) => {
+  test('names nobody and offers no way out on a report, even to somebody signed in', async ({ page, context }) => {
     await anInstance(page);
-    await page.goto(await servedPage());
+    await page.goto('/');
+    await signInButton(page).click();
+    await expect(signedIn(page)).toBeVisible();
 
-    await expect(page.getByRole('heading').first()).toBeVisible();
+    await page.goto(await servedPage());
+    await page.waitForLoadState('networkidle');
+
+    expect((await context.cookies()).map(({ name }) => name)).toContain(SESSION);
+    await expect(page.getByRole('button', { name: `Signed in as @${A_VIEWER.username}` })).toHaveCount(0);
+    await expect(signOutButton(page)).toHaveCount(0);
     await expect(signInButton(page)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Signed in as/ })).toHaveCount(0);
   });
 
   test('is still signed in in another tab, having signed in once', async ({ page, context }) => {
