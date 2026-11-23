@@ -82,7 +82,8 @@ test.describe('a report served at a URL', () => {
 
       expect(response.status(), href).toBe(200);
       expect(source, `${href} is the page it says it is`).toContain(of);
-      if (NAVIGATED_PAGES.some((page) => page.path === path)) {
+      if (path === '') expect(source, `${href} puts no action bar over the story`).not.toContain('id="action-bar"');
+      else if (NAVIGATED_PAGES.some((page) => page.path === path)) {
         expect(actionBar(source), `${href} is the current page in its own action bar`).toMatch(
           new RegExp(`href="${href}"[^>]*aria-current="page"`),
         );
@@ -280,7 +281,7 @@ test.describe('a report served at a URL', () => {
 
     await page.goto(at, { waitUntil: 'load' });
 
-    const onward = page.locator('#action-bar').getByRole('link', { name: 'Dashboard' });
+    const onward = page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Dashboard' });
 
     await expect(onward).toHaveAttribute('href', pageHref(at, 'dashboard'));
     expect((await page.request.get(pageHref(at, 'dashboard'))).status()).toBe(200);

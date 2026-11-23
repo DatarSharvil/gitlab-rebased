@@ -9,7 +9,15 @@ type Props = PageView<typeof storyData>;
 const { data, year, lastUpdated, base } = Astro.props;
 ---
 
-<PageShell currentPage="" base={base} userInfo={data.userInfo} lastUpdated={lastUpdated} bleed footer={false}>
+<PageShell
+  currentPage=""
+  base={base}
+  userInfo={data.userInfo}
+  lastUpdated={lastUpdated}
+  bleed
+  footer={false}
+  actionBar={false}
+>
   {Astro.slots.has('controls') && <slot name="controls" slot="controls" />}
 
   <HomepageStory
@@ -30,7 +38,7 @@ const { data, year, lastUpdated, base } = Astro.props;
     background: #0f0e13;
   }
 
-  :global(#container:has(.story-run.in-level) :is(#action-bar, .bleed-controls)) {
+  :global(#container:has(.story-run.in-level) .bleed-controls) {
     visibility: hidden;
   }
 </style>

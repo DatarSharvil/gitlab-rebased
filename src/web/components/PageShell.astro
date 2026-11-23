@@ -10,13 +10,14 @@ type Props = Pick<PageView<() => unknown>, 'base' | 'lastUpdated'> & {
   userInfo: Subject;
   bleed?: boolean;
   footer?: boolean;
+  actionBar?: boolean;
 };
 
-const { currentPage, base, userInfo, lastUpdated, bleed = false, footer = true } = Astro.props;
+const { currentPage, base, userInfo, lastUpdated, bleed = false, footer = true, actionBar = true } = Astro.props;
 ---
 
 <div id="container" class:list={['gl-relative gl-flex gl-flex-col', { 'gl-min-h-screen': !bleed }]}>
-  <ActionBar currentPage={currentPage} base={base} userInfo={userInfo} />
+  {actionBar && <ActionBar currentPage={currentPage} base={base} userInfo={userInfo} />}
 
   <main class:list={['gl-flex-1', bleed ? 'gl-relative' : ['gl-pt-11', PAGE_CONTAINER]]}>
     {Astro.slots.has('controls') && (

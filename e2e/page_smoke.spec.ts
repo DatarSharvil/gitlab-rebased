@@ -257,17 +257,22 @@ test.describe('every published page', () => {
     await expect(page.getByRole('button', { name: 'Sign in with GitLab' })).toBeHidden();
   });
 
-  for (const [file, current] of [
-    ['index.html', 'Rebased story'],
-    ['dashboard.html', 'Dashboard'],
-  ] as const) {
-    test(`marks ${current} as the page being read in the action bar on ${file}`, async ({ page }) => {
-      await page.goto(`/${file}`, { waitUntil: 'load' });
+  test('marks the dashboard as the page being read in its action bar, which leads back to the story', async ({
+    page,
+  }) => {
+    await page.goto('/dashboard.html', { waitUntil: 'load' });
 
-      await expect(actionBar(page).locator('[aria-current="page"]')).toHaveCount(1);
-      await expect(actionBar(page).getByRole('link', { name: current })).toHaveAttribute('aria-current', 'page');
-    });
-  }
+    await expect(actionBar(page).locator('[aria-current="page"]')).toHaveCount(1);
+    await expect(actionBar(page).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+    await expect(actionBar(page).getByRole('link', { name: 'Rebased story' })).toBeVisible();
+  });
+
+  test('puts no action bar over the story, whose menu and card lead on instead', async ({ page }) => {
+    await page.goto('/index.html', { waitUntil: 'load' });
+    await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+
+    await expect(actionBar(page)).toHaveCount(0);
+  });
 
   for (const width of [320, 1440]) {
     test.describe(`at ${width}px wide`, () => {
@@ -302,53 +307,17 @@ test.describe('every published page', () => {
   test.describe('the run', () => {
     test.use({ reducedMotion: 'reduce' });
 
+    const menu = (page: Page) => page.getByRole('navigation', { name: 'Main menu' });
+
     const started = async (page: Page) => {
       await page.goto('/index.html', { waitUntil: 'load' });
-      await page.getByRole('button', { name: 'Play', exact: true }).press('Enter');
+      await page.getByRole('button', { name: 'Start', exact: true }).press('Enter');
       await expect(page.getByRole('button', { name: 'Skip level and beam to the next' })).toBeVisible();
     };
 
-    test('pauses on a start screen over Boot, with Play focused and nothing else to operate', async ({ page }) => {
-      await page.goto('/index.html', { waitUntil: 'load' });
-
-      await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeFocused();
-      await expect(page.getByRole('button', { name: 'Skip level and beam to the next' })).toBeHidden();
-      const { violations } = await new AxeBuilder({ page }).include('.start-screen').analyze();
-      expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
-    });
-
-    test('skips from the start screen to the card, and runs again from Boot, the action bar off its HUD', async ({
-      page,
-    }) => {
-      await page.goto('/index.html', { waitUntil: 'load' });
-      await expect(actionBar(page)).toBeVisible();
-
-      await page.getByRole('button', { name: 'Skip to the card' }).click();
-      await expect(page.getByText('run complete')).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'Run again' })).toBeVisible();
-      await expect(actionBar(page)).toBeVisible();
-      await page.getByRole('button', { name: 'Run again' }).click();
-
-      await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
-      await expect(page.getByRole('button', { name: 'Play', exact: true })).toHaveCount(0);
-      await expect(actionBar(page)).toBeHidden();
-    });
-
-    test('plays on into Boot, announced, with no loader', async ({ page }) => {
-      await started(page);
-
-      await expect(page.getByRole('main')).toBeAttached();
-      await expect(page.locator('.caption h2')).toBeVisible();
-      await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
-      await expect(page.locator('.story-game p[aria-live]')).toHaveText(/^Level 1, Boot\. /);
-      const { violations } = await new AxeBuilder({ page }).include('.caption').include('.hud').analyze();
-      expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
-    });
-
-    test('skips through every level shown to the card', async ({ page }) => {
+    const playedToTheCard = async (page: Page) => {
       await started(page);
       const skip = page.getByRole('button', { name: 'Skip level and beam to the next' });
-      const runAgain = page.getByRole('button', { name: 'Run again' });
       const heard = page.locator('.story-game p[aria-live]');
       const total = Number(/\/\s*(\d+)/.exec((await page.locator('.hud .top-right').textContent()) ?? '')?.[1]);
       expect(total, 'the HUD names how many levels are shown').toBeGreaterThan(1);
@@ -367,11 +336,85 @@ test.describe('every published page', () => {
       }
       await expect(async () => {
         await skip.click({ timeout: 1_000 });
-        await expect(runAgain).toBeVisible({ timeout: 1_000 });
+        await expect(page.getByRole('button', { name: 'Main menu' })).toBeVisible({ timeout: 1_000 });
       }).toPass({ timeout: 20_000 });
+    };
+
+    test('opens on a start screen with Start focused, and only the dashboard beside it before the card', async ({
+      page,
+    }) => {
+      await page.goto('/index.html', { waitUntil: 'load' });
+
+      await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeFocused();
+      await expect(menu(page).locator('[data-item]')).toHaveText(['Start', 'Dashboard']);
+      await expect(page.getByRole('button', { name: 'Skip level and beam to the next' })).toBeHidden();
+      const { violations } = await new AxeBuilder({ page }).include('.start-screen').analyze();
+      expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
+    });
+
+    test('counts a link straight to the card as reaching it, and offers every option after', async ({ page }) => {
+      await page.goto('/index.html#card', { waitUntil: 'load' });
+      await page.getByRole('button', { name: 'Main menu' }).click();
+
+      await expect(menu(page).locator('[data-item]')).toHaveText([
+        'Start',
+        'Level select',
+        'Show your card',
+        'Dashboard',
+      ]);
+    });
+
+    test('plays on into Boot, announced, with no loader', async ({ page }) => {
+      await started(page);
+
+      await expect(page.getByRole('main')).toBeAttached();
+      await expect(page.locator('.caption h2')).toBeVisible();
+      await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
+      await expect(page.locator('.story-game p[aria-live]')).toHaveText(/^Level 1, Boot\. /);
+      const { violations } = await new AxeBuilder({ page }).include('.caption').include('.hud').analyze();
+      expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
+    });
+
+    test('skips through every level to the card, after which R and Main menu go back to the whole menu', async ({
+      page,
+    }) => {
+      await playedToTheCard(page);
+      await expect(page.getByText('run complete').first()).toBeVisible();
 
       await page.keyboard.press('r');
-      await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
+      await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeFocused();
+      await expect(menu(page).locator('[data-item]')).toHaveText([
+        'Start',
+        'Level select',
+        'Show your card',
+        'Dashboard',
+      ]);
+      const { violations } = await new AxeBuilder({ page }).include('.start-screen').analyze();
+      expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
+
+      await menu(page).getByRole('button', { name: 'Show your card' }).click();
+      await expect(page.getByRole('button', { name: 'Main menu' })).toBeVisible();
+      await expect(page.getByText('run complete')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Main menu' }).click();
+
+      await menu(page).getByRole('button', { name: 'Level select' }).click();
+      await expect(
+        page.getByRole('navigation', { name: 'Level select' }).getByRole('button', { name: /^01/ }),
+      ).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.caption .eyebrow i')).toHaveText('02');
+    });
+
+    test('leaves for the dashboard from the card, and the story’s edge-to-edge viewport with it', async ({ page }) => {
+      await playedToTheCard(page);
+      const viewport = page.locator('meta[name="viewport"]');
+      await expect(viewport).toHaveAttribute('content', /viewport-fit=cover/);
+
+      await page.getByRole('link', { name: 'Dashboard' }).click();
+
+      await expect(page).toHaveURL(/dashboard/);
+      await expect(viewport).not.toHaveAttribute('content', /viewport-fit=cover/);
     });
   });
 
@@ -381,24 +424,13 @@ test.describe('every published page', () => {
     test('asks for the phone to be turned sideways once a level starts, not on the start screen', async ({ page }) => {
       await page.goto('/index.html', { waitUntil: 'load' });
       const rotate = page.getByRole('status').filter({ hasText: 'Turn your phone sideways' });
-      await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
       await expect(rotate).toBeHidden();
 
-      await page.getByRole('button', { name: 'Play', exact: true }).tap();
+      await page.getByRole('button', { name: 'Start', exact: true }).tap();
 
       await expect(rotate).toBeVisible();
     });
-  });
-
-  test('leaves the story by the action bar, and the story’s edge-to-edge viewport with it', async ({ page }) => {
-    await page.goto('/index.html', { waitUntil: 'load' });
-    const viewport = page.locator('meta[name="viewport"]');
-    await expect(viewport).toHaveAttribute('content', /viewport-fit=cover/);
-
-    await actionBar(page).getByRole('link', { name: 'Dashboard' }).click();
-
-    await expect(page).toHaveURL(/dashboard/);
-    await expect(viewport).not.toHaveAttribute('content', /viewport-fit=cover/);
   });
 
   test('keeps each card’s filters behind a Filter button that says whether they are shown', async ({ page }) => {
@@ -486,9 +518,11 @@ test.describe('every published page', () => {
       counted.push({ at: file, ...(await page.evaluate(readWatchers)) });
     }
 
-    const links = await page.evaluate(navLinks);
+    await page.goto('/dashboard.html', { waitUntil: 'load' });
+    await settle();
+    const dashboardThenStory = [...(await page.evaluate(navLinks))].reverse();
     const followed: string[] = [];
-    for (const href of links) {
+    for (const href of dashboardThenStory) {
       if (!(await page.evaluate(followNavLink, href))) break;
       await settle();
       followed.push(href);
@@ -497,8 +531,8 @@ test.describe('every published page', () => {
 
     expect.soft(counted.filter(({ documentElement }) => documentElement > 1)).toEqual([]);
     expect.soft(counted.filter(({ resize }) => resize > 1)).toEqual([]);
-    expect.soft(followed, 'nav links followed').toEqual(links);
-    expect.soft(links.length).toBeGreaterThan(1);
+    expect.soft(followed, 'nav links followed').toEqual(dashboardThenStory);
+    expect.soft(dashboardThenStory.length).toBeGreaterThan(1);
     expect(counted.some(({ documentElement, resize }) => documentElement === 1 && resize === 1)).toBe(true);
   });
 });

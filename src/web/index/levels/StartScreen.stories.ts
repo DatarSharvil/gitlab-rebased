@@ -17,7 +17,9 @@ const meta = {
         h(StartScreen, {
           levels,
           dashboardHref: '/dashboard',
-          whoseYear: `@${fixture.subject.username}'s ${FIXTURE_YEAR}`,
+          year: FIXTURE_YEAR,
+          username: fixture.subject.username,
+          finished: parameters.finished ?? false,
           invitation: parameters.invitation,
         }),
       ]);
@@ -28,7 +30,8 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Owner: Story = { parameters: { fixture: FIXTURES.guardian } };
+export const FirstVisit: Story = { parameters: { fixture: FIXTURES.guardian } };
+export const Finished: Story = { parameters: { fixture: FIXTURES.guardian, finished: true } };
 export const Visitor: Story = { parameters: { fixture: FIXTURES.guardian, invitation: { href: '/' } } };
-export const Minimum: Story = { parameters: { fixture: FIXTURES.minimum } };
+export const Minimum: Story = { parameters: { fixture: FIXTURES.minimum, finished: true } };
 export const Maximum: Story = { parameters: { fixture: FIXTURES.maximum, invitation: { href: '/' } } };

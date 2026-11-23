@@ -1,45 +1,62 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef } from 'vue';
-import EnterBar from '../components/EnterBar.vue';
+import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue';
 import { measure } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
+import GateCanvas from './GateCanvas.vue';
 import GameLockup from './game/GameLockup.vue';
-import './game/gameButtons.css';
 import './game/gameTokens.css';
 import { padded } from './game/levelText';
 import { type Invitation, pillOf } from './invitation';
 import PlayYourOwn from './PlayYourOwn.vue';
+import { cursorAfter, type MenuChoice, menuOf } from './startMenu';
 import type { StoryLevel } from './storyLevels';
 
 const {
   levels,
   dashboardHref,
-  whoseYear,
+  year,
+  username,
+  finished,
   invitation = undefined,
 } = defineProps<{
   levels: readonly StoryLevel[];
   dashboardHref: string;
-  whoseYear: string;
+  year: string;
+  username: string;
+  finished: boolean;
   invitation?: Invitation;
 }>();
 
 const emit = defineEmits<{ play: []; card: []; level: [index: number] }>();
 
+const menu = computed(() => menuOf({ visitor: invitation !== undefined, finished }));
 const pill = computed(() => pillOf(invitation, 'start'));
-const rows = computed(() => Math.ceil(levels.length / 2));
-const focused = ref(0);
+const levelSelectAt = computed(() => menu.value.findIndex(({ choice }) => choice === 'levels'));
 
-const playButton = useTemplateRef<InstanceType<typeof EnterBar>>('playButton');
-const list = useTemplateRef<HTMLOListElement>('list');
+const picking = ref(false);
+const at = ref(0);
+const nav = useTemplateRef<HTMLElement>('nav');
+
+const items = () => [...(nav.value?.querySelectorAll<HTMLElement>('[data-item]') ?? [])];
+
+const focusAt = (index: number, options?: FocusOptions) => {
+  at.value = index;
+  items()[index]?.focus(options);
+};
+
+const showing = async (levels: boolean, focused: number) => {
+  picking.value = levels;
+  await nextTick();
+  focusAt(focused);
+};
+
+const FIRST_LEVEL = 1;
+const openLevels = () => showing(true, FIRST_LEVEL);
+const closeLevels = () => showing(false, Math.max(0, levelSelectAt.value));
 
 const play = () => {
   measure('story_start', { from: 'play' });
   emit('play');
-};
-
-const card = () => {
-  measure('story_start', { from: 'card' });
-  emit('card');
 };
 
 const pick = (index: number) => {
@@ -48,68 +65,110 @@ const pick = (index: number) => {
   emit('level', index);
 };
 
-const moveFocus = (event: KeyboardEvent) => {
-  const element = list.value;
-  if (!element) return;
-  const last = levels.length - 1;
-  const across = getComputedStyle(element).gridTemplateColumns.split(' ').length > 1 ? rows.value : 1;
-  const to = {
-    ArrowDown: focused.value + 1,
-    ArrowUp: focused.value - 1,
-    ArrowRight: focused.value + across,
-    ArrowLeft: focused.value - across,
-    Home: 0,
-    End: last,
-  }[event.key];
-  if (to === undefined) return;
-  event.preventDefault();
-  if (to < 0 || to > last) return;
-  focused.value = to;
-  element.querySelectorAll('button')[to]?.focus();
+const card = () => {
+  measure('story_start', { from: 'card' });
+  emit('card');
 };
 
-onMounted(() => {
-  (playButton.value?.$el as HTMLElement | undefined)?.focus({ preventScroll: true });
-});
+const choose = (choice: MenuChoice) => {
+  if (choice === 'play') play();
+  else if (choice === 'levels') void openLevels();
+  else if (choice === 'card') card();
+  else measure('dashboard_open', { content_type: 'dashboard' });
+};
+
+const back = () => {
+  if (picking.value) void closeLevels();
+};
+
+const moved = (event: KeyboardEvent) => {
+  const to = cursorAfter(event.key, at.value, items().length);
+  if (to === undefined) return;
+  event.preventDefault();
+  focusAt(to);
+};
+
+// A browser fires mouseenter, never mousemove, at an element that appears under a pointer at rest.
+const pointed = (index: number) => {
+  if (at.value !== index) focusAt(index, { preventScroll: true });
+};
+
+onMounted(() => focusAt(0, { preventScroll: true }));
 </script>
 
 <template>
-  <section class="start-screen game-tokens" aria-labelledby="starth">
-    <span class="lk" aria-hidden="true"><GameLockup /></span>
-    <h1 id="starth">Rebased</h1>
-    <div class="acts">
-      <EnterBar ref="playButton" class="actmain" @click="play">Play</EnterBar>
-      <PlayYourOwn v-if="pill" :pill="pill" :whose-year="whoseYear" />
-      <div class="actlinks">
-        <RebasedButton class="glink" category="tertiary" @click="card">Skip to the card</RebasedButton>
-        <RebasedButton
-          class="glink"
-          category="tertiary"
-          :href="dashboardHref"
-          @click="measure('dashboard_open', { content_type: 'dashboard' })"
-        >
-          Dashboard
-        </RebasedButton>
-      </div>
-    </div>
-    <section class="picker" aria-labelledby="levelsh">
-      <h2 id="levelsh">levels</h2>
-      <ol ref="list" :style="{ '--rows': rows }" @keydown="moveFocus">
-        <li v-for="(level, index) in levels" :key="level.id">
+  <section class="start-screen game-tokens" aria-labelledby="starth" @keydown.esc="back">
+    <div class="field" aria-hidden="true"><GateCanvas /></div>
+    <p class="lockup">
+      <GameLockup /><span class="gl-sr-only">GitLab</span>
+      <span class="gname" aria-hidden="true">Rebased {{ year }}</span>
+    </p>
+
+    <div class="stage">
+      <p class="tags" aria-hidden="true">
+        <span>RB{{ year.slice(-2) }} · {{ levels.length }} levels</span><span>@{{ username }}</span>
+      </p>
+      <h1 id="starth" class="word"><i class="chip" aria-hidden="true"></i>Rebased</h1>
+      <p class="gl-sr-only">@{{ username }}'s {{ year }}, {{ levels.length }} levels</p>
+
+      <nav ref="nav" class="panel" :aria-label="picking ? 'Level select' : 'Main menu'" @keydown="moved">
+        <template v-if="!picking">
           <RebasedButton
-            class="lv"
+            v-for="(item, index) in menu"
+            :key="item.choice"
+            data-item
             category="tertiary"
-            :tabindex="index === focused ? 0 : -1"
-            @focus="focused = index"
-            @click="pick(index)"
+            :class="['item', { on: index === at }]"
+            :href="item.choice === 'dashboard' ? dashboardHref : undefined"
+            :tabindex="index === at ? 0 : -1"
+            @focus="at = index"
+            @mousemove="pointed(index)"
+            @click="choose(item.choice)"
+            >{{
+              item.label
+            }}</RebasedButton
           >
-            <span class="n">{{ padded(level.hud.number) }}</span>
-            <span class="nm">{{ level.name }}</span>
-            <span class="ob">{{ level.objective }}</span>
-          </RebasedButton>
-        </li>
-      </ol>
-    </section>
+        </template>
+        <template v-else>
+          <h2 class="sub">Level select</h2>
+          <RebasedButton
+            data-item
+            category="tertiary"
+            :class="['item', 'back', { on: at === 0 }]"
+            :tabindex="at === 0 ? 0 : -1"
+            @focus="at = 0"
+            @mousemove="pointed(0)"
+            @click="back"
+            >Back</RebasedButton
+          >
+          <ol class="levels">
+            <li v-for="(level, index) in levels" :key="level.id">
+              <RebasedButton
+                data-item
+                category="tertiary"
+                :class="['item', 'level', { on: index + 1 === at }]"
+                :tabindex="index + 1 === at ? 0 : -1"
+                @focus="at = index + 1"
+                @mousemove="pointed(index + 1)"
+                @click="pick(index)"
+              >
+                <span class="n">{{ padded(level.hud.number) }}</span>{{ level.name }}
+              </RebasedButton>
+            </li>
+          </ol>
+        </template>
+      </nav>
+
+      <PlayYourOwn v-if="pill && !picking" class="pill" :pill="pill" />
+    </div>
+
+    <p class="keys" aria-hidden="true">
+      <template v-if="picking || menu.length > 1">
+        <span><kbd>↑</kbd><kbd>↓</kbd> select</span><span><kbd>⏎</kbd> confirm</span>
+        <span v-if="picking"><kbd>esc</kbd> back</span>
+      </template>
+      <span v-else><kbd>⏎</kbd> start</span>
+    </p>
   </section>
 </template>
 
@@ -119,142 +178,230 @@ onMounted(() => {
   inset: 0;
   z-index: 13;
   overflow: auto;
-  padding: calc(96px + var(--st)) max(56px, var(--sr)) calc(56px + var(--sb)) max(56px, var(--sl));
-  background: rgba(11, 12, 34, 0.82);
+  background: #0f0e13;
   color: var(--fg);
   font-family: var(--f-mono);
 }
-.lk {
+.field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.lockup {
   position: absolute;
   left: max(24px, var(--sl));
   top: calc(24px + var(--st));
-  display: block;
+  z-index: 1;
+  display: flex;
+  align-items: center;
   height: 20px;
+  margin: 0;
 }
-h1 {
-  margin: 0 0 28px;
-  font: 600 clamp(56px, min(9vw, 16vh), 120px) / 0.9 var(--f-sans);
-  letter-spacing: -0.05em;
-}
-.acts {
+.gname {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 16px 28px;
-  max-width: 880px;
-  margin-bottom: 56px;
-}
-.actmain {
-  flex: none;
-}
-.actlinks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 22px;
-}
-.picker {
-  max-width: 880px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(247, 247, 245, 0.14);
-}
-h2 {
-  margin: 0 0 12px;
+  height: 100%;
+  margin-left: 14px;
+  padding-left: 14px;
+  border-left: 1px solid var(--fg3);
   font: 500 11px / 1 var(--f-mono);
   letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: calc(72px + var(--st)) max(16px, var(--sr)) calc(64px + var(--sb)) max(16px, var(--sl));
+}
+.tags {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100%, 460px);
+  margin: 0 0 18px;
+}
+.tags span {
+  min-width: 0;
+  overflow: hidden;
+  padding: 3px 6px;
+  background: rgba(15, 14, 19, 0.8);
   color: var(--fg2);
+  font: 500 10px / 1 var(--f-mono);
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-ol {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: repeat(var(--rows), auto);
-  grid-auto-flow: column;
-  column-gap: 40px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.word {
+  display: flex;
+  align-items: center;
+  gap: 0.22em;
+  margin: 0 0 36px;
+  font: 600 clamp(56px, min(10vw, 16vh), 128px) / 1 var(--f-sans);
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  text-shadow: 0 0 30px rgba(247, 247, 245, 0.22);
 }
-.lv {
-  display: grid;
-  grid-template-columns: 36px 1fr auto;
-  column-gap: 12px;
-  align-items: baseline;
-  justify-content: stretch;
+.chip {
+  position: relative;
+  flex: none;
+  width: 0.44em;
+  height: 0.44em;
+  margin-right: 0.12em;
+  transform: scaleX(-1);
+}
+.chip::before,
+.chip::after {
+  content: "";
+  position: absolute;
+  background: var(--fg);
+}
+.chip::before {
+  right: 0;
+  top: 0;
+  width: 0.17em;
+  height: 0.17em;
+}
+.chip::after {
+  left: 0;
+  bottom: 0;
+  width: 0.26em;
+  height: 0.26em;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: min(100%, 460px);
+  padding: 18px 0;
+  background: #050408;
+}
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
   width: 100%;
   height: auto;
-  min-height: 0;
+  min-height: 46px;
   margin: 0;
-  padding: 10px 8px;
+  padding: 0 32px;
   border: 0;
-  border-bottom: 1px solid rgba(247, 247, 245, 0.14);
   border-radius: 0;
   background: none;
-  color: var(--fg);
-  font: inherit;
-  text-align: left;
+  color: var(--fg2);
+  font: 500 18px / 1 var(--f-mono);
+  letter-spacing: 0.16em;
+  text-decoration: none;
   white-space: normal;
+  cursor: pointer;
 }
-.lv:hover,
-.lv:focus-visible {
-  background: #131218;
+.item::before,
+.item::after {
+  content: "▶" / "";
+  color: var(--acc);
+  font-size: 13px;
+  visibility: hidden;
+}
+.item:hover,
+.item:focus-visible {
+  background: none;
+  color: var(--fg);
+  box-shadow: none;
+  outline: none;
+}
+.item.on {
   color: var(--fg);
 }
-.lv:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: -2px;
+.item.on::before {
+  visibility: visible;
+  animation: blink 1s steps(1, end) infinite;
+}
+.sub {
+  margin: 0 0 6px;
+  color: var(--acc);
+  font: 500 12px / 1 var(--f-mono);
+  letter-spacing: 0.16em;
+  text-align: center;
+}
+.back {
+  min-height: 38px;
+  font-size: 13px;
+}
+.levels {
+  max-height: min(42vh, 400px);
+  overflow: auto;
+  margin: 4px 24px 0;
+  padding: 0;
+  border-top: 1px solid var(--fg3);
+  list-style: none;
+}
+.level {
+  justify-content: flex-start;
+  min-height: 38px;
+  padding: 0 8px;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+.level::after {
+  display: none;
 }
 .n {
-  font: 500 12px / 1 var(--f-mono);
-  letter-spacing: 0.04em;
-  color: var(--fg2);
+  color: var(--fg3);
   font-variant-numeric: tabular-nums;
 }
-.nm {
-  font: 500 16px / 1.25 var(--f-sans);
-  letter-spacing: -0.01em;
-}
-.ob {
-  font: 500 11px / 1.35 var(--f-mono);
-  letter-spacing: 0.03em;
+.level.on .n {
   color: var(--fg2);
 }
-@media (max-width: 640px) {
-  .start-screen {
-    padding: calc(76px + var(--st)) max(20px, var(--sr)) calc(32px + var(--sb)) max(20px, var(--sl));
+.pill {
+  margin-top: 20px;
+}
+.keys {
+  position: absolute;
+  right: max(24px, var(--sr));
+  bottom: calc(22px + var(--sb));
+  z-index: 1;
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  padding: 4px 6px;
+  background: rgba(15, 14, 19, 0.8);
+  color: var(--fg2);
+  font: 500 11px / 1 var(--f-mono);
+  letter-spacing: 0.06em;
+}
+kbd {
+  display: inline-block;
+  min-width: 18px;
+  margin: 0 6px 0 0;
+  padding: 3px 4px;
+  border: 1px solid var(--fg3);
+  font: inherit;
+  text-align: center;
+}
+kbd + kbd {
+  margin-left: -4px;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
   }
-  .lk {
-    left: max(20px, var(--sl));
-    top: calc(22px + var(--st));
+}
+@media (prefers-reduced-motion: reduce) {
+  .item.on::before {
+    animation: none;
   }
-  h1 {
-    font-size: 64px;
+}
+@media (pointer: coarse) {
+  .item {
+    min-height: 48px;
   }
-  .acts {
-    flex-direction: column;
-    align-items: stretch;
-    margin-bottom: 40px;
-  }
-  .acts .actmain {
-    width: 100%;
-  }
-  .acts .invite-pill {
-    justify-content: space-between;
-  }
-  .actlinks {
-    gap: 4px 22px;
-  }
-  .actlinks .glink {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
-  ol {
-    grid-template-columns: 1fr;
-    grid-template-rows: none;
-    grid-auto-flow: row;
-  }
-  .lv {
-    min-height: 44px;
+  .keys {
+    display: none;
   }
 }
 </style>

@@ -151,11 +151,12 @@ second person that carries the reader's other figures, with a counter line that 
 whose figure the run withheld is left out, never filled.
 _Avoid_: frame copy, slide text, blurb, fact
 
-**Start screen** — what the run pauses on once its opening has revealed Boot: Play, the invitation's pill, "Skip to
-the card", the dashboard and every level shown, in `StartScreen.vue`. Play carries on with Boot from where it paused. Run
-again, R and a link with a hash (`#card`, `#big-climb`) go past it; `#from-loader`, on the loader's Start, flies the
-loader's field in before the opening.
-_Avoid_: title screen, menu, landing, level select
+**Start screen** — the menu the run opens on, over the gate field, in `StartScreen.vue`: Start and Dashboard, and once
+the reader is a visitor or has reached the card in this browser, Level select and the card. Start and a picked level fly
+the field into the runner, the card's option streams it into the card, and the end screen's Main menu and R stream it
+back. A link with a hash (`#card`, `#big-climb`) goes past it, and so does `#from-loader`, the loader's Start, which
+opens straight onto Boot.
+_Avoid_: title screen, landing
 
 **Runner** — the reader's character: beams in on a pad, runs, jumps, double jumps and glides through a level, and beams
 out on the pad at its end. Brand orange belongs to the runner, a collectible's glow and the HUD's marker; elsewhere in a
