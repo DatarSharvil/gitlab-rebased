@@ -129,14 +129,6 @@ export const sampleCard = (card: EndCard, key: ArchetypeKey): EndCard =>
         sample: true,
       };
 
-export const cardLine = (card: EndCard, picks: readonly StatKey[]) =>
-  [
-    `Rebased ${card.year}`,
-    card.handle,
-    ...(card.role ? [`The ${card.role}`] : []),
-    ...picks.map((key) => `${formatFigure(card.stats[key])} ${STAT_LABELS[key]}`),
-  ].join(' · ');
-
 export const togglePick = (picks: readonly StatKey[], key: StatKey): StatKey[] => {
   if (!picks.includes(key)) return [...picks, key].slice(-3);
   return picks.length > 1 ? picks.filter((pick) => pick !== key) : [...picks];

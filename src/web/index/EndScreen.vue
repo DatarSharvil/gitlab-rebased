@@ -4,7 +4,7 @@ import { useReducedMotion } from '../components/composables/useReducedMotion';
 import { useCountUp } from '../components/countup/useCountUp';
 import EnterBar from '../components/EnterBar.vue';
 import { formatFigure } from '../components/figureFormat';
-import { measure as measured } from '../components/measure';
+import { type MOMENTS, measure as measured } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import { ARCHETYPE_HOW, type ArchetypeKey } from './archetype';
 import { archetypeFigures } from './archetypeCopy';
@@ -14,24 +14,22 @@ import { ART_WINDOW, artChips, cardDrawing, cardLabel } from './game/end/cardDra
 import { buildAt, CARD_MOTION, cardMoves, frameDue } from './game/end/cardMotion';
 import type { Drawing } from './game/end/drawList';
 import { emblemArt } from './game/end/emblemArt';
-import {
-  cardLine,
-  type EndCardSources,
-  endCard,
-  FIRST_PICKS,
-  type StatKey,
-  sampleCard,
-  togglePick,
-} from './game/end/endCard';
+import { type EndCardSources, endCard, FIRST_PICKS, type StatKey, sampleCard, togglePick } from './game/end/endCard';
 import { paintEndField } from './game/end/endField';
 import { canvasMeasure, paintDrawing } from './game/end/paintCard';
 import {
   browserSaveDevice,
   browserShareDevice,
   cardFileName,
+  copyLink,
+  type Platform,
+  postAddress,
+  postText,
+  type Shared,
+  type SharedCard,
   saveCard,
-  shareableUrl,
   shareCard,
+  sharedLink,
 } from './game/end/sharing';
 import GameLockup from './game/GameLockup.vue';
 import './game/gameButtons.css';
@@ -250,22 +248,67 @@ const say = async (action: () => Promise<string>) => {
   }
 };
 
-const share = () =>
-  say(async () => {
-    const said = await shareCard({
-      device: browserShareDevice(),
-      image: cardImage,
-      year,
-      text: cardLine(card.value, picks.value),
-      url: shareableUrl(window.location.href),
-    });
-    if (said === 'Shared.' || said.startsWith('Shared the'))
-      measured('share', { method: 'native', content_type: 'card' });
-    else if (said.startsWith('Copied')) measured('share', { method: 'copy', content_type: 'card' });
-    return said;
-  });
+const sharedCard = (): SharedCard => ({
+  card: card.value,
+  picks: picks.value,
+  href: window.location.href,
+  visitor: invitation !== undefined,
+});
 
-const save = () => say(() => saveCard(browserSaveDevice(), cardImage, cardFileName(year, shown.value.handle)));
+const countShare = (method: (typeof MOMENTS.share.method)[number]) =>
+  measured('share', { method, content_type: 'card' });
+
+const noted = async (shared: Promise<Shared>) => {
+  const { note, method } = await shared;
+  if (method) countShare(method);
+  return note;
+};
+
+const PLATFORMS: readonly { key: Platform; label: string }[] = [
+  { key: 'linkedin', label: 'Post on LinkedIn' },
+  { key: 'x', label: 'Post on X' },
+];
+
+const sharingOpen = ref(false);
+const posts = computed(() =>
+  sharingOpen.value
+    ? PLATFORMS.map((platform) => ({ ...platform, href: postAddress(platform.key, sharedCard()) }))
+    : [],
+);
+
+const sheetTakesTheCard = () => {
+  if (!window.matchMedia('(pointer: coarse)').matches || typeof navigator.canShare !== 'function') return false;
+  try {
+    return navigator.canShare({ files: [new File([], 'card.png', { type: 'image/png' })] });
+  } catch {
+    return false;
+  }
+};
+
+const share = () => {
+  if (!sheetTakesTheCard()) {
+    sharingOpen.value = !sharingOpen.value;
+    return;
+  }
+  return say(() =>
+    noted(
+      shareCard({
+        device: browserShareDevice(),
+        image: cardImage,
+        year,
+        text: postText(sharedCard()),
+        url: sharedLink(window.location.href, year, 'share'),
+      }),
+    ),
+  );
+};
+
+const copyTheLink = () => say(() => noted(copyLink(browserShareDevice(), sharedCard())));
+
+const save = () => {
+  countShare('download');
+  return say(() => saveCard(browserSaveDevice(), cardImage, cardFileName(year, shown.value.handle)));
+};
 
 const tiltTo = (event: PointerEvent) => {
   const element = wrap.value;
@@ -463,9 +506,18 @@ onUnmounted(() => {
         >
           Play your own
         </EnterBar>
-        <EnterBar v-else class="actmain" :disabled="busy" @click="share">Share your card</EnterBar>
+        <EnterBar v-else class="actmain" :disabled="busy" :aria-expanded="sharingOpen" @click="share">
+          Share your card
+        </EnterBar>
         <div class="actlinks">
-          <RebasedButton v-if="invitation" class="glink" category="tertiary" :disabled="busy" @click="share">
+          <RebasedButton
+            v-if="invitation"
+            class="glink"
+            category="tertiary"
+            :disabled="busy"
+            :aria-expanded="sharingOpen"
+            @click="share"
+          >
             Share this card
           </RebasedButton>
           <RebasedButton
@@ -492,6 +544,24 @@ onUnmounted(() => {
           </RebasedButton>
           <small aria-live="polite">{{ note }}</small>
         </div>
+        <fieldset v-if="posts.length" class="sharepanel" aria-label="Share the card">
+          <RebasedButton
+            v-for="post in posts"
+            :key="post.key"
+            class="glink"
+            category="tertiary"
+            :href="post.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            @click="countShare(post.key)"
+          >
+            {{ post.label }}
+          </RebasedButton>
+          <RebasedButton class="glink" category="tertiary" :disabled="busy" @click="copyTheLink"
+            >Copy link</RebasedButton
+          >
+          <small>To tag GitLab on LinkedIn, type @GitLab and pick it from the list.</small>
+        </fieldset>
         <div v-if="archOpen" class="archpanel">
           <div class="archhead">
             <b>All six archetypes</b><span>{{ shown.sample ? 'previewing a sample card' : 'your card' }}</span>
@@ -879,6 +949,21 @@ small {
   font: 500 10px / 1.5 var(--f-mono);
   letter-spacing: 0.1em;
   color: var(--fg2);
+}
+.sharepanel {
+  flex-basis: 100%;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  border: 1px solid rgba(247, 247, 245, 0.14);
+  background: rgba(12, 11, 16, 0.92);
+  padding: 16px;
+}
+.sharepanel small {
+  flex-basis: 100%;
 }
 .archpanel {
   flex-basis: 100%;

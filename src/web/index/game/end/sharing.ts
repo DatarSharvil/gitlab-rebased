@@ -1,4 +1,7 @@
 // Ported from kit 2026-11-08: share and save the card (game.js 1294-1312).
+import { formatFigure } from '../../../components/figureFormat';
+import { type EndCard, STAT_LABELS, type StatKey } from './endCard';
+
 export interface ShareDevice {
   canShare?: (data: ShareData) => boolean;
   share?: (data: ShareData) => Promise<void>;
@@ -27,6 +30,63 @@ export const shareableUrl = (href: string): string => {
   return `${origin}${pathname}`;
 };
 
+export type CampaignSource = 'x' | 'share';
+
+export const sharedLink = (href: string, year: string, source: CampaignSource): string => {
+  const url = new URL(shareableUrl(href));
+  url.searchParams.set('utm_source', source);
+  url.searchParams.set('utm_medium', 'social');
+  url.searchParams.set('utm_campaign', `rebased-${year}`);
+  url.searchParams.set('utm_content', 'share-button');
+  return url.toString();
+};
+
+export interface SharedCard {
+  card: EndCard;
+  picks: readonly StatKey[];
+  href: string;
+  visitor: boolean;
+}
+
+const PEOPLE = { own: 'people I built with', visitor: 'people they built with' } as const;
+
+const headlineOf = ({ card, visitor }: SharedCard) => {
+  if (!visitor) return `My ${card.year} on GitLab, rebased.${card.role ? ` Turns out I’m The ${card.role}.` : ''}`;
+  return `${card.handle.replace(/^@/, '')}’s ${card.year} on GitLab, rebased${card.role ? `: The ${card.role}.` : '.'}`;
+};
+
+const highlightsOf = ({ card, picks, visitor }: SharedCard) => {
+  const labels = { ...STAT_LABELS, people: PEOPLE[visitor ? 'visitor' : 'own'] };
+  return picks.map((key) => `${formatFigure(card.stats[key])} ${labels[key]}`).join(' · ');
+};
+
+const postOf = (shared: SharedCard, link: string, hashtags: string) =>
+  [headlineOf(shared), highlightsOf(shared), link, `@GitLab #Rebased${shared.card.year} #GitLab${hashtags}`].join(
+    '\n\n',
+  );
+
+export const postText = (shared: SharedCard): string => {
+  const { host, pathname } = new URL(shared.href);
+  const whose = shared.visitor ? 'Their' : 'My';
+  return postOf(
+    shared,
+    `${whose} whole year: ${host}${pathname}\nFind out yours at ${host}`,
+    ' #GitLabRebased #DevOps',
+  );
+};
+
+const postOnX = (shared: SharedCard) =>
+  postOf(shared, `Find out yours: ${sharedLink(shared.href, shared.card.year, 'x')}`, '');
+
+export type Platform = 'linkedin' | 'x';
+
+const COMPOSERS: Record<Platform, (shared: SharedCard) => string> = {
+  linkedin: (shared) => `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(postText(shared))}`,
+  x: (shared) => `https://x.com/intent/post?text=${encodeURIComponent(postOnX(shared))}`,
+};
+
+export const postAddress = (platform: Platform, shared: SharedCard): string => COMPOSERS[platform](shared);
+
 export const cardFileName = (year: string, handle: string) => `rebased-${year}-${handle.replace(/^@/, '')}-card.png`;
 
 const aborted = (error: unknown) => error instanceof Error && error.name === 'AbortError';
@@ -39,29 +99,48 @@ const fits = (device: ShareDevice, files: File[]) => {
   }
 };
 
-export const shareCard = async ({ device, image, year, text, url }: ShareRequest): Promise<string> => {
+export interface Shared {
+  note: string;
+  method?: 'native' | 'copy' | 'link';
+}
+
+const copied = (device: ShareDevice, text: string) =>
+  device.writeText?.(text).then(
+    () => true,
+    () => false,
+  ) ?? Promise.resolve(false);
+
+export const copyLink = async (device: ShareDevice, shared: SharedCard): Promise<Shared> =>
+  (await copied(device, sharedLink(shared.href, shared.card.year, 'share')))
+    ? { note: 'Copied the link.', method: 'link' }
+    : { note: 'Copying did not work here.' };
+
+export const shareCard = async ({ device, image, year, text, url }: ShareRequest): Promise<Shared> => {
   const title = `Rebased ${year}`;
+  // Safari allows a clipboard write only within the click that asked for it.
+  const copying = device.share ? copied(device, text) : Promise.resolve(false);
   try {
-    const blob = device.share ? await image() : null;
-    const files = blob ? [new File([blob], `rebased-${year}-card.png`, { type: 'image/png' })] : [];
-    if (device.share && files.length && fits(device, files)) {
-      await device.share({ files, title, text });
-      return 'Shared.';
-    }
     if (device.share) {
+      const blob = await image();
+      const files = blob ? [new File([blob], `rebased-${year}-card.png`, { type: 'image/png' })] : [];
+      if (files.length && fits(device, files)) {
+        await device.share({ files, title, text });
+        return {
+          note: (await copying) ? 'Shared. The post text is on your clipboard too.' : 'Shared.',
+          method: 'native',
+        };
+      }
       await device.share({ title, text, url });
-      return 'Shared the line and the link. Save image for the picture.';
+      return { note: 'Shared the post text and the link. Save image for the picture.', method: 'native' };
     }
   } catch (error) {
-    if (aborted(error)) return 'Not shared.';
+    if (aborted(error))
+      return { note: (await copying) ? 'Not shared. The post text is on your clipboard.' : 'Not shared.' };
   }
-  try {
-    if (!device.writeText) throw new Error('no clipboard');
-    await device.writeText(text);
-    return 'Copied the card’s line to the clipboard. Save image for the picture.';
-  } catch {
-    return 'Sharing is not available here. Save the image instead.';
+  if (await copied(device, text)) {
+    return { note: 'Copied the post text to the clipboard. Save image for the picture.', method: 'copy' };
   }
+  return { note: 'Sharing is not available here. Save the image instead.' };
 };
 
 const REVOKE_AFTER_MS = 60_000;

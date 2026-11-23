@@ -30,6 +30,8 @@ const NOT_SHARED = new Set(['internal', 'none', 'search', 'other']);
 
 const MOMENTS = ['share', 'story_complete', 'select_content'];
 
+const SHARES = ['linkedin', 'x', 'native', 'link', 'copy', 'download'].map((method) => `share ${method}`);
+
 type Row = (string | number)[];
 
 interface Fork {
@@ -317,6 +319,7 @@ export const reportSeason = async (reporting: Reporting): Promise<string> => {
     Object.fromEntries(Object.entries(visits).filter(([source]) => !NOT_SHARED.has(source)));
   const told = (key: string, at: 'season' | 'week') => (ga4 === undefined ? '–' : (ga4[at][key] ?? 0));
   const both = (one: string, other: string, at: 'season' | 'week') => `${told(one, at)} / ${told(other, at)}`;
+  const each = (keys: readonly string[], at: 'season' | 'week') => keys.map((key) => told(key, at)).join(' / ');
   const previews = (tally: Tally) => (sum(tally) === 0 ? 'none yet' : `${sum(tally)} (${listed(tally)})`);
   const ga4Day = dayOf(now - TWO_DAYS, 'America/Los_Angeles');
   const sources = Object.keys(ours.visits).length;
@@ -368,7 +371,7 @@ export const reportSeason = async (reporting: Reporting): Promise<string> => {
     table(
       ['Measure', 'Season', 'Last 7 days', 'Source'],
       [
-        ['Share clicks: native / copy', both('share native', 'share copy', 'season'), both('share native', 'share copy', 'week'), 'GA4, consenting visitors only'], // biome-ignore format: one row a line
+        ['Share clicks: LinkedIn / X / native / link / copy / download', each(SHARES, 'season'), each(SHARES, 'week'), 'GA4, consenting visitors only'], // biome-ignore format: one row a line
         ['Link previews (Slack, LinkedIn, …)', previews(ours.unfurls), inWeek(({ unfurls }) => unfurls), 'Store, everyone'], // biome-ignore format: one row a line
         ['Card image fetched by a platform', previews(ours.cardFetches), inWeek(({ cardFetches }) => cardFetches), 'Store, everyone'], // biome-ignore format: one row a line
         ['Views from social sites and shared links', sum(shared(ours.visits)), inWeek(({ visits }) => shared(visits)), 'Store, everyone'], // biome-ignore format: one row a line

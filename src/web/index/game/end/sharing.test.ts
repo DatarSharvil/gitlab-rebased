@@ -1,5 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cardFileName, type SaveDevice, type ShareDevice, saveCard, shareableUrl, shareCard } from './sharing';
+import { lookOf } from './archetypeLooks';
+import type { EndCard } from './endCard';
+import {
+  cardFileName,
+  copyLink,
+  postAddress,
+  postText,
+  type SaveDevice,
+  type ShareDevice,
+  saveCard,
+  shareableUrl,
+  shareCard,
+  sharedLink,
+} from './sharing';
 
 const png = new Blob(['png'], { type: 'image/png' });
 const image = async () => png;
@@ -15,40 +28,168 @@ const request = (device: ShareDevice) => ({
 const cancel = () => Promise.reject(Object.assign(new Error('cancelled'), { name: 'AbortError' }));
 
 describe('shareCard', () => {
-  it('shares the picture through the system sheet where the browser takes files', async () => {
+  it('shares the picture and the post text through the system sheet, and copies the text for an app that drops it', async () => {
     const share = vi.fn(async (_: ShareData) => {});
-
-    expect(await shareCard(request({ canShare: () => true, share }))).toBe('Shared.');
-    expect(share.mock.calls[0]?.[0].files?.[0]?.type).toBe('image/png');
-  });
-
-  it('shares the line and the link where the sheet takes no files', async () => {
-    const share = vi.fn(async (_: ShareData) => {});
-
-    expect(await shareCard(request({ canShare: () => false, share }))).toMatch(/line and the link/);
-    expect(share.mock.calls[0]?.[0]).toMatchObject({ url: 'https://rebased.example/reader' });
-  });
-
-  it('copies the line where there is no sheet', async () => {
     const writeText = vi.fn(async () => {});
 
-    expect(await shareCard(request({ writeText }))).toMatch(/Copied/);
+    expect(await shareCard(request({ canShare: () => true, share, writeText }))).toEqual({
+      note: 'Shared. The post text is on your clipboard too.',
+      method: 'native',
+    });
+    expect(share.mock.calls[0]?.[0].files?.[0]?.type).toBe('image/png');
+    expect(share.mock.calls[0]?.[0].text).toBe('Rebased 2026 · @reader');
     expect(writeText).toHaveBeenCalledWith('Rebased 2026 · @reader');
   });
 
-  it('stops when the reader closes the sheet', async () => {
+  it('shares the post text and the link where the sheet takes no files', async () => {
+    const share = vi.fn(async (_: ShareData) => {});
+
+    expect(await shareCard(request({ canShare: () => false, share }))).toEqual({
+      note: 'Shared the post text and the link. Save image for the picture.',
+      method: 'native',
+    });
+    expect(share.mock.calls[0]?.[0]).toMatchObject({ url: 'https://rebased.example/reader' });
+  });
+
+  it('copies the post text where there is no sheet', async () => {
     const writeText = vi.fn(async () => {});
 
-    expect(await shareCard(request({ canShare: () => true, share: cancel, writeText }))).toBe('Not shared.');
-    expect(writeText).not.toHaveBeenCalled();
+    expect(await shareCard(request({ writeText }))).toEqual({
+      note: 'Copied the post text to the clipboard. Save image for the picture.',
+      method: 'copy',
+    });
+    expect(writeText).toHaveBeenCalledWith('Rebased 2026 · @reader');
+  });
+
+  it('stops when the reader closes the sheet, saying the post text is already on the clipboard', async () => {
+    const writeText = vi.fn(async () => {});
+
+    expect(await shareCard(request({ canShare: () => true, share: cancel, writeText }))).toEqual({
+      note: 'Not shared. The post text is on your clipboard.',
+    });
+    expect(writeText).toHaveBeenCalledWith('Rebased 2026 · @reader');
+  });
+
+  it('stops without mentioning the clipboard where copying failed', async () => {
+    const writeText = async () => Promise.reject(new Error('denied'));
+
+    expect(await shareCard(request({ canShare: () => true, share: cancel, writeText }))).toEqual({
+      note: 'Not shared.',
+    });
   });
 
   it('says to save the image where nothing can share', async () => {
-    expect(await shareCard(request({}))).toMatch(/Save the image instead/);
+    expect((await shareCard(request({}))).note).toMatch(/Save the image instead/);
   });
 
   it('shares an address without its query or fragment', () => {
     expect(shareableUrl('https://rebased.example/reader?code=secret#top')).toBe('https://rebased.example/reader');
+  });
+});
+
+const card: EndCard = {
+  year: '2026',
+  handle: '@reader',
+  archetype: 'engine',
+  look: lookOf('engine'),
+  role: 'Engine',
+  tag: 'Streak keeper',
+  serial: '1234',
+  since: 'since Jan 5 · 200 active days',
+  stats: { mrs: 1471, reviews: 382, people: 50, contrib: 2000, days: 200, projects: 7 },
+  monthly: [],
+  changes: 1853,
+  sample: false,
+};
+
+const shared = {
+  card,
+  picks: ['mrs', 'reviews', 'people'] as const,
+  href: 'https://rebased.example/reader/2026?code=a1',
+};
+
+describe('postText', () => {
+  it('tells the reader’s own year, links their page, and tags GitLab', () => {
+    expect(postText({ ...shared, visitor: false })).toBe(
+      [
+        'My 2026 on GitLab, rebased. Turns out I’m The Engine.',
+        '',
+        '1,471 merge requests · 382 reviews · 50 people I built with',
+        '',
+        'My whole year: rebased.example/reader/2026',
+        'Find out yours at rebased.example',
+        '',
+        '@GitLab #Rebased2026 #GitLab #GitLabRebased #DevOps',
+      ].join('\n'),
+    );
+  });
+
+  it('tells a visitor’s share of someone else’s card in the third person, naming them without an @', () => {
+    const text = postText({ ...shared, visitor: true });
+
+    expect(text).toMatch(/^reader’s 2026 on GitLab, rebased: The Engine\.\n\n/);
+    expect(text).toContain('50 people they built with');
+    expect(text).toContain('Their whole year: rebased.example/reader/2026\nFind out yours at rebased.example');
+    expect(text).not.toContain('@reader');
+  });
+
+  it('names no archetype for a year that reads as none', () => {
+    const none = { ...shared, card: { ...card, archetype: null, role: null } };
+
+    expect(postText({ ...none, visitor: false })).toMatch(/^My 2026 on GitLab, rebased\.\n\n/);
+    expect(postText({ ...none, visitor: true })).toMatch(/^reader’s 2026 on GitLab, rebased\.\n\n/);
+  });
+});
+
+describe('postAddress', () => {
+  it('opens LinkedIn’s composer with the post text, its spaces encoded as %20', () => {
+    const address = postAddress('linkedin', { ...shared, visitor: false });
+
+    expect(address).toMatch(/^https:\/\/www\.linkedin\.com\/feed\/\?shareActive=true&text=My%202026%20on%20GitLab/);
+    expect(new URL(address).searchParams.get('text')).toBe(postText({ ...shared, visitor: false }));
+  });
+
+  it('opens X’s composer with the campaign link and its two hashtags', () => {
+    const address = postAddress('x', { ...shared, visitor: false });
+
+    expect(address).toMatch(/^https:\/\/x\.com\/intent\/post\?text=My%202026/);
+    expect(new URL(address).searchParams.get('text')).toBe(
+      [
+        'My 2026 on GitLab, rebased. Turns out I’m The Engine.',
+        '',
+        '1,471 merge requests · 382 reviews · 50 people I built with',
+        '',
+        'Find out yours: https://rebased.example/reader/2026?utm_source=x&utm_medium=social&utm_campaign=rebased-2026&utm_content=share-button',
+        '',
+        '@GitLab #Rebased2026 #GitLab',
+      ].join('\n'),
+    );
+  });
+});
+
+describe('copyLink', () => {
+  it('copies the page address with the campaign parameters for a copied link', async () => {
+    const writeText = vi.fn(async () => {});
+
+    expect(await copyLink({ writeText }, { ...shared, visitor: false })).toEqual({
+      note: 'Copied the link.',
+      method: 'link',
+    });
+    expect(writeText).toHaveBeenCalledWith(
+      'https://rebased.example/reader/2026?utm_source=share&utm_medium=social&utm_campaign=rebased-2026&utm_content=share-button',
+    );
+  });
+
+  it('says so where the clipboard refuses', async () => {
+    expect(await copyLink({ writeText: async () => Promise.reject(new Error('denied')) }, { ...shared, visitor: false })).toEqual({ note: 'Copying did not work here.' }); // biome-ignore format: one case a line
+  });
+});
+
+describe('sharedLink', () => {
+  it('carries the agreed campaign parameters in place of the query', () => {
+    expect(sharedLink('https://rebased.example/reader/2026?code=secret#top', '2026', 'x')).toBe(
+      'https://rebased.example/reader/2026?utm_source=x&utm_medium=social&utm_campaign=rebased-2026&utm_content=share-button',
+    );
   });
 });
 
