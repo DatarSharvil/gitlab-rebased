@@ -14,7 +14,9 @@ export interface LanguageTally extends Language {
   share: number;
 }
 
-export const languageTally = (mergeRequests: readonly LanguageSource[]): LanguageTally[] => {
+export const languageTally = (
+  mergeRequests: readonly LanguageSource[],
+): { files: number; languages: LanguageTally[] } => {
   const totals = new Map<string, Omit<LanguageTally, 'share'>>();
   let files = 0;
 
@@ -31,7 +33,10 @@ export const languageTally = (mergeRequests: readonly LanguageSource[]): Languag
     }
   }
 
-  return [...totals.values()]
-    .map((tally) => ({ ...tally, share: percentageOf(tally.files, files) }))
-    .sort((a, b) => b.files - a.files);
+  return {
+    files,
+    languages: [...totals.values()]
+      .map((tally) => ({ ...tally, share: percentageOf(tally.files, files) }))
+      .sort((a, b) => b.files - a.files),
+  };
 };

@@ -2,6 +2,8 @@
 import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../../components/CapabilityNotice.vue';
+import { formatFigure } from '../../components/figureFormat';
+import { progressShare } from '../../components/rebased/progressBar';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import RebasedStat from '../../components/rebased/RebasedStat.vue';
 import { formatNumber } from '../../components/utils';
@@ -31,7 +33,9 @@ const {
   }),
 });
 
-const languages = computed(() => languageTally(mergeRequests.value));
+const tally = computed(() => languageTally(mergeRequests.value));
+const languages = computed(() => tally.value.languages);
+const mostFiles = computed(() => languages.value[0]?.files ?? 0);
 </script>
 
 <template>
@@ -47,9 +51,9 @@ const languages = computed(() => languageTally(mergeRequests.value));
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
       <RebasedStat
-        title="Languages"
         :value="languages.length"
-        description="in the files changed"
+        :unit="languages.length === 1 ? 'language' : 'languages'"
+        :description="`across ${formatFigure(tally.files)} changed ${tally.files === 1 ? 'file' : 'files'}`"
         count-up
         class="gl-mb-5"
       />
@@ -64,38 +68,58 @@ const languages = computed(() => languageTally(mergeRequests.value));
         ></div>
       </div>
 
-      <div class="gl-grid gl-grid-cols-2 md:gl-grid-cols-3 gl-gap-3 sm:gl-gap-4">
-        <RebasedCard v-for="language in languages" :key="language.name" variant="subtle" padding="compact">
-          <div class="gl-flex gl-items-center gl-gap-3">
-            <div class="gl-w-3 gl-h-3 gl-rounded-full" :style="{ backgroundColor: language.color }"></div>
-            <h4 class="gl-heading-6 gl-mb-0">{{ language.name }}</h4>
-            <span class="gl-ml-auto gl-text-sm gl-leading-16 gl-text-subtle">{{ language.share.toFixed(1) }}%</span>
-          </div>
-          <dl class="gl-mt-2 gl-mb-0 gl-space-y-1 gl-text-sm gl-leading-16">
-            <div class="gl-flex gl-justify-between">
-              <dt class="gl-text-subtle">Files</dt>
-              <dd class="gl-font-semibold gl-text-strong">{{ language.files }}</dd>
-            </div>
-            <div class="gl-flex gl-justify-between">
-              <dt class="gl-text-subtle">Lines</dt>
-              <dd class="gl-font-semibold gl-text-strong">{{ formatNumber(language.lines) }}</dd>
-            </div>
-            <div class="gl-flex gl-justify-between">
-              <dt class="gl-text-subtle">Added / deleted</dt>
-              <dd class="gl-flex gl-gap-2 gl-font-semibold">
+      <section v-if="languages.length" aria-label="Languages" class="@container gl-max-h-[17.5rem] gl-overflow-y-auto">
+        <table class="gl-w-full gl-text-sm gl-leading-16 gl-tabular-nums">
+          <thead class="gl-sticky gl-top-0 gl-z-1 gl-bg-default">
+            <tr class="gl-text-left gl-text-subtle">
+              <th class="gl-pb-2 gl-font-normal">Language</th>
+              <th class="gl-w-2/5 gl-pb-2 gl-font-normal">Share of files</th>
+              <th class="gl-pb-2 gl-text-right gl-font-normal">Files</th>
+              <th class="gl-hidden @min-[24rem]:gl-table-cell gl-pb-2 gl-text-right gl-font-normal">Lines</th>
+              <th class="gl-hidden @min-[28rem]:gl-table-cell gl-pb-2 gl-text-right gl-font-normal">Added / deleted</th>
+              <th class="gl-hidden @min-[36rem]:gl-table-cell gl-pb-2 gl-text-right gl-font-normal">Additions ratio</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="language in languages" :key="language.name" class="gl-border-t-1 gl-border-subtle">
+              <td class="gl-py-2 gl-pr-3">
+                <span class="gl-flex gl-items-center gl-gap-2 gl-min-w-0">
+                  <span
+                    class="gl-w-3 gl-h-3 gl-shrink-0 gl-rounded-full"
+                    :style="{ backgroundColor: language.color }"
+                  ></span>
+                  <span class="gl-truncate gl-font-semibold gl-text-strong">{{ language.name }}</span>
+                </span>
+              </td>
+              <td class="gl-py-2 gl-pr-3">
+                <span class="gl-flex gl-items-center gl-gap-2">
+                  <span class="gl-flex-1 gl-h-3">
+                    <span
+                      class="gl-block gl-h-full gl-rounded-full"
+                      :style="{
+                        backgroundColor: language.color,
+                        width: `${progressShare(language.files, mostFiles)}%`,
+                      }"
+                    ></span>
+                  </span>
+                  <span class="gl-w-9 gl-text-right gl-text-subtle">{{ language.share.toFixed(1) }}%</span>
+                </span>
+              </td>
+              <td class="gl-py-2 gl-text-right gl-font-semibold gl-text-strong">{{ language.files }}</td>
+              <td class="gl-hidden @min-[24rem]:gl-table-cell gl-py-2 gl-pl-3 gl-text-right">
+                {{ formatNumber(language.lines) }}
+              </td>
+              <td class="gl-hidden @min-[28rem]:gl-table-cell gl-py-2 gl-pl-3 gl-text-right gl-whitespace-nowrap">
                 <span class="gl-text-success">+{{ formatNumber(language.additions) }}</span>
-                <span class="gl-text-danger">−{{ formatNumber(language.deletions) }}</span>
-              </dd>
-            </div>
-            <div class="gl-flex gl-justify-between">
-              <dt class="gl-text-subtle">Additions ratio</dt>
-              <dd class="gl-font-semibold gl-text-strong">
+                <span class="gl-ml-2 gl-text-danger">−{{ formatNumber(language.deletions) }}</span>
+              </td>
+              <td class="gl-hidden @min-[36rem]:gl-table-cell gl-py-2 gl-pl-3 gl-text-right">
                 {{ percentageOf(language.additions, language.lines).toFixed(1) }}%
-              </dd>
-            </div>
-          </dl>
-        </RebasedCard>
-      </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
     </template>
   </RebasedCard>
 </template>

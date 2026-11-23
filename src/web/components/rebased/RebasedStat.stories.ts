@@ -28,6 +28,10 @@ export const UnitAndDescription: Story = {
   decorators: narrow,
 };
 
+export const AsOnePhrase: Story = {
+  args: { title: undefined, value: 37, unit: 'languages', description: 'across 1,240 changed files' },
+};
+
 export const Grid: Story = {
   render: () => ({
     setup: () => () =>
