@@ -21,6 +21,7 @@ import {
 } from './game/engine';
 import type { BeamedOut } from './game/finale';
 import { frameLoop } from './game/frameLoop';
+import type { Point } from './game/gateField';
 import { COARSE, controlFor, controlOf, PORTRAIT_TOUCH } from './game/input';
 import { arrivalAnnouncement } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
@@ -38,6 +39,7 @@ const {
   route,
   onBeamedOut = undefined,
   onRestarted = undefined,
+  onMenu = undefined,
   atmosphere = 1,
   invitation = undefined,
   final = false,
@@ -50,6 +52,7 @@ const {
   route: KeyScript;
   onBeamedOut?: (beamed: BeamedOut) => void;
   onRestarted?: () => void;
+  onMenu?: (runner: Point) => void;
   atmosphere?: number;
   invitation?: Invitation;
   final?: boolean;
@@ -122,6 +125,11 @@ const placeTip = (now: Play) => {
   };
 };
 
+const runnerOnScreen = (now: Play) => ({
+  x: Math.round(now.runner.x) - Math.round(now.cam),
+  y: Math.round(now.runner.y) - Math.round(now.camY) - 6,
+});
+
 const sync = (now: Play, live: boolean) => {
   done.value = now.level.done;
   counted.value = now.level.counted;
@@ -139,10 +147,7 @@ const sync = (now: Play, live: boolean) => {
     else if (live && event.kind === 'beamed-out' && onBeamedOut)
       onBeamedOut({
         got: collected(now),
-        at: {
-          x: Math.round(now.runner.x) - Math.round(now.cam),
-          y: Math.round(now.runner.y) - Math.round(now.camY) - 6,
-        },
+        at: runnerOnScreen(now),
         frame: canvas.value,
       });
     else if (live && event.kind === 'beamed-out') window.setTimeout(() => enter(now, now.level), BEAT_AFTER_BEAM_OUT);
@@ -224,7 +229,16 @@ const refit = () => {
   if (paused) draw();
 };
 
+const askForMenu = () => {
+  if (play && !paused) onMenu?.(runnerOnScreen(play));
+};
+
 const keyDown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && onMenu) {
+    event.preventDefault();
+    if (!event.repeat) askForMenu();
+    return;
+  }
   const control = controlFor(event);
   if (!control || !play || paused) return;
   event.preventDefault();
@@ -259,13 +273,13 @@ const hold = (thumb: 'left' | 'right' | 'jump', down: boolean) => {
 };
 
 const onSkip = () => {
-  if (!play) return;
+  if (!play || paused) return;
   live();
   skip(play);
 };
 
 const onRestart = () => {
-  if (!play) return;
+  if (!play || paused) return;
   live();
   restart(play);
   onRestarted?.();
@@ -325,8 +339,10 @@ onUnmounted(() => {
       :carried="carried"
       :popped="popped"
       :toast="toast"
+      :menu="onMenu !== undefined"
       @skip="onSkip"
       @restart="onRestart"
+      @menu="askForMenu"
     />
     <div class="tips" aria-hidden="true">
       <div

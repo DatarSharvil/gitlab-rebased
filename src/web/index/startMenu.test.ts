@@ -22,6 +22,18 @@ describe('the start screen menu', () => {
   });
 });
 
+describe('the menu inside a level', () => {
+  it('leads with Continue and Restart, and keeps the dashboard for an owner who has not reached the card', () => {
+    expect(labels({ visitor: false, finished: false, fromLevel: true })).toEqual(['Continue', 'Restart', 'Dashboard']);
+  });
+
+  it('offers the rest once the owner has reached the card, or to a visitor', () => {
+    const everything = ['Continue', 'Restart', 'Level select', 'Show your card', 'Dashboard'];
+    expect(labels({ visitor: false, finished: true, fromLevel: true })).toEqual(everything);
+    expect(labels({ visitor: true, finished: false, fromLevel: true })).toEqual(everything.with(3, 'Show the card'));
+  });
+});
+
 describe('the menu cursor', () => {
   it('moves down and up, and wraps around at either end', () => {
     expect([cursorAfter('ArrowDown', 0, 4), cursorAfter('ArrowDown', 3, 4)]).toEqual([1, 0]);

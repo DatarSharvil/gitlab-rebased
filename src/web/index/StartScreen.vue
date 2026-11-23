@@ -18,6 +18,7 @@ const {
   username,
   finished,
   invitation = undefined,
+  fromLevel = false,
 } = defineProps<{
   levels: readonly StoryLevel[];
   dashboardHref: string;
@@ -25,11 +26,12 @@ const {
   username: string;
   finished: boolean;
   invitation?: Invitation;
+  fromLevel?: boolean;
 }>();
 
-const emit = defineEmits<{ play: []; card: []; level: [index: number] }>();
+const emit = defineEmits<{ play: []; card: []; level: [index: number]; resume: [] }>();
 
-const menu = computed(() => menuOf({ visitor: invitation !== undefined, finished }));
+const menu = computed(() => menuOf({ visitor: invitation !== undefined, finished, fromLevel }));
 const pill = computed(() => pillOf(invitation, 'start'));
 const levelSelectAt = computed(() => menu.value.findIndex(({ choice }) => choice === 'levels'));
 
@@ -71,7 +73,8 @@ const card = () => {
 };
 
 const choose = (choice: MenuChoice) => {
-  if (choice === 'play') play();
+  if (choice === 'resume') emit('resume');
+  else if (choice === 'play') play();
   else if (choice === 'levels') void openLevels();
   else if (choice === 'card') card();
   else measure('dashboard_open', { content_type: 'dashboard' });
@@ -79,6 +82,7 @@ const choose = (choice: MenuChoice) => {
 
 const back = () => {
   if (picking.value) void closeLevels();
+  else if (fromLevel) emit('resume');
 };
 
 const moved = (event: KeyboardEvent) => {
@@ -97,7 +101,7 @@ onMounted(() => focusAt(0, { preventScroll: true }));
 </script>
 
 <template>
-  <section class="start-screen game-tokens" aria-labelledby="starth" @keydown.esc="back">
+  <section class="start-screen game-tokens" aria-labelledby="starth" @keydown.esc.stop="back">
     <div class="field" aria-hidden="true"><GateCanvas /></div>
     <p class="lockup">
       <GameLockup /><span class="gl-sr-only">GitLab</span>
@@ -163,11 +167,8 @@ onMounted(() => focusAt(0, { preventScroll: true }));
     </div>
 
     <p class="keys" aria-hidden="true">
-      <template v-if="picking || menu.length > 1">
-        <span><kbd>↑</kbd><kbd>↓</kbd> select</span><span><kbd>⏎</kbd> confirm</span>
-        <span v-if="picking"><kbd>esc</kbd> back</span>
-      </template>
-      <span v-else><kbd>⏎</kbd> start</span>
+      <span><kbd>↑</kbd><kbd>↓</kbd> select</span><span><kbd>⏎</kbd> confirm</span>
+      <span v-if="picking || fromLevel"><kbd>esc</kbd> {{ picking ? 'back' : 'continue' }}</span>
     </p>
   </section>
 </template>

@@ -3,9 +3,11 @@ import {
   backToStart,
   beamedOut,
   createRun,
+  openMenu,
   pickLevel,
   type Run,
   restartRun,
+  resumeLevel,
   skipToCard,
   startRun,
   stepRun,
@@ -125,6 +127,95 @@ describe('the way in from the loader', () => {
     beamedOut(run);
     backToStart(run);
     expect(run.phase).toBe('start');
+  });
+});
+
+describe('the menu inside a level', () => {
+  const playing = (still = false) => {
+    const run = createRun({ levels: 4, still, startScreen: true });
+    pickLevel(run, 1);
+    advance(run, 3);
+    return run;
+  };
+
+  it('closes the field onto the runner and pauses on the menu, the level still entered', () => {
+    const run = playing();
+    expect(openMenu(run)).toEqual([]);
+    expect(run.phase).toBe('closing');
+    expect(advance(run, 0.9)).toEqual([]);
+    expect({ phase: run.phase, index: run.index, chrome: run.chrome }).toEqual({
+      phase: 'start',
+      index: 1,
+      chrome: false,
+    });
+  });
+
+  it('pauses on the menu at once under reduced motion', () => {
+    const run = playing(true);
+    openMenu(run);
+    expect({ phase: run.phase, index: run.index }).toEqual({ phase: 'start', index: 1 });
+  });
+
+  it('opens only from a level being played, and only where the run has a start screen', () => {
+    const wiping = playing();
+    beamedOut(wiping);
+    const opening = createRun({ levels: 4, startScreen: true, straightIn: true });
+    startRun(opening);
+    const without = createRun({ levels: 4 });
+    startRun(without);
+    advance(without, 3);
+    expect([openMenu(wiping), openMenu(opening), openMenu(without)]).toEqual([[], [], []]);
+    expect([wiping.phase, opening.phase, without.phase]).toEqual(['wiping', 'opening', 'playing']);
+  });
+
+  it('flies back into the paused level on Continue, entering nothing, and plays on where it was', () => {
+    const run = playing();
+    openMenu(run);
+    advance(run, 0.9);
+    expect(resumeLevel(run)).toEqual([]);
+    expect(run.phase).toBe('flying');
+    expect(advance(run, 0.9)).toEqual([]);
+    expect(run.phase).toBe('opening');
+    advance(run, 1.5);
+    expect({ phase: run.phase, index: run.index, held: run.held }).toEqual({
+      phase: 'playing',
+      index: 1,
+      held: false,
+    });
+  });
+
+  it('leaves the paused level behind for Restart, a picked level or the card', () => {
+    const restarted = playing();
+    openMenu(restarted);
+    advance(restarted, 0.9);
+    pickLevel(restarted, 0);
+    expect(advance(restarted, 0.9)).toEqual([{ kind: 'entered', index: 0 }]);
+    const picked = playing(true);
+    openMenu(picked);
+    expect(pickLevel(picked, 3)).toEqual([{ kind: 'entered', index: 3 }]);
+    const carded = playing();
+    openMenu(carded);
+    advance(carded, 0.9);
+    skipToCard(carded);
+    expect(advance(carded, 1.5)).toEqual([{ kind: 'ended' }]);
+    expect([restarted.held, picked.held, carded.held]).toEqual([false, false, false]);
+  });
+
+  it('has nothing to continue on a start screen no level was paused under', () => {
+    const run = createRun({ levels: 4, startScreen: true });
+    expect(resumeLevel(run)).toEqual([]);
+    expect(run.phase).toBe('start');
+  });
+
+  it('plays on at once on Continue under reduced motion', () => {
+    const run = playing(true);
+    openMenu(run);
+    expect(resumeLevel(run)).toEqual([]);
+    expect({ phase: run.phase, chrome: run.chrome, held: run.held }).toEqual({
+      phase: 'playing',
+      chrome: true,
+      held: false,
+    });
   });
 });
 
