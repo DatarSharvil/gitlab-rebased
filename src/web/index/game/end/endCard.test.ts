@@ -7,6 +7,7 @@ const year = (overrides: Partial<EndCardSources> = {}): EndCardSources => ({
   totalReviewedMRs: 4,
   totalLinesAdded: 300,
   totalLinesDeleted: 200,
+  shrinkingMRs: 3,
   monthlyMerges: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0],
   totalMergedMRs: 10,
   uniqueCollaborators: 3,

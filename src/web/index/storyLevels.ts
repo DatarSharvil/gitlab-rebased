@@ -1,6 +1,6 @@
 import type { PublishedData } from '~/cli/published_data';
 import type { DayPart } from '../figures/activity';
-import { type Archetype, type ArchetypeKey, archetype } from './archetype';
+import { ARCHETYPE_READS, type Archetype, type ArchetypeKey, archetype } from './archetype';
 import {
   beaconsCopy,
   bigClimbCopy,
@@ -196,14 +196,6 @@ const CLASS_CODES: Record<ArchetypeKey, string> = {
   refactorer: 'RFC',
   artisan: 'ART',
 };
-
-const ARCHETYPE_READS = [
-  'totalAuthoredMRs',
-  'totalReviewedMRs',
-  'totalLinesAdded',
-  'totalLinesDeleted',
-  'totalMergedMRs',
-] as const;
 
 const yourClass: LevelBuilder = {
   shown: () => true,

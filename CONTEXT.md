@@ -187,7 +187,9 @@ Its things count what the level copy says, each plank or bud or window standing 
 _Avoid_: biome, location, theme
 
 **Archetype** — the one of six kinds a reader's year is read as: Guardian, Mentor, Engine, Pioneer, Refactorer,
-Artisan, decided by how much they reviewed against wrote, how much they merged, and what they added against removed.
+Artisan. Each reads one signal of the year against a typical one: reviews per change written, people per change
+touched, merges per active day, lines added per line removed, the share of changes that remove more than they add, and
+lines per change. The furthest lean decides.
 _Avoid_: personality, code personality, Machine, Builder
 
 **Emblem** — an archetype's shape, one per archetype, drawn three ways: flat at the top of the dashboard, as the relic

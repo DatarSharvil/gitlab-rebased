@@ -92,6 +92,24 @@ describe('the line counts', () => {
 
     expect(counted.totalLinesAdded).toBeNull();
     expect(counted.totalLinesDeleted).toBeNull();
+    expect(counted.shrinkingMRs).toBeNull();
+  });
+
+  it('counts the merge requests that removed more than they added, private ones too, and no even one', () => {
+    const counted = figures(
+      authored(
+        [
+          publicMR({ totalLinesAdded: 3, totalLinesDeleted: 40 }),
+          publicMR({ totalLinesAdded: 5, totalLinesDeleted: 5 }),
+        ],
+        [
+          privateMR({ totalLinesAdded: 0, totalLinesDeleted: 1 }),
+          privateMR({ totalLinesAdded: 90, totalLinesDeleted: 6 }),
+        ],
+      ),
+    );
+
+    expect(counted.shrinkingMRs).toBe(2);
   });
 });
 
