@@ -34,7 +34,7 @@ const twoDigits = (figure: number): string => String(figure).padStart(2, '0');
 export const hudOf = (gathering: Gathering): string | undefined => {
   if (gathering.kind === 'queued') return `QUEUE ${twoDigits(gathering.position)}`;
   if (gathering.kind === 'sets') {
-    return `${gathering.until === undefined ? 'RECORD SETS' : 'HELD'} ${twoDigits(gathering.done)} / ${twoDigits(gathering.of)}`;
+    return `${gathering.until === undefined ? 'FETCHING' : 'HELD'} ${twoDigits(gathering.done)} / ${twoDigits(gathering.of)}`;
   }
   if (gathering.kind === 'whole') return `GATHERED ${twoDigits(gathering.of)} / ${twoDigits(gathering.of)}`;
   return undefined;
@@ -63,7 +63,7 @@ const wordOf = (u: number): string => {
 };
 
 const setsLine = (done: number, of: number): LoaderLine => ({
-  label: 'record sets',
+  label: 'fetched',
   value: `${done} of ${of}`,
   done: done === of,
 });
@@ -91,13 +91,13 @@ export const loaderOf = (gathering: Extract<Gathering, { of: number }>, timeZone
     return {
       u: 1,
       word: 'Ready',
-      said: saying(`${gathering.of} of ${gathering.of} record sets`),
+      said: saying(`${gathering.of} of ${gathering.of} fetched`),
       lines: [],
     };
   }
   const { done, of, until } = gathering;
   const u = of === 0 ? 0 : done / of;
-  const sets = `${done} of ${of} record sets`;
+  const sets = `${done} of ${of} fetched`;
 
   if (until === undefined) return { u, word: wordOf(u), said: saying(sets), lines: [setsLine(done, of)] };
   return {

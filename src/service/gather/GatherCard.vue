@@ -140,7 +140,7 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
       </template>
 
       <GatherSets v-if="run" :sets="sets">
-        <span>{{ run.arrivals.length }} of {{ EVERY_SET }} record sets</span>
+        <span>{{ run.arrivals.length }} of {{ EVERY_SET }} fetched</span>
         <span v-if="firstFigure !== undefined">first figure after {{ seconds(firstFigure) }}</span>
         <span v-if="run.endedMs !== undefined">
           {{ run.failure ? 'stopped after' : 'whole run' }} {{ seconds(run.endedMs) }}

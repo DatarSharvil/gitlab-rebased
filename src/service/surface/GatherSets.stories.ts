@@ -9,7 +9,7 @@ const meta = {
     components: { GatherSets, StorySurface },
     setup: () => ({ args }),
     template: `<StorySurface :gathering="{ kind: 'sets', done: 4, of: 9 }">
-      <GatherSets v-bind="args"><span>4 of 9 record sets</span></GatherSets>
+      <GatherSets v-bind="args"><span>4 of 9 fetched</span></GatherSets>
     </StorySurface>`,
   }),
 } satisfies Meta<typeof GatherSets>;
