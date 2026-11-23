@@ -5,15 +5,16 @@ import { letGoOfPointer } from './game/input';
 import { padded } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
 
-const { popped = undefined } = defineProps<{
+const { popped = undefined, menu = false } = defineProps<{
   story: StoryLevel;
   done: boolean;
   carried: readonly boolean[];
   popped?: number;
   toast: { text: string; key: number } | null;
+  menu?: boolean;
 }>();
 
-defineEmits<{ skip: []; restart: [] }>();
+defineEmits<{ skip: []; restart: []; menu: [] }>();
 </script>
 
 <template>
@@ -55,6 +56,17 @@ defineEmits<{ skip: []; restart: [] }>();
           $emit('restart');
         "
         >Restart <kbd aria-hidden="true">R</kbd></RebasedButton
+      >
+      <RebasedButton
+        v-if="menu"
+        category="tertiary"
+        size="small"
+        class="control"
+        @click="
+          letGoOfPointer($event);
+          $emit('menu');
+        "
+        >Menu <kbd aria-hidden="true">Esc</kbd></RebasedButton
       >
     </div>
   </div>

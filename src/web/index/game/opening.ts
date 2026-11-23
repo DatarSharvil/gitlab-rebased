@@ -6,6 +6,7 @@ import { clamp, eio, eo, lerp, mixc, rgba, TAU } from './kitPalette';
 import type { G2 } from './paint';
 
 const CORE = '#fbe7d4';
+const WIDE_OPEN = 1.25;
 
 export interface OpeningField {
   W: number;
@@ -37,7 +38,7 @@ export const drawFlyIn = (X: G2, base: CanvasImageSource, field: OpeningField, W
 export const drawOpening = (X: G2, scratch: HTMLCanvasElement, field: OpeningField, WT: number, from: Point) => {
   const { W, H, cells } = field;
   const { cell, cols, rows, jit, rc } = cells;
-  const rad = Math.hypot(W, H) * 0.78 * eo(clamp(WT / 1.25));
+  const rad = Math.hypot(W, H) * 0.78 * eo(clamp(WT / WIDE_OPEN));
   const MX = contextOf(scratch);
   MX.globalCompositeOperation = 'source-over';
   MX.clearRect(0, 0, W, H);
@@ -73,3 +74,6 @@ export const drawOpening = (X: G2, scratch: HTMLCanvasElement, field: OpeningFie
     X.globalCompositeOperation = 'source-over';
   }
 };
+
+export const drawClosing = (X: G2, scratch: HTMLCanvasElement, field: OpeningField, shut: number, onto: Point) =>
+  drawOpening(X, scratch, field, WIDE_OPEN * (1 - shut), onto);

@@ -21,6 +21,7 @@ const meta = {
           username: fixture.subject.username,
           finished: parameters.finished ?? false,
           invitation: parameters.invitation,
+          fromLevel: parameters.fromLevel ?? false,
         }),
       ]);
   },
@@ -35,3 +36,4 @@ export const Finished: Story = { parameters: { fixture: FIXTURES.guardian, finis
 export const Visitor: Story = { parameters: { fixture: FIXTURES.guardian, invitation: { href: '/' } } };
 export const Minimum: Story = { parameters: { fixture: FIXTURES.minimum, finished: true } };
 export const Maximum: Story = { parameters: { fixture: FIXTURES.maximum, invitation: { href: '/' } } };
+export const Paused: Story = { parameters: { fixture: FIXTURES.guardian, finished: true, fromLevel: true } };

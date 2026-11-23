@@ -1,5 +1,14 @@
 // Ported from kit 2026-11-08: the opening, the wipe and the finale (game.js 1153-1161, 1320-1328, 1402-1412).
-export type RunPhase = 'flying' | 'opening' | 'start' | 'playing' | 'wiping' | 'finale' | 'ended' | 'returning';
+export type RunPhase =
+  | 'flying'
+  | 'opening'
+  | 'start'
+  | 'playing'
+  | 'wiping'
+  | 'finale'
+  | 'ended'
+  | 'returning'
+  | 'closing';
 
 export interface Wipe {
   t: number;
@@ -21,6 +30,7 @@ export interface Run {
   finale: number;
   chrome: boolean;
   entering: number;
+  held: boolean;
 }
 
 export interface RunOptions {
@@ -34,12 +44,15 @@ const WIPE = { full: 2.8, short: 1.2 } as const;
 export const FINALE = 1.45;
 const FLY_IN = 0.85;
 const OPEN = 1.5;
+const CLOSE = 0.8;
 const CHROME_AT = 0.8;
 export const CARD_FROM = 0.2;
 export const SWAP_AT = 0.5;
 export const CARD_UNTIL = 0.84;
 
 export const flight = (run: Pick<Run, 'phase' | 'warp'>) => (run.phase === 'returning' ? FLY_IN - run.warp : run.warp);
+
+export const shut = (run: Pick<Run, 'warp'>) => Math.min(1, run.warp / CLOSE);
 
 export const wipeSeconds = (run: Pick<Run, 'still'>) => (run.still ? WIPE.short : WIPE.full);
 
@@ -54,6 +67,7 @@ export const createRun = ({ levels, still = false, startScreen = false, straight
   finale: 0,
   chrome: false,
   entering: 0,
+  held: false,
 });
 
 const enterLevel = (run: Run, index: number): RunEvent => {
@@ -75,6 +89,7 @@ export const startRun = (run: Run): RunEvent[] => {
 
 export const pickLevel = (run: Run, index: number): RunEvent[] => {
   if (run.phase !== 'start') return [];
+  run.held = false;
   run.entering = Math.min(Math.max(0, index), run.levels - 1);
   run.warp = 0;
   if (run.still) return [playingFrom(run, run.entering)];
@@ -90,6 +105,7 @@ const ended = (run: Run): RunEvent[] => {
 
 export const skipToCard = (run: Run): RunEvent[] => {
   if (run.phase !== 'start') return [];
+  run.held = false;
   if (run.still) return ended(run);
   run.phase = 'finale';
   run.finale = 0;
@@ -117,6 +133,28 @@ export const restartRun = (run: Run): RunEvent[] => {
   run.wipe = null;
   run.finale = 0;
   return [playingFrom(run, 0)];
+};
+
+export const openMenu = (run: Run): RunEvent[] => {
+  if (run.phase !== 'playing' || !run.startScreen) return [];
+  run.held = true;
+  run.warp = 0;
+  run.chrome = false;
+  run.phase = run.still ? 'start' : 'closing';
+  return [];
+};
+
+export const resumeLevel = (run: Run): RunEvent[] => {
+  if (run.phase !== 'start' || !run.held) return [];
+  run.warp = 0;
+  if (!run.still) {
+    run.phase = 'flying';
+    return [];
+  }
+  run.phase = 'playing';
+  run.chrome = true;
+  run.held = false;
+  return [];
 };
 
 export const backToStart = (run: Run): RunEvent[] => {
@@ -153,11 +191,21 @@ export const stepRun = (run: Run, dt: number): RunEvent[] => {
       if (run.warp < FLY_IN) return [];
       run.warp = 0;
       run.phase = 'opening';
-      return [enterLevel(run, run.entering)];
+      return run.held ? [] : [enterLevel(run, run.entering)];
     case 'opening':
       run.warp += dt;
       run.chrome = run.warp >= CHROME_AT;
-      if (run.warp >= OPEN) run.phase = 'playing';
+      if (run.warp >= OPEN) {
+        run.phase = 'playing';
+        run.held = false;
+      }
+      return [];
+    case 'closing':
+      run.warp += dt;
+      if (run.warp >= CLOSE) {
+        run.warp = 0;
+        run.phase = 'start';
+      }
       return [];
     case 'returning':
       run.warp += dt;

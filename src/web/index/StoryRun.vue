@@ -16,17 +16,20 @@ import { type CanvasOf, contextOf } from './game/kitDither';
 import { clamp } from './game/kitPalette';
 import { type RunLevel, runLevels } from './game/levelPlans';
 import { padded } from './game/levelText';
-import { drawFlyIn, drawOpening, type OpeningField } from './game/opening';
+import { drawClosing, drawFlyIn, drawOpening, type OpeningField } from './game/opening';
 import type { KeyScript } from './game/playLevel';
 import {
   backToStart,
   beamedOut,
   createRun,
   flight,
+  openMenu,
   pickLevel,
   type Run,
   type RunEvent,
   restartRun,
+  resumeLevel,
+  shut,
   skipToCard,
   startRun,
   stepRun,
@@ -107,8 +110,10 @@ const gated = computed(
     (!chrome.value && phase.value !== 'ended') ||
     phase.value === 'finale' ||
     phase.value === 'start' ||
-    phase.value === 'returning',
+    phase.value === 'returning' ||
+    phase.value === 'closing',
 );
+const held = ref(false);
 const inLevel = computed(() => ['playing', 'wiping', 'finale'].includes(phase.value));
 const dashboardHref = computed(() => pageHref(context.base ?? '', 'dashboard'));
 
@@ -144,6 +149,7 @@ const handle = (events: RunEvent[]) => {
 const sync = () => {
   if (!run) return;
   phase.value = run.phase;
+  held.value = run.held;
   chrome.value = run.chrome;
   const fade = run.wipe ? wipeAtmosphere(run.wipe.t) : 1;
   if (atmosphere.value !== fade) atmosphere.value = fade;
@@ -160,18 +166,20 @@ const gateFrame = () => {
   return frame;
 };
 
+const fieldNow = () => (field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) });
+const scratchNow = () => (scratch ??= canvasOf(view.W, view.H));
+
 const draw = () => {
   const target = canvas.value;
   if (!target || !run) return;
   const X = contextOf(target);
   if (run.phase === 'flying' || run.phase === 'returning') {
-    field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
     base ??= gateFrame();
-    drawFlyIn(X, base, field, flight(run), point);
+    drawFlyIn(X, base, fieldNow(), flight(run), point);
   } else if (run.phase === 'opening') {
-    field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
-    scratch ??= canvasOf(view.W, view.H);
-    drawOpening(X, scratch, field, run.warp, point);
+    drawOpening(X, scratchNow(), fieldNow(), run.warp, point);
+  } else if (run.phase === 'closing') {
+    drawClosing(X, scratchNow(), fieldNow(), shut(run), point);
   } else if (run.phase === 'finale' && finale) {
     drawFinale(X, finale, run.finale, view.W, view.H);
   } else if (run.wipe && wiping) {
@@ -281,6 +289,20 @@ const toCard = () => {
   sync();
 };
 
+const pauseAt = (runner: Point) => {
+  if (!run) return;
+  handle(openMenu(run));
+  if (run.held) point = runner;
+  sync();
+};
+
+const resume = () => {
+  if (!run) return;
+  base = undefined;
+  handle(resumeLevel(run));
+  sync();
+};
+
 const toMenu = () => {
   if (!run) return;
   skipped.value = false;
@@ -383,7 +405,9 @@ onUnmounted(() => {
       :atmosphere="atmosphere"
       :on-beamed-out="toNext"
       :on-restarted="again"
+      :on-menu="opens === 'boot' ? pauseAt : undefined"
       :invitation="invitation"
+      :paused="held || phase === 'start' || phase === 'closing' || phase === 'flying'"
     />
     <canvas ref="canvas" class="overlay" aria-hidden="true" :style="canvasSize" />
     <LevelCard v-bind="card" />
@@ -395,9 +419,11 @@ onUnmounted(() => {
       :username="context.reader.username"
       :finished="finished"
       :invitation="invitation"
+      :from-level="held"
       @play="pick(0)"
       @card="toCard"
       @level="pick"
+      @resume="resume"
     />
     <EndScreen
       v-if="phase === 'ended'"

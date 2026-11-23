@@ -352,6 +352,37 @@ test.describe('every published page', () => {
       expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
     });
 
+    test('pauses a level on Esc or Menu, Continue playing on where it was and Restart going back to Boot', async ({
+      page,
+    }) => {
+      await started(page);
+      const level = page.locator('.caption .eyebrow i');
+      await page.getByRole('button', { name: 'Skip level and beam to the next' }).click();
+      await expect(level).toHaveText('02');
+
+      await expect(async () => {
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('button', { name: 'Continue' })).toBeFocused({ timeout: 1_000 });
+      }).toPass();
+      await expect(menu(page).locator('[data-item]')).toHaveText(['Continue', 'Restart', 'Dashboard']);
+      const { violations } = await new AxeBuilder({ page }).include('.start-screen').analyze();
+      expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
+      await page.keyboard.press('Enter');
+      await expect(level).toHaveText('02');
+      await expect(menu(page)).toHaveCount(0);
+
+      await page.getByRole('button', { name: /^Menu/ }).click();
+      await expect(page.getByRole('button', { name: 'Continue' })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(menu(page)).toHaveCount(0);
+      await expect(level).toHaveText('02');
+
+      await page.getByRole('button', { name: /^Menu/ }).click();
+      await menu(page).getByRole('button', { name: 'Restart' }).click();
+      await expect(level).toHaveText('01');
+      await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
+    });
+
     test('counts a link straight to the card as reaching it, and offers every option after', async ({ page }) => {
       await page.goto('/index.html#card', { waitUntil: 'load' });
       await page.getByRole('button', { name: 'Main menu' }).click();
