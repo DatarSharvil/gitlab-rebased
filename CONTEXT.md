@@ -173,6 +173,10 @@ _Avoid_: player, protagonist, avatar, lead block
 more of its collar. What the reader reads calls it an artifact, the kit's word: the HUD, Boot and the end screen.
 _Avoid_: artifact, which here is a claude.ai page
 
+**Side quest** — a small game beside the run, not a level: its own map, rules and score, in `src/web/sideQuest/`,
+handed where it is played and never a figure. Bug run, a placeholder name, is the first, and on no page yet.
+_Avoid_: minigame, easter egg, level
+
 **Gate field** — a dithered beam over a breathing grid. Every service page stands on it, with the HUD, except while a
 gather is queued, running or just whole: then the page is the loader, its field filling as the record sets arrive.
 _Avoid_: opening frame, ground, service ground, theme

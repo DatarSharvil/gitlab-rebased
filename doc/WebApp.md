@@ -27,6 +27,7 @@ src/web/
 │   └── rebased/         # Rebased components, and the share card
 ├── dashboard/, data/    # One per page: its view, its islands, the figures only it reads
 ├── index/               # The homepage's run, and the year it reads, which the dashboard and share card read too
+├── sideQuest/           # Small games beside the run, on no page yet
 ├── projections/         # What each page publishes: the published data cut down to a reading
 ├── figures/             # The figures more than one page reads, computed over a projection
 ├── pages/               # Astro page routes
