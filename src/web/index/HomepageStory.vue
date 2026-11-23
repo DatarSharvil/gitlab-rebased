@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import type { YearAt } from '../components/yearMenu';
 import StoryRun from './StoryRun.vue';
 import { type StorySources, storyFigures } from './storyFigures';
 import type { StoryContext } from './storyLevels';
@@ -15,6 +16,7 @@ const props = defineProps<{
   gitlabYear: string;
   capabilities: StoryCapabilities;
   base: string;
+  years?: readonly YearAt[];
 }>();
 
 const figures = computed(() => {
@@ -30,5 +32,5 @@ const context = computed<StoryContext>(() => ({
 </script>
 
 <template>
-  <StoryRun :figures="figures" :context="context" />
+  <StoryRun :figures="figures" :context="context" :years="years" />
 </template>

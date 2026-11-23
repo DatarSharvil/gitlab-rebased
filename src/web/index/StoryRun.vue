@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watc
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import { measure } from '../components/measure';
 import { pageHref } from '../components/sitePages';
+import type { YearAt } from '../components/yearMenu';
 import { type DeepLink, deepLinkOf, FROM_LOADER } from './deepLink';
 import EndScreen from './EndScreen.vue';
 import './game/gameTokens.css';
@@ -52,10 +53,12 @@ const {
   figures,
   context,
   opens = 'boot',
+  years = undefined,
 } = defineProps<{
   figures: StoryFigures;
   context: StoryContext;
   opens?: RunOpening;
+  years?: readonly YearAt[];
 }>();
 
 interface Playing {
@@ -434,6 +437,7 @@ onUnmounted(() => {
       :finished="finished"
       :invitation="invitation"
       :from-level="held"
+      :years="years"
       @play="pick(0)"
       @card="toCard"
       @level="pick"

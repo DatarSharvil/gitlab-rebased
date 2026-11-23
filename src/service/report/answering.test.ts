@@ -109,32 +109,35 @@ describe('what the service answers at a subject’s address', () => {
 
     expect(answer.kind).toBe('nothing');
     expect(answer.kind === 'nothing' && answer.year).toBeUndefined();
-    expect(answer.kind === 'nothing' && answer.years).toEqual([{ year: YEAR, gatheredAt: GATHERED.gatheredAt }]);
+    expect(answer.kind === 'nothing' && answer.years).toEqual([{ year: YEAR, at: `/${SUBJECT}/${YEAR}` }]);
   });
 
-  it('offers the years it does hold at an address no report of theirs is at', async () => {
+  it('offers the stories of the years it does hold, newest first, at an address no report of theirs is at', async () => {
     const store = await storeOf(A_FINISHED_YEAR, YEAR);
-    const answer = await answering(`/${SUBJECT}/2019`, '2019', asAnyone(store));
+    const answer = await answering(`/${SUBJECT}/2019/dashboard`, '2019/dashboard', asAnyone(store));
 
     expect(answer.kind).toBe('nothing');
     expect(answer.kind === 'nothing' && answer.year).toBe('2019');
     expect(answer.kind === 'nothing' && answer.years).toEqual([
-      { year: YEAR, gatheredAt: GATHERED.gatheredAt },
-      { year: A_FINISHED_YEAR, gatheredAt: GATHERED.gatheredAt },
+      { year: YEAR, at: `/${SUBJECT}/${YEAR}` },
+      { year: A_FINISHED_YEAR, at: `/${SUBJECT}/${A_FINISHED_YEAR}` },
     ]);
   });
 
-  it('names when each year it offers on a page was gathered', async () => {
-    const store = await storeOf(YEAR);
-    const midYear = { ...GATHERED, gatheredAt: `${A_FINISHED_YEAR}-09-01T14:00:00.000Z` };
-
-    await saved(store, A_FINISHED_YEAR, midYear);
-    const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asAnyone(store));
+  it('offers each year held on a page at that page of it, newest first', async () => {
+    const store = await storeOf(A_FINISHED_YEAR, YEAR);
+    const answer = await answering(`/${SUBJECT}/${YEAR}/dashboard`, `${YEAR}/dashboard`, asAnyone(store));
 
     expect(answer.kind === 'page' && answer.years).toEqual([
-      { year: YEAR, gatheredAt: GATHERED.gatheredAt },
-      { year: A_FINISHED_YEAR, gatheredAt: midYear.gatheredAt },
+      { year: YEAR, at: `/${SUBJECT}/${YEAR}/dashboard` },
+      { year: A_FINISHED_YEAR, at: `/${SUBJECT}/${A_FINISHED_YEAR}/dashboard` },
     ]);
+  });
+
+  it('serves a year held from before 2025, which no run gathers any more', async () => {
+    const answer = await answering(`/${SUBJECT}/2024`, '2024', asAnyone(await storeOf('2024')));
+
+    expect(answer.kind === 'page' && answer.served.year).toBe('2024');
   });
 
   it('answers with the page at the one address that page has', async () => {

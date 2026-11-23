@@ -5,6 +5,7 @@ import EnterBar from '~/web/components/EnterBar.vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedFormSelect from '~/web/components/rebased/RebasedFormSelect.vue';
 import { FROM_LOADER } from '~/web/index/deepLink';
+import { LOADER_BAR_WIDTH } from '~/web/index/game/gateLoader';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import { type YearHeld, yearsToGather } from '../serving/yourYears';
@@ -171,6 +172,12 @@ const invitation = computed(() => {
 </template>
 
 <style scoped>
+div > .start {
+  align-self: center;
+  width: v-bind(LOADER_BAR_WIDTH);
+  max-width: 100%;
+  padding: 0 48px 0 0;
+}
 .glink {
   align-self: center;
   width: auto;

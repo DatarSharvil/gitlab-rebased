@@ -7,10 +7,10 @@ import DataTables from './DataTables.astro';
 
 type Props = PageView<typeof dataData>;
 
-const { data, year, base } = Astro.props;
+const { data, year, years, base } = Astro.props;
 ---
 
-<PageShell currentPage="data" base={base} userInfo={data.userInfo}>
+<PageShell currentPage="data" base={base} year={year} years={years} userInfo={data.userInfo}>
   {Astro.slots.has('controls') && <slot name="controls" slot="controls" />}
 
   <PageHeader

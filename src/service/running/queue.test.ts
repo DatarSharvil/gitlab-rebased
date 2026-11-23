@@ -910,4 +910,11 @@ describe('a gather the command line asked for', () => {
     await expect(gatherAsAsked(AS_ASKED, { withheld: 'member of a group' }, open)).rejects.toThrow('member of a group');
     expect(counted.opened).toBe(0);
   });
+
+  it('refuses a year before 2025, and opens no store', async () => {
+    const { counted, open } = opening();
+
+    await expect(gatherAsAsked({ ...AS_ASKED, year: 2024 }, THE_SERVICE_ACCOUNT, open)).rejects.toThrow('2025');
+    expect(counted.opened).toBe(0);
+  });
 });

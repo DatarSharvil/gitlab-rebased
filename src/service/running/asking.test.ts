@@ -71,6 +71,18 @@ describe('asking for a run', () => {
     expect(await store.season(2026)).toMatchObject({ started: 1 });
   });
 
+  it.each([
+    ['before 2025', 2024],
+    ['after this one', 2028],
+  ])('answers 400 to a year %s, queueing nothing', async (_case, year) => {
+    const { store, deps, aSession } = asking();
+    const answer = await askForARun(posting({ year }, await aSession()), deps);
+
+    expect(answer.status).toBe(400);
+    expect(await answer.json()).toEqual({ refused: expect.stringContaining('from 2025') });
+    expect(await store.runs(EVERY_RUN)).toEqual([]);
+  });
+
   it('counts nobody as starting once the service is shutting down, nothing being queued', async () => {
     const { store, deps, aSession } = asking();
 

@@ -4,15 +4,21 @@ import DarkModeToggle from './DarkModeToggle.astro';
 import type { Subject } from './pageView';
 import RebasedAvatar from './rebased/RebasedAvatar.vue';
 import RebasedButton from './rebased/RebasedButton.vue';
+import RebasedDisclosureDropdown from './rebased/RebasedDisclosureDropdown.vue';
 import { NAVIGATED_PAGES, pageHref } from './sitePages';
+import { type YearAt, yearMenuOf } from './yearMenu';
 
 interface Props {
   currentPage: PagePath;
   base: string;
+  year: string;
+  years?: readonly YearAt[] | undefined;
   userInfo: Subject;
 }
 
-const { currentPage, base, userInfo } = Astro.props;
+const { currentPage, base, year, years, userInfo } = Astro.props;
+
+const yearMenu = years && yearMenuOf(years, year);
 ---
 
 <nav
@@ -43,6 +49,22 @@ const { currentPage, base, userInfo } = Astro.props;
   >
     <RebasedAvatar slot="icon" entityName={userInfo.name || userInfo.username} src={userInfo.avatarUrl} size={32} />
   </RebasedButton>
+  {years && (
+    <>
+      <span class="gl-mx-1 gl-h-5 gl-w-px gl-shrink-0 bg-(--gl-border-color-default)" aria-hidden="true"></span>
+      {yearMenu ? (
+        <RebasedDisclosureDropdown
+          client:load
+          toggleText={year}
+          items={yearMenu}
+          placement="bottom-end"
+          toggleClass="gl-rounded-full"
+        />
+      ) : (
+        <span class="gl-px-4 gl-text-base gl-leading-20 gl-font-semibold">{year}</span>
+      )}
+    </>
+  )}
 </nav>
 
 <style>

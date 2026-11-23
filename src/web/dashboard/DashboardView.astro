@@ -18,10 +18,10 @@ import GitLabSocialNetwork from './people/GitLabSocialNetwork.vue';
 
 type Props = PageView<typeof dashboardData>;
 
-const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
+const { data, year, years, instanceUrl, lastUpdated, base } = Astro.props;
 ---
 
-<PageShell currentPage="dashboard" base={base} userInfo={data.userInfo}>
+<PageShell currentPage="dashboard" base={base} year={year} years={years} userInfo={data.userInfo}>
   {Astro.slots.has('controls') && <slot name="controls" slot="controls" />}
   <RebasedDashboardHero
     userInfo={data.userInfo}

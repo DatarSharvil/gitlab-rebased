@@ -3,6 +3,7 @@ import { isYear } from '~/shared/years';
 import { EVERY_SET } from '../gather/gathering';
 import { log } from '../logging/serviceLog';
 import type { RunQueue } from '../running/queue';
+import { FIRST_YEAR } from '../serving/firstYear';
 import type { GatherRun, Store } from '../serving/store';
 import { A_BATCH, A_PASSWORD, refusedUnread } from '../writing/admitting';
 import { admits, PASSWORD_FIELD, unlocked, unlockedCookie } from './gate';
@@ -36,7 +37,7 @@ const LISTED = /[\s,]+/;
 
 const REFUSALS = {
   usernames: 'Name each username GitLab issued, separated by spaces, commas or lines.',
-  years: 'Name each year as four digits, up to this one.',
+  years: `Name each year as four digits, from ${FIRST_YEAR} up to this one.`,
   many: `Queue at most ${MOST_RUNS} runs at once.`,
   unavailable: 'Runs are unavailable here: this service has no account to gather as.',
   chunk: `Run or stop a chunk from 1 to ${CHUNKS}.`,
@@ -214,7 +215,10 @@ export const queuedBy = async (request: Request, queueing: Queueing): Promise<Re
   if (usernames.length === 0 || !usernames.every((username) => A_USERNAME.test(username))) {
     return refusedWith('usernames');
   }
-  if (years.length === 0 || !years.every((year) => isYear(year) && Number(year) <= thisYear)) {
+  if (
+    years.length === 0 ||
+    !years.every((year) => isYear(year) && Number(year) >= FIRST_YEAR && Number(year) <= thisYear)
+  ) {
     return refusedWith('years');
   }
   if (usernames.length * years.length > MOST_RUNS) return refusedWith('many');

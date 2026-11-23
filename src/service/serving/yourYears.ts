@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FIRST_YEAR } from './firstYear';
 
 const heldSchema = z.object({
   years: z.array(z.object({ year: z.string(), at: z.string().regex(/^\/[^/]/), gatheredAt: z.iso.datetime() })),
@@ -21,7 +22,7 @@ export const yourYears = async (send: typeof fetch = fetch): Promise<YearHeld[]>
 export const yearsToGather = (joinedAt: string, now: number): number[] => {
   const thisYear = new Date(now).getUTCFullYear();
   const joined = new Date(joinedAt).getUTCFullYear();
-  const first = Number.isNaN(joined) ? thisYear : Math.min(joined, thisYear);
+  const first = Number.isNaN(joined) ? thisYear : Math.min(Math.max(joined, FIRST_YEAR), thisYear);
 
   return Array.from({ length: thisYear - first + 1 }, (_, back) => thisYear - back);
 };

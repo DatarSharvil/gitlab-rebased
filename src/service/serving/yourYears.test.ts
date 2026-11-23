@@ -44,7 +44,11 @@ describe('the years a viewer may ask to gather', () => {
   const NOW = Date.parse('2026-10-07T12:00:00Z');
 
   it('are every year from their account’s creation up to this one, newest first', () => {
-    expect(yearsToGather('2023-06-01T08:00:00Z', NOW)).toEqual([2026, 2025, 2024, 2023]);
+    expect(yearsToGather('2026-06-01T08:00:00Z', Date.parse('2028-03-01T12:00:00Z'))).toEqual([2028, 2027, 2026]);
+  });
+
+  it('begin at 2025 for an account created before it', () => {
+    expect(yearsToGather('2023-06-01T08:00:00Z', NOW)).toEqual([2026, 2025]);
   });
 
   it.each([

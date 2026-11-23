@@ -5,7 +5,7 @@ import Footer from './Footer.astro';
 import { PAGE_CONTAINER } from './pageContainer';
 import type { PageView, Subject } from './pageView';
 
-type Props = Pick<PageView<() => unknown>, 'base'> & {
+type Props = Pick<PageView<() => unknown>, 'base' | 'year' | 'years'> & {
   currentPage: PagePath;
   userInfo: Subject;
   bleed?: boolean;
@@ -13,11 +13,11 @@ type Props = Pick<PageView<() => unknown>, 'base'> & {
   actionBar?: boolean;
 };
 
-const { currentPage, base, userInfo, bleed = false, footer = true, actionBar = true } = Astro.props;
+const { currentPage, base, year, years, userInfo, bleed = false, footer = true, actionBar = true } = Astro.props;
 ---
 
 <div id="container" class:list={['gl-relative gl-flex gl-flex-col', { 'gl-min-h-screen': !bleed }]}>
-  {actionBar && <ActionBar currentPage={currentPage} base={base} userInfo={userInfo} />}
+  {actionBar && <ActionBar currentPage={currentPage} base={base} year={year} years={years} userInfo={userInfo} />}
 
   <main class:list={['gl-flex-1', bleed ? 'gl-relative' : ['gl-pt-11', PAGE_CONTAINER]]}>
     {Astro.slots.has('controls') && (

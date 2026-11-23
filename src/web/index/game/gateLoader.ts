@@ -120,6 +120,12 @@ const paintHeat = (field: LoaderField, u: number) => {
   field.heatU = u;
 };
 
+const FRAME_OF_FIELD = 0.46;
+
+const BAR_OF_FRAME = 0.6;
+
+export const LOADER_BAR_WIDTH = `calc(${FRAME_OF_FIELD * BAR_OF_FRAME} * 100vw)`;
+
 export const loaderCentre = (field: Pick<LoaderField, 'W' | 'H'>): Point => ({ x: field.W / 2, y: field.H * 0.44 });
 
 export const drawLoader = (X: G2, field: LoaderField, { t: GT, u, T, still }: LoaderMoment) => {
@@ -164,7 +170,7 @@ export const drawLoader = (X: G2, field: LoaderField, { t: GT, u, T, still }: Lo
         }
       }
   }
-  const fw = W * 0.46;
+  const fw = W * FRAME_OF_FIELD;
   const fh = H * 0.3;
   const FR = '#d8d4e0';
   X.globalAlpha = still ? 1 : clamp((GT - 0.35) / 0.45);
@@ -190,7 +196,7 @@ export const drawLoader = (X: G2, field: LoaderField, { t: GT, u, T, still }: Lo
     X.fillRect(px - 5, py, 11, 1);
     X.fillRect(px, py - 5, 1, 11);
   }
-  const bw = Math.round(fw * 0.6);
+  const bw = Math.round(fw * BAR_OF_FRAME);
   const bx = Math.round(cx - bw / 2);
   const by = Math.round(cy + H * 0.055);
   const fill = Math.round(u * bw);
