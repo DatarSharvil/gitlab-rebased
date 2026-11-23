@@ -206,7 +206,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
       const fallen = { x: (breaks[0]?.x ?? 0) + 14, w: 16, y: PY - 9 };
       plats.push({ ...fallen, noRespawn: true });
       const pillar = { x: Math.round(LW * 0.38), w: 22, h: 38 };
-      plats.push({ x: pillar.x, w: pillar.w, y: PY - pillar.h });
+      plats.push({ x: pillar.x, w: pillar.w, y: PY - pillar.h, solid: true });
       const notches: Notch[] = [];
       for (let i = 0; i <= 24; i++) {
         const a = Math.PI - (i / 24) * Math.PI;

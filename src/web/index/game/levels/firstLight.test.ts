@@ -4,7 +4,7 @@ import { EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
 import { storyLevels } from '../../storyLevels';
 import { createPlay, type Play } from '../engine';
-import { atMoment, playLevel } from '../playLevel';
+import { atMoment, driven, playLevel } from '../playLevel';
 import { type FirstLightLevel, firstLight } from './firstLight';
 import { firstLightRoute } from './firstLightRoute';
 
@@ -17,6 +17,14 @@ const mapValues = (fixtures: typeof FIXTURES): Record<string, StoryFigures> =>
 
 const litHours = (level: FirstLightLevel) =>
   level.notches.filter((notch) => notch.used && notch.lit > 0).map((notch) => notch.i);
+
+const pastFirstBreak = () => {
+  const play = createPlay(firstLight(story(12))) as Play & { level: FirstLightLevel };
+  driven(play, () => ({}), 1.3);
+  const gap = play.level.breaks[0];
+  play.runner.x = (gap?.x ?? 0) + (gap?.w ?? 0) + 10;
+  return play;
+};
 
 describe('First light', () => {
   it('reads the clock across the terrace, lights the afternoon, then beams out from the pad', () => {
@@ -98,6 +106,32 @@ describe('First light', () => {
       y: level.geometry.PY,
       air: 0,
     });
+  });
+
+  it('stops a runner who does not jump at the pillar’s left side', () => {
+    const play = pastFirstBreak();
+    driven(play, () => ({ right: true }), 4);
+
+    expect(play.runner.x).toBe(play.level.pillar.x - 6);
+  });
+
+  it('gets the runner over the pillar with one jump from the ground', () => {
+    const play = pastFirstBreak();
+    const { pillar } = play.level;
+    const route = firstLightRoute();
+    let jumps = 0;
+    driven(
+      play,
+      (now) => {
+        const keys = route(now);
+        if (keys.jump) jumps++;
+        return keys;
+      },
+      4,
+      (now) => now.runner.x > pillar.x + pillar.w + 6,
+    );
+
+    expect({ past: play.runner.x > pillar.x + pillar.w + 6, jumps }).toEqual({ past: true, jumps: 1 });
   });
 
   it('draws every moment of a run across the terrace', () => {
