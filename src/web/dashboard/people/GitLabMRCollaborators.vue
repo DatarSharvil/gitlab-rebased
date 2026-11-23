@@ -136,7 +136,7 @@ const barChartOption = computed<EChartsOption>(() => {
         return html`${rows[0].axisValueLabel ?? ''}: ${Number(rows[0].value)} commits`;
       },
     },
-    grid: { left: '3%', right: '5%', bottom: isMobile.value ? '5%' : 90, top: 60, containLabel: true },
+    grid: { left: '3%', right: '5%', bottom: isMobile.value ? '5%' : variant.value === 'C' ? 24 : 90, top: 60, containLabel: true },
     xAxis: isMobile.value ? commitAxis : collaboratorAxis,
     yAxis: isMobile.value ? collaboratorAxis : commitAxis,
     series: [
@@ -237,7 +237,7 @@ const barChartOption = computed<EChartsOption>(() => {
 
     <!-- C: chips like Top interactions; a bar or a chip opens the person panel, which replaces the lists -->
     <template v-else>
-      <ul class="gl-mt-5 gl-flex gl-flex-wrap gl-gap-2">
+      <ul class="gl-mt-3 gl-flex gl-flex-wrap gl-gap-2">
         <li v-for="collaborator in chips" :key="collaborator.username">
           <button
             type="button"
