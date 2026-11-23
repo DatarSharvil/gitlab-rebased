@@ -130,7 +130,7 @@ test.describe('a run a signed-in subject asks for', () => {
     await signedIn(context, baseURL ?? '', THE_SUBJECT, AN_HOUR_MS);
     await page.goto('/');
     await page.getByRole('button', { name: `Gather my ${THIS_YEAR}` }).click();
-    await page.getByRole('link', { name: 'Start your run' }).click({ timeout: 50_000 });
+    await page.getByRole('link', { name: 'Start', exact: true }).click({ timeout: 50_000 });
 
     await expect(page).toHaveTitle(`GitLab Rebased ${THIS_YEAR} - @${THE_SUBJECT.username}`);
   });
@@ -160,7 +160,7 @@ test.describe('a run a signed-in subject asks for', () => {
     await page.goto('/');
     await page.getByLabel('Year to gather').selectOption(YEAR);
     await page.getByRole('button', { name: `Gather my ${YEAR} again` }).click();
-    await page.getByRole('link', { name: 'Start your run' }).click({ timeout: 50_000 });
+    await page.getByRole('link', { name: 'Start', exact: true }).click({ timeout: 50_000 });
 
     await expect(page).toHaveTitle(`GitLab Rebased ${YEAR} - @${THE_SUBJECT.username}`);
   });

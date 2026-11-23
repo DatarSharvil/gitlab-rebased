@@ -31,7 +31,6 @@ export const levelMeta = (plan: LevelPlan): Meta<LevelArgs> => ({
         moment: args.moment,
         route: plan.route(),
         invitation: parameters.invitation,
-        whoseYear: `@${context.reader.username}'s ${FIXTURE_YEAR}`,
       });
   },
 });

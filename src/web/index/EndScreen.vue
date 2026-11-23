@@ -48,6 +48,7 @@ const {
   levels = 13,
   played = true,
   invitation = undefined,
+  dashboardHref = undefined,
 } = defineProps<{
   figures: EndCardSources;
   username: string;
@@ -56,9 +57,10 @@ const {
   levels?: number;
   played?: boolean;
   invitation?: Invitation;
+  dashboardHref?: string;
 }>();
 
-const emit = defineEmits<{ replay: [] }>();
+const emit = defineEmits<{ menu: [] }>();
 
 const COUNT = { from: 830, each: 60, for: 600 } as const;
 const FOCUS_AFTER = { full: 450, still: 50 } as const;
@@ -457,8 +459,15 @@ onUnmounted(() => {
           <RebasedButton class="glink" category="tertiary" :aria-expanded="archOpen" @click="toggleArchetypes">
             All archetypes
           </RebasedButton>
-          <RebasedButton class="glink" category="tertiary" title="R restarts at any time" @click="emit('replay')">
-            Run again
+          <RebasedButton class="glink" category="tertiary" @click="emit('menu')">Main menu</RebasedButton>
+          <RebasedButton
+            v-if="dashboardHref"
+            class="glink"
+            category="tertiary"
+            :href="dashboardHref"
+            @click="measured('dashboard_open', { content_type: 'dashboard' })"
+          >
+            Dashboard
           </RebasedButton>
           <small aria-live="polite">{{ note }}</small>
         </div>

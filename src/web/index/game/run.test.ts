@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  backToStart,
   beamedOut,
   createRun,
   pickLevel,
-  playFromStart,
   type Run,
   restartRun,
   skipToCard,
@@ -54,95 +54,119 @@ describe('the start screen', () => {
   const waiting = (levels = 4, still = false) => {
     const run = createRun({ levels, still, startScreen: true });
     startRun(run);
-    advance(run, 1.6);
     return run;
   };
 
-  it('pauses on the first level once the field has opened, and waits there', () => {
+  it('comes first, before any level is entered, and waits there', () => {
     const run = waiting();
     expect(advance(run, 30)).toEqual([]);
-    expect({ phase: run.phase, index: run.index }).toEqual({ phase: 'start', index: 0 });
+    expect({ phase: run.phase, index: run.index }).toEqual({ phase: 'start', index: -1 });
   });
 
-  it('shows at once under reduced motion', () => {
-    const run = createRun({ levels: 4, still: true, startScreen: true });
-    startRun(run);
-    expect(run.phase).toBe('start');
-  });
-
-  it('plays on from the first level without entering it again', () => {
-    const run = waiting();
-    expect(playFromStart(run)).toEqual([]);
-    expect({ phase: run.phase, index: run.index }).toEqual({ phase: 'playing', index: 0 });
-  });
-
-  it('wipes to a picked level, then carries on in order', () => {
-    const run = waiting();
-    pickLevel(run, 2);
-    expect(run.wipe?.to).toBe(2);
-    expect(advance(run, 3)).toEqual([{ kind: 'entered', index: 2 }]);
-    beamedOut(run);
-    expect(advance(run, 3)).toEqual([{ kind: 'entered', index: 3 }]);
-  });
-
-  it('plays on when the first level is picked', () => {
+  it('flies into the first level on Start, enters it as the blocks arrive, and opens onto it', () => {
     const run = waiting();
     expect(pickLevel(run, 0)).toEqual([]);
-    expect({ phase: run.phase, wipe: run.wipe }).toEqual({ phase: 'playing', wipe: null });
-  });
-
-  it('skips to the end screen without the finale', () => {
-    const run = waiting();
-    expect(skipToCard(run)).toEqual([{ kind: 'ended' }]);
-    expect(run.phase).toBe('ended');
-  });
-
-  it('skips to the end screen from the opening, the way a link to the card does', () => {
-    const run = createRun({ levels: 4, startScreen: true });
-    startRun(run);
-    expect(skipToCard(run)).toEqual([{ kind: 'ended' }]);
-  });
-
-  it('takes no choice once it has left', () => {
-    const run = waiting();
-    playFromStart(run);
-    expect([pickLevel(run, 2), skipToCard(run)]).toEqual([[], []]);
-    expect(run.phase).toBe('playing');
-  });
-
-  it('is skipped by running again, straight onto the first level', () => {
-    const run = waiting();
-    skipToCard(run);
-    expect(restartRun(run)).toEqual([{ kind: 'entered', index: 0 }]);
-    expect(run.phase).toBe('playing');
-  });
-});
-
-describe('the way in from the loader', () => {
-  const flying = (still = false) => {
-    const run = createRun({ levels: 4, still, startScreen: true, flyIn: true });
-    startRun(run);
-    return run;
-  };
-
-  it('enters the first level once the blocks have arrived, then opens onto the start screen', () => {
-    const run = flying();
     expect(advance(run, 0.8)).toEqual([]);
     expect(run.phase).toBe('flying');
     expect(advance(run, 0.1)).toEqual([{ kind: 'entered', index: 0 }]);
     expect(run.phase).toBe('opening');
     advance(run, 1.5);
+    expect(run.phase).toBe('playing');
+  });
+
+  it('enters the first level at once on Start under reduced motion', () => {
+    const run = waiting(4, true);
+    expect(pickLevel(run, 0)).toEqual([{ kind: 'entered', index: 0 }]);
+    expect({ phase: run.phase, chrome: run.chrome }).toEqual({ phase: 'playing', chrome: true });
+  });
+
+  it('flies into a picked level, then carries on in order', () => {
+    const run = waiting();
+    expect(pickLevel(run, 2)).toEqual([]);
+    expect(advance(run, 0.9)).toEqual([{ kind: 'entered', index: 2 }]);
+    advance(run, 1.5);
+    beamedOut(run);
+    expect(advance(run, 3)).toEqual([{ kind: 'entered', index: 3 }]);
+  });
+
+  it('streams into the card through the finale, entering no level', () => {
+    const run = waiting();
+    expect(skipToCard(run)).toEqual([]);
+    expect(run.phase).toBe('finale');
+    expect(advance(run, 1.5)).toEqual([{ kind: 'ended' }]);
+    expect({ phase: run.phase, index: run.index }).toEqual({ phase: 'ended', index: -1 });
+  });
+
+  it('opens the card at once under reduced motion', () => {
+    const run = waiting(4, true);
+    expect(skipToCard(run)).toEqual([{ kind: 'ended' }]);
+  });
+
+  it('takes no choice once it has left', () => {
+    const run = waiting();
+    pickLevel(run, 0);
+    expect([pickLevel(run, 2), skipToCard(run), pickLevel(run, 0)]).toEqual([[], [], []]);
+    expect(run.phase).toBe('flying');
+  });
+});
+
+describe('the way in from the loader', () => {
+  it('skips the start screen and opens straight onto the first level', () => {
+    const run = createRun({ levels: 4, startScreen: true, straightIn: true });
+    expect(startRun(run)).toEqual([{ kind: 'entered', index: 0 }]);
+    expect(run.phase).toBe('opening');
+    advance(run, 1.6);
+    expect(run.phase).toBe('playing');
+  });
+
+  it('still goes back to the start screen from the card', () => {
+    const run = createRun({ levels: 1, still: true, startScreen: true, straightIn: true });
+    startRun(run);
+    beamedOut(run);
+    backToStart(run);
+    expect(run.phase).toBe('start');
+  });
+});
+
+describe('the way back from the card', () => {
+  it('streams back to the start screen, and Start flies into the first level again', () => {
+    const run = createRun({ levels: 4, startScreen: true });
+    skipToCard(run);
+    advance(run, 1.5);
+    expect(backToStart(run)).toEqual([]);
+    expect(run.phase).toBe('returning');
+    expect(advance(run, 0.9)).toEqual([]);
+    expect({ phase: run.phase, index: run.index }).toEqual({ phase: 'start', index: -1 });
+    pickLevel(run, 0);
+    expect(advance(run, 0.9)).toEqual([{ kind: 'entered', index: 0 }]);
+  });
+
+  it('is at the start screen at once under reduced motion', () => {
+    const run = createRun({ levels: 4, still: true, startScreen: true });
+    skipToCard(run);
+    backToStart(run);
     expect(run.phase).toBe('start');
   });
 
-  it('goes straight to the start screen under reduced motion', () => {
-    expect(flying(true).phase).toBe('start');
+  it('goes back from a card the run played to as well', () => {
+    const run = createRun({ levels: 1, startScreen: true });
+    pickLevel(run, 0);
+    advance(run, 3);
+    beamedOut(run);
+    advance(run, 1.5);
+    backToStart(run);
+    advance(run, 0.9);
+    expect({ phase: run.phase, index: run.index }).toEqual({ phase: 'start', index: -1 });
   });
 
-  it('skips to the card from the fly-in, and runs again from the first level', () => {
-    const run = flying();
-    expect(skipToCard(run)).toEqual([{ kind: 'ended' }]);
-    expect(restartRun(run)).toEqual([{ kind: 'entered', index: 0 }]);
+  it('runs again from the first level where the run has no start screen', () => {
+    const run = createRun({ levels: 1 });
+    startRun(run);
+    advance(run, 3);
+    beamedOut(run);
+    advance(run, 1.5);
+    expect(backToStart(run)).toEqual([{ kind: 'entered', index: 0 }]);
+    expect(run.phase).toBe('playing');
   });
 });
 

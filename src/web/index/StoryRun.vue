@@ -5,11 +5,12 @@ import { pageHref } from '../components/sitePages';
 import { type DeepLink, deepLinkOf, FROM_LOADER } from './deepLink';
 import EndScreen from './EndScreen.vue';
 import './game/gameTokens.css';
+import { finishedRun } from './finishedRun';
 import type { Level } from './game/engine';
 import { type BeamedOut, drawFinale, type Finale, finaleOf } from './game/finale';
 import { frameLoop } from './game/frameLoop';
+import { drawGate, gateLogin } from './game/gate';
 import { cellsOf, type Point } from './game/gateField';
-import { loaderBase } from './game/gateLoader';
 import { controlFor } from './game/input';
 import { type CanvasOf, contextOf } from './game/kitDither';
 import { clamp } from './game/kitPalette';
@@ -18,10 +19,11 @@ import { padded } from './game/levelText';
 import { drawFlyIn, drawOpening, type OpeningField } from './game/opening';
 import type { KeyScript } from './game/playLevel';
 import {
+  backToStart,
   beamedOut,
   createRun,
+  flight,
   pickLevel,
-  playFromStart,
   type Run,
   type RunEvent,
   restartRun,
@@ -77,10 +79,11 @@ const got = ref(0);
 const total = ref(0);
 const stories = shallowRef<StoryLevel[]>([]);
 const skipped = ref(false);
-const picking = ref(false);
+const finished = ref(false);
 
 const reduced = useReducedMotion();
 const invitation = useInvitation();
+const finishedHere = computed(() => finishedRun(context.reader.username, context.gitlabYear));
 let run: Run | undefined;
 
 let view: View = { W: 480, H: 300, S: 1 };
@@ -100,18 +103,22 @@ const canvasOf: CanvasOf = (width, height) =>
   Object.assign(document.createElement('canvas'), { width: Math.max(1, width | 0), height: Math.max(1, height | 0) });
 
 const gated = computed(
-  () => (!chrome.value && phase.value !== 'ended') || phase.value === 'finale' || phase.value === 'start',
+  () =>
+    (!chrome.value && phase.value !== 'ended') ||
+    phase.value === 'finale' ||
+    phase.value === 'start' ||
+    phase.value === 'returning',
 );
 const inLevel = computed(() => ['playing', 'wiping', 'finale'].includes(phase.value));
-const whoseYear = computed(() => `@${context.reader.username}'s ${context.gitlabYear}`);
+const dashboardHref = computed(() => pageHref(context.base ?? '', 'dashboard'));
 
 const playingOf = (runLevel: RunLevel): Playing => {
   const { story, plan } = runLevel;
   return { story, level: plan.build(story, context), route: plan.route(), final: runLevel === levels.at(-1) };
 };
 
-const firstLevel = () => {
-  const [opening] = levels;
+const arrivalAt = (index: number) => {
+  const opening = levels[index];
   if (!opening) return undefined;
   const level = playingOf(opening);
   level.level.layout(view.H);
@@ -130,7 +137,6 @@ const handle = (events: RunEvent[]) => {
       playing.value = opening ?? (each ? playingOf(each) : null);
       first = undefined;
       pending = undefined;
-      picking.value = false;
     } else if (event.kind === 'ended') playing.value = null;
   }
 };
@@ -145,14 +151,23 @@ const sync = () => {
   if (card.value.shown !== shown) card.value = { ...card.value, shown };
 };
 
+const gateFrame = () => {
+  const frame = canvasOf(view.W, view.H);
+  drawGate(contextOf(frame), gateLogin(canvasOf, view.W, view.H), {
+    T: performance.now() / 1000,
+    still: reduced.value,
+  });
+  return frame;
+};
+
 const draw = () => {
   const target = canvas.value;
   if (!target || !run) return;
   const X = contextOf(target);
-  if (run.phase === 'flying') {
+  if (run.phase === 'flying' || run.phase === 'returning') {
     field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
-    base ??= loaderBase(canvasOf, view.W, view.H);
-    drawFlyIn(X, base, field, run.warp, point);
+    base ??= gateFrame();
+    drawFlyIn(X, base, field, flight(run), point);
   } else if (run.phase === 'opening') {
     field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
     scratch ??= canvasOf(view.W, view.H);
@@ -191,7 +206,7 @@ const fitView = () => {
 
 const start = () => {
   if (!run) return;
-  first = firstLevel();
+  if (run.phase === 'opening') first = arrivalAt(0);
   handle(startRun(run));
   followLink();
   sync();
@@ -247,16 +262,12 @@ const again = () => {
   sync();
 };
 
-const playOn = () => {
-  if (!run) return;
-  handle(playFromStart(run));
-  sync();
-};
-
 const pick = (index: number) => {
   if (!run) return;
-  if (index > 0) wipeTo(index);
-  picking.value = index > 0;
+  const arriving = arrivalAt(index);
+  if (index === 0) first = arriving;
+  else pending = arriving;
+  base = undefined;
   handle(pickLevel(run, index));
   sync();
 };
@@ -264,7 +275,18 @@ const pick = (index: number) => {
 const toCard = () => {
   if (!run) return;
   skipped.value = true;
+  if (!run.still)
+    finale = finaleOf(canvasOf, gateFrame(), view.W, view.H, { x: view.W / 2, y: view.H / 2 }, cardPoint());
   handle(skipToCard(run));
+  sync();
+};
+
+const toMenu = () => {
+  if (!run) return;
+  skipped.value = false;
+  point = cardPoint();
+  base = undefined;
+  handle(backToStart(run));
   sync();
 };
 
@@ -292,7 +314,7 @@ const refit = () => {
 const keyDown = (event: KeyboardEvent) => {
   if (run?.phase === 'ended' && controlFor(event) === 'restart') {
     event.preventDefault();
-    if (!event.repeat) again();
+    if (!event.repeat) toMenu();
   }
 };
 
@@ -306,8 +328,9 @@ onMounted(() => {
       window.location.hash,
       stories.value.map(({ id }) => id),
     );
-  const flyIn = startScreen && window.location.hash === FROM_LOADER;
-  const started = createRun({ levels: levels.length, still: reduced.value, startScreen, flyIn });
+  finished.value = finishedHere.value.has();
+  const straightIn = startScreen && window.location.hash === FROM_LOADER;
+  const started = createRun({ levels: levels.length, still: reduced.value, startScreen, straightIn });
   run = started;
   fitView();
   window.addEventListener('keydown', keyDown);
@@ -325,6 +348,12 @@ onMounted(() => {
 
 watch(reduced, (still) => {
   if (run) run.still = still;
+});
+
+watch(phase, (now) => {
+  if (now !== 'ended') return;
+  finishedHere.value.mark();
+  finished.value = true;
 });
 
 onUnmounted(() => {
@@ -355,18 +384,18 @@ onUnmounted(() => {
       :on-beamed-out="toNext"
       :on-restarted="again"
       :invitation="invitation"
-      :whose-year="whoseYear"
-      :paused="phase === 'start' || picking"
     />
     <canvas ref="canvas" class="overlay" aria-hidden="true" :style="canvasSize" />
     <LevelCard v-bind="card" />
     <StartScreen
       v-if="phase === 'start'"
       :levels="stories"
-      :dashboard-href="pageHref(context.base ?? '', 'dashboard')"
-      :whose-year="whoseYear"
+      :dashboard-href="dashboardHref"
+      :year="context.gitlabYear"
+      :username="context.reader.username"
+      :finished="finished"
       :invitation="invitation"
-      @play="playOn"
+      @play="pick(0)"
       @card="toCard"
       @level="pick"
     />
@@ -379,7 +408,8 @@ onUnmounted(() => {
       :levels="total"
       :played="!skipped"
       :invitation="invitation"
-      @replay="again"
+      :dashboard-href="dashboardHref"
+      @menu="toMenu"
     />
   </div>
 </template>

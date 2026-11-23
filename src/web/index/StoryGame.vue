@@ -40,7 +40,6 @@ const {
   onRestarted = undefined,
   atmosphere = 1,
   invitation = undefined,
-  whoseYear = '',
   final = false,
   wiping = false,
   paused = false,
@@ -53,7 +52,6 @@ const {
   onRestarted?: () => void;
   atmosphere?: number;
   invitation?: Invitation;
-  whoseYear?: string;
   final?: boolean;
   wiping?: boolean;
   paused?: boolean;
@@ -354,7 +352,7 @@ onUnmounted(() => {
     <div class="rotate" role="status">
       <div><i></i><b>Turn your phone sideways</b><span>Rebased plays in landscape</span></div>
     </div>
-    <PlayYourOwn v-if="pill" :pill="pill" :whose-year="whoseYear" />
+    <PlayYourOwn v-if="pill" :pill="pill" />
     <TouchPad @hold="hold" />
     <p class="gl-sr-only" aria-live="polite">{{ spokenText }}</p>
   </div>
