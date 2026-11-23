@@ -11,6 +11,8 @@ const stories = storiesFor('B');
 
 export const Journey = stories.journey;
 export const JourneyOnAPhone = stories.journeyOnAPhone;
+export const HomeSignedIn = stories.home;
+export const HomeSignedInOnAPhone = stories.homeOnAPhone;
 export const OneYear = stories.oneYear;
 export const ThreeYearsOnAPhone = stories.threeYearsOnAPhone;
 export const Dashboard = stories.dashboard;
