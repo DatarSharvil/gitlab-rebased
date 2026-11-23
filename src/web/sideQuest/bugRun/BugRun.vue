@@ -26,7 +26,7 @@ import {
 } from './world';
 
 type Remembering = Pick<Storage, 'getItem' | 'setItem'>;
-type Phase = 'title' | 'waiting' | 'playing' | 'paused' | 'ending' | 'over' | 'still';
+type Phase = 'title' | 'playing' | 'paused' | 'ending' | 'over' | 'still';
 
 const props = withDefaults(
   defineProps<{
@@ -150,7 +150,7 @@ const settle = () => {
     phase.value = 'still';
     return;
   }
-  phase.value = props.context === 'play' ? 'title' : 'waiting';
+  phase.value = props.context === 'play' ? 'title' : 'playing';
   fresh();
 };
 
@@ -164,7 +164,7 @@ const paint = () => {
 const tick = (dt: number) => {
   const p = phase.value;
   if (p === 'paused' || p === 'still') return paint();
-  if (p === 'title' || p === 'waiting' || p === 'over') world.T += dt;
+  if (p === 'title' || p === 'over') world.T += dt;
   carry += dt;
   while (carry >= STEP) {
     carry -= STEP;
@@ -218,8 +218,7 @@ const keydown = (event: KeyboardEvent) => {
   const onButton = ownsKeys(event.target);
   const p = phase.value;
   if (p === 'still') return;
-  if (p === 'waiting' && control) begin();
-  else if (p === 'title' || p === 'over' || p === 'paused') {
+  if (p === 'title' || p === 'over' || p === 'paused') {
     if (event.key === 'Enter' && !onButton) {
       event.preventDefault();
       if (p === 'paused') resume();
@@ -244,7 +243,6 @@ const keyup = (event: KeyboardEvent) => {
 };
 
 const hold = (thumb: 'left' | 'right' | 'jump', down: boolean) => {
-  if (down && phase.value === 'waiting') begin();
   if (phase.value !== 'playing') return;
   if (down) press(thumb);
   else held[thumb] = false;
@@ -341,13 +339,15 @@ const paintIcon = (icon: Icon) => (element: unknown) => {
         <div class="r"><span class="lb">Best</span><span class="sc">{{ bestShown }}</span></div>
       </div>
       <div v-if="context === 'gather'" class="gather">
-        <p class="line" role="status">
-          <template v-if="done"><b>Your year is ready.</b> Finish the round or start now.</template>
-          <template v-else><b>{{ status }}</b></template>
-        </p>
-        <div class="track" aria-hidden="true"><i :style="{ width: progressShown }" /></div>
+        <div class="progress">
+          <p class="line" role="status">
+            <template v-if="done"><b>Your year is ready.</b> Finish the round or start now.</template>
+            <template v-else><b>{{ status }}</b></template>
+          </p>
+          <div class="track" aria-hidden="true"><i :style="{ width: progressShown }" /></div>
+        </div>
         <EnterBar v-if="done" class="start" @click="emit('start-run')">Start your run</EnterBar>
-        <p v-if="phase === 'waiting'" class="hint">Press any arrow key to play while you wait</p>
+        <slot />
       </div>
     </div>
 
@@ -448,19 +448,27 @@ canvas {
 .gather {
   position: absolute;
   left: 50%;
-  top: 12px;
+  top: 14px;
   z-index: 3;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 8px;
-  width: min(56%, 440px);
+  gap: 8px 12px;
+  width: min(56%, 720px);
   transform: translateX(-50%);
   text-align: center;
   pointer-events: none;
 }
+.progress {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 360px;
+}
 .line {
-  width: 100%;
   margin: 0;
   overflow: hidden;
   font: 500 11px / 1.3 var(--f-mono);
@@ -474,7 +482,6 @@ canvas {
   color: var(--fg);
 }
 .track {
-  width: 100%;
   height: 2px;
   background: var(--fg3);
 }
@@ -485,17 +492,17 @@ canvas {
 }
 .gather .start {
   width: auto;
-  height: 36px;
-  padding: 0 44px 0 16px;
-  font-size: 13px;
+  height: 28px;
+  padding: 0 36px 0 12px;
+  font-size: 12px;
   pointer-events: auto;
 }
 .gather .start :deep(.key) {
-  width: 36px;
+  width: 28px;
 }
 .gather .start :deep(.key)::before {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
 }
 .panel {
   position: absolute;
