@@ -58,9 +58,8 @@ mise trust && mise install
 pnpm install
 ```
 
-Storybook and the homepage need nothing more:
-[README § Previewing a change](README.md#previewing-a-change). Docker is only for the service and
-its tests:
+Storybook and the homepage need nothing more: see [Previewing a change](#previewing-a-change).
+Docker is only for the service and its tests:
 
 ```sh
 cp .env.example .env && docker compose up -d --build
@@ -88,6 +87,22 @@ pnpm fixtures:generate --includePrivate     # the same, with private work, as GI
 pnpm fixtures:generate --force              # the same over a report it did not write, which it otherwise refuses
 pnpm astro:dev
 ```
+
+### Previewing a change
+
+On a merge request, **Storybook and sample site** opens its build: `tmp/storybook/index.html` is
+Storybook, `public/index.html` the homepage with sample data. Nothing to install.
+
+Locally, no Docker and no token:
+
+```sh
+pnpm storybook                              # Storybook, on http://localhost:6006
+pnpm fixtures:generate && pnpm astro:dev    # the homepage with sample data, on http://localhost:4321
+pnpm visual:compare                         # before and after, against main
+```
+
+Storybook always draws the sample year. `visual:compare` keeps each difference's images under
+`tmp/visual-compare/results/`, and needs `pnpm exec playwright install chromium` once.
 
 ## Before you open a merge request
 
