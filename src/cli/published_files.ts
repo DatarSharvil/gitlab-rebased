@@ -9,9 +9,9 @@ export type PublishedFile = keyof typeof PUBLISHED_SCHEMAS;
 
 export const PUBLISHED_FILES = Object.keys(PUBLISHED_SCHEMAS) as PublishedFile[];
 
-type Optional = 'contributions';
+type Optional = 'contributions' | 'awards';
 
-export const OPTIONAL_FILES: readonly PublishedFile[] = ['contributions'];
+export const OPTIONAL_FILES: readonly PublishedFile[] = ['contributions', 'awards'];
 
 type Contents<File extends PublishedFile> = z.infer<(typeof PUBLISHED_SCHEMAS)[File]>;
 

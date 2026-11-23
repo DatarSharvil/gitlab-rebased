@@ -1,5 +1,5 @@
 {
-  "total": 132,
+  "total": 136,
   "files": [
     {
       "file": "run_capabilities",
@@ -246,6 +246,45 @@
         {
           "collection": "run_capabilities",
           "field": "activityEvents",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "ContributionHeatmap",
+              "page": "dashboard"
+            },
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabDiffAnalytics",
+              "page": "dashboard"
+            },
+            {
+              "island": "GitLabMRCollaborators",
+              "page": "dashboard"
+            },
+            {
+              "island": "GitLabSocialNetwork",
+              "page": "dashboard"
+            },
+            {
+              "island": "IssueEpicStats",
+              "page": "dashboard"
+            },
+            {
+              "island": "MergeRequestStats",
+              "page": "dashboard"
+            },
+            {
+              "island": "RebasedDashboardHero",
+              "page": "dashboard"
+            }
+          ]
+        },
+        {
+          "collection": "run_capabilities",
+          "field": "achievements",
           "cost": "free",
           "readOn": [
             {
@@ -2641,6 +2680,109 @@
           ]
         }
       ]
+    },
+    {
+      "file": "awards",
+      "requests": 4,
+      "rows": [
+        {
+          "collection": "awards",
+          "field": "createdAt",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabAchievements",
+              "page": "dashboard"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
+              "island": "RebasedDashboardHero",
+              "page": "dashboard"
+            }
+          ]
+        },
+        {
+          "collection": "awards",
+          "field": "showOnProfile",
+          "cost": "free",
+          "readOn": []
+        },
+        {
+          "collection": "awards",
+          "field": "name",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabAchievements",
+              "page": "dashboard"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
+              "island": "RebasedDashboardHero",
+              "page": "dashboard"
+            }
+          ]
+        },
+        {
+          "collection": "awards",
+          "field": "description",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "GitLabAchievements",
+              "page": "dashboard"
+            }
+          ]
+        },
+        {
+          "collection": "awards",
+          "field": "avatarUrl",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "GitLabAchievements",
+              "page": "dashboard"
+            }
+          ]
+        },
+        {
+          "collection": "awards",
+          "field": "groupFullPath",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "GitLabAchievements",
+              "page": "dashboard"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
+              "island": "RebasedDashboardHero",
+              "page": "dashboard"
+            }
+          ]
+        }
+      ]
     }
   ],
   "islands": [
@@ -2690,6 +2832,7 @@
       "hydrated": false,
       "files": [
         "authored_merge_requests",
+        "awards",
         "contributions",
         "epics",
         "issues",
@@ -2697,8 +2840,8 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 35,
-      "requests": 116
+      "fields": 39,
+      "requests": 120
     },
     {
       "island": "ContributionHeatmap",
@@ -2712,7 +2855,7 @@
         "reviewed_merge_requests",
         "run_capabilities"
       ],
-      "fields": 16,
+      "fields": 17,
       "requests": 115
     },
     {
@@ -2780,7 +2923,7 @@
         "reviewed_merge_requests",
         "run_capabilities"
       ],
-      "fields": 26,
+      "fields": 27,
       "requests": 36
     },
     {
@@ -2802,7 +2945,7 @@
         "issues",
         "run_capabilities"
       ],
-      "fields": 28,
+      "fields": 29,
       "requests": 69
     },
     {
@@ -2827,7 +2970,7 @@
         "reviewed_merge_requests",
         "run_capabilities"
       ],
-      "fields": 13,
+      "fields": 14,
       "requests": 51
     },
     {
@@ -2842,7 +2985,7 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 26,
+      "fields": 27,
       "requests": 104
     },
     {
@@ -2856,8 +2999,18 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 29,
+      "fields": 30,
       "requests": 52
+    },
+    {
+      "island": "GitLabAchievements",
+      "page": "dashboard",
+      "hydrated": true,
+      "files": [
+        "awards"
+      ],
+      "fields": 5,
+      "requests": 4
     },
     {
       "island": "PageShell",
@@ -2876,6 +3029,7 @@
       "files": [
         "assigned_merge_requests",
         "authored_merge_requests",
+        "awards",
         "contributions",
         "epics",
         "issues",
@@ -2883,8 +3037,8 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 133,
-      "requests": 131
+      "fields": 137,
+      "requests": 135
     },
     {
       "island": "PageShell",
@@ -2902,6 +3056,7 @@
       "hydrated": true,
       "files": [
         "authored_merge_requests",
+        "awards",
         "contributions",
         "epics",
         "issues",
@@ -2909,8 +3064,8 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 25,
-      "requests": 116
+      "fields": 28,
+      "requests": 120
     }
   ]
 }

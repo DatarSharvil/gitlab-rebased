@@ -4,7 +4,7 @@ import { mixc } from '../kitPalette';
 import type { ArchetypeLook } from './archetypeLooks';
 import { type CardFont, type Drawing, type Measure, type Op, type Raster, textWidth } from './drawList';
 import { emblemGround, emblemStill } from './emblemArt';
-import { type EndCard, STAT_LABELS, type StatKey } from './endCard';
+import { type EndCard, pickedStats, STAT_LABELS, type StatKey, statPhrase } from './endCard';
 
 export const CARD_SIZE = { width: 900, height: 1240 } as const;
 export const BANNER_SIZE = { width: 1200, height: 630 } as const;
@@ -261,11 +261,11 @@ export const cardDrawing = (card: EndCard, picks: readonly StatKey[], measure: M
     ...metalName(measure, card, ax - 4, ay + aw + 158),
     { kind: 'fill', colour: 'rgba(244,241,248,.16)', x: ax, y: 1090, w: aw, h: 1.5 },
   ];
-  picks.forEach((key, i) => {
+  pickedStats(card, picks).forEach(({ key, value }, i) => {
     const x = ax + i * (aw / 3);
     ops.push({
       kind: 'text',
-      text: formatFigure(card.stats[key]),
+      text: formatFigure(value),
       x,
       y: 1152,
       font: sans(500, 42),
@@ -310,10 +310,10 @@ export const bannerDrawing = (card: EndCard, picks: readonly StatKey[], measure:
       look.accent,
       0.08,
     ),
-    ...picks.flatMap((key, i): Op[] => {
+    ...pickedStats(card, picks).flatMap(({ key, value }, i): Op[] => {
       const x = 64 + i * 180;
       return [
-        { kind: 'text', text: formatFigure(card.stats[key]), x, y: 470, font: sans(500, 44), colour: BONE, spacing: 0 },
+        { kind: 'text', text: formatFigure(value), x, y: 470, font: sans(500, 44), colour: BONE, spacing: 0 },
         { kind: 'text', text: STAT_LABELS[key], x, y: 496, font: sans(400, 15), colour: DIM, spacing: 0 },
       ];
     }),
@@ -325,6 +325,8 @@ export const bannerDrawing = (card: EndCard, picks: readonly StatKey[], measure:
 export const cardLabel = (card: EndCard, picks: readonly StatKey[]) =>
   [
     [card.handle, ...(card.role ? [`the ${card.role}`] : []), card.tag.toLowerCase()].join(', '),
-    picks.map((key) => `${formatFigure(card.stats[key])} ${STAT_LABELS[key]}`).join(', '),
+    pickedStats(card, picks)
+      .map(({ key, value }) => statPhrase(key, value))
+      .join(', '),
     card.since,
   ].join('. ');

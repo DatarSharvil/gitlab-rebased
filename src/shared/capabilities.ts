@@ -9,6 +9,7 @@ export const runCapabilitiesSchema = z
     diffStats: z.boolean(),
     privateWork: z.boolean(),
     activityEvents: z.boolean().optional(),
+    achievements: z.boolean().optional(),
   })
   .strict();
 
@@ -24,6 +25,7 @@ export const EVERY_CAPABILITY: RunCapabilities = {
   diffStats: true,
   privateWork: true,
   activityEvents: true,
+  achievements: true,
 };
 
 export const CAPABILITY_LABELS: Record<Capability, string> = {
@@ -34,6 +36,7 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   diffStats: 'diff statistics',
   privateWork: 'private work',
   activityEvents: 'comments, approvals or pushes',
+  achievements: 'achievements',
 };
 
 const CAPABILITY_NAMES = Object.keys(CAPABILITY_LABELS) as Capability[];

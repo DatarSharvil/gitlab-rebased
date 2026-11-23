@@ -15,7 +15,9 @@ export const GET: APIRoute = async ({ url, request, params, redirect }) => {
   if (answer.kind === 'unchanged') return new Response(null, { status: 304, headers: answer.headers });
   if (answer.kind === 'nothing') return new Response(null, { status: 404, headers: answer.headers });
 
-  const png = await renderShareCard(shareCardFigures(answer.served.data as ShareCardSources, answer.served.year));
+  const png = await renderShareCard(
+    shareCardFigures(answer.served.data as ShareCardSources, answer.served.year, answer.served.provenance.instanceUrl),
+  );
 
   answer.headers.set('content-type', 'image/png');
   return new Response(new Uint8Array(png), { headers: answer.headers });

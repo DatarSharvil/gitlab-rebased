@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from '../../figureFixtures';
+import { AWARDS, ON_GITLAB_COM, SELF_MANAGED } from '../../../figures/achievementFixtures';
+import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld, withAwards } from '../../figureFixtures';
 import { type EndCardSources, endCard, sampleCard, serialOf, togglePick } from './endCard';
 
 const year = (overrides: Partial<EndCardSources> = {}): EndCardSources => ({
@@ -17,6 +18,8 @@ const year = (overrides: Partial<EndCardSources> = {}): EndCardSources => ({
   longestStreak: null,
   firstMergedOn: '2026-01-16',
   duoReviewedMRs: 0,
+  contributorJourneyTag: null,
+  contributorLevelAwarded: null,
   ...overrides,
 });
 
@@ -69,6 +72,42 @@ describe('endCard', () => {
     expect(sample).toMatchObject({ handle: '@username', role: 'Engine', serial: '0424', sample: true });
     expect(sample.stats.mrs).toBe(71);
     expect(sampleCard(card, card.archetype ?? 'guardian')).toBe(card);
+  });
+
+  it.each([
+    ['a Notable Contributor of the year, before a hackathon place', AWARDS.contributor, 'Notable Contributor'],
+    ['the highest hackathon place of the year', AWARDS.hackathons, 'Hackathon 1st place'],
+  ])('tags %s before every other tag', (_, awards, tag) => {
+    expect(endCard(withAwards(FIXTURES.guardian, awards, ON_GITLAB_COM).figures, 'reader', FIXTURE_YEAR).tag).toBe(tag);
+  });
+
+  it.each([
+    ['a contributor journey awarded in another year', AWARDS.journeyLastYear, ON_GITLAB_COM],
+    ['a contributor journey on a self-managed instance', AWARDS.contributor, SELF_MANAGED],
+  ])('keeps the tag the year earns for %s', (_, awards, instanceUrl) => {
+    expect(endCard(withAwards(FIXTURES.guardian, awards, instanceUrl).figures, 'reader', FIXTURE_YEAR).tag).toBe(
+      'Streak keeper',
+    );
+  });
+
+  it.each([
+    ['the one awarded this year', AWARDS.levelledUp, 3],
+    ['the highest awarded this year, where a lower came after it', AWARDS.lowerContributorLevelAfterAHigher, 4],
+  ])('offers %s as the contributor level to pick', (_, awards, level) => {
+    const card = endCard(withAwards(FIXTURES.guardian, awards, ON_GITLAB_COM).figures, 'reader', FIXTURE_YEAR);
+
+    expect(card.stats.contributorLevel).toBe(level);
+  });
+
+  it.each([
+    ['held since an earlier year', AWARDS.contributor, ON_GITLAB_COM],
+    ['awarded by a group that is not GitLab’s', AWARDS.lookalikeContributorLevel, ON_GITLAB_COM],
+    ['awarded on a self-managed instance', AWARDS.levelledUp, SELF_MANAGED],
+    ['never awarded', AWARDS.none, ON_GITLAB_COM],
+  ])('offers no contributor level %s', (_, awards, instanceUrl) => {
+    const card = endCard(withAwards(FIXTURES.guardian, awards, instanceUrl).figures, 'reader', FIXTURE_YEAR);
+
+    expect(card.stats).not.toHaveProperty('contributorLevel');
   });
 
   it('keeps three numbers on the card, the newest pick pushing out the oldest, and never none', () => {

@@ -1,3 +1,4 @@
+import { AwardETLProcessor } from '../awards/award_etl';
 import { CapabilityETLProcessor, RunCapabilityETLProcessor } from '../capabilities/capabilities_etl';
 import type { CallScope } from '../census';
 import type { GitLabApiClient } from '../client';
@@ -66,6 +67,7 @@ export const processorsFor = (
 ): Runnable[] => [
   new CapabilityETLProcessor({ ...dependencies, logger: logger.prefixed('[Capabilities]') }),
   new UserETLProcessor({ ...dependencies, logger: logger.prefixed('[User Info]') }),
+  new AwardETLProcessor({ ...dependencies, logger: logger.prefixed('[Awards]') }),
   new GroupETLProcessor({ ...dependencies, logger: logger.prefixed('[Groups]') }),
   new EpicETLProcessor({ ...dependencies, logger: logger.prefixed('[Epics]') }),
   new IssueETLProcessor({ ...dependencies, logger: logger.prefixed('[Issues]') }),

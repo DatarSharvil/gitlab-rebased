@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
+import { AWARDS, ON_GITLAB_COM, SELF_MANAGED } from '../../figures/achievementFixtures';
 import EndScreen from '../EndScreen.vue';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../figureFixtures';
+import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture, withAwards } from '../figureFixtures';
 
 interface EndArgs {
   got: number;
@@ -47,3 +48,11 @@ export const ArchetypeWithheld: Story = ending(linesWithheld(FIXTURES.maximum));
 export const NothingMerged: Story = ending({ ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged });
 export const Visitor: Story = { parameters: { fixture: FIXTURES.guardian, invitation: { href: '/' } } };
 export const SkippedToTheCard: Story = { parameters: { fixture: FIXTURES.guardian, played: false } };
+export const NotableContributor: Story = ending(withAwards(FIXTURES.guardian, AWARDS.contributor, ON_GITLAB_COM));
+export const ContributorLevelAwarded: Story = ending(withAwards(FIXTURES.mentor, AWARDS.levelledUp, ON_GITLAB_COM));
+export const TopContributorLevel: Story = ending(
+  withAwards(FIXTURES.engine, AWARDS.topContributorLevel, ON_GITLAB_COM),
+);
+export const ContributorJourneySelfManaged: Story = ending(
+  withAwards(FIXTURES.guardian, AWARDS.contributor, SELF_MANAGED),
+);

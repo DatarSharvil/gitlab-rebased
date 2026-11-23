@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { PublishedData } from '~/cli/published_data';
 import { publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/cli/published_data_double';
 import { ciTotals } from '../dashboard/code/ciStats';
 import { languageTally } from '../dashboard/code/languageTally';
@@ -14,9 +15,11 @@ import {
   commitCollaborators,
   type MergeRequestRole,
 } from '../dashboard/people/mrCollaborators';
+import { AWARDS } from '../figures/achievementFixtures';
 import { activityDays, monthlyFigures, streakFigures, timeOfDayFigures, weekdayFigures } from '../figures/activity';
 import { recomputedDurationsInHours } from '../figures/mergeRequestDurations';
 import {
+  achievementSources,
   activitySources,
   ciSources,
   diffSources,
@@ -256,5 +259,25 @@ describe('mrCollaboratorSources', () => {
       expect(ranking(projected, role)).toEqual(ranking(entire, role));
       expect(ranking(projected, role)).not.toHaveLength(0);
     }
+  });
+});
+
+describe('achievementSources', () => {
+  const { achievements: _, ...capabilitiesBeforeAchievements } = corpus.run_capabilities;
+
+  const reportWith = (
+    awards: PublishedData['awards'],
+    capabilities: PublishedData['run_capabilities'] = corpus.run_capabilities,
+  ): PublishedData => ({ ...corpus, run_capabilities: capabilities, awards });
+
+  it.each([
+    [
+      'the run could not trust GitLab’s answer',
+      reportWith(AWARDS.contributor, { ...capabilitiesBeforeAchievements, achievements: false }),
+    ],
+    ['the report predates the achievements capability', reportWith(AWARDS.contributor, capabilitiesBeforeAchievements)],
+    ['the report carries no awards', reportWith(undefined)],
+  ])('offers no achievements where %s', (_case, report) => {
+    expect(achievementSources(report)).toBeUndefined();
   });
 });

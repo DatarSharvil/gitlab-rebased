@@ -171,6 +171,12 @@ const reader = (subject: UserInfo, year: ReadersYear): StoryFixture =>
 
 export const linesWithheld = ({ subject, sources }: StoryFixture): StoryFixture => fixture(subject, sources, false);
 
+export const withAwards = (
+  { subject, sources }: StoryFixture,
+  awards: Sources['awards'],
+  instanceUrl: string,
+): StoryFixture => fixture(subject, { ...sources, awards, instanceUrl });
+
 const AVATAR =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23fc6d26'/%3E%3Ccircle cx='32' cy='26' r='12' fill='%23fff'/%3E%3Crect x='14' y='42' width='36' height='22' rx='11' fill='%23fff'/%3E%3C/svg%3E";
 

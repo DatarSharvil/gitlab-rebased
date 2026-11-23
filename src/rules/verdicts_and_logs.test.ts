@@ -19,6 +19,7 @@ const identifying = (source: string): string[] =>
 describe('the CLI source', () => {
   it('reads a raw visibility field only where a verdict is computed, narrowed, carried or answered', () => {
     expect(tally(sourcesOf('cli'), RAW_VISIBILITY)).toEqual({
+      'src/cli/awards/award_bucketing.ts': 1,
       'src/cli/epics/epics_bucketing.ts': 1,
       'src/cli/epics/epics_etl.ts': 1,
       'src/cli/groups/group_info.ts': 2,

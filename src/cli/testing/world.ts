@@ -86,6 +86,19 @@ export interface WorldEpic {
   readonly noteAuthors: readonly string[];
 }
 
+export interface WorldAchievement {
+  readonly name: string;
+  readonly description: string | null;
+  readonly avatarUrl: string | null;
+  readonly group: WorldGroup | null;
+}
+
+export interface WorldAward {
+  readonly createdAt: string;
+  readonly showOnProfile: boolean;
+  readonly achievement: WorldAchievement;
+}
+
 export type WorldEvent = Omit<GitLabEvent, 'id' | 'project_id'> & { readonly project: WorldProject | null };
 
 export interface World {
@@ -99,9 +112,11 @@ export interface World {
   readonly issues: readonly WorldIssue[];
   readonly epics: readonly WorldEpic[];
   readonly events: readonly WorldEvent[];
+  readonly awards: readonly WorldAward[];
   readonly openGroup: WorldGroup;
   readonly openProject: WorldProject;
   readonly closedGroup: WorldGroup;
+  readonly lockedGroup: WorldGroup;
   readonly closedProject: WorldProject;
   readonly openMergeRequest: WorldMergeRequest;
   readonly closedMergeRequest: WorldMergeRequest;
@@ -125,6 +140,7 @@ interface WorldVolumes {
   readonly assignedIssues: number;
   readonly epics: number;
   readonly collaborators: number;
+  readonly awardsPerAchievement: readonly number[];
 }
 
 /** Over 144 merge requests, mean 4.81. */
@@ -155,6 +171,8 @@ const LABELS_PER_ISSUE: Measured = [0, 1, 1, 3, 5, 7, 8, 9, 9];
 const LABELS_PER_MERGE_REQUEST: Measured = [0, 0, 1, 4, 4, 4, 5, 12, 13];
 /** Over 47 issues, mean 1.02. The subject is the first of them on an issue assigned to it. */
 const ASSIGNEES_PER_ISSUE: Measured = [0, 0, 0, 1, 1, 2, 3, 13, 13];
+/** 7 of the 12 awards on one gitlab.com profile were dated in the year of the recording. */
+const AWARD_IS_OF_THE_YEAR = 7 / 12;
 
 /** 186 merge requests over 10 projects: a merge request's own project is a cache hit after the first few. */
 const MERGE_REQUESTS_PER_PROJECT = [140, 14, 7, 6, 5, 4, 4, 3, 2, 1];
@@ -215,6 +233,17 @@ const GENERATED_PROJECT = 3000;
 const GENERATED_MERGE_REQUEST = 10_000;
 const GENERATED_ISSUE = 50_000;
 const GENERATED_EPIC = 90_000;
+const GENERATED_ACHIEVEMENT = 70_000;
+
+const ACHIEVEMENT_NAMES = [
+  '100 Reviews!',
+  'Maintainer',
+  'Fast review!',
+  'Approver',
+  'Merger',
+  'Fixer-upper',
+  'Team Member',
+];
 
 const INSTANCE_URL = 'https://gitlab.example.com';
 const USERNAME = 'test-user';
@@ -288,6 +317,25 @@ const buildWorld = (volumes: WorldVolumes): World => {
     gid: 'gid://gitlab/Group/4',
     fullPath: 'closed-group',
     visibility: 'private',
+  };
+  const awardingGroup: WorldGroup = {
+    id: 6,
+    gid: 'gid://gitlab/Group/6',
+    fullPath: 'awarding-group',
+    visibility: 'public',
+  };
+  const closedAwardingGroup: WorldGroup = {
+    id: 7,
+    gid: 'gid://gitlab/Group/7',
+    fullPath: 'closed-awarding-group',
+    visibility: 'private',
+  };
+  const lockedGroup: WorldGroup = {
+    id: 8,
+    gid: 'gid://gitlab/Group/8',
+    fullPath: 'locked-group',
+    visibility: 'public',
+    shareWithGroupLock: true,
   };
   const openProject: WorldProject = {
     id: 1,
@@ -537,20 +585,52 @@ const buildWorld = (volumes: WorldVolumes): World => {
     ...alsoAuthored('Reviewed', volumes.authoredAndReviewedMergeRequests),
   ];
 
+  const achievementOf = (id: number, name: string, group: WorldGroup | null): WorldAchievement => ({
+    name,
+    description: id % 2 === 0 ? null : `Awarded for ${name.toLowerCase()}`,
+    avatarUrl: `${INSTANCE_URL}/uploads/-/system/achievements/achievement/avatar/${id}/award.png`,
+    group,
+  });
+  const awarded = (achievement: WorldAchievement, createdAt: string, showOnProfile = true): WorldAward => ({
+    createdAt,
+    showOnProfile,
+    achievement,
+  });
+  const repeated = achievementOf(1, 'Recurring Recognition', awardingGroup);
+
+  const awards: WorldAward[] = [
+    awarded(repeated, `${YEAR}-04-01T09:00:00Z`),
+    awarded(repeated, `${YEAR}-08-01T09:00:00Z`),
+    awarded(achievementOf(2, 'Private Recognition', closedAwardingGroup), `${YEAR}-05-01T09:00:00Z`),
+    awarded(achievementOf(3, 'Unreadable Recognition', null), `${YEAR}-06-01T09:00:00Z`),
+    awarded(achievementOf(4, 'Locked Recognition', lockedGroup), `${YEAR}-07-01T09:00:00Z`),
+    awarded(achievementOf(5, 'Hidden Recognition', awardingGroup), `${YEAR}-09-01T09:00:00Z`, false),
+    ...volumes.awardsPerAchievement.flatMap((count, index) => {
+      const achievement = achievementOf(
+        GENERATED_ACHIEVEMENT + index,
+        ACHIEVEMENT_NAMES[index % ACHIEVEMENT_NAMES.length],
+        awardingGroup,
+      );
+      return times(count, () => awarded(achievement, during(draw() < AWARD_IS_OF_THE_YEAR ? YEAR : YEAR - 1, draw())));
+    }),
+  ];
+
   return {
     instanceUrl: INSTANCE_URL,
     username: USERNAME,
     year: YEAR,
     memberships: groups.slice(0, Math.max(2, volumes.groupMemberships)),
-    groups,
+    groups: [...groups, awardingGroup, closedAwardingGroup, lockedGroup],
     projects,
     mergeRequests: everyMergeRequest,
     issues,
     epics,
     events: eventsIn(everyMergeRequest, issues),
+    awards,
     openGroup,
     openProject,
     closedGroup,
+    lockedGroup,
     closedProject,
     openMergeRequest,
     closedMergeRequest,
@@ -575,6 +655,7 @@ const LANDMARKS_ONLY: WorldVolumes = {
   assignedIssues: 1,
   epics: 1,
   collaborators: 0,
+  awardsPerAchievement: [],
 };
 
 /** The volumes of one recorded gather: gitlab.com, a full year, 2784 requests. */
@@ -594,6 +675,8 @@ const MEASURED: WorldVolumes = {
   assignedIssues: 18,
   epics: 3,
   collaborators: 53,
+  // One gitlab.com profile's 12 awards: one achievement awarded six times, six once, all from one public group.
+  awardsPerAchievement: [6, 1, 1, 1, 1, 1, 1],
 };
 
 export const WORLD = buildWorld(LANDMARKS_ONLY);

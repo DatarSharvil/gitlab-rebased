@@ -25,6 +25,7 @@ describe('what the processors of a run declare', () => {
     expect(inRunOrder(theRun()).map(({ gathers }) => gathers)).toEqual([
       'probed_capabilities',
       'user_info',
+      'awards',
       'groups',
       'epics',
       'issues',

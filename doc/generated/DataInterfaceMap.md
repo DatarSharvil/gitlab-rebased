@@ -47,6 +47,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `diffStats` | — | Which class the run’s token is, off one REST call for the token itself and a second where that route is for another class | free | handed whole, `publishedFileExamples`, `storyCapabilities`, `storyCardSources` | `ContributionHeatmap`, `DataTables`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `HomepageStory`, `IssueEpicStats`, `MergeRequestStats`, `RebasedDashboardHero` |
 | `privateWork` | — | Nothing: the run was told which work to gather before it asked the instance anything | free | handed whole, `publishedFileExamples`, `storyCardSources` | `ContributionHeatmap`, `DataTables`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `IssueEpicStats`, `MergeRequestStats`, `RebasedDashboardHero` |
 | `activityEvents` | — | Whether the Events API answered any contribution, or the run holds no merge request or issue it would have | free | handed whole, `publishedFileExamples`, `storyCardSources` | `ContributionHeatmap`, `DataTables`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `IssueEpicStats`, `MergeRequestStats`, `RebasedDashboardHero` |
+| `achievements` | — | A probe for a field 19.6 brought, in that same envelope, and that same token class | free | handed whole, `publishedFileExamples`, `storyCardSources` | `ContributionHeatmap`, `DataTables`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `IssueEpicStats`, `MergeRequestStats`, `RebasedDashboardHero` |
 
 ### `user_info` — 1 API request
 
@@ -212,6 +213,17 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `createdAt` | public, private | The Events API on the user, walked a month at a time a hundred events a page, keeping what GitLab’s contribution calendar counts | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `RebasedDashboardHero`, `TimePatterns`, `WeekdayHeatmap` |
 | `action` | public, private | The Events API on the user, walked a month at a time a hundred events a page, keeping what GitLab’s contribution calendar counts | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `RebasedDashboardHero`, `TimePatterns`, `WeekdayHeatmap` |
 
+### `awards` — 4 API requests
+
+| Field | Buckets | Fetched | Cost | Taken by | Rendered by |
+| --- | --- | --- | --- | --- | --- |
+| `createdAt` | public, private | The awards connection on the user, a hundred a page, leaving out those the reader hides on their profile | free | `achievementSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabAchievements`, `HomepageStory`, `RebasedDashboardHero` |
+| `showOnProfile` | public | The awards connection on the user, a hundred a page, leaving out those the reader hides on their profile | free | — | — |
+| `name` | public | The awards connection on the user, a hundred a page, leaving out those the reader hides on their profile | free | `achievementSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabAchievements`, `HomepageStory`, `RebasedDashboardHero` |
+| `description` | public | The awards connection on the user, a hundred a page, leaving out those the reader hides on their profile | free | `achievementSources` | `GitLabAchievements` |
+| `avatarUrl` | public | The awards connection on the user, a hundred a page, leaving out those the reader hides on their profile | free | `achievementSources` | `GitLabAchievements` |
+| `groupFullPath` | public | The awards connection on the user, a hundred a page, leaving out those the reader hides on their profile | free | `achievementSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabAchievements`, `HomepageStory`, `RebasedDashboardHero` |
+
 ## Read by island
 
 The chrome is in here beside the charts: a component Astro renders on the server publishes what
@@ -231,28 +243,30 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `Layout` | data | server | handed whole | `user_info` | 1 | 1 |
 | `Layout` | index | server | handed whole | `user_info` | 1 | 1 |
 | `PageShell` | dashboard | server | handed whole | `user_info` | 7 | 1 |
-| `RebasedDashboardHero` | dashboard | server | handed whole, `storySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 35 | 116 |
-| `ContributionHeatmap` | dashboard | browser | `activitySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 16 | 115 |
+| `RebasedDashboardHero` | dashboard | server | handed whole, `storySources` | `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 39 | 120 |
+| `ContributionHeatmap` | dashboard | browser | `activitySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 17 | 115 |
 | `ProductivityStreak` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 113 |
 | `TimePatterns` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 113 |
 | `WeekdayHeatmap` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 113 |
 | `MonthlyMomentum` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 113 |
-| `MergeRequestStats` | dashboard | browser | `mergeRequestStatSources`, handed whole | `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 26 | 36 |
+| `MergeRequestStats` | dashboard | browser | `mergeRequestStatSources`, handed whole | `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 27 | 36 |
 | `ReviewSpeedGauge` | dashboard | browser | `mergeSpeedSources` | `authored_merge_requests` | 2 | 12 |
-| `IssueEpicStats` | dashboard | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 28 | 69 |
+| `IssueEpicStats` | dashboard | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 29 | 69 |
 | `GitLabCIStats` | dashboard | browser | `ciSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 18 | 49 |
-| `GitLabDiffAnalytics` | dashboard | browser | `diffSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 13 | 51 |
-| `GitLabSocialNetwork` | dashboard | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 26 | 104 |
-| `GitLabMRCollaborators` | dashboard | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 29 | 52 |
+| `GitLabDiffAnalytics` | dashboard | browser | `diffSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 14 | 51 |
+| `GitLabSocialNetwork` | dashboard | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 27 | 104 |
+| `GitLabMRCollaborators` | dashboard | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 30 | 52 |
+| `GitLabAchievements` | dashboard | browser | `achievementSources` | `awards` | 5 | 4 |
 | `PageShell` | data | server | handed whole | `user_info` | 7 | 1 |
-| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 133 | 131 |
+| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 137 | 135 |
 | `PageShell` | index | server | handed whole | `user_info` | 7 | 1 |
-| `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 25 | 116 |
+| `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 28 | 120 |
 
-The reference run made 132 API requests in all.
+The reference run made 136 API requests in all.
 
 ## Fields nothing reads
 
 Fetched, published, and read by no page and no later processor.
 
+- `awards.awards.showOnProfile`
 - `issues.issues.issueId`

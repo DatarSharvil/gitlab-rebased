@@ -1,6 +1,13 @@
 import { withinTheYear } from '~/shared/years';
 import { type ExchangeSources, exchanges } from '../dashboard/people/interactions';
 import {
+  awardsOfTheYear,
+  contributorLevelHeld,
+  type JourneyAward,
+  type JourneyTag,
+  journeyTagOf,
+} from '../figures/achievements';
+import {
   type ActivitySources,
   activityDays,
   type DayPart,
@@ -12,6 +19,7 @@ import { durationsInHours, median } from '../figures/mergeRequestDurations';
 import { isCollaborator, isDuo } from '../figures/people';
 import { sumBy } from '../figures/sums';
 import {
+  type AwardBuckets,
   type EpicBuckets,
   type IssueBuckets,
   itemised,
@@ -56,8 +64,10 @@ export interface StorySources {
   issues: IssueBuckets<Moments & Exchanged<'publicIssueRecords'>, Moments>;
   epics: EpicBuckets<Moments & Exchanged<'publicEpicRecords'>, Moments>;
   contributions?: ActivitySources['contributions'];
+  awards?: AwardBuckets<JourneyAward, { createdAt: string }>;
   username: string;
   joinedAt?: string;
+  instanceUrl?: string;
 }
 
 export interface StoryFigures {
@@ -82,6 +92,9 @@ export interface StoryFigures {
   topCollaborators: { username: string; exchanges: number }[];
   issueCount: number;
   commentCount: number | null;
+  contributorJourneyTag: JourneyTag | null;
+  contributorLevelAwarded: number | null;
+  contributorLevelHeld: number | null;
 }
 
 interface ProjectMerges {
@@ -108,7 +121,8 @@ const dailyOf = (days: Map<string, number>, year: number): number[] => {
 };
 
 export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYear): StoryFigures => {
-  const { authoredMergeRequests, reviewedMergeRequests, issues, epics, contributions, username } = sources;
+  const { authoredMergeRequests, reviewedMergeRequests, issues, epics, contributions, awards, username, instanceUrl } =
+    sources;
   const ofTheYear = ({ createdAt }: { createdAt: string }) => withinTheYear(createdAt, year);
 
   const authored = population(authoredMergeRequests);
@@ -137,6 +151,7 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
   const days = activityDays(sources, year);
   const first = [...mergedThisYear].sort((a, b) => (a.mergedAt ?? '').localeCompare(b.mergedAt ?? ''))[0];
   const firstPublic = first && publicMerged.find((mr) => mr === first);
+  const awardedThisYear = awards ? awardsOfTheYear(awards, year).publicAwards : [];
 
   const figures: StoryFigures = {
     totalAuthoredMRs: authored.length,
@@ -172,6 +187,9 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
     commentCount: contributions
       ? population(contributions).filter((event) => event.action === 'commented' && ofTheYear(event)).length
       : null,
+    contributorJourneyTag: journeyTagOf(awardedThisYear, instanceUrl) ?? null,
+    contributorLevelAwarded: contributorLevelHeld(awardedThisYear, year, instanceUrl)?.level ?? null,
+    contributorLevelHeld: contributorLevelHeld(awards?.publicAwards ?? [], year, instanceUrl)?.level ?? null,
   };
   for (const figure of withheld) figures[figure] = null;
   return figures;

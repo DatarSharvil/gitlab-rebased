@@ -23,9 +23,10 @@ the link preselects `read_api`, the only scope needed.
 set Project, Group, Merge Request, Work Item, Pipeline, Code and Member to **Read** on the
 **Group and project** tab, and User to **Read** on the **User** tab.
 
-Two things it cannot read: GitLab exposes the types carrying diff line counts to no fine-grained
-token, and an epic you were assigned rather than authored is reachable only as a work item, which
-it also may not read — your Rebased says so where both sets of figures would have been.
+Three things it cannot read: GitLab exposes the types carrying diff line counts to no fine-grained
+token, an epic you were assigned rather than authored is reachable only as a work item, which
+it also may not read, and Rebased does not yet read your achievements with one — your Rebased says
+so where those figures would have been.
 
 **A record whose project or group the token cannot read at all is left out**, or redacted with
 `GITLAB_PRIVATE_WORK`, and the run counts those in the job log. That is any private project you are

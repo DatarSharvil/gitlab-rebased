@@ -6,12 +6,13 @@ type Emptied<Held, Bucket extends keyof Held> = Omit<Held, Bucket> & { readonly 
 
 export type PublicReport = Omit<
   PublishedData,
-  'run_capabilities' | 'epics' | 'issues' | 'contributions' | MergeRequestFile
+  'run_capabilities' | 'epics' | 'issues' | 'contributions' | 'awards' | MergeRequestFile
 > & {
   readonly run_capabilities: Omit<PublishedData['run_capabilities'], 'privateWork'> & { readonly privateWork: false };
   readonly epics: Emptied<PublishedData['epics'], 'privateEpics'>;
   readonly issues: Emptied<PublishedData['issues'], 'privateIssues'>;
   readonly contributions?: Emptied<NonNullable<PublishedData['contributions']>, 'privateContributions'>;
+  readonly awards?: Emptied<NonNullable<PublishedData['awards']>, 'privateAwards'>;
 } & { readonly [File in MergeRequestFile]: Emptied<PublishedData[File], 'privateMergeRequests'> };
 
 const A_PRIVATE_FIELD = /^private[A-Z]/;

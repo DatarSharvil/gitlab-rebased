@@ -1,6 +1,5 @@
 // Ported from kit 2026-11-08: share and save the card (game.js 1294-1312).
-import { formatFigure } from '../../../components/figureFormat';
-import { type EndCard, STAT_LABELS, type StatKey } from './endCard';
+import { type EndCard, pickedStats, STAT_LABELS, type StatKey, statPhrase } from './endCard';
 
 export interface ShareDevice {
   canShare?: (data: ShareData) => boolean;
@@ -57,7 +56,9 @@ const headlineOf = ({ card, visitor }: SharedCard) => {
 
 const highlightsOf = ({ card, picks, visitor }: SharedCard) => {
   const labels = { ...STAT_LABELS, people: PEOPLE[visitor ? 'visitor' : 'own'] };
-  return picks.map((key) => `${formatFigure(card.stats[key])} ${labels[key]}`).join(' · ');
+  return pickedStats(card, picks)
+    .map(({ key, value }) => statPhrase(key, value, labels[key]))
+    .join(' · ');
 };
 
 const postOf = (shared: SharedCard, link: string, hashtags: string) =>

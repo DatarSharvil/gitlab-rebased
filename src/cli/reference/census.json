@@ -1,5 +1,5 @@
 {
-  "total": 132,
+  "total": 136,
   "byProcessor": {
     "assigned_merge_requests": {
       "GQL (AssignedMergeRequests)": 12,
@@ -7,6 +7,10 @@
     },
     "authored_merge_requests": {
       "GQL (AuthoredMergeRequests)": 12
+    },
+    "awards": {
+      "GQL (UserAwards)": 1,
+      "REST /groups/:group": 3
     },
     "contributions": {
       "REST /users/:user/events": 12
@@ -29,7 +33,7 @@
       "REST /projects/:project": 12
     },
     "probed_capabilities": {
-      "GQL (ProbeIssueWeight + ProbeIssueEpic + ProbeIssueBlocking + ProbeGroupEpic)": 1,
+      "GQL (ProbeIssueWeight + ProbeIssueEpic + ProbeIssueBlocking + ProbeGroupEpic + ProbeAchievementCounts)": 1,
       "REST /personal_access_tokens/self": 1
     },
     "reviewed_merge_requests": {

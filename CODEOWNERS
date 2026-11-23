@@ -14,6 +14,7 @@
 /src/cli/merge_request/
 /src/cli/epics/
 /src/cli/user_info/
+/src/cli/awards/
 /src/cli/projects/
 /src/cli/groups/
 /src/cli/publishability/

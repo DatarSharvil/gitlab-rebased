@@ -59,6 +59,34 @@ export const GITLAB_SCHEMA = buildSchema(`
     authoredMergeRequests${MERGE_REQUESTS}
     reviewRequestedMergeRequests${MERGE_REQUESTS}
     assignedMergeRequests${MERGE_REQUESTS}
+    userAchievements(includeHidden: Boolean, ${PAGED}): UserAchievementConnection
+    achievementCounts(${PAGED}): UserAchievementCountConnection
+  }
+
+  type UserAchievement {
+    id: ID!
+    createdAt: Time!
+    showOnProfile: Boolean!
+    achievement: Achievement!
+  }
+
+  type Achievement {
+    id: ID!
+    name: String!
+    description: String
+    avatarUrl: String
+    namespace: Namespace
+  }
+
+  type Namespace {
+    id: ID!
+    fullPath: ID!
+    visibility: String
+  }
+
+  type UserAchievementCount {
+    count: Int!
+    achievement: Achievement!
   }
 
   type GroupMember {
@@ -195,6 +223,8 @@ export const GITLAB_SCHEMA = buildSchema(`
     'Commit',
     'Pipeline',
     'CiJob',
+    'UserAchievement',
+    'UserAchievementCount',
   ]
     .map(connection)
     .join('')}

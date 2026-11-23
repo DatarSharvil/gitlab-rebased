@@ -46,3 +46,15 @@ export const groupEpicProbe = gql`
     }
   }
 `;
+
+export const achievementCountsProbe = gql`
+  query ProbeAchievementCounts($username: String!) {
+    user(username: $username) {
+      achievementCounts(first: 0) {
+        nodes {
+          count
+        }
+      }
+    }
+  }
+`;

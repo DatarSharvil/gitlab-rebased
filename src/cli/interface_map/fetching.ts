@@ -95,6 +95,11 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
           cost: 'free',
           fields: ['activityEvents'],
         },
+        {
+          fetched: 'A probe for a field 19.6 brought, in that same envelope, and that same token class',
+          cost: 'free',
+          fields: ['achievements'],
+        },
       ],
     },
   },
@@ -156,6 +161,17 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
           fetched: 'The Events API on the user, walked a month at a time a hundred events a page, keeping what GitLab\u2019s contribution calendar counts', // biome-ignore format: the fetch table reads a row at a time
           cost: 'free',
           fields: ['createdAt', 'action'],
+        },
+      ],
+    },
+  },
+  awards: {
+    awards: {
+      sources: [
+        {
+          fetched: 'The awards connection on the user, a hundred a page, leaving out those the reader hides on their profile', // biome-ignore format: the fetch table reads a row at a time
+          cost: 'free',
+          fields: ['createdAt', 'showOnProfile', 'name', 'description', 'avatarUrl', 'groupFullPath'],
         },
       ],
     },

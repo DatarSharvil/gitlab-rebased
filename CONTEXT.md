@@ -59,18 +59,25 @@ and unlike every other run capability it is shown nowhere.
 flag or computation stands between the API and its value, which is why public schemas assert over these.
 
 **Verdict** — a computed privacy classification: the `isPrivate` returned by `classify` in
-`src/cli/publishability/privacy.ts`, which owns the check order for all four record kinds. Derived, so never all a
+`src/cli/publishability/privacy.ts`, which owns the check order for every record kind. Derived, so never all a
 public schema asserts on. `Verdicts` in `verdicts.ts` beside it is the one `Classifier` a run builds, in `gather()`,
 and hands every processor.
 
 **Bucketing** — how one record kind reaches its buckets: its fields, declared once as shared or one side's, from which
 both schemas derive; the facts its verdict and raw-fact check read; the values of each side. `bucket()` in
 `src/cli/publishability/buckets.ts` applies the raw-fact check and returns both buckets and the redaction log; every
-issue, merge request, epic and contribution goes through it.
+issue, merge request, epic, contribution and award goes through it.
 
 **Contribution** — one thing GitLab's contribution calendar counts, read off the Events API: a push, an issue
 opened or closed, a merge request opened, merged, closed or approved, a comment, a design changed. Published as its
 date and action alone.
+
+**Achievement** — what a group defines and can award: a name, a description, an image, the awarding group.
+
+**Award** — one achievement given to the reader, on a date. Public only where its awarding group passes the group
+check and the reader shows it on their profile. One whose group fails is published as its date alone; one the reader
+hides is not read at all.
+_Avoid_: badge, which GitLab uses for project badges
 
 **Private aggregate** — a scalar derived from work the user can see but must not publish: a count, a duration, a
 total. `population()` in `src/web/projections/population.ts` merges the buckets to compute one; `itemised()` beside it
@@ -149,7 +156,14 @@ _Avoid_: hero, custom section, off-system
 which are shown: Boot and Your class always, any other only where its figure is present and not zero. The run opens on
 Boot and closes on the card. A level's Storybook stories are `Levels/<name>`; a Storybook story is always called
 that in full, never a story.
-_Avoid_: frame, slide, chapter, room, scene, Storybook "story" unqualified
+_Avoid_: frame, slide, chapter, room, scene, Storybook "story" unqualified, contributor level
+
+**Contributor level** — GitLab's Level 1 to 5 award for contributing to GitLab itself, on gitlab.com only. Always in
+full: a bare "level" is a place in the run.
+
+**Contributor journey** — GitLab's contributor levels, Notable Contributor and hackathon places, awarded by
+`gitlab-org/achievements` on gitlab.com only. Its awards other than a contributor level are journey tags: one awarded
+in the year becomes the card's tag.
 
 **Level copy** — what a level says, in two parts: a headline whose key figure is boxed, and a body in the
 second person that carries the reader's other figures, with a counter line that counts up as the level fills. A clause

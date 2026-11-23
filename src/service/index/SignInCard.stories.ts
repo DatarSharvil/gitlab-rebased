@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import { GITLAB_COM } from '~/shared/gitlabCom';
 import {
   A_VIEWER,
   AN_APPLICATION,
@@ -11,7 +12,6 @@ import {
   theQueue,
   YEARS,
 } from '../testing/stories';
-import { GITLAB_COM } from './contributing';
 import SignInCard from './SignInCard.vue';
 
 const meta = {
