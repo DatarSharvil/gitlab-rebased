@@ -2,13 +2,14 @@
 import type { EChartsOption } from 'echarts';
 import { BarChart } from 'echarts/charts';
 import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
-import { computed } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '~/cli/user_info/user_schema';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { asAxisRows } from '../../components/charts';
 import { useChart } from '../../components/composables/useChart';
+import { useChoice } from '../../components/composables/useChoice';
 import RebasedAvatar from '../../components/rebased/RebasedAvatar.vue';
 import RebasedBadge from '../../components/rebased/RebasedBadge.vue';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
@@ -65,6 +66,18 @@ const {
 const collaborators = computed(() => commitCollaborators(mergeRequests.value, props.currentUser, role.value));
 
 const ranked = computed(() => collaborators.value.slice(0, RANKED_COLLABORATORS));
+
+const selected = useChoice<string | null>(() => [null, ...ranked.value.map(({ username }) => username)], null);
+const selectedPerson = computed(() => ranked.value.find((person) => person.username === selected.value));
+const personPanel = ref<HTMLElement | null>(null);
+
+const select = async (username: string) => {
+  selected.value = selected.value === username ? null : username;
+  await nextTick();
+  personPanel.value?.focus();
+};
+
+const merged = (mrs: { mergedAt?: string | null }[]) => mrs.filter(({ mergedAt }) => mergedAt).length;
 
 const ROLE_COPY: Record<MergeRequestRole, { description: (people: number) => string; chartTitle: string }> = {
   authored: {
@@ -153,7 +166,13 @@ const barChartOption = computed<EChartsOption>(() => {
     </p>
 
     <div class="-gl-mx-4 sm:gl-mx-0 gl-h-31 sm:gl-h-48">
-      <VChart :theme="theme" :option="barChartOption" autoresize class="gl-w-full gl-h-full" />
+      <VChart
+        :theme="theme"
+        :option="barChartOption"
+        autoresize
+        class="gl-w-full gl-h-full"
+        @click="variant === 'C' && select($event.name)"
+      />
     </div>
 
     <!-- A: tile as today, organization line → last merged -->
@@ -214,20 +233,82 @@ const barChartOption = computed<EChartsOption>(() => {
       </div>
     </div>
 
-    <!-- C: chips; last merged moves into each list's title -->
-    <ul v-else class="gl-mt-5 gl-flex gl-flex-wrap gl-gap-2">
-      <li
-        v-for="collaborator in ranked"
-        :key="collaborator.username"
-        class="gl-flex gl-items-center gl-gap-2 gl-rounded-full gl-border-1 gl-border-subtle gl-bg-subtle gl-py-1 gl-pl-1 gl-pr-3"
-      >
-        <RebasedAvatar :entity-name="collaborator.username" :size="24" />
-        <span class="gl-text-sm gl-font-semibold gl-text-default">{{ collaborator.username }}</span>
-        <RebasedBadge>{{ collaborator.commitCount }}</RebasedBadge>
-      </li>
-    </ul>
+    <!-- C: chips like Top interactions; a bar or a chip opens the person panel, which replaces the lists -->
+    <template v-else>
+      <ul class="gl-mt-5 gl-flex gl-flex-wrap gl-gap-2">
+        <li v-for="collaborator in ranked" :key="collaborator.username">
+          <button
+            type="button"
+            class="gl-flex gl-items-center gl-gap-2 gl-rounded-full gl-border-1 gl-border-subtle gl-bg-subtle gl-py-1 gl-pl-1 gl-pr-3 hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus"
+            :class="selected === collaborator.username ? 'gl-border-blue-500' : ''"
+            :aria-pressed="selected === collaborator.username"
+            @click="select(collaborator.username)"
+          >
+            <RebasedAvatar :entity-name="collaborator.username" :size="24" />
+            <span class="gl-text-sm gl-font-semibold gl-text-default">{{ collaborator.username }}</span>
+            <RebasedBadge>{{ collaborator.commitCount }}</RebasedBadge>
+          </button>
+        </li>
+      </ul>
 
-    <div class="gl-mt-5 gl-space-y-2">
+      <section
+        v-if="selectedPerson"
+        ref="personPanel"
+        tabindex="-1"
+        class="gl-mt-5 gl-grid gl-grid-cols-1 md:gl-grid-cols-[16rem_1fr] gl-gap-5 focus-visible:gl-focus"
+      >
+        <div class="gl-flex gl-flex-col gl-items-center gl-gap-3 gl-bg-subtle gl-rounded-lg gl-p-5 gl-text-center">
+          <RebasedAvatar :entity-name="selectedPerson.username" :size="64" />
+          <a
+            :href="`${instanceUrl}/${selectedPerson.username}`"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="gl-heading-4 gl-text-link hover:gl-underline gl-m-0"
+          >
+            @{{ selectedPerson.username }}
+          </a>
+          <dl class="gl-grid gl-grid-cols-2 gl-gap-3 gl-w-full">
+            <div
+              v-for="[label, value] in [
+                ['Commits', selectedPerson.commitCount],
+                ['Merge requests', selectedPerson.mergeRequests.length],
+                ['Merged', merged(selectedPerson.mergeRequests)],
+                ['Last merged', lastMerged(selectedPerson.mergeRequests) ?? '—'],
+              ]"
+              :key="label"
+            >
+              <dd class="gl-text-size-h2 gl-font-bold gl-text-strong gl-m-0">{{ value }}</dd>
+              <dt class="gl-text-xs gl-text-subtle">{{ label }}</dt>
+            </div>
+          </dl>
+        </div>
+        <ul class="gl-max-h-62 gl-overflow-y-auto gl-space-y-3">
+          <li v-for="mr in selectedPerson.mergeRequests" :key="mr.webUrl">
+            <RebasedCard variant="subtle" padding="compact">
+              <a
+                :href="mr.webUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="gl-text-base gl-leading-20 gl-text-link hover:gl-underline gl-wrap-break-word gl-font-semibold"
+              >
+                {{ mr.title }}
+              </a>
+              <div class="gl-mt-2 gl-flex gl-flex-wrap gl-items-center gl-gap-3 gl-text-sm gl-text-subtle">
+                <span>{{ mr.mergedAt ? `Merged ${lastMerged([mr])}` : 'Not merged' }}</span>
+                <template v-if="capabilities.diffStats">
+                  <span>•</span>
+                  <span class="gl-text-success">+{{ mr.totalLinesAdded }}</span>
+                  <span class="gl-text-danger">-{{ mr.totalLinesDeleted }}</span>
+                </template>
+              </div>
+            </RebasedCard>
+          </li>
+        </ul>
+      </section>
+      <p v-else class="gl-mt-5 gl-text-sm gl-text-subtle">Pick a person to see your merge requests together.</p>
+    </template>
+
+    <div v-if="variant !== 'C'" class="gl-mt-5 gl-space-y-2">
       <MergeRequestList
         v-for="collaborator in ranked"
         :key="collaborator.username"
@@ -235,7 +316,7 @@ const barChartOption = computed<EChartsOption>(() => {
           (role === 'reviewed'
             ? `Merge requests authored by ${collaborator.username}`
             : `Merge requests with contributions from ${collaborator.username}`
-        ) + (variant === 'C' && lastMerged(collaborator.mergeRequests) ? ` · last merged ${lastMerged(collaborator.mergeRequests)}` : '')
+        )
         "
         :instance-url="props.instanceUrl"
         :merge-requests="collaborator.mergeRequests"
