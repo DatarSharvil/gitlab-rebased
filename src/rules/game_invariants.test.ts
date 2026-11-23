@@ -110,3 +110,34 @@ describe('the game', () => {
     ).toEqual([]);
   });
 });
+
+describe('Bug run’s world', () => {
+  const EXACT = new Set([
+    'abs',
+    'ceil',
+    'clz32',
+    'floor',
+    'fround',
+    'imul',
+    'max',
+    'min',
+    'round',
+    'sign',
+    'sqrt',
+    'trunc',
+  ]);
+  const replayed = sourcesOf('browser').filter(({ name }) =>
+    ['src/web/sideQuest/bugRun/world.ts', 'src/shared/seededRandom.ts'].includes(name),
+  );
+
+  it('computes only what every engine computes to the same bit, so the service replays a round as it was played', () => {
+    expect(replayed).toHaveLength(2);
+    for (const { name, source } of replayed) {
+      const inexact = [...source.matchAll(/\bMath\.(\w+)/g)].map(([, fn]) => fn).filter((fn) => !EXACT.has(fn ?? ''));
+      expect(
+        [...inexact, ...(source.includes('**') ? ['**'] : [])],
+        `${name}: ECMAScript lets an engine approximate these, and Math.random is not replayed. Use ${[...EXACT].join(', ')}, + - * /.`,
+      ).toEqual([]);
+    }
+  });
+});

@@ -29,6 +29,27 @@ describe('the start screen menu', () => {
   });
 });
 
+describe('Bug run on the start screen', () => {
+  const bugRun = (reader: Parameters<typeof menuOf>[0]) => menuOf(reader).find(({ choice }) => choice === 'bugRun');
+
+  it('opens Start and the leaderboard where there is a board', () => {
+    expect(bugRun({ visitor: true, finished: false, board: true })?.submenu?.map(({ label }) => label)).toEqual([
+      'Start',
+      'Leaderboard',
+    ]);
+  });
+
+  it('starts the game straight away without a board', () => {
+    expect(bugRun({ visitor: true, finished: false })?.submenu).toBeUndefined();
+    expect(bugRun({ visitor: false, finished: true, board: false })?.submenu).toBeUndefined();
+  });
+
+  it('shows where Level select shows, a board or not', () => {
+    expect(labels({ visitor: false, finished: false, board: true })).toEqual(['Start', 'Dashboard']);
+    expect(labels({ visitor: false, finished: true, board: true })).toEqual(labels({ visitor: false, finished: true }));
+  });
+});
+
 describe('the start screen for an owner who left a level midway', () => {
   it('leads with Continue and Restart, the rest waiting until they have reached the card', () => {
     expect(labels({ visitor: false, finished: false, left: true })).toEqual(['Continue', 'Restart', 'Dashboard']);

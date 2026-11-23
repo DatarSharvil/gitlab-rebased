@@ -5,6 +5,7 @@ import { type Application, failureIn } from '../authorising/authorisation';
 import { authorisationIn, browser } from '../authorising/browser';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
+import { useBoardConnection } from '../serving/bugRunBoard';
 import GatherSets from '../surface/GatherSets.vue';
 import { showsARun } from '../surface/runShown';
 import StorySurface from '../surface/StorySurface.vue';
@@ -28,6 +29,8 @@ interface Props {
 const props = defineProps<Props>();
 
 const { viewer, asking, signIn, askToGather } = useViewer(() => props.application);
+
+useBoardConnection(() => viewer.value !== undefined);
 
 const year = new Date().getFullYear();
 

@@ -6,6 +6,7 @@ import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
 import { invitationFor, invite } from '~/web/index/invitation';
 import type { Application } from '../authorising/authorisation';
 import { useViewer } from '../authorising/useViewer';
+import { useBoardConnection } from '../serving/bugRunBoard';
 
 interface Props {
   application: Application;
@@ -28,6 +29,8 @@ const PANEL = {
 } as const;
 
 const { viewer, asking, signIn, signOut } = useViewer(() => props.application);
+
+useBoardConnection(() => viewer.value !== undefined);
 
 watch([asking, viewer], ([stillAsking, signedIn]) => {
   if (!stillAsking && props.subject !== undefined) invite(invitationFor(props.subject, signedIn));

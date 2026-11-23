@@ -47,6 +47,8 @@ export interface Events {
   'Report accepted': { readonly year: string; readonly requests: number };
   'Report refused': { readonly reason: Refusal };
   'Report taken down': { readonly year: string };
+  'Bug run best kept': { readonly score: number };
+  'Bug run round refused': { readonly reason: 'unreadable' | 'another build' | 'too long' | 'disagrees' | 'rationed' };
   'Request failed': Failure & {
     readonly route: string;
     readonly method: string;
@@ -97,6 +99,8 @@ export const SEVERITIES: { readonly [Name in EventName]: Severity | ((fields: Ev
   'Report accepted': 'INFO',
   'Report refused': 'INFO',
   'Report taken down': 'INFO',
+  'Bug run best kept': 'INFO',
+  'Bug run round refused': 'INFO',
   'Request failed': 'ERROR',
   'Gather ended': ({ outcome }) => (outcome === 'stopped' ? 'ERROR' : 'INFO'),
   'Stored the report': 'INFO',

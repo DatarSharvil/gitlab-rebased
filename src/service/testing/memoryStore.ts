@@ -6,14 +6,18 @@ import {
   anInstant,
   aReference,
   askedAt,
+  BOARD_PAGE,
+  boardPagesOf,
   byAddress,
   byGatheredAt,
   byStartedAt,
   byYearDescending,
   heldAt,
+  rankedOn,
   seasonOf,
 } from '../serving/holding';
 import type {
+  BoardScore,
   Counted,
   GatherRun,
   Moment,
@@ -55,6 +59,7 @@ export const aStore = (...reports: StoredReport[]): Store => {
       takenDown,
     };
   };
+  const board = new Map<string, BoardScore>();
   const visits = new Map<string, Counted['visits'][number]>();
   const daily = new Map<string, Counted['daily'][number]>();
   const tally = <Row extends { count: number }>(counts: Map<string, Row>, row: Omit<Row, 'count'>): void => {
@@ -296,6 +301,25 @@ export const aStore = (...reports: StoredReport[]): Store => {
       if (newest !== undefined) tally(visits, { subjectId: newest.subjectId, year, day, source: seen.source });
     },
     counted: async () => ({ visits: rowsOf(visits), daily: rowsOf(daily) }),
+    bestOf: async (subjectId) => {
+      const best = board.get(subjectId);
+
+      return best && { ...best };
+    },
+    keepBest: async (best) => {
+      if ((board.get(best.subjectId)?.score ?? Number.NEGATIVE_INFINITY) >= best.score) return false;
+      board.set(best.subjectId, { ...best });
+      return true;
+    },
+    boardPage: async ({ page, search }) => {
+      const found = rankedOn([...board.values()]).filter(({ username }) =>
+        usernameKey(username).includes(usernameKey(search)),
+      );
+      const pages = boardPagesOf(found.length);
+      const at = Math.min(page, pages);
+
+      return { rows: found.slice((at - 1) * BOARD_PAGE, at * BOARD_PAGE), page: at, pages };
+    },
     reachable: async () => undefined,
     wipe: async () => {
       const wiped = { reports: held.size, gathers: kept.size, runSets: sets.size, sessions: sessions.size };

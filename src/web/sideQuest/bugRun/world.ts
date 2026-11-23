@@ -150,7 +150,10 @@ export type WorldEvent =
   | { kind: 'double-jump'; x: number; y: number }
   | { kind: 'ended'; by: Ending };
 
+export type Log = [step: number, bits: number][];
+
 export interface World {
+  seed: number;
   tuning: Tuning;
   random: () => number;
   T: number;
@@ -166,6 +169,9 @@ export interface World {
   spawned: number;
   ended: Ending | null;
   events: WorldEvent[];
+  steps: number;
+  pressed: number;
+  log: Log;
 }
 
 export interface Box {
@@ -204,6 +210,7 @@ const newRunner = (): Runner => ({
 });
 
 export const createWorld = (seed: number, tuning: Tuning = TUNING): World => ({
+  seed,
   tuning,
   random: rng(seed),
   T: 0,
@@ -219,6 +226,9 @@ export const createWorld = (seed: number, tuning: Tuning = TUNING): World => ({
   spawned: 0,
   ended: null,
   events: [],
+  steps: 0,
+  pressed: 0,
+  log: [],
 });
 
 const supportUnder = (x: number, y: number, ignore: Ledge | null = null) =>
@@ -233,11 +243,19 @@ const landing = (x: number, from: number, to: number, half: number, ignore: Ledg
   return best;
 };
 
+const LEFT = 1;
+const RIGHT = 2;
+const JUMP = 4;
+const PRESSED_JUMP = 8;
+const PRESSED_DROP = 16;
+
 export const pressJump = (world: World) => {
+  world.pressed |= PRESSED_JUMP;
   world.runner.buf = JUMP_BUFFER;
 };
 
 export const pressDrop = (world: World) => {
+  world.pressed |= PRESSED_DROP;
   const ch = world.runner;
   if (ch.air || world.ended) return;
   const under = supportUnder(ch.x, ch.y);
@@ -435,7 +453,9 @@ const spawnDot = (world: World) => {
     const p = pool[Math.floor(world.random() * pool.length)] ?? GROUND;
     const x = Math.round(between(world.random, p.x + 10, p.x + p.w - 10));
     const y = p.y - 14;
-    if (Math.hypot(x - ch.x, y - (ch.y - 14)) < 40) continue;
+    const dx = x - ch.x;
+    const dy = y - (ch.y - 14);
+    if (dx * dx + dy * dy < 40 * 40) continue;
     if (world.dots.some((d) => Math.abs(d.x - x) < 20 && Math.abs(d.y - y) < 10)) continue;
     world.dots.push({ x, y, life: t.dotLife, age: 0 });
     return;
@@ -487,6 +507,14 @@ const collect = (world: World) => {
   });
 };
 
+const record = (world: World, held: Held) => {
+  const bits = (held.left ? LEFT : 0) | (held.right ? RIGHT : 0) | (held.jump ? JUMP : 0) | world.pressed;
+  const last = world.log.at(-1);
+  if (last ? last[1] !== bits : bits !== 0) world.log.push([world.steps, bits]);
+  world.pressed = 0;
+  world.steps++;
+};
+
 export const stepWorld = (world: World, dt: number, held: Held) => {
   world.T += dt;
   for (const d of world.dots) d.age += dt;
@@ -494,6 +522,7 @@ export const stepWorld = (world: World, dt: number, held: Held) => {
     for (const b of world.bugs) stepBug(world, b, dt);
     return;
   }
+  record(world, held);
   const t = world.tuning;
   world.elapsed += dt;
   stepRunner(world, dt, held);
@@ -517,8 +546,58 @@ export const stepWorld = (world: World, dt: number, held: Held) => {
   collide(world, held);
 };
 
-export const STEP = 1 / 120;
+const STEPS_A_SECOND = 120;
+
+export const STEP = 1 / STEPS_A_SECOND;
+
+export const MOST_STEPS = 3600 * STEPS_A_SECOND;
+
+export const BUILD_TAG = 'wltlrubci2APx5p6';
 
 export const advance = (world: World, seconds: number, held: Held) => {
   for (let i = Math.round(seconds / STEP); i > 0; i--) stepWorld(world, STEP, held);
+};
+
+const BITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef';
+
+const PACKED = /^(?:(?:0|[1-9]\d*)[A-Za-f](?:[1-9]\d*[A-Za-f])*)?$/;
+
+const CHANGE = /(\d+)([A-Za-f])/g;
+
+export const packLog = (log: Log): string =>
+  log.map(([step, bits], at) => `${step - (log[at - 1]?.[0] ?? 0)}${BITS[bits]}`).join('');
+
+export const unpackLog = (packed: string): Log | undefined => {
+  if (!PACKED.test(packed)) return undefined;
+  const log: Log = [];
+  let step = 0;
+  for (const [, since, bits] of packed.matchAll(CHANGE)) {
+    step += Number(since);
+    log.push([step, BITS.indexOf(bits)]);
+  }
+  return log;
+};
+
+export interface Replayed {
+  score: number;
+  ended: Ending | null;
+  steps: number;
+}
+
+export const replay = (seed: number, log: Log, tuning: Tuning = TUNING): Replayed => {
+  const world = createWorld(seed, tuning);
+  const held: Held = { left: false, right: false, jump: false };
+  let bits = 0;
+  let next = 0;
+  while (!world.ended && world.steps < MOST_STEPS) {
+    for (let entry = log[next]; entry && entry[0] <= world.steps; entry = log[++next]) bits = entry[1];
+    held.left = (bits & LEFT) !== 0;
+    held.right = (bits & RIGHT) !== 0;
+    held.jump = (bits & JUMP) !== 0;
+    if (bits & PRESSED_JUMP) pressJump(world);
+    if (bits & PRESSED_DROP) pressDrop(world);
+    stepWorld(world, STEP, held);
+    world.events.length = 0;
+  }
+  return { score: world.score, ended: world.ended, steps: world.steps };
 };

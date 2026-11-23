@@ -24,6 +24,7 @@ export interface Rationing {
     ask: () => Promise<Asked<Answer>>,
   ): Promise<Answer | undefined | Rationed>;
   publishing(viewer: string): { accepted(): void; refused(): void } | Rationed;
+  replaying(viewer: string): Rationed | undefined;
 }
 
 const A_MINUTE_MS = 60_000;
@@ -39,6 +40,8 @@ const AT_ONCE = 4;
 const PER_CLIENT = 10;
 
 const ACROSS_ALL = 200;
+
+const ROUNDS_PER_VIEWER = 30;
 
 /** Runway's proxy appends the address it saw and then its own: everything further left is the client's to write. */
 export const clientIn = (headers: Headers): string => {
@@ -102,6 +105,7 @@ export const aRationing = (clock: () => number = Date.now): Rationing => {
   const heldInTurn = inTurn(AT_ONCE);
   const accepted = new Map<string, number>();
   const publishing = new Set<string>();
+  const rounds = new Map<string, ReturnType<typeof aMinutesAsks>>();
 
   const recalled = <Answer extends Lasting>(hash: string, lastsMs: number): Answer | 'refused' | undefined => {
     forgetting(answered, ({ at }) => clock() - at >= SESSION_VOUCHED_MS);
@@ -171,6 +175,15 @@ export const aRationing = (clock: () => number = Date.now): Rationing => {
         },
         refused: () => publishing.delete(viewer),
       };
+    },
+    replaying: (viewer) => {
+      forgetting(rounds, (asks) => asks.idle());
+      const fromViewer = rounds.get(viewer) ?? aMinutesAsks(clock);
+
+      if (fromViewer.full(ROUNDS_PER_VIEWER)) return RATIONED;
+      fromViewer.spend();
+      renewed(rounds, viewer, fromViewer);
+      return undefined;
     },
   };
 };

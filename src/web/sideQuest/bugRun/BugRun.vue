@@ -8,6 +8,7 @@ import { ownsKeys } from '../../index/game/input';
 import TouchPad from '../../index/TouchPad.vue';
 import '../../index/game/gameButtons.css';
 import '../../index/game/gameTokens.css';
+import { sendRound, useBoard } from './board';
 import { createEffects, drawIcon, drawWorld, type Effects, ICON, type Icon, react, stepEffects } from './draw';
 import {
   advance,
@@ -84,6 +85,7 @@ const score = ref(0);
 const endedBy = ref<Ending | null>(null);
 const newBest = ref(false);
 const scale = ref(1);
+const board = useBoard();
 
 const firstSeed = () => props.seed ?? Math.floor(Math.random() * 2 ** 31);
 let roundSeed = firstSeed();
@@ -174,6 +176,7 @@ const tick = (dt: number) => {
   }
   score.value = world.score;
   if (p === 'playing' && world.ended) {
+    sendRound(board.value, world);
     endedBy.value = world.ended;
     phase.value = 'ending';
     endingFor = reduced.value ? 0.3 : 0.9;

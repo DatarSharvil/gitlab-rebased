@@ -1,8 +1,9 @@
-export type MenuChoice = 'resume' | 'play' | 'levels' | 'card' | 'bugRun' | 'dashboard';
+export type MenuChoice = 'resume' | 'play' | 'levels' | 'card' | 'bugRun' | 'dashboard' | 'startBugRun' | 'leaderboard';
 
 export interface MenuItem {
   choice: MenuChoice;
   label: string;
+  submenu?: readonly MenuItem[];
 }
 
 export interface MenuFor {
@@ -10,6 +11,7 @@ export interface MenuFor {
   finished: boolean;
   fromLevel?: boolean;
   left?: boolean;
+  board?: boolean;
 }
 
 const MOVES: Record<string, (at: number, last: number) => number> = {
@@ -29,6 +31,11 @@ export const focusAfter = (before: readonly MenuItem[], after: readonly MenuItem
 
 const DASHBOARD: MenuItem = { choice: 'dashboard', label: 'Dashboard' };
 
+const BUG_RUN_WITH_A_BOARD: readonly MenuItem[] = [
+  { choice: 'startBugRun', label: 'Start' },
+  { choice: 'leaderboard', label: 'Leaderboard' },
+];
+
 const leadOf = (resumes: boolean): MenuItem[] =>
   resumes
     ? [
@@ -37,14 +44,14 @@ const leadOf = (resumes: boolean): MenuItem[] =>
       ]
     : [{ choice: 'play', label: 'Start' }];
 
-export const menuOf = ({ visitor, finished, fromLevel = false, left = false }: MenuFor): MenuItem[] => {
+export const menuOf = ({ visitor, finished, fromLevel = false, left = false, board = false }: MenuFor): MenuItem[] => {
   const lead = leadOf(fromLevel || (left && !visitor));
   return visitor || finished
     ? [
         ...lead,
         { choice: 'levels', label: 'Level select' },
         { choice: 'card', label: visitor ? 'Show the card' : 'Show your card' },
-        { choice: 'bugRun', label: 'Bug run' },
+        { choice: 'bugRun', label: 'Bug run', ...(board && { submenu: BUG_RUN_WITH_A_BOARD }) },
         DASHBOARD,
       ]
     : [...lead, DASHBOARD];

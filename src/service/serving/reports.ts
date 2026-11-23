@@ -1,4 +1,6 @@
 import { fromReport, readPublishedData } from '~/cli/published_data';
+import { type ShareCardSources, shareCardFigures } from '~/web/figures/shareCard';
+import type { ArchetypeKey } from '~/web/index/archetype';
 import { PAGE_DATA, type PageData, type PagePath } from '~/web/projections/pageData';
 import { type PublicReport, publicReport } from './publicReport';
 import { type Pages, type Provenance, type Store, type StoredPage, theStore } from './store';
@@ -99,3 +101,17 @@ export const reportsIn = (store: Store): Reports => ({
 });
 
 export const theReports = (): Reports => reportsIn(theStore());
+
+export const newestArchetypeOf = async (
+  subjectId: string,
+  store: Pick<Store, 'addressesOf'>,
+  reports: Pick<Reports, 'pageFor'>,
+): Promise<ArchetypeKey | null> => {
+  const [newest] = await store.addressesOf(subjectId);
+
+  if (newest === undefined) return null;
+  const served = await reports.pageFor({ subject: newest.username, year: newest.year, page: '' });
+
+  if (served === undefined || served.provenance.gatheredAt !== newest.gatheredAt) return null;
+  return shareCardFigures(served.data as ShareCardSources, served.year).card.archetype;
+};

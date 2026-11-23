@@ -23,6 +23,7 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
     why: `${IN_THE_TAB}; an unreadable answer is thrown just after, and an unreachable service is not known`,
   },
   'src/service/authorising/useViewer.ts': { handlers: 1, why: IN_THE_TAB },
+  'src/service/bugRun/scoring.ts': { handlers: 1, why: 'An unreadable body is answered 400' },
   'src/service/compressing/compressing.ts': {
     handlers: 1,
     why: 'A body zlib could not encode is cut off, as one whose reader went away',
@@ -53,6 +54,10 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
   'src/service/season/reporting.ts': {
     handlers: 2,
     why: 'A fork site that does not answer is not counted, and a last post it cannot read leaves no Δ week',
+  },
+  'src/service/serving/bugRunBoard.ts': {
+    handlers: 1,
+    why: "Runs in the viewer's tab, and a round the board missed loses only its place on it",
   },
   'src/service/serving/serviceAccount.ts': {
     handlers: 3,

@@ -1,5 +1,5 @@
 import { usernameKey } from '~/shared/usernames';
-import type { GatherRun, ReportAddress, StoredReport } from './store';
+import type { BoardRow, BoardScore, GatherRun, ReportAddress, StoredReport } from './store';
 
 /** Postgres orders a text column by collation, and a fixed-width ISO-8601 instant sorts alike under every one. */
 export const anInstant = (at: string, ordering: string): string => {
@@ -35,3 +35,21 @@ export const seasonOf = (at: number): number => {
 };
 
 export const aReference = (): string => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
+
+export const BOARD_PAGE = 20;
+
+export const boardPagesOf = (found: number): number => Math.max(1, Math.ceil(found / BOARD_PAGE));
+
+const byCodeUnits = (one: string, other: string): number => (one < other ? -1 : one > other ? 1 : 0);
+
+export const byRank = (one: BoardScore, other: BoardScore): number =>
+  other.score - one.score || one.reachedAt - other.reachedAt || byCodeUnits(one.subjectId, other.subjectId);
+
+export const rankedOn = (board: readonly BoardScore[]): BoardRow[] => {
+  const ordered = [...board].sort(byRank);
+
+  return ordered.map(({ reachedAt: _, ...row }) => ({
+    ...row,
+    rank: ordered.findIndex(({ score }) => score === row.score) + 1,
+  }));
+};
