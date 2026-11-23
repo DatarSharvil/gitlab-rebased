@@ -14,19 +14,21 @@ const {
   handle = undefined,
   greeting = undefined,
   leaving = false,
+  readout = undefined,
 } = defineProps<{
   gathering?: Gathering;
   year?: number;
   handle?: string;
   greeting?: string;
   leaving?: boolean;
+  readout?: string;
 }>();
 
 const thisYear = new Date().getUTCFullYear();
 
 const sentence = computed(() => headlineOf(gathering, year, greeting ?? `Rebased ${thisYear}`));
 
-const hud = computed(() => hudOf(gathering));
+const hud = computed(() => readout ?? hudOf(gathering));
 
 const run = computed(() => (showsARun(gathering) ? gathering : undefined));
 
@@ -103,7 +105,7 @@ watch(
 <template>
   <div
     :class="['surface gl-dark-scope gl-antialiased scheme-dark', { loading: run, greets, leaving }]"
-    :style="STORY_INKS"
+    :style="{ ...STORY_INKS, '--loader-bar': LOADER_BAR_WIDTH }"
   >
     <component
       :is="game"
@@ -269,7 +271,7 @@ h1:focus {
   left: 50%;
   top: calc(49.5% + 28px);
   display: block;
-  width: max(320px, v-bind(LOADER_BAR_WIDTH));
+  width: max(320px, var(--loader-bar));
   min-height: 0;
   padding: 0 0 24px;
   transform: translateX(-50%);

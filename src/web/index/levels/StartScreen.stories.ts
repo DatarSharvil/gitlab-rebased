@@ -24,6 +24,7 @@ const meta = {
           fromLevel: parameters.fromLevel ?? false,
           left: parameters.left ?? false,
           years: parameters.years,
+          board: parameters.board,
         }),
       ]);
   },
@@ -40,6 +41,16 @@ export const Minimum: Story = { parameters: { fixture: FIXTURES.minimum, finishe
 export const Maximum: Story = { parameters: { fixture: FIXTURES.maximum, invitation: { href: '/' } } };
 export const Paused: Story = { parameters: { fixture: FIXTURES.guardian, finished: true, fromLevel: true } };
 export const LeftMidway: Story = { parameters: { fixture: FIXTURES.guardian, left: true } };
+
+const A_BOARD = { leaderboard: '/bug-run/leaderboard', send: undefined };
+
+export const WithABoard: Story = { parameters: { fixture: FIXTURES.guardian, finished: true, board: A_BOARD } };
+export const BugRunWithABoard: Story = {
+  parameters: { fixture: FIXTURES.guardian, finished: true, board: A_BOARD },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Bug run' }));
+  },
+};
 
 const HELD = [FIXTURE_YEAR, String(Number(FIXTURE_YEAR) - 1)].map((year) => ({ year, at: `#${year}` }));
 

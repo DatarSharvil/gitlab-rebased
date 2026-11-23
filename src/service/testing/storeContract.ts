@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicReport } from '../serving/publicReport';
-import type { Claim, GatherRun, Pages, SavedSet, Store, StoredReport } from '../serving/store';
+import type { BoardPage, BoardScore, Claim, GatherRun, Pages, SavedSet, Store, StoredReport } from '../serving/store';
 import { EVERY_RUN, NO_PAGES } from './memoryStore';
 import { GATHERED } from './storeDouble';
 
@@ -748,6 +748,159 @@ export const theStoreContract = (holding: Holding): void => {
 
       await held.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' });
       expect((await held.counted()).visits).toEqual([expect.objectContaining({ year: '2025' })]);
+    });
+  });
+
+  describe('the Bug run board', () => {
+    const BEST: BoardScore = {
+      subjectId: ALICE,
+      username: 'alice',
+      score: 120,
+      reachedAt: 1_800_000_000_000,
+      archetype: 'engine',
+    };
+
+    it('holds nothing for an account that never played', async () => {
+      expect(await (await holding()).bestOf(ALICE)).toBeUndefined();
+    });
+
+    it('keeps an account’s first score as its best', async () => {
+      const held = await holding();
+
+      expect(await held.keepBest(BEST)).toBe(true);
+      expect(await held.bestOf(ALICE)).toEqual(BEST);
+    });
+
+    it('replaces the best with a higher score, under the username, time and archetype it came with', async () => {
+      const held = await holding();
+      const higher = { ...BEST, username: 'Alice-renamed', score: 121, reachedAt: BEST.reachedAt + 1, archetype: null };
+
+      await held.keepBest(BEST);
+
+      expect(await held.keepBest(higher)).toBe(true);
+      expect(await held.bestOf(ALICE)).toEqual(higher);
+    });
+
+    it.each([
+      ['a lower', 119],
+      ['an equal', 120],
+    ])('leaves the best as it was for %s score', async (_case, score) => {
+      const held = await holding();
+
+      await held.keepBest(BEST);
+
+      expect(await held.keepBest({ ...BEST, username: 'another', score, reachedAt: BEST.reachedAt + 1 })).toBe(false);
+      expect(await held.bestOf(ALICE)).toEqual(BEST);
+    });
+
+    it('holds one best for each account', async () => {
+      const held = await holding();
+      const bob = { ...BEST, subjectId: 'gid://gitlab/User/2', username: 'bob', score: 5 };
+
+      await held.keepBest(BEST);
+      await held.keepBest(bob);
+
+      expect(await held.bestOf(ALICE)).toEqual(BEST);
+      expect(await held.bestOf(bob.subjectId)).toEqual(bob);
+    });
+
+    it('keeps every best through a wipe', async () => {
+      const held = await holding();
+
+      await held.keepBest(BEST);
+      await held.wipe();
+
+      expect(await held.bestOf(ALICE)).toEqual(BEST);
+    });
+
+    const player = (n: number, score: number, at = n): BoardScore => ({
+      subjectId: `gid://gitlab/User/${n}`,
+      username: `player_${n}`,
+      score,
+      reachedAt: BEST.reachedAt + at,
+      archetype: null,
+    });
+
+    const boardOf = async (...bests: BoardScore[]): Promise<Store> => {
+      const held = await holding();
+
+      for (const best of bests) await held.keepBest(best);
+      return held;
+    };
+
+    const ranksOf = ({ rows }: BoardPage) => rows.map(({ rank, username }) => [rank, username]);
+
+    it('reads an empty board as one page of no rows', async () => {
+      expect(await (await holding()).boardPage({ page: 1, search: '' })).toEqual({ rows: [], page: 1, pages: 1 });
+    });
+
+    it('reads a row as its rank, username, score and archetype', async () => {
+      const read = await (await boardOf(BEST)).boardPage({ page: 1, search: '' });
+
+      expect(read.rows).toEqual([{ rank: 1, subjectId: ALICE, username: 'alice', score: 120, archetype: 'engine' }]);
+    });
+
+    it('shares a rank between equal scores, the earlier first, and skips the ranks they took', async () => {
+      const held = await boardOf(player(1, 10), player(2, 30, 9), player(3, 30, 4), player(4, 50));
+
+      expect(ranksOf(await held.boardPage({ page: 1, search: '' }))).toEqual([
+        [1, 'player_4'],
+        [2, 'player_3'],
+        [2, 'player_2'],
+        [4, 'player_1'],
+      ]);
+    });
+
+    it('reads twenty rows a page, counting the pages', async () => {
+      const held = await boardOf(...Array.from({ length: 41 }, (_, n) => player(n + 1, 1000 - n)));
+      const second = await held.boardPage({ page: 2, search: '' });
+
+      expect(second.pages).toBe(3);
+      expect(second.page).toBe(2);
+      expect(ranksOf(second)).toEqual(Array.from({ length: 20 }, (_, n) => [n + 21, `player_${n + 21}`]));
+      expect(ranksOf(await held.boardPage({ page: 3, search: '' }))).toEqual([[41, 'player_41']]);
+    });
+
+    it('reads the last page for a page past it', async () => {
+      const held = await boardOf(...Array.from({ length: 21 }, (_, n) => player(n + 1, 1000 - n)));
+      const past = await held.boardPage({ page: 9, search: '' });
+
+      expect(past.page).toBe(2);
+      expect(ranksOf(past)).toEqual([[21, 'player_21']]);
+    });
+
+    it('finds a username by any part of it, ignoring case, at its rank on the whole board', async () => {
+      const held = await boardOf(player(1, 50), { ...player(2, 40), username: 'Den_Meister' }, player(3, 30), {
+        ...player(4, 20),
+        username: 'golden',
+      });
+
+      expect(ranksOf(await held.boardPage({ page: 1, search: 'dEn' }))).toEqual([
+        [2, 'Den_Meister'],
+        [4, 'golden'],
+      ]);
+    });
+
+    it('reads an underscore and a percent sign in a search as themselves', async () => {
+      const held = await boardOf({ ...player(1, 50), username: 'ab' }, { ...player(2, 40), username: 'a_b' });
+
+      expect(ranksOf(await held.boardPage({ page: 1, search: '_' }))).toEqual([[2, 'a_b']]);
+      expect((await held.boardPage({ page: 1, search: '%' })).rows).toEqual([]);
+    });
+
+    it('pages a search the same way, and reads one that finds nobody as one page of no rows', async () => {
+      const held = await boardOf(
+        ...Array.from({ length: 30 }, (_, n) => player(n + 1, 1000 - n)),
+        ...Array.from({ length: 22 }, (_, n) => ({ ...player(n + 31, 500 - n), username: `other_${n + 31}` })),
+      );
+      const second = await held.boardPage({ page: 2, search: 'OTHER' });
+
+      expect(second.pages).toBe(2);
+      expect(ranksOf(second)).toEqual([
+        [51, 'other_51'],
+        [52, 'other_52'],
+      ]);
+      expect(await held.boardPage({ page: 3, search: 'nobody' })).toEqual({ rows: [], page: 1, pages: 1 });
     });
   });
 

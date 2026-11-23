@@ -23,6 +23,8 @@ const EVERY_ROUTE: readonly Asked[] = [
   { of: 'a report', method: 'GET', path: (at) => `/${at}/${year()}`, status: 200 },
   { of: 'a report spelled another way', method: 'GET', path: (at) => `/${at.toUpperCase()}/${year()}`, status: 302 },
   { of: 'nobody’s report', method: 'GET', path: (at) => `/not-${at}/${year()}`, status: 404 },
+  { of: 'Bug run', method: 'GET', path: () => '/bug-run', status: 200 },
+  { of: 'the Bug run leaderboard', method: 'GET', path: () => '/bug-run/leaderboard?page=x&q=%25', status: 200 },
   { of: 'a session nobody holds', method: 'GET', path: () => '/session', status: 204 },
   { of: 'a session opened with no credential', method: 'POST', path: () => '/session', status: 401 },
   { of: 'a session ended that was never held', method: 'DELETE', path: () => '/session', status: 204 },
@@ -47,7 +49,13 @@ const SECURITY_HEADERS: Record<string, RegExp> = {
 const servicePages = async (): Promise<string[]> => {
   const at = `/${await subject()}/${year()}`;
 
-  return ['/', '/authorised', ...NAVIGATED_PAGES.map(({ path }) => pageHref(at, path))];
+  return [
+    '/',
+    '/authorised',
+    '/bug-run',
+    '/bug-run/leaderboard',
+    ...NAVIGATED_PAGES.map(({ path }) => pageHref(at, path)),
+  ];
 };
 
 const watching = async (page: Page): Promise<string[]> => {

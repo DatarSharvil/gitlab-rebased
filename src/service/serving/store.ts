@@ -2,10 +2,11 @@ import { Pool, type PoolClient } from 'pg';
 import { STOP_REASONS, type StopReason } from '~/shared/gatherEndings';
 import { usernameKey } from '~/shared/usernames';
 import type { GatheredYear } from '~/shared/years';
+import type { ArchetypeKey } from '~/web/index/archetype';
 import type { Authorisation } from '../authorising/authorisation';
 import { theStoreHealth } from '../logging/health';
 import { digestOf, SESSION_KEY, type Sealing, theSealing } from '../session/sealing';
-import { anInstant, aReference, seasonOf } from './holding';
+import { anInstant, aReference, BOARD_PAGE, boardPagesOf, seasonOf } from './holding';
 import type { PublicReport } from './publicReport';
 
 export interface Provenance {
@@ -76,6 +77,29 @@ export interface Claim {
 
 export type Moment = 'signed in' | 'started' | 'published';
 
+export interface BoardScore {
+  readonly subjectId: string;
+  readonly username: string;
+  readonly score: number;
+  readonly reachedAt: number;
+  readonly archetype: ArchetypeKey | null;
+}
+
+export interface BoardRow extends Omit<BoardScore, 'reachedAt'> {
+  readonly rank: number;
+}
+
+export interface BoardPage {
+  readonly rows: readonly BoardRow[];
+  readonly page: number;
+  readonly pages: number;
+}
+
+export interface BoardAsked {
+  readonly page: number;
+  readonly search: string;
+}
+
 export interface Season {
   readonly signedIn: number;
   readonly started: number;
@@ -138,6 +162,9 @@ export interface Store extends Sessions {
   publishers(season: number): Promise<string[]>;
   count(at: Visited, seen: Seen): Promise<void>;
   counted(): Promise<Counted>;
+  bestOf(subjectId: string): Promise<BoardScore | undefined>;
+  keepBest(best: BoardScore): Promise<boolean>;
+  boardPage(asked: BoardAsked): Promise<BoardPage>;
   reachable(): Promise<void>;
   wipe(): Promise<Wiped>;
   close(): Promise<void>;
@@ -259,6 +286,15 @@ const SCHEMA = `
     count   bigint NOT NULL,
     PRIMARY KEY (day, measure, class)
   );
+  CREATE TABLE IF NOT EXISTS bug_run_board (
+    subject_id   text NOT NULL PRIMARY KEY,
+    username     text NOT NULL,
+    username_key text NOT NULL,
+    score        integer NOT NULL,
+    reached_at   bigint NOT NULL,
+    archetype    text
+  );
+  CREATE INDEX IF NOT EXISTS bug_run_board_by_rank ON bug_run_board (score DESC, reached_at, subject_id COLLATE "C");
 `;
 
 const SAVE = `
@@ -448,6 +484,34 @@ const VISITS = `
 
 const DAILY = 'SELECT day, measure, class, count::int AS count FROM daily_counts ORDER BY day, measure, class';
 
+const BEST_OF = 'SELECT subject_id, username, score, reached_at, archetype FROM bug_run_board WHERE subject_id = $1';
+
+const KEEP_BEST = `
+  INSERT INTO bug_run_board (subject_id, username, username_key, score, reached_at, archetype)
+  VALUES ($1, $2, $3, $4, $5, $6)
+  ON CONFLICT (subject_id) DO UPDATE SET
+    username = excluded.username,
+    username_key = excluded.username_key,
+    score = excluded.score,
+    reached_at = excluded.reached_at,
+    archetype = excluded.archetype
+  WHERE excluded.score > bug_run_board.score
+`;
+
+const BOARD_PAGE_AT = `
+  WITH ranked AS (
+    SELECT subject_id, username, username_key, score, reached_at, archetype,
+      rank() OVER (ORDER BY score DESC)::int AS rank
+    FROM bug_run_board
+  ), found AS (
+    SELECT *, count(*) OVER ()::int AS total FROM ranked WHERE strpos(username_key, $1) > 0
+  )
+  SELECT subject_id, username, score, archetype, rank, total FROM found
+  ORDER BY score DESC, reached_at, subject_id COLLATE "C"
+  LIMIT ${BOARD_PAGE}
+  OFFSET ${BOARD_PAGE} * LEAST($2::int - 1, GREATEST((SELECT count(*) FROM found) - 1, 0) / ${BOARD_PAGE})
+`;
+
 const REACHABLE = 'SELECT 1';
 
 const WIPED = ['reports', 'gathers', 'run_sets', 'sessions'] as const;
@@ -510,6 +574,20 @@ const runIn = (row: Row): GatherRun => ({
   failure: row.failure === null ? undefined : (STOP_REASONS.find((reason) => reason === row.failure) ?? 'other'),
   askedBy: row.asked_by === null ? undefined : String(row.asked_by),
 });
+
+const archetypeIn = (row: Row): ArchetypeKey | null =>
+  row.archetype === null ? null : (String(row.archetype) as ArchetypeKey);
+
+const scoredIn = (row: Row): Omit<BoardScore, 'reachedAt'> => ({
+  subjectId: String(row.subject_id),
+  username: String(row.username),
+  score: Number(row.score),
+  archetype: archetypeIn(row),
+});
+
+const bestIn = (row: Row): BoardScore => ({ ...scoredIn(row), reachedAt: Number(row.reached_at) });
+
+const boardRowIn = (row: Row): BoardRow => ({ ...scoredIn(row), rank: Number(row.rank) });
 
 const authorisationIn = (
   row: Row | undefined,
@@ -733,6 +811,23 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
       visits: (await asked(VISITS)) as unknown as Counted['visits'],
       daily: (await asked(DAILY)) as unknown as Counted['daily'],
     }),
+    bestOf: async (subjectId) => {
+      const [row] = await asked(BEST_OF, [subjectId]);
+
+      return row === undefined ? undefined : bestIn(row);
+    },
+    keepBest: async ({ subjectId, username, score, reachedAt, archetype }) => {
+      await prepared();
+      const values = [subjectId, username, usernameKey(username), score, reachedAt, archetype];
+
+      return ((await pool.query(KEEP_BEST, values)).rowCount ?? 0) > 0;
+    },
+    boardPage: async ({ page, search }) => {
+      const rows = await asked(BOARD_PAGE_AT, [usernameKey(search), page]);
+      const pages = boardPagesOf(Number(rows[0]?.total ?? 0));
+
+      return { rows: rows.map(boardRowIn), page: Math.min(page, pages), pages };
+    },
     reachable: async () => void (await asked(REACHABLE)),
     wipe: async () => {
       await prepared();

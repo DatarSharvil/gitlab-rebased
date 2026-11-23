@@ -1,0 +1,35 @@
+---
+import '~/web/styles/theme.css';
+import ThemeClass from '~/web/components/ThemeClass.astro';
+import { allowTheInstance } from '../../authorising/instancePolicy';
+import { applicationOffered } from '../../authorising/registration';
+import LeaderboardPage from '../../bugRun/LeaderboardPage.vue';
+import { showTheBoard } from '../../bugRun/showing';
+import { theStore } from '../../serving/store';
+
+const application = applicationOffered();
+const store = theStore();
+const { shown, signedIn, status, headers } = await showTheBoard(Astro.request, { application, sessions: store, store });
+
+allowTheInstance(Astro.csp, application?.instanceUrl);
+
+Astro.response.status = status;
+for (const [name, value] of Object.entries(headers)) Astro.response.headers.set(name, value);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <title>Bug run leaderboard — GitLab Rebased</title>
+    <ThemeClass />
+    <meta name="description" content="Every signed-in player's best Bug run score." />
+  </head>
+  <body class="gl-bg-application-chrome">
+    <main class="gl-relative">
+      <LeaderboardPage client:load shown={shown} signedIn={signedIn} application={application} />
+    </main>
+  </body>
+</html>

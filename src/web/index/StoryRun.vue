@@ -4,6 +4,7 @@ import { useReducedMotion } from '../components/composables/useReducedMotion';
 import { measure } from '../components/measure';
 import { pageHref } from '../components/sitePages';
 import type { YearAt } from '../components/yearMenu';
+import { useBoard } from '../sideQuest/bugRun/board';
 import { type DeepLink, deepLinkOf, fromLoader } from './deepLink';
 import EndScreen from './EndScreen.vue';
 import './game/gameTokens.css';
@@ -111,6 +112,7 @@ const finished = ref(false);
 
 const reduced = useReducedMotion();
 const invitation = useInvitation();
+const board = useBoard();
 const finishedHere = computed(() => finishedRun(context.reader.username, context.gitlabYear));
 const leftHere = computed(() => leftLevel(context.reader.username, context.gitlabYear));
 const leftAt = ref<number>();
@@ -499,6 +501,7 @@ onUnmounted(() => {
       :from-level="held"
       :left="leftAt !== undefined"
       :years="years"
+      :board="board"
       @play="pick(0)"
       @card="toCard"
       @level="pick"

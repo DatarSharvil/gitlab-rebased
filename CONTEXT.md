@@ -146,9 +146,9 @@ _Avoid_: contact, connection, network
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
 
 **Branded moment** — a large display element styled outside the design system on purpose: a level, its HUD and
-caption, a view's title. Anything a reader reads a figure off — a chart, a dashboard card — is not one, and follows
-Pajamas. A control follows Pajamas too, except on the start screen, the end screen, the gate bar and in the HUD, where it
-is a `RebasedButton` drawn in the kit's style.
+caption, a view's title, the leaderboard page. Anything a reader reads a figure off — a chart, a dashboard card — is
+not one, and follows Pajamas. A control follows Pajamas too, except on the start screen, the end screen, the gate bar,
+the leaderboard page and in the HUD, where it is a `RebasedButton` drawn in the kit's style.
 _Avoid_: hero, custom section, off-system
 
 **Level** — one playable place in the run on the homepage, in the kit's order from Boot to Your class, each a module in
@@ -177,7 +177,8 @@ it, and the end screen's Main menu and R stream it back. Menu or Esc in a level 
 opens the start screen over the paused level, Continue and Restart first; Continue flies back in. An owner who left a
 level past Boot gets them too on coming back in the same tab, Continue opening that level, until they reach the card. A
 link with a hash (`#card`, `#big-climb`) goes past it, and so does `#from-loader`, the loader's Start, which opens
-straight onto Boot and then leaves the address, so Back and a reload come to the start screen.
+straight onto Boot and then leaves the address, so Back and a reload come to the start screen. On the service, Bug run
+first opens its own menu, Start to play and Leaderboard for the board's page, and Esc steps back one menu at a time.
 _Avoid_: title screen, landing
 
 **Runner** — the reader's character: beams in on a pad, runs, jumps, double jumps and glides through a level, and beams
@@ -190,9 +191,14 @@ more of its collar. What the reader reads calls it an artifact, the kit's word: 
 _Avoid_: artifact, which here is a claude.ai page
 
 **Side quest** — a small game beside the run, not a level: its own map, rules and score, in `src/web/sideQuest/`,
-handed where it is played and never a figure. Bug run, a placeholder name, is the first, played from the start screen
-and on the loader.
+handed where it is played and never a figure. Bug run, a placeholder name, is the first, played from the start screen,
+on the loader and on the service at `/bug-run`.
 _Avoid_: minigame, easter egg, level
+
+**Leaderboard** — every signed-in account's best Bug run score, one row each, all time, on the service at
+`/bug-run/leaderboard`: rank, username, emblem and score, twenty rows a page. Equal scores share a rank, the earlier
+first, and a search keeps each row's rank on the whole board. A fork has none.
+_Avoid_: high scores, ranking, scoreboard
 
 **Gate field** — a dithered beam over a breathing grid. Every service page stands on it, with the HUD, except while a
 gather is queued, running or just whole: then the page is the loader, its field filling as the record sets arrive.
@@ -200,7 +206,7 @@ _Avoid_: opening frame, ground, service ground, theme
 
 **HUD** — a run's figures around the edge of the screen: in a level, its number among the levels shown (`04 / 09`), its
 objective and the collectibles carried; on a service page, `QUEUE 03`, `FETCHING 04 / 08`, `HELD 04 / 08`,
-`GATHERED 08 / 08`.
+`GATHERED 08 / 08`, and on the leaderboard `PAGE 02 / 07`.
 _Avoid_: status bar
 
 **Place** — what a level is dressed as: a boardwalk, glow water, a camp, beacons, a climb, a stilt village, a canal.
@@ -311,7 +317,8 @@ held in memory because the service runs one replica. An answer about a session's
 minutes, and about a token a request presents for a minute, never past the token expiring. Starting a run,
 publishing and taking a year down ask again. At most four sessions' tokens are asked about at once. A token
 a request presents spends a budget per client and one across all. A refusal is remembered for a minute. A
-sign-in over budget, or a second publish within the cooldown, is answered 429.
+sign-in over budget, a second publish within the cooldown, or a viewer's 31st Bug run round in a minute is
+answered 429.
 
 **Shelf** — where a browser puts a gather down, in `src/service/gather/shelf.ts`. Each record set is written as it
 arrives, and it keeps what a gather collected and never what it read them with.

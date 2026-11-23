@@ -1,0 +1,31 @@
+---
+import '~/web/styles/theme.css';
+import ThemeClass from '~/web/components/ThemeClass.astro';
+import { allowTheInstance } from '../../authorising/instancePolicy';
+import { applicationOffered } from '../../authorising/registration';
+import PlayBugRun from '../../bugRun/PlayBugRun.vue';
+
+const application = applicationOffered();
+
+allowTheInstance(Astro.csp, application?.instanceUrl);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <title>Bug run — GitLab Rebased</title>
+    <ThemeClass />
+    <meta name="description" content="Bug run, the side quest of GitLab Rebased." />
+  </head>
+  <body class="gl-bg-application-chrome">
+    <main class="gl-relative">
+      <PlayBugRun client:only="vue" application={application} />
+      <noscript class="gl-block gl-p-6 gl-text-base gl-leading-20 gl-text-subtle">
+        Bug run plays in the browser, so this page needs JavaScript.
+      </noscript>
+    </main>
+  </body>
+</html>

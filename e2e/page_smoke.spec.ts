@@ -408,6 +408,26 @@ test.describe('every published page', () => {
       expect(await finished()).toEqual(['story_complete']);
     });
 
+    test('plays a round of Bug run to its end with no board to send it to, and names none', async ({ page }) => {
+      const toABoard: string[] = [];
+
+      page.on('request', (request) => {
+        if (request.url().includes('bug-run')) toABoard.push(request.url());
+      });
+      await page.goto('/index.html#card', { waitUntil: 'load' });
+      await page.getByRole('button', { name: 'Main menu' }).click({ timeout: 10_000 });
+      await menu(page).getByRole('button', { name: 'Bug run' }).click();
+      await page.getByRole('button', { name: 'Play', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Round over' })).toBeVisible({ timeout: 30_000 });
+
+      expect(toABoard).toEqual([]);
+      await expect(page.getByText(/board/i)).toHaveCount(0);
+    });
+
+    test('publishes neither Bug run page, which only the service serves', () => {
+      expect(publishedPages.filter((published) => published.startsWith('bug-run'))).toEqual([]);
+    });
+
     test('counts a link straight to the card as reaching it, and offers every option after', async ({ page }) => {
       const finished = await listening(page);
       await page.goto('/index.html#card', { waitUntil: 'load' });

@@ -6,6 +6,7 @@ import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import type { Application } from '../authorising/authorisation';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
+import { useBoardConnection } from '../serving/bugRunBoard';
 import { type YearHeld, yourYears } from '../serving/yourYears';
 import { type Gathering, REST, showsARun } from '../surface/runShown';
 import StorySurface from '../surface/StorySurface.vue';
@@ -21,6 +22,8 @@ interface Props {
 const props = defineProps<Props>();
 
 const { viewer, asking, failure, signIn, signOut } = useViewer(() => props.application);
+
+useBoardConnection(() => viewer.value !== undefined);
 
 const startSignIn = (): void => {
   measure('sign_in_start', { method: 'gitlab' });
