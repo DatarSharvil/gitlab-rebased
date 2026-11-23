@@ -115,6 +115,16 @@ export const restartRun = (run: Run): RunEvent[] => {
   return [enterLevel(run, 0)];
 };
 
+// PROTOTYPE, not for main: the end screen's "Main menu" goes back to the start screen over Boot.
+export const backToStart = (run: Run): RunEvent[] => {
+  if (!run.startScreen) return restartRun(run);
+  run.phase = 'start';
+  run.wipe = null;
+  run.finale = 0;
+  run.chrome = true;
+  return [enterLevel(run, 0)];
+};
+
 const stepWipe = (run: Run, wipe: Wipe, dt: number): RunEvent[] => {
   const events: RunEvent[] = [];
   wipe.t += dt / wipeSeconds(run);

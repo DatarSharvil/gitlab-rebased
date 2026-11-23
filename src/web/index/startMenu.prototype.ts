@@ -11,16 +11,42 @@ export interface MenuItem {
   hint: string;
 }
 
-export const menuOf = (levels: number, visitor: boolean): MenuItem[] => [
-  { key: 'play', label: 'Start game', hint: `From Boot, all ${levels} levels` },
-  { key: 'levels', label: 'Level select', hint: 'Jump in at any level, the run goes on from there' },
-  {
-    key: 'card',
-    label: visitor ? 'Show the card' : 'Show your card',
-    hint: 'Skip the run, straight to the card you can share',
-  },
-  { key: 'dashboard', label: 'Dashboard', hint: 'The whole year as charts' },
-];
+export const menuOf = (levels: number, visitor: boolean, unlocked: boolean): MenuItem[] => {
+  const start: MenuItem = { key: 'play', label: 'Start', hint: `From Boot, all ${levels} levels` };
+  if (!unlocked) return [start];
+  return [
+    start,
+    { key: 'levels', label: 'Level select', hint: 'Jump in at any level, the run goes on from there' },
+    {
+      key: 'card',
+      label: visitor ? 'Show the card' : 'Show your card',
+      hint: 'Skip the run, straight to the card you can share',
+    },
+    { key: 'dashboard', label: 'Dashboard', hint: 'The whole year as charts' },
+  ];
+};
+
+export const finishedKeyOf = (username: string, year: string) => `rebased:finished:${username.toLowerCase()}:${year}`;
+
+export const hasFinished = (key: string): boolean => {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+};
+
+export const markFinished = (key: string): void => {
+  try {
+    localStorage.setItem(key, '1');
+  } catch {}
+};
+
+export const forgetFinished = (key: string): void => {
+  try {
+    localStorage.removeItem(key);
+  } catch {}
+};
 
 export interface StartHandlers {
   play: () => void;

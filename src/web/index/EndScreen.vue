@@ -457,8 +457,8 @@ onUnmounted(() => {
           <RebasedButton class="glink" category="tertiary" :aria-expanded="archOpen" @click="toggleArchetypes">
             All archetypes
           </RebasedButton>
-          <RebasedButton class="glink" category="tertiary" title="R restarts at any time" @click="emit('replay')">
-            Run again
+          <RebasedButton class="glink" category="tertiary" @click="emit('replay')">
+            Main menu
           </RebasedButton>
           <small aria-live="polite">{{ note }}</small>
         </div>

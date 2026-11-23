@@ -18,6 +18,7 @@ import { padded } from './game/levelText';
 import { drawFlyIn, drawOpening, type OpeningField } from './game/opening';
 import type { KeyScript } from './game/playLevel';
 import {
+  backToStart,
   beamedOut,
   createRun,
   pickLevel,
@@ -35,6 +36,7 @@ import { drawWipe, type WipeField, type WipeSurface, wipeAtmosphere, wipeField, 
 import { useInvitation } from './invitation';
 import LevelCard from './LevelCard.vue';
 import StartScreen from './StartScreen.prototype.vue';
+import { finishedKeyOf, markFinished } from './startMenu.prototype';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext, StoryLevel } from './storyLevels';
@@ -247,6 +249,20 @@ const again = () => {
   sync();
 };
 
+const toMenu = () => {
+  if (!run) return;
+  skipped.value = false;
+  picking.value = false;
+  handle(backToStart(run));
+  sync();
+};
+
+const finishedKey = computed(() => finishedKeyOf(context.reader.username, context.gitlabYear));
+
+watch(phase, (now) => {
+  if (now === 'ended' && !skipped.value) markFinished(finishedKey.value);
+});
+
 const playOn = () => {
   if (!run) return;
   handle(playFromStart(run));
@@ -366,6 +382,9 @@ onUnmounted(() => {
       :dashboard-href="pageHref(context.base ?? '', 'dashboard')"
       :whose-year="whoseYear"
       :invitation="invitation"
+      :finished-key="finishedKey"
+      :year="context.gitlabYear"
+      :username="context.reader.username"
       @play="playOn"
       @card="toCard"
       @level="pick"
@@ -379,7 +398,7 @@ onUnmounted(() => {
       :levels="total"
       :played="!skipped"
       :invitation="invitation"
-      @replay="again"
+      @replay="toMenu"
     />
   </div>
 </template>

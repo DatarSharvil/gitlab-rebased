@@ -48,6 +48,7 @@ onUnmounted(() => window.removeEventListener('keydown', keyDown));
       <b>{{ variants[at]?.key }}</b> {{ variants[at]?.name }}
     </span>
     <button type="button" aria-label="Next variant" @click="go(1)">→</button>
+    <slot />
   </div>
 </template>
 
