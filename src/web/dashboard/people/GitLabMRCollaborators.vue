@@ -163,7 +163,7 @@ const barChartOption = computed<EChartsOption>(() => {
       />
     </template>
 
-    <p class="gl-text-base gl-leading-20 gl-text-default gl-mb-5">
+    <p v-if="variant !== 'C'" class="gl-text-base gl-leading-20 gl-text-default gl-mb-5">
       {{ copy.description(collaborators.length) }}
     </p>
 
