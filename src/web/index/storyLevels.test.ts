@@ -61,7 +61,7 @@ describe('the levels of a run', () => {
       ['Boot the runner', 'SYS/BOOT'],
       ['Trace the first signal', 'EVT/DAY-008'],
       ['Lay the boardwalk', 'MR/034'],
-      ['Light the glow water', 'CTB/018'],
+      ['Light the glow water', 'CTB/110'],
       ['Watch Duo work', 'DUO/042'],
       ['Read the clock', 'CLK/PM'],
       ['Make camp', 'BASE/018'],
@@ -164,7 +164,7 @@ describe('the level copy', () => {
       boot: [['2026'], undefined],
       'first-commit': [[], undefined],
       boardwalk: [[], [34]],
-      'glow-water': [[18], [18]],
+      'glow-water': [[110], [110]],
       'duo-bay': [[42], [42]],
       'first-light': [['afternoon'], ['12 to 18']],
       camp: [['gitlab-rebased'], [18]],
@@ -219,10 +219,11 @@ describe('the level copy', () => {
 
   it('names the streak in Glow water with its month, and its article', () => {
     expect(read(levelOf(FIXTURES.artisan.figures, 'glow-water').copy.arrival)).toEqual([
-      'You made 12 contributions',
-      '12 days, one light each, with an 8-day streak in April.',
+      'You made 110 contributions',
+      'That’s a lot of road.',
+      '110 days, two per light, with an 8-day streak in April.',
     ]);
-    expect(read(levelOf(guardian, 'glow-water').copy.payoff)).toEqual([
+    expect(read(levelOf(EDGE_CASES.fewDays, 'glow-water').copy.payoff)).toEqual([
       '18 days, one light each',
       '18 contributions.',
       'The 14 coral ones are your March streak, lit every day in a row.',
@@ -406,7 +407,7 @@ describe('the level copy', () => {
     expect(read(canal.copy.arrival)).toEqual(['']);
     expect(read(canal.copy.payoff)).toEqual([
       'Everything flows to main',
-      '18 contributions in one channel.',
+      '110 contributions in one channel.',
       'March is where it runs deepest, pressing up under the walk and draining through every break in it.',
     ]);
     expect(tally(canal)).toBe('34 changes · one head');
@@ -422,7 +423,7 @@ describe('the level copy', () => {
 
 describe('Your class', () => {
   it.each([
-    ['minimum', 'pioneer', 'You’re the Pioneer'],
+    ['minimum', 'artisan', 'You’re the Artisan'],
     ['sparse', null, 'You’re a builder'],
     ['maximum', 'engine', 'You’re the Engine'],
     ['guardian', 'guardian', 'You’re the Guardian'],
@@ -444,6 +445,15 @@ describe('Your class', () => {
       'The way out is ahead.',
     ]);
     expect(tally(levelOf(guardian, 'your-class'))).toBe('103 reviews · 34 changes · 3.0 to 1');
+  });
+
+  it.each([
+    ['mentor', 'You worked with 130 people across 190 changes.'],
+    ['engine', 'You merged 1.5 changes for every day you were active.'],
+    ['artisan', 'Your changes averaged 74 lines.'],
+    ['refactorer', '31 of your 58 changes removed more than they added.'],
+  ] as const)('reads the %s by the signal that made them one', (fixture, line) => {
+    expect(read(levelOf(FIXTURES[fixture].figures, 'your-class').copy.payoff)[1]).toBe(line);
   });
 
   it('reads no archetype when the run withheld the reader’s lines', () => {

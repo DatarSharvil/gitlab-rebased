@@ -6,7 +6,8 @@ import EnterBar from '../components/EnterBar.vue';
 import { formatFigure } from '../components/figureFormat';
 import { measure as measured } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
-import type { ArchetypeKey } from './archetype';
+import { ARCHETYPE_HOW, type ArchetypeKey } from './archetype';
+import { archetypeFigures } from './archetypeCopy';
 import { LOOKS } from './game/end/archetypeLooks';
 import { bento } from './game/end/bento';
 import { ART_WINDOW, artChips, cardDrawing, cardLabel } from './game/end/cardDrawing';
@@ -90,6 +91,7 @@ const card = computed(() => endCard(figures, username, year));
 const picks = ref<StatKey[]>([...FIRST_PICKS]);
 const viewing = ref<ArchetypeKey | null>(null);
 const shown = computed(() => (viewing.value ? sampleCard(card.value, viewing.value) : card.value));
+const yearFigures = computed(() => archetypeFigures(figures));
 const tiles = computed(() =>
   bento({
     card: card.value,
@@ -497,14 +499,29 @@ onUnmounted(() => {
               Back to mine
             </RebasedButton>
           </div>
+          <p class="archnote">Each year gets the archetype it stands out on most.</p>
           <ul class="archrow">
             <li v-for="look in LOOKS" :key="look.key">
               <RebasedButton :aria-pressed="look.key === shown.archetype" @click="view(look.key)">
                 <canvas :width="CARD_MOTION.thumbSize" :height="CARD_MOTION.thumbSize" aria-hidden="true" />
                 <span>{{ look.role }}{{ look.key === card.archetype ? ' (you)' : '' }}</span>
+                <small class="archhow">{{ ARCHETYPE_HOW[look.key] }}</small>
+                <small v-if="yearFigures?.[look.key]" class="archfig">{{ yearFigures[look.key] }}</small>
               </RebasedButton>
             </li>
           </ul>
+          <details class="archwhy">
+            <summary>How does this work?</summary>
+            <p>
+              We compare your year with a typical developer’s year. A typical developer reviews about one merge request
+              for every one they open, merges something about every other day they’re active, and adds about two lines
+              of code for every line they remove.
+            </p>
+            <p>
+              Whatever stands out most in your year picks your archetype. Review three times more than you open, and
+              you’re probably a Guardian.
+            </p>
+          </details>
         </div>
       </div>
     </div>
@@ -921,6 +938,41 @@ small {
 }
 .archrow li > [aria-pressed="true"] {
   border-color: var(--fg);
+}
+.archnote {
+  margin: 0 0 12px;
+  font: 400 12px / 1.4 var(--f-sans);
+  color: var(--fg2);
+}
+.archhow {
+  display: block;
+  margin-top: 4px;
+  font: 400 11px / 1.3 var(--f-sans);
+  color: var(--fg2);
+}
+.archfig {
+  display: block;
+  margin-top: 4px;
+  font: 500 10px / 1.3 var(--f-mono);
+  color: var(--fg);
+}
+.archwhy {
+  margin-top: 12px;
+  font: 400 12px / 1.5 var(--f-sans);
+  color: var(--fg2);
+}
+.archwhy summary {
+  cursor: pointer;
+  font: 500 11px / 1 var(--f-mono);
+  letter-spacing: 0.08em;
+  color: var(--fg);
+}
+.archwhy summary:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.archwhy p {
+  margin: 8px 0 0;
 }
 .archrow li > *:focus-visible {
   outline: 2px solid var(--fg);

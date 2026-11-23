@@ -3,7 +3,7 @@ import { withinTheYear } from '~/shared/years';
 import type { StoryFigures, StorySources } from './storyFigures';
 
 const WITHHELD_WITHOUT = {
-  diffStats: ['totalLinesAdded', 'totalLinesDeleted'],
+  diffStats: ['totalLinesAdded', 'totalLinesDeleted', 'shrinkingMRs'],
 } as const satisfies Partial<Record<Capability, readonly (keyof StoryFigures)[]>>;
 
 type Withholding = keyof typeof WITHHELD_WITHOUT;

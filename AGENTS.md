@@ -16,6 +16,7 @@ named, not the file.
 | `src/rules/`                            | `CONTEXT.md` § Naming and placement; `src/rules/tree.ts`                |
 | `Dockerfile`, `astro.config.service.ts` | `doc/Service.md` § Running from a container                             |
 | `.gitlab-ci.yml`, `mise.toml`           | `doc/decisions/ci-runner-tags-exemption.md`                             |
+| `src/web/index/archetype.ts`            | `doc/decisions/archetype-selection.md`                                  |
 | `doc/`, `README.md`, this file          | § Conventions below; `src/rules/document_scripts.test.ts`               |
 | `CODEOWNERS`                            | `CODEOWNERS` itself, it explains its own paths                          |
 
@@ -82,7 +83,8 @@ consequences:
   `CONTRIBUTING.md`. A merge request fixing one describes the _change_, not the flaw: a
   description that explains it is a roadmap to every unpatched fork.
 - **No decision records in the diff.** No ADR, `ARCHITECTURE.md` or rationale document.
-  `doc/decisions/ci-runner-tags-exemption.md` predates this and stays; add no siblings.
+  `doc/decisions/ci-runner-tags-exemption.md` predates this and `archetype-selection.md` was
+  asked for as an exception; both stay. Add no siblings.
   Reasoning about alternatives goes in the issue.
 
 ## Conventions

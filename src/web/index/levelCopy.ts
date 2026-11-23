@@ -2,7 +2,7 @@
 import { formatFigure } from '../components/figureFormat';
 import { MONTH_ABBREVIATIONS, MONTHS, peakOf } from '../components/months';
 import type { DayPart } from '../figures/activity';
-import type { Archetype } from './archetype';
+import type { Archetype, ArchetypeFigures } from './archetype';
 import { builderTypeCopy } from './archetypeCopy';
 import { counted, type Figure, inWords, type LevelCopyText, type Phrase, plural, type ShownPhrase } from './phrases';
 import type { StoryFigures } from './storyFigures';
@@ -385,12 +385,7 @@ export const canalCopy = ({
   };
 };
 
-type Class = Pick<
-  StoryFigures,
-  'totalAuthoredMRs' | 'totalReviewedMRs' | 'totalLinesAdded' | 'totalLinesDeleted' | 'totalMergedMRs'
->;
-
-export const yourClassCopy = (figures: Class, type: Archetype | null): LevelCopy => {
+export const yourClassCopy = (figures: ArchetypeFigures, type: Archetype | null): LevelCopy => {
   const { totalReviewedMRs: reviews, totalMergedMRs: merged } = figures;
   const [line] = builderTypeCopy(figures).body;
   return {

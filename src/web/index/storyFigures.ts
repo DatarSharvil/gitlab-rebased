@@ -65,6 +65,7 @@ export interface StoryFigures {
   totalReviewedMRs: number;
   totalLinesAdded: number | null;
   totalLinesDeleted: number | null;
+  shrinkingMRs: number | null;
   uniqueCollaborators: number;
   totalMergedMRs: number;
   duoReviewedMRs: number;
@@ -142,6 +143,7 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
     totalReviewedMRs: reviewed.length,
     totalLinesAdded: authored.reduce((sum, mr) => sum + mr.totalLinesAdded, 0),
     totalLinesDeleted: authored.reduce((sum, mr) => sum + mr.totalLinesDeleted, 0),
+    shrinkingMRs: authored.filter((mr) => mr.totalLinesDeleted > mr.totalLinesAdded).length,
     uniqueCollaborators: [...collaborators].filter((name) => isCollaborator(name, username)).length,
     totalMergedMRs: mergedThisYear.length,
     duoReviewedMRs: publicMerged.filter((mr) => mr.reviewerUsernames.some(isDuo)).length,

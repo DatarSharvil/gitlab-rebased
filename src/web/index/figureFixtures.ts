@@ -20,6 +20,7 @@ export interface StoryFixture {
 interface ReadersYear {
   opened: number;
   lines?: { added: number; deleted: number };
+  shrinking?: number;
   merged: Record<string, number>;
   mergedPrivately?: number[];
   mergedByMonth: number[];
@@ -28,6 +29,7 @@ interface ReadersYear {
   longestOpenDays: number;
   reviewedByMonth: number[];
   streak: { from: string; days: number; usual: number };
+  otherActiveDays?: number;
   coauthors: number;
   comments: Record<string, number>;
   duoReviewed?: number;
@@ -51,12 +53,22 @@ const repeated = <T>(count: number, value: T): T[] => Array.from({ length: count
 
 const byMonth = (counts: number[]) => counts.flatMap((count, month) => repeated(count, month));
 
-const activeDays = ({ from, days, usual }: ReadersYear['streak']): string[] => {
+const activeDays = ({ from, days, usual }: ReadersYear['streak'], others = 0): string[] => {
   const run = (start: number, length: number) => Array.from({ length }, (_, day) => dayOf(start + day * DAY_MS));
   const after = noon(from) + (days + 1) * DAY_MS;
-  return [
+  const streaks = [
     ...run(noon(from), days),
     ...(usual < days ? [...run(after, usual), ...run(after + (usual + 1) * DAY_MS, usual)] : []),
+  ];
+  const near = new Set(streaks.flatMap((day) => [-1, 0, 1].map((step) => dayOf(noon(day) + step * DAY_MS))));
+  const weekdays = run(noon(`${FIXTURE_YEAR}-01-01`), 364).filter(
+    (day) => ![0, 6].includes(new Date(noon(day)).getUTCDay()) && !near.has(day),
+  );
+  if (others > weekdays.length)
+    throw new Error(`${others} other active days, ${weekdays.length} weekdays to hold them`);
+  return [
+    ...streaks,
+    ...Array.from({ length: others }, (_, at) => weekdays[Math.floor((at * weekdays.length) / others)]),
   ];
 };
 
@@ -96,6 +108,7 @@ const sourcesOf = (year: ReadersYear): Sources => {
   const [first, ...rest] = [...merged, ...opened]
     .filter((mr) => 'projectName' in mr)
     .map((mr, index) => (index < (year.duoReviewed ?? 0) ? { ...mr, reviewerUsernames: [DUO] } : mr));
+  const shrinking = year.shrinking ?? 0;
   const commenters = Object.keys(year.comments);
   const coauthors = Array.from({ length: year.coauthors }, (_, index) => commenters[index] ?? `coauthor-${index}`);
 
@@ -105,14 +118,14 @@ const sourcesOf = (year: ReadersYear): Sources => {
         {
           ...first,
           totalLinesAdded: year.lines?.added ?? 0,
-          totalLinesDeleted: year.lines?.deleted ?? 0,
+          totalLinesDeleted: (year.lines?.deleted ?? 0) - shrinking,
           commitCounts: coauthors.map((author) => ({ author })),
           commentCounts: Object.entries(year.comments).map(([author, numberOfComments]) => ({
             author,
             numberOfComments,
           })),
         },
-        ...rest,
+        ...rest.map((mr, index) => (index < shrinking ? { ...mr, totalLinesDeleted: 1 } : mr)),
       ],
       privateMergeRequests: merged.filter((mr) => !('projectName' in mr)),
     },
@@ -128,7 +141,10 @@ const sourcesOf = (year: ReadersYear): Sources => {
     },
     epics: { publicEpics: [], privateEpics: [] },
     contributions: {
-      publicContributions: activeDays(year.streak).map((day) => ({ createdAt: `${day}T12:00:00Z`, action: 'pushed' })),
+      publicContributions: activeDays(year.streak, year.otherActiveDays).map((day) => ({
+        createdAt: `${day}T12:00:00Z`,
+        action: 'pushed',
+      })),
       privateContributions: repeated(year.commented ?? 0, {
         createdAt: `${year.streak.from}T15:00:00Z`,
         action: 'commented' as const,
@@ -188,6 +204,7 @@ const GUARDIAN: ReadersYear = {
   longestOpenDays: 23.4,
   reviewedByMonth: [8, 9, 6, 11, 10, 7, 12, 9, 8, 10, 8, 5],
   streak: { from: '2026-03-02', days: 14, usual: 2 },
+  otherActiveDays: 92,
   coauthors: 22,
   comments: {
     mkhalil: 64,
@@ -350,7 +367,8 @@ export const FIXTURES = {
     longestOpenDays: 61.3,
     reviewedByMonth: [9, 11, 8, 12, 10, 7, 13, 9, 11, 10, 10, 8],
     streak: { from: '2026-06-01', days: 19, usual: 2 },
-    coauthors: 47,
+    otherActiveDays: 127,
+    coauthors: 130,
     comments: {
       'diego.morales': 88,
       'priya.raman': 72,
@@ -395,6 +413,7 @@ export const FIXTURES = {
     longestOpenDays: 47.8,
     reviewedByMonth: [10, 12, 11, 13, 12, 10, 14, 9, 12, 13, 14, 11],
     streak: { from: '2026-08-24', days: 41, usual: 3 },
+    otherActiveDays: 123,
     coauthors: 63,
     comments: {
       jchen: 143,
@@ -426,6 +445,7 @@ export const FIXTURES = {
     longestOpenDays: 34.6,
     reviewedByMonth: [3, 2, 4, 6, 5, 3, 7, 1, 2, 3, 3, 2],
     streak: { from: '2026-02-09', days: 11, usual: 2 },
+    otherActiveDays: 115,
     coauthors: 18,
     comments: {
       'priya.raman': 46,
@@ -442,6 +462,7 @@ export const FIXTURES = {
   refactorer: reader(subject('108', 'diego.morales', 'Diego Morales', '2016-05-30T19:10:00Z'), {
     opened: 58,
     lines: { added: 4210, deleted: 9876 },
+    shrinking: 30,
     merged: {
       gitlab: 29,
       'omnibus-gitlab': 9,
@@ -456,6 +477,7 @@ export const FIXTURES = {
     longestOpenDays: 72.4,
     reviewedByMonth: [2, 3, 4, 2, 3, 5, 4, 1, 2, 3, 2, 2],
     streak: { from: '2026-11-02', days: 9, usual: 2 },
+    otherActiveDays: 107,
     coauthors: 15,
     comments: {
       'samuel.adeyemi': 39,
@@ -471,7 +493,7 @@ export const FIXTURES = {
   }),
   artisan: reader(subject('109', 'aoife.byrne', 'Aoife Byrne', '2020-10-12T11:55:00Z'), {
     opened: 47,
-    lines: { added: 6340, deleted: 4120 },
+    lines: { added: 2340, deleted: 1120 },
     merged: { 'gitlab-runner': 20, 'python-gitlab': 12, 'gitlab-docs': 6, cng: 4, 'gitlab-ci-utils': 3 },
     mergedByMonth: [3, 4, 5, 7, 4, 3, 2, 3, 4, 4, 3, 3],
     firstMergedOn: '2026-01-09',
@@ -479,6 +501,7 @@ export const FIXTURES = {
     longestOpenDays: 29.5,
     reviewedByMonth: [2, 3, 2, 1, 3, 4, 3, 2, 3, 2, 2, 2],
     streak: { from: '2026-04-13', days: 8, usual: 2 },
+    otherActiveDays: 98,
     coauthors: 12,
     comments: {
       'hana.sato': 28,
@@ -499,6 +522,7 @@ const guardianWith = (year: Partial<ReadersYear>): StoryFigures =>
 
 export const EDGE_CASES = {
   nothingMerged: guardianWith({ merged: {}, mergedByMonth: repeated(12, 0) }),
+  fewDays: guardianWith({ otherActiveDays: 0 }),
 } satisfies Record<string, StoryFigures>;
 
 export const DUO_CASES = {
