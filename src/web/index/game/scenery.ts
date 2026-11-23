@@ -448,9 +448,13 @@ export const ledge = (g: G2, x: number, y: number, w: number, key: LightKey, PY:
   for (let k = 0; k < w; k += 5) rect(g, x + k, y, 1, 1, MOSS[1]);
 };
 
+const WATERLINE = 13;
+
+export const mirroredRow = (PY: number, feetY: number, row: number) => PY + WATERLINE + (SH - 1 - row) + (PY - feetY);
+
 export const reflect = (frame: Frame<Play>, mid: HTMLCanvasElement, PY: number, tint: Hex = Vb[2]) => {
   const { X, W, H, T, cx, play } = frame;
-  const y0 = PY + 13;
+  const y0 = PY + WATERLINE;
   const n = Math.min(H - y0, Math.round(H * 0.26));
   X.globalAlpha = 0.38;
   for (let i = 0; i < n; i++) {
@@ -470,9 +474,10 @@ export const reflect = (frame: Frame<Play>, mid: HTMLCanvasElement, PY: number, 
   const ox = fx - Math.floor(SW / 2);
   X.globalAlpha = 0.4;
   for (const [x, y, c] of sprPx(play, ch.face, 0)) {
-    if (c === SC.o || (y + Math.floor(T * 4)) % 5 === 0) continue;
+    const ry = mirroredRow(PY, fy, y);
+    if (c === SC.o || (y + Math.floor(T * 4)) % 5 === 0 || ry < y0 || ry >= y0 + n) continue;
     X.fillStyle = mixc(c, Vb[3], 0.5);
-    X.fillRect(ox + x + Math.round(Math.sin(y * 0.5 + T * 2.2)), y0 + (SH - 1 - y) - (PY - fy), 1, 1);
+    X.fillRect(ox + x + Math.round(Math.sin(y * 0.5 + T * 2.2)), ry, 1, 1);
   }
   X.globalAlpha = 1;
 };
