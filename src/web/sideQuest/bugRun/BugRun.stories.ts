@@ -1,0 +1,81 @@
+import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import { action } from 'storybook/actions';
+import { computed, h } from 'vue';
+import BugRun from './BugRun.vue';
+import { TUNING, type Tuning } from './world';
+
+type TuningKey = keyof Tuning;
+
+interface BugRunArgs extends Tuning {
+  context: 'play' | 'gather';
+  progress: number;
+  done: boolean;
+  status: string;
+  reducedMotion: boolean;
+  seed: number;
+  touch: boolean;
+  hitboxes: boolean;
+  still?: number;
+}
+
+const TUNING_KEYS = Object.keys(TUNING) as TuningKey[];
+
+const remembering = (): Pick<Storage, 'getItem' | 'setItem'> => {
+  const held = new Map<string, string>();
+  return { getItem: (key) => held.get(key) ?? null, setItem: (key, value) => void held.set(key, value) };
+};
+
+const meta = {
+  title: 'Side quest/Bug run',
+  parameters: { layout: 'fullscreen' },
+  argTypes: {
+    context: { control: 'inline-radio', options: ['play', 'gather'] },
+    progress: { control: { type: 'range', min: 0, max: 1, step: 0.01 } },
+    still: { control: { type: 'number', min: 0, step: 0.1 } },
+    ...Object.fromEntries(TUNING_KEYS.map((key) => [key, { control: 'number', table: { category: 'Tuning' } }])),
+  },
+  args: {
+    context: 'play',
+    progress: 0,
+    done: false,
+    status: 'Gathering your 2026. Reading merge requests 42 / 71',
+    reducedMotion: false,
+    seed: 2026,
+    touch: false,
+    hitboxes: false,
+    ...TUNING,
+  },
+  render: (args) => {
+    const tuning = computed(() => Object.fromEntries(TUNING_KEYS.map((key) => [key, args[key]])) as Tuning);
+    const storage = remembering();
+    return () =>
+      h('div', { style: 'height: 100vh' }, [
+        h(BugRun, {
+          context: args.context,
+          progress: args.progress,
+          done: args.done,
+          status: args.status,
+          reducedMotion: args.reducedMotion,
+          seed: args.seed,
+          touch: args.touch,
+          hitboxes: args.hitboxes,
+          still: args.still,
+          tuning: tuning.value,
+          storage,
+          onStartRun: action('start-run'),
+        }),
+      ]);
+  },
+} satisfies Meta<BugRunArgs>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const PickedToPlay: Story = {};
+export const WhileGathering: Story = { args: { context: 'gather', progress: 0.42 } };
+export const GatheringDone: Story = { args: { context: 'gather', progress: 1, done: true } };
+export const ReducedMotion: Story = { args: { reducedMotion: true } };
+export const TouchPad: Story = { args: { touch: true } };
+export const Debug: Story = { args: { hitboxes: true, seed: 1 } };
+export const Still: Story = { args: { seed: 1, still: 17.3 } };
