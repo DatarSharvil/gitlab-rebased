@@ -12,10 +12,13 @@ import StorySurface from '../surface/StorySurface.vue';
 import { contributingLine } from './contributing';
 import GatherAYear from './GatherAYear.vue';
 import YearsYouHold from './YearsYouHold.vue';
+import YearsYouHoldPanel from './YearsYouHoldPanel.prototype.vue';
 
 interface Props {
   application?: Application;
   offersAGather?: boolean;
+  /** PROTOTYPE (prototype/year-menu): your years as the start screen's Year select. */
+  yearsAsPanel?: boolean;
 }
 
 const props = defineProps<Props>();
@@ -110,7 +113,8 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
           @gathering="follow"
         />
         <div v-if="years.length > 0 && !loading" class="gl-max-w-62">
-          <YearsYouHold :years="years" @taken-down="takenDown" />
+          <YearsYouHoldPanel v-if="yearsAsPanel" :years="years" @taken-down="takenDown" />
+          <YearsYouHold v-else :years="years" @taken-down="takenDown" />
         </div>
       </template>
 

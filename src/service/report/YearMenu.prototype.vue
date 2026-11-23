@@ -17,7 +17,7 @@ import NoReportMessage from './NoReportMessage.vue';
 import { HOLDINGS, type Holding, SUBJECT, theScene } from './YearMenu.fixtures.prototype';
 import YearsHeld from './YearsHeld.vue';
 
-export type Variant = 'today' | 'A' | 'B' | 'C';
+export type Variant = 'today' | 'A' | 'B' | 'C' | 'D';
 type Surface = 'home' | 'story' | 'dashboard' | 'notFound';
 
 const props = defineProps<{
@@ -33,6 +33,7 @@ const NAMES = {
   A: 'Chip: in the lockup and in the bar',
   B: 'Year select in the menu, years in the bar',
   C: 'One pill at the bottom, everywhere',
+  D: 'A with years only, and your years on / as Year select',
 } as const;
 
 const fixture = FIXTURES.guardian;
@@ -66,11 +67,13 @@ const hrefOf = (held: string) => pageHref(`/${SUBJECT}/${held}`, notFound.value 
 const isCurrent = (held: string) => !notFound.value && held === year.value;
 const currentLabel = computed(() => {
   const held = years.value.find((shown) => shown.year === year.value);
-  return held ? yearUntil(held) : (year.value ?? '');
+  return held ? labelOf(held) : (year.value ?? '');
 });
+const labelOf = (held: { year: string; gatheredAt: string }) => (props.variant === 'D' ? held.year : yearUntil(held));
 const yearChoices = computed(() =>
   years.value.map((held) => ({ year: held.year, label: yearUntil(held), current: held.year === year.value })),
 );
+const chip = computed(() => props.variant === 'A' || props.variant === 'D');
 const lone = computed(() => years.value.length === 1);
 const showsChrome = computed(() => !playing.value || paused.value);
 
@@ -170,7 +173,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
   <div class="year-proto" @click.capture="intercept">
     <!-- ───────────── / signed in: the service index ───────────── -->
     <div v-if="page === 'home'" class="gl-relative gl-min-h-screen gl-bg-application-chrome">
-      <SignInCard :key="`${variant}-${holding}`" :application="AN_APPLICATION" :offers-a-gather="false" />
+      <SignInCard
+        :key="`${variant}-${holding}`"
+        :application="AN_APPLICATION"
+        :offers-a-gather="false"
+        :years-as-panel="variant === 'D'"
+      />
     </div>
 
     <!-- ───────────── Story page ───────────── -->
@@ -200,7 +208,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
         @card="() => {}"
         @year="(chosen: string) => goTo(chosen, 'story')"
       >
-        <template v-if="variant === 'A'" #year>
+        <template v-if="chip" #year>
           <span class="year-proto-gname">
             <span v-if="lone">Rebased {{ currentLabel }}</span>
             <span v-else class="gl-relative">
@@ -220,7 +228,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
                     :aria-current="isCurrent(held.year) ? 'page' : undefined"
                     :class="[ITEM, isCurrent(held.year) && ITEM_CURRENT]"
                     >{{
-                      yearUntil(held)
+                      labelOf(held)
                     }}</a
                   >
                 </li>
@@ -264,7 +272,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
           <template #icon><RebasedAvatar entity-name="Rebased Demo" :size="32" /></template>
         </RebasedButton>
 
-        <template v-if="variant === 'A'">
+        <template v-if="chip">
           <span :class="DIVIDER" />
           <span v-if="lone" class="gl-px-3 gl-font-semibold">{{ currentLabel }}</span>
           <span v-else class="gl-relative">
@@ -284,7 +292,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
                   :aria-current="isCurrent(held.year) ? 'page' : undefined"
                   :class="[ITEM, isCurrent(held.year) && ITEM_CURRENT]"
                   >{{
-                    yearUntil(held)
+                    labelOf(held)
                   }}</a
                 >
               </li>
@@ -305,7 +313,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
               :selected="isCurrent(held.year)"
               :aria-current="isCurrent(held.year) ? 'page' : undefined"
             >
-              {{ yearUntil(held) }}
+              {{ labelOf(held) }}
             </RebasedButton>
           </template>
         </template>
@@ -348,9 +356,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
             <template v-else>There is no GitLab Rebased {{ year }} for <strong>@{{ SUBJECT }}</strong>.</template>
           </p>
           <div class="gl-mt-5 gl-flex gl-justify-center">
-            <ul v-if="variant === 'A' || variant === 'B'" aria-label="Years held" :class="LIST">
+            <ul v-if="chip || variant === 'B'" aria-label="Years held" :class="LIST">
               <li v-for="held in years" :key="held.year">
-                <a :href="hrefOf(held.year)" :class="ITEM">{{ yearUntil(held) }}</a>
+                <a :href="hrefOf(held.year)" :class="ITEM">{{ labelOf(held) }}</a>
               </li>
             </ul>
             <nav v-else aria-label="Years held" :class="BAR">
@@ -361,7 +369,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
                 category="tertiary"
                 class="year-proto-round"
               >
-                {{ yearUntil(held) }}
+                {{ labelOf(held) }}
               </RebasedButton>
             </nav>
           </div>
@@ -386,7 +394,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
           :selected="isCurrent(held.year)"
           :aria-current="isCurrent(held.year) ? 'page' : undefined"
         >
-          {{ yearUntil(held) }}
+          {{ labelOf(held) }}
         </RebasedButton>
       </template>
     </nav>
@@ -433,6 +441,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
             <b>Switch to 2025</b>
             <template v-if="variant === 'today'"> with the year buttons, top left.</template>
             <template v-else-if="variant === 'A'">: click “Rebased 2026 · until Sep 1 ⌄” top left, then 2025.</template>
+            <template v-else-if="variant === 'D'">: click “Rebased 2026 ⌄” top left, then 2025.</template>
             <template v-else-if="variant === 'B'">: Year select in the menu, then 2025.</template>
             <template v-else>: tap 2025 in the pill at the bottom.</template>
           </li>
