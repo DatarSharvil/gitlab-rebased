@@ -72,6 +72,7 @@ let levels: RunLevel[] = [];
 
 const root = useTemplateRef<HTMLElement>('root');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
+const endScreen = useTemplateRef<InstanceType<typeof EndScreen>>('endScreen');
 
 const phase = ref<Run['phase']>('opening');
 const chrome = ref(false);
@@ -111,6 +112,7 @@ const gated = computed(
     (!chrome.value && phase.value !== 'ended') ||
     phase.value === 'finale' ||
     phase.value === 'start' ||
+    phase.value === 'collapsing' ||
     phase.value === 'returning' ||
     phase.value === 'closing',
 );
@@ -223,6 +225,11 @@ const start = () => {
 
 const CARD = { wide: 860, gap: 56, width: 420, widest: 1120, top: 48, aspect: 1240 / 900 } as const;
 
+const inView = (css: Point, w: number, h: number): Point => ({
+  x: (css.x - (w - view.W * view.S) / 2) / view.S,
+  y: (css.y - (h - view.H * view.S) / 2) / view.S,
+});
+
 const cardPoint = (): Point => {
   const element = root.value;
   if (!element) return { x: view.W / 2, y: view.H / 2 };
@@ -232,10 +239,15 @@ const cardPoint = (): Point => {
     w > CARD.wide
       ? { x: (w - ex) / 2 + ex - CARD.width / 2, y: h * 0.05 + CARD.top + (CARD.width * CARD.aspect) / 2 }
       : { x: w / 2, y: h / 2 };
-  return {
-    x: (css.x - (w - view.W * view.S) / 2) / view.S,
-    y: (css.y - (h - view.H * view.S) / 2) / view.S,
-  };
+  return inView(css, w, h);
+};
+
+const shownCardPoint = (): Point => {
+  const element = root.value;
+  const shown = endScreen.value?.collapsePoint();
+  if (!element || !shown) return cardPoint();
+  const { left, top } = element.getBoundingClientRect();
+  return inView({ x: shown.x - left, y: shown.y - top }, element.clientWidth, element.clientHeight);
 };
 
 const wipeTo = (index: number) => {
@@ -273,6 +285,7 @@ const again = () => {
 
 const pick = (index: number) => {
   if (!run) return;
+  skipped.value = false;
   const arriving = arrivalAt(index);
   if (index === 0) first = arriving;
   else pending = arriving;
@@ -306,8 +319,7 @@ const resume = () => {
 
 const toMenu = () => {
   if (!run) return;
-  skipped.value = false;
-  point = cardPoint();
+  if (!run.still) point = shownCardPoint();
   base = undefined;
   handle(backToStart(run));
   sync();
@@ -428,7 +440,8 @@ onUnmounted(() => {
       @resume="resume"
     />
     <EndScreen
-      v-if="phase === 'ended'"
+      v-if="phase === 'ended' || phase === 'collapsing'"
+      ref="endScreen"
       :figures="figures"
       :username="context.reader.username"
       :year="context.gitlabYear"
@@ -437,6 +450,7 @@ onUnmounted(() => {
       :played="!skipped"
       :invitation="invitation"
       :dashboard-href="dashboardHref"
+      :leaving="phase === 'collapsing'"
       @menu="toMenu"
     />
   </div>

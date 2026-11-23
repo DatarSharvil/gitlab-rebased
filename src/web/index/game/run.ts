@@ -7,6 +7,7 @@ export type RunPhase =
   | 'wiping'
   | 'finale'
   | 'ended'
+  | 'collapsing'
   | 'returning'
   | 'closing';
 
@@ -44,6 +45,7 @@ const WIPE = { full: 2.8, short: 1.2 } as const;
 export const FINALE = 1.45;
 const FLY_IN = 0.85;
 const OPEN = 1.5;
+export const COLLAPSE = 0.35;
 const CLOSE = 0.8;
 const CHROME_AT = 0.8;
 export const CARD_FROM = 0.2;
@@ -160,7 +162,7 @@ export const resumeLevel = (run: Run): RunEvent[] => {
 export const backToStart = (run: Run): RunEvent[] => {
   if (run.phase !== 'ended') return [];
   if (!run.startScreen) return restartRun(run);
-  run.phase = run.still ? 'start' : 'returning';
+  run.phase = run.still ? 'start' : 'collapsing';
   run.index = -1;
   run.warp = 0;
   run.finale = 0;
@@ -205,6 +207,13 @@ export const stepRun = (run: Run, dt: number): RunEvent[] => {
       if (run.warp >= CLOSE) {
         run.warp = 0;
         run.phase = 'start';
+      }
+      return [];
+    case 'collapsing':
+      run.warp += dt;
+      if (run.warp >= COLLAPSE) {
+        run.warp = 0;
+        run.phase = 'returning';
       }
       return [];
     case 'returning':
