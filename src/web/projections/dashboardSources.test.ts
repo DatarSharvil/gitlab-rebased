@@ -191,7 +191,7 @@ describe('diffSources', () => {
       expect(languageTally(projected)).toEqual(languageTally(whole));
     }
 
-    expect(languageTally(itemised(corpus.authored_merge_requests)).length).toBeGreaterThan(1);
+    expect(languageTally(itemised(corpus.authored_merge_requests)).languages.length).toBeGreaterThan(1);
   });
 });
 

@@ -1,7 +1,7 @@
-export const STAT_TITLE = 'gl-text-base gl-leading-20 gl-text-subtle';
+export const STAT_TITLE = 'gl-mb-3 gl-text-base gl-leading-20 gl-text-subtle';
 
 export const STAT_VALUE =
-  'gl-mt-3 gl-flex gl-justify-center gl-items-baseline gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong';
+  'gl-flex gl-justify-center gl-items-baseline gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong';
 
 export const STAT_UNIT = 'gl-ml-2 gl-text-base gl-leading-20 gl-font-normal gl-text-subtle';
 

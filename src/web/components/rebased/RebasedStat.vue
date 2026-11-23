@@ -7,14 +7,14 @@ import RebasedCard from './RebasedCard.vue';
 import { attachesToFigure, STAT_COUNT_UP_SECONDS, STAT_DESCRIPTION, STAT_TITLE, STAT_UNIT, STAT_VALUE } from './stat';
 
 const {
-  title,
+  title = undefined,
   value,
   unit = undefined,
   description = undefined,
   countUp = false,
   decimalPlaces = 0,
 } = defineProps<{
-  title: string;
+  title?: string;
   value: number | string;
   unit?: string;
   description?: string;
@@ -31,7 +31,7 @@ const figure = computed(() => (typeof value === 'number' ? formatFigure(value, {
 
 <template>
   <RebasedCard variant="subtle" class="gl-text-center">
-    <p :class="STAT_TITLE">{{ title }}</p>
+    <p v-if="title" :class="STAT_TITLE">{{ title }}</p>
     <div :class="STAT_VALUE">
       <CountUp v-if="counting" :end-val="value" :duration="STAT_COUNT_UP_SECONDS" :decimal-places="decimalPlaces" />
       <span v-else :class="{ 'gl-text-subtle': typeof value === 'string' }">{{ figure }}</span>
