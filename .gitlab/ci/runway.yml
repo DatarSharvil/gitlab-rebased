@@ -35,3 +35,8 @@ variables:
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: manual
+      # A manual job added by rules blocks the pipeline unless it may fail.
+      allow_failure: true
+
+'🛫 [rebased] Trigger runway deployment production':
+  allow_failure: true
