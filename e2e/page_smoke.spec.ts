@@ -313,12 +313,12 @@ test.describe('every published page', () => {
     const started = async (page: Page) => {
       await page.goto('/index.html', { waitUntil: 'load' });
       await page.getByRole('button', { name: 'Start', exact: true }).press('Enter');
-      await expect(page.getByRole('button', { name: 'Skip level and beam to the next' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Skip level', exact: true })).toBeVisible();
     };
 
     const playedToTheCard = async (page: Page) => {
       await started(page);
-      const skip = page.getByRole('button', { name: 'Skip level and beam to the next' });
+      const skip = page.getByRole('button', { name: 'Skip level', exact: true });
       const heard = page.locator('.story-game p[aria-live]');
       const total = Number(/\/\s*(\d+)/.exec((await page.locator('.hud .top-right').textContent()) ?? '')?.[1]);
       expect(total, 'the HUD names how many levels are shown').toBeGreaterThan(1);
@@ -348,7 +348,7 @@ test.describe('every published page', () => {
 
       await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeFocused();
       await expect(menu(page).locator('[data-item]')).toHaveText(['Start', 'Dashboard']);
-      await expect(page.getByRole('button', { name: 'Skip level and beam to the next' })).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Skip level', exact: true })).toBeHidden();
       const { violations } = await new AxeBuilder({ page }).include('.start-screen').analyze();
       expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
     });
@@ -358,7 +358,7 @@ test.describe('every published page', () => {
     }) => {
       await started(page);
       const level = page.locator('.caption .eyebrow i');
-      await page.getByRole('button', { name: 'Skip level and beam to the next' }).click();
+      await page.getByRole('button', { name: 'Skip level', exact: true }).click();
       await expect(level).toHaveText('02');
 
       await expect(async () => {

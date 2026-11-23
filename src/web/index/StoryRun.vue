@@ -4,7 +4,7 @@ import { useReducedMotion } from '../components/composables/useReducedMotion';
 import { measure } from '../components/measure';
 import { pageHref } from '../components/sitePages';
 import type { YearAt } from '../components/yearMenu';
-import { type DeepLink, deepLinkOf, FROM_LOADER } from './deepLink';
+import { type DeepLink, deepLinkOf, fromLoader } from './deepLink';
 import EndScreen from './EndScreen.vue';
 import './game/gameTokens.css';
 import { finishedRun } from './finishedRun';
@@ -41,6 +41,7 @@ import { cssSize, fitView as fitted, sameView, type View } from './game/view';
 import { drawWipe, type WipeField, type WipeSurface, wipeAtmosphere, wipeField, wipeSurface } from './game/wipe';
 import { useInvitation } from './invitation';
 import LevelCard from './LevelCard.vue';
+import { leftLevel, levelKept } from './leftLevel';
 import StartScreen from './StartScreen.vue';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
@@ -92,6 +93,8 @@ const finished = ref(false);
 const reduced = useReducedMotion();
 const invitation = useInvitation();
 const finishedHere = computed(() => finishedRun(context.reader.username, context.gitlabYear));
+const leftHere = computed(() => leftLevel(context.reader.username, context.gitlabYear));
+const leftAt = ref<number>();
 let run: Run | undefined;
 
 let view: View = { W: 480, H: 300, S: 1 };
@@ -140,6 +143,12 @@ const arrivalAt = (index: number) => {
   return level;
 };
 
+const reached = (level: RunLevel | undefined, index: number) => {
+  const kept = level && levelKept(level.story.id, index, invitation.value !== undefined);
+  if (kept) leftHere.value.keep(kept);
+  else leftHere.value.forget();
+};
+
 const handle = (events: RunEvent[]) => {
   for (const event of events) {
     if (event.kind === 'entered') {
@@ -148,6 +157,7 @@ const handle = (events: RunEvent[]) => {
       playing.value = opening ?? (each ? playingOf(each) : null);
       first = undefined;
       pending = undefined;
+      if (opens === 'boot') reached(each, event.index);
     } else if (event.kind === 'ended') playing.value = null;
   }
 };
@@ -320,6 +330,11 @@ const resume = () => {
   sync();
 };
 
+const carryOn = () => {
+  if (held.value) resume();
+  else if (leftAt.value !== undefined) pick(leftAt.value);
+};
+
 const toMenu = () => {
   if (!run) return;
   if (!run.still) point = shownCardPoint();
@@ -367,7 +382,12 @@ onMounted(() => {
       stories.value.map(({ id }) => id),
     );
   finished.value = finishedHere.value.has();
-  const straightIn = startScreen && window.location.hash === FROM_LOADER;
+  const leftId = leftHere.value.at();
+  const left = stories.value.findIndex(({ id }) => id === leftId);
+  if (startScreen && left >= 0) leftAt.value = left;
+  const spent = startScreen ? fromLoader(window.location) : undefined;
+  if (spent !== undefined) history.replaceState(history.state, '', spent);
+  const straightIn = spent !== undefined;
   const started = createRun({ levels: levels.length, still: reduced.value, startScreen, straightIn });
   run = started;
   fitView();
@@ -392,6 +412,8 @@ watch(phase, (now) => {
   if (now !== 'ended') return;
   finishedHere.value.mark();
   finished.value = true;
+  leftHere.value.forget();
+  leftAt.value = undefined;
   if (!skipped.value) measure('story_complete', { content_type: 'story' });
 });
 
@@ -437,11 +459,12 @@ onUnmounted(() => {
       :finished="finished"
       :invitation="invitation"
       :from-level="held"
+      :left="leftAt !== undefined"
       :years="years"
       @play="pick(0)"
       @card="toCard"
       @level="pick"
-      @resume="resume"
+      @resume="carryOn"
     />
     <EndScreen
       v-if="phase === 'ended' || phase === 'collapsing'"

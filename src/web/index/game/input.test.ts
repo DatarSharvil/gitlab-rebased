@@ -12,12 +12,14 @@ describe('controlOf', () => {
     [' ', 'jump'],
     ['w', 'jump'],
     ['R', 'restart'],
+    ['n', 'skip'],
+    ['N', 'skip'],
   ])('reads %j as %s', (key, control) => {
     expect(controlOf(key)).toBe(control);
   });
 
   it('leaves every other key to the page', () => {
-    expect([controlOf('Enter'), controlOf('Tab'), controlOf('n')]).toEqual([undefined, undefined, undefined]);
+    expect([controlOf('Enter'), controlOf('Tab'), controlOf('s')]).toEqual([undefined, undefined, undefined]);
   });
 });
 
@@ -51,6 +53,14 @@ describe('controlFor', () => {
 
   it.each(['MAIN', 'CANVAS', 'HEADER', 'BODY'])('jumps on Space while a %s has focus', (tagName) => {
     expect(press(' ', {}, tagName)).toBe('jump');
+  });
+
+  it.each(['INPUT', 'TEXTAREA', 'SELECT'])('leaves N to a focused %s', (tagName) => {
+    expect([press('n', {}, tagName), press('N', {}, tagName)]).toEqual([undefined, undefined]);
+  });
+
+  it.each(['BODY', 'CANVAS', 'BUTTON'])('skips on N while a %s has focus', (tagName) => {
+    expect(press('n', {}, tagName)).toBe('skip');
   });
 });
 

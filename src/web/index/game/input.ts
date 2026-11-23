@@ -1,4 +1,4 @@
-export type Control = 'left' | 'right' | 'jump' | 'restart';
+export type Control = 'left' | 'right' | 'jump' | 'restart' | 'skip';
 
 const CONTROLS: Readonly<Record<string, Control>> = {
   ArrowLeft: 'left',
@@ -13,6 +13,8 @@ const CONTROLS: Readonly<Record<string, Control>> = {
   W: 'jump',
   r: 'restart',
   R: 'restart',
+  n: 'skip',
+  N: 'skip',
 };
 
 export const controlOf = (key: string): Control | undefined => CONTROLS[key];
@@ -20,6 +22,11 @@ export const controlOf = (key: string): Control | undefined => CONTROLS[key];
 export const ownsKeys = (target: EventTarget | null) => {
   const tagName = (target as { tagName?: unknown } | null)?.tagName;
   return typeof tagName === 'string' && /^(?:BUTTON|INPUT|A)$/.test(tagName);
+};
+
+const takesText = (target: EventTarget | null) => {
+  const tagName = (target as { tagName?: unknown } | null)?.tagName;
+  return typeof tagName === 'string' && /^(?:INPUT|TEXTAREA|SELECT)$/.test(tagName);
 };
 
 export const letGoOfPointer = (event: Pick<MouseEvent, 'detail' | 'currentTarget'>) => {
@@ -31,7 +38,8 @@ export const controlFor = (
 ): Control | undefined => {
   if (event.ctrlKey || event.metaKey || event.altKey) return undefined;
   if (event.key === ' ' && ownsKeys(event.target)) return undefined;
-  return controlOf(event.key);
+  const control = controlOf(event.key);
+  return control === 'skip' && takesText(event.target) ? undefined : control;
 };
 
 export const PORTRAIT_TOUCH = '(orientation: portrait) and (pointer: coarse)';
