@@ -417,6 +417,7 @@ test.describe('every published page', () => {
         'Start',
         'Level select',
         'Show your card',
+        'Bug run',
         'Dashboard',
       ]);
       expect(await finished(), 'a link to the card plays nothing to finish').toEqual([]);
@@ -445,10 +446,16 @@ test.describe('every published page', () => {
         'Start',
         'Level select',
         'Show your card',
+        'Bug run',
         'Dashboard',
       ]);
       const { violations } = await new AxeBuilder({ page }).include('.start-screen').analyze();
       expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
+
+      await menu(page).getByRole('button', { name: 'Bug run' }).click();
+      await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(menu(page).getByRole('button', { name: 'Bug run' })).toBeFocused();
 
       await menu(page).getByRole('button', { name: 'Show your card' }).click();
       await expect(page.getByRole('button', { name: 'Main menu' })).toBeVisible();

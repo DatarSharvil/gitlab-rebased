@@ -2,9 +2,11 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
 import EnterBar from '../../components/EnterBar.vue';
+import RebasedButton from '../../components/rebased/RebasedButton.vue';
 import { frameLoop } from '../../index/game/frameLoop';
 import { ownsKeys } from '../../index/game/input';
 import TouchPad from '../../index/TouchPad.vue';
+import '../../index/game/gameButtons.css';
 import '../../index/game/gameTokens.css';
 import { createEffects, drawIcon, drawWorld, type Effects, ICON, type Icon, react, stepEffects } from './draw';
 import {
@@ -55,7 +57,7 @@ const props = withDefaults(
   },
 );
 
-const emit = defineEmits<{ 'start-run': [] }>();
+const emit = defineEmits<{ 'start-run': []; leave: [] }>();
 
 const BEST_KEY = 'rebased:bug-run:best';
 
@@ -223,6 +225,7 @@ const keydown = (event: KeyboardEvent) => {
       if (p === 'paused') resume();
       else begin();
     } else if (p === 'paused' && PAUSE.has(event.key)) resume();
+    else if (p === 'title' && event.key === 'Escape') emit('leave');
     return;
   }
   if (phase.value !== 'playing') return;
@@ -372,6 +375,9 @@ const paintIcon = (icon: Icon) => (element: unknown) => {
         <span class="big">{{ shown }}</span>
         <p class="note">{{ newBest ? 'New best' : `Best ${bestShown}` }}</p>
         <EnterBar @click="begin">Play again</EnterBar>
+        <RebasedButton v-if="context === 'play'" class="glink" category="tertiary" @click="emit('leave')"
+          >Main menu</RebasedButton
+        >
       </div>
     </div>
 

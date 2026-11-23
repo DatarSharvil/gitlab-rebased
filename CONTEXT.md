@@ -157,11 +157,11 @@ whose figure the run withheld is left out, never filled.
 _Avoid_: frame copy, slide text, blurb, fact
 
 **Start screen** — the menu the run opens on and pauses on, over the gate field, in `StartScreen.vue`: Start and
-Dashboard, and once the reader is a visitor or has reached the card in this browser, Level select and the card. Start
-and a picked level fly the field into the runner, the card's option streams it into the card, and the end screen's Main
-menu and R stream it back. Menu or Esc in a level closes the field onto the runner and opens the start screen over the
-paused level, Continue and Restart first; Continue flies back in. A link with a hash (`#card`, `#big-climb`) goes past
-it, and so does `#from-loader`, the loader's Start, which opens straight onto Boot.
+Dashboard, and once the reader is a visitor or has reached the card in this browser, Level select, the card and Bug run.
+Start and a picked level fly the field into the runner, the card's option streams it into the card, Bug run plays over
+it, and the end screen's Main menu and R stream it back. Menu or Esc in a level closes the field onto the runner and
+opens the start screen over the paused level, Continue and Restart first; Continue flies back in. A link with a hash
+(`#card`, `#big-climb`) goes past it, and so does `#from-loader`, the loader's Start, which opens straight onto Boot.
 _Avoid_: title screen, landing
 
 **Runner** — the reader's character: beams in on a pad, runs, jumps, double jumps and glides through a level, and beams
@@ -174,7 +174,7 @@ more of its collar. What the reader reads calls it an artifact, the kit's word: 
 _Avoid_: artifact, which here is a claude.ai page
 
 **Side quest** — a small game beside the run, not a level: its own map, rules and score, in `src/web/sideQuest/`,
-handed where it is played and never a figure. Bug run, a placeholder name, is the first, and on no page yet.
+handed where it is played and never a figure. Bug run, a placeholder name, is the first, played from the start screen.
 _Avoid_: minigame, easter egg, level
 
 **Gate field** — a dithered beam over a breathing grid. Every service page stands on it, with the HUD, except while a

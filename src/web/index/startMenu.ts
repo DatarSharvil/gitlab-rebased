@@ -1,4 +1,4 @@
-export type MenuChoice = 'resume' | 'play' | 'levels' | 'card' | 'dashboard';
+export type MenuChoice = 'resume' | 'play' | 'levels' | 'card' | 'bugRun' | 'dashboard';
 
 export interface MenuItem {
   choice: MenuChoice;
@@ -37,6 +37,7 @@ export const menuOf = ({ visitor, finished, fromLevel = false }: MenuFor): MenuI
         ...leadOf(fromLevel),
         { choice: 'levels', label: 'Level select' },
         { choice: 'card', label: visitor ? 'Show the card' : 'Show your card' },
+        { choice: 'bugRun', label: 'Bug run' },
         DASHBOARD,
       ]
     : [...leadOf(fromLevel), DASHBOARD];

@@ -63,6 +63,7 @@ const meta = {
           tuning: tuning.value,
           storage,
           onStartRun: action('start-run'),
+          onLeave: action('leave'),
         }),
       ]);
   },

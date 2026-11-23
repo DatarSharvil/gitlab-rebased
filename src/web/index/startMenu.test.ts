@@ -13,12 +13,19 @@ describe('the start screen menu', () => {
       'Start',
       'Level select',
       'Show your card',
+      'Bug run',
       'Dashboard',
     ]);
   });
 
   it('offers a visitor every option at once, the card being someone else’s', () => {
-    expect(labels({ visitor: true, finished: false })).toEqual(['Start', 'Level select', 'Show the card', 'Dashboard']);
+    expect(labels({ visitor: true, finished: false })).toEqual([
+      'Start',
+      'Level select',
+      'Show the card',
+      'Bug run',
+      'Dashboard',
+    ]);
   });
 });
 
@@ -28,7 +35,7 @@ describe('the menu inside a level', () => {
   });
 
   it('offers the rest once the owner has reached the card, or to a visitor', () => {
-    const everything = ['Continue', 'Restart', 'Level select', 'Show your card', 'Dashboard'];
+    const everything = ['Continue', 'Restart', 'Level select', 'Show your card', 'Bug run', 'Dashboard'];
     expect(labels({ visitor: false, finished: true, fromLevel: true })).toEqual(everything);
     expect(labels({ visitor: true, finished: false, fromLevel: true })).toEqual(everything.with(3, 'Show the card'));
   });
