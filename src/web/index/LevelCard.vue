@@ -1,11 +1,40 @@
 <script setup lang="ts">
-defineProps<{ shown: boolean; light: boolean; number: string; name: string; objective: string }>();
+import { useTemplateRef } from 'vue';
+
+defineProps<{
+  shown: boolean;
+  light: boolean;
+  number: string;
+  name: string;
+  objective: string;
+  shift: number;
+  encoded: { width: number; height: number; gap: number };
+}>();
+
+const title = useTemplateRef<HTMLElement>('title');
+const encodedCanvas = useTemplateRef<HTMLCanvasElement>('encodedCanvas');
+
+const titleBox = () => title.value?.getBoundingClientRect();
+
+const encodedTarget = () => encodedCanvas.value ?? undefined;
+
+defineExpose({ titleBox, encodedTarget });
 </script>
 
 <template>
   <div :class="['card', { on: shown, light }]" aria-hidden="true">
     <div>
-      <i v-if="number">{{ number }}</i><b>{{ name }}</b><span v-if="objective">{{ objective }}</span>
+      <i v-if="number">{{ number }}</i>
+      <p ref="title" :style="{ '--shift': `${shift}px` }">
+        <canvas
+          ref="encodedCanvas"
+          :style="{
+            width: `${encoded.width}px`,
+            height: `${encoded.height}px`,
+            marginBottom: `${encoded.height ? encoded.gap : 0}px`,
+          }"
+        /><b>{{ name }}</b><span v-if="objective">{{ objective }}</span>
+      </p>
     </div>
   </div>
 </template>
@@ -34,31 +63,39 @@ defineProps<{ shown: boolean; light: boolean; number: string; name: string; obje
 .card i {
   font-style: normal;
   position: absolute;
-  left: max(28px, 5vw);
-  top: calc(15vh + var(--st));
+  right: calc(max(24px, var(--sr)) - 8px);
+  top: calc(28px + var(--st) - 6px);
   background: var(--fg);
   color: var(--bg);
   padding: 6px 8px;
   font-weight: 600;
 }
-.card b {
+.card p {
   position: absolute;
   left: 0;
   right: 0;
-  top: 40%;
-  transform: translateY(-50%);
+  top: 50%;
+  margin: 0;
+  transform: translateY(calc(-50% + var(--shift)));
   text-align: center;
+  padding: 0 6vw;
+}
+.card canvas {
+  display: block;
+  margin: 0 auto;
+  image-rendering: pixelated;
+}
+.card b {
+  display: block;
   font: 600 clamp(44px, 8.5vw, 136px) / 0.92 var(--f-sans);
   letter-spacing: -0.05em;
   text-wrap: balance;
-  padding: 0 6vw;
 }
 .card span {
-  position: absolute;
-  left: max(28px, 5vw);
-  bottom: calc(14vh + var(--sb));
+  display: block;
+  margin-top: 16px;
+  font-size: max(12px, 2vh);
   letter-spacing: 0.06em;
-  opacity: 0.75;
 }
 .card.light div {
   color: var(--bg);
@@ -74,17 +111,15 @@ defineProps<{ shown: boolean; light: boolean; number: string; name: string; obje
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .card i {
-    top: calc(14px + var(--st));
-    left: max(18px, var(--sl));
-    font-size: 10px;
+    top: calc(15px + var(--st) - 6px);
+    right: calc(max(18px, var(--sr)) - 8px);
+    font-size: 11px;
   }
   .card b {
     font-size: clamp(30px, 11vh, 60px);
   }
   .card span {
-    left: max(18px, var(--sl));
-    bottom: calc(22px + var(--sb));
-    font-size: 10px;
+    margin-top: 10px;
   }
 }
 @media (max-height: 330px) and (orientation: landscape) {
