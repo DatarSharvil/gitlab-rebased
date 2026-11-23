@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import { measure } from '../components/measure';
 import { pageHref } from '../components/sitePages';
@@ -38,7 +38,17 @@ import {
   wipeSeconds,
 } from './game/run';
 import { cssSize, fitView as fitted, sameView, type View } from './game/view';
-import { drawWipe, type WipeField, type WipeSurface, wipeAtmosphere, wipeField, wipeSurface } from './game/wipe';
+import {
+  drawWipe,
+  encodeName,
+  spreadShift,
+  type TitleBox,
+  type WipeField,
+  type WipeSurface,
+  wipeAtmosphere,
+  wipeField,
+  wipeSurface,
+} from './game/wipe';
 import { useInvitation } from './invitation';
 import LevelCard from './LevelCard.vue';
 import { leftLevel, levelKept } from './leftLevel';
@@ -77,10 +87,19 @@ let levels: RunLevel[] = [];
 const root = useTemplateRef<HTMLElement>('root');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 const endScreen = useTemplateRef<InstanceType<typeof EndScreen>>('endScreen');
+const levelCard = useTemplateRef<InstanceType<typeof LevelCard>>('levelCard');
 
 const phase = ref<Run['phase']>('opening');
 const chrome = ref(false);
-const card = ref({ shown: false, light: false, number: '', name: '', objective: '' });
+const card = ref({
+  shown: false,
+  light: false,
+  number: '',
+  name: '',
+  objective: '',
+  shift: 0,
+  encoded: { width: 0, height: 0, gap: 0 },
+});
 const atmosphere = ref(1);
 const playing = shallowRef<Playing | null>(null);
 const canvasSize = ref({ width: '0px', height: '0px' });
@@ -185,6 +204,20 @@ const gateFrame = () => {
 const fieldNow = () => (field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) });
 const scratchNow = () => (scratch ??= canvasOf(view.W, view.H));
 
+const titleBox = (target: HTMLCanvasElement): TitleBox | undefined => {
+  const box = levelCard.value?.titleBox();
+  if (!box) return undefined;
+  const { top } = target.getBoundingClientRect();
+  return { top: (box.top - top) / view.S, bottom: (box.bottom - top) / view.S };
+};
+
+const encode = () => {
+  const target = levelCard.value?.encodedTarget();
+  if (!target || !wiping) return;
+  const { width, height, gap } = encodeName(target, wiping.name, view.H, wiping.ink);
+  card.value = { ...card.value, encoded: { width: width * view.S, height: height * view.S, gap: gap * view.S } };
+};
+
 const draw = () => {
   const target = canvas.value;
   if (!target || !run) return;
@@ -200,7 +233,7 @@ const draw = () => {
     drawFinale(X, finale, run.finale, view.W, view.H);
   } else if (run.wipe && wiping) {
     wipeAt ??= wipeSurface(canvasOf, view.W, view.H);
-    drawWipe(X, wipeAt, wiping, run.wipe);
+    drawWipe(X, wipeAt, wiping, run.wipe, titleBox(target));
   } else X.clearRect(0, 0, view.W, view.H);
 };
 
@@ -222,6 +255,8 @@ const fitView = () => {
   target.width = view.W;
   target.height = view.H;
   canvasSize.value = cssSize(view);
+  card.value = { ...card.value, shift: spreadShift() * view.S };
+  encode();
   field = undefined;
   base = undefined;
   wipeAt = undefined;
@@ -274,7 +309,10 @@ const wipeTo = (index: number) => {
     number: story ? `${padded(story.hud.number)} / ${story.hud.total}` : '',
     name: story?.name ?? '',
     objective: story?.objective ?? '',
+    shift: spreadShift() * view.S,
+    encoded: card.value.encoded,
   };
+  encode();
 };
 
 const toNext = (beamed?: BeamedOut) => {
@@ -396,8 +434,8 @@ onMounted(() => {
   if (root.value) resizing.observe(root.value);
   if (opens === 'level-card') {
     opened(started);
-    draw();
     sync();
+    void nextTick(draw);
     return;
   }
   start();
@@ -449,7 +487,7 @@ onUnmounted(() => {
       :paused="held || phase === 'start' || phase === 'closing' || phase === 'flying'"
     />
     <canvas ref="canvas" class="overlay" aria-hidden="true" :style="canvasSize" />
-    <LevelCard v-bind="card" />
+    <LevelCard ref="levelCard" v-bind="card" />
     <StartScreen
       v-if="phase === 'start'"
       :levels="stories"
