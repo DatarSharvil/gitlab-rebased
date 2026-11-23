@@ -62,7 +62,6 @@ const SETS: Record<keyof GatheredRecords, true> = {
   reviewed_merge_requests: true,
   authored_merge_requests: true,
   contributions: true,
-  user_details: true,
 };
 
 const PROCESSORS = [...Object.keys(SETS), UNATTRIBUTED];

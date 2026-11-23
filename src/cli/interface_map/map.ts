@@ -117,7 +117,7 @@ export const interfaceMap = async (): Promise<InterfaceMap> => {
           buckets: records.bucket ? [records.bucket] : [],
           fetched: source?.fetched ?? '',
           cost: source?.cost ?? 'free',
-          takenBy: readBack === undefined ? [...(takenTo.get(key) ?? [])].sort() : [`read back by \`${readBack}\``],
+          takenBy: readBack === undefined ? [...(takenTo.get(key) ?? [])].sort() : [`read back by ${readBack}`],
           islands: shown,
           readOn: [...(shownOn.get(key) ?? [])].sort().map((pair) => {
             const [island, page] = pair.split(' ');

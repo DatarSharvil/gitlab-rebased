@@ -4,7 +4,7 @@ import { publicCorpus, publishedCorpus } from '~/cli/published_data_double';
 import { isPublic, publicReport } from './publicReport';
 
 const CARRYING_PRIVATE_WORK_ADDED_LATER: [string, PublishedData][] = [
-  ['user_details.privateRecordsAddedLater', { ...publicCorpus, user_details: { ...publicCorpus.user_details, privateRecordsAddedLater: [{}] } }], // biome-ignore format: one case a line
+  ['user_info.privateRecordsAddedLater', { ...publicCorpus, user_info: { ...publicCorpus.user_info, privateRecordsAddedLater: [{}] } }], // biome-ignore format: one case a line
   ['issues.publicIssues.privateRecordsAddedLater', { ...publicCorpus, issues: { ...publicCorpus.issues, publicIssues: [{ ...publicCorpus.issues.publicIssues[0], privateRecordsAddedLater: [{}] }] } }], // biome-ignore format: one case a line
 ] as unknown as [string, PublishedData][];
 

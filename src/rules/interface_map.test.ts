@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { declared, fetchingOf, sourceOf } from '~/cli/interface_map/fetching';
+import { declared, fetchingOf, PUBLISH_CHECK, sourceOf } from '~/cli/interface_map/fetching';
 import { interfaceMap, MAP_FILE, MAP_JSON_FILE } from '~/cli/interface_map/map';
 import { publishedRecords } from '~/cli/interface_map/published_fields';
 import { render, renderJson } from '~/cli/interface_map/render';
@@ -54,6 +54,11 @@ const UNREAD: Record<string, string> = {
 /** What a processor is written in, found by the file it publishes: every one is named for it. */
 const processor = (name: string): string | undefined =>
   sourcesOf('cli').find(({ name: module }) => module.endsWith(`/${name}_etl.ts`))?.source;
+
+const reader = (name: string): string | undefined =>
+  name === PUBLISH_CHECK
+    ? sourcesOf('service').find(({ name: module }) => module === 'src/service/publish/records.ts')?.source
+    : processor(name);
 
 describe('the data interface map', () => {
   it('is what the code it describes would generate today', async () => {
@@ -114,7 +119,7 @@ describe('what the map is built from', () => {
     expect(over, 'src/cli/interface_map/fetching.ts names fields no schema has.').toEqual([]);
   });
 
-  it('claims a field is taken back off the run only by a processor that names it, and only where no island is handed it', async () => {
+  it('claims a field is read back only by a processor or the publish check that names it, and only where no island is handed it', async () => {
     const claims = publishedRecords().flatMap(({ file, collection }) =>
       Object.entries(fetchingOf(file, collection)?.readBack ?? {}).map(([field, by]) => ({
         key: `${file}.${collection}.${field}`,
@@ -130,8 +135,8 @@ describe('what the map is built from', () => {
 
     expect(claims.length).toBeGreaterThan(0);
     expect(
-      [...new Set(claims.filter(({ by, field }) => !new RegExp(`\\b${field}\\b`).test(processor(by) ?? '')).map(({ key, by }) => `${key} ← ${by}`))], // biome-ignore format: the records read a row at a time
-      'A field is declared taken back off the run by a processor whose source never names it.',
+      [...new Set(claims.filter(({ by, field }) => !new RegExp(`\\b${field}\\b`).test(reader(by) ?? '')).map(({ key, by }) => `${key} ← ${by}`))], // biome-ignore format: the records read a row at a time
+      'A field is declared read back by a processor or the publish check whose source never names it.',
     ).toEqual([]);
     expect(
       [...new Set(claims.filter(({ key }) => shown.has(key)).map(({ key }) => key))],

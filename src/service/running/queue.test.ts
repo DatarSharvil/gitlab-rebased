@@ -66,19 +66,19 @@ const askedAgainAfterStoppingInTheLastSet = async (laterMs: number) => {
   let failing = true;
   let at = Date.parse('2027-01-02T03:04:05.000Z');
   const gql: GitLabTransport['gql'] = (q, v, s) =>
-    failing && q.includes('query Users') ? refused() : double.gql(q, v, s);
+    failing && q.includes('query AuthoredMergeRequests') ? refused() : double.gql(q, v, s);
   const queue = aRunQueue({ ...double, gql }, store, 1, () => at, counted);
 
   await queue.ask(OF, SESSIONS[0]);
   await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toEqual({ state: 'stopped' }));
-  const finished = await requestsBefore(counted, 'user_details');
+  const finished = await requestsBefore(counted, 'authored_merge_requests');
 
   failing = false;
   at += laterMs;
   await queue.ask(OF, SESSIONS[0]);
   await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'stored' }));
 
-  return { finished, again: await requestsBefore(counted, 'user_details') };
+  return { finished, again: await requestsBefore(counted, 'authored_merge_requests') };
 };
 
 const storedAt = async (store: Store, username: string, year: string): Promise<boolean> =>
@@ -406,11 +406,11 @@ describe('the run queue', () => {
     const store = aStore();
     const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
     const { open, transport } = held();
-    const before = aRunQueue({ ...double, gql: (q, v, s) => (q.includes('query Users') ? transport.gql(q, v, s) : double.gql(q, v, s)) }, store, 1); // biome-ignore format: one double a line
+    const before = aRunQueue({ ...double, gql: (q, v, s) => (q.includes('query AuthoredMergeRequests') ? transport.gql(q, v, s) : double.gql(q, v, s)) }, store, 1); // biome-ignore format: one double a line
     const counted = meters();
 
     await before.ask(OF, SESSIONS[0]);
-    await vi.waitFor(() => expect(before.stateOf(SESSIONS[0])).toMatchObject({ sets: PUBLISHED_FILES.length - 1 }));
+    await vi.waitFor(() => expect(before.stateOf(SESSIONS[0])).toMatchObject({ sets: PUBLISHED_FILES.length - 2 }));
     await before.stop();
     open();
     await vi.waitFor(async () => expect(await store.setsOf(OF.username, String(OF.year), Date.now())).toHaveProperty('size', PUBLISHED_FILES.length + 2)); // biome-ignore format: one wait a line
@@ -478,14 +478,14 @@ describe('the run queue', () => {
       ...double,
       gql: (q, v, s) => {
         asked += 1;
-        return q.includes('query Users') ? transport.gql(q, v, s) : double.gql(q, v, s);
+        return q.includes('query AuthoredMergeRequests') ? transport.gql(q, v, s) : double.gql(q, v, s);
       },
     };
     const store = aStore();
     const queue = aRunQueue(counting, store, 1);
 
     await queue.ask(OF, SESSIONS[0]);
-    await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ sets: PUBLISHED_FILES.length - 1 }));
+    await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ sets: PUBLISHED_FILES.length - 2 }));
     await queue.drop(OF);
     await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: OF.username, year: String(OF.year) });
     const before = asked;

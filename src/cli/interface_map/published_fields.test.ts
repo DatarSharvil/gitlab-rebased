@@ -31,11 +31,6 @@ describe('the published fields', () => {
     expect(forFile('user_info').map(label)).toEqual(['user_info']);
   });
 
-  it('names a collection published in neither bucket after the records in it', () => {
-    expect(forFile('user_details').map(label)).toEqual(['users']);
-    expect(fieldsOf('user_details', 'users')).toContain('bio');
-  });
-
   it('reads a field the schema made optional, which a run that found none would not publish', () => {
     expect(fieldsOf('authored_merge_requests', 'mergeRequests (public)')).toContain('labels');
   });

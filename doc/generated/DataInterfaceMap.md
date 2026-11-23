@@ -77,7 +77,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `title` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
 | `webUrl` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
 | `groupFullPath` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork` |
-| `authorUsername` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | read back by `user_details` | — |
+| `authorUsername` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | read back by the publish check | — |
 | `labels` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
 
 ### `issues` — 58 API requests
@@ -98,7 +98,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `milestone` | public, private | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
 | `confidential` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `publishedFileExamples` | `DataTables` |
 | `iid` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `publishedFileExamples` | `DataTables` |
-| `assigneeUsernames` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | read back by `user_details` | — |
+| `assigneeUsernames` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | read back by the publish check | — |
 | `id` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `publishedFileExamples` | `DataTables` |
 | `title` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
 | `webUrl` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
@@ -212,18 +212,6 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `createdAt` | public, private | The Events API on the user, walked a month at a time a hundred events a page, keeping what GitLab’s contribution calendar counts | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `RebasedDashboardHero`, `TimePatterns`, `WeekdayHeatmap` |
 | `action` | public, private | The Events API on the user, walked a month at a time a hundred events a page, keeping what GitLab’s contribution calendar counts | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `RebasedDashboardHero`, `TimePatterns`, `WeekdayHeatmap` |
 
-### `user_details` — 1 API request
-
-| Field | Buckets | Fetched | Cost | Taken by | Rendered by |
-| --- | --- | --- | --- | --- | --- |
-| `username` | — | A profile query, a hundred usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork` |
-| `bio` | — | A profile query, a hundred usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork` |
-| `avatarUrl` | — | A profile query, a hundred usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork` |
-| `createdAt` | — | A profile query, a hundred usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork` |
-| `groupCount` | — | A profile query, a hundred usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork` |
-| `jobTitle` | — | A profile query, a hundred usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork` |
-| `organization` | — | A profile query, a hundred usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork` |
-
 ## Read by island
 
 The chrome is in here beside the charts: a component Astro renders on the server publishes what
@@ -254,14 +242,14 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `IssueEpicStats` | dashboard | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 28 | 69 |
 | `GitLabCIStats` | dashboard | browser | `ciSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 18 | 49 |
 | `GitLabDiffAnalytics` | dashboard | browser | `diffSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 13 | 51 |
-| `GitLabSocialNetwork` | dashboard | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 33 | 105 |
-| `GitLabMRCollaborators` | dashboard | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 36 | 53 |
+| `GitLabSocialNetwork` | dashboard | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 26 | 104 |
+| `GitLabMRCollaborators` | dashboard | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 29 | 52 |
 | `PageShell` | data | server | handed whole | `user_info` | 7 | 1 |
 | `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 133 | 131 |
 | `PageShell` | index | server | handed whole | `user_info` | 7 | 1 |
 | `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 25 | 116 |
 
-The reference run made 133 API requests in all.
+The reference run made 132 API requests in all.
 
 ## Fields nothing reads
 

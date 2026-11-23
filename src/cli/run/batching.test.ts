@@ -13,7 +13,6 @@ import { batchesOver, failing, ISSUE_COMMENTS, slowRecord, timingOut } from '../
 import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
 import { silentLogger } from '../testing/silent_logger';
 import { openProjects, WORLD, type World, type WorldIssue, type WorldProject } from '../testing/world';
-import { type Profile, type UserDetailsResponse, userDetailsQuery } from '../user_info/user_details_fetch';
 import { askedByProject, askedInBatches, type BatchQuery, BY_IID, type ProjectQuery } from './batching';
 import { ApiRequestError } from './request_failure';
 
@@ -194,9 +193,12 @@ describe('askedByProject', () => {
 });
 
 describe('askedInBatches', () => {
-  const PROFILES: BatchQuery<string, UserDetailsResponse, Profile> = {
+  const PROFILES: BatchQuery<string, { users: { nodes: { username: string }[] } }, { username: string }> = {
     atOnce: 3,
-    ask: (usernames) => ({ query: userDetailsQuery, variables: { usernames } }),
+    ask: (usernames) => ({
+      query: 'query Users($usernames: [String!]!) { users(usernames: $usernames, first: 100) { nodes { username } } }',
+      variables: { usernames },
+    }),
     read: ({ users }) => users.nodes,
   };
 

@@ -37,7 +37,6 @@ also run the gather itself — see
 
 - `run_capabilities.json`: which figures the run could not collect
 - `user_info.json`: the profile
-- `user_details.json`: collaborators' profiles
 - `authored_merge_requests.json`, `assigned_merge_requests.json`, `reviewed_merge_requests.json`
 - `issues.json`, `epics.json`
 - `contributions.json`: the date and kind of each push, comment, approval and other contribution

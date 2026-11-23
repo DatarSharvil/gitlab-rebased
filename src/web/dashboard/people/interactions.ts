@@ -120,6 +120,31 @@ export const interactions = (
   return people;
 };
 
+export interface Together {
+  comments: number;
+  reviewsReceived: number;
+  reviewsGiven: number;
+  conversations: number;
+}
+
+export const together = (
+  sources: InteractionSources,
+  filter: InteractionFilter,
+  reader: string,
+  username: string,
+): Together => {
+  const theirs = (activity: InteractionActivity) =>
+    interactions(sources, activity, filter, reader).find((person) => person.username === username);
+  const commented = theirs('comments');
+
+  return {
+    comments: commented?.count ?? 0,
+    reviewsReceived: theirs('reviews_received')?.count ?? 0,
+    reviewsGiven: theirs('reviews_given')?.count ?? 0,
+    conversations: commented?.items.filter((item) => item.conversation).length ?? 0,
+  };
+};
+
 export const exchanges = (sources: ExchangeSources, reader: string): { username: string; exchanges: number }[] =>
   [
     ...sumBy(

@@ -199,7 +199,7 @@ describe('a report the service refuses', () => {
 
     expect(answer.status).toBe(422);
     expect(said(answer)).toContain('user_info.json');
-    expect(said(answer)).toContain('user_details.json');
+    expect(said(answer)).toContain('authored_merge_requests.json');
   });
 
   it.each([
@@ -950,27 +950,16 @@ describe('a report checked against the instance', () => {
     expect((await publishedIn(store))?.user_info).toEqual(gathered.user_info);
   });
 
-  it('publishes other people’s profiles only as the instance returns them', async () => {
+  it('asks for no profile but the subject’s, and stores none another browser still sends', async () => {
+    const { asked, through } = watching();
     const store = holding();
-    const claimed = {
-      users: [
-        ...gathered.user_details.users.map((user) =>
-          user.username === A_COLLEAGUE
-            ? {
-                ...user,
-                jobTitle: 'Chief of Everything',
-                organization: 'An organisation they never joined',
-              }
-            : user,
-        ),
-        { ...gathered.user_details.users[0], username: 'somebody-no-record-names' },
-      ],
-    };
+    const users = [{ username: A_COLLEAGUE, organization: 'An organisation they never joined' }];
 
-    await checked({ ...gathered, user_details: claimed }, { store });
+    const answer = await checked({ ...gathered, user_details: { users } } as PublishedData, { through, store });
 
-    expect(gathered.user_details.users.map(({ username }) => username)).toContain(A_COLLEAGUE);
-    expect((await publishedIn(store))?.user_details).toEqual(gathered.user_details);
+    expect(answer.status).toBe(200);
+    expect(asked.filter((query) => /\busers\s*\(\s*usernames:/.test(query))).toEqual([]);
+    expect(await publishedIn(store)).toEqual(gathered);
   });
 
   describe('from an instance that is slow to answer', () => {

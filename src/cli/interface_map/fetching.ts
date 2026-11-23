@@ -17,6 +17,8 @@ export interface Source {
   readonly fields: readonly string[];
 }
 
+export const PUBLISH_CHECK = 'the publish check';
+
 export interface Fetching {
   readonly sources: readonly Source[];
   readonly readBack?: Readonly<Record<string, string>>;
@@ -120,7 +122,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
         verdict(['private'], 'group'),
       ],
       readBack: {
-        authorUsername: 'user_details',
+        authorUsername: PUBLISH_CHECK,
       },
     },
   },
@@ -143,7 +145,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
         verdict(['private'], 'project'),
       ],
       readBack: {
-        assigneeUsernames: 'user_details',
+        assigneeUsernames: PUBLISH_CHECK,
       },
     },
   },
@@ -161,17 +163,6 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
   assigned_merge_requests: { mergeRequests: MERGE_REQUESTS },
   reviewed_merge_requests: { mergeRequests: REVIEWED_MERGE_REQUESTS },
   authored_merge_requests: { mergeRequests: MERGE_REQUESTS },
-  user_details: {
-    users: {
-      sources: [
-        {
-          fetched: 'A profile query, a hundred usernames at a time, over every collaborator the files above name',
-          cost: 'batched',
-          fields: ['username', 'bio', 'avatarUrl', 'createdAt', 'groupCount', 'jobTitle', 'organization'],
-        },
-      ],
-    },
-  },
 };
 
 export const fetchingOf = (file: PublishedFile, collection: string): Fetching | undefined =>

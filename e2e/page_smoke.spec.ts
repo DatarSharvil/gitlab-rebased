@@ -546,8 +546,11 @@ test.describe('every published page', () => {
 
   test('opens the work behind a person in Top interactions on a press, and closes it on the next', async ({ page }) => {
     await page.goto('/dashboard.html', { waitUntil: 'load' });
-    const person = page.getByRole('button', { name: /items? together/ }).first();
-    const work = page.locator('section', { has: page.getByRole('heading', { name: /^Work with @/ }) });
+    const card = page
+      .getByRole('heading', { name: 'Top interactions' })
+      .locator('xpath=ancestor::div[.//li/button[@aria-pressed]][1]');
+    const person = card.locator('li > button[aria-pressed]').first();
+    const work = card.getByRole('region', { name: /^Work with @/ });
 
     await person.click();
 
