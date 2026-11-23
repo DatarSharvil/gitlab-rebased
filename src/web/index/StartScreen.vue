@@ -19,6 +19,7 @@ const {
   finished,
   invitation = undefined,
   fromLevel = false,
+  yearChoices = undefined,
 } = defineProps<{
   levels: readonly StoryLevel[];
   dashboardHref: string;
@@ -27,11 +28,20 @@ const {
   finished: boolean;
   invitation?: Invitation;
   fromLevel?: boolean;
+  /** PROTOTYPE (prototype/year-menu): offers Year select in the menu. */
+  yearChoices?: readonly { year: string; label: string; current: boolean }[];
 }>();
 
-const emit = defineEmits<{ play: []; card: []; level: [index: number]; resume: [] }>();
+const emit = defineEmits<{ play: []; card: []; level: [index: number]; resume: []; year: [year: string] }>();
 
-const menu = computed(() => menuOf({ visitor: invitation !== undefined, finished, fromLevel }));
+const YEAR_SELECT = { choice: 'years' as MenuChoice, label: 'Year select' };
+const menu = computed(() => {
+  const items = menuOf({ visitor: invitation !== undefined, finished, fromLevel });
+  if ((yearChoices?.length ?? 0) < 2) return items;
+  const dashboardAt = items.findIndex(({ choice }) => choice === 'dashboard');
+  return [...items.slice(0, dashboardAt), YEAR_SELECT, ...items.slice(dashboardAt)];
+});
+const pickingYear = ref(false);
 const pill = computed(() => pillOf(invitation, 'start'));
 const levelSelectAt = computed(() => menu.value.findIndex(({ choice }) => choice === 'levels'));
 
@@ -77,11 +87,18 @@ const choose = (choice: MenuChoice) => {
   else if (choice === 'play') play();
   else if (choice === 'levels') void openLevels();
   else if (choice === 'card') card();
+  else if ((choice as string) === 'years') {
+    pickingYear.value = true;
+    void nextTick(() => focusAt(1));
+  }
   else measure('dashboard_open', { content_type: 'dashboard' });
 };
 
 const back = () => {
-  if (picking.value) void closeLevels();
+  if (pickingYear.value) {
+    pickingYear.value = false;
+    void nextTick(() => focusAt(Math.max(0, menu.value.findIndex(({ label }) => label === 'Year select'))));
+  } else if (picking.value) void closeLevels();
   else if (fromLevel) emit('resume');
 };
 
@@ -105,7 +122,7 @@ onMounted(() => focusAt(0, { preventScroll: true }));
     <div class="field" aria-hidden="true"><GateCanvas /></div>
     <p class="lockup">
       <GameLockup /><span class="gl-sr-only">GitLab</span>
-      <span class="gname" aria-hidden="true">Rebased {{ year }}</span>
+      <slot name="year"><span class="gname" aria-hidden="true">Rebased {{ year }}</span></slot>
     </p>
 
     <div class="stage">
@@ -116,7 +133,36 @@ onMounted(() => focusAt(0, { preventScroll: true }));
       <p class="gl-sr-only">@{{ username }}'s {{ year }}, {{ levels.length }} levels</p>
 
       <nav ref="nav" class="panel" :aria-label="picking ? 'Level select' : 'Main menu'" @keydown="moved">
-        <template v-if="!picking">
+        <template v-if="pickingYear">
+          <h2 class="sub">Year select</h2>
+          <RebasedButton
+            data-item
+            category="tertiary"
+            :class="['item', 'back', { on: at === 0 }]"
+            :tabindex="at === 0 ? 0 : -1"
+            @focus="at = 0"
+            @mousemove="pointed(0)"
+            @click="back"
+            >Back</RebasedButton
+          >
+          <ol class="levels">
+            <li v-for="(choice, index) in yearChoices" :key="choice.year">
+              <RebasedButton
+                data-item
+                category="tertiary"
+                :class="['item', 'level', { on: index + 1 === at }]"
+                :aria-current="choice.current ? 'page' : undefined"
+                :tabindex="index + 1 === at ? 0 : -1"
+                @focus="at = index + 1"
+                @mousemove="pointed(index + 1)"
+                @click="emit('year', choice.year)"
+              >
+                {{ choice.label }}
+              </RebasedButton>
+            </li>
+          </ol>
+        </template>
+        <template v-else-if="!picking">
           <RebasedButton
             v-for="(item, index) in menu"
             :key="item.choice"
@@ -163,7 +209,7 @@ onMounted(() => focusAt(0, { preventScroll: true }));
         </template>
       </nav>
 
-      <PlayYourOwn v-if="pill && !picking" class="pill" :pill="pill" />
+      <PlayYourOwn v-if="pill && !picking && !pickingYear" class="pill" :pill="pill" />
     </div>
 
     <p class="keys" aria-hidden="true">
@@ -192,7 +238,7 @@ onMounted(() => focusAt(0, { preventScroll: true }));
   position: absolute;
   left: max(24px, var(--sl));
   top: calc(24px + var(--st));
-  z-index: 1;
+  z-index: 2;
   display: flex;
   align-items: center;
   height: 20px;
@@ -354,6 +400,9 @@ onMounted(() => focusAt(0, { preventScroll: true }));
 .n {
   color: var(--fg3);
   font-variant-numeric: tabular-nums;
+}
+.level[aria-current='page'] {
+  color: var(--acc);
 }
 .level.on .n {
   color: var(--fg2);

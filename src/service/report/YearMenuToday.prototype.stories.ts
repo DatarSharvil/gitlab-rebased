@@ -1,0 +1,19 @@
+import type { Meta } from '@storybook/vue3-vite';
+import YearMenuPrototype from './YearMenu.prototype.vue';
+import { sharedMeta, storiesFor } from './YearMenu.prototype';
+
+export default {
+  ...sharedMeta,
+  title: 'Prototypes/Year menu/0 Today on main',
+} satisfies Meta<typeof YearMenuPrototype>;
+
+const stories = storiesFor('today');
+
+export const Journey = stories.journey;
+export const JourneyOnAPhone = stories.journeyOnAPhone;
+export const OneYear = stories.oneYear;
+export const ThreeYearsOnAPhone = stories.threeYearsOnAPhone;
+export const Dashboard = stories.dashboard;
+export const DashboardOnAPhone = stories.dashboardOnAPhone;
+export const YearNotHeld = stories.yearNotHeld;
+export const BadAddress = stories.badAddress;

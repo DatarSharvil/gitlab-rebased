@@ -1,371 +1,499 @@
 <script setup lang="ts">
-// PROTOTYPE, throwaway, on prototype/year-menu only: where the year menu sits and how it shows the held years.
-// A: a year chip in the action bar opening a menu. B: the held years as a segmented row in the bar.
-// C: a pill of its own beside the bar. Each drawn on a desktop frame and a 375px phone frame, sharing one address.
-import { computed, ref, watch } from 'vue';
+// PROTOTYPE, throwaway, on prototype/year-menu only: where the year menu sits and how it shows the held years,
+// against main as of the start screen menu (#566) and the year still open (#570). Phone through Storybook's viewport.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { type GatheredYear, yearUntil } from '~/shared/years';
 import RebasedAvatar from '~/web/components/rebased/RebasedAvatar.vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
+import { pageHref } from '~/web/components/sitePages';
+import { FIXTURE_YEAR, FIXTURES } from '~/web/index/figureFixtures';
+import { runLevels } from '~/web/index/game/levelPlans';
+import StartScreen from '~/web/index/StartScreen.vue';
+import { storyLevels } from '~/web/index/storyLevels';
+import NoReportMessage from './NoReportMessage.vue';
+import YearsHeld from './YearsHeld.vue';
 
-type Variant = 'A' | 'B' | 'C';
+export type Variant = 'today' | 'A' | 'B' | 'C';
 type Surface = 'story' | 'dashboard' | 'notFound';
 
 const props = defineProps<{
   variant: Variant;
   surface: Surface;
-  years: readonly string[];
+  held: 1 | 2 | 3;
   year?: string;
   guide?: boolean;
 }>();
 
-const VARIANT_NAMES = { A: 'Chip in the bar', B: 'Years in the bar', C: 'Pill beside the bar' } as const;
-const HELD = {
-  1: ['2025'],
-  2: ['2026', '2025'],
-  3: ['2027', '2026', '2025'],
+const NAMES = {
+  today: 'Today (main)',
+  A: 'Chip: in the lockup and in the bar',
+  B: 'Year select in the menu, years in the bar',
+  C: 'One pill at the bottom, everywhere',
 } as const;
 
-const FRAMES = [
-  { name: 'Desktop', width: 1024, height: 600, phone: false },
-  { name: 'Phone 375', width: 375, height: 667, phone: true },
-] as const;
+const HOLDINGS: Record<1 | 2 | 3, readonly GatheredYear[]> = {
+  1: [{ year: '2025', gatheredAt: '2026-01-03T08:00:00.000Z' }],
+  2: [
+    { year: '2026', gatheredAt: '2026-09-01T14:00:00.000Z' },
+    { year: '2025', gatheredAt: '2026-01-03T08:00:00.000Z' },
+  ],
+  3: [
+    { year: '2027', gatheredAt: '2027-03-02T10:00:00.000Z' },
+    { year: '2026', gatheredAt: '2027-01-02T09:00:00.000Z' },
+    { year: '2025', gatheredAt: '2026-01-03T08:00:00.000Z' },
+  ],
+};
 
 const SUBJECT = 'rebased-demo';
+const fixture = FIXTURES.guardian;
+const levels = runLevels(storyLevels(fixture.figures, { reader: fixture.subject, gitlabYear: FIXTURE_YEAR })).map(
+  ({ story }) => story,
+);
 
 const BAR = 'year-proto-glass gl-flex gl-items-center gl-gap-2 gl-p-2 gl-rounded-full gl-border-1 gl-border-subtle gl-shadow-lg';
-const LONE = 'gl-px-3 gl-text-base gl-leading-20 gl-font-semibold gl-text-default';
 const DIVIDER = 'gl-h-5 gl-w-px gl-bg-[var(--gl-border-color-default)]';
 const LIST = 'gl-min-w-15 gl-list-none gl-p-2 gl-m-0 gl-bg-dropdown gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-dropdown';
-const POPOVER = `${LIST} gl-absolute gl-left-1/2 -gl-translate-x-1/2 gl-top-full gl-mt-3`;
 const ITEM =
-  'gl-flex gl-items-center gl-justify-between gl-gap-4 gl-px-4 gl-py-3 gl-rounded-lg gl-text-base gl-leading-20 gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) gl-no-underline';
-const TOOL = 'year-proto-tool';
-const TOOL_ON = 'year-proto-tool-on';
+  'gl-flex gl-items-center gl-justify-between gl-gap-4 gl-whitespace-nowrap gl-px-4 gl-py-3 gl-rounded-lg gl-text-base gl-leading-20 gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) gl-no-underline';
+const ITEM_CURRENT = 'gl-font-bold bg-(--gl-button-selected-background-color-default)';
 
-const held = ref<readonly string[]>(props.years);
+const holding = ref<1 | 2 | 3>(props.held);
 const page = ref<Surface>(props.surface);
 const year = ref<string | undefined>(props.year);
 const badLink = ref(false);
-const inLevel = ref(false);
-const open = ref<string>();
+const playing = ref(false);
+const paused = ref(false);
+const chipOpen = ref(false);
+const panelOpen = ref(true);
+
+const years = computed(() => HOLDINGS[holding.value]);
+const notFound = computed(() => page.value === 'notFound');
+const pagePath = computed(() => (page.value === 'dashboard' ? 'dashboard' : ''));
+const hrefOf = (held: string) => pageHref(`/${SUBJECT}/${held}`, notFound.value ? '' : pagePath.value);
+const isCurrent = (held: string) => !notFound.value && held === year.value;
+const currentLabel = computed(() => {
+  const held = years.value.find((shown) => shown.year === year.value);
+  return held ? yearUntil(held) : (year.value ?? '');
+});
+const yearChoices = computed(() =>
+  years.value.map((held) => ({ year: held.year, label: yearUntil(held), current: held.year === year.value })),
+);
+const lone = computed(() => years.value.length === 1);
+const showsChrome = computed(() => !playing.value || paused.value);
 
 const reset = () => {
-  held.value = props.years;
+  holding.value = props.held;
   page.value = props.surface;
-  year.value = props.year;
+  year.value = props.year ?? HOLDINGS[props.held][0]?.year;
   badLink.value = props.surface === 'notFound' && props.year === undefined;
-  inLevel.value = false;
-  open.value = undefined;
+  playing.value = false;
+  paused.value = false;
+  chipOpen.value = false;
 };
 
-watch(() => [props.years, props.surface, props.year], reset, { immediate: true });
-
-const notFound = computed(() => page.value === 'notFound');
-const isCurrent = (shown: string) => !notFound.value && shown === year.value;
+watch(() => [props.held, props.surface, props.year, props.variant], reset, { immediate: true });
 
 const address = computed(() => {
   if (notFound.value) return badLink.value ? `/${SUBJECT}/2025/unknown-page` : `/${SUBJECT}/${year.value}`;
-  return `/${SUBJECT}/${year.value}${page.value === 'dashboard' ? '/dashboard' : ''}`;
+  const where = pageHref(`/${SUBJECT}/${year.value}`, pagePath.value);
+  return playing.value ? `${where} (${paused.value ? 'level paused, menu open' : 'playing a level'})` : where;
 });
 
-const goToYear = (chosen: string) => {
-  open.value = undefined;
-  year.value = chosen;
-  if (notFound.value) page.value = 'story';
+const goTo = (to: string, at: Surface) => {
+  chipOpen.value = false;
+  playing.value = false;
+  paused.value = false;
+  badLink.value = false;
+  year.value = to;
+  page.value = years.value.some((held) => held.year === to) ? at : 'notFound';
+  window.scrollTo(0, 0);
 };
 
-const goToPage = (chosen: 'story' | 'dashboard') => {
-  open.value = undefined;
-  inLevel.value = false;
-  page.value = chosen;
+const ADDRESS = new RegExp(`^/${SUBJECT}/(\\d{4})(?:/(dashboard))?$`);
+
+const intercept = (event: MouseEvent) => {
+  const link = event.target instanceof Element ? event.target.closest('a') : null;
+  const href = link?.getAttribute('href');
+  if (!link || href === null || href === undefined) return;
+  const matched = href.match(ADDRESS);
+  if (matched?.[1]) {
+    event.preventDefault();
+    goTo(matched[1], matched[2] ? 'dashboard' : 'story');
+  } else if (href.startsWith('#') || href.startsWith('/') || href.startsWith('http')) {
+    event.preventDefault();
+  }
 };
 
 const holdYears = (count: 1 | 2 | 3) => {
-  held.value = HELD[count];
-  if (!notFound.value && !held.value.includes(year.value ?? '')) year.value = held.value[0];
+  holding.value = count;
+  if (!notFound.value && !years.value.some((held) => held.year === year.value)) year.value = years.value[0]?.year;
 };
 
 const openYearNotHeld = () => {
-  open.value = undefined;
+  playing.value = false;
   badLink.value = false;
   year.value = '2024';
   page.value = 'notFound';
 };
 
 const openBadLink = () => {
-  open.value = undefined;
+  playing.value = false;
   badLink.value = true;
   year.value = undefined;
   page.value = 'notFound';
 };
 
-const toggle = (frame: string) => {
-  open.value = open.value === frame ? undefined : frame;
+const startPlaying = () => {
+  playing.value = true;
+  paused.value = false;
 };
+
+const onKey = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && playing.value && !paused.value) paused.value = true;
+  if (event.key === 'Escape') chipOpen.value = false;
+};
+
+onMounted(() => document.addEventListener('keydown', onKey));
+onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 </script>
 
 <template>
-  <div class="gl-min-h-screen gl-bg-subtle">
-    <!-- Prototype controls: not part of any design -->
-    <div class="year-proto-toolbar gl-sticky gl-top-0 gl-z-300 gl-flex gl-flex-wrap gl-items-center gl-gap-3 gl-px-5 gl-py-3 gl-text-sm">
-      <strong class="year-proto-orange">PROTOTYPE {{ variant }} · {{ VARIANT_NAMES[variant] }}</strong>
-      <code class="gl-rounded gl-bg-black gl-px-3 gl-py-1 gl-font-monospace">{{ address }}</code>
-      <span class="gl-ml-3 gl-opacity-70">Years held:</span>
-      <button
-        v-for="count in [1, 2, 3] as const"
-        :key="count"
-        type="button"
-        :class="[TOOL, held.length === count && TOOL_ON]"
-        @click="holdYears(count)"
+  <div class="year-proto" @click.capture="intercept">
+    <!-- ───────────── Story page ───────────── -->
+    <div v-if="page === 'story'" class="year-proto-stage">
+      <div v-if="playing" class="year-proto-level">
+        <p>LEVEL 03 · CAMP</p>
+        <p class="gl-opacity-60">the runner is running</p>
+        <RebasedButton category="tertiary" size="small" class="year-proto-hud" @click="paused = true">
+          Menu <kbd>Esc</kbd>
+        </RebasedButton>
+      </div>
+
+      <StartScreen
+        v-if="!playing || paused"
+        :key="`${year}-${paused}`"
+        :levels="levels"
+        :dashboard-href="pageHref(`/${SUBJECT}/${year}`, 'dashboard')"
+        :year="year ?? ''"
+        :username="SUBJECT"
+        :finished="false"
+        :invitation="{ href: '#play-your-own' }"
+        :from-level="paused"
+        :year-choices="variant === 'B' ? yearChoices : undefined"
+        @play="startPlaying"
+        @level="startPlaying"
+        @resume="paused = false"
+        @card="() => {}"
+        @year="(chosen: string) => goTo(chosen, 'story')"
       >
-        {{ count }}
-      </button>
-      <span class="gl-ml-3 gl-opacity-70">Visitor opens:</span>
-      <button type="button" :class="TOOL" @click="openYearNotHeld">a link to 2024</button>
-      <button type="button" :class="TOOL" @click="openBadLink">a bad link</button>
-      <button
-        type="button"
-        :class="[TOOL, inLevel && TOOL_ON]"
-        :disabled="page !== 'story'"
-        @click="inLevel = !inLevel"
-      >
-        {{ inLevel ? 'Leave the level' : 'Play a level' }}
-      </button>
-      <button type="button" :class="[TOOL, 'gl-ml-auto']" @click="reset">Reset</button>
+        <template v-if="variant === 'A'" #year>
+          <span class="year-proto-gname">
+            <span v-if="lone">Rebased {{ currentLabel }}</span>
+            <span v-else class="gl-relative">
+              <button
+                type="button"
+                class="year-proto-gname-chip"
+                :aria-expanded="chipOpen"
+                aria-haspopup="true"
+                @click="chipOpen = !chipOpen"
+              >
+                Rebased {{ currentLabel }} <RebasedIcon name="chevron-down" :size="12" />
+              </button>
+              <ul v-if="chipOpen" aria-label="Years held" :class="[LIST, 'year-proto-under gl-dark']">
+                <li v-for="held in years" :key="held.year">
+                  <a
+                    :href="hrefOf(held.year)"
+                    :aria-current="isCurrent(held.year) ? 'page' : undefined"
+                    :class="[ITEM, isCurrent(held.year) && ITEM_CURRENT]"
+                    >{{ yearUntil(held) }}</a
+                  >
+                </li>
+              </ul>
+            </span>
+          </span>
+        </template>
+      </StartScreen>
+
+      <!-- PageShell's bleed controls: the year switcher (today) and the viewer menu -->
+      <div v-if="showsChrome" class="year-proto-bleed">
+        <YearsHeld v-if="variant === 'today'" :subject="SUBJECT" :year="year" :years="years" page="" />
+        <span v-else />
+        <RebasedButton variant="confirm">Sign in with GitLab</RebasedButton>
+      </div>
     </div>
 
-    <details v-if="guide" open class="gl-mx-5 gl-mt-4 gl-max-w-[60rem] gl-rounded-lg gl-border-1 gl-border-default gl-bg-default gl-p-4 gl-text-sm gl-leading-20">
-      <summary class="gl-cursor-pointer gl-font-bold">The journey: a visitor opens a shared link to @{{ SUBJECT }}’s 2025</summary>
-      <ol class="year-proto-steps gl-mt-3 gl-mb-0 gl-flex gl-flex-col gl-gap-2 gl-pl-6">
-        <li><strong>Look, don’t click.</strong> In both frames: can you tell which year this is, and that another is held?</li>
-        <li>
-          <strong>Switch to 2026.</strong>&nbsp;
-          <template v-if="variant === 'A'">Click the <code>2025 ⌄</code> chip in the bar, then 2026 in the list.</template>
-          <template v-else>Click <code>2026</code> {{ variant === 'B' ? 'in the bar' : 'in the pill' }}.</template>
-          The address turns to <code>/{{ SUBJECT }}/2026</code>.
-        </li>
-        <li><strong>Open the dashboard</strong> with the gauge icon. Scroll the phone frame: the years stay with you.</li>
-        <li><strong>Switch back to 2025</strong> from the dashboard. You stay on the dashboard.</li>
-        <li><strong>Years held: 1.</strong> The subject holds only 2025: the bar shows just the year.</li>
-        <li><strong>Years held: 3.</strong> Check the phone frame still fits.</li>
-        <li><strong>Story page, Play a level.</strong> Bar and years hide together; Leave the level brings them back.</li>
-        <li><strong>A link to 2024.</strong> The 404: one line, then the held years with none marked. Click one: you land on its story.</li>
-        <li><strong>A bad link.</strong> “There is no such page”, then the same years.</li>
-        <li>Then do the same in the other two variants, and say which you’d keep, or what you’d take from each.</li>
-      </ol>
-    </details>
+    <!-- ───────────── Dashboard ───────────── -->
+    <div v-else-if="page === 'dashboard'" class="year-proto-dashboard gl-bg-default">
+      <nav aria-label="Main" :class="[BAR, 'year-proto-bar']">
+        <RebasedButton :href="hrefOf(year ?? '').replace('/dashboard', '')" size="circle" category="tertiary" icon="home" aria-label="Rebased story" />
+        <RebasedButton :href="hrefOf(year ?? '')" size="circle" category="tertiary" icon="dashboard" selected aria-label="Dashboard" />
+        <RebasedButton size="circle" category="tertiary" icon="moon" aria-label="Switch to dark mode" />
+        <RebasedButton href="#profile" size="circle" category="tertiary" aria-label="Rebased Demo on GitLab">
+          <template #icon><RebasedAvatar entity-name="Rebased Demo" :size="32" /></template>
+        </RebasedButton>
 
-    <div class="gl-flex gl-flex-wrap gl-items-start gl-gap-6 gl-p-5">
-      <figure v-for="frame in FRAMES" :key="frame.name" class="gl-m-0">
-        <figcaption class="gl-mb-2 gl-text-sm gl-leading-16 gl-text-subtle">{{ frame.name }}</figcaption>
-        <div
-          class="gl-relative gl-overflow-hidden gl-rounded-lg gl-border-1 gl-border-default gl-bg-default"
-          :style="{ width: `${frame.width}px`, height: `${frame.height}px` }"
-        >
-          <!-- The page, which scrolls under the bar -->
-          <div
-            class="gl-absolute gl-inset-0 gl-overflow-auto"
-            :class="{ 'year-proto-story': page === 'story', 'gl-bg-application-chrome': notFound }"
-          >
-            <template v-if="page === 'story'">
-              <div v-if="!inLevel" class="gl-flex gl-justify-end gl-p-5">
-                <RebasedButton variant="confirm">Sign in with GitLab</RebasedButton>
-              </div>
-              <div v-if="inLevel" class="gl-flex gl-h-full gl-flex-col gl-items-center gl-justify-center gl-gap-3 gl-font-monospace">
-                <p class="gl-m-0 gl-tracking-widest">LEVEL 03 · CAMP</p>
-                <p class="gl-m-0 gl-opacity-60">the runner is running</p>
-              </div>
-              <div v-else class="gl-flex gl-flex-col gl-items-center gl-gap-5 gl-pt-12 gl-font-monospace gl-text-center">
-                <p class="gl-m-0 gl-text-size-h1 gl-font-bold gl-tracking-widest">GITLAB REBASED</p>
-                <p class="gl-m-0 gl-text-base gl-opacity-70">@{{ SUBJECT }} · {{ year }}</p>
-                <p class="gl-m-0 gl-mt-10 gl-text-sm gl-tracking-widest year-proto-blink">PRESS START</p>
-              </div>
-            </template>
-
-            <div v-else-if="page === 'dashboard'" class="gl-px-5 gl-pt-11 gl-pb-10">
-              <div class="gl-flex gl-justify-end gl-pt-3">
-                <RebasedButton variant="confirm">Sign in with GitLab</RebasedButton>
-              </div>
-              <h2 class="gl-heading-display gl-mt-5">
-                Your {{ year }} <span class="gl-text-brand-orange-02p">at a glance</span>
-              </h2>
-              <div
-                v-for="card in 8"
-                :key="card"
-                class="gl-mt-5 gl-h-13 gl-rounded-lg gl-border-1 gl-border-default gl-bg-subtle"
-              />
-            </div>
-
-            <div v-else class="gl-grid gl-h-full gl-place-items-center gl-p-6 gl-text-center">
-              <div>
-                <h1 class="gl-text-700-fixed gl-leading-32 gl-font-bold">Nothing here yet</h1>
-                <p class="gl-mt-3">
-                  <template v-if="badLink">There is no such page for <strong>@{{ SUBJECT }}</strong>.</template>
-                  <template v-else>There is no GitLab Rebased {{ year }} for <strong>@{{ SUBJECT }}</strong>.</template>
-                </p>
-
-                <div class="gl-mt-5 gl-flex gl-justify-center">
-                  <ul v-if="variant === 'A'" aria-label="Years held" :class="LIST">
-                    <li v-for="shown in held" :key="shown">
-                      <a href="#" :class="ITEM" @click.prevent="goToYear(shown)">{{ shown }}</a>
-                    </li>
-                  </ul>
-                  <nav v-else aria-label="Years held" :class="variant === 'C' ? BAR : 'gl-flex gl-gap-2'">
-                    <RebasedButton
-                      v-for="shown in held"
-                      :key="shown"
-                      href="#"
-                      category="tertiary"
-                      class="year-proto-round"
-                      @click.prevent="goToYear(shown)"
-                    >
-                      {{ shown }}
-                    </RebasedButton>
-                  </nav>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- The action bar, fixed over the page -->
-          <div
-            v-if="!notFound && !inLevel"
-            class="gl-pointer-events-none gl-absolute gl-inset-x-0 gl-top-5 gl-z-200 gl-flex gl-justify-center gl-gap-2 gl-px-5 *:gl-pointer-events-auto"
-            :class="variant === 'C' && frame.phone ? 'gl-flex-col gl-items-center' : 'gl-items-start'"
-          >
-            <nav aria-label="Main" :class="BAR">
-              <RebasedButton
-                href="#"
-                size="circle"
-                category="tertiary"
-                icon="home"
-                :selected="page === 'story'"
-                aria-label="Rebased story"
-                @click.prevent="goToPage('story')"
-              />
-              <RebasedButton
-                href="#"
-                size="circle"
-                category="tertiary"
-                icon="dashboard"
-                :selected="page === 'dashboard'"
-                aria-label="Dashboard"
-                @click.prevent="goToPage('dashboard')"
-              />
-              <RebasedButton size="circle" category="tertiary" icon="moon" aria-label="Switch to dark mode" />
-              <RebasedButton href="#" size="circle" category="tertiary" aria-label="Rebased Demo on GitLab" @click.prevent>
-                <template #icon><RebasedAvatar entity-name="Rebased Demo" :size="32" /></template>
-              </RebasedButton>
-
-              <template v-if="variant === 'A'">
-                <span :class="DIVIDER" />
-                <span v-if="held.length === 1" :class="LONE">{{ held[0] }}</span>
-                <div v-else class="gl-relative">
-                  <RebasedButton
-                    category="tertiary"
-                    class="year-proto-round"
-                    :aria-expanded="open === frame.name"
-                    aria-haspopup="true"
-                    @click="toggle(frame.name)"
-                  >
-                    {{ year }}
-                    <RebasedIcon name="chevron-down" />
-                  </RebasedButton>
-                  <ul v-if="open === frame.name" aria-label="Years held" :class="POPOVER">
-                    <li v-for="shown in held" :key="shown">
-                      <a
-                        href="#"
-                        :aria-current="isCurrent(shown) ? 'page' : undefined"
-                        :class="[ITEM, { 'gl-font-bold bg-(--gl-button-selected-background-color-default)': isCurrent(shown) }]"
-                        @click.prevent="goToYear(shown)"
-                      >
-                        {{ shown }}
-                      </a>
-                    </li>
-                  </ul>
-                </div>
-              </template>
-
-              <template v-if="variant === 'B'">
-                <span :class="DIVIDER" />
-                <span v-if="held.length === 1" :class="LONE">{{ held[0] }}</span>
-                <template v-else>
-                  <RebasedButton
-                    v-for="shown in held"
-                    :key="shown"
-                    href="#"
-                    category="tertiary"
-                    class="year-proto-round"
-                    :selected="isCurrent(shown)"
-                    :aria-current="isCurrent(shown) ? 'page' : undefined"
-                    @click.prevent="goToYear(shown)"
-                  >
-                    {{ shown }}
-                  </RebasedButton>
-                </template>
-              </template>
-            </nav>
-
-            <nav v-if="variant === 'C'" aria-label="Years held" :class="BAR">
-              <span v-if="held.length === 1" :class="LONE">{{ held[0] }}</span>
-              <template v-else>
-                <RebasedButton
-                  v-for="shown in held"
-                  :key="shown"
-                  href="#"
-                  category="tertiary"
-                  class="year-proto-round"
-                  :selected="isCurrent(shown)"
-                  :aria-current="isCurrent(shown) ? 'page' : undefined"
-                  @click.prevent="goToYear(shown)"
+        <template v-if="variant === 'A'">
+          <span :class="DIVIDER" />
+          <span v-if="lone" class="gl-px-3 gl-font-semibold">{{ currentLabel }}</span>
+          <span v-else class="gl-relative">
+            <RebasedButton category="tertiary" class="year-proto-round" :aria-expanded="chipOpen" aria-haspopup="true" @click="chipOpen = !chipOpen">
+              {{ currentLabel }} <RebasedIcon name="chevron-down" />
+            </RebasedButton>
+            <ul v-if="chipOpen" aria-label="Years held" :class="[LIST, 'year-proto-popover']">
+              <li v-for="held in years" :key="held.year">
+                <a
+                  :href="hrefOf(held.year)"
+                  :aria-current="isCurrent(held.year) ? 'page' : undefined"
+                  :class="[ITEM, isCurrent(held.year) && ITEM_CURRENT]"
+                  >{{ yearUntil(held) }}</a
                 >
-                  {{ shown }}
-                </RebasedButton>
-              </template>
+              </li>
+            </ul>
+          </span>
+        </template>
+
+        <template v-if="variant === 'B'">
+          <span :class="DIVIDER" />
+          <span v-if="lone" class="gl-px-3 gl-font-semibold">{{ currentLabel }}</span>
+          <template v-else>
+            <RebasedButton
+              v-for="held in years"
+              :key="held.year"
+              :href="hrefOf(held.year)"
+              category="tertiary"
+              class="year-proto-round"
+              :selected="isCurrent(held.year)"
+              :aria-current="isCurrent(held.year) ? 'page' : undefined"
+            >
+              {{ yearUntil(held) }}
+            </RebasedButton>
+          </template>
+        </template>
+      </nav>
+
+      <main class="gl-mx-auto gl-w-full gl-max-w-[96rem] gl-px-5 gl-pt-11 gl-pb-12">
+        <div class="gl-flex gl-flex-wrap gl-items-center gl-justify-between gl-gap-3 gl-pt-3">
+          <YearsHeld v-if="variant === 'today'" :subject="SUBJECT" :year="year" :years="years" page="dashboard" />
+          <span v-else />
+          <RebasedButton variant="confirm">Sign in with GitLab</RebasedButton>
+        </div>
+        <h2 class="gl-heading-display gl-mt-6">Your year <span class="gl-text-brand-orange-02p">at a glance</span></h2>
+        <div v-for="card in 8" :key="card" class="gl-mt-5 gl-h-13 gl-rounded-lg gl-border-1 gl-border-default gl-bg-subtle" />
+      </main>
+    </div>
+
+    <!-- ───────────── 404 ───────────── -->
+    <div v-else class="gl-grid gl-min-h-screen gl-place-items-center gl-bg-application-chrome gl-p-6 gl-text-center gl-text-base gl-leading-20 gl-text-default">
+      <main>
+        <NoReportMessage v-if="variant === 'today'" :subject="SUBJECT" :year="badLink ? undefined : year" :years="years" />
+        <template v-else>
+          <h1 class="gl-text-700-fixed gl-leading-32 gl-font-bold">Nothing here yet</h1>
+          <p class="gl-mt-3">
+            <template v-if="badLink">There is no such page for <strong>@{{ SUBJECT }}</strong>.</template>
+            <template v-else>There is no GitLab Rebased {{ year }} for <strong>@{{ SUBJECT }}</strong>.</template>
+          </p>
+          <div class="gl-mt-5 gl-flex gl-justify-center">
+            <ul v-if="variant === 'A' || variant === 'B'" aria-label="Years held" :class="LIST">
+              <li v-for="held in years" :key="held.year">
+                <a :href="hrefOf(held.year)" :class="ITEM">{{ yearUntil(held) }}</a>
+              </li>
+            </ul>
+            <nav v-else aria-label="Years held" :class="BAR">
+              <RebasedButton v-for="held in years" :key="held.year" :href="hrefOf(held.year)" category="tertiary" class="year-proto-round">
+                {{ yearUntil(held) }}
+              </RebasedButton>
             </nav>
           </div>
-        </div>
-      </figure>
+        </template>
+      </main>
     </div>
+
+    <!-- C: one pill at the bottom of the story page and the dashboard -->
+    <nav v-if="variant === 'C' && page !== 'notFound' && showsChrome" aria-label="Years held" :class="[BAR, 'year-proto-bottom']">
+      <span v-if="lone" class="gl-px-3 gl-font-semibold">{{ currentLabel }}</span>
+      <template v-else>
+        <RebasedButton
+          v-for="held in years"
+          :key="held.year"
+          :href="hrefOf(held.year)"
+          category="tertiary"
+          class="year-proto-round"
+          :selected="isCurrent(held.year)"
+          :aria-current="isCurrent(held.year) ? 'page' : undefined"
+        >
+          {{ yearUntil(held) }}
+        </RebasedButton>
+      </template>
+    </nav>
+
+    <!-- ───────────── Prototype panel: not part of any design ───────────── -->
+    <aside class="year-proto-panel" :class="{ closed: !panelOpen }">
+      <button v-if="!panelOpen" type="button" class="year-proto-tool year-proto-tool-on" @click="panelOpen = true">
+        Prototype ▴
+      </button>
+      <template v-else>
+        <div class="gl-flex gl-items-center gl-gap-3">
+          <strong class="year-proto-orange">{{ variant === 'today' ? 'TODAY' : `PROTOTYPE ${variant}` }}</strong>
+          <span class="gl-opacity-80">{{ NAMES[variant] }}</span>
+          <button type="button" class="year-proto-tool gl-ml-auto" @click="panelOpen = false">Hide ▾</button>
+        </div>
+        <code class="year-proto-address">{{ address }}</code>
+        <div class="gl-flex gl-flex-wrap gl-items-center gl-gap-2">
+          <span class="gl-opacity-70">Years held</span>
+          <button
+            v-for="count in [1, 2, 3] as const"
+            :key="count"
+            type="button"
+            :class="['year-proto-tool', { 'year-proto-tool-on': holding === count }]"
+            @click="holdYears(count)"
+          >
+            {{ count }}
+          </button>
+          <span class="gl-ml-2 gl-opacity-70">Visitor opens</span>
+          <button type="button" class="year-proto-tool" @click="openYearNotHeld">a link to 2024</button>
+          <button type="button" class="year-proto-tool" @click="openBadLink">a bad link</button>
+          <button type="button" class="year-proto-tool" @click="reset">Reset</button>
+        </div>
+        <ol v-if="guide" class="year-proto-steps">
+          <li><b>Look.</b> Which year is this, and can you tell another is held?</li>
+          <li>
+            <b>Switch to 2025</b>
+            <template v-if="variant === 'today'"> with the year buttons, top left.</template>
+            <template v-else-if="variant === 'A'">: click “Rebased 2026 · until Sep 1 ⌄” top left, then 2025.</template>
+            <template v-else-if="variant === 'B'">: Year select in the menu, then 2025.</template>
+            <template v-else>: tap 2025 in the pill at the bottom.</template>
+          </li>
+          <li><b>Start</b>, then <b>Menu</b> (or Esc) in the level. Can you still reach the years?</li>
+          <li><b>Continue</b>, Esc again, then <b>Dashboard</b> in the menu.</li>
+          <li><b>Switch back to 2026</b> on the dashboard. You stay on the dashboard.</li>
+          <li><b>Years held 1</b>, then <b>3</b>: one year, and the widest case.</li>
+          <li><b>A link to 2024</b>, then click a year. Then <b>a bad link</b>.</li>
+          <li>Phone: Storybook’s viewport toolbar → <b>Phone 375</b>, and walk it again.</li>
+        </ol>
+      </template>
+    </aside>
   </div>
 </template>
 
 <style scoped>
-  .year-proto-toolbar {
-    background: #1f1e24;
-    color: #fff;
+  .year-proto {
+    min-height: 100dvh;
   }
 
-  .year-proto-orange {
-    color: #fc6d26;
+  .year-proto-stage {
+    position: relative;
+    height: 100dvh;
+    overflow: hidden;
+    background: #0f0e13;
   }
 
-  .year-proto-tool {
-    border: 1px solid #666;
-    border-radius: 9999px;
-    background: transparent;
-    color: #fff;
-    padding: 2px 10px;
+  .year-proto-level {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #f4f1ff;
+    font-family: monospace;
+    letter-spacing: 0.12em;
+  }
+
+  .year-proto-hud {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    color: #f4f1ff;
+  }
+
+  .year-proto-bleed {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 200;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 96rem;
+    margin: 0 auto;
+    padding: 16px 16px 0;
+    pointer-events: none;
+  }
+
+  .year-proto-bleed > * {
+    pointer-events: auto;
+  }
+
+  .year-proto-gname {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    margin-left: 14px;
+    padding-left: 14px;
+    border-left: 1px solid var(--fg3);
+    font: 500 11px / 1 var(--f-mono);
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  .year-proto-gname-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    margin: -4px -6px;
+    border: 1px solid var(--fg3);
+    background: rgba(15, 14, 19, 0.8);
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
     cursor: pointer;
   }
 
-  .year-proto-tool:hover {
-    background: #333;
+  .year-proto-gname-chip:hover,
+  .year-proto-gname-chip[aria-expanded='true'] {
+    border-color: var(--fg2);
   }
 
-  .year-proto-tool:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+  .year-proto-under {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: -6px;
+    z-index: 20;
+    font-family: var(--gl-font-family, sans-serif);
+    letter-spacing: normal;
   }
 
-  .year-proto-tool-on,
-  .year-proto-tool-on:hover {
-    background: #fc6d26;
-    border-color: #fc6d26;
+  .year-proto-dashboard {
+    min-height: 100dvh;
   }
 
-  .year-proto-steps {
-    list-style: decimal;
+  .year-proto-bar {
+    position: fixed;
+    top: calc(var(--gl-spacing-scale-5) + env(safe-area-inset-top, 0px));
+    left: 50%;
+    z-index: 200;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 16px);
+  }
+
+  .year-proto-popover {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .year-proto-bottom {
+    position: fixed;
+    bottom: calc(var(--gl-spacing-scale-5) + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    z-index: 200;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 16px);
   }
 
   .year-proto-glass {
@@ -377,18 +505,70 @@ const toggle = (frame: string) => {
     border-radius: 9999px;
   }
 
-  .year-proto-story {
-    background: #0f0e13;
-    color: #f4f1ff;
+  .year-proto-panel {
+    position: fixed;
+    left: 8px;
+    bottom: 8px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: min(520px, calc(100vw - 16px));
+    max-height: 60vh;
+    overflow: auto;
+    padding: 10px 12px;
+    border: 2px solid #fc6d26;
+    border-radius: 10px;
+    background: #1f1e24;
+    color: #fff;
+    font: 12px / 1.4 system-ui, sans-serif;
   }
 
-  .year-proto-blink {
-    animation: year-proto-blink 1.2s steps(2) infinite;
+  .year-proto-panel.closed {
+    left: auto;
+    right: 8px;
+    bottom: 50%;
+    width: auto;
+    padding: 4px;
   }
 
-  @keyframes year-proto-blink {
-    50% {
-      opacity: 0;
-    }
+  .year-proto-address {
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: #000;
+    font-family: monospace;
+  }
+
+  .year-proto-orange {
+    color: #fc6d26;
+  }
+
+  .year-proto-tool {
+    padding: 2px 10px;
+    border: 1px solid #666;
+    border-radius: 9999px;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .year-proto-tool:hover {
+    background: #333;
+  }
+
+  .year-proto-tool-on,
+  .year-proto-tool-on:hover {
+    border-color: #fc6d26;
+    background: #fc6d26;
+  }
+
+  .year-proto-steps {
+    margin: 0;
+    padding-left: 18px;
+    list-style: decimal;
+  }
+
+  .year-proto-steps li + li {
+    margin-top: 2px;
   }
 </style>
