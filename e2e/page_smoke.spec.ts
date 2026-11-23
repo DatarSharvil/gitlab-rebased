@@ -3,6 +3,7 @@ import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { MEASURED, type Measured } from '~/web/components/measure';
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -383,7 +384,32 @@ test.describe('every published page', () => {
       await expect(page.locator('.caption .eyebrow')).toContainText('Boot');
     });
 
+    const listening = async (page: Page) => {
+      await page.addInitScript((event) => {
+        const heard: string[] = [];
+        Object.assign(window, { heard });
+        document.addEventListener(event, (each) => heard.push((each as CustomEvent<Measured>).detail.name));
+      }, MEASURED);
+      return () =>
+        page.evaluate(() =>
+          (window as unknown as { heard: string[] }).heard.filter((name) => name === 'story_complete'),
+        );
+    };
+
+    test('measures a run played to the card as finished, and the card shown from the menu as not', async ({ page }) => {
+      const finished = await listening(page);
+
+      await playedToTheCard(page);
+      await expect.poll(finished).toEqual(['story_complete']);
+
+      await page.getByRole('button', { name: 'Main menu' }).click();
+      await menu(page).getByRole('button', { name: 'Show your card' }).click();
+      await expect(page.getByRole('button', { name: 'Main menu' })).toBeVisible();
+      expect(await finished()).toEqual(['story_complete']);
+    });
+
     test('counts a link straight to the card as reaching it, and offers every option after', async ({ page }) => {
+      const finished = await listening(page);
       await page.goto('/index.html#card', { waitUntil: 'load' });
       await page.getByRole('button', { name: 'Main menu' }).click();
 
@@ -393,6 +419,7 @@ test.describe('every published page', () => {
         'Show your card',
         'Dashboard',
       ]);
+      expect(await finished(), 'a link to the card plays nothing to finish').toEqual([]);
     });
 
     test('plays on into Boot, announced, with no loader', async ({ page }) => {

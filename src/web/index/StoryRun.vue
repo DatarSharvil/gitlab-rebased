@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
+import { measure } from '../components/measure';
 import { pageHref } from '../components/sitePages';
 import { type DeepLink, deepLinkOf, FROM_LOADER } from './deepLink';
 import EndScreen from './EndScreen.vue';
@@ -376,6 +377,7 @@ watch(phase, (now) => {
   if (now !== 'ended') return;
   finishedHere.value.mark();
   finished.value = true;
+  if (!skipped.value) measure('story_complete', { content_type: 'story' });
 });
 
 onUnmounted(() => {
