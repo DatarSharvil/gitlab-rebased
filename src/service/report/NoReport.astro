@@ -1,14 +1,14 @@
 ---
 import '~/web/styles/theme.css';
-import type { GatheredYear } from '~/shared/years';
 import ThemeClass from '~/web/components/ThemeClass.astro';
+import type { YearAt } from '~/web/components/yearMenu';
 import NoReportMessage from './NoReportMessage.vue';
 import { rebasedNamed } from './naming';
 
 interface Props {
   subject: string;
   year?: string;
-  years: readonly GatheredYear[];
+  years: readonly YearAt[];
 }
 
 const { subject, year, years } = Astro.props;

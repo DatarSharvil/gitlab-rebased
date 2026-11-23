@@ -5,10 +5,10 @@ const meta = {
   component: NoReportMessage,
   args: {
     subject: 'rebased-demo',
-    year: '2019',
+    year: '2024',
     years: [
-      { year: '2026', gatheredAt: '2026-09-01T14:00:00.000Z' },
-      { year: '2025', gatheredAt: '2026-01-03T08:00:00.000Z' },
+      { year: '2026', at: '/rebased-demo/2026' },
+      { year: '2025', at: '/rebased-demo/2025' },
     ],
   },
   decorators: [
@@ -26,6 +26,10 @@ export const NoOtherYears: Story = {
   args: { years: [] },
 };
 
-export const NoYearNamed: Story = {
+export const NoSuchPage: Story = {
   args: { year: undefined },
+};
+
+export const NoYearNamedNorHeld: Story = {
+  args: { year: undefined, years: [] },
 };

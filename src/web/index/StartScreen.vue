@@ -2,8 +2,11 @@
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue';
 import { measure } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
+import RebasedDisclosureDropdown from '../components/rebased/RebasedDisclosureDropdown.vue';
+import { type YearAt, yearMenuOf } from '../components/yearMenu';
 import GateCanvas from './GateCanvas.vue';
 import GameLockup from './game/GameLockup.vue';
+import './startMenu.css';
 import './game/gameTokens.css';
 import { padded } from './game/levelText';
 import { type Invitation, pillOf } from './invitation';
@@ -19,6 +22,7 @@ const {
   finished,
   invitation = undefined,
   fromLevel = false,
+  years = undefined,
 } = defineProps<{
   levels: readonly StoryLevel[];
   dashboardHref: string;
@@ -27,12 +31,14 @@ const {
   finished: boolean;
   invitation?: Invitation;
   fromLevel?: boolean;
+  years?: readonly YearAt[];
 }>();
 
 const emit = defineEmits<{ play: []; card: []; level: [index: number]; resume: [] }>();
 
 const menu = computed(() => menuOf({ visitor: invitation !== undefined, finished, fromLevel }));
 const pill = computed(() => pillOf(invitation, 'start'));
+const yearMenu = computed(() => years && yearMenuOf(years, year));
 const levelSelectAt = computed(() => menu.value.findIndex(({ choice }) => choice === 'levels'));
 
 const picking = ref(false);
@@ -103,10 +109,18 @@ onMounted(() => focusAt(0, { preventScroll: true }));
 <template>
   <section class="start-screen game-tokens" aria-labelledby="starth" @keydown.esc.stop="back">
     <div class="field" aria-hidden="true"><GateCanvas /></div>
-    <p class="lockup">
+    <div :class="['lockup', { 'served gl-dark-scope': years }]">
       <GameLockup /><span class="gl-sr-only">GitLab</span>
-      <span class="gname" aria-hidden="true">Rebased {{ year }}</span>
-    </p>
+      <span class="gname">
+        <RebasedDisclosureDropdown
+          v-if="yearMenu"
+          :toggle-text="`Rebased ${year}`"
+          :items="yearMenu"
+          toggle-class="gname-toggle"
+        />
+        <span v-else aria-hidden="true">Rebased {{ year }}</span>
+      </span>
+    </div>
 
     <div class="stage">
       <p class="tags" aria-hidden="true">
@@ -115,14 +129,14 @@ onMounted(() => focusAt(0, { preventScroll: true }));
       <h1 id="starth" class="word"><i class="chip" aria-hidden="true"></i>Rebased</h1>
       <p class="gl-sr-only">@{{ username }}'s {{ year }}, {{ levels.length }} levels</p>
 
-      <nav ref="nav" class="panel" :aria-label="picking ? 'Level select' : 'Main menu'" @keydown="moved">
+      <nav ref="nav" class="gmenu" :aria-label="picking ? 'Level select' : 'Main menu'" @keydown="moved">
         <template v-if="!picking">
           <RebasedButton
             v-for="(item, index) in menu"
             :key="item.choice"
             data-item
             category="tertiary"
-            :class="['item', { on: index === at }]"
+            :class="['gmenu-item', { on: index === at }]"
             :href="item.choice === 'dashboard' ? dashboardHref : undefined"
             :tabindex="index === at ? 0 : -1"
             @focus="at = index"
@@ -134,23 +148,23 @@ onMounted(() => focusAt(0, { preventScroll: true }));
           >
         </template>
         <template v-else>
-          <h2 class="sub">Level select</h2>
+          <h2 class="gmenu-sub">Level select</h2>
           <RebasedButton
             data-item
             category="tertiary"
-            :class="['item', 'back', { on: at === 0 }]"
+            :class="['gmenu-item', 'back', { on: at === 0 }]"
             :tabindex="at === 0 ? 0 : -1"
             @focus="at = 0"
             @mousemove="pointed(0)"
             @click="back"
             >Back</RebasedButton
           >
-          <ol class="levels">
+          <ol class="gmenu-list">
             <li v-for="(level, index) in levels" :key="level.id">
               <RebasedButton
                 data-item
                 category="tertiary"
-                :class="['item', 'level', { on: index + 1 === at }]"
+                :class="['gmenu-item', 'gmenu-row', { on: index + 1 === at }]"
                 :tabindex="index + 1 === at ? 0 : -1"
                 @focus="at = index + 1"
                 @mousemove="pointed(index + 1)"
@@ -208,6 +222,39 @@ onMounted(() => focusAt(0, { preventScroll: true }));
   font: 500 11px / 1 var(--f-mono);
   letter-spacing: 0.08em;
   white-space: nowrap;
+}
+.served {
+  z-index: 2;
+}
+.gname :deep(.gname-toggle) {
+  position: relative;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  margin: -6px;
+  padding: 6px;
+  border: 1px solid var(--fg3);
+  border-radius: 0;
+  background: rgba(15, 14, 19, 0.8);
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.gname :deep(.gname-toggle:hover),
+.gname :deep(.gname-toggle[aria-expanded="true"]) {
+  border-color: var(--fg2);
+  background: rgba(15, 14, 19, 0.8);
+  color: var(--fg);
+}
+.gname :deep(.gname-toggle::after) {
+  content: "";
+  position: absolute;
+  inset: -10px -4px;
+}
+.gname :deep(.gname-toggle svg) {
+  width: 12px;
+  height: 12px;
 }
 .stage {
   position: relative;
@@ -273,89 +320,15 @@ onMounted(() => focusAt(0, { preventScroll: true }));
   width: 0.26em;
   height: 0.26em;
 }
-.panel {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  width: min(100%, 460px);
-  padding: 18px 0;
-  background: #050408;
-}
-.item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  width: 100%;
-  height: auto;
-  min-height: 46px;
-  margin: 0;
-  padding: 0 32px;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--fg2);
-  font: 500 18px / 1 var(--f-mono);
-  letter-spacing: 0.16em;
-  text-decoration: none;
-  white-space: normal;
-  cursor: pointer;
-}
-.item::before,
-.item::after {
-  content: "▶" / "";
-  color: var(--acc);
-  font-size: 13px;
-  visibility: hidden;
-}
-.item:hover,
-.item:focus-visible {
-  background: none;
-  color: var(--fg);
-  box-shadow: none;
-  outline: none;
-}
-.item.on {
-  color: var(--fg);
-}
-.item.on::before {
-  visibility: visible;
-  animation: blink 1s steps(1, end) infinite;
-}
-.sub {
-  margin: 0 0 6px;
-  color: var(--acc);
-  font: 500 12px / 1 var(--f-mono);
-  letter-spacing: 0.16em;
-  text-align: center;
-}
 .back {
   min-height: 38px;
   font-size: 13px;
-}
-.levels {
-  max-height: min(42vh, 400px);
-  overflow: auto;
-  margin: 4px 24px 0;
-  padding: 0;
-  border-top: 1px solid var(--fg3);
-  list-style: none;
-}
-.level {
-  justify-content: flex-start;
-  min-height: 38px;
-  padding: 0 8px;
-  font-size: 15px;
-  letter-spacing: 0.08em;
-}
-.level::after {
-  display: none;
 }
 .n {
   color: var(--fg3);
   font-variant-numeric: tabular-nums;
 }
-.level.on .n {
+.gmenu-row.on .n {
   color: var(--fg2);
 }
 .pill {
@@ -387,18 +360,25 @@ kbd {
 kbd + kbd {
   margin-left: -4px;
 }
-@keyframes blink {
-  50% {
-    opacity: 0;
+@media (max-width: 575px) {
+  .served {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    height: auto;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .item.on::before {
-    animation: none;
+  .served .gname {
+    height: 20px;
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .served ~ .stage {
+    padding-top: calc(104px + var(--st));
   }
 }
 @media (pointer: coarse) {
-  .item {
+  .back {
     min-height: 48px;
   }
   .keys {

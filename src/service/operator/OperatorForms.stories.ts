@@ -78,7 +78,7 @@ export const EmptyStore: Story = {
 };
 
 export const Refused: Story = {
-  args: { outcome: { refused: 'Name each year as four digits, up to this one.' } },
+  args: { outcome: { refused: 'Name each year as four digits, from 2025 up to this one.' } },
 };
 
 export const Queued: Story = {

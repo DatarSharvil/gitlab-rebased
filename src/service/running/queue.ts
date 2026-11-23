@@ -7,6 +7,7 @@ import { usernameKey } from '~/shared/usernames';
 import { EVERY_SET } from '../gather/gathering';
 import { theStoreHealth } from '../logging/health';
 import { type Meters, theMeters } from '../metrics/meters';
+import { FIRST_YEAR } from '../serving/firstYear';
 import { reportsIn } from '../serving/reports';
 import { type ServiceAccount, theServiceAccount } from '../serving/serviceAccount';
 import { type GatherRun, type Store, theStore, type Wiped } from '../serving/store';
@@ -96,6 +97,7 @@ export const gatherAsAsked = async (
   opening: () => Store,
 ): Promise<Ran> => {
   if ('withheld' in account) throw new Error(`The service account is withheld: ${account.withheld}`);
+  if (asked.year < FIRST_YEAR) throw new Error(`Gather a year from ${FIRST_YEAR} on.`);
 
   const into = opening();
 

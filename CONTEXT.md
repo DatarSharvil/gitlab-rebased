@@ -249,11 +249,11 @@ sent report is stored under the instance its sender was verified against, not th
 `src/service/publish/accepting.ts`, in the shape both ends read off `src/shared/publishing.ts`. Authorised on
 `user_info.id` against the session it came from, and refused unless the account name it claims is its sender's.
 Whatever the flag, it refuses any private work before it asks the instance anything, and `whyImpossible` refuses a
-year before the account was created or after this one, a record outside that year, and a public record not at the
-instance's address for it. With `REBASED_PUBLISH_CHECK=on`, `checkedAgainst` asks as the service account, never the
-sender: about the sender's account id, refused under another name, and every record in a public bucket. It refuses
-the report where one is not returned, is returned confidential, sits where `classify` finds it private, or has another
-author, assignees or reviewers than the instance names. Its profiles
+year before 2025, before the account was created or after this one, a record outside that year, and a public record
+not at the instance's address for it. With `REBASED_PUBLISH_CHECK=on`, `checkedAgainst` asks as the service account,
+never the sender: about the sender's account id, refused under another name, and every record in a public bucket. It
+refuses the report where one is not returned, is returned confidential, sits where `classify` finds it private, or has
+another author, assignees or reviewers than the instance names. Its profiles
 are stored as the instance answers for them. That is all it vouches for: counts, diff stats,
 contributions and run capabilities stay the subject's own account of their own work.
 

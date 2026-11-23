@@ -1,10 +1,11 @@
 import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
 import { withinTheYear } from '~/shared/years';
 import { itemised, population } from '~/web/projections/population';
+import { FIRST_YEAR } from '../serving/firstYear';
 import type { PublicReport } from '../serving/publicReport';
 import { anAddress, type Viewing } from '../serving/viewing';
 
-export type Impossibility = 'impossible year' | 'outside its year' | 'another address';
+export type Impossibility = 'before the first year' | 'impossible year' | 'outside its year' | 'another address';
 
 const yearOf = (instant: string | number): number => new Date(instant).getUTCFullYear();
 
@@ -67,6 +68,7 @@ export const whyImpossible = (
   sender: Viewing,
   now: number,
 ): Impossibility | undefined => {
+  if (year < FIRST_YEAR) return 'before the first year';
   if (!(year <= yearOf(now) && year >= yearOf(sender.viewer.joinedAt))) return 'impossible year';
   if (datedBy(report).some((instant) => !withinTheYear(instant ?? '', year))) return 'outside its year';
 

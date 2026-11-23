@@ -295,6 +295,15 @@ describe('a report the service refuses', () => {
     expect(await store.list()).toEqual([]);
   });
 
+  it('refuses a year before 2025, whenever the account was created', async () => {
+    const store = holding();
+    const answer = await accepted(sent({ year: '2024' }), sending({ joinedAt: '2019-03-01T00:00:00Z' }), store);
+
+    expect(answer.status).toBe(422);
+    expect(said(answer)).toContain('2025');
+    expect(await store.list()).toEqual([]);
+  });
+
   it('is not one of the year the account was created in, however late in it', async () => {
     const answer = await accepted(sent(), sending({ joinedAt: '2026-12-31T23:59:59Z' }), holding());
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FIRST_YEAR } from '../serving/firstYear';
 import { subjectIdOf } from '../serving/viewing';
 import { referenceSent } from '../session/jar';
 import { type Signing, sessionOf } from '../session/signing';
@@ -13,7 +14,8 @@ const NO_STORE = { 'cache-control': 'no-store' };
 
 const MS = 1000;
 
-const yearSchema = (now: number) => z.object({ year: z.number().int().min(1000).max(new Date(now).getUTCFullYear()) });
+const yearSchema = (now: number) =>
+  z.object({ year: z.number().int().min(FIRST_YEAR).max(new Date(now).getUTCFullYear()) });
 
 export const askForARun = async (request: Request, asking: Asking): Promise<Response> => {
   const { queue, sessions, now = Date.now() } = asking;
@@ -29,7 +31,7 @@ export const askForARun = async (request: Request, asking: Asking): Promise<Resp
 
   const asked = yearSchema(now).safeParse(await request.json().catch(() => undefined));
 
-  if (!asked.success) return refused(400, 'Ask for a run as {"year": <a year, up to this one>}.');
+  if (!asked.success) return refused(400, `Ask for a run as {"year": <a year from ${FIRST_YEAR} up to this one>}.`);
 
   const { viewer, instanceUrl } = session.looking;
   const { year } = asked.data;

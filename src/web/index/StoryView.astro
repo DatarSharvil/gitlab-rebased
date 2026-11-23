@@ -6,10 +6,10 @@ import HomepageStory from './HomepageStory.vue';
 
 type Props = PageView<typeof storyData>;
 
-const { data, year, base } = Astro.props;
+const { data, year, years, base } = Astro.props;
 ---
 
-<PageShell currentPage="" base={base} userInfo={data.userInfo} bleed footer={false} actionBar={false}>
+<PageShell currentPage="" base={base} year={year} userInfo={data.userInfo} bleed footer={false} actionBar={false}>
   {Astro.slots.has('controls') && <slot name="controls" slot="controls" />}
 
   <HomepageStory
@@ -19,6 +19,7 @@ const { data, year, base } = Astro.props;
     reader={data.reader}
     gitlabYear={year}
     base={base}
+    years={years}
   >
     <div slot="fallback" class="story-unmounted"></div>
   </HomepageStory>

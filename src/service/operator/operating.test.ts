@@ -564,6 +564,7 @@ describe('queueing runs', () => {
     ['a username GitLab would not issue', 'bob/../carol', '2026', 'Name each username'],
     ['no year', 'bob', '', 'Name each year'],
     ['a year after this one', 'bob', '2028', 'Name each year'],
+    ['a year before 2025', 'bob', '2024 2026', 'from 2025'],
     ['something that is not a year', 'bob', 'last', 'Name each year'],
     ['more runs than it queues at once', Array.from({ length: 501 }, (_, at) => `user${at}`).join(' '), '2025 2026', 'at most 1000'], // biome-ignore format: one case a line
   ])('refuses a batch with %s, queueing nothing', async (_case, usernames, years, said) => {

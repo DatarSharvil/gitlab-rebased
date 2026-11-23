@@ -4,6 +4,7 @@ import { usernameKey } from '~/shared/usernames';
 import type { Refusal } from '../logging/events';
 import { log } from '../logging/serviceLog';
 import { theMeters } from '../metrics/meters';
+import { FIRST_YEAR } from '../serving/firstYear';
 import { isPublic, type PublicReport, privateWorkIn, privateWorkRefused } from '../serving/publicReport';
 import { RATIONED, type Rationing, theRationing } from '../serving/rationing';
 import type { Reports } from '../serving/reports';
@@ -30,6 +31,7 @@ const SENT = 'the report sent to this service';
 const GATHER_IT_AGAIN = 'Gather the report again on the revision this service runs, and send that.';
 
 const IMPOSSIBLE: Record<Impossibility, string> = {
+  'before the first year': `That report is of a year before ${FIRST_YEAR}, the first this service takes.`,
   'impossible year': 'That report is of a year this account could not have worked in.',
   'outside its year': `That report holds a record from outside the year it is of. ${GATHER_IT_AGAIN}`,
   'another address': `That report links a record somewhere other than the instance's address for it. ${GATHER_IT_AGAIN}`,

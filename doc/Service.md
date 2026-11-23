@@ -279,6 +279,8 @@ The same core again, public-only and as the service account, started one of two 
 - An operator gathers anybody's: `pnpm store:gather -u <username> -y <year>`, or on `/operator`.
   Nobody, its subject included, sees that report until they ask for its year, which shows it at once.
 
+No run gathers a year before 2025, and `POST /publish` takes none; a year held from before it is still served.
+
 All read `REBASED_SERVICE_ACCOUNT_TOKEN` alone. Where the service account is withheld, `POST /runs`
 answers that runs are unavailable, which `/` shows, and `pnpm store:gather` stops before reading
 anything.

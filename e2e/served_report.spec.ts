@@ -56,12 +56,6 @@ const actionBar = (source: string): string => {
   return source.slice(from, source.indexOf('</nav>', from)).replaceAll(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
 };
 
-const yearsHeld = (source: string): string => {
-  const from = source.indexOf('aria-label="Years with a report"');
-
-  return source.slice(from, source.indexOf('</nav>', from));
-};
-
 test.describe('a report served at a URL', () => {
   test('names its subject in the first response, before a crawler has run anything', async ({ request }) => {
     const username = await subject();
@@ -210,14 +204,18 @@ test.describe('a report served at a URL', () => {
     expect(source).toContain(`@${asked}`);
   });
 
-  test('names its years as links, marking the one being read', async ({ page }) => {
+  test('names its years from the start screen’s lockup, marking the one being read', async ({ page }) => {
     const { username, years } = SOMEBODY_WITH_TWO_YEARS;
     const [newest, older] = years;
     await page.goto(`/${username}/${older}`, { waitUntil: 'load' });
+    await page.getByRole('button', { name: `Rebased ${older}` }).click();
 
-    const switcher = page.getByRole('navigation', { name: 'Years with a report' });
-    await expect(switcher.getByRole('link', { name: older })).toHaveAttribute('aria-current', 'page');
-    await expect(switcher.getByRole('link', { name: newest })).not.toHaveAttribute('aria-current');
+    await expect(page.getByRole('link', { name: older, exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('link', { name: newest, exact: true })).toHaveAttribute(
+      'href',
+      `/${username}/${newest}`,
+    );
+    await expect(page.getByRole('link', { name: newest, exact: true })).not.toHaveAttribute('aria-current');
   });
 
   test('sends an address carrying only a person to the newest year it holds of them', async ({ request }) => {
@@ -232,9 +230,10 @@ test.describe('a report served at a URL', () => {
     const { username, years } = SOMEBODY_WITH_TWO_YEARS;
     const [newest, older] = years;
     const source = await (await request.get(`/${username}/${older}`)).text();
+    const offered = serialisedProps(source).join('');
 
     for (const held of years) {
-      expect(source, `a link to ${held}`).toContain(`href="/${username}/${held}"`);
+      expect(offered, `a link to ${held}`).toContain(`"at":[0,"/${username}/${held}"]`);
     }
     expect(source).toContain(`<title>GitLab Rebased ${older} - @${username}`);
     expect(await (await request.get(`/${username}/${newest}`)).text()).toContain(
@@ -247,8 +246,8 @@ test.describe('a report served at a URL', () => {
     const [newest, older] = years;
     const source = await (await request.get(`/${username}/${older}/dashboard`)).text();
 
-    expect(yearsHeld(source)).toContain(`href="/${username}/${newest}/dashboard"`);
-    expect(yearsHeld(source)).toContain(`href="/${username}/${older}/dashboard"`);
+    expect(actionBar(source)).toContain(`href="/${username}/${newest}/dashboard"`);
+    expect(actionBar(source)).toContain(`href="/${username}/${older}/dashboard"`);
   });
 
   test('offers those years at an address no report of theirs is at', async ({ request }) => {

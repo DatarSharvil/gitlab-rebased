@@ -22,6 +22,7 @@ const meta = {
           finished: parameters.finished ?? false,
           invitation: parameters.invitation,
           fromLevel: parameters.fromLevel ?? false,
+          years: parameters.years,
         }),
       ]);
   },
@@ -37,3 +38,17 @@ export const Visitor: Story = { parameters: { fixture: FIXTURES.guardian, invita
 export const Minimum: Story = { parameters: { fixture: FIXTURES.minimum, finished: true } };
 export const Maximum: Story = { parameters: { fixture: FIXTURES.maximum, invitation: { href: '/' } } };
 export const Paused: Story = { parameters: { fixture: FIXTURES.guardian, finished: true, fromLevel: true } };
+
+const HELD = [FIXTURE_YEAR, String(Number(FIXTURE_YEAR) - 1)].map((year) => ({ year, at: `#${year}` }));
+
+export const YearsHeld: Story = { parameters: { fixture: FIXTURES.guardian, years: HELD } };
+export const YearsHeldOpen: Story = {
+  parameters: { fixture: FIXTURES.guardian, years: HELD },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: `Rebased ${FIXTURE_YEAR}` }));
+  },
+};
+export const YearsHeldPaused: Story = {
+  parameters: { fixture: FIXTURES.guardian, finished: true, fromLevel: true, years: HELD },
+};
+export const OneYearHeld: Story = { parameters: { fixture: FIXTURES.guardian, years: HELD.slice(0, 1) } };

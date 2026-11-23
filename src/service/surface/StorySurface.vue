@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, useTemplateRef, watch } from 'vue';
 import GateCanvas from '~/web/index/GateCanvas.vue';
 import GameLockup from '~/web/index/game/GameLockup.vue';
+import { LOADER_BAR_WIDTH } from '~/web/index/game/gateLoader';
 import { STORY_INKS } from '~/web/index/palette';
 import GatherLoader from './GatherLoader.vue';
 import { type Gathering, headlineOf, hudOf, loaderOf, REST, showsARun } from './runShown';
@@ -196,7 +197,7 @@ h1:focus {
   left: 50%;
   top: calc(49.5% + 28px);
   display: block;
-  width: max(320px, 27.6vw);
+  width: max(320px, v-bind(LOADER_BAR_WIDTH));
   min-height: 0;
   padding: 0 0 24px;
   transform: translateX(-50%);

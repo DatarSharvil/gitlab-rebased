@@ -14,7 +14,6 @@ import { renderedPages } from '../../middleware';
 import { answerFor } from '../../report/answering';
 import NoReport from '../../report/NoReport.astro';
 import ViewerMenu from '../../report/ViewerMenu.vue';
-import YearsHeld from '../../report/YearsHeld.vue';
 
 const VIEWS = {
   '': StoryView,
@@ -77,18 +76,16 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
       instanceUrl={answer.served.provenance.instanceUrl}
       lastUpdated={answer.served.provenance.gatheredAt}
       base={answer.base}
+      years={answer.years}
     >
-      <Fragment slot="controls">
-        <YearsHeld
+      {application && (
+        <ViewerMenu
+          slot="controls"
+          client:only="vue"
+          application={application}
           subject={answer.served.data.userInfo.username}
-          year={answer.served.year}
-          years={answer.years}
-          page={answer.page}
         />
-        {application && (
-          <ViewerMenu client:only="vue" application={application} subject={answer.served.data.userInfo.username} />
-        )}
-      </Fragment>
+      )}
     </View>
   </Layout>
 )}
