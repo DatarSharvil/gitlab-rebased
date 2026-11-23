@@ -71,7 +71,6 @@ const hint = computed(() => {
     if (selected.value === 0) return 'Back to the menu';
     return levels[selected.value - 1]?.objective ?? '';
   }
-  if (!unlocked.value) return `All ${levels.length} levels, from Boot. Finish once to unlock the rest.`;
   return menu.value[selected.value]?.hint ?? '';
 });
 

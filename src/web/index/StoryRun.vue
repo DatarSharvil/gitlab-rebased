@@ -9,7 +9,7 @@ import type { Level } from './game/engine';
 import { type BeamedOut, drawFinale, type Finale, finaleOf } from './game/finale';
 import { frameLoop } from './game/frameLoop';
 import { cellsOf, type Point } from './game/gateField';
-import { loaderBase } from './game/gateLoader';
+import { drawGate, gateLogin } from './game/gate';
 import { controlFor } from './game/input';
 import { type CanvasOf, contextOf } from './game/kitDither';
 import { clamp } from './game/kitPalette';
@@ -147,13 +147,23 @@ const sync = () => {
   if (card.value.shown !== shown) card.value = { ...card.value, shown };
 };
 
+// PROTOTYPE: the frame the start screen's field shows now, for Start to fly into Boot.
+const gateFrame = () => {
+  const frame = canvasOf(view.W, view.H);
+  drawGate(contextOf(frame), gateLogin(canvasOf, view.W, view.H), {
+    T: performance.now() / 1000,
+    still: reduced.value,
+  });
+  return frame;
+};
+
 const draw = () => {
   const target = canvas.value;
   if (!target || !run) return;
   const X = contextOf(target);
   if (run.phase === 'flying') {
     field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
-    base ??= loaderBase(canvasOf, view.W, view.H);
+    base ??= gateFrame();
     drawFlyIn(X, base, field, run.warp, point);
   } else if (run.phase === 'opening') {
     field ??= { W: view.W, H: view.H, cells: cellsOf(view.W, view.H) };
@@ -265,6 +275,8 @@ watch(phase, (now) => {
 
 const playOn = () => {
   if (!run) return;
+  first = firstLevel();
+  base = undefined;
   handle(playFromStart(run));
   sync();
 };
@@ -308,7 +320,7 @@ const refit = () => {
 const keyDown = (event: KeyboardEvent) => {
   if (run?.phase === 'ended' && controlFor(event) === 'restart') {
     event.preventDefault();
-    if (!event.repeat) again();
+    if (!event.repeat) toMenu();
   }
 };
 

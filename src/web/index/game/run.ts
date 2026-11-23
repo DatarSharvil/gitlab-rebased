@@ -40,8 +40,14 @@ export const CARD_UNTIL = 0.84;
 
 export const wipeSeconds = (run: Pick<Run, 'still'>) => (run.still ? WIPE.short : WIPE.full);
 
+// PROTOTYPE, not for main: the start screen now comes first, and Start flies its field into Boot.
+const firstPhase = ({ still = false, startScreen = false, flyIn = false }: RunOptions): RunPhase => {
+  if (startScreen) return 'start';
+  return flyIn && !still ? 'flying' : 'opening';
+};
+
 export const createRun = ({ levels, still = false, startScreen = false, flyIn = false }: RunOptions): Run => ({
-  phase: flyIn && !still ? 'flying' : 'opening',
+  phase: firstPhase({ levels, still, startScreen, flyIn }),
   still,
   startScreen,
   levels,
@@ -58,25 +64,32 @@ const enterLevel = (run: Run, index: number): RunEvent => {
 };
 
 export const startRun = (run: Run): RunEvent[] => {
-  if (run.index >= 0 || run.phase === 'flying') return [];
+  if (run.index >= 0 || run.phase === 'flying' || run.phase === 'start') return [];
   run.warp = 0;
   if (run.still) {
-    run.phase = openedOnto(run);
+    run.phase = 'playing';
     run.chrome = true;
   }
   return [enterLevel(run, 0)];
 };
 
-const openedOnto = (run: Run): RunPhase => (run.startScreen ? 'start' : 'playing');
-
 export const playFromStart = (run: Run): RunEvent[] => {
-  if (run.phase === 'start') run.phase = 'playing';
+  if (run.phase !== 'start') return [];
+  run.warp = 0;
+  if (run.still) {
+    run.phase = 'playing';
+    run.chrome = true;
+    return [enterLevel(run, 0)];
+  }
+  run.phase = 'flying';
+  run.chrome = false;
   return [];
 };
 
 export const pickLevel = (run: Run, index: number): RunEvent[] => {
   if (run.phase !== 'start' || index <= 0) return playFromStart(run);
   run.phase = 'wiping';
+  run.chrome = true;
   run.wipe = { t: 0, to: index, card: false, swapped: false };
   return [];
 };
@@ -119,10 +132,11 @@ export const restartRun = (run: Run): RunEvent[] => {
 export const backToStart = (run: Run): RunEvent[] => {
   if (!run.startScreen) return restartRun(run);
   run.phase = 'start';
+  run.index = -1;
   run.wipe = null;
   run.finale = 0;
-  run.chrome = true;
-  return [enterLevel(run, 0)];
+  run.chrome = false;
+  return [{ kind: 'ended' }];
 };
 
 const stepWipe = (run: Run, wipe: Wipe, dt: number): RunEvent[] => {
@@ -152,7 +166,7 @@ export const stepRun = (run: Run, dt: number): RunEvent[] => {
     case 'opening':
       run.warp += dt;
       run.chrome = run.warp >= CHROME_AT;
-      if (run.warp >= OPEN) run.phase = openedOnto(run);
+      if (run.warp >= OPEN) run.phase = 'playing';
       return [];
     case 'wiping':
       return run.wipe ? stepWipe(run, run.wipe, dt) : [];
