@@ -72,9 +72,11 @@ h2 {
 }
 h2 :deep(b) {
   font-weight: inherit;
-  background: var(--fg);
+  /* GitLab Sans: ascent 0.969em, cap height 0.73em, descenders 0.2em */
+  background: linear-gradient(var(--fg), var(--fg)) 0 0.239em / 100% 0.93em no-repeat;
   color: var(--bg);
-  padding: 0.03em 0.08em 0;
+  text-shadow: none;
+  padding: 0 0.08em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   font-variant-numeric: tabular-nums;
