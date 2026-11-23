@@ -171,6 +171,13 @@ const invitation = computed(() => {
 </template>
 
 <style scoped>
+/* PROTOTYPE (prototype/year-menu): the loader's bar is 0.46 × 0.6 of the field, drawn in gateLoader.ts. */
+div > .start {
+  align-self: center;
+  width: 27.6vw;
+  max-width: 100%;
+  padding: 0 48px 0 0;
+}
 .glink {
   align-self: center;
   width: auto;
