@@ -70,7 +70,12 @@ export const firstCommitCopy = (
   return {
     arrival: {
       headline: ['Your journey began on ', { figure: `${MONTH_ABBREVIATIONS[(month ?? 1) - 1]} ${day}` }],
-      body: [['Your first step was one merge request.'], ['Everything after traces back to it.']],
+      body: [
+        firstMergedTitle
+          ? ['Your first step was ', { figure: `“${firstMergedTitle}”` }, '.']
+          : ['Your first step was one merge request, in a private project.'],
+        ['Everything after traces back to it.'],
+      ],
     },
     tally: [
       ['Merge request'],

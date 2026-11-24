@@ -17,7 +17,7 @@ export const bootRoute = (): KeyScript => {
     }
     const before = (x: number, lead: number) => grounded && ch.x >= x - lead && ch.x < x;
     if (before(outcrop.x, 30) || before(shelf.x, 40)) return { right: true, jump: true };
-    if (apex && ch.x < shelf.x + shelf.w) return { right: true, jump: true };
+    if (apex && ch.x > shelf.x - 40 && ch.x < shelf.x + shelf.w) return { right: true, jump: true };
     if (before(pit.x, 8)) {
       gliding = true;
       return { right: true, jump: true };

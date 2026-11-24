@@ -64,6 +64,25 @@ describe('Boot', () => {
     ]);
   });
 
+  it('holds the double-jump tip back until the single jump over the outcrop has landed', () => {
+    const level = boot(STORY);
+    const play = createPlay(level);
+    const route = bootRoute();
+    let shown: { x: number; air: number } | undefined;
+    driven(
+      play,
+      (now) => {
+        if (!shown && activeTip(now)?.id === 'dj') shown = { x: now.runner.x, air: now.runner.air };
+        return route(now);
+      },
+      12,
+    );
+    const { outcrop } = level.stations;
+
+    expect(shown?.air).toBe(0);
+    expect(shown?.x).toBeGreaterThan(outcrop.x + outcrop.w);
+  });
+
   it('puts a runner who falls into the pit back on the last solid footing before it', () => {
     const level = boot(STORY);
     const route = bootRoute();

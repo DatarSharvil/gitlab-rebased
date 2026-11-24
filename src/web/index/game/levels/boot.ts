@@ -40,6 +40,7 @@ export interface BootLevel extends Level {
 
 const tipsOf = (level: BootLevel, PY: number, spawnX: number, pad: { x: number }): Tip<Play>[] => {
   const { outcrop: st, shelf: sh, pit: pt, ledge: ld, term } = level.stations;
+  let landedPastOutcrop = false;
   return [
     { id: 'run', x: spawnX + 40, y: PY - 50, key: '→', touchKey: 'Hold ▶', text: 'Run', done: (play) => play.moved },
     {
@@ -59,6 +60,7 @@ const tipsOf = (level: BootLevel, PY: number, spawnX: number, pad: { x: number }
       touchKey: 'Tap ▲ twice',
       text: 'Too high for one jump. Jump again in the air',
       done: () => level.djDone,
+      ready: (play) => (landedPastOutcrop ||= play.runner.air === 0 && play.runner.x > st.x + st.w),
     },
     {
       id: 'glide',
