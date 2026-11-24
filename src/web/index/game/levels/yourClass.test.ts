@@ -8,7 +8,7 @@ import { emblemRelic } from '../end/emblemArt';
 import { createPlay, type Play } from '../engine';
 import { captionOf } from '../levelText';
 import { atMoment, driven, playLevel } from '../playLevel';
-import { RELIC, relicOf, yourClass } from './yourClass';
+import { barsFor, RELIC, ratioLine, relicOf, tallyRows, yourClass } from './yourClass';
 import { yourClassRoute } from './yourClassRoute';
 
 const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
@@ -180,5 +180,29 @@ describe('Your class', () => {
     const { play } = drawnRun(levelOf(FIXTURES.maximum.figures), yourClassRoute(), 40);
 
     expect(play.beamedOut).toBe(true);
+  });
+});
+
+describe('the reading under the relic', () => {
+  it('words each tally so the bars say what they count', () => {
+    expect(tallyRows(103, 1).map(({ label }) => label)).toEqual(['103 REVIEWS', '1 CHANGE']);
+  });
+
+  it.each([
+    [1, 4, 1],
+    [12, 40, 1],
+    [0, 4, 0],
+    [103, 4, 26],
+  ])('gives a tally of %i at %i a block %i blocks', (count, per, blocks) => {
+    expect(barsFor(count, per)).toBe(blocks);
+  });
+
+  it.each([
+    [103, 34, '3 REVIEWS FOR EVERY CHANGE'],
+    [12, 40, '3.3 CHANGES FOR EVERY REVIEW'],
+    [5, 5, '1 REVIEW FOR EVERY CHANGE'],
+    [0, 34, ''],
+  ])('says %i reviews to %i changes as "%s"', (reviews, changes, line) => {
+    expect(ratioLine(reviews, changes)).toBe(line);
   });
 });

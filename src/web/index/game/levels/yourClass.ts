@@ -1,7 +1,7 @@
 // Ported from kit 2026-11-08: level 13, Your class (game.js 912-986).
 import { rng } from '~/shared/seededRandom';
 import type { Archetype } from '../../archetype';
-import type { Phrase } from '../../phrases';
+import { type Phrase, plural } from '../../phrases';
 import type { StoryLevel } from '../../storyLevels';
 import { beam, glowAt, mist, rays, soft } from '../atmosphere';
 import { emblemRelic } from '../end/emblemArt';
@@ -12,7 +12,7 @@ import { COLLECTIBLES, type Frame, type LevelGeometry } from '../level';
 import { captionOf } from '../levelText';
 import { concrete, hazard, m4, PLATE, PT, padDraw, plating, slab } from '../materials';
 import { type G2, rect } from '../paint';
-import { digits, duoDraw, duoW } from '../pixelType';
+import { digits } from '../pixelType';
 import { intBack, interior, washAll } from '../scenery';
 import { RW } from '../view';
 
@@ -113,6 +113,27 @@ export const RELIC_INKS: { X: Hex; H: Hex } = { X: LILAC, H: PALE };
 /** The relic the plinth prints: the archetype's emblem, or with no archetype the kit's neutral shield. */
 export const relicOf = (archetype: Archetype | null): readonly string[] =>
   archetype ? emblemRelic(archetype.key) : RELIC;
+
+/** Width of a line in the 3×5 pixel face at scale 1: every character advances four pixels. */
+const textW = (text: string) => Math.max(0, text.length * 4 - 1);
+
+/** The two tallies under the relic, worded so the bars say what they count. */
+export const tallyRows = (reviews: number, changes: number) => [
+  { count: reviews, label: `${reviews} ${plural(reviews, 'review')}`.toUpperCase() },
+  { count: changes, label: `${changes} ${plural(changes, 'change')}`.toUpperCase() },
+];
+
+/** Why the class fits: the larger tally per one of the smaller, or nothing when either is zero. */
+export const ratioLine = (reviews: number, changes: number): string => {
+  if (reviews <= 0 || changes <= 0) return '';
+  const [more, less, of] =
+    reviews >= changes ? ['review', 'change', reviews / changes] : ['change', 'review', changes / reviews];
+  const n = Number(of.toFixed(1));
+  return `${n} ${plural(n, more)} for every ${less}`.toUpperCase();
+};
+
+/** Blocks in a tally's bar: a count above zero keeps at least one, so no worded row sits on an empty bar. */
+export const barsFor = (count: number, per: number) => (count > 0 ? Math.max(1, Math.round(count / per)) : 0);
 
 const figureOf = (phrases: readonly Phrase[] | undefined) => {
   const [first] = phrases ?? [];
@@ -309,11 +330,12 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       const ld = level.ledge;
       concrete(g, ld.x, PY - ld.h, ld.w, ld.h, 172);
       rect(g, ld.x, PY - ld.h, ld.w, 1, Vb[8]);
-      rect(g, Gt.x, PY - Gt.h, Gt.w, Gt.h, '#0d0e2c');
-      g.drawImage(ditherV(canvasOf, Gt.w, Gt.h, [B.bone, B.o300, B.o500, B.o600], 6, 2), Gt.x, PY - Gt.h);
       concrete(g, Gt.x - 16, PY - Gt.h - 10, 16, Gt.h + 10, 192);
       concrete(g, Gt.x + Gt.w, PY - Gt.h - 10, 16, Gt.h + 10, 193);
       concrete(g, Gt.x - 16, PY - Gt.h - 22, Gt.w + 32, 14, 194);
+      // After the pillars, so concrete's streak past a 16px pillar's edge stays out of the doorway.
+      rect(g, Gt.x, PY - Gt.h, Gt.w, Gt.h, '#0d0e2c');
+      g.drawImage(ditherV(canvasOf, Gt.w, Gt.h, [B.bone, B.o300, B.o500, B.o600], 6, 2), Gt.x, PY - Gt.h);
       rect(g, Gt.x - 16, PY - Gt.h - 22, Gt.w + 32, 1, Vb[8]);
       const tiles = Array.from({ length: TILES }, (_, i) => {
         const tile = { x: Gt.x - 12 + i * Math.round((Gt.w + 24) / TILES), y: PY - Gt.h - 18 };
@@ -575,23 +597,34 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
         rays(frame, px, py, W * 0.7, ink.X, 0.07 * u, 11, Math.PI * 1.7, -Math.PI / 2 + Math.sin(T * 0.1) * 0.1);
         soft(frame, px, py, W * 0.3, ink.X, 0.14 * u);
         X.globalCompositeOperation = 'source-over';
-        const nm = (className ?? '').toUpperCase();
-        const h = Math.round(H * 0.05);
-        const x0 = Math.round((W - duoW(nm, h)) / 2);
-        const y0 = Math.round(H * 0.47);
-        const hold = level.handed ? 0 : 1;
-        duoDraw(X, nm, x0, y0, h, rgba(B.bone, 0.9 * u * hold), 0.14, Math.ceil(eo(Math.min(1, u * 1.6)) * nm.length));
-        if (u > 0.5 && hold) {
+        // On the floor under the plinth, clear of the relic; the encoded name sits above the HTML title.
+        if (u > 0.5 && !level.handed) {
           const k = (u - 0.5) * 2;
-          const per = Math.max(4, Math.ceil(Math.max(reviews, changes) / ((W * 0.6) / PT)));
-          const rv = Math.round(reviews / per);
-          const mr = Math.round(changes / per);
-          const y1 = y0 + h + 16;
-          const x1 = Math.round((W - Math.max(rv, mr) * PT) / 2);
-          digits(X, String(reviews), x1 - 22, y1, 1, rgba(B.v200, k));
-          digits(X, String(changes), x1 - 22, y1 + PT + 2, 1, rgba(B.v200, k));
-          for (let i = 0; i < Math.round(rv * k); i++) m4(X, x1 + i * PT, y1, i % 4 === 3 ? B.bone : B.v300);
-          for (let i = 0; i < Math.round(mr * k); i++) m4(X, x1 + i * PT, y1 + PT + 2, B.v300);
+          const rows = tallyRows(reviews, changes);
+          const ratio = ratioLine(reviews, changes);
+          const per = Math.max(4, Math.ceil(Math.max(reviews, changes) / ((W * 0.5) / PT)));
+          const bars = rows.map(({ count }) => barsFor(count, per));
+          const labelW = Math.max(...rows.map(({ label }) => textW(label)));
+          const xl = Math.round((W - (labelW + 8 + Math.max(...bars) * PT)) / 2);
+          const xb = xl + labelW + 8;
+          const top = PY + Math.round(H * 0.04);
+          const ratioY = top + rows.length * (PT + 3) + 6;
+          const bottom = (ratio ? ratioY + 5 : top + rows.length * (PT + 3)) + 8;
+          const band = X.createLinearGradient(0, 0, W, 0);
+          const ground = rgba(Vb[0], 0.82 * k);
+          band.addColorStop(0, 'rgba(0,0,0,0)');
+          band.addColorStop(0.2, ground);
+          band.addColorStop(0.8, ground);
+          band.addColorStop(1, 'rgba(0,0,0,0)');
+          X.fillStyle = band;
+          X.fillRect(0, PY + 2, W, bottom - PY - 2);
+          rows.forEach(({ label }, r) => {
+            const y = top + r * (PT + 3);
+            digits(X, label, xl + labelW - textW(label), y, 1, rgba(B.v200, k));
+            for (let i = 0; i < Math.round((bars[r] ?? 0) * k); i++)
+              m4(X, xb + i * PT, y, r === 0 && i % 4 === 3 ? B.bone : B.v300);
+          });
+          if (ratio) digits(X, ratio, Math.round((W - textW(ratio)) / 2), ratioY, 1, rgba(B.bone, 0.8 * k));
         }
       }
       if (level.flash > 0) {
