@@ -8,7 +8,7 @@ import { B, COLD, clamp, HC, lerp, mixc, NIGHT_V, rgba, STONE, Vb } from '../kit
 import type { Frame, LevelGeometry } from '../level';
 import { concrete, hazard, padDraw, slab } from '../materials';
 import { type G2, rect } from '../paint';
-import { digits } from '../pixelType';
+import { digits, digitsWidth } from '../pixelType';
 import { intBack, interior, washAll } from '../scenery';
 import { RW } from '../view';
 import { drawSplash, waterFall } from '../water';
@@ -154,7 +154,7 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLe
       hazard(g, ld.x, PY - ld.h + 2, ld.w, 2, Vb[4], Vb[1]);
       rect(g, c1 - 6, PY - 60, 12, 60, Vb[0]);
       rect(g, c1 - 8, PY - 64, 16, 4, Vb[3]);
-      digits(g, 'MAIN', c1 - 8, PY - 74, 1, Vb[6]);
+      digits(g, 'MAIN', c1 - Math.round(digitsWidth('MAIN') / 2), PY - 74, 1, Vb[6]);
       padDraw(g, pad.x, PY, pad.w);
       level.wcol = [0, 1, 2].map((k) =>
         ditherV(
