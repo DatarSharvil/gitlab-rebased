@@ -36,14 +36,6 @@ const issueQuery = (operationName: string, subjectFilter: string, capabilities: 
         author {
           username
         }
-        assignees(first: 100) {
-          pageInfo {
-            hasNextPage
-          }
-          nodes {
-            username
-          }
-        }
         ${capabilities.issueWeight ? 'weight' : ''}
         ${
           capabilities.epics
@@ -188,7 +180,6 @@ export interface Issue {
   author?: {
     username: string;
   };
-  assignees?: Bounded<{ username: string }>;
 }
 
 export interface GitLabIssues {

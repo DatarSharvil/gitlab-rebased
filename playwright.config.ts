@@ -15,16 +15,6 @@ config({ quiet: true });
 
 const publishedPort = 4321;
 const servicePort = 4322;
-const browserGatherPort = 4325;
-
-const signingIn = {
-  REBASED_DATABASE_URL: databaseUrl(),
-  REBASED_INSTANCE_URL: instanceUrl(),
-  REBASED_OAUTH_CLIENT_ID: THE_APPLICATION,
-  REBASED_SESSION_KEY: THE_SESSION_KEY,
-  REBASED_SERVICE_ACCOUNT_TOKEN: SERVICE_ACCOUNT_TOKEN,
-  REBASED_REQUESTS_PER_MINUTE: SERVICE_ACCOUNT_PER_MINUTE,
-};
 
 export default defineConfig({
   testDir: 'e2e',
@@ -51,12 +41,6 @@ export default defineConfig({
       dependencies: ['service'],
       use: { baseURL: `http://localhost:${servicePort}` },
     },
-    {
-      name: 'browser gather',
-      testMatch: /browser_gather\.spec\.ts/,
-      dependencies: ['service'],
-      use: { baseURL: `http://localhost:${browserGatherPort}` },
-    },
   ],
   webServer: [
     {
@@ -79,16 +63,15 @@ export default defineConfig({
       // Playwright replaces the environment rather than extending it, so the store is named here.
       env: {
         PORT: String(servicePort),
-        ...signingIn,
+        REBASED_DATABASE_URL: databaseUrl(),
+        REBASED_INSTANCE_URL: instanceUrl(),
+        REBASED_OAUTH_CLIENT_ID: THE_APPLICATION,
+        REBASED_SESSION_KEY: THE_SESSION_KEY,
+        REBASED_SERVICE_ACCOUNT_TOKEN: SERVICE_ACCOUNT_TOKEN,
+        REBASED_REQUESTS_PER_MINUTE: SERVICE_ACCOUNT_PER_MINUTE,
         REBASED_GATE_PASSWORD: GATE_PASSWORD,
         REBASED_OPERATORS: AN_OPERATOR.username,
       },
-      reuseExistingServer: false,
-    },
-    {
-      command: 'pnpm service:start',
-      port: browserGatherPort,
-      env: { PORT: String(browserGatherPort), ...signingIn, REBASED_BROWSER_GATHER: 'on', REBASED_PUBLISH_CHECK: 'on' },
       reuseExistingServer: false,
     },
   ],

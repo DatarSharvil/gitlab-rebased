@@ -38,7 +38,7 @@ afterEach(() => {
 describe('what the middleware does with a request', () => {
   it.each([
     ['a read', '/dmeister93/2025', 'GET'],
-    ['a write that carries no cookie', '/publish', 'POST'],
+    ['a write that carries no cookie', '/runs', 'POST'],
   ])('lets %s through, whatever the deployment set', async (_case, path, method) => {
     vi.stubEnv('REBASED_GATE_PASSWORD', 'a-password-long-enough-to-be-a-gate');
 
@@ -53,7 +53,7 @@ describe('what the middleware does with a request', () => {
     const sent = async (
       method: string,
       headers: Record<string, string>,
-      { at = `https://${HOST}/publish`, cookie = 'theme=dark' as string | null } = {},
+      { at = `https://${HOST}/runs`, cookie = 'theme=dark' as string | null } = {},
     ) => {
       const url = new URL(at);
       const request = new Request(url, {
@@ -64,8 +64,8 @@ describe('what the middleware does with a request', () => {
       return (await onRequest({ request, url } as never, (() => WENT_THROUGH) as never)) as Response;
     };
 
-    it.each(['/publish', '/runs'])('refuses a POST to %s carrying a cookie from another origin', async (path) => {
-      const answered = await sent('POST', { origin: ANOTHER_SITE }, { at: `https://${HOST}${path}` });
+    it('refuses a POST carrying a cookie from another origin', async () => {
+      const answered = await sent('POST', { origin: ANOTHER_SITE });
 
       expect(answered.status).toBe(403);
       expect(answered.headers.get('cache-control')).toBe('no-store');
@@ -134,12 +134,14 @@ describe('what the middleware writes down about a request', () => {
   );
 
   it('writes what a route writes while answering under the id the request arrived with', async () => {
-    await answering('/publish', () => {
-      log.write('Report refused', { reason: 'unreadable' });
+    await answering('/bug-run/scores', () => {
+      log.write('Bug run round refused', { reason: 'unreadable' });
       return new Response(null, { status: 400 });
     });
 
-    expect(written).toEqual([expect.objectContaining({ message: 'Report refused', correlation_id: REQUEST_ID })]);
+    expect(written).toEqual([
+      expect.objectContaining({ message: 'Bug run round refused', correlation_id: REQUEST_ID }),
+    ]);
   });
 
   it('answers a route that threw with a 500, and writes it once, with its stack, under its own id', async () => {
@@ -177,11 +179,11 @@ describe('what the middleware writes down about a request', () => {
 
     await expect(onRequest(context, (() => Promise.reject(BOOM)) as never)).rejects.toThrow();
     await onRequest(context, (() => {
-      log.write('Report refused', { reason: 'unreadable' });
+      log.write('Bug run round refused', { reason: 'unreadable' });
       return new Response(null, { status: 500 });
     }) as never);
 
-    expect(written.map(({ message }) => message)).toEqual(['Request failed', 'Report refused']);
+    expect(written.map(({ message }) => message)).toEqual(['Request failed', 'Bug run round refused']);
     expect(new Set(written.map(({ correlation_id }) => correlation_id)).size).toBe(1);
   });
 });

@@ -1,33 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { around, type GitLabTransport } from '~/cli/client';
+import { around, type GitLabTransport, TimedOut } from '~/cli/client';
 import { publishedCorpus } from '~/cli/published_data_double';
 import { PUBLISHED_FILES } from '~/cli/published_files';
-import { ApiRequestError } from '~/cli/run/request_failure';
+import { ApiRequestError, LimitTooLong } from '~/cli/run/request_failure';
 import { everyRequest } from '~/cli/testing/failing';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
 import { WORLD } from '~/cli/testing/world';
-import { gatherInBrowser } from '../gather/gathering';
-import { reportIn } from '../gather/sending';
-import type { Whose } from '../gather/shelf';
 import { meters } from '../metrics/meters';
 import type { PublicReport } from '../serving/publicReport';
 import type { GatherRun } from '../serving/store';
-import { accountIn } from '../serving/viewing';
 import { scraped } from '../testing/scraped';
-import { aShelf } from '../testing/shelfDouble';
 import { writtenLines } from '../testing/stdout';
-import { gatherOnServer, RUNS_AT_MOST_MS, type RunHandle, type RunOf, savedSet } from './gathering';
+import { gatherOnServer, RUNS_AT_MOST_MS, type RunHandle, type RunOf, reasonFor, savedSet } from './gathering';
 
 const OF: RunOf = { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year };
 
 const YEAR = String(WORLD.year);
-
-const IN_A_BROWSER: Whose = {
-  account: accountIn(THE_SUBJECT_ID) ?? 0,
-  username: WORLD.username,
-  year: WORLD.year,
-  instanceUrl: WORLD.instanceUrl,
-};
 
 const AT = Date.parse('2027-01-02T03:04:05.000Z');
 
@@ -76,15 +64,6 @@ const ran = async (
 
   return { run, cost, ...handling };
 };
-
-const inABrowser = async (through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE)) =>
-  gatherInBrowser(
-    IN_A_BROWSER,
-    through,
-    aShelf(),
-    () => undefined,
-    () => undefined,
-  );
 
 let written: Record<string, unknown>[] = [];
 
@@ -257,7 +236,7 @@ describe('what a server run writes when it ends', () => {
     expect(run.failure).toBe('other');
     expect(kept).toEqual([run]);
     expect(ended()).toEqual([expect.objectContaining({ outcome: 'stopped', error_type: 'SyntaxError' })]);
-    expect(await scraped(counted, 'rebased_gathers_total{where="server",outcome="stopped",reason="other"}')).toBe(1);
+    expect(await scraped(counted, 'rebased_gathers_total{outcome="stopped",reason="other"}')).toBe(1);
   });
 
   it('names nobody whose work it read for a run that stopped at a project it had read, the run’s row saying why', async () => {
@@ -309,9 +288,9 @@ describe('what a server run counts', () => {
     const { cost, read } = await counting();
     const issues = cost?.requests.find(({ processor }) => processor === 'issues')?.requests;
 
-    expect(await read('rebased_gathers_started_total{where="server"}')).toBe(1);
-    expect(await read('rebased_gathers_total{where="server",outcome="stored"}')).toBe(1);
-    expect(await read('rebased_gather_duration_seconds_count{where="server"}')).toBe(1);
+    expect(await read('rebased_gathers_started_total')).toBe(1);
+    expect(await read('rebased_gathers_total{outcome="stored"}')).toBe(1);
+    expect(await read('rebased_gather_duration_seconds_count')).toBe(1);
     expect(issues).toBeGreaterThan(0);
     expect(await read('rebased_gather_requests_total{processor="issues"}')).toBe(issues);
   });
@@ -329,8 +308,8 @@ describe('what a server run counts', () => {
   it('counts a run that stopped as stopped, why, and the processor it failed in, and no duration', async () => {
     const { read } = await counting(refusing());
 
-    expect(await read('rebased_gathers_total{where="server",outcome="stopped",reason="refused"}')).toBe(1);
-    expect(await read('rebased_gather_duration_seconds_count{where="server"}')).toBe(0);
+    expect(await read('rebased_gathers_total{outcome="stopped",reason="refused"}')).toBe(1);
+    expect(await read('rebased_gather_duration_seconds_count')).toBe(0);
     expect(await read('rebased_gather_processor_failures_total{processor="probed_capabilities"}')).toBe(1);
   });
 
@@ -338,7 +317,7 @@ describe('what a server run counts', () => {
     const { read } = await counting(failingOnce());
 
     expect(await read('rebased_gather_retries_total{processor="probed_capabilities"}')).toBe(1);
-    expect(await read('rebased_gathers_total{where="server",outcome="stored"}')).toBe(1);
+    expect(await read('rebased_gathers_total{outcome="stored"}')).toBe(1);
   });
 
   it('counts the seconds each processor it ran took, each request it sent taking as long as the instance did', async () => {
@@ -384,17 +363,20 @@ describe('what a server run says for itself while it runs', () => {
   });
 });
 
-describe('a server run and a browser run of one subject', () => {
-  beforeEach(() => {
-    vi.spyOn(console, 'info').mockImplementation(() => undefined);
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  });
+describe('why a gather stopped', () => {
+  const wrapped = (cause: unknown): Error =>
+    new Error('Failed to process issues', { cause: new Error('Failed to fetch GQL after 5 attempts', { cause }) });
 
-  it('collect the same report, set for set and record for record', async () => {
-    const { stored } = await ran();
-    const collected = reportIn(await inABrowser());
-
-    expect(collected).toBeDefined();
-    expect(stored[0].report).toEqual(collected);
+  it.each([
+    ['a rate limit asking for too long a wait', new LimitTooLong(7_200_000, 3_600_000), 'rate limit'],
+    ['a 429', wrapped(new ApiRequestError('429', { status: 429 })), 'rate limit'],
+    ['GitLab timing out, whatever status it timed out with', new TimedOut('GitLab timed out', { cause: new ApiRequestError('503', { status: 503 }) }), 'timed out'], // biome-ignore format: one case a line
+    ['a request nothing answered in time', wrapped(new DOMException('The operation timed out', 'TimeoutError')), 'timed out'], // biome-ignore format: one case a line
+    ['a 5xx', wrapped(new ApiRequestError('502 Bad Gateway', { status: 502 })), 'instance failed'],
+    ['a 4xx', wrapped(new ApiRequestError('404 Not Found', { status: 404 })), 'refused'],
+    ['an instance nothing reached', wrapped(new TypeError('fetch failed')), 'unreachable'],
+    ['anything else', new SyntaxError('Unexpected end of JSON input'), 'other'],
+  ])('is %s, read through its wrappings', (_case, cause, expected) => {
+    expect(reasonFor(cause)).toBe(expected);
   });
 });

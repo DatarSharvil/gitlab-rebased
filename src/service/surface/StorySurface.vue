@@ -24,6 +24,8 @@ const {
   readout?: string;
 }>();
 
+const emit = defineEmits<{ 'start-run': [] }>();
+
 const thisYear = new Date().getUTCFullYear();
 
 const sentence = computed(() => headlineOf(gathering, year, greeting ?? `Rebased ${thisYear}`));
@@ -38,21 +40,12 @@ const lines = computed(() => (run.value ? loaderOf(run.value).lines : []));
 
 const hex = (index: number) => `0x${String(index).padStart(4, '0')}`;
 
-const panel = useTemplateRef<HTMLElement>('panel');
 const title = useTemplateRef<HTMLElement>('title');
-
-let offered: HTMLElement | undefined;
-
-const loaderAction = () => panel.value?.querySelector<HTMLElement>('[data-loader-action]') ?? undefined;
 
 const focusLost = () => document.activeElement === null || document.activeElement === document.body;
 
 const settleFocus = () => {
-  const action = loaderAction();
-
-  if (action && action !== offered) action.focus({ preventScroll: true });
-  else if (!action && run.value && focusLost()) title.value?.focus({ preventScroll: true });
-  offered = action;
+  if (focusLost()) title.value?.focus({ preventScroll: true });
 };
 
 const game = shallowRef<typeof import('~/web/sideQuest/bugRun/BugRun.vue').default>();
@@ -74,20 +67,15 @@ const play = (event: KeyboardEvent) => {
 
 const startRun = () => {
   playing.value = false;
-  loaderAction()?.click();
+  emit('start-run');
 };
 
-let watching: MutationObserver | undefined;
-
 onMounted(() => {
-  watching = new MutationObserver(settleFocus);
-  if (panel.value) watching.observe(panel.value, { childList: true, subtree: true });
   if (run.value) settleFocus();
   addEventListener('keydown', play);
 });
 
 onUnmounted(() => {
-  watching?.disconnect();
   removeEventListener('keydown', play);
 });
 
@@ -96,7 +84,6 @@ watch(
   async () => {
     playing.value = false;
     await nextTick();
-    if (focusLost()) title.value?.focus({ preventScroll: true });
     settleFocus();
   },
 );
@@ -128,7 +115,7 @@ watch(
       <p v-if="hud" class="readout" aria-hidden="true" data-hud>{{ hud }}</p>
     </div>
     <div v-show="!playing" class="column">
-      <div ref="panel" class="panel">
+      <div class="panel">
         <div class="hello">
           <h1 ref="title" tabindex="-1" :class="[greets ? 'greeting' : 'view-title', { 'gl-sr-only': run }]">
             {{ sentence }}
@@ -299,31 +286,6 @@ h1:focus {
   margin: 0;
   padding: 8px 12px;
   background: rgba(24, 23, 29, 0.9);
-}
-:where(.loading .panel) :deep(:where([data-loader-action])) {
-  min-height: 48px;
-  padding: 0 24px;
-  border-color: var(--fg);
-  border-radius: 0;
-  background: var(--fg);
-  color: #18171d;
-  font: 500 14px / 1.5 var(--f-sans);
-  letter-spacing: -0.01em;
-}
-:where(.loading .panel) :deep(:where([data-loader-action]:hover)) {
-  border-color: #fff;
-  background: #fff;
-  color: #18171d;
-}
-:where(.loading .panel) :deep(:where([data-loader-action]:focus-visible)) {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-  box-shadow: none;
-}
-:where(.loading .panel) :deep(:where([data-loader-action][disabled])) {
-  border-color: transparent;
-  background: rgba(247, 247, 245, 0.1);
-  color: var(--fg2);
 }
 .glog {
   margin: 0;

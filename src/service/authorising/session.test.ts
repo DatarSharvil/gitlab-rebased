@@ -56,15 +56,12 @@ describe('the session the service holds', () => {
     expect(await sessionHeld(theService(() => Response.json(SEATED)).send)).toEqual(SEATED);
   });
 
-  it('is nobody’s where the service answers that it holds none', async () => {
-    expect(await sessionHeld(theService(() => new Response(null, { status: 204 })).send)).toBe('nobody');
-  });
-
   it.each([
+    ['answers that it holds none', theService(() => new Response(null, { status: 204 })).send],
     ['could not ask the instance about the one it holds', theService(() => new Response(null, { status: 503 })).send],
     ['cannot be reached', (() => Promise.reject(new Error('offline'))) as typeof fetch],
-  ])('is not known where the service %s, which is not the same as none', async (_case, send) => {
-    expect(await sessionHeld(send)).toBe('unanswered');
+  ])('is nobody’s where the service %s', async (_case, send) => {
+    expect(await sessionHeld(send)).toBeUndefined();
   });
 });
 

@@ -14,10 +14,7 @@ import {
   sourcesOf,
 } from './tree';
 
-/** The door into the core: a caller that is not the command line comes through here. */
-const ENTRY = 'src/cli/gather.ts';
-
-/** Where the two halves meet, whether or not anything in the CLI reaches a module there. */
+/** Where the two halves meet, which a browser loads through the site's islands and the service's. */
 const SHARED = 'src/shared';
 
 /** The project `compile:cli` typechecks, and the script that has to run it. */
@@ -27,13 +24,13 @@ const COMPILE = 'compile:cli';
 /** Where the gate's steps are, `pnpm verify` being the wrapper that runs them. */
 const GATE = 'scripts/verify.ts';
 
-/** A `fetch` client and a validator: neither reaches for a runtime, so both run wherever the core does. */
-const PORTABLE_PACKAGES = ['graphql-request', 'zod'];
+/** A validator, which reaches for no runtime, so a browser runs it. */
+const PORTABLE_PACKAGES = ['zod'];
 
 /** The service's islands, which a browser loads: the half of `src/service/` that is not node's. */
 const ISLANDS = 'src/service';
 
-/** What an island may bind, beyond the portable two: the framework that renders it, and the icon sprite it draws. */
+/** What an island may bind, beyond the portable one: the framework that renders it, and the icon sprite it draws. */
 const ISLAND_PACKAGES = [...PORTABLE_PACKAGES, 'vue', '@gitlab/svgs'];
 
 const boundIn = ({ source }: SourceFile): string[] =>
@@ -41,12 +38,7 @@ const boundIn = ({ source }: SourceFile): string[] =>
     .filter(({ typeOnly }) => !typeOnly)
     .map(({ specifier }) => specifier);
 
-const ruledOn = (): readonly SourceFile[] => {
-  const core = reachedFrom([ENTRY]);
-  const reached = new Set(core.map(({ name }) => name));
-
-  return [...core, ...sourcesOf('compiled').filter(({ name }) => partOf(name) === SHARED && !reached.has(name))];
-};
+const ruledOn = (): readonly SourceFile[] => sourcesOf('compiled').filter(({ name }) => partOf(name) === SHARED);
 
 /** Every module a browser loads to render the service's islands, through however many it takes. */
 const islandFiles = (): readonly SourceFile[] =>
@@ -69,27 +61,17 @@ const packagesReached = (files: readonly SourceFile[]): string[] =>
     .filter((name): name is string => name !== undefined)
     .sort();
 
-describe('the gather core and the shared modules', () => {
-  it('bind no node builtin, so the same code runs on a command line, in a browser and on a server', () => {
-    expect(ruledOn().length).toBeGreaterThan(40);
+describe('the shared modules', () => {
+  it('bind no node builtin, a browser loading them through the site’s islands and the service’s', () => {
+    expect(ruledOn().length).toBeGreaterThan(5);
     expect(
       builtinsReached(ruledOn()),
-      'the same gather runs on a command line, in a browser and on a server: a node builtin here is a module two of the three cannot load.',
+      'a module in src/shared is loaded by a browser through an island: a node builtin here is a page it cannot load.',
     ).toEqual([]);
   });
 
-  it('bind only packages every runtime has, so a node-only one fails here and is ruled on in review', () => {
+  it('bind only packages a browser has, so a node-only one fails here and is ruled on in review', () => {
     expect(packagesReached(ruledOn())).toEqual([...PORTABLE_PACKAGES].sort());
-  });
-
-  it.each([
-    ['node’s async context', 'src/cli/async_scope.ts', 'node:async_hooks'],
-    ['the .env the site is built from', 'src/cli/dot_env.ts', 'node:fs/promises'],
-    ['the command line’s own parser', 'src/cli/command_line.ts', 'commander'],
-  ])('leave %s to the command line, in %s', (_case, name, specifier) => {
-    const file = sourcesOf('cli').find((found) => found.name === name);
-
-    expect(file === undefined ? [`${name} has moved`] : boundIn(file)).toContain(specifier);
   });
 });
 
@@ -106,7 +88,7 @@ describe('the service islands a browser loads', () => {
   it('bind only packages a browser has, so the store and the command line stay out of reach', () => {
     expect(
       packagesReached(islandFiles()),
-      'an island may bind the framework that renders it, the icon sprite and the two the gather core does: anything else names a runtime a browser is not.',
+      'an island may bind the framework that renders it, the icon sprite and what the shared modules do: anything else names a runtime a browser is not.',
     ).toEqual([...ISLAND_PACKAGES].sort());
   });
 

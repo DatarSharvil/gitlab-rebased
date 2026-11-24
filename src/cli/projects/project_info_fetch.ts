@@ -78,7 +78,7 @@ export type ProjectDetailsGidResponse = {
   };
 };
 
-/** `enabled` is everyone with access; `private` is project members only, which the publish check refuses. */
+/** `enabled` is everyone with access; `private` is project members only. */
 export type ProjectFeatureAccessLevel = 'private' | 'enabled' | 'disabled';
 
 export interface ProjectDetailsFetch {

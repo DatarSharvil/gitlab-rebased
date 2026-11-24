@@ -66,8 +66,6 @@ describe('asking the token what it may read', () => {
   it.each([
     ['a legacy token', {}, EVERY_CAPABILITY],
     ['a fine-grained token', { granularToken: true }, FILTERED],
-    // An OAuth token holds a legacy scope, so nothing a granular scope filters is filtered for it.
-    ['an OAuth token', { oauthToken: true }, EVERY_CAPABILITY],
   ] satisfies [string, DoubleOptions, RunCapabilities][])(
     'reports what %s collects',
     async (_case, token, expected) => {

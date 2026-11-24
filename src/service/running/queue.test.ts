@@ -385,7 +385,7 @@ describe('the run queue', () => {
     at += A_MINUTE_MS;
     await after.resume();
 
-    expect(await scraped(counted, 'rebased_gathers_total{where="server",outcome="stopped",reason="stopped answering"}')).toBe(2); // biome-ignore format: one scrape a line
+    expect(await scraped(counted, 'rebased_gathers_total{outcome="stopped",reason="stopped answering"}')).toBe(2); // biome-ignore format: one scrape a line
   });
 
   it('counts a run stopped at shutdown as stopped once, the instance that queues it again counting nothing more', async () => {
@@ -398,8 +398,8 @@ describe('the run queue', () => {
     await aRunQueue(held().transport, store, 2, Date.now, resuming).resume();
 
     expect(await store.runs(EVERY_RUN)).toHaveLength(4);
-    expect(await scraped(stopping, 'rebased_gathers_total{where="server",outcome="stopped",reason="shut down"}')).toBe(2); // biome-ignore format: one scrape a line
-    expect(await scraped(resuming, 'rebased_gathers_total{where="server",outcome="stopped",reason="shut down"}')).toBe(0); // biome-ignore format: one scrape a line
+    expect(await scraped(stopping, 'rebased_gathers_total{outcome="stopped",reason="shut down"}')).toBe(2); // biome-ignore format: one scrape a line
+    expect(await scraped(resuming, 'rebased_gathers_total{outcome="stopped",reason="shut down"}')).toBe(0); // biome-ignore format: one scrape a line
   });
 
   it('stores no report once shutdown began, the run queued again storing it from the sets it finished and letting them go', async () => {
@@ -451,7 +451,7 @@ describe('the run queue', () => {
     await queue.drop(YEARS[1].of);
     await queue.drop(YEARS[1].of);
 
-    expect(await scraped(counted, 'rebased_gathers_total{where="server",outcome="dropped"}')).toBe(1);
+    expect(await scraped(counted, 'rebased_gathers_total{outcome="dropped"}')).toBe(1);
   });
 
   it('ends a dropped run at its next request, retrying nothing and counting no processor as failed', async () => {
@@ -798,7 +798,7 @@ describe('the run queue', () => {
         2024: { ended: true, failure: undefined },
         2023: { ended: true, failure: 'called off' },
       });
-      expect(await scraped(counted, 'rebased_gathers_total{where="server",outcome="dropped"}')).toBe(2);
+      expect(await scraped(counted, 'rebased_gathers_total{outcome="dropped"}')).toBe(2);
       expect(await queue.ask(ANOTHER_OWN)).toMatchObject({ state: 'running' });
     });
   });

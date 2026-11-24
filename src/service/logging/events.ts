@@ -1,6 +1,5 @@
-import type { StopReason } from '~/shared/gatherEndings';
 import type { Unread } from '../operator/teamBatch';
-import type { Impossibility } from '../publish/impossible';
+import type { StopReason } from '../running/stopping';
 import type { Withheld } from '../serving/serviceAccount';
 
 /** Of the names Cloud Logging reads a JSON line's `severity` as, the ones anything here writes. */
@@ -11,28 +10,12 @@ export interface Failure {
   readonly error_message: string;
 }
 
-export type Refusal =
-  | 'no credential'
-  | 'unreadable'
-  | 'another instance'
-  | 'failed checks'
-  | 'another account'
-  | 'another name'
-  | 'private work'
-  | Impossibility
-  | 'instance disagrees'
-  | 'instance unanswered'
-  | 'no service account'
-  | 'cooling down';
-
 export interface Events {
   'Service started': {
     readonly sign_in: 'offered' | 'withheld';
     readonly sign_in_why_not?: string;
     readonly gate: 'on' | 'off' | 'refused';
     readonly gate_why_not?: string;
-    readonly publish_check: 'on' | 'off';
-    readonly browser_gather: 'on' | 'off';
     readonly service_account: 'offered' | 'withheld';
     readonly service_account_why_not?: Withheld;
     readonly service_account_detail?: string;
@@ -44,8 +27,6 @@ export interface Events {
   'Store answering again': { readonly seconds_out: number };
   'Instance stopped answering': { readonly reason: 'timeout' | 'status' | 'network' };
   'Instance answering again': { readonly seconds_out: number };
-  'Report accepted': { readonly year: string; readonly requests: number };
-  'Report refused': { readonly reason: Refusal };
   'Report taken down': { readonly year: string };
   'Bug run best kept': { readonly score: number };
   'Bug run round refused': { readonly reason: 'unreadable' | 'another build' | 'too long' | 'disagrees' | 'rationed' };
@@ -96,8 +77,6 @@ export const SEVERITIES: { readonly [Name in EventName]: Severity | ((fields: Ev
   'Store answering again': 'INFO',
   'Instance stopped answering': 'WARNING',
   'Instance answering again': 'INFO',
-  'Report accepted': 'INFO',
-  'Report refused': 'INFO',
   'Report taken down': 'INFO',
   'Bug run best kept': 'INFO',
   'Bug run round refused': 'INFO',

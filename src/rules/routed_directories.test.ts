@@ -31,7 +31,7 @@ describe('a directory a build routes', () => {
   it.each([
     ['a page', 'src/web/pages/index.astro', '', false],
     ['an endpoint', 'src/service/pages/up.ts', 'export const GET: APIRoute = () => upFor(theStore);', false],
-    ['one answering another method', 'src/service/pages/publish.ts', 'export const POST: APIRoute = async () => {};', false], // biome-ignore format: one case a line
+    ['one answering another method', 'src/service/pages/runs.ts', 'export const POST: APIRoute = async () => {};', false], // biome-ignore format: one case a line
     ['one written as a function', 'src/service/pages/up.ts', 'export async function GET() {}', false],
     ['one re-exported', 'src/service/pages/up.ts', "export { GET } from '../up/probing';", false],
     ['a module a route reads', 'src/service/pages/probing.ts', 'export const upFor = () => {};', true],

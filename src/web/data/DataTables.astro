@@ -64,7 +64,7 @@ const requestsOf = (files: readonly string[]): number => sum(files.map((file) =>
 const existingCharts = dataMap.islands.filter(({ page, hydrated }) => hydrated && page !== 'data');
 
 const publishedFiles = LISTED_FILES.map((file) => {
-  const { records, publicSet, privateSet, collection, readBack } = recordSetsOf(file);
+  const { records, publicSet, privateSet, collection } = recordSetsOf(file);
   const { publicRecords, privateRecords, examples } = files[file];
 
   return {
@@ -82,7 +82,6 @@ const publishedFiles = LISTED_FILES.map((file) => {
         inPrivate: privateSet?.fields.includes(name) ?? false,
         cost: source?.cost ?? null,
         fetched: source?.fetched ?? null,
-        readBackBy: readBack[name] ?? null,
         example: exampleOf(examples[name]),
       };
     }),
@@ -312,9 +311,7 @@ const row = 'gl-border-t-1 gl-border-default';
                 })}
                 <td class:list={[cell, 'gl-text-subtle gl-min-w-30']}>{field.fetched ?? '—'}</td>
                 <td class:list={[cell, 'gl-wrap-break-word']}>
-                  {field.readBackBy ? (
-                    <span class="gl-text-subtle">not shown: read back by {field.readBackBy}</span>
-                  ) : field.example === null ? (
+                  {field.example === null ? (
                     <span class="gl-text-subtle">no public example</span>
                   ) : (
                     <code>{field.example}</code>

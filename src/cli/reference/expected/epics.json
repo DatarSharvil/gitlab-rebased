@@ -16,7 +16,6 @@
       "title": "An ordinary epic title",
       "webUrl": "https://gitlab.example.com/groups/open-group/-/epics/9",
       "groupFullPath": "open-group",
-      "authorUsername": "test-user",
       "labels": []
     },
     {
@@ -52,7 +51,6 @@
       "title": "An ordinary epic title 90000",
       "webUrl": "https://gitlab.example.com/groups/acme-platform-0/-/epics/90000",
       "groupFullPath": "acme-platform-0",
-      "authorUsername": "ada-tran",
       "labels": []
     },
     {
@@ -80,7 +78,6 @@
       "title": "An ordinary epic title 90001",
       "webUrl": "https://gitlab.example.com/groups/acme-frontend-1/-/epics/90001",
       "groupFullPath": "acme-frontend-1",
-      "authorUsername": "gita-quinn",
       "labels": []
     }
   ],

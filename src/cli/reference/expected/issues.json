@@ -94,9 +94,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50022",
-      "assigneeUsernames": [
-        "esme-okoro"
-      ],
       "id": "gid://gitlab/Issue/50022",
       "title": "An ordinary issue title 50022",
       "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50022",
@@ -150,10 +147,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50011",
-      "assigneeUsernames": [
-        "dara-rios",
-        "bo-rios"
-      ],
       "id": "gid://gitlab/Issue/50011",
       "title": "An ordinary issue title 50011",
       "webUrl": "https://gitlab.example.com/acme-frontend-9/runner-images-9/-/issues/50011",
@@ -192,7 +185,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50023",
-      "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/50023",
       "title": "An ordinary issue title 50023",
       "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50023",
@@ -229,7 +221,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50017",
-      "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/50017",
       "title": "An ordinary issue title 50017",
       "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50017",
@@ -330,9 +321,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50020",
-      "assigneeUsernames": [
-        "ada-petrov"
-      ],
       "id": "gid://gitlab/Issue/50020",
       "title": "An ordinary issue title 50020",
       "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/issues/50020",
@@ -361,9 +349,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50026",
-      "assigneeUsernames": [
-        "bo-tran"
-      ],
       "id": "gid://gitlab/Issue/50026",
       "title": "An ordinary issue title 50026",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50026",
@@ -396,7 +381,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50006",
-      "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/50006",
       "title": "An ordinary issue title 50006",
       "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50006",
@@ -425,21 +409,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50012",
-      "assigneeUsernames": [
-        "hugo-quinn",
-        "esme-sato",
-        "finn-petrov",
-        "esme-rios",
-        "hugo-okoro",
-        "dara-tran",
-        "finn-sato",
-        "cleo-sato",
-        "dara-petrov",
-        "ada-sato",
-        "finn-rios",
-        "dara-sato",
-        "gita-okoro"
-      ],
       "id": "gid://gitlab/Issue/50012",
       "title": "An ordinary issue title 50012",
       "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50012",
@@ -533,9 +502,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50003",
-      "assigneeUsernames": [
-        "finn-quinn"
-      ],
       "id": "gid://gitlab/Issue/50003",
       "title": "An ordinary issue title 50003",
       "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50003",
@@ -605,9 +571,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50007",
-      "assigneeUsernames": [
-        "hugo-tran"
-      ],
       "id": "gid://gitlab/Issue/50007",
       "title": "An ordinary issue title 50007",
       "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/issues/50007",
@@ -638,9 +601,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50013",
-      "assigneeUsernames": [
-        "gita-sato"
-      ],
       "id": "gid://gitlab/Issue/50013",
       "title": "An ordinary issue title 50013",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50013",
@@ -671,7 +631,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50021",
-      "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/50021",
       "title": "An ordinary issue title 50021",
       "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50021",
@@ -723,9 +682,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50000",
-      "assigneeUsernames": [
-        "ada-tran"
-      ],
       "id": "gid://gitlab/Issue/50000",
       "title": "An ordinary issue title 50000",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50000",
@@ -763,9 +719,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50002",
-      "assigneeUsernames": [
-        "finn-okoro"
-      ],
       "id": "gid://gitlab/Issue/50002",
       "title": "An ordinary issue title 50002",
       "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/issues/50002",
@@ -844,7 +797,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50019",
-      "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/50019",
       "title": "An ordinary issue title 50019",
       "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50019",
@@ -880,7 +832,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "5",
-      "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/500",
       "title": "An ordinary issue title",
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/5",
@@ -927,9 +878,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50005",
-      "assigneeUsernames": [
-        "ada-petrov"
-      ],
       "id": "gid://gitlab/Issue/50005",
       "title": "An ordinary issue title 50005",
       "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50005",
@@ -963,7 +911,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50008",
-      "assigneeUsernames": [],
       "id": "gid://gitlab/Issue/50008",
       "title": "An ordinary issue title 50008",
       "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50008",
@@ -1054,9 +1001,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50016",
-      "assigneeUsernames": [
-        "hugo-rios"
-      ],
       "id": "gid://gitlab/Issue/50016",
       "title": "An ordinary issue title 50016",
       "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50016",
@@ -1088,9 +1032,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50004",
-      "assigneeUsernames": [
-        "hugo-petrov"
-      ],
       "id": "gid://gitlab/Issue/50004",
       "title": "An ordinary issue title 50004",
       "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50004",
@@ -1156,9 +1097,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50009",
-      "assigneeUsernames": [
-        "bo-okoro"
-      ],
       "id": "gid://gitlab/Issue/50009",
       "title": "An ordinary issue title 50009",
       "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50009",
@@ -1215,9 +1153,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50010",
-      "assigneeUsernames": [
-        "dara-okoro"
-      ],
       "id": "gid://gitlab/Issue/50010",
       "title": "An ordinary issue title 50010",
       "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50010",
@@ -1282,9 +1217,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50032",
-      "assigneeUsernames": [
-        "test-user"
-      ],
       "id": "gid://gitlab/Issue/50032",
       "title": "An ordinary issue title 50032",
       "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50032",
@@ -1312,11 +1244,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50036",
-      "assigneeUsernames": [
-        "test-user",
-        "cleo-quinn",
-        "cleo-sato"
-      ],
       "id": "gid://gitlab/Issue/50036",
       "title": "An ordinary issue title 50036",
       "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50036",
@@ -1422,9 +1349,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50041",
-      "assigneeUsernames": [
-        "test-user"
-      ],
       "id": "gid://gitlab/Issue/50041",
       "title": "An ordinary issue title 50041",
       "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/issues/50041",
@@ -1453,9 +1377,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50029",
-      "assigneeUsernames": [
-        "test-user"
-      ],
       "id": "gid://gitlab/Issue/50029",
       "title": "An ordinary issue title 50029",
       "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50029",
@@ -1514,9 +1435,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50042",
-      "assigneeUsernames": [
-        "test-user"
-      ],
       "id": "gid://gitlab/Issue/50042",
       "title": "An ordinary issue title 50042",
       "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50042",
@@ -1561,9 +1479,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50035",
-      "assigneeUsernames": [
-        "test-user"
-      ],
       "id": "gid://gitlab/Issue/50035",
       "title": "An ordinary issue title 50035",
       "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50035",
@@ -1599,9 +1514,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50030",
-      "assigneeUsernames": [
-        "test-user"
-      ],
       "id": "gid://gitlab/Issue/50030",
       "title": "An ordinary issue title 50030",
       "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50030",
@@ -1660,9 +1572,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50031",
-      "assigneeUsernames": [
-        "test-user"
-      ],
       "id": "gid://gitlab/Issue/50031",
       "title": "An ordinary issue title 50031",
       "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50031",
@@ -1711,9 +1620,6 @@
       "milestone": null,
       "confidential": false,
       "iid": "50044",
-      "assigneeUsernames": [
-        "test-user"
-      ],
       "id": "gid://gitlab/Issue/50044",
       "title": "An ordinary issue title 50044",
       "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50044",
@@ -1752,9 +1658,6 @@
       "milestone": "17.9",
       "confidential": false,
       "iid": "50033",
-      "assigneeUsernames": [
-        "test-user"
-      ],
       "id": "gid://gitlab/Issue/50033",
       "title": "An ordinary issue title 50033",
       "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/issues/50033",

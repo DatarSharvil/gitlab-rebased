@@ -99,7 +99,6 @@ describe('naming a REST request', () => {
   it.each([
     ['https://gitlab.com/api/v4/user', 'REST /user'],
     ['https://gitlab.com/api/v4/personal_access_tokens/self', 'REST /personal_access_tokens/self'],
-    ['https://gitlab.com/oauth/token/info', 'REST /oauth/token/info'],
     ['https://gitlab.com/api/v4/groups/gitlab-org%2Fcharts', 'REST /groups/:group'],
     ['https://gitlab.com/api/v4/projects/gitlab-org%2Fgitlab', 'REST /projects/:project'],
   ])('names %s', (url, route) => {
@@ -127,7 +126,7 @@ describe('naming a REST request', () => {
     expect(requestLabel({ rest: url })).toBe('REST');
   });
 
-  const REST_URL = /`([^`\n]*(?:\/api\/v4\/|\/oauth\/)[^`\n]*)`/g;
+  const REST_URL = /`([^`\n]*\/api\/v4\/[^`\n]*)`/g;
 
   const EVERY_URL_THE_CLI_CAN_BUILD = 5;
 

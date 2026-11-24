@@ -15,16 +15,16 @@ no-`node:`-builtin half also runs over everything its islands reach. Held by `co
 ## Gather
 
 **Gather core** — the modules a `gather()` call runs: everything reached from `src/cli/gather.ts` by an import that
-survives compilation. It decides nothing about its runtime, the transport, sink, logger and call scope all arriving as
-a `GatherRequest`; `main.ts` and the modules only it imports supply the Node runtime to it.
+survives compilation. The transport, sink, logger and call scope all arrive as a `GatherRequest`, from the command
+line's `main.ts` or from a server run.
 
 **Call scope** — whose call a request is, while calls overlap, in `src/cli/census.ts`. `asyncLocalScope()` in
-`src/cli/async_scope.ts` wraps node's; a runtime without one gets `UNSCOPED`, which charges every request to `UNATTRIBUTED` rather than guessing.
+`src/cli/async_scope.ts` wraps node's.
 
 **Pacing** — at most N requests leaving an account in any trailing 60 seconds, held by the account's pause in
 `src/cli/rate_limit.ts`. N is 90 unless set, and a GitLab header can lower it, never raise it. Whatever shares an
-account shares its pause: the token check and the gather, the queue's server runs and the publish check. A gather built
-without one is not paced.
+account shares its pause: the token check and the gather, and the queue's server runs. A gather built without one is
+not paced.
 
 **Envelope** — several GraphQL operations in one POST: `fetchEnvelope` in `src/cli/client.ts`. GitLab counts it as one
 request and answers each operation on its own, but sums complexity and query text across it, so going over either
@@ -257,7 +257,7 @@ else, who did not.
 
 **Public report** — the only report the service holds: `PublicReport` in `src/service/serving/publicReport.ts`, a
 report carrying no **private work**. `publicReport` makes one, or refuses naming where private work is carried, at
-every way in: a sent report, a server run, a load, and a stored row read back.
+every way in: a server run, a load, and a stored row read back.
 
 **Store** — where the reports are: one Postgres database, one row each, reached through one connection pool by
 `src/service/serving/store.ts`, and beside them the server runs that wrote some, the record sets of one that stopped
@@ -276,35 +276,15 @@ suite against both.
 **Provenance** — what the run that wrote a report recorded about itself: the instance it read and when it read it.
 No published file carries either, so the store's row must.
 
-Both come from the writer, so a
-sent report is stored under the instance its sender was verified against, not the one it claims.
-
-**Sent report** — a public report that arrived over the wire: `POST /publish`, answered by `accepted` in
-`src/service/publish/accepting.ts`, in the shape both ends read off `src/shared/publishing.ts`. Authorised on
-`user_info.id` against the session it came from, and refused unless the account name it claims is its sender's.
-Whatever the flag, it refuses any private work before it asks the instance anything, and `whyImpossible` refuses a
-year before 2025, before the account was created or after this one, a record outside that year, and a public record
-not at the instance's address for it. With `REBASED_PUBLISH_CHECK=on`, `checkedAgainst` asks as the service account,
-never the sender: about the sender's account id, refused under another name, and every record in a public bucket. It
-refuses the report where one is not returned, is returned confidential, sits where `classify` finds it private, or has
-another author, assignees or reviewers than the instance names. Its subject's profile
-is stored as the instance answers for it. That is all it vouches for: counts, diff stats,
-contributions and run capabilities stay the subject's own account of their own work.
-
-**Browser gather** — the public-only fallback to a server run: a gather in the subject's own tab, on its gather grant,
-sent as a sent report. It tells `POST /gathered` that it started and how it ended, which **service metrics** count.
-`/gather`, `POST /publish` and `POST /gathered` are served only with `REBASED_BROWSER_GATHER=on`.
-
-**Viewer** — who is signed in, and so who may send a report or ask for a run: `Viewer` in
+**Viewer** — who is signed in, and so who may ask for a run: `Viewer` in
 `src/service/authorising/authorisation.ts`. Never read off the browser: it is what the instance answers through
 `whoHolds`.
 
 **Authorisation** — what a viewer grants: an authorisation code with PKCE against the one application the
-deployment registered, in `src/service/authorising/authorisation.ts`, for one of two grants. Signing in asks for
-`read_user`, and `whoHolds` acts on a token only where `/oauth/token/info` names that application as its issuer and
-`read_user` alone as its scope. A gather grant is `read_api`, held by the tab that asked for it and sent to the
-service by no request. No offline access is asked for and signing out hands both back, held by
-`viewer_authorisation.test.ts`. An instance that does not answer is a refusal.
+deployment registered, in `src/service/authorising/authorisation.ts`. Signing in asks for `read_user`, and `whoHolds`
+acts on a token only where `/oauth/token/info` names that application as its issuer and `read_user` alone as its
+scope. No offline access is asked for and signing out hands it back, held by `viewer_authorisation.test.ts`. An
+instance that does not answer is a refusal.
 
 **Jar** — the one cookie a signed-in browser carries, in `src/service/session/jar.ts`: an opaque reference to a
 session, written `HttpOnly` by the server. The authorisation is held in the store against a digest of it, the token
@@ -314,14 +294,10 @@ reference names a session and never whose it is.
 
 **Rationing** — what the service lets itself ask the instance, in `src/service/serving/rationing.ts`,
 held in memory because the service runs one replica. An answer about a session's token is reused for ten
-minutes, and about a token a request presents for a minute, never past the token expiring. Starting a run,
-publishing and taking a year down ask again. At most four sessions' tokens are asked about at once. A token
-a request presents spends a budget per client and one across all. A refusal is remembered for a minute. A
-sign-in over budget, a second publish within the cooldown, or a viewer's 31st Bug run round in a minute is
-answered 429.
-
-**Shelf** — where a browser puts a gather down, in `src/service/gather/shelf.ts`. Each record set is written as it
-arrives, and it keeps what a gather collected and never what it read them with.
+minutes, and about a token a request presents for a minute, never past the token expiring. Starting a run and
+taking a year down ask again. At most four sessions' tokens are asked about at once. A token a request presents
+spends a budget per client and one across all. A refusal is remembered for a minute. A sign-in over budget, or a
+viewer's 31st Bug run round in a minute, is answered 429.
 
 **Server run** — a gather the service ran itself, in `gatherOnServer` in `src/service/running/gathering.ts`, started
 by a signed-in subject for themselves through `POST /runs`, or by an operator through `pnpm store:gather` or
@@ -330,8 +306,8 @@ unrevealed: no read of the store finds it until the subject asks for that year, 
 written to the store from the moment it is queued, with why it stopped, which only `/operator` reads. While a `429`
 holds the account's one pause, from `aPause` in `src/cli/rate_limit.ts`, a run is waiting, and says until when. One still going after `RUNS_AT_MOST_MS` is ended as having run too long.
 
-**Stop reason** — why a gather stopped, as one of `STOP_REASONS` in `src/shared/gatherEndings.ts` and never the
-failure's text, which can name a subject's projects. `reasonFor` in `src/service/gather/gathering.ts` reads it off the
+**Stop reason** — why a gather stopped, as one of `STOP_REASONS` in `src/service/running/stopping.ts` and never the
+failure's text, which can name a subject's projects. `reasonFor` in `src/service/running/gathering.ts` reads it off the
 failure's causes, `other` where it knows none. A run's row, a metric's label and `Gather ended` carry it.
 
 **Run handle** — all a server run writes and all it reads of the run before it: `RunHandle` beside `gatherOnServer`.
@@ -339,8 +315,7 @@ The queue in `src/service/running/queue.ts` hands one that writes nothing once i
 finished record set once the service is shutting down; `gatherAsAsked` beside it hands one straight to the store.
 
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
-`doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else. What a route
-is sent is accepted through `theSending` in `src/service/serving/mode.ts`, the one module that reads the mode.
+`doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else.
 
 **Gate** — what stands in front of `/operator`: a signed-in username `REBASED_OPERATORS` lists, then the password
 `REBASED_GATE_PASSWORD` sets, given once at `/operator/unlock`. `src/service/operator/operating.ts` admits through it,

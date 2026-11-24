@@ -32,12 +32,12 @@ const privateIn = (value: unknown, at: string): string[] => {
   });
 };
 
-export const privateWorkIn = (held: unknown): string[] => privateIn(held, '');
+const privateWorkIn = (held: unknown): string[] => privateIn(held, '');
 
 export const isPublic = (report: PublishedData): report is PublishedData & PublicReport =>
   privateWorkIn(report).length === 0;
 
-export const privateWorkRefused = (what: string, found: readonly string[]): string =>
+const privateWorkRefused = (what: string, found: readonly string[]): string =>
   `The service holds public work only, and ${what} carries private work, in ${found.join(', ')}.`;
 
 export const refusingPrivateWork = <Held>(held: Held, what: string): Held => {

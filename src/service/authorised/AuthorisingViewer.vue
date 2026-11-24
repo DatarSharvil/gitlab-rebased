@@ -23,9 +23,8 @@ onMounted(async () => {
   try {
     const returned = new URL(location.href);
     const { returnTo, signInGrant } = await completeAuthorisation(props.application, returned, browser());
-    const viewer = signInGrant === undefined ? undefined : (await openSession(signInGrant)).viewer;
-    const onward =
-      viewer !== undefined && returnTo === LANDING_PATH ? ((await yourYears())[0]?.at ?? returnTo) : returnTo;
+    await openSession(signInGrant);
+    const onward = returnTo === LANDING_PATH ? ((await yourYears())[0]?.at ?? returnTo) : returnTo;
 
     // Replaced rather than assigned: the code in this address is spent, and Back onto it fails.
     location.replace(aPathHere(onward, location.origin));

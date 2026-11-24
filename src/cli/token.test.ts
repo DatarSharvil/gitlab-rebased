@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TokenAuth } from './client';
 import { INCLUDE_PRIVATE_OPTION } from './config';
 import { ConsoleLogger } from './run/logger';
 import { ApiRequestError, LimitTooLong } from './run/request_failure';
@@ -8,8 +7,6 @@ import {
   describing,
   MAY_NOT_READ_ITSELF,
   NOT_A_PERSONAL_ACCESS_TOKEN,
-  NOT_AN_OAUTH_TOKEN,
-  OAUTH_TOKEN_INFO,
   refusing,
 } from './testing/token_endpoints';
 import { assertTokenOwner, grantsAreFiltered, readTokenClass, type TokenClass, verifyToken } from './token';
@@ -56,30 +53,14 @@ function stubClient(options: { rest?: (url: string) => unknown } = {}) {
 }
 
 describe('readTokenClass', () => {
-  const SELF = { url: 'https://gitlab.com/api/v4/personal_access_tokens/self', auth: 'private-token' };
-  const TOKEN_INFO = { url: 'https://gitlab.com/oauth/token/info', auth: 'bearer' };
-
   const asTheClientThrows = (error: ApiRequestError): Error =>
     new Error('Failed to fetch REST after 1 attempts', { cause: error });
 
   const wrongClass = refusing(asTheClientThrows(NOT_A_PERSONAL_ACCESS_TOKEN));
   const mayNotReadItself = refusing(asTheClientThrows(MAY_NOT_READ_ITSELF));
-  const noSuchToken = refusing(asTheClientThrows(NOT_AN_OAUTH_TOKEN));
 
-  const instanceWhere = (self: Answer, tokenInfo: Answer = noSuchToken) => {
-    const asked: { url: string; auth: TokenAuth }[] = [];
-    const client = {
-      fetchRest<T>(url: string, auth: TokenAuth = 'private-token'): Promise<T> {
-        asked.push({ url, auth });
-        return (url.endsWith('/oauth/token/info') ? tokenInfo() : self()) as Promise<T>;
-      },
-    };
-
-    return { client, asked };
-  };
-
-  const classOf = (self: Answer, tokenInfo?: Answer): Promise<TokenClass> =>
-    readTokenClass(instanceWhere(self, tokenInfo).client, 'https://gitlab.com');
+  const classOf = (self: Answer): Promise<TokenClass> =>
+    readTokenClass({ fetchRest: <T>() => self() as Promise<T> }, 'https://gitlab.com');
 
   it.each([
     ['the flag a granular token is reported by', describing({ granular: true }), 'granular'],
@@ -90,45 +71,23 @@ describe('readTokenClass', () => {
     await expect(classOf(self)).resolves.toBe(expected);
   });
 
-  it('asks Doorkeeper nothing about a token the personal access token endpoint described', async () => {
-    const { client, asked } = instanceWhere(describing({ granular: false }));
-    await readTokenClass(client, 'https://gitlab.com');
-
-    expect(asked).toEqual([SELF]);
-  });
-
-  it('reads a token Doorkeeper describes as an OAuth one, not as a token that may not read itself', async () => {
-    const { client, asked } = instanceWhere(wrongClass, describing(OAUTH_TOKEN_INFO));
-
-    await expect(readTokenClass(client, 'https://gitlab.com')).resolves.toBe('oauth');
-    // Doorkeeper reads a bearer header and nothing else.
-    expect(asked).toEqual([SELF, TOKEN_INFO]);
-  });
-
   it.each([
-    ['a granular token that may not read itself', mayNotReadItself, noSuchToken],
-    ['a token described by a 200 naming no owner', wrongClass, describing({})],
-  ] satisfies [string, Answer, Answer][])('leaves the class of %s undetermined', async (_case, self, tokenInfo) => {
-    await expect(classOf(self, tokenInfo)).resolves.toBe('undetermined');
+    ['a granular token that may not read itself', mayNotReadItself],
+    ['a token of another class than a personal access token', wrongClass],
+  ] satisfies [string, Answer][])('leaves the class of %s undetermined', async (_case, self) => {
+    await expect(classOf(self)).resolves.toBe('undetermined');
   });
 
-  describe.each([500, 404])('when an endpoint answers neither the token nor a refusal, but a %i', (status) => {
+  it.each([500, 404])('throws where the endpoint answers neither the token nor a refusal, but a %i', async (status) => {
     const failed = asTheClientThrows(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status }));
 
-    it('throws where the personal access token endpoint failed', async () => {
-      await expect(classOf(refusing(failed), describing(OAUTH_TOKEN_INFO))).rejects.toBe(failed);
-    });
-
-    it('throws where Doorkeeper failed', async () => {
-      await expect(classOf(wrongClass, refusing(failed))).rejects.toBe(failed);
-    });
+    await expect(classOf(refusing(failed))).rejects.toBe(failed);
   });
 });
 
 describe('grantsAreFiltered', () => {
   it.each([
     ['legacy', false],
-    ['oauth', false],
     ['granular', true],
     ['undetermined', true],
   ] satisfies [TokenClass, boolean][])('reads a %s token as filtered: %s', (tokenClass, filtered) => {

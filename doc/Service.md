@@ -42,11 +42,9 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_PORT`                  | Where compose publishes the service. Defaults to `4321`                                  |
 | `REBASED_GATE_PASSWORD`         | What `/operator` asks an operator for. Unset, no operator                                |
 | `REBASED_OPERATORS`             | Usernames that may operate, by commas or spaces. Unset, no operator                      |
-| `REBASED_PUBLISH_CHECK`         | `on` asks the instance about each sent report, as the service account. Else, no call     |
-| `REBASED_BROWSER_GATHER`        | `on` serves `/gather` and `POST /publish`: see **Gathering in the browser**. Else, 404   |
 | `REBASED_SERVICE_ACCOUNT_TOKEN` | The service account's token, on `REBASED_INSTANCE_URL`: see **The service account**      |
 | `REBASED_SERVER_RUNS_AT_ONCE`   | How many server runs go at once, on that account's one rate limit. Defaults to `3`       |
-| `REBASED_REQUESTS_PER_MINUTE`   | Most requests that account sends in any minute, runs and checks alike. Defaults to `90`  |
+| `REBASED_REQUESTS_PER_MINUTE`   | Most requests that account sends in any minute, all its runs together. Defaults to `90`  |
 | `REBASED_GTM_CONTAINER_ID`      | The Tag Manager container a page loads, under Google's consent defaults. Unset, none     |
 | `REBASED_ONETRUST_DOMAIN_ID`    | The OneTrust domain script that asks for that consent. Unset, no tag loads               |
 | `REBASED_STATS_TOKEN`           | What `POST /stats` answers to: see **The season's numbers**. Unset, 404                  |
@@ -75,8 +73,8 @@ pnpm service:build && pnpm service:start
 still missing one fails rather than guessing. It connects to the database directly; `--database`
 points it elsewhere.
 
-The store holds public reports only: `pnpm store:load` and `POST /publish` refuse a report carrying
-private work, so a CLI run for the store leaves out `--includePrivate`.
+The store holds public reports only: `pnpm store:load` refuses a report carrying private work, so a
+CLI run for the store leaves out `--includePrivate`.
 
 An address naming nobody the store holds, or a year it holds none of, is a 404 offering the years
 that subject does have. `/<subject>` redirects to the newest, query string and all.
@@ -88,24 +86,12 @@ A build compresses every text answer, `br` or `gzip` as the request accepts, and
 browser that holds it is answered 304 until the year is gathered again, a year is added or taken
 down, or the service restarts. `pnpm service:dev` does neither.
 
-## Sending a report
-
-Served only with `REBASED_BROWSER_GATHER=on`; otherwise `POST /publish` answers 404.
-
-`POST /publish` takes a public report from a signed-in browser, whose session says who sent it: see
-**Gathering in the browser** below. The service refuses one over 32 MiB, and with the service
-account withheld `REBASED_PUBLISH_CHECK` refuses every one. **Sent report** in
-[`CONTEXT.md`](../CONTEXT.md) has what re-validation on arrival cannot tell you.
-
-One report is accepted per account every ten minutes, and another in that time is answered 429.
-
 ## Signing in
 
 Register the application on the instance — for GitLab.com, under
 [user settings](https://gitlab.com/-/user_settings/applications) — with **confidential turned
 off**: the form and the API both default it on, and a public client left confidential is refused at
-the token endpoint with `invalid_client`. Its scope is `read_user`, and `read_api` as well only where
-a browser gather is switched on. Its one redirect URI is `<origin>/authorised`, so
+the token endpoint with `invalid_client`. Its scope is `read_user`. Its one redirect URI is `<origin>/authorised`, so
 `http://localhost:4321/authorised` for a checkout. Put the application id in `.env` as
 `REBASED_OAUTH_CLIENT_ID`, the instance as `REBASED_INSTANCE_URL`, and as `REBASED_SESSION_KEY` a key
 `openssl rand -base64 32` makes. For a Runway deployment the key is a secret in Vault, beside the
@@ -194,26 +180,24 @@ The log writes `Store wiped`, `Runs queued` and `Team batch` queued, stopped or 
 `GET /metrics` on `REBASED_METRICS_PORT`, in Prometheus text format. Both manifests have Runway's
 collector scrape it into Mimir, under the service's `type` label.
 
-| Metric                                    | Labels                                                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `rebased_http_requests_total`             | `route` template, `method`, `status` class (`2xx`), report `page`                                |
-| `rebased_http_request_duration_seconds`   | `route`, `method`, `page`; up to the response's headers                                          |
-| `rebased_reports_sent_total`              | `outcome`: `accepted`, or the reason it was refused                                              |
-| `rebased_gathers_started_total`           | `where`: `server` or `browser`                                                                   |
-| `rebased_gathers_total`                   | `where`; `outcome`: `stored`, `gathered` in a browser, `stopped`, `dropped`; `reason` if stopped |
-| `rebased_gather_duration_seconds`         | `where`; a gather that stored or gathered its report                                             |
-| `rebased_gather_requests_total`           | `processor`; each request as it is sent, a `429`'s resend included                               |
-| `rebased_gather_retries_total`            | `processor`; a request sent again after the instance failed it                                   |
-| `rebased_gather_processor_failures_total` | `processor`                                                                                      |
-| `rebased_gather_rate_limited_total`       | None: every `429`, each pausing every run, charged to no processor                               |
-| `rebased_gather_paced_seconds_total`      | `processor`; seconds the account's ceiling held its runs back                                    |
-| `rebased_gather_processor_seconds_total`  | `processor`; wall seconds, pacing and retries included                                           |
-| `rebased_server_runs`                     | `state`: `queued` or `running`, now                                                              |
+| Metric                                    | Labels                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------ |
+| `rebased_http_requests_total`             | `route` template, `method`, `status` class (`2xx`), report `page`  |
+| `rebased_http_request_duration_seconds`   | `route`, `method`, `page`; up to the response's headers            |
+| `rebased_gathers_started_total`           | None                                                               |
+| `rebased_gathers_total`                   | `outcome`: `stored`, `stopped`, `dropped`; `reason` if stopped     |
+| `rebased_gather_duration_seconds`         | None; a gather that stored its report                              |
+| `rebased_gather_requests_total`           | `processor`; each request as it is sent, a `429`'s resend included |
+| `rebased_gather_retries_total`            | `processor`; a request sent again after the instance failed it     |
+| `rebased_gather_processor_failures_total` | `processor`                                                        |
+| `rebased_gather_rate_limited_total`       | None: every `429`, each pausing every run, charged to no processor |
+| `rebased_gather_paced_seconds_total`      | `processor`; seconds the account's ceiling held its runs back      |
+| `rebased_gather_processor_seconds_total`  | `processor`; wall seconds, pacing and retries included             |
+| `rebased_server_runs`                     | `state`: `queued` or `running`, now                                |
 
 Every gather outcome and reason, processor and run state is scraped at 0 from an instance's start, so
-`increase()` counts its first run. `STOP_REASONS` is in `src/shared/gatherEndings.ts`. The counts by
-`processor` are a server run's. Those of `pnpm store:gather`, a process of its own that nothing scrapes,
-never reach Mimir.
+`increase()` counts its first run. `STOP_REASONS` is in `src/service/running/stopping.ts`. The counts of
+`pnpm store:gather`, a process of its own that nothing scrapes, never reach Mimir.
 
 [`doc/grafana/rebased.dashboard.json`](grafana/rebased.dashboard.json) is a dashboard of them for
 dashboards.gitlab.net, which only team members can open. To import it: Dashboards → New → Import, paste
@@ -248,45 +232,24 @@ schedule, `0 7 * 12,1 1` and once after January, that runs nothing else.
 | `REBASED_GCP_PROVIDER`, `REBASED_GCP_SERVICE_ACCOUNT` | In CI: the workload identity provider, `projects/<n>/locations/global/workloadIdentityPools/…`, and the service account with Viewer on the property |
 | `REBASED_GA4_TOKEN`, `GOOGLE_CLOUD_QUOTA_PROJECT`     | Locally instead: `gcloud auth application-default print-access-token`, and a project with the Analytics Data API on                                 |
 
-## Gathering in the browser
-
-Served only with `REBASED_BROWSER_GATHER=on`, for bursts the server run queue cannot absorb: `/`
-offers it while a run of this year waits in the queue. Otherwise `/gather` answers 404.
-
-`/gather` runs the same gather the command line runs without `--includePrivate`, in the tab, on a `read_api`
-grant the tab asks for apart from signing in, and which signing out revokes. None of these is a defect:
-
-- The first request of a run is a `400` in the console. A run reads what class of token it holds by
-  asking `/api/v4/personal_access_tokens/self` first, and an OAuth token is not one — the refusal is
-  how the run learns to ask Doorkeeper instead, and `[Capabilities] Every field the report uses is
-available` a moment later is the answer.
-- A run is charged to nobody — see **Call scope** in [`CONTEXT.md`](../CONTEXT.md).
-- The lifetime the instance issued can be shorter than a run. The request after it passes is refused
-  in the page rather than sent, the run stops there, and what had arrived is kept.
-
-A whole run offers to publish itself, and the card then links to the page it is served at. A run
-that stopped short offers nothing — the service takes every record set or none.
-
-The tab tells `POST /gathered` that a run started and how it ended, and the service counts it under
-`where="browser"`. Started less ended is the tabs closed before the end.
-
 ## Gathering on the server
 
-The same core again, public-only and as the service account, started one of two ways:
+The same gather the command line runs without `--includePrivate`, as the service account, started one
+of two ways:
 
 - A signed-in subject picks any year of theirs on `/`, from their account's creation on, and asks
   through `POST /runs`. A year they already have is gathered again, replacing it.
 - An operator gathers anybody's: `pnpm store:gather -u <username> -y <year>`, or on `/operator`.
   Nobody, its subject included, sees that report until they ask for its year, which shows it at once.
 
-No run gathers a year before 2025, and `POST /publish` takes none; a year held from before it is still served.
+No run gathers a year before 2025; a year held from before it is still served.
 
 All read `REBASED_SERVICE_ACCOUNT_TOKEN` alone. Where the service account is withheld, `POST /runs`
 answers that runs are unavailable, which `/` shows, and `pnpm store:gather` stops before reading
 anything.
 
 A run writes the report straight into the store the routes answer out of, and itself down beside
-it from the moment it is queued. Every run and publish check spends the service account's one rate
+it from the moment it is queued. Every run spends the service account's one rate
 limit, paced together under `REBASED_REQUESTS_PER_MINUTE`, and a `429` to any run pauses them all for its `Retry-After`,
 else until its `RateLimit-ResetTime`, else until the next minute, and `/` shows until when. A run
 that would wait longer than an hour stops instead, and one still going after two hours is recorded
@@ -323,8 +286,8 @@ after that. A report of an account GitLab no longer has stays until it is delete
 | The store, `page_visits`   | Visits by others to a subject's year, per day and where from: an agreed `utm_source` or `unrecognised`, the linking site's class, or `none`. No username or referrer                                                                                                                                                            | As long as its report, across a later gather of it                                                     |
 | The store, `daily_counts`  | Per day, preview fetches by platform, other bots, and subjects visiting their own pages. Nobody named                                                                                                                                                                                                                           | For good, through a wipe too                                                                           |
 | The store, `bug_run_board` | A signed-in account's best Bug run score: its account id, its username when it scored it, when, and the archetype of its newest revealed year                                                                                                                                                                                   | For good, through a wipe or a take-down of its year too                                                |
-| The log                    | Events: a failed request's method, route pattern and status; a report accepted, refused or taken down; a Bug run best kept, by score, or a round refused; a gather ended, by run id, and why a stopped one stopped. No username, no query string, and no identifier a gather read                                               | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets                        |
-| The viewer's own browser   | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB; that the viewer reached a subject's card in a year, in `localStorage`; `?traffic_type=internal`, in the tab it opened                                                                                          | The lifetime the instance issued; until the tab closes; until the browser clears them                  |
+| The log                    | Events: a failed request's method, route pattern and status; a report taken down; a Bug run best kept, by score, or a round refused; a gather ended, by run id, and why a stopped one stopped. No username, no query string, and no identifier a gather read                                                                    | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets                        |
+| The viewer's own browser   | A reference to a session, in a cookie; that the viewer reached a subject's card in a year, in `localStorage`; `?traffic_type=internal`, in the tab it opened                                                                                                                                                                    | The lifetime the instance issued; until the browser clears it; until the tab closes                    |
 | Google, through the tags   | Via `analytics.gitlab.com`: a page by route and year, `/:subject/2025`, `utm_` and ad click parameters, the linking site. With consent, cookies `_ga`, `_ga_<id>`, `OptanonConsent`, `OptanonAlertBoxClosed`, else none                                                                                                         | As long as the GA4 property keeps it, which Digital Experience sets                                    |
 | Google, through the tags   | The same way: a sign-in clicked, a card shared and how, a story started and from where, its card reached by playing, the dashboard opened from the menu or the card, a year taken down, an invitation followed and where, a contributor link followed. `traffic_type: internal` from a tab opened with `?traffic_type=internal` | As long as the GA4 property keeps it, which Digital Experience sets                                    |
 

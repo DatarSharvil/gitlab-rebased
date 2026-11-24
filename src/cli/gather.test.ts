@@ -175,7 +175,7 @@ describe('a paced gather', () => {
         transport: {
           gql: (query, variables, signal, heard) => sending(() => double.gql(query, variables, signal), heard),
           envelope: (operations, signal, heard) => sending(() => double.envelope(operations, signal), heard),
-          rest: (url, signal, auth, heard) => sending(() => double.rest(url, signal, auth), heard),
+          rest: (url, signal, heard) => sending(() => double.rest(url, signal), heard),
         },
         pause,
         config: configFor(),

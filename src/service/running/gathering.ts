@@ -1,18 +1,18 @@
 import { asyncLocalScope } from '~/cli/async_scope';
 import { type CallScope, RequestCensus, UNATTRIBUTED } from '~/cli/census';
-import { around, type GitLabTransport, isRetryable } from '~/cli/client';
+import { around, type GitLabTransport, isRetryable, timedOut } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { gather, type RunCost } from '~/cli/gather';
 import { fromReport, readPublishedData } from '~/cli/published_data';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { type Pause, WAITS_AT_MOST_MS } from '~/cli/rate_limit';
+import { ApiRequestError, LimitTooLong } from '~/cli/run/request_failure';
 import { type Sink, toMemory } from '~/cli/run/sink';
-import type { StopReason } from '~/shared/gatherEndings';
-import { reasonFor } from '../gather/gathering';
 import { failureOf, log, SAYS_NOTHING } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
 import { type PublicReport, publicReport, refusingPrivateWork } from '../serving/publicReport';
 import type { GatherRun, SavedSet } from '../serving/store';
+import type { StopReason } from './stopping';
 
 export interface Ran {
   readonly run: GatherRun;
@@ -71,6 +71,34 @@ const MS = 1000;
 const SETS_LAST_MS = 86_400_000;
 
 export const RUNS_AT_MOST_MS = 2 * WAITS_AT_MOST_MS;
+
+export const EVERY_SET = PUBLISHED_FILES.length;
+
+const MOST_CAUSES = 10;
+
+const causesOf = (cause: unknown, depth = 0): unknown[] =>
+  depth < MOST_CAUSES && cause instanceof Error && cause.cause !== undefined
+    ? [cause, ...causesOf(cause.cause, depth + 1)]
+    : [cause];
+
+const statusOf = (cause: unknown): number => (cause instanceof ApiRequestError ? (cause.status ?? 0) : 0);
+
+/** How Node words a `fetch` that reached no server. */
+const UNREACHED = /^fetch failed/i;
+
+const REASONS: readonly (readonly [StopReason, (cause: unknown) => boolean])[] = [
+  ['rate limit', (cause) => cause instanceof LimitTooLong || statusOf(cause) === 429],
+  ['timed out', (cause) => timedOut(cause) || (cause instanceof Error && cause.name === 'TimeoutError')],
+  ['instance failed', (cause) => statusOf(cause) >= 500],
+  ['refused', (cause) => statusOf(cause) >= 400],
+  ['unreachable', (cause) => cause instanceof TypeError && UNREACHED.test(cause.message)],
+];
+
+export const reasonFor = (cause: unknown): StopReason => {
+  const causes = causesOf(cause);
+
+  return REASONS.find(([, matches]) => causes.some(matches))?.[0] ?? 'other';
+};
 
 export type RunOf = Pick<ETLConfig, 'username' | 'instanceUrl' | 'year'>;
 
@@ -132,7 +160,7 @@ export const gatherOnServer = async (
     const reason = outcome === 'stopped' ? failure : undefined;
     const elapsed_s = (at - started) / MS;
 
-    meters.gathered({ where: 'server', outcome, reason, seconds: outcome === 'stored' ? elapsed_s : undefined });
+    meters.gathered({ outcome, reason, seconds: outcome === 'stored' ? elapsed_s : undefined });
 
     log.write('Gather ended', {
       run_id: kept.id,
@@ -196,7 +224,7 @@ export const gatherOnServer = async (
     overdue.reject(tooLong);
   }, RUNS_AT_MOST_MS);
 
-  meters.started('server');
+  meters.started();
   try {
     return await Promise.race([gathered(), overdue.promise]);
   } catch (cause) {

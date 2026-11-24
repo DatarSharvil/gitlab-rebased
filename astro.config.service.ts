@@ -6,7 +6,7 @@ import vue from '@astrojs/vue';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import { config } from 'dotenv';
-import { PUBLISH_LIMIT_BYTES } from './src/service/writing/admitting';
+import { A_ROSTER } from './src/service/writing/admitting';
 import { glUtilities } from './src/web/styles/glUtilities';
 
 config({ quiet: true });
@@ -33,7 +33,7 @@ const inlineScriptHashes = (): `sha256-${string}`[] =>
 
 export default defineConfig({
   output: 'server',
-  adapter: node({ mode: 'standalone', bodySizeLimit: PUBLISH_LIMIT_BYTES }),
+  adapter: node({ mode: 'standalone', bodySizeLimit: A_ROSTER.limit }),
   srcDir: './src/service',
   outDir: 'tmp/service',
   // Astro's default publicDir is `./public`, which here is the fork's build output.

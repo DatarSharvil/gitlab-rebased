@@ -384,7 +384,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "round(sum by (outcome, reason) (increase(rebased_gathers_total{type=\"rebased\", env=\"$env\", where=\"server\"}[$__range]))) > 0",
+          "expr": "round(sum by (outcome, reason) (increase(rebased_gathers_total{type=\"rebased\", env=\"$env\"}[$__range]))) > 0",
           "legendFormat": "{{outcome}} {{reason}}",
           "instant": true,
           "range": false
@@ -776,125 +776,6 @@
           "legendFormat": "{{processor}}",
           "instant": true,
           "range": false
-        }
-      ]
-    },
-    {
-      "id": 23,
-      "type": "row",
-      "title": "Browser gather",
-      "collapsed": true,
-      "gridPos": {
-        "x": 0,
-        "y": 51,
-        "w": 24,
-        "h": 1
-      },
-      "panels": [
-        {
-          "id": 4,
-          "type": "bargauge",
-          "title": "Reports sent, by outcome",
-          "description": "Only served with REBASED_BROWSER_GATHER=on: accepted, or why they were refused.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 52,
-            "w": 12,
-            "h": 8
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "decimals": 0,
-              "min": 0
-            },
-            "overrides": []
-          },
-          "options": {
-            "orientation": "horizontal",
-            "displayMode": "basic",
-            "showUnfilled": true,
-            "reduceOptions": {
-              "calcs": ["lastNotNull"],
-              "fields": "",
-              "values": false
-            }
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "expr": "round(sum by (outcome) (increase(rebased_reports_sent_total{type=\"rebased\", env=\"$env\"}[$__range])))",
-              "legendFormat": "{{outcome}}",
-              "instant": true,
-              "range": false
-            }
-          ]
-        },
-        {
-          "id": 24,
-          "type": "bargauge",
-          "title": "Browser gathers, by outcome and why one stopped",
-          "description": "Started is every tab that began one: started less ended is tabs closed before the end.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "x": 12,
-            "y": 44,
-            "w": 12,
-            "h": 8
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "decimals": 0,
-              "min": 0
-            },
-            "overrides": []
-          },
-          "options": {
-            "orientation": "horizontal",
-            "displayMode": "basic",
-            "showUnfilled": true,
-            "reduceOptions": {
-              "calcs": ["lastNotNull"],
-              "fields": "",
-              "values": false
-            }
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "expr": "round(sum by (outcome, reason) (increase(rebased_gathers_total{type=\"rebased\", env=\"$env\", where=\"browser\"}[$__range]))) > 0",
-              "legendFormat": "{{outcome}} {{reason}}",
-              "instant": true,
-              "range": false
-            },
-            {
-              "refId": "B",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "expr": "round(sum(increase(rebased_gathers_started_total{type=\"rebased\", env=\"$env\", where=\"browser\"}[$__range])))",
-              "legendFormat": "started",
-              "instant": true,
-              "range": false
-            }
-          ]
         }
       ]
     }

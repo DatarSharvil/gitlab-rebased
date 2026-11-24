@@ -69,12 +69,11 @@ describe('what a file imports', () => {
 });
 
 describe('the file a specifier names', () => {
-  const MODE = 'src/service/serving/mode.ts';
   const REPORTS = 'src/service/serving/reports.ts';
   const LAYOUT = 'src/web/layouts/Layout.astro';
 
   it.each([
-    ['a neighbour', MODE, './store', 'src/service/serving/store.ts'],
+    ['a neighbour', REPORTS, './store', 'src/service/serving/store.ts'],
     ['one on the alias', REPORTS, '~/cli/published_data', 'src/cli/published_data.ts'],
     ['a component, written in another extension', REPORTS, '~/web/layouts/Layout.astro', LAYOUT],
     ['one named without its extension', REPORTS, '~/web/layouts/Layout', LAYOUT],
@@ -90,8 +89,8 @@ describe('the file a specifier names', () => {
   });
 
   it('throws on a module of ours that names no file, rather than drop the edge', () => {
-    expect(() => resolve(MODE, './nowhere')).toThrow(`${MODE} names ./nowhere, which is no file`);
-    expect(() => resolve(MODE, '..')).toThrow(`${MODE} names .., which is no file`);
+    expect(() => resolve(REPORTS, './nowhere')).toThrow(`${REPORTS} names ./nowhere, which is no file`);
+    expect(() => resolve(REPORTS, '..')).toThrow(`${REPORTS} names .., which is no file`);
   });
 });
 

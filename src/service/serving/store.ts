@@ -1,10 +1,10 @@
 import { Pool, type PoolClient } from 'pg';
-import { STOP_REASONS, type StopReason } from '~/shared/gatherEndings';
 import { usernameKey } from '~/shared/usernames';
 import type { GatheredYear } from '~/shared/years';
 import type { ArchetypeKey } from '~/web/index/archetype';
 import type { Authorisation } from '../authorising/authorisation';
 import { theStoreHealth } from '../logging/health';
+import { STOP_REASONS, type StopReason } from '../running/stopping';
 import { digestOf, SESSION_KEY, type Sealing, theSealing } from '../session/sealing';
 import { anInstant, aReference, BOARD_PAGE, boardPagesOf, seasonOf } from './holding';
 import type { PublicReport } from './publicReport';

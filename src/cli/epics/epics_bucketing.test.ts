@@ -11,7 +11,6 @@ const anEpic = (overrides: Partial<Epic> = {}): Epic => ({
   iid: '1',
   createdAt: '2026-03-01T00:00:00Z',
   closedAt: null,
-  author: { username: 'author' },
   state: 'opened',
   title: 'An ordinary epic title',
   webUrl: 'https://gitlab.example.com/groups/open-group/-/epics/1',

@@ -1,6 +1,6 @@
 import { MEASURED, type Measured, MOMENTS } from '~/web/components/measure';
 import { SITE_PAGES } from '~/web/components/sitePages';
-import { holdsAGrant, type Tab } from '../authorising/browser';
+import type { Tab } from '../authorising/browser';
 
 export const TAG_MANAGER = 'https://www.googletagmanager.com';
 export const CONSENT_CDN = 'https://cdn.cookielaw.org';
@@ -13,7 +13,7 @@ const ONETRUST_ELEMENTS = ['onetrust-style', 'onetrust-consent-sdk'];
 /** Astro's router replaces head and body on a navigation, but for elements both pages mark with this. */
 const PERSIST = 'data-astro-transition-persist';
 
-const ROUTES = new Set(['gather', 'authorised']);
+const ROUTES = new Set(['authorised']);
 const PAGES = new Set(Object.keys(SITE_PAGES).filter(Boolean));
 
 const A_YEAR = /^\d{4}$/;
@@ -108,7 +108,6 @@ export const tagThePage = (
   { container, consentDomain }: Measurement,
   tab: Pick<Tab, 'getItem' | 'setItem'>,
 ): void => {
-  if (holdsAGrant(tab)) return;
   if (new URL(page.location.href).searchParams.get('traffic_type') === 'internal') tab.setItem(INTERNAL, '');
   const trafficType = tab.getItem(INTERNAL) === null ? undefined : 'internal';
   let told = pageTold(page.location.href, page.document.referrer);

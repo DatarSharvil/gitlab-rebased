@@ -423,7 +423,6 @@ const aRedactedRecord = ({ kind, redacted }: RecordPair): Bag => {
 describe('the published record surface', () => {
   it('says about a public record only what redaction already withholds from a private one', () => {
     expect(publishedBeyondRedaction()).toEqual([
-      'assigneeUsernames',
       'authorUsername',
       'commentCounts',
       'commitCounts',

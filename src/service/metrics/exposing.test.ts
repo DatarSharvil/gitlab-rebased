@@ -28,13 +28,13 @@ const listening = async (server: Server): Promise<string> => {
 describe('the port a scrape reads the counts on', () => {
   it('answers the metrics path with every count, in the format it says it is in', async () => {
     const counted = meters();
-    counted.sent('accepted');
+    counted.started();
 
     const answer = await fetch(`${await listening(exposing(counted, 0, '127.0.0.1'))}${METRICS_PATH}`);
 
     expect(answer.status).toBe(200);
     expect(answer.headers.get('content-type')).toBe(counted.contentType);
-    expect(await answer.text()).toContain('rebased_reports_sent_total{outcome="accepted"} 1');
+    expect(await answer.text()).toContain('rebased_gathers_started_total 1');
   });
 
   it.each([
