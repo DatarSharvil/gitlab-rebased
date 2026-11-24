@@ -4,7 +4,7 @@ import { pageHref, previewImageAt, SHARE_CARD, SITE_PAGES } from '~/web/componen
 import type { YearAt } from '~/web/components/yearMenu';
 import type { PagePath } from '~/web/projections/pageData';
 import { aPathHere } from '../authorising/authorisation';
-import { CACHING, type Reports, type Served, theReports } from '../serving/reports';
+import { CACHING, type Reports, reportAt, type Served, theReports } from '../serving/reports';
 import type { Stamp } from '../serving/store';
 
 export interface Asked {
@@ -25,7 +25,7 @@ export const askedFor = (rest: string | undefined): Asked => {
 const addressOf = (base: string, { page, card }: Asked): string => pageHref(base, card ? SHARE_CARD : page);
 
 const yearsAt = (username: string, years: readonly GatheredYear[], page: PagePath): YearAt[] =>
-  years.map(({ year }) => ({ year, at: pageHref(`/${encodeURIComponent(username)}/${year}`, page) }));
+  years.map(({ year }) => ({ year, at: pageHref(reportAt({ username, year }), page) }));
 
 const headersFor = (etag?: string): Headers => {
   const headers = new Headers();
@@ -118,7 +118,7 @@ export const answerFor = async (
   const [newest] = years;
 
   if (rest === undefined && newest !== undefined) {
-    return elsewhere(`/${encodeURIComponent(subject)}/${newest.year}`);
+    return elsewhere(reportAt({ username: subject, year: newest.year }));
   }
 
   const served = asked.year === undefined ? undefined : await reports.pageFor({ ...asked, year: asked.year, subject });

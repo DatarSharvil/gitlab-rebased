@@ -136,12 +136,13 @@ beforeEach(() => {
 });
 
 describe('a round a signed-in viewer sends', () => {
-  it('is played back, and its score kept as their best under their account and username', async () => {
+  it('is played back, and its score kept as their best under their account and username, saying so', async () => {
     const { store, deps, aSession } = scoring();
     const answer = await keepARound(posting(sent(LOWER), await aSession()), deps);
 
-    expect(answer.status).toBe(204);
+    expect(answer.status).toBe(200);
     expect(answer.headers.get('cache-control')).toBe('no-store');
+    expect(await answer.json()).toEqual({ kept: true });
     expect(await store.bestOf(YOURS)).toEqual({
       subjectId: YOURS,
       username: A_USER.username,
@@ -151,33 +152,36 @@ describe('a round a signed-in viewer sends', () => {
     });
   });
 
-  it('replaces the best with a higher score', async () => {
+  it('replaces the best with a higher score, saying so', async () => {
     const { store, deps, aSession } = scoring();
     const session = await aSession();
 
     await keepARound(posting(sent(LOWER), session), deps);
-    await keepARound(posting(sent(HIGHER), session), deps);
+    const answer = await keepARound(posting(sent(HIGHER), session), deps);
 
+    expect(await answer.json()).toEqual({ kept: true });
     expect((await store.bestOf(YOURS))?.score).toBe(HIGHER.score);
   });
 
-  it('leaves a higher best as it was', async () => {
+  it('leaves a higher best as it was, saying the round was not kept', async () => {
     const { store, deps, aSession } = scoring();
     const session = await aSession();
 
     await keepARound(posting(sent(HIGHER), session), deps);
     const answer = await keepARound(posting(sent(LOWER), session), deps);
 
-    expect(answer.status).toBe(204);
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ kept: false });
     expect((await store.bestOf(YOURS))?.score).toBe(HIGHER.score);
   });
 
-  it('keeps nothing for a round that scored nothing', async () => {
+  it('keeps nothing for a round that scored nothing, saying so', async () => {
     const { store, deps, aSession } = scoring();
     const nothing = { seed: 0, log: [] };
+    const answer = await keepARound(posting(sent(nothing), await aSession()), deps);
 
     expect(replay(nothing.seed, nothing.log).score).toBe(0);
-    expect((await keepARound(posting(sent(nothing), await aSession()), deps)).status).toBe(204);
+    expect(await answer.json()).toEqual({ kept: false });
     expect(await store.bestOf(YOURS)).toBeUndefined();
   });
 
@@ -341,7 +345,7 @@ describe('a round refused', () => {
     at += A_MINUTE_MS;
     statuses.push((await keepARound(posting(sent(LOWER), session), deps)).status);
 
-    expect(statuses).toEqual([...Array(30).fill(204), 429, 204]);
+    expect(statuses).toEqual([...Array(30).fill(200), 429, 200]);
   });
 
   it('logs no refusal naming the viewer', async () => {

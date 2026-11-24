@@ -3,7 +3,7 @@ import { type ShareCardSources, shareCardFigures } from '~/web/figures/shareCard
 import type { ArchetypeKey } from '~/web/index/archetype';
 import { PAGE_DATA, type PageData, type PagePath } from '~/web/projections/pageData';
 import { type PublicReport, publicReport } from './publicReport';
-import { type Pages, type Provenance, type Store, type StoredPage, theStore } from './store';
+import { type Pages, type Provenance, type ReportAddress, type Store, type StoredPage, theStore } from './store';
 import { accountIn } from './viewing';
 
 export interface Asked {
@@ -11,6 +11,9 @@ export interface Asked {
   readonly year: string;
   readonly page: PagePath;
 }
+
+export const reportAt = ({ username, year }: Pick<ReportAddress, 'username' | 'year'>): string =>
+  `/${encodeURIComponent(username)}/${year}`;
 
 const AN_HOUR_IN_SECONDS = 3_600;
 

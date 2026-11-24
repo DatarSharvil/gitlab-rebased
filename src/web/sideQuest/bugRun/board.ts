@@ -9,7 +9,7 @@ export interface Round {
 
 export interface Board {
   readonly leaderboard: string;
-  readonly send: ((round: Round) => void) | undefined;
+  readonly send: ((round: Round) => Promise<boolean>) | undefined;
 }
 
 const connected = shallowRef<Board>();
@@ -20,6 +20,8 @@ export const connectBoard = (board: Board | undefined): void => {
 
 export const useBoard = (): Readonly<ShallowRef<Board | undefined>> => shallowReadonly(connected);
 
-export const sendRound = (board: Board | undefined, { seed, log, tuning }: Pick<World, 'seed' | 'log' | 'tuning'>) => {
-  if (tuning === TUNING) board?.send?.({ seed, build: BUILD_TAG, log: packLog(log) });
-};
+export const sendRound = async (
+  board: Board | undefined,
+  { seed, log, tuning }: Pick<World, 'seed' | 'log' | 'tuning'>,
+): Promise<boolean> =>
+  tuning === TUNING && board?.send !== undefined && board.send({ seed, build: BUILD_TAG, log: packLog(log) });

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Health } from '../logging/health';
 import { aRationing } from '../serving/rationing';
-import type { BoardScore, Store } from '../serving/store';
+import type { BoardScore, StoredReport } from '../serving/store';
 import { SESSION } from '../session/jar';
 import { A_USER, anInstance, THE_INSTANCE } from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
+import { report } from '../testing/storeContract';
 import { type Showing, showTheBoard } from './showing';
 
 const NOW = Date.parse('2027-01-02T03:04:05.000Z');
@@ -23,8 +24,8 @@ const player = (n: number): BoardScore => ({
 
 const YOUR_BEST: BoardScore = { ...player(5), subjectId: YOURS, username: A_USER.username };
 
-const showing = async (bests: readonly BoardScore[], over: Partial<Showing> = {}) => {
-  const store = aStore();
+const showing = async (bests: readonly BoardScore[], over: Partial<Showing> = {}, reports: StoredReport[] = []) => {
+  const store = aStore(...reports);
 
   for (const best of bests) await store.keepBest(best);
 
@@ -72,7 +73,34 @@ describe('showing the board', () => {
       score: 979,
       archetype: null,
       yours: false,
+      profile: 'https://gitlab.example.com/player_21',
+      report: undefined,
     });
+  });
+
+  it('links each name to its profile on the instance the service signs in with', async () => {
+    const { deps } = await showing([{ ...player(1), username: 'a.b-c' }]);
+    const { shown } = await showTheBoard(at(''), deps);
+
+    expect(shown.kind === 'board' && shown.rows[0].profile).toBe('https://gitlab.example.com/a.b-c');
+  });
+
+  it('links no name where the service signs in with no instance', async () => {
+    const { deps } = await showing([player(1)], { application: undefined });
+    const { shown } = await showTheBoard(at(''), deps);
+
+    expect(shown.kind === 'board' && shown.rows[0].profile).toBeUndefined();
+  });
+
+  it('links an emblem to its account’s newest revealed report, and none for an account holding none', async () => {
+    const reports = [
+      report({ subjectId: 'gid://gitlab/User/101', username: 'player.one', year: '2025' }),
+      report({ subjectId: 'gid://gitlab/User/101', username: 'player.one', year: '2026', revealed: false }),
+    ];
+    const { deps } = await showing([player(1), player(2)], {}, reports);
+    const { shown } = await showTheBoard(at(''), deps);
+
+    expect(shown.kind === 'board' && shown.rows.map(({ report }) => report)).toEqual(['/player.one/2025', undefined]);
   });
 
   it('links no page before the first, nor after the last', async () => {
@@ -106,6 +134,36 @@ describe('showing the board', () => {
     expect(shown.kind === 'board' && shown.rows.some(({ yours }) => yours)).toBe(false);
   });
 
+  it('tells a signed-in viewer whose row is on another page their place, linking that page of the whole board', async () => {
+    const { deps, aSession } = await showing([...THREE_PAGES, { ...YOUR_BEST, score: 1 }]);
+    const cookie = await aSession();
+
+    expect((await showTheBoard(at('', cookie), deps)).shown).toMatchObject({
+      place: { kind: 'placed', rank: 46, score: 1, at: '/bug-run/leaderboard?page=3' },
+    });
+    expect((await showTheBoard(at('?q=player_1', cookie), deps)).shown).toMatchObject({
+      place: { kind: 'placed', rank: 46, score: 1, at: '/bug-run/leaderboard?page=3' },
+    });
+  });
+
+  it('tells a signed-in viewer no place on the page holding their row', async () => {
+    const { deps, aSession } = await showing([player(1), YOUR_BEST]);
+
+    expect((await showTheBoard(at('', await aSession()), deps)).shown).toMatchObject({ place: undefined });
+  });
+
+  it('tells a signed-in viewer not on the board yet that they are not', async () => {
+    const { deps, aSession } = await showing(THREE_PAGES);
+
+    expect((await showTheBoard(at('', await aSession()), deps)).shown).toMatchObject({ place: { kind: 'unplaced' } });
+  });
+
+  it('tells a reader who is signed out no place', async () => {
+    const { deps } = await showing([...THREE_PAGES, YOUR_BEST]);
+
+    expect((await showTheBoard(at('?page=3'), deps)).shown).toMatchObject({ place: undefined });
+  });
+
   it('says nothing of signing in where the service offers no sign-in', async () => {
     const { deps } = await showing([YOUR_BEST], { application: undefined });
 
@@ -131,7 +189,10 @@ describe('showing the board', () => {
     const told: unknown[] = [];
     const storeHealth: Health<unknown> = { failed: (cause) => told.push(cause), answered: () => undefined };
     const unreadable = new Error('the store went away');
-    const store: Pick<Store, 'boardPage'> = { boardPage: () => Promise.reject(unreadable) };
+    const store: Showing['store'] = {
+      boardPage: () => Promise.reject(unreadable),
+      boardPlaceOf: async () => undefined,
+    };
     const { deps } = await showing([], { store, storeHealth });
 
     expect(await showTheBoard(at(''), deps)).toMatchObject({ shown: { kind: 'failed' }, status: 503 });

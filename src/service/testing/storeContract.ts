@@ -821,12 +821,17 @@ export const theStoreContract = (holding: Holding): void => {
       archetype: null,
     });
 
-    const boardOf = async (...bests: BoardScore[]): Promise<Store> => {
-      const held = await holding();
+    const holdingBoard = async (
+      reports: StoredReport<PublicReport>[],
+      bests: readonly BoardScore[],
+    ): Promise<Store> => {
+      const held = await holding(...reports);
 
       for (const best of bests) await held.keepBest(best);
       return held;
     };
+
+    const boardOf = async (...bests: BoardScore[]): Promise<Store> => holdingBoard([], bests);
 
     const ranksOf = ({ rows }: BoardPage) => rows.map(({ rank, username }) => [rank, username]);
 
@@ -834,10 +839,37 @@ export const theStoreContract = (holding: Holding): void => {
       expect(await (await holding()).boardPage({ page: 1, search: '' })).toEqual({ rows: [], page: 1, pages: 1 });
     });
 
-    it('reads a row as its rank, username, score and archetype', async () => {
+    it('reads a row as its rank, username, score and archetype, and no report for an account holding none', async () => {
       const read = await (await boardOf(BEST)).boardPage({ page: 1, search: '' });
 
-      expect(read.rows).toEqual([{ rank: 1, subjectId: ALICE, username: 'alice', score: 120, archetype: 'engine' }]);
+      expect(read.rows).toEqual([
+        { rank: 1, subjectId: ALICE, username: 'alice', score: 120, archetype: 'engine', report: null },
+      ]);
+    });
+
+    it('reads beside each row its account’s newest revealed report, under the username it was gathered as', async () => {
+      const held = await holdingBoard(
+        [
+          report({ year: '2024', username: 'alice-then' }),
+          report({ year: '2025', username: 'alice-then' }),
+          report({ year: '2026', revealed: false }),
+          report({ subjectId: 'gid://gitlab/User/2', username: 'bob', year: '2026', revealed: false }),
+        ],
+        [BEST, player(2, 5)],
+      );
+
+      expect((await held.boardPage({ page: 1, search: '' })).rows.map(({ report }) => report)).toEqual([
+        { username: 'alice-then', year: '2025' },
+        null,
+      ]);
+    });
+
+    it('reads no report beside a row once its account’s only year is taken down', async () => {
+      const held = await holdingBoard([report()], [BEST]);
+
+      await held.takeDown({ subjectId: ALICE, username: 'alice', year: '2026' });
+
+      expect((await held.boardPage({ page: 1, search: 'ali' })).rows[0]?.report).toBeNull();
     });
 
     it('shares a rank between equal scores, the earlier first, and skips the ranks they took', async () => {
@@ -901,6 +933,31 @@ export const theStoreContract = (holding: Holding): void => {
         [52, 'other_52'],
       ]);
       expect(await held.boardPage({ page: 3, search: 'nobody' })).toEqual({ rows: [], page: 1, pages: 1 });
+    });
+
+    it('places no account that is not on the board', async () => {
+      expect(await (await boardOf(player(2, 10))).boardPlaceOf(ALICE)).toBeUndefined();
+    });
+
+    it('places an account at its rank and score, on the page of the whole board holding its row', async () => {
+      const held = await boardOf(...Array.from({ length: 45 }, (_, n) => player(n + 1, 1000 - n)));
+
+      expect(await held.boardPlaceOf('gid://gitlab/User/1')).toEqual({ rank: 1, score: 1000, page: 1 });
+      expect(await held.boardPlaceOf('gid://gitlab/User/20')).toEqual({ rank: 20, score: 981, page: 1 });
+      expect(await held.boardPlaceOf('gid://gitlab/User/41')).toEqual({ rank: 41, score: 960, page: 3 });
+    });
+
+    it('places an equal score at the rank it shares, on the page its row falls on', async () => {
+      const held = await boardOf(
+        ...Array.from({ length: 18 }, (_, n) => player(n + 1, 1000 - n)),
+        player(19, 500, 30),
+        player(20, 500, 21),
+        player(21, 500, 22),
+      );
+
+      expect(await held.boardPlaceOf('gid://gitlab/User/20')).toEqual({ rank: 19, score: 500, page: 1 });
+      expect(await held.boardPlaceOf('gid://gitlab/User/21')).toEqual({ rank: 19, score: 500, page: 1 });
+      expect(await held.boardPlaceOf('gid://gitlab/User/19')).toEqual({ rank: 19, score: 500, page: 2 });
     });
   });
 

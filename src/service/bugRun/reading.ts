@@ -11,7 +11,13 @@ export interface ShownRow {
   readonly score: number;
   readonly archetype: ArchetypeKey | null;
   readonly yours: boolean;
+  readonly profile: string | undefined;
+  readonly report: string | undefined;
 }
+
+export type ShownPlace =
+  | { readonly kind: 'placed'; readonly rank: number; readonly score: number; readonly at: string }
+  | { readonly kind: 'unplaced' };
 
 export type Shown =
   | { readonly kind: 'loading' | 'failed' }
@@ -21,7 +27,13 @@ export type Shown =
       readonly pages: number;
       readonly previous: string | undefined;
       readonly next: string | undefined;
+      readonly place: ShownPlace | undefined;
     });
+
+export type ShownBoard = Extract<Shown, { kind: 'board' }>;
+
+export const placeOver = ({ rows, search, place }: ShownBoard): ShownPlace | undefined =>
+  rows.length === 0 && search === '' ? undefined : place;
 
 const MOST_PAGE = 1_000_000;
 

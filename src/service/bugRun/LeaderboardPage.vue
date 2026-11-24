@@ -7,9 +7,9 @@ import { ARCHETYPE_TITLES } from '~/web/index/archetype';
 import type { Application } from '../authorising/authorisation';
 import { browser } from '../authorising/browser';
 import { useViewer } from '../authorising/useViewer';
-import { LEADERBOARD_PATH } from '../serving/bugRunBoard';
+import { GAME_PATH, LEADERBOARD_PATH } from '../serving/bugRunBoard';
 import StorySurface from '../surface/StorySurface.vue';
-import { backFrom, type Shown } from './reading';
+import { backFrom, placeOver, type Shown } from './reading';
 
 interface Props {
   shown: Shown;
@@ -21,11 +21,11 @@ const props = defineProps<Props>();
 
 const { signIn, failure } = useViewer(() => props.application);
 
-const leaving = ref(false);
+const turning = ref(false);
 
 const back = ref('/');
 
-const board = computed((): Shown => (leaving.value ? { kind: 'loading' } : props.shown));
+const board = computed((): Shown => (turning.value ? { kind: 'loading' } : props.shown));
 
 const search = ref('');
 
@@ -45,14 +45,16 @@ const readout = computed(() =>
 
 const SCORE = new Intl.NumberFormat('en-US');
 
-const leave = (): void => {
-  leaving.value = true;
+const place = computed(() => (board.value.kind === 'board' ? placeOver(board.value) : undefined));
+
+const turnPage = (): void => {
+  turning.value = true;
 };
 
 onMounted(() => {
   back.value = backFrom(browser().tab, document.referrer, location.origin);
   addEventListener('pageshow', (event) => {
-    if (event.persisted) leaving.value = false;
+    if (event.persisted) turning.value = false;
   });
 });
 </script>
@@ -61,7 +63,7 @@ onMounted(() => {
   <StorySurface greeting="Leaderboard" :readout="readout">
     <p class="eyebrow">Bug run · all time</p>
 
-    <form class="search" method="get" :action="LEADERBOARD_PATH" aria-label="Search the board" @submit="leave">
+    <form class="search" method="get" :action="LEADERBOARD_PATH" aria-label="Search the board" @submit="turnPage">
       <label class="gl-sr-only" for="board-search">Search usernames</label>
       <input
         id="board-search"
@@ -88,12 +90,30 @@ onMounted(() => {
     </p>
 
     <template v-else-if="board.kind === 'board'">
+      <p v-if="place" class="place">
+        <RebasedButton
+          v-if="place.kind === 'placed'"
+          class="glink"
+          category="tertiary"
+          :href="place.at"
+          @click="turnPage"
+          >You’re #{{ place.rank }} with {{ SCORE.format(place.score) }}</RebasedButton
+        >
+        <RebasedButton v-else class="glink" category="tertiary" :href="GAME_PATH"
+          >You’re not on the board yet. Play a round</RebasedButton
+        >
+      </p>
+
       <p v-if="board.rows.length === 0" class="state">
         <template v-if="board.search">
           Nobody on the board matches “{{ board.search }}”.
-          <RebasedButton class="glink" category="tertiary" :href="LEADERBOARD_PATH" @click="leave"
+          <RebasedButton class="glink" category="tertiary" :href="LEADERBOARD_PATH" @click="turnPage"
             >Show everyone</RebasedButton
           >
+        </template>
+        <template v-else-if="board.place?.kind === 'unplaced'">
+          Nobody is on the board yet.
+          <RebasedButton class="glink" category="tertiary" :href="GAME_PATH">Play a round to be first</RebasedButton>
         </template>
         <template v-else>Nobody is on the board yet. A signed-in round puts you first.</template>
       </p>
@@ -115,13 +135,15 @@ onMounted(() => {
           <tr v-for="row in board.rows" :key="row.subjectId" :class="{ yours: row.yours }">
             <td :class="['rank', { podium: row.rank <= 3 }]">{{ twoDigits(row.rank) }}</td>
             <td class="emblem">
-              <template v-if="row.archetype">
+              <component :is="row.report ? 'a' : 'span'" v-if="row.archetype" class="mark" :href="row.report">
                 <ArchetypeEmblem :archetype="row.archetype" />
                 <span class="gl-sr-only">{{ ARCHETYPE_TITLES[row.archetype] }}</span>
-              </template>
+                <span v-if="row.report" class="gl-sr-only">, {{ row.username }}’s Rebased year</span>
+              </component>
             </td>
             <th class="name" scope="row">
-              {{ row.username }} <span v-if="row.yours" class="you">you</span>
+              <a v-if="row.profile" class="who" :href="row.profile">{{ row.username }}</a
+              ><template v-else>{{ row.username }}</template> <span v-if="row.yours" class="you">you</span>
             </th>
             <td class="score">{{ SCORE.format(row.score) }}</td>
           </tr>
@@ -134,7 +156,7 @@ onMounted(() => {
           category="tertiary"
           :href="board.previous"
           :disabled="!board.previous"
-          @click="board.previous && leave()"
+          @click="board.previous && turnPage()"
           >Previous</RebasedButton
         >
         <span class="at">{{ twoDigits(board.page) }} / {{ twoDigits(board.pages) }}</span>
@@ -143,7 +165,7 @@ onMounted(() => {
           category="tertiary"
           :href="board.next"
           :disabled="!board.next"
-          @click="board.next && leave()"
+          @click="board.next && turnPage()"
           >Next</RebasedButton
         >
       </nav>
@@ -232,7 +254,8 @@ onMounted(() => {
 }
 .board {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   border-top: 1px solid var(--fg3);
   font: 500 14px / 1 var(--f-mono);
   font-variant-numeric: tabular-nums;
@@ -254,12 +277,30 @@ onMounted(() => {
   color: var(--fg);
 }
 .emblem {
-  width: 36px;
+  width: 44px;
 }
 .emblem svg {
   display: block;
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
+}
+.mark {
+  display: block;
+  width: 28px;
+}
+.mark:focus-visible,
+.who:focus-visible {
+  outline: 2px solid var(--gate-focus);
+  outline-offset: 2px;
+}
+.who {
+  color: inherit;
+  text-decoration: none;
+}
+.who:hover {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .name {
   max-width: 0;
@@ -274,13 +315,33 @@ onMounted(() => {
 }
 .yours td,
 .yours th {
-  background: var(--fg);
-  color: #18171d;
+  border-bottom-color: color-mix(in srgb, var(--acc) 50%, transparent);
+  color: var(--fg);
+}
+.yours {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--acc) 22%, transparent),
+    color-mix(in srgb, var(--acc) 6%, transparent)
+  );
+}
+.yours .rank {
+  box-shadow: inset 3px 0 0 var(--acc);
+  color: var(--acc);
+}
+.yours .score {
+  color: var(--acc);
 }
 .you {
   margin-left: 10px;
+  padding: 2px 6px;
+  border: 1px solid var(--acc);
+  color: var(--acc);
   font-size: 11px;
   letter-spacing: 0.16em;
+}
+.place {
+  margin: 0 0 14px;
 }
 .pager {
   display: flex;
@@ -383,7 +444,7 @@ onMounted(() => {
     padding: 0 6px;
   }
   .emblem {
-    width: 28px;
+    width: 40px;
   }
   .you {
     margin-left: 6px;
