@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import GameHud from './GameHud.vue';
 import './game/gameTokens.css';
@@ -23,9 +23,11 @@ import type { BeamedOut } from './game/finale';
 import { frameLoop } from './game/frameLoop';
 import type { Point } from './game/gateField';
 import { COARSE, controlFor, controlOf, PORTRAIT_TOUCH } from './game/input';
+import { Vb } from './game/kitPalette';
 import { arrivalAnnouncement } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
 import { cssSize, fitView as fitted, sameView, type View } from './game/view';
+import { encodeName } from './game/wipe';
 import { type Invitation, pillOf } from './invitation';
 import LevelCaption from './LevelCaption.vue';
 import PlayYourOwn from './PlayYourOwn.vue';
@@ -68,12 +70,14 @@ const GRAIN_TILE = 220;
 const root = useTemplateRef<HTMLElement>('root');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 const grain = useTemplateRef<HTMLCanvasElement>('grain');
+const encodedCanvas = useTemplateRef<HTMLCanvasElement>('encodedCanvas');
 
 const done = ref(false);
 const counted = ref<number>();
 const reveal = ref('');
 const revealing = ref(false);
 const held = ref(false);
+const encoded = ref({ width: 0, height: 0, gap: 0 });
 const carried = ref<boolean[]>([]);
 const popped = ref<number>();
 const toast = ref<{ text: string; key: number } | null>(null);
@@ -187,7 +191,18 @@ const fitView = () => {
   surface = surfaceFor(target, canvasOf, view.W, view.H);
   canvasSize.value = cssSize(view);
   paintGrain();
+  encodeReveal();
 };
+
+/** The class name in the Duo encoder, small above the title, as the level card sets a level's name. */
+const encodeReveal = () => {
+  const target = encodedCanvas.value;
+  if (!target) return;
+  const { width, height, gap } = encodeName(target, reveal.value, view.H, Vb[11]);
+  encoded.value = { width: width * view.S, height: height * view.S, gap: gap * view.S };
+};
+
+watch(reveal, () => nextTick(encodeReveal));
 
 const draw = () => {
   if (!play || !surface) return;
@@ -367,7 +382,16 @@ onUnmounted(() => {
       :band="level.captionBand"
     />
     <div class="reveal" :class="{ on: revealing }" aria-hidden="true">
-      <b>{{ reveal }}</b>
+      <p :style="{ '--lift': `${encoded.height ? encoded.height + encoded.gap : 0}px` }">
+        <canvas
+          ref="encodedCanvas"
+          :style="{
+            width: `${encoded.width}px`,
+            height: `${encoded.height}px`,
+            marginBottom: `${encoded.height ? encoded.gap : 0}px`,
+          }"
+        /><b>{{ reveal }}</b>
+      </p>
     </div>
     <div class="rotate" role="status">
       <div><i></i><b>Turn your phone sideways</b><span>Rebased plays in landscape</span></div>
@@ -487,8 +511,17 @@ onUnmounted(() => {
 .reveal.on {
   opacity: 1;
 }
+.reveal p {
+  margin: calc(22vh - var(--lift, 0px)) 0 0;
+  text-align: center;
+}
+.reveal canvas {
+  display: block;
+  margin: 0 auto;
+  image-rendering: pixelated;
+}
 .reveal b {
-  margin-top: 22vh;
+  display: block;
   font: 600 clamp(48px, 11vw, 170px) / 0.9 var(--f-sans);
   letter-spacing: -0.05em;
   color: var(--fg);
@@ -549,8 +582,10 @@ onUnmounted(() => {
     font-size: 11px;
     padding: 6px 8px;
   }
+  .reveal p {
+    margin-top: calc(16vh - var(--lift, 0px));
+  }
   .reveal b {
-    margin-top: 16vh;
     font-size: clamp(32px, 15vh, 64px);
   }
 }
