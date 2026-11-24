@@ -4,24 +4,13 @@ import { theRunQueue } from '../running/queue';
 import { theServiceAccount } from '../serving/serviceAccount';
 import { theStore } from '../serving/store';
 import { type Signing, sessionOf } from '../session/signing';
-import { passwordHeld } from './gate';
+import { operatorsIn, passwordHeld } from './gate';
 import type { Admitting, Operating, Running } from './operating';
 
-const OPERATORS = 'REBASED_OPERATORS';
-
-const LISTED = /[\s,]+/;
-
 export const operatorOf = (signing: Signing, env: Record<string, string | undefined> = process.env): Operating => {
-  const listed = new Set(
-    (env[OPERATORS] ?? '')
-      .split(LISTED)
-      .filter((one) => one !== '')
-      .map(usernameKey),
-  );
+  const listed = operatorsIn(env);
 
   return async (request, { afresh } = {}) => {
-    if (listed.size === 0) return 'nobody';
-
     const session = await sessionOf(request, signing, { afresh });
 
     if (session === undefined) return 'nobody';

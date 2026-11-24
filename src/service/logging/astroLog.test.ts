@@ -144,6 +144,7 @@ describe('the line saying the server is listening', () => {
     vi.stubEnv('REBASED_OAUTH_CLIENT_ID', 'an-application-id');
     vi.stubEnv('REBASED_SESSION_KEY', aSessionKey());
     vi.stubEnv('REBASED_GATE_PASSWORD', 'a-password-long-enough-to-be-a-gate');
+    vi.stubEnv('REBASED_OPERATORS', 'dmeister93');
 
     expect(await startedOn(LISTENING)).toMatchObject({ sign_in: 'offered', gate: 'on' });
     expect(written[0]).not.toHaveProperty('sign_in_why_not');
@@ -153,6 +154,7 @@ describe('the line saying the server is listening', () => {
     vi.stubEnv('REBASED_INSTANCE_URL', 'gitlab.example.com');
     vi.stubEnv('REBASED_OAUTH_CLIENT_ID', 'an-application-id');
     vi.stubEnv('REBASED_GATE_PASSWORD', 'too-short');
+    vi.stubEnv('REBASED_OPERATORS', 'dmeister93');
 
     const line = await startedOn(LISTENING);
 
