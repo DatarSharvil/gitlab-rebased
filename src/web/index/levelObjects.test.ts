@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { bundleOf, CEILINGS } from './levelObjects';
+import { bundleOf, CEILINGS, framesOf } from './levelObjects';
 
 describe('the count-to-objects rule', () => {
   it('holds the kit’s ceilings', () => {
-    expect(CEILINGS).toEqual({ plank: 60, light: 60, letter: 60, block: 48, pillar: 14, house: 24, window: 16 });
+    expect(CEILINGS).toEqual({
+      plank: 60,
+      light: 60,
+      letter: 60,
+      block: 48,
+      pillar: 14,
+      house: 24,
+      window: 16,
+      frame: 20,
+    });
   });
 
   it.each([
@@ -50,5 +59,64 @@ describe('the count-to-objects rule', () => {
 
   it('draws nothing for nothing', () => {
     expect(bundleOf(0, CEILINGS.plank)).toEqual({ per: 1, count: 0 });
+  });
+});
+
+describe('the reactors a year’s achievements fill', () => {
+  const achievement = (name: string, count: number, rarity: number | null = null, contributorLevel = false) => ({
+    name,
+    count,
+    rarity,
+    contributorLevel,
+  });
+
+  it('gives every achievement its own reactor, the unranked most awarded first, then rising to the rarest', () => {
+    expect(
+      framesOf([
+        achievement('Notable Contributor', 1, 4),
+        achievement('Docs hero', 1),
+        achievement('Hackathon Third Place', 1, 3),
+        achievement('Fast review!', 37),
+        achievement('Bug squasher', 4),
+      ]),
+    ).toEqual([
+      { name: 'Fast review!', awards: 37, rarity: null },
+      { name: 'Bug squasher', awards: 4, rarity: null },
+      { name: 'Docs hero', awards: 1, rarity: null },
+      { name: 'Hackathon Third Place', awards: 1, rarity: 3 },
+      { name: 'Notable Contributor', awards: 1, rarity: 4 },
+    ]);
+  });
+
+  it('leaves the contributor level to the contributor reactor', () => {
+    expect(framesOf([achievement('Level 3 Contributor', 1, 2, true), achievement('Docs hero', 1)])).toEqual([
+      { name: 'Docs hero', awards: 1, rarity: null },
+    ]);
+  });
+
+  it.each([
+    [20, 20],
+    [21, 20],
+    [30, 20],
+  ])('holds %i achievements in %i reactors, keeping the most awarded', (count, shown) => {
+    const frames = framesOf(Array.from({ length: count }, (_, i) => achievement(`Award ${i + 1}`, i + 1)));
+
+    expect(frames).toHaveLength(shown);
+    expect(frames[0]?.awards).toBe(count);
+    expect(frames[shown - 1]?.awards).toBe(count - shown + 1);
+  });
+
+  it('never cuts the rarest for one awarded more often', () => {
+    const team = Array.from({ length: 25 }, (_, i) => achievement(`Award ${i + 1}`, i + 2));
+    const frames = framesOf([...team, achievement('Notable Contributor', 1, 4)]);
+
+    expect(frames).toHaveLength(20);
+    expect(frames.at(-1)).toEqual({ name: 'Notable Contributor', awards: 1, rarity: 4 });
+  });
+
+  it('holds every achievement where the cap is lifted', () => {
+    const all = Array.from({ length: 30 }, (_, i) => achievement(`Award ${i + 1}`, 1));
+
+    expect(framesOf(all, Number.POSITIVE_INFINITY)).toHaveLength(30);
   });
 });

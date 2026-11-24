@@ -13,6 +13,7 @@ const whole = {
   issues: corpus.issues,
   epics: corpus.epics,
   contributions: corpus.contributions,
+  awards: corpus.awards,
   username: corpus.user_info.username,
   joinedAt: corpus.user_info.joinedAt,
 };

@@ -24,6 +24,10 @@ describe('atMoment', () => {
     expect(atMoment(level(), 'playable', bootRoute()).tp).not.toBeNull();
   });
 
+  it.each(['arrival', 'payoff'] as const)('holds no glitch for the one frame a still %s draws', (moment) => {
+    expect(atMoment(level(), moment, bootRoute()).glitch).toBe(0);
+  });
+
   it('opens on the same frame every time, so a still shot settles', () => {
     const one = atMoment(level(), 'payoff', bootRoute(), { still: true });
     const two = atMoment(level(), 'payoff', bootRoute(), { still: true });

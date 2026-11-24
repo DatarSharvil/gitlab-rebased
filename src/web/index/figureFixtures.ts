@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_schema';
+import { ON_GITLAB_COM } from '../figures/achievementFixtures';
 import { type StoryFigures, type StorySources, storyFigures } from './storyFigures';
 import { storyYear } from './storyYear';
 
@@ -547,4 +548,46 @@ export const COMPLEX_CASES = {
 
 export const BEACON_CASES = {
   single: guardianWith({ merged: { 'gitlab-rebased': 29, gitlab: 5 } }),
+} satisfies Record<string, StoryFigures>;
+
+const JOURNEY_GROUP = 'gitlab-org/achievements';
+const TEAM_GROUP = 'pajamas/awards';
+const SELF_MANAGED = 'https://gitlab.example';
+
+const awarded = (name: string, month: number, times = 1, groupFullPath = TEAM_GROUP) =>
+  Array.from({ length: times }, (_, i) => ({
+    name,
+    groupFullPath,
+    createdAt: `${FIXTURE_YEAR}-${String(month).padStart(2, '0')}-${String((i % 27) + 1).padStart(2, '0')}T09:00:00Z`,
+  }));
+
+const privately = (times: number) =>
+  Array.from({ length: times }, (_, i) => ({
+    createdAt: `${FIXTURE_YEAR}-05-${String(i + 1).padStart(2, '0')}T09:00:00Z`,
+  }));
+
+const JOURNEY_AWARDS = [
+  ...awarded('Level 3 Contributor', 9, 1, JOURNEY_GROUP),
+  ...awarded('Notable Contributor', 6, 1, JOURNEY_GROUP),
+  ...awarded('Hackathon Second Place', 5, 1, JOURNEY_GROUP),
+  ...awarded('Fast review!', 3, 37),
+  ...awarded('Bug squasher', 2, 4),
+  ...awarded('Merge streak', 5, 7),
+  ...awarded('Great mentor', 7, 12),
+  ...awarded('Docs hero', 8),
+];
+
+const MANY_AWARDS = Array.from({ length: 30 }, (_, i) => awarded(`Award ${i + 1}`, (i % 12) + 1, (i % 7) + 1)).flat();
+
+const guardianAwarded = (publicAwards: ReturnType<typeof awarded>, privateAwards = 0, instanceUrl = ON_GITLAB_COM) =>
+  withAwards(FIXTURES.guardian, { publicAwards, privateAwards: privately(privateAwards) }, instanceUrl).figures;
+
+export const ACHIEVEMENT_CASES = {
+  journey: guardianAwarded(JOURNEY_AWARDS, 2),
+  single: guardianAwarded(awarded('Docs hero', 8)),
+  topTier: guardianAwarded([...awarded('Level 5 Contributor', 10, 1, JOURNEY_GROUP), ...awarded('Fast review!', 3, 6)]),
+  selfManaged: guardianAwarded(JOURNEY_AWARDS, 0, SELF_MANAGED),
+  many: guardianAwarded(MANY_AWARDS, 5),
+  levelOnly: guardianAwarded(awarded('Level 2 Contributor', 4, 1, JOURNEY_GROUP)),
+  privateOnly: guardianAwarded([], 3),
 } satisfies Record<string, StoryFigures>;

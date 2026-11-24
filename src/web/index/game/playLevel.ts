@@ -50,7 +50,10 @@ export const atMoment = (level: Level, moment: Moment, route: KeyScript, options
   const play = createPlay(level, options);
   if (moment === 'playable') return play;
   driven(play, idle, BEAM_IN);
-  if (moment === 'arrival') return play;
-  driven(play, route, PAYOFF_WITHIN, (now) => now.level.done);
-  return driven(play, idle, PAYOFF_SETTLES);
+  if (moment === 'payoff') {
+    driven(play, route, PAYOFF_WITHIN, (now) => now.level.done);
+    driven(play, idle, PAYOFF_SETTLES);
+  }
+  play.glitch = 0;
+  return play;
 };

@@ -2,6 +2,7 @@ import type { PublishedData } from '~/cli/published_data';
 import type { DayPart } from '../figures/activity';
 import { ARCHETYPE_READS, type Archetype, type ArchetypeKey, archetype } from './archetype';
 import {
+  achievementsCopy,
   beaconsCopy,
   bigClimbCopy,
   boardwalkCopy,
@@ -21,7 +22,7 @@ import {
   totalExchanges,
   yourClassCopy,
 } from './levelCopy';
-import { type Bundle, beaconsOf, type LevelObjects, objectsOf } from './levelObjects';
+import { type Bundle, beaconsOf, framesOf, type LevelObjects, objectsOf } from './levelObjects';
 import { inWords, type LevelCopyText, type Phrase, plural } from './phrases';
 import type { StoryFigures } from './storyFigures';
 
@@ -38,11 +39,12 @@ export type LevelId =
   | 'stilt-village'
   | 'complex'
   | 'canal'
+  | 'achievements'
   | 'your-class';
 
 interface LevelBase {
   name: string;
-  code: string;
+  code?: string;
   objective: string;
   hud: { number: number; total: number };
   copy: LevelCopy;
@@ -75,6 +77,7 @@ export interface LevelPlace {
   glow?: { buds: GlowBud[] };
   network?: { towers: number; people: number };
   canal?: { depths: number[] };
+  workshop?: { tier: number | null };
 }
 
 export interface StoryContext {
@@ -97,7 +100,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   objective: string;
   reads: readonly K[];
   shown?: (figures: Pick<StoryFigures, K>) => boolean;
-  code: (figures: Pick<StoryFigures, K>) => string;
+  code?: (figures: Pick<StoryFigures, K>) => string;
   copy: (figures: Pick<StoryFigures, K>, run: RunInfo) => LevelCopy;
   objects?: (figures: Pick<StoryFigures, K>) => Counted;
   hours?: (figures: Pick<StoryFigures, K>) => Hours;
@@ -149,7 +152,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       id: spec.id,
       name: spec.name,
       objective: spec.objective,
-      code: spec.code(own),
+      ...(spec.code && { code: spec.code(own) }),
       copy: counted ? bundled(copy, counted) : copy,
       ...(counted && { objects: counted.objects }),
       ...(spec.hours && { hours: spec.hours(own) }),
@@ -383,6 +386,16 @@ const LEVELS: LevelBuilder[] = [
       const peak = Math.max(...monthlyMerges);
       return { canal: { depths: monthlyMerges.map((merged) => merged / peak) } };
     },
+  }),
+  level({
+    id: 'achievements',
+    name: 'The workshop',
+    objective: 'Light the reactors',
+    reads: ['achievements', 'privateAwards', 'contributorLevelAwarded'],
+    shown: ({ achievements }) => achievements.length > 0,
+    copy: (figures) => achievementsCopy(figures),
+    objects: ({ achievements }) => ({ objects: { frames: framesOf(achievements) }, bundles: [] }),
+    place: ({ contributorLevelAwarded }) => ({ workshop: { tier: contributorLevelAwarded } }),
   }),
   yourClass,
 ];

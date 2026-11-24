@@ -79,6 +79,53 @@ export const achievementsOf = (awards: readonly PublicAward[]): Achievement[] =>
   return [...achievements.values()];
 };
 
+export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
+
+const LEGENDARY = RARITIES.length - 1;
+
+export const contributorLevelRarity = (level: number): number => Math.min(level - 1, LEGENDARY);
+
+const TAG_RARITIES: Record<JourneyTag, number> = {
+  'Notable Contributor': LEGENDARY,
+  'Hackathon First Place': LEGENDARY,
+  'Hackathon Second Place': LEGENDARY - 1,
+  'Hackathon Third Place': LEGENDARY - 1,
+};
+
+const contributorLevelOf = (name: string): number | undefined =>
+  CONTRIBUTOR_LEVELS.find((level) => contributorLevelNamed(level) === name);
+
+export interface AchievementCount {
+  name: string;
+  count: number;
+  rarity: number | null;
+  contributorLevel: boolean;
+}
+
+const journeyStanding = (
+  award: Pick<JourneyAward, 'name' | 'groupFullPath'>,
+  instanceUrl: string | undefined,
+): Pick<AchievementCount, 'rarity' | 'contributorLevel'> => {
+  if (!inTheJourney(award, instanceUrl)) return { rarity: null, contributorLevel: false };
+  const level = contributorLevelOf(award.name);
+  if (level !== undefined) return { rarity: contributorLevelRarity(level), contributorLevel: true };
+  return { rarity: TAG_RARITIES[award.name as JourneyTag] ?? null, contributorLevel: false };
+};
+
+export const achievementCounts = (
+  awards: readonly JourneyAward[],
+  instanceUrl: string | undefined,
+): AchievementCount[] => {
+  const counts = new Map<string, AchievementCount>();
+  for (const award of latestFirst(awards)) {
+    const key = JSON.stringify([award.groupFullPath, award.name]);
+    const achievement = counts.get(key);
+    if (achievement) achievement.count += 1;
+    else counts.set(key, { name: award.name, count: 1, ...journeyStanding(award, instanceUrl) });
+  }
+  return [...counts.values()];
+};
+
 export const journeyTagOf = (
   awards: readonly JourneyAward[],
   instanceUrl: string | undefined,
@@ -93,7 +140,7 @@ export const contributorLevelHeld = (
   const [held] = latestFirst(awards)
     .filter((award) => inTheJourney(award, instanceUrl) && byTheEndOf(award.createdAt, Number(year)))
     .flatMap(({ name, createdAt }) => {
-      const level = CONTRIBUTOR_LEVELS.find((each) => contributorLevelNamed(each) === name);
+      const level = contributorLevelOf(name);
       return level === undefined ? [] : [{ level, awardedAt: createdAt }];
     })
     .sort((a, b) => b.level - a.level);

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { BEACON_CASES, COMPLEX_CASES, DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../figureFixtures';
+import {
+  ACHIEVEMENT_CASES,
+  BEACON_CASES,
+  COMPLEX_CASES,
+  DUO_CASES,
+  EDGE_CASES,
+  FIXTURE_YEAR,
+  FIXTURES,
+} from '../figureFixtures';
 import { storyLevels } from '../storyLevels';
 import { LEVEL_PLANS, runLevels } from './levelPlans';
 import { playLevel } from './playLevel';
@@ -22,6 +30,7 @@ describe('LEVEL_PLANS', () => {
       'stilt-village',
       'complex',
       'canal',
+      'achievements',
       'your-class',
     ]);
   });
@@ -64,6 +73,7 @@ const YEARS = {
   ...Object.fromEntries(Object.entries(DUO_CASES).map(([name, figures]) => [`Duo ${name}`, figures])),
   ...Object.fromEntries(Object.entries(BEACON_CASES).map(([name, figures]) => [`beacons ${name}`, figures])),
   ...Object.fromEntries(Object.entries(COMPLEX_CASES).map(([name, figures]) => [`complex ${name}`, figures])),
+  ...Object.fromEntries(Object.entries(ACHIEVEMENT_CASES).map(([name, figures]) => [`achievements ${name}`, figures])),
 };
 
 const runs = LEVEL_PLANS.flatMap((plan) =>

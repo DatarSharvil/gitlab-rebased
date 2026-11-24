@@ -17,7 +17,7 @@ const caption = computed(() => captionOf(story, done, counted));
 <template>
   <div class="caption" :class="{ band }">
     <p class="eyebrow">
-      <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em>{{ story.code }}</em>
+      <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em v-if="story.code">{{ story.code }}</em>
     </p>
     <h2><CaptionPhrases :phrases="caption.headline" /></h2>
     <p v-if="caption.body" class="body">{{ caption.body }}</p>

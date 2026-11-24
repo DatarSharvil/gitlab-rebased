@@ -187,7 +187,7 @@ export const termFill = (g: G2, t: Screen, value: number, max: number, col: Hex,
     }
 };
 
-export const concrete = (g: G2, x: number, y: number, w: number, h: number, seed: number) => {
+export const concrete = (g: G2, x: number, y: number, w: number, h: number, seed: number, slits = true) => {
   const r = rng(seed);
   rect(g, x, y, w, h, Vb[2]);
   for (let yy = y; yy < y + h; yy += 3) if (r() < 0.4) rect(g, x, yy, w, 1, mixc(Vb[2], Vb[3], 0.4));
@@ -202,8 +202,10 @@ export const concrete = (g: G2, x: number, y: number, w: number, h: number, seed
       const sx = xx + Math.floor(pw * 0.5);
       const sh = Math.round(h * (0.3 + r() * 0.4));
       const sy = y + Math.round((h - sh) * r() * 0.6);
-      rect(g, sx, sy, 3, sh, Vb[0]);
-      rect(g, sx + 1, sy + 1, 1, sh - 2, mixc(AMB.a, Vb[0], 0.5));
+      if (slits) {
+        rect(g, sx, sy, 3, sh, Vb[0]);
+        rect(g, sx + 1, sy + 1, 1, sh - 2, mixc(AMB.a, Vb[0], 0.5));
+      }
     }
     xx += pw;
   }
