@@ -1,5 +1,14 @@
 // Ported from kit 2026-11-08.
-export const CEILINGS = { plank: 60, light: 60, letter: 60, block: 48, pillar: 14, house: 24, window: 16 } as const;
+export const CEILINGS = {
+  plank: 60,
+  light: 60,
+  letter: 60,
+  block: 48,
+  pillar: 14,
+  house: 24,
+  window: 16,
+  frame: 20,
+} as const;
 
 export type ObjectKind = keyof typeof CEILINGS;
 
@@ -23,6 +32,12 @@ export interface Beacon {
   projects: number;
 }
 
+export interface AwardFrame {
+  name: string;
+  awards: number;
+  rarity: number | null;
+}
+
 export interface LevelObjects {
   planks?: Bundle & { monthLines: number[] };
   lights?: Bundle;
@@ -32,6 +47,7 @@ export interface LevelObjects {
   beacons?: Beacon[];
   houses?: Bundle;
   windows?: { per: number; counts: number[] };
+  frames?: AwardFrame[];
 }
 
 export const objectsOf = (kind: ObjectKind, units: number): Bundle => bundleOf(units, CEILINGS[kind]);
@@ -45,3 +61,24 @@ export const beaconsOf = (others: readonly { name: string | null; merged: number
       projects: bundle.length,
     };
   });
+
+interface Awarded {
+  name: string;
+  count: number;
+  rarity: number | null;
+  contributorLevel: boolean;
+}
+
+const UNRANKED = -1;
+
+const rank = ({ rarity }: { rarity: number | null }) => rarity ?? UNRANKED;
+
+export const inTheRow = <Achievement extends Awarded>(achievements: readonly Achievement[]): Achievement[] =>
+  achievements.filter(({ contributorLevel }) => !contributorLevel);
+
+export const framesOf = (achievements: readonly Awarded[], most: number = CEILINGS.frame): AwardFrame[] =>
+  inTheRow(achievements)
+    .sort((a, b) => rank(b) - rank(a) || b.count - a.count)
+    .slice(0, most)
+    .sort((a, b) => rank(a) - rank(b) || b.count - a.count)
+    .map(({ name, count, rarity }) => ({ name, awards: count, rarity }));

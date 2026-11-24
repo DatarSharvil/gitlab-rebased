@@ -1,9 +1,11 @@
 // Ported from kit 2026-11-08.
 import { formatFigure } from '../components/figureFormat';
 import { MONTH_ABBREVIATIONS, MONTHS, peakOf } from '../components/months';
+import { RARITIES, TOP_CONTRIBUTOR_LEVEL } from '../figures/achievements';
 import type { DayPart } from '../figures/activity';
 import type { Archetype, ArchetypeFigures } from './archetype';
 import { builderTypeCopy } from './archetypeCopy';
+import { CEILINGS, inTheRow } from './levelObjects';
 import { counted, type Figure, inWords, type LevelCopyText, type Phrase, plural, type ShownPhrase } from './phrases';
 import type { StoryFigures } from './storyFigures';
 
@@ -357,6 +359,59 @@ export const complexCopy = ({
             body: [litInWindows, [`Every line leads back to ${projectMerges[0]?.name ?? 'your top project'}.`]],
           },
     ...(others > 0 && { counter: { total: others, unit: 'projects linked' } }),
+  };
+};
+
+const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+export const achievementsCopy = (
+  {
+    achievements,
+    privateAwards,
+    contributorLevelAwarded: tier,
+  }: Pick<StoryFigures, 'achievements' | 'privateAwards' | 'contributorLevelAwarded'>,
+  most: number = CEILINGS.frame,
+): LevelCopy => {
+  const row = inTheRow(achievements);
+  const count = row.length;
+  const awards = row.reduce((sum, { count: times }) => sum + times, 0);
+  const named = counted(count, 'achievement');
+  const rarest = row.reduce<{ name: string; rarity: number } | null>(
+    (top, { name, rarity }) => (rarity !== null && rarity > (top?.rarity ?? -1) ? { name, rarity } : top),
+    null,
+  );
+  const headline: Phrase[] =
+    tier === null
+      ? [{ figure: named, key: true }, ' awarded']
+      : ['Level ', { figure: tier, key: true }, ' contributor'];
+  const shown = Math.min(count, most);
+  const kept: Phrase[][] =
+    count === 0
+      ? []
+      : awards > count
+        ? [[{ figure: awards }, ' awards across ', { figure: named }, '.']]
+        : [[{ figure: named }, ' awarded this year.']];
+  const elsewhere: Phrase[][] =
+    count > shown
+      ? [['The top ', { figure: shown }, ' are here, the other ', { figure: count - shown }, ' on your dashboard.']]
+      : [];
+  const glow: Phrase[][] = rarest ? [['The rarer the award, the brighter the glow.']] : [];
+  const rarity: Phrase[][] = rarest ? [[`Rarest: ${rarest.name}, ${RARITIES[rarest.rarity]}.`]] : [];
+  const notPublic: Phrase[] = [{ figure: present(privateAwards) }, ' more from groups that aren’t public.'];
+  const cells: Phrase[][] =
+    tier === null
+      ? []
+      : [
+          [
+            tier >= TOP_CONTRIBUTOR_LEVEL
+              ? `All ${inWords(TOP_CONTRIBUTOR_LEVEL)} rings lit.`
+              : `${capitalised(inWords(tier))} of ${inWords(TOP_CONTRIBUTOR_LEVEL)} rings lit.`,
+          ],
+        ];
+  return {
+    arrival: { headline, body: [...kept, ...elsewhere, ...glow] },
+    payoff: { headline, body: [...kept, ...elsewhere, ...rarity, notPublic, ...cells] },
+    ...(shown > 0 && { counter: { total: shown, unit: shown === 1 ? 'achievement awarded' : 'achievements awarded' } }),
   };
 };
 

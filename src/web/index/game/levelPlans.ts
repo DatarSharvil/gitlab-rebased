@@ -23,6 +23,7 @@ import { glowWater } from './levels/glowWater';
 import { glowWaterRoute } from './levels/glowWaterRoute';
 import { stiltVillage } from './levels/stiltVillage';
 import { stiltVillageRoute } from './levels/stiltVillageRoute';
+import { workshop } from './levels/workshop';
 import { yourClass } from './levels/yourClass';
 import { yourClassRoute } from './levels/yourClassRoute';
 import type { KeyScript } from './playLevel';
@@ -46,6 +47,7 @@ export const LEVEL_PLANS: readonly LevelPlan[] = [
   { id: 'stilt-village', build: stiltVillage, route: stiltVillageRoute },
   { id: 'complex', build: complex, route: complexRoute },
   { id: 'canal', build: canal, route: boardwalkRoute },
+  { id: 'achievements', build: workshop, route: beaconsRoute },
   { id: 'your-class', build: yourClass, route: yourClassRoute },
 ];
 

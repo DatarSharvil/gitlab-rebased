@@ -1,6 +1,8 @@
 import { withinTheYear } from '~/shared/years';
 import { type ExchangeSources, exchanges } from '../dashboard/people/interactions';
 import {
+  type AchievementCount,
+  achievementCounts,
   awardsOfTheYear,
   contributorLevelHeld,
   type JourneyAward,
@@ -92,6 +94,8 @@ export interface StoryFigures {
   topCollaborators: { username: string; exchanges: number }[];
   issueCount: number;
   commentCount: number | null;
+  achievements: AchievementCount[];
+  privateAwards: number;
   contributorJourneyTag: JourneyTag | null;
   contributorLevelAwarded: number | null;
   contributorLevelHeld: number | null;
@@ -151,7 +155,8 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
   const days = activityDays(sources, year);
   const first = [...mergedThisYear].sort((a, b) => (a.mergedAt ?? '').localeCompare(b.mergedAt ?? ''))[0];
   const firstPublic = first && publicMerged.find((mr) => mr === first);
-  const awardedThisYear = awards ? awardsOfTheYear(awards, year).publicAwards : [];
+  const awardsThisYear = awards ? awardsOfTheYear(awards, year) : { publicAwards: [], privateAwards: [] };
+  const awardedThisYear = awardsThisYear.publicAwards;
 
   const figures: StoryFigures = {
     totalAuthoredMRs: authored.length,
@@ -187,6 +192,8 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
     commentCount: contributions
       ? population(contributions).filter((event) => event.action === 'commented' && ofTheYear(event)).length
       : null,
+    achievements: achievementCounts(awardedThisYear, instanceUrl),
+    privateAwards: awardsThisYear.privateAwards.length,
     contributorJourneyTag: journeyTagOf(awardedThisYear, instanceUrl) ?? null,
     contributorLevelAwarded: contributorLevelHeld(awardedThisYear, year, instanceUrl)?.level ?? null,
     contributorLevelHeld: contributorLevelHeld(awards?.publicAwards ?? [], year, instanceUrl)?.level ?? null,

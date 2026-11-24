@@ -108,9 +108,11 @@ describe('the game', () => {
     ).toEqual([]);
   });
 
-  it('opens every level module with the design drop it was ported from', () => {
+  it('opens every level module with where its design came from: a kit drop, or the issue it was designed in', () => {
     expect(
-      levels.filter(({ source }) => !/^\/\/ Ported from kit \d{4}-\d{2}-\d{2}/.test(source)).map(({ name }) => name),
+      levels
+        .filter(({ source }) => !/^\/\/ (Ported from kit \d{4}-\d{2}-\d{2}|Designed in the repo \(#\d+\))/.test(source))
+        .map(({ name }) => name),
     ).toEqual([]);
   });
 });

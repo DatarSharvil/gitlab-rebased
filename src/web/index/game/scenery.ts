@@ -45,18 +45,19 @@ export const interior = (
   v: Foliage,
   ceilH: number,
   builder: boolean,
+  { bare = false, band }: { bare?: boolean; band?: (g: G2, y: number, h: number) => void } = {},
 ): Pick<Built, 'horizon' | 'wash'> & { skylight?: { x: number; w: number } } => {
   const family = FAM[kitId];
   let skylight: { x: number; w: number } | undefined;
   if (builder) {
-    concrete(g, 0, 0, LW, PY, seed);
+    concrete(g, 0, 0, LW, PY, seed, !bare);
     const r = rng(seed + 1);
-    for (let x = 90; x < LW - 60; x += 180 + Math.floor(r() * 120)) {
+    for (let x = 90; !bare && x < LW - 60; x += 180 + Math.floor(r() * 120)) {
       rect(g, x, ceilH, 18, PY - ceilH, Vb[1]);
       rect(g, x, ceilH, 2, PY - ceilH, Vb[3]);
       rect(g, x + 16, ceilH, 2, PY - ceilH, Vb[0]);
     }
-    if (family?.sky) {
+    if (family?.sky && !bare) {
       const sx = Math.round(LW * 0.3);
       const sw = Math.round(LW * 0.4);
       g.drawImage(ditherV(canvasOf, sw, ceilH - 4, family.sky, 6, 2), sx, 0);
@@ -111,11 +112,12 @@ export const interior = (
   rect(g, 0, ceilH - 6, LW, 1, Vb[3]);
   rect(g, 0, ceilH, LW, 2, Vb[0]);
   for (let x = 20; x < LW; x += 90) rect(g, x, ceilH - 6, 2, 6, Vb[3]);
-  rect(g, 0, PY - 46, LW, 46, mixc(Vb[1], Vb[2], 0.4));
+  if (band) band(g, PY - 46, 46);
+  else rect(g, 0, PY - 46, LW, 46, mixc(Vb[1], Vb[2], 0.4));
   rect(g, 0, PY - 46, LW, 2, Vb[0]);
   rect(g, 0, PY - 44, LW, 1, Vb[3]);
   const rb = rng(seed + 9);
-  for (let x = 0; x < LW; x += 60 + Math.floor(rb() * 50)) {
+  for (let x = 0; !band && x < LW; x += 60 + Math.floor(rb() * 50)) {
     rect(g, x, PY - 40, 2, 40, Vb[1]);
     if (rb() < 0.4) rect(g, x + 6, PY - 38, 1, 1, builder ? AMB.a : Vb[8]);
   }
