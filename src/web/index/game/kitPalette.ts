@@ -83,6 +83,16 @@ const HOLO = Array.from({ length: 64 }, (_, i) => {
 export const HC = (i: number, time: number): Hex =>
   HOLO[(((Math.floor(i * 2 + time * 18) % 64) + 64) % 64) | 0] ?? '#000000';
 
+// Bit-cluster's Heat ramp past its neutral rim: purple 600, red 500, orange 400, then the orange 200 highlight.
+const HEAT = ['#6a54c0', '#de1d4b', '#e95f21', '#f7b951'] as const;
+/** Heat at a cell and time, running up the ramp and back down so the cycle has no seam. */
+export const heatAt = (i: number, time: number): Hex => {
+  const at = ((((i * 2 + time * 18) % 64) + 64) % 64) / 32;
+  const up = (at > 1 ? 2 - at : at) * (HEAT.length - 1);
+  const step = Math.min(Math.floor(up), HEAT.length - 2);
+  return mixc(HEAT[step] ?? HEAT[0], HEAT[step + 1] ?? HEAT[0], up - step);
+};
+
 export const ORANGE: Hex = '#fb8017';
 
 export const Vb = [

@@ -1,6 +1,7 @@
 import { rng } from '~/shared/seededRandom';
-import { clamp, HC, lerp, TAU } from './kitPalette';
-import { COLLECTIBLES, collectibleIndex, floorBelow, type LevelPlay, type Tip } from './level';
+import { clamp, heatAt, lerp, TAU } from './kitPalette';
+import { COLLECTIBLES, collectibleIndex, floorBelow, type LevelPlay, type Mote, type Tip } from './level';
+import { RUNNER_BOX, VISOR } from './runnerFrames';
 import type { View } from './view';
 
 export interface Keys {
@@ -51,8 +52,8 @@ export type GameEvent =
   | { kind: 'entered' }
   | { kind: 'beamed-out' };
 
-export const SW = 24;
-export const SH = 32;
+export const SW = RUNNER_BOX.w;
+export const SH = RUNNER_BOX.h;
 
 export const RUN_SPEED = 92;
 export const JUMP_SPEED = 196;
@@ -62,11 +63,24 @@ export const GLIDE_GRAVITY = 120;
 export const GLIDE_FALL = 34;
 export const COYOTE = 0.1;
 export const LAND_HOLD = 0.12;
+export const STRIDE = 0.36;
+export const SPRINT = 0.5;
+const DUST_TTL = 0.36;
+export const LAND_PUFF = 60;
 export const JUMP_BUFFER = 0.12;
 const PAD_HOLD = 0.45;
 const BEAM_OUT = 1;
 const FINAL_BEAM_OUT = 1.8;
 const WALL = 44;
+
+export interface Dust {
+  x: number;
+  y: number;
+  vx: number;
+  life: number;
+  ttl: number;
+  lit: boolean;
+}
 
 export interface Play {
   T: number;
@@ -80,6 +94,10 @@ export interface Play {
   jumped: boolean;
   djumped: boolean;
   glided: boolean;
+  dust: Dust[];
+  sparks: Mote[];
+  puffs: number;
+  sped: number;
   tp: Teleport | null;
   pb: Pickup | null;
   glitch: number;
@@ -180,6 +198,9 @@ export const enter = (play: Play, level: Level) => {
   play.pb = null;
   play.beamedOut = false;
   level.motes = [];
+  play.dust = [];
+  play.sparks = [];
+  play.puffs = 0;
   play.cam = clamp(spawn.x - play.view.W * 0.42, 0, Math.max(0, LW - play.view.W));
   play.camY = clamp(spawn.y - play.view.H * 0.62, 0, Math.max(0, LH - play.view.H));
   glitch(play, 2);
@@ -203,6 +224,10 @@ export const createPlay = (
     jumped: false,
     djumped: false,
     glided: false,
+    dust: [],
+    sparks: [],
+    puffs: 0,
+    sped: 0,
     tp: null,
     pb: null,
     glitch: 0,
@@ -224,6 +249,9 @@ export const pressJump = (play: Play) => {
   if (inTransition(play)) return;
   play.runner.buf = JUMP_BUFFER;
 };
+
+export const puff = (play: Play, x: number, vx: number) =>
+  play.dust.push({ x, y: play.runner.y, vx, life: 0, ttl: DUST_TTL, lit: play.puffs++ % 8 < collected(play) });
 
 const doJump = (play: Play) => {
   const ch = play.runner;
@@ -324,15 +352,13 @@ const stepMotes = (play: Play, dt: number) => {
 };
 
 const visorXY = (ch: Runner): [number, number] => [
-  Math.round(ch.x) - Math.floor(SW / 2) + (ch.face > 0 ? 19 : SW - 1 - 19),
-  Math.round(ch.y) - SH + 8,
+  Math.round(ch.x) - Math.floor(SW / 2) + (ch.face > 0 ? VISOR.x : SW - 1 - VISOR.x),
+  Math.round(ch.y) - SH + VISOR.y,
 ];
 
 export const RANGE = [64, 84, 108, 136] as const;
 
 export const visorStage = (play: Play) => Math.min(3, Math.floor(collected(play) / 2));
-
-export const visorOrigin = visorXY;
 
 export const inCone = (play: Play, wx: number, wy: number) => {
   const ch = play.runner;
@@ -375,6 +401,11 @@ const stepCollectible = (play: Play, dt: number) => {
     }
     if (pb.t > 1.1) play.pb = null;
   }
+};
+
+/** Sparks trail a runner who holds collectibles, more for each one, while it moves or is airborne. */
+export const emitSparks = (play: Play, dt: number) => {
+  const ch = play.runner;
   const n = collected(play);
   const random = play.random;
   if (
@@ -383,9 +414,9 @@ const stepCollectible = (play: Play, dt: number) => {
     !play.tp &&
     (Math.abs(ch.vx) > 30 || ch.air) &&
     random() < dt * (1.5 + n * 1.8) &&
-    play.level.motes.length < 300
+    play.sparks.length < 300
   )
-    play.level.motes.push({
+    play.sparks.push({
       x: ch.x - ch.face * 6 + (random() - 0.5) * 4,
       y: ch.y - 4 - random() * 14,
       vx: -ch.face * 12,
@@ -393,8 +424,29 @@ const stepCollectible = (play: Play, dt: number) => {
       life: 0,
       ttl: 0.45 + n * 0.07,
       p: random() * TAU,
-      c: HC(random() * 32, play.T),
+      c: heatAt(random() * 32, play.T),
     });
+};
+
+/** Drift and rise each spark, dropping the ones that have burnt out. */
+export const stepSparks = (play: Play, dt: number) => {
+  for (const m of play.sparks) {
+    m.life += dt;
+    m.x += m.vx * dt + Math.sin(play.T * 1.3 + m.p) * 4 * dt;
+    m.y += m.vy * dt;
+  }
+  play.sparks = play.sparks.filter((m) => m.life <= m.ttl);
+};
+
+/** Drift, rise and slow each puff of dust, dropping the ones that have faded. */
+export const stepDust = (play: Play, dt: number) => {
+  for (const d of play.dust) {
+    d.life += dt;
+    d.x += d.vx * dt;
+    d.y -= 9 * dt;
+    d.vx *= 1 - Math.min(1, dt * 5);
+  }
+  play.dust = play.dust.filter((d) => d.life < d.ttl);
 };
 
 export const stepPlay = (play: Play, dt: number) => {
@@ -418,11 +470,19 @@ export const stepPlay = (play: Play, dt: number) => {
   const dir =
     inTransition(play) || ch.hidden || play.paused ? 0 : (held.right ? 1 : 0) - (held.left ? 1 : 0) || play.touchDir;
   if (dir && !play.moved) play.moved = true;
+  const skidding = Math.abs(ch.vx) > RUN_SPEED * 0.6;
   ch.vx = lerp(ch.vx, dir * RUN_SPEED, Math.min(1, dt * 12));
+  const fast = Math.abs(ch.vx) > RUN_SPEED * 0.6;
+  if (dir && dir !== ch.face && skidding && !ch.air) puff(play, ch.x + ch.face * 5, ch.face * 26);
   if (dir) ch.face = dir > 0 ? 1 : -1;
+  play.sped = Math.abs(ch.vx) > RUN_SPEED * 0.9 ? play.sped + dt : 0;
   const px = ch.x;
   ch.x = clamp(ch.x + ch.vx * dt, WALL, xmax ?? pad.x + pad.w - 8);
-  if (Math.abs(ch.vx) > 0.1 && !ch.air) ch.walk += dt;
+  if (Math.abs(ch.vx) > 0.1 && !ch.air) {
+    const stride = Math.floor(ch.walk / STRIDE);
+    ch.walk += dt;
+    if (fast && Math.floor(ch.walk / STRIDE) !== stride) puff(play, ch.x - ch.face * 5, -ch.face * 14);
+  }
   for (const p of plats) {
     if (!p.solid) continue;
     if (ch.y > p.y + 1 && ch.x > p.x - 6 && ch.x < p.x + p.w + 6) {
@@ -449,6 +509,7 @@ export const stepPlay = (play: Play, dt: number) => {
     const floor = ch.vy >= 0 ? floorBelow(plats, ch.x, ch.y, ny) : null;
     if (floor !== null) {
       ch.y = floor;
+      if (ch.vy > LAND_PUFF) for (const side of [-1, 1]) puff(play, ch.x + side * 4, side * 22);
       ch.vy = 0;
       ch.air = 0;
       ch.jumps = 0;
@@ -469,6 +530,9 @@ export const stepPlay = (play: Play, dt: number) => {
     if (ch.spin > 0.5 || !ch.air) ch.spin = 0;
   }
   if (ch.land > 0) ch.land -= dt;
+  stepDust(play, dt);
+  emitSparks(play, dt);
+  stepSparks(play, dt);
   const { W, H } = play.view;
   play.cam = lerp(play.cam, clamp(ch.x - W * 0.42, 0, Math.max(0, LW - W)), Math.min(1, dt * 4));
   play.camY = lerp(play.camY, clamp(ch.y - H * 0.62, 0, Math.max(0, LH - H)), Math.min(1, dt * 3.5));

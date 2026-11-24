@@ -1,14 +1,17 @@
 import { rng } from '~/shared/seededRandom';
-import { beam, glowAt, soft } from './atmosphere';
-import { collected, glitch, type Play, RANGE, type Runner, SH, SW, visorOrigin, visorStage } from './engine';
+import { beam, glowAt, moteAlpha, soft } from './atmosphere';
+import { collected, glitch, type Play, RANGE, type Runner, SH, SPRINT, SW, visorStage } from './engine';
 import { bay } from './kitDither';
-import { clamp, DAWN, eo, HC, lerp, mixc, ORANGE, rgba, TAU, Vb } from './kitPalette';
+import { clamp, DAWN, eo, HC, heatAt, lerp, mixc, ORANGE, rgba, TAU, Vb } from './kitPalette';
 import type { Frame } from './level';
 import { type G2, rect } from './paint';
 import { duoDraw, duoW, glyph } from './pixelType';
 import { RUNNER_FRAMES, RUNNER_PALETTE } from './runnerFrames';
 
-export const SC = RUNNER_PALETTE;
+// Scarf in builder brand purple 700, shaded down the ramp through 800, 900 and 950.
+const SCARF_INK = { C: '#5b46b8', c: '#483698', r: '#362676', R: '#291a5c' };
+
+export const SC: Readonly<Record<string, string>> = { ...RUNNER_PALETTE, ...SCARF_INK, O: ORANGE };
 
 const RUN = { acc: ORANGE, glow: '#ffd27a' } as const;
 
@@ -16,24 +19,31 @@ export const RUNNER_GLOW = RUN.glow;
 
 export const IDLE_MS = 220;
 export const RUN_MS = 90;
+export const GLIDE_MS = 180;
+export const SPIN_S = 0.5;
 const AIR_TURN = 60;
 
-export const FUR = new Set(['E', 'e', 'r', 'T', 'U', 'u', 'x', 'X', 'j']);
-export const LENS = new Set(['V', 'v', 'w', 'W']);
-export const COLLAR = new Set(['C', 'L']);
-export const TAIL = new Set(['T', 'U', 'u', 'x', 'X', 'P', 'Q', 'p', 'j', 'Y']);
-const SUIT = new Set(['S', 's', 'd', 'A', 'a', 'b', 'F', 'G', 'D']);
-const SPARKLE = [RUNNER_PALETTE.C ?? '#9a86d8', RUNNER_PALETTE.V ?? '#ffe27a'] as const;
-const RING = [RUNNER_PALETTE.T ?? '#c8762f', RUNNER_PALETTE.Q ?? '#efe4d0'] as const;
+export const LENS = new Set(['V']);
+export const SCARF = new Set(['C', 'c']);
+export const TAIL = new Set(['T', 'U', 'u', 'x', 'X', 'Q', 'Y']);
+export const FLARED = new Set(['C', 'c', 'r', 'R', 'B', 'b']);
+const SPARKLE = [RUN.glow, ORANGE] as const;
+const STREAK = [RUNNER_PALETTE.i ?? '#f1e6ff', RUNNER_PALETTE.L ?? '#fdb48e'] as const;
+const STREAK_ROWS = [0.3, 0.52, 0.76] as const;
+const DUST = [Vb[10], Vb[8], Vb[6]] as const;
+const PUFF = [RUNNER_PALETTE.i ?? '#f1e6ff', RUNNER_PALETTE.l ?? '#c9b4ea'] as const;
 
 export type Pose = { set: keyof typeof RUNNER_FRAMES; i: number };
 
 type Px = [x: number, y: number, col: string];
 
-type Motion = Pick<Runner, 'air' | 'vx' | 'vy' | 'walk' | 'land' | 'glide'>;
+type Motion = Pick<Runner, 'air' | 'vx' | 'vy' | 'walk' | 'land' | 'glide'> & Partial<Pick<Runner, 'spin'>>;
 
 export const pose = (ch: Motion, T: number): Pose => {
-  if (ch.glide) return { set: 'top', i: 0 };
+  const spins = RUNNER_FRAMES.spin.length;
+  const spin = ch.spin ?? 0;
+  if (spin > 0) return { set: 'spin', i: Math.min(spins - 1, Math.floor((spin / SPIN_S) * spins)) };
+  if (ch.glide) return { set: 'glide', i: Math.floor((T * 1000) / GLIDE_MS) % RUNNER_FRAMES.glide.length };
   if (ch.air) return { set: ch.vy < -AIR_TURN ? 'rise' : ch.vy > AIR_TURN ? 'fall' : 'top', i: 0 };
   if (ch.land > 0) return { set: 'land', i: 0 };
   if (Math.abs(ch.vx) > 8) return { set: 'run', i: Math.floor((ch.walk * 1000) / RUN_MS) % RUNNER_FRAMES.run.length };
@@ -64,11 +74,11 @@ export const cellsOf = ({ set, i }: Pose): Cell[] => {
   return out;
 };
 
-export const collarOrder = (cells: Cell[]) =>
-  cells.filter((c) => COLLAR.has(c.k)).sort((a, b) => (a.k === b.k ? a.y - b.y || a.x - b.x : a.k === 'C' ? -1 : 1));
+export const scarfOrder = (cells: Cell[]) =>
+  cells.filter((c) => SCARF.has(c.k)).sort((a, b) => (a.k === b.k ? a.y - b.y || a.x - b.x : a.k === 'C' ? -1 : 1));
 
 export const litCount = (cells: Cell[], n: number) =>
-  Math.round((collarOrder(cells).length * Math.min(Math.max(n, 0), 8)) / 8);
+  Math.round((scarfOrder(cells).length * Math.min(Math.max(n, 0), 8)) / 8);
 
 export const sprPx = (play: Play, face: number, spin: number, flare = 0): Px[] => {
   const ch = play.runner;
@@ -76,17 +86,16 @@ export const sprPx = (play: Play, face: number, spin: number, flare = 0): Px[] =
   const cells = cellsOf(pose(ch, T));
   const flip = (x: number) => (face > 0 ? x : SW - 1 - x);
   const lit = new Map<Cell, string>();
-  const collar = collarOrder(cells);
+  const scarf = scarfOrder(cells);
   const count = litCount(cells, collected(play));
   for (let i = 0; i < count; i++) {
-    const cell = collar[i];
-    if (cell) lit.set(cell, HC(i * 3, T));
+    const cell = scarf[i];
+    if (cell) lit.set(cell, heatAt(i * 3, T));
   }
   const out: Px[] = [];
   cells.forEach((cell, i) => {
-    if (spin && TAIL.has(cell.k)) return;
     let col = lit.get(cell) ?? SC[cell.k] ?? '#000000';
-    if (flare > 0 && SUIT.has(cell.k)) col = mixc(col, HC(i, T * 2), flare);
+    if (flare > 0 && FLARED.has(cell.k)) col = mixc(col, heatAt(i, T * 2), flare);
     out.push([flip(cell.x), cell.y, col]);
   });
   if (ch.glide && !spin) {
@@ -101,12 +110,25 @@ export const sprPx = (play: Play, face: number, spin: number, flare = 0): Px[] =
       out.push([flip(x), y, SPARKLE[i % 2] ?? SPARKLE[0]]);
     }
   }
-  if (spin) {
-    const cx = face > 0 ? 12 : 11;
-    const cy = 19;
-    for (let i = 0; i < 10; i++) {
-      const a = spin * 14 + (i * TAU) / 10;
-      out.push([Math.round(cx + Math.cos(a) * 9), Math.round(cy + Math.sin(a) * 5), i % 3 ? RING[0] : RING[1]]);
+  if (play.sped > SPRINT && !ch.air) {
+    STREAK_ROWS.forEach((row, i) => {
+      const p = (T * 2.6 + i / 3) % 1;
+      if (p > 0.7) return;
+      const from = Math.round(SW / 2 - 14 - i * 2 - p * 9);
+      const col = collected(play) > i * 3 ? heatAt(i * 5, T) : (STREAK[i % 2] ?? STREAK[0]);
+      for (let n = 0; n < 2 + (i % 2) * 2; n++) out.push([flip(from - n), Math.round(SH * row), col]);
+    });
+  }
+  const puff = spin / SPIN_S;
+  if (spin && puff < 0.7) {
+    const cx = face > 0 ? SW / 2 : SW / 2 - 1;
+    const dots = 12;
+    for (let i = 0; i < dots; i++) {
+      if (puff > 0.4 && i % 2) continue;
+      const a = (i * TAU) / dots;
+      const x = Math.round(cx + Math.cos(a) * (4 + puff * 12));
+      const y = Math.round(SH + 2 + puff * 6 + Math.sin(a) * (1 + puff * 2));
+      out.push([x, y, PUFF[i % 2] ?? PUFF[0]]);
     }
   }
   return out;
@@ -114,6 +136,16 @@ export const sprPx = (play: Play, face: number, spin: number, flare = 0): Px[] =
 
 export const drawChar = (g: G2, play: Play, H: number) => {
   const ch = play.runner;
+  for (const d of play.dust) {
+    const k = d.life / d.ttl;
+    const size = k < 0.5 ? 2 : 1;
+    g.fillStyle = d.lit ? heatAt(d.x, play.T) : (DUST[Math.min(2, Math.floor(k * 3))] ?? DUST[0]);
+    g.fillRect(Math.round(d.x) - (size >> 1), Math.round(d.y) - size, size, size);
+  }
+  for (const m of play.sparks) {
+    g.fillStyle = rgba(m.c, moteAlpha(m, play.T));
+    g.fillRect(Math.round(m.x), Math.round(m.y), 1, 1);
+  }
   if (ch.hidden) return;
   const T = play.T;
   const fx = Math.round(ch.x);
@@ -205,10 +237,18 @@ export const atmTeleport = (frame: Frame<Play>) => {
   X.globalCompositeOperation = 'source-over';
 };
 
+const lensOf = (ch: Runner, T: number): [number, number] => {
+  const lens = cellsOf(pose(ch, T)).filter((c) => LENS.has(c.k));
+  const x = Math.max(...lens.map((c) => c.x));
+  const y = lens.find((c) => c.x === x)?.y ?? 0;
+  return [Math.round(ch.x) - Math.floor(SW / 2) + (ch.face > 0 ? x : SW - 1 - x), Math.round(ch.y) - SH + y];
+};
+
 export const visorLight = (frame: Frame<Play>) => {
   const { play, cx, cy, X, W, T } = frame;
   const ch = play.runner;
-  const [vx0, vy0] = visorOrigin(ch);
+  if (ch.spin > 0) return;
+  const [vx0, vy0] = lensOf(ch, T);
   const lx = vx0 - cx;
   const ly = vy0 - cy;
   const flicker = 0.92 + 0.08 * Math.sin(T * 13) * Math.sin(T * 5.1);

@@ -21,7 +21,7 @@ describe('mirroredRow', () => {
   });
 
   it('mirrors a runner standing on the deck feet first, 13 px below it', () => {
-    expect([mirroredRow(200, 200, SH - 1), mirroredRow(200, 200, 0)]).toEqual([213, 244]);
+    expect([mirroredRow(200, 200, SH - 1), mirroredRow(200, 200, 0)]).toEqual([213, 212 + SH]);
   });
 });
 

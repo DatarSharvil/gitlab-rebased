@@ -139,14 +139,17 @@ export const drawGlitch = (paint: Paint, source: CanvasImageSource, frames: numb
   }
 };
 
+/** A mote fades in and out over its life and twinkles on its own phase. */
+export const moteAlpha = (m: Mote, T: number) =>
+  Math.sin((m.life / m.ttl) * Math.PI) * (0.45 + 0.4 * Math.sin(T * 4 + m.p));
+
 export const drawMotes = (paint: Paint, motes: readonly Mote[], cx: number, cy: number) => {
   const { X, W, H, T } = paint;
   for (const m of motes) {
     const sx = Math.round(m.x - cx);
     const sy = Math.round(m.y - cy);
     if (sx < 0 || sx > W || sy < 0 || sy > H) continue;
-    const a = Math.sin((m.life / m.ttl) * Math.PI) * (0.45 + 0.4 * Math.sin(T * 4 + m.p));
-    X.fillStyle = rgba(m.c, a);
+    X.fillStyle = rgba(m.c, moteAlpha(m, T));
     X.fillRect(sx, sy, 1, 1);
   }
 };
