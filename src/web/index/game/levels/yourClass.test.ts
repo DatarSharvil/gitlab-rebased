@@ -52,7 +52,7 @@ describe('Your class', () => {
     }).toEqual({ printed: 1, done: true, open: true, collectible: null, beamedOut: true });
   });
 
-  it('counts the relic assembling up in the caption as it prints, then the tally', () => {
+  it('counts the card assembling up in the caption as it prints, then the tally', () => {
     const story = storyOf(FIXTURES.guardian.figures);
     const level = yourClass(story);
     const lines: string[] = [];
@@ -66,8 +66,8 @@ describe('Your class', () => {
       40,
     );
 
-    expect(lines[0]).toBe('relic assembling · 0%');
-    expect(lines).toContain('relic assembling · 50%');
+    expect(lines[0]).toBe('your card · 0%');
+    expect(lines).toContain('your card · 50%');
     expect(lines.at(-1)).toMatch(/reviews · .* changes · .* to 1$/);
   });
 

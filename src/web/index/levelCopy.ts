@@ -42,9 +42,8 @@ export const bootCopy = (username: string, gitlabYear: string, levels: number): 
   arrival: {
     headline: ['Rebased ', { figure: gitlabYear, key: true }],
     body: [
-      [`@${username}, you wake in the lab under the old world.`],
-      [`One year of your work, ${inWords(levels)} levels.`],
-      ['The way out is up.'],
+      [`@${username}, this is your year on GitLab, in ${inWords(levels)} levels.`],
+      ['Reach the end to see what kind of builder you are.'],
     ],
   },
   tally: [
@@ -99,7 +98,6 @@ export const boardwalkCopy = (merged: number): LevelCopy => ({
 export const STREAK_NAMED = 3;
 
 const article = (count: number): string => (/^(8|11$|18$)/.test(String(count)) ? 'an' : 'a');
-const LONG_ROAD = 60;
 
 type Glow = Pick<StoryFigures, 'contributions' | 'activeDays' | 'longestStreak'>;
 
@@ -120,7 +118,6 @@ export const glowWaterCopy = ({ contributions, activeDays, longestStreak }: Glow
     arrival: {
       headline: ['You made ', { figure: contributions, key: true }, ` ${plural(contributions, 'contribution')}`],
       body: [
-        ...(activeDays >= LONG_ROAD ? [['That’s a lot of road.']] : []),
         streak
           ? [
               `${days}, ${each}, with ${article(streak.days)} `,
@@ -164,31 +161,29 @@ interface Hours {
 const HOURS: Record<DayPart, Hours> = {
   night: {
     peak: ['Your energy peaks at ', { figure: 'night', key: true }],
-    rhythm: 'You do your best work while the world sleeps. The mist holds until dawn.',
+    rhythm: 'You do your best work while the world sleeps.',
     hours: '00 to 06',
-    carry: 'The six hours before dawn carry the year. The daylight stones stay dark.',
+    carry: 'The six hours before dawn carry the year.',
   },
   morning: {
     peak: ['Your energy peaks in the ', { figure: 'morning', key: true }],
-    rhythm: 'A fresh start is when you make the most progress. The mist burns off by nine.',
+    rhythm: 'A fresh start is when you make the most progress.',
     hours: '06 to 12',
-    carry: 'The first six hours of light carry the year. After noon the stones stay dark.',
+    carry: 'The first six hours of light carry the year.',
   },
   afternoon: {
     peak: ['Your energy peaks in the ', { figure: 'afternoon', key: true }],
-    rhythm: 'Once the day is in full swing, so are you. The mist is long gone by noon.',
+    rhythm: 'Once the day is in full swing, so are you.',
     hours: '12 to 18',
-    carry: 'The six hours after noon carry the year. Before noon the stones stay dark.',
+    carry: 'The six hours after noon carry the year.',
   },
   evening: {
     peak: ['Your energy peaks in the ', { figure: 'evening', key: true }],
-    rhythm: 'Your ideas flow best once the day settles. The mist comes back at dusk.',
+    rhythm: 'Your ideas flow best once the day settles.',
     hours: '18 to 24',
-    carry: 'The last six hours of the day carry the year. The daylight stones stay dark.',
+    carry: 'The last six hours of the day carry the year.',
   },
 };
-
-const sentences = (text: string): Phrase[][] => text.split(/(?<=\.) /).map((sentence) => [sentence]);
 
 export const busiestPartOf = (dayParts: StoryFigures['dayParts']): DayPart | undefined => {
   const busiest = dayParts.reduce<StoryFigures['dayParts'][number] | undefined>(
@@ -201,8 +196,8 @@ export const busiestPartOf = (dayParts: StoryFigures['dayParts']): DayPart | und
 export const firstLightCopy = (part: DayPart): LevelCopy => {
   const { peak, rhythm, hours, carry } = HOURS[part];
   return {
-    arrival: { headline: peak, body: sentences(rhythm) },
-    payoff: { headline: ['Most active ', { figure: hours, key: true }], body: sentences(carry) },
+    arrival: { headline: peak, body: [[rhythm], ['The stones light up for the hours you were active.']] },
+    payoff: { headline: ['Most active ', { figure: hours, key: true }], body: [[carry]] },
     counter: { total: 24, unit: 'hours read' },
     tally: [[{ figure: hours }, ' lit'], ['your most active hours']],
   };
@@ -230,7 +225,7 @@ export const campCopy = ({ projectMerges, totalMergedMRs: all }: Camp): LevelCop
       headline: [{ figure: top.merged, key: true }, ' of ', { figure: all }, ` ${changes} landed here`],
       body: [
         [`${top.name ?? 'A private project'} is where you did most of the year’s work.`],
-        ...(everyOne ? [] : [['The dark blocks went elsewhere.']]),
+        ...(everyOne ? [] : [['The rest went to other projects.']]),
       ],
     },
     counter: { total: top.merged, unit: 'lit here' },
@@ -247,7 +242,10 @@ export const beaconsCopy = (others: StoryFigures['projectMerges']): LevelCopy =>
       body:
         count === 1
           ? [['One other place you worked.'], [`${first.name ?? 'It'} burns with ${burns}.`]]
-          : [['A beacon for each place you worked.'], [`${first.name ?? 'The first'} burns brightest, with ${burns}.`]],
+          : [
+              ['A beacon for each of them, numbered with the changes you merged there.'],
+              [`${first.name ?? 'The first'} burns brightest, with ${burns}.`],
+            ],
     },
     payoff: {
       headline: [{ figure: counted(count, 'beacon'), key: true }, count === 1 ? ', lit' : ', all lit'],
@@ -270,7 +268,10 @@ export const bigClimbCopy = (monthlyMerges: StoryFigures['monthlyMerges']): Leve
   return {
     arrival: {
       headline: ['Which month was your big climb?'],
-      body: [['Twelve stones, one per month, each a step up the gorge.'], ['The tallest is the one that broke open.']],
+      body: [
+        ['Twelve stones, January to December, each as tall as the changes you merged that month.'],
+        ['The tallest is your big climb.'],
+      ],
     },
     payoff: {
       headline: ['Then came ', { figure: peak ? MONTHS[peak.month] : undefined, key: true }, ', your big climb'],
@@ -297,7 +298,7 @@ export const stiltVillageCopy = ({
   const brightest = closest && `@${closest.username}`;
   return {
     arrival: {
-      headline: ['You helped ', { figure: counted(people, 'teammate'), key: true }, ' keep going'],
+      headline: ['You worked with ', { figure: counted(people, 'teammate'), key: true }],
       body: [
         [{ figure: present(exchanges) }, ` ${plural(exchanges, 'exchange')}, each one a light in a window.`],
         [{ figure: brightest }, ' got ', { figure: closest?.exchanges }, ' of them.'],
@@ -305,10 +306,7 @@ export const stiltVillageCopy = ({
     },
     payoff: {
       headline: [{ figure: exchanges, key: true }, ` ${plural(exchanges, 'exchange')}, every window lit`],
-      body: [
-        [{ figure: people }, ` ${plural(people, 'teammate')} moved faster because of them.`],
-        ['The brightest house is ', { figure: brightest }, '’s.'],
-      ],
+      body: [['The brightest house is ', { figure: brightest }, '’s.']],
     },
     counter: { total: exchanges, unit: 'exchanges lit' },
   };
@@ -353,12 +351,12 @@ export const complexCopy = ({
     },
     payoff:
       others === 0
-        ? { headline: [{ figure: 'One', key: true }, ' project, all of it home.'], body: [litInWindows] }
+        ? { headline: [{ figure: 'One', key: true }, ' project, all of it yours.'], body: [litInWindows] }
         : {
             headline: [{ figure: counted(projects, 'project'), key: true }, ', one network'],
-            body: [litInWindows, ['Every line runs back to home.']],
+            body: [litInWindows, [`Every line leads back to ${projectMerges[0]?.name ?? 'your top project'}.`]],
           },
-    ...(others > 0 && { counter: { total: others, unit: 'linked to home' } }),
+    ...(others > 0 && { counter: { total: others, unit: 'projects linked' } }),
   };
 };
 
@@ -373,11 +371,8 @@ export const canalCopy = ({
     payoff: {
       headline: ['Everything flows to ', { figure: 'main', key: true }],
       body: [
-        [{ figure: present(contributions) }, ` ${plural(contributions, 'contribution')} in one channel.`],
-        [
-          { figure: peak ? MONTHS[peak.month] : undefined },
-          ' is where it runs deepest, pressing up under the walk and draining through every break in it.',
-        ],
+        [{ figure: present(contributions) }, ` ${plural(contributions, 'contribution')}, all flowing the same way.`],
+        [{ figure: peak ? MONTHS[peak.month] : undefined }, ' ran deepest: your busiest month.'],
       ],
     },
     counter: { total: 12, unit: 'months flowing' },
@@ -396,7 +391,7 @@ export const yourClassCopy = (figures: ArchetypeFigures, type: Archetype | null)
         : ['You’re a ', { figure: 'builder', key: true }],
       body: [...(line ? [line] : []), ['The way out is ahead.']],
     },
-    counter: { total: 100, unit: 'relic assembling', percent: true },
+    counter: { total: 100, unit: 'your card', percent: true },
     tally: [
       [{ figure: present(reviews) }, ` ${plural(reviews, 'review')}`],
       [{ figure: present(merged) }, ` ${plural(merged, 'change')}`],
