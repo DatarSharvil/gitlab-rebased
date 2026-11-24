@@ -1,5 +1,7 @@
 import { gql } from 'graphql-request';
+import { theYear } from '~/shared/years';
 import type { Connection } from '../client';
+import type { ETLConfig } from '../config';
 import type { Asked } from '../run/batching';
 import type { Bounded } from '../run/truncation';
 
@@ -9,7 +11,7 @@ const groupsByAlias =
     const asked = Array.from({ length: count }, (_, at) => at);
 
     return gql`
-      query ${operation}($username: String!, $after: String, ${asked.map((at) => `$fullPath${at}: ID!`).join(', ')}) {
+      query ${operation}($username: String!, $startDate: Time!, $endDate: Time!, $after: String, ${asked.map((at) => `$fullPath${at}: ID!`).join(', ')}) {
         ${asked.map((at) => `group${at}: group(fullPath: $fullPath${at}) { ...Walked }`).join('\n')}
       }
 
@@ -22,7 +24,6 @@ const groupsByAlias =
           }
           nodes {
             iid
-            createdAt
           }
         }
       }
@@ -32,26 +33,30 @@ const groupsByAlias =
 /** A granular token has every `workItems(types: [EPIC])` result filtered out, silently. */
 export const epicAuthoredQuery = groupsByAlias(
   'EpicsAsAuthor',
-  'epics(first: 100, after: $after, authorUsername: $username, includeDescendantGroups: false)',
+  'epics(first: 100, after: $after, authorUsername: $username, createdAfter: $startDate, createdBefore: $endDate, includeDescendantGroups: false)',
 );
 
-/** Twenty score 183 of gitlab.com's complexity limit of 250, and twenty-five 228. Measured 2026-10-20. */
+/** Twenty score 163 of gitlab.com's complexity limit of 250, and twenty-five 203. Measured 2026-11-24. */
 export const AUTHORED_GROUPS = 20;
 
 /** Nothing else filters epics by assignee, and a granular token may not read a work item. */
 export const epicAssignedWorkItemsQuery = groupsByAlias(
   'EpicsAsWorkItemAssignee',
-  'workItems(types: [EPIC], first: 100, after: $after, assigneeUsernames: [$username])',
+  'workItems(types: [EPIC], first: 100, after: $after, assigneeUsernames: [$username], createdAfter: $startDate, createdBefore: $endDate)',
 );
 
-/** Ten score 183 of gitlab.com's complexity limit of 250, and fifteen 273. Measured 2026-10-20. */
+/** Ten score 163 of gitlab.com's complexity limit of 250, and fifteen 243. Measured 2026-11-24. */
 export const ASSIGNED_GROUPS = 10;
 
 export const askedByGroup =
-  (query: (count: number) => string, username: string) =>
+  (query: (count: number) => string, { username, year }: ETLConfig) =>
   (fullPaths: readonly string[]): Asked => ({
     query: query(fullPaths.length),
-    variables: { username, ...Object.fromEntries(fullPaths.map((fullPath, at) => [`fullPath${at}`, fullPath])) },
+    variables: {
+      username,
+      ...theYear(year),
+      ...Object.fromEntries(fullPaths.map((fullPath, at) => [`fullPath${at}`, fullPath])),
+    },
   });
 
 interface WalkedGroup {
@@ -152,7 +157,6 @@ export const epicNotesQuery = gql`
 
 export interface EpicRef {
   iid: string;
-  createdAt: string;
 }
 
 export interface EpicNote {

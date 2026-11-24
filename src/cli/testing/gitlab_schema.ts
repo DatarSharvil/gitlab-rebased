@@ -98,8 +98,8 @@ export const GITLAB_SCHEMA = buildSchema(`
     fullPath: ID!
     visibility: String
     epic(iid: ID!): Epic
-    epics(iids: [ID!], authorUsername: String, includeDescendantGroups: Boolean, ${PAGED}): EpicConnection
-    workItems(types: [IssueType!], assigneeUsernames: [String!], ${PAGED}): WorkItemConnection
+    epics(iids: [ID!], authorUsername: String, createdAfter: Time, createdBefore: Time, includeDescendantGroups: Boolean, ${PAGED}): EpicConnection
+    workItems(types: [IssueType!], assigneeUsernames: [String!], createdAfter: Time, createdBefore: Time, ${PAGED}): WorkItemConnection
   }
 
   type Epic {

@@ -136,8 +136,13 @@ export const gitlabDouble = (
     Date.parse(String(after)) <= Date.parse(at) && Date.parse(at) <= Date.parse(String(before));
   const mergeRequestsOf = (variant: WorldMergeRequest['variant'], { mergedAfter, mergedBefore }: Args) =>
     world.mergeRequests.filter((mr) => mr.variant === variant && between(mr.mergedAt, mergedAfter, mergedBefore));
-  const epicsOf = (group: WorldGroup, variant: WorldEpic['variant']) =>
-    world.epics.filter((epic) => epic.group.fullPath === group.fullPath && epic.variant === variant);
+  const epicsOf = (group: WorldGroup, variant: WorldEpic['variant'], { createdAfter, createdBefore }: Args) =>
+    world.epics.filter(
+      (epic) =>
+        epic.group.fullPath === group.fullPath &&
+        epic.variant === variant &&
+        between(epic.createdAt, createdAfter, createdBefore),
+    );
 
   const profile = {
     id: THE_SUBJECT_ID,
@@ -219,8 +224,9 @@ export const gitlabDouble = (
     },
     Group: {
       epic: (group, { iid }) => epicsIn(group, [iid])[0] ?? null,
-      epics: (group, args) => connection(args.iids ? epicsIn(group, args.iids) : epicsOf(group, 'Authored'), args),
-      workItems: (group, args) => connection(epicsOf(group, 'Assigned'), args),
+      epics: (group, args) =>
+        connection(args.iids ? epicsIn(group, args.iids) : epicsOf(group, 'Authored', args), args),
+      workItems: (group, args) => connection(epicsOf(group, 'Assigned', args), args),
     },
     Epic: {
       ...discussed,
