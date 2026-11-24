@@ -113,5 +113,5 @@ export const newestArchetypeOf = async (
   const served = await reports.pageFor({ subject: newest.username, year: newest.year, page: '' });
 
   if (served === undefined || served.provenance.gatheredAt !== newest.gatheredAt) return null;
-  return shareCardFigures(served.data as ShareCardSources, served.year).card.archetype;
+  return shareCardFigures(served.data as ShareCardSources, served.year, served.provenance.instanceUrl).card.archetype;
 };
