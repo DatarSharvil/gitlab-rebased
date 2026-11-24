@@ -4,7 +4,7 @@ import { ROOT, type SourceFile, sourcesOf, views } from '~/rules/tree';
 import type { PublishedFile } from '../published_data';
 import { capturedRequests, type RequestCounts } from '../reference/run';
 import { consumption, fieldsOf } from './consumers';
-import { type CostClass, fetchingOf, sourceOf } from './fetching';
+import { type CostClass, sourceOf } from './fetching';
 import { fieldKey, fileOf, publishedRecords } from './published_fields';
 
 export const MAP_FILE = join(ROOT, 'doc', 'generated', 'DataInterfaceMap.md');
@@ -106,10 +106,9 @@ export const interfaceMap = async (): Promise<InterfaceMap> => {
         }
 
         const source = sourceOf(file, records.collection, field);
-        const readBack = fetchingOf(file, records.collection)?.readBack?.[field];
         const shown = [...(shownBy.get(key) ?? [])].sort();
 
-        if (shown.length === 0 && readBack === undefined) unread.push(key);
+        if (shown.length === 0) unread.push(key);
 
         rows.set(key, {
           collection: records.collection,
@@ -117,7 +116,7 @@ export const interfaceMap = async (): Promise<InterfaceMap> => {
           buckets: records.bucket ? [records.bucket] : [],
           fetched: source?.fetched ?? '',
           cost: source?.cost ?? 'free',
-          takenBy: readBack === undefined ? [...(takenTo.get(key) ?? [])].sort() : [`read back by ${readBack}`],
+          takenBy: [...(takenTo.get(key) ?? [])].sort(),
           islands: shown,
           readOn: [...(shownOn.get(key) ?? [])].sort().map((pair) => {
             const [island, page] = pair.split(' ');

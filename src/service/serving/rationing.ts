@@ -23,7 +23,6 @@ export interface Rationing {
     client: string,
     ask: () => Promise<Asked<Answer>>,
   ): Promise<Answer | undefined | Rationed>;
-  publishing(viewer: string): { accepted(): void; refused(): void } | Rationed;
   replaying(viewer: string): Rationed | undefined;
 }
 
@@ -32,8 +31,6 @@ const A_MINUTE_MS = 60_000;
 const SESSION_VOUCHED_MS = 10 * A_MINUTE_MS;
 
 const SECOND_MS = 1000;
-
-const COOLDOWN_MS = 10 * A_MINUTE_MS;
 
 const AT_ONCE = 4;
 
@@ -103,8 +100,6 @@ export const aRationing = (clock: () => number = Date.now): Rationing => {
   const answered = new Map<string, { readonly at: number; readonly answer: Lasting | 'refused' }>();
   const underway = new Map<string, Promise<Asked<Lasting>>>();
   const heldInTurn = inTurn(AT_ONCE);
-  const accepted = new Map<string, number>();
-  const publishing = new Set<string>();
   const rounds = new Map<string, ReturnType<typeof aMinutesAsks>>();
 
   const recalled = <Answer extends Lasting>(hash: string, lastsMs: number): Answer | 'refused' | undefined => {
@@ -162,19 +157,6 @@ export const aRationing = (clock: () => number = Date.now): Rationing => {
       }
 
       return once(hash, ask);
-    },
-    publishing: (viewer) => {
-      forgetting(accepted, (at) => clock() - at >= COOLDOWN_MS);
-
-      if (publishing.has(viewer) || accepted.has(viewer)) return RATIONED;
-      publishing.add(viewer);
-      return {
-        accepted: () => {
-          publishing.delete(viewer);
-          renewed(accepted, viewer, clock());
-        },
-        refused: () => publishing.delete(viewer),
-      };
     },
     replaying: (viewer) => {
       forgetting(rounds, (asks) => asks.idle());

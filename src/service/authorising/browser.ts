@@ -1,5 +1,3 @@
-import { type Authorisation, authorisationSchema } from './authorisation';
-
 export interface Tab {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -9,9 +7,6 @@ export interface Tab {
 export interface Browser {
   readonly tab: Tab;
 }
-
-/** The gather grant: only the tab that asked for it holds it, and a closed tab takes it along. */
-const HELD = 'rebased.authorisation';
 
 /** `setTimeout` treats a delay past this as zero. */
 const LONGEST_TIMER_MS = 2 ** 31 - 1;
@@ -34,22 +29,4 @@ export const untilExpiry = (expiresAt: number, now: number = Date.now()): number
   const left = expiresAt - now;
 
   return left > LONGEST_TIMER_MS ? undefined : Math.max(left, 0);
-};
-
-export const holdsAGrant = (tab: Pick<Tab, 'getItem'>): boolean => tab.getItem(HELD) !== null;
-
-export const holdAuthorisation = (tab: Tab, authorisation: Authorisation): void => {
-  tab.setItem(HELD, JSON.stringify(authorisation));
-};
-
-export const releaseAuthorisation = (tab: Tab): void => {
-  tab.removeItem(HELD);
-};
-
-export const authorisationIn = (tab: Tab, now: number = Date.now()): Authorisation | undefined => {
-  const read = authorisationSchema.safeParse(heldIn(tab, HELD));
-
-  if (read.success && now < read.data.expiresAt) return read.data;
-  releaseAuthorisation(tab);
-  return undefined;
 };

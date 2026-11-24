@@ -67,8 +67,6 @@ const visibilityOf = (world: FixtureWorld): 'public' | 'private' =>
 
 const titled = (titles: string[]) => withinBound(titles.map((title) => ({ title })));
 
-const named = (usernames: string[]) => withinBound(usernames.map((username) => ({ username })));
-
 const times = <T>(count: number, build: (index: number) => T): T[] =>
   Array.from({ length: count }, (_, index) => build(index));
 
@@ -223,9 +221,6 @@ const buildEpics = async (world: FixtureWorld, ids: Ids, count: number): Promise
       title: title(),
       webUrl: `${world.instanceUrl}/groups/${group.fullPath}/-/epics/${iid}`,
       group: { id: group.gid, fullPath: group.fullPath, visibility },
-      author: {
-        username: epicTypes.includes('Authored') ? world.username : faker.helpers.arrayElement(world.collaborators),
-      },
       labels: titled(pickLabels()),
     };
   });
@@ -282,11 +277,6 @@ const buildIssues = async (world: FixtureWorld, ids: Ids, epics: Epics, count: n
       author: {
         username: issueTypes.includes('Authored') ? world.username : faker.helpers.arrayElement(world.collaborators),
       },
-      assignees: named(
-        issueTypes.includes('Assigned')
-          ? [world.username, ...pickCollaborators(world, 2)]
-          : pickCollaborators(world, 3),
-      ),
       labels: titled(pickLabels()),
     };
   });

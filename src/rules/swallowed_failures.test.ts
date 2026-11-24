@@ -20,7 +20,7 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
   },
   'src/service/authorising/session.ts': {
     handlers: 3,
-    why: `${IN_THE_TAB}; an unreadable answer is thrown just after, and an unreachable service is not known`,
+    why: `${IN_THE_TAB}; an unreadable answer is thrown just after, and a service it cannot reach holds no session`,
   },
   'src/service/authorising/useViewer.ts': { handlers: 1, why: IN_THE_TAB },
   'src/service/bugRun/scoring.ts': { handlers: 1, why: 'An unreadable body is answered 400' },
@@ -28,23 +28,11 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
     handlers: 1,
     why: 'A body zlib could not encode is cut off, as one whose reader went away',
   },
-  'src/service/gather/GatherCard.vue': { handlers: 2, why: IN_THE_TAB },
-  'src/service/gather/gathering.ts': { handlers: 1, why: `${IN_THE_TAB}; the run keeps why it stopped` },
-  'src/service/gather/sending.ts': {
-    handlers: 2,
-    why: `${IN_THE_TAB}; an unreadable answer is thrown just after, and a gather told of is a count nobody waits on`,
-  },
-  'src/service/gather/shelf.ts': { handlers: 1, why: `${IN_THE_TAB}; rejects the opening, under the name \`refuse\`` },
-  'src/service/gathered/telling.ts': { handlers: 1, why: 'An unreadable body is answered 400' },
   'src/service/index/GatherAYear.vue': { handlers: 1, why: `${IN_THE_TAB}, and offers to ask again` },
   'src/service/index/YearsYouHold.vue': { handlers: 1, why: `${IN_THE_TAB}, and offers to take it down again` },
   'src/service/operator/teamBatch.ts': {
     handlers: 2,
     why: 'A team.yml that does not answer or arrives cut short is unread, which the page says and `Team batch refused` writes',
-  },
-  'src/service/publish/accepting.ts': {
-    handlers: 2,
-    why: 'An unreadable body, or an instance that did not answer for a report, is a refusal, and `Report refused` says so',
   },
   'src/service/running/asking.ts': { handlers: 1, why: 'An unreadable body is answered 400' },
   'src/service/running/gathering.ts': {
@@ -67,7 +55,6 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
     handlers: 2,
     why: 'A host named in words where the address is unreadable; a rollback after a failure that is rethrown',
   },
-  'src/service/serving/viewing.ts': { handlers: 1, why: 'An address that is not one names no instance' },
   'src/service/serving/yourYears.ts': {
     handlers: 3,
     why: `${IN_THE_TAB}; nothing readable is no years held, and an unreadable refusal names the status`,

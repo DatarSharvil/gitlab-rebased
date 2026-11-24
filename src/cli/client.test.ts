@@ -527,45 +527,15 @@ describe('the client the CLI actually builds', () => {
     ]);
   });
 
-  it('carries the token in the header the route it asks reads', async () => {
+  it('carries the token in the header GitLab reads it from', async () => {
     const answering = vi.fn((_url: string, _init: RequestInit) =>
       Promise.resolve(new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } })),
     );
     vi.stubGlobal('fetch', answering);
 
-    const client = overHttp();
-    await client.fetchRest('https://gitlab.example.com/api/v4/user');
-    await client.fetchRest('https://gitlab.example.com/oauth/token/info', 'bearer');
+    await overHttp().fetchRest('https://gitlab.example.com/api/v4/user');
 
-    expect(answering.mock.calls.map(([, init]) => init.headers)).toEqual([
-      { 'PRIVATE-TOKEN': 'glpat-notarealtoken' },
-      { Authorization: 'Bearer glpat-notarealtoken' },
-    ]);
-  });
-
-  // An OAuth token is read out of a bearer header alone.
-  it('carries it in the one header it is told to, on every route and on GraphQL', async () => {
-    const sent = vi.fn((_url: string, _init: RequestInit) =>
-      Promise.resolve(
-        new Response(JSON.stringify({ data: {} }), { status: 200, headers: { 'content-type': 'application/json' } }),
-      ),
-    );
-    vi.stubGlobal('fetch', sent);
-    const going = AbortSignal.timeout(GitLabApiClient.REQUEST_TIMEOUT_MS);
-
-    const bearer = httpTransport('an-oauth-token', 'https://gitlab.example.com', 'bearer');
-    await bearer.gql('query Me { currentUser { id } }', {}, going);
-    await bearer.rest('https://gitlab.example.com/api/v4/user', going, 'private-token');
-
-    const eitherWay = httpTransport('glpat-notarealtoken', 'https://gitlab.example.com');
-    await eitherWay.gql('query Me { currentUser { id } }', {}, going);
-
-    expect(sent.mock.calls.map(([, init]) => new Headers(init.headers).get('authorization'))).toEqual([
-      'Bearer an-oauth-token',
-      'Bearer an-oauth-token',
-      null,
-    ]);
-    expect(new Headers(sent.mock.calls[2]?.[1].headers).get('private-token')).toBe('glpat-notarealtoken');
+    expect(answering.mock.calls.map(([, init]) => init.headers)).toEqual([{ 'PRIVATE-TOKEN': 'glpat-notarealtoken' }]);
   });
 
   it('hands the headers of an answer to whoever listens, on GraphQL and on REST', async () => {
@@ -583,7 +553,7 @@ describe('the client the CLI actually builds', () => {
     const going = AbortSignal.timeout(GitLabApiClient.REQUEST_TIMEOUT_MS);
 
     await transport.gql('query Me { currentUser { id } }', {}, going, listening);
-    await transport.rest('https://gitlab.example.com/api/v4/user', going, 'private-token', listening);
+    await transport.rest('https://gitlab.example.com/api/v4/user', going, listening);
 
     expect(heard).toEqual(['42', '42']);
   });

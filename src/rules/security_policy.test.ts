@@ -30,7 +30,7 @@ const MEASUREMENT = 'src/service/measuring/measurement.ts';
 
 const MEASURES = /\bmeasured\s*\(/;
 
-const GRANTING_ROUTES = ['src/service/pages/authorised.astro', 'src/service/pages/gather.astro'];
+const SIGN_IN_RETURN = 'src/service/pages/authorised.astro';
 
 const STORY = 'src/web/index/';
 
@@ -132,17 +132,14 @@ describe('the policy the service answers with', () => {
     ).toEqual(["element 'self'", "element 'unsafe-inline'"]);
   });
 
-  it('measures no page that obtains a gather grant, which a third-party script could read out of the tab', () => {
-    const granting = sourcesOf('routes').filter(({ name }) => GRANTING_ROUTES.includes(name));
+  it('measures no page that finishes a sign-in, whose code and verifier a third-party script could read', () => {
+    const route = sourcesOf('routes').find(({ name }) => name === SIGN_IN_RETURN);
 
+    expect(route, 'The route that exchanges a sign-in code has moved: name it here.').toBeDefined();
     expect(
-      granting.map(({ name }) => name),
-      'A route that obtains a gather grant has moved: name it here.',
-    ).toEqual(GRANTING_ROUTES);
-    expect(
-      granting.filter(({ source }) => MEASURES.test(source)).map(({ name }) => name),
-      'These routes hold or obtain a gather grant in sessionStorage, which any script on the page reads. Measure them nowhere.',
-    ).toEqual([]);
+      MEASURES.test(route?.source ?? ''),
+      'This route reads the sign-in code off its address and its verifier out of sessionStorage, both of which any script on the page reads. Measure it nowhere.',
+    ).toBe(false);
   });
 
   it('allows inline style in an attribute alone, which is where ECharts positions a tooltip', () => {

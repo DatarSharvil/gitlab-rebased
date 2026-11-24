@@ -207,8 +207,7 @@ It is generated — `pnpm map:generate` — and committed, and `pnpm test` fails
 code disagree, so a merge request that adds a field carries that field's cost in its diff.
 
 Two of its columns are declared rather than derived. `src/cli/interface_map/fetching.ts` says
-how each field is fetched and what that costs, and which fields exist only for a later
-processor or the publish check to read back. The suite holds that declaration to the schemas in both
+how each field is fetched and what that costs. The suite holds that declaration to the schemas in both
 directions, so it can be out of date about how a field is fetched but never about which
 fields there are — if you add one, say where it comes from there.
 

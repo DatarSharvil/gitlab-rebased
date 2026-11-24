@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import EnterBar from '~/web/components/EnterBar.vue';
 import { measure } from '~/web/components/measure';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
@@ -16,7 +16,6 @@ import YearsYouHold from './YearsYouHold.vue';
 
 interface Props {
   application?: Application;
-  offersAGather?: boolean;
 }
 
 const props = defineProps<Props>();
@@ -48,6 +47,7 @@ const asked = ref<number>();
 const gathering = ref<Gathering>(REST);
 const loading = computed(() => showsARun(gathering.value));
 const leaving = ref(false);
+const gatherAYear = useTemplateRef<InstanceType<typeof GatherAYear>>('gatherAYear');
 
 const follow = (year: number, now: Gathering): void => {
   asked.value = year;
@@ -79,6 +79,7 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
     :handle="viewer?.username"
     :greeting="phase === 'signed-out' ? 'Hello, builder.' : undefined"
     :leaving="leaving"
+    @start-run="gatherAYear?.start()"
   >
     <p v-if="phase === 'no-sign-in'" :class="LEDE">
       No sign-in here. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
@@ -105,10 +106,10 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
           There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.
         </p>
         <GatherAYear
+          ref="gatherAYear"
           v-model:leaving="leaving"
           :joined-at="viewer.joinedAt"
           :years="years"
-          :offers-a-gather="offersAGather"
           @stored="stored"
           @gathering="follow"
         />

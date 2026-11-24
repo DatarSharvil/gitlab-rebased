@@ -66,24 +66,6 @@ interface WalkedGroup {
 
 export type WalkedGroups = Record<`group${number}`, WalkedGroup | null>;
 
-// A subgroup numbers its epics apart from its parent, so an iid names one epic only in the group holding it.
-export const epicsByIid = (operation: string, atOnce: number, fields: string) => {
-  const query = gql`
-    query ${operation}($fullPath: ID!, $iids: [ID!]) {
-      group(fullPath: $fullPath) {
-        id
-        epics(iids: $iids, first: ${atOnce}, includeDescendantGroups: false) {
-          nodes {
-            ${fields}
-          }
-        }
-      }
-    }
-  `;
-
-  return (fullPath: string, iids: readonly string[]): Asked => ({ query, variables: { fullPath, iids } });
-};
-
 export interface EpicsByIid<Node> {
   group: { id: string; epics: { nodes: Node[] } } | null;
 }
@@ -91,48 +73,56 @@ export interface EpicsByIid<Node> {
 /** Five score 212 of gitlab.com's complexity limit of 250, and six 253. Measured 2026-10-20. */
 export const EPIC_BATCH = 5;
 
-export const askedForEpicDetails = epicsByIid(
-  'EpicDetails',
-  EPIC_BATCH,
-  `
-    id
-    iid
-    createdAt
-    closedAt
-    author {
-      username
-    }
-    labels(first: 100) {
-      pageInfo {
-        hasNextPage
-      }
-      nodes {
-        title
-      }
-    }
-    state
-    title
-    webUrl
-    confidential
-    group {
+// A subgroup numbers its epics apart from its parent, so an iid names one epic only in the group holding it.
+const epicDetailsQuery = gql`
+  query EpicDetails($fullPath: ID!, $iids: [ID!]) {
+    group(fullPath: $fullPath) {
       id
-      fullPath
-      visibility
-    }
-    notes(filter: ONLY_COMMENTS, first: 100) {
-      pageInfo {
-        hasNextPage
-        endCursor
-      }
-      nodes {
-        internal
-        author {
-          username
+      epics(iids: $iids, first: ${EPIC_BATCH}, includeDescendantGroups: false) {
+        nodes {
+          id
+          iid
+          createdAt
+          closedAt
+          labels(first: 100) {
+            pageInfo {
+              hasNextPage
+            }
+            nodes {
+              title
+            }
+          }
+          state
+          title
+          webUrl
+          confidential
+          group {
+            id
+            fullPath
+            visibility
+          }
+          notes(filter: ONLY_COMMENTS, first: 100) {
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
+            nodes {
+              internal
+              author {
+                username
+              }
+            }
+          }
         }
       }
     }
-  `,
-);
+  }
+`;
+
+export const askedForEpicDetails = (fullPath: string, iids: readonly string[]): Asked => ({
+  query: epicDetailsQuery,
+  variables: { fullPath, iids },
+});
 
 export const epicNotesQuery = gql`
   query EpicNotes($fullPath: ID!, $iid: ID!, $after: String) {
@@ -179,9 +169,6 @@ export interface Epic {
   iid: string;
   createdAt: string;
   closedAt: string | null;
-  author: {
-    username: string;
-  };
   state: string;
   title: string;
   webUrl: string;

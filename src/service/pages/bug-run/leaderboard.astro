@@ -1,7 +1,6 @@
 ---
 import '~/web/styles/theme.css';
 import ThemeClass from '~/web/components/ThemeClass.astro';
-import { allowTheInstance } from '../../authorising/instancePolicy';
 import { applicationOffered } from '../../authorising/registration';
 import LeaderboardPage from '../../bugRun/LeaderboardPage.vue';
 import { showTheBoard } from '../../bugRun/showing';
@@ -10,8 +9,6 @@ import { theStore } from '../../serving/store';
 const application = applicationOffered();
 const store = theStore();
 const { shown, signedIn, status, headers } = await showTheBoard(Astro.request, { application, sessions: store, store });
-
-allowTheInstance(Astro.csp, application?.instanceUrl);
 
 Astro.response.status = status;
 for (const [name, value] of Object.entries(headers)) Astro.response.headers.set(name, value);

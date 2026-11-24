@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '~/web/components/composables/useReducedMotion';
 import EnterBar from '~/web/components/EnterBar.vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
@@ -15,7 +15,6 @@ import { type Gathering, gatheringOf, showsARun } from '../surface/runShown';
 interface Props {
   joinedAt: string;
   years: readonly YearHeld[];
-  offersAGather?: boolean;
 }
 
 const props = defineProps<Props>();
@@ -124,10 +123,14 @@ const reduced = useReducedMotion();
 
 const OUT_BEATS_MS = 260;
 
-const leave = (event: MouseEvent, at: string): void => {
-  if (event.defaultPrevented || event.button !== 0 || reduced.value) return;
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
+const start = (): void => {
+  if (run.value?.state !== 'stored') return;
+  const at = run.value.at + FROM_LOADER;
+
+  if (reduced.value) {
+    location.assign(at);
+    return;
+  }
   leaving.value = true;
   // A page restored from the back-forward cache keeps the state it was left in.
   addEventListener(
@@ -140,6 +143,19 @@ const leave = (event: MouseEvent, at: string): void => {
   setTimeout(() => location.assign(at), OUT_BEATS_MS);
 };
 
+const startClicked = (event: MouseEvent): void => {
+  if (event.defaultPrevented || event.button !== 0 || reduced.value) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  start();
+};
+
+const startBar = useTemplateRef<InstanceType<typeof EnterBar>>('startBar');
+
+watch(startBar, (bar) => bar?.$el.focus({ preventScroll: true }), { flush: 'post' });
+
+defineExpose({ start });
+
 const invitation = computed(() => {
   if (run.value?.state === 'stopped' && chosen.value === asked.value) return `Your ${asked.value} stopped. Ask again`;
   const held = props.years.some(({ year }) => year === String(chosen.value));
@@ -150,15 +166,8 @@ const invitation = computed(() => {
 
 <template>
   <div :class="showsARun(gathering) && 'gl-flex gl-flex-col gl-gap-3'">
-    <template v-if="run?.state === 'queued' && offersAGather && asked === thisYear">
-      <RebasedButton variant="confirm" href="/gather" data-loader-action>Gather in browser</RebasedButton>
-    </template>
     <template v-if="run?.state === 'stored'">
-      <EnterBar
-        :href="run.at + FROM_LOADER"
-        :class="['start', { leaving }]"
-        data-loader-action
-        @click="leave($event, run.at + FROM_LOADER)"
+      <EnterBar ref="startBar" :href="run.at + FROM_LOADER" :class="['start', { leaving }]" @click="startClicked"
         >Start</EnterBar
       >
       <RebasedButton v-if="!leaving" class="glink" category="tertiary" @click="run = undefined">Back</RebasedButton>

@@ -167,9 +167,6 @@ const REST_ROUTES = [
   '/users/:user/events',
 ];
 
-/** Doorkeeper's route rather than the API's, so it sits outside the version prefix the rest are found by. */
-const OAUTH_TOKEN_INFO = '/oauth/token/info';
-
 const segmentsOf = (path: string): string[] => path.split('/').filter((segment) => segment !== '');
 
 const restRoute = (url: string): string => {
@@ -178,10 +175,6 @@ const restRoute = (url: string): string => {
     pathname = new URL(url).pathname;
   } catch {
     return 'REST';
-  }
-
-  if (pathname.endsWith(OAUTH_TOKEN_INFO)) {
-    return `REST ${OAUTH_TOKEN_INFO}`;
   }
 
   // Self-managed instances live under a subpath, so the version prefix is found rather than assumed.

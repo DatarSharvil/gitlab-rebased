@@ -6,9 +6,6 @@ const SERVICE = 'src/service';
 /** The one module that stores a report, and so the only one that computes its page data. */
 const REPORTS = `${SERVICE}/serving/reports.ts`;
 
-/** The one module that reads the mode, and so the only one that may take what a sent report is answered by. */
-const MODE = `${SERVICE}/serving/mode.ts`;
-
 /** Where the reports are, and so the one module a route may reach that opens a database. */
 const STORE = `${SERVICE}/serving/store.ts`;
 
@@ -20,15 +17,6 @@ const STANDING_IN = `${SERVICE}/testing/`;
 
 /** The chrome a report is rendered under, which is handed what it names rather than reading any of it. */
 const LAYOUT = 'src/web/layouts/Layout.astro';
-
-const takes =
-  (value: string) =>
-  (source: string): boolean =>
-    importsOf(source).some(({ bindings }) =>
-      bindings.some(({ imported, typeOnly }) => imported === value && !typeOnly),
-    );
-
-const takesTheAcceptor = takes('acceptedFrom');
 
 /** A report or its page data written to the store, as anything but the adapters answering for it calls it. */
 const WRITES_A_REPORT = /\.\s*(?:writeReport|savePages)\s*\(/;
@@ -100,15 +88,6 @@ describe('a report the service serves', () => {
       writers.map(({ name }) => name),
       `a report written past \`save\` in ${REPORTS} is stored without the page data it is served from: call \`save\` on \`theReports()\`.`,
     ).toEqual([REPORTS]);
-  });
-
-  it('is accepted through the module that reads the mode, and through nothing else a route reaches', () => {
-    const takers = reachedByEveryRoute().filter((name) => takesTheAcceptor(sourceOf(name)));
-
-    expect(
-      takers,
-      `a route that takes the acceptor itself accepts a sent report with the browser gather off: take \`theSending()\` from ${MODE}.`,
-    ).toEqual([MODE]);
   });
 
   // The licence itself is asserted in `answering.test.ts`; a regex can see who decides it, never what they decided.
@@ -231,9 +210,6 @@ describe('a report the service serves', () => {
   });
 
   it.each([
-    ['not its type alone', takesTheAcceptor, "import type { Accepting } from '../publish/accepting';", false],
-    ['the acceptor taken', takesTheAcceptor, "import { type Accepting, acceptedFrom } from '../publish/accepting';", true], // biome-ignore format: one case a line
-    ['not the mode read', takesTheAcceptor, "import { theSending } from '../serving/mode';", false],
     ['a database opened', opensADatabase, "import { Pool } from 'pg';", true],
     ['one opened at runtime instead', opensADatabase, "const { Pool } = await import('pg');", true],
     ['not its types alone', opensADatabase, "import type { Pool } from 'pg';", false],

@@ -58,7 +58,7 @@ describe('the service log', () => {
     // @ts-expect-error: nor a field that would stand in for the line's own.
     log.write('Service stopping', { signal: 'SIGTERM', severity: 'DEBUG' });
     // @ts-expect-error: a field it declares, left out.
-    log.write('Report refused', {});
+    log.write('Report taken down', {});
 
     const handed = { signal: 'SIGTERM' as const, username: 'dmeister93' };
     // @ts-expect-error: nor one carried in on an object built elsewhere.

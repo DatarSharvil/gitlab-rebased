@@ -19,13 +19,11 @@ import {
   type Heard,
   LAST_NEXT_PAGE,
   type Operation,
-  type TokenAuth,
 } from '../client';
 import { ApiRequestError, requestFailure, requestLabel } from '../run/request_failure';
 import { pageFrom } from './connections';
 import { GITLAB_SCHEMA } from './gitlab_schema';
 import { type CapturedResponse, clientErrorFrom } from './graphql_responses';
-import { NOT_A_PERSONAL_ACCESS_TOKEN, NOT_AN_OAUTH_TOKEN, OAUTH_TOKEN_INFO } from './token_endpoints';
 import type {
   World,
   WorldAchievement,
@@ -43,8 +41,6 @@ export interface DoubleOptions {
   nullRoots?: readonly string[];
   refusedRoutes?: readonly ('/groups/:group' | '/projects/:project')[];
   granularToken?: boolean;
-  /** Described by Doorkeeper's route alone: the personal access token route is for a token of another class. */
-  oauthToken?: boolean;
   /** Rejected by the validator, as a Community Edition instance rejects an enterprise field. */
   absentFields?: readonly `${string}.${string}`[];
   rateLimited?: {
@@ -102,7 +98,6 @@ export const gitlabDouble = (
     nullRoots = [],
     refusedRoutes = [],
     granularToken = false,
-    oauthToken = false,
     absentFields = [],
     rateLimited,
   }: DoubleOptions = {},
@@ -232,7 +227,7 @@ export const gitlabDouble = (
       ...discussed,
       state: () => 'opened',
       webUrl: (epic) => `${world.instanceUrl}/groups/${epic.group.fullPath}/-/epics/${epic.iid}`,
-      confidential: (epic) => epic.confidential ?? false,
+      confidential: () => false,
       labels: (_, args) => connection([], args),
     },
     WorkItem: {
@@ -340,18 +335,10 @@ export const gitlabDouble = (
   const detailsOf = <T extends { readonly gid: string }>(record: T | undefined, details: (record: T) => unknown) =>
     record && (readable(record) ? details(record) : WITHHELD);
 
-  const ROUTES: Readonly<Record<string, (ref: string, auth: TokenAuth) => unknown>> = {
+  const ROUTES: Readonly<Record<string, (ref: string) => unknown>> = {
     user: () => restProfile,
     'users/:ref': (ref) => (ref === String(restProfile.id) ? restProfile : undefined),
-    'personal_access_tokens/self': () => {
-      if (oauthToken) throw NOT_A_PERSONAL_ACCESS_TOKEN;
-      return { granular: granularToken };
-    },
-    // Doorkeeper reads the token out of a bearer header, so a request carrying it elsewhere has none.
-    'oauth/token/info': (_, auth) => {
-      if (!oauthToken || auth !== 'bearer') throw NOT_AN_OAUTH_TOKEN;
-      return OAUTH_TOKEN_INFO;
-    },
+    'personal_access_tokens/self': () => ({ granular: granularToken }),
     'groups/:ref': (ref) => detailsOf(groups.get(ref), groupDetails),
     'projects/:ref': (ref) => detailsOf(projects.get(ref), projectDetails),
   };
@@ -377,17 +364,17 @@ export const gitlabDouble = (
       .filter(({ project_id }) => project_id === null || readableProjects.has(project_id));
   };
 
-  const rest = async <T>(url: string, _signal: AbortSignal, auth: TokenAuth, heard?: Heard): Promise<T> => {
+  const rest = async <T>(url: string, _signal: AbortSignal, heard?: Heard): Promise<T> => {
     const route = requestLabel({ rest: url });
     const { pathname } = new URL(url);
     if (route === 'REST /users/:user/events') return eventsPage(new URL(url), heard) as T;
-    const path = pathname.endsWith('/oauth/token/info') ? 'oauth/token/info' : (pathname.split('/api/v4/')[1] ?? '');
+    const path = pathname.split('/api/v4/')[1] ?? '';
     // Decoded one segment at a time: a project path is one encoded segment, and decoding the whole makes it two.
     const [collection, ref = '', ...deeper] = path.split('/').map((segment) => decodeURIComponent(segment));
     const answer = ROUTES[path] ?? (deeper.length === 0 && ref !== '' ? ROUTES[`${collection}/:ref`] : undefined);
 
     if (answer === undefined) throw NO_SUCH_ROUTE(pathname);
-    const answered = refusedRoutes.some((refused) => route === `REST ${refused}`) ? WITHHELD : answer(ref, auth);
+    const answered = refusedRoutes.some((refused) => route === `REST ${refused}`) ? WITHHELD : answer(ref);
     if (answered === WITHHELD) throw REFUSED(route);
     if (answered === undefined) throw NOT_FOUND;
     return answered as T;

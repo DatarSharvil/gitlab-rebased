@@ -22,7 +22,6 @@ const FIELDS = {
   title: open(text(A_FIELD)),
   webUrl: open(httpUrlSchema),
   groupFullPath: open(text(A_FIELD)),
-  authorUsername: open(text(A_FIELD)),
   labels: open(listOf(text(A_FIELD))),
 };
 
@@ -47,7 +46,6 @@ export const EPICS: Bucketing<UniqueEpic, typeof FIELDS> = {
     title: epic.title,
     webUrl: epic.webUrl,
     groupFullPath: epic.group.fullPath,
-    authorUsername: epic.author.username,
     labels: epic.labels?.nodes.map((label) => label.title) ?? [],
   }),
   redact: () => ({ private: true }),

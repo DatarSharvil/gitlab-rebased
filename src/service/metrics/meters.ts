@@ -1,16 +1,13 @@
 import { Counter, Gauge, Histogram, Registry } from '@prometheus-io/client';
 import { UNATTRIBUTED } from '~/cli/census';
 import type { GatheredRecords } from '~/cli/run/gathered';
-import { FAILURE_REASONS, STOP_REASONS, type StopReason } from '~/shared/gatherEndings';
 import type { PagePath } from '~/web/projections/pageData';
-import type { Events, Refusal } from '../logging/events';
+import type { Events } from '../logging/events';
+import { STOP_REASONS, type StopReason } from '../running/stopping';
 
-type Where = 'server' | 'browser';
-
-type Outcome = Events['Gather ended']['outcome'] | 'gathered';
+type Outcome = Events['Gather ended']['outcome'];
 
 interface Ending {
-  readonly where: Where;
   readonly outcome: Outcome;
   readonly reason?: StopReason;
   readonly seconds?: number;
@@ -20,8 +17,7 @@ interface Ending {
 export interface Meters {
   readonly contentType: string;
   answered(route: string, method: string, status: number, seconds: number, page?: PagePath): void;
-  sent(outcome: 'accepted' | Refusal): void;
-  started(where: Where): void;
+  started(): void;
   gathered(ending: Ending): void;
   requested(processor: string): void;
   resent(processor: string): void;
@@ -41,12 +37,7 @@ const classOf = (status: number): string => `${Math.floor(status / 100)}xx`;
 
 const pageOf = (page?: PagePath): string => (page === undefined ? '' : page || 'story');
 
-const OUTCOMES: Record<Where, readonly Outcome[]> = {
-  server: ['stored', 'stopped', 'dropped'],
-  browser: ['gathered', 'stopped'],
-};
-
-const STOPPING: Record<Where, readonly StopReason[]> = { server: STOP_REASONS, browser: FAILURE_REASONS };
+const OUTCOMES: readonly Outcome[] = ['stored', 'stopped', 'dropped'];
 
 /** A run takes five to six minutes, and waits at most an hour on any one rate limit. */
 const RUN_SECONDS = [60, 120, 180, 240, 300, 360, 480, 600, 900, 1800, 3600, 7200];
@@ -81,28 +72,20 @@ export const meters = (registry: Registry = new Registry()): Meters => {
     labelNames: ['route', 'method', 'page'],
     registers,
   });
-  const reports = new Counter({
-    name: 'rebased_reports_sent_total',
-    help: 'Reports sent from a browser gather, by whether they were accepted or why they were refused',
-    labelNames: ['outcome'],
-    registers,
-  });
   const starts = new Counter({
     name: 'rebased_gathers_started_total',
-    help: 'Gathers started, by where they ran',
-    labelNames: ['where'],
+    help: 'Gathers started',
     registers,
   });
   const gathers = new Counter({
     name: 'rebased_gathers_total',
-    help: 'Gathers ended, by where they ran, outcome, and why one stopped',
-    labelNames: ['where', 'outcome', 'reason'],
+    help: 'Gathers ended, by outcome, and why one stopped',
+    labelNames: ['outcome', 'reason'],
     registers,
   });
   const lasted = new Histogram({
     name: 'rebased_gather_duration_seconds',
-    help: 'Seconds a gather that finished took, by where it ran',
-    labelNames: ['where'],
+    help: 'Seconds a gather that finished took',
     buckets: RUN_SECONDS,
     registers,
   });
@@ -148,13 +131,9 @@ export const meters = (registry: Registry = new Registry()): Meters => {
     registers,
   });
 
-  for (const where of ['server', 'browser'] as const) {
-    starts.inc({ where }, 0);
-    lasted.zero({ where });
-    for (const outcome of OUTCOMES[where]) {
-      if (outcome !== 'stopped') gathers.inc({ where, outcome }, 0);
-      else for (const reason of STOPPING[where]) gathers.inc({ where, outcome, reason }, 0);
-    }
+  for (const outcome of OUTCOMES) {
+    if (outcome !== 'stopped') gathers.inc({ outcome }, 0);
+    else for (const reason of STOP_REASONS) gathers.inc({ outcome, reason }, 0);
   }
   for (const processor of PROCESSORS) {
     for (const counter of [gatherRequests, retries, pacing, failures, processorSeconds]) counter.inc({ processor }, 0);
@@ -170,11 +149,10 @@ export const meters = (registry: Registry = new Registry()): Meters => {
       requests.inc({ ...labels, status: classOf(status) });
       durations.observe(labels, seconds);
     },
-    sent: (outcome) => reports.inc({ outcome }),
-    started: (where) => starts.inc({ where }),
-    gathered: ({ where, outcome, reason, seconds }) => {
-      gathers.inc({ where, outcome, ...(reason && { reason }) });
-      if (seconds !== undefined) lasted.observe({ where }, seconds);
+    started: () => starts.inc(),
+    gathered: ({ outcome, reason, seconds }) => {
+      gathers.inc({ outcome, ...(reason && { reason }) });
+      if (seconds !== undefined) lasted.observe(seconds);
     },
     requested: (processor) => gatherRequests.inc({ processor }),
     resent: (processor) => retries.inc({ processor }),

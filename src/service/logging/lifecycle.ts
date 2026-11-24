@@ -1,10 +1,8 @@
 import { signInOffered } from '../authorising/registration';
 import { exposeMetrics } from '../metrics/exposing';
 import { gateSet } from '../operator/gate';
-import { publishesChecked } from '../publish/checking';
 import { runsForgotten } from '../running/forgetting';
 import { runsResumed, runsStopped } from '../running/queue';
-import { gathersInTheBrowser } from '../serving/mode';
 import { type ServiceAccount, serviceAccountIn, warnBeforeExpiry } from '../serving/serviceAccount';
 import { sessionsLapsed } from '../session/lapsing';
 import type { Events } from './events';
@@ -28,8 +26,6 @@ const startedWith = (account: ServiceAccount, env?: Record<string, string | unde
     sign_in_why_not: 'whyNot' in signIn ? signIn.whyNot : undefined,
     gate: gate === undefined ? 'off' : 'refused' in gate ? 'refused' : 'on',
     gate_why_not: gate !== undefined && 'refused' in gate ? gate.refused : undefined,
-    publish_check: publishesChecked(env) ? 'on' : 'off',
-    browser_gather: gathersInTheBrowser(env) ? 'on' : 'off',
     service_account: 'withheld' in account ? 'withheld' : 'offered',
     service_account_why_not: 'withheld' in account ? account.withheld : undefined,
     service_account_detail: 'withheld' in account ? account.detail : undefined,

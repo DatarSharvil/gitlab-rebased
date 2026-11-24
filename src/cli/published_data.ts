@@ -56,7 +56,7 @@ const fieldPath = (segments: PropertyKey[]): string =>
   segments.map((segment) => (typeof segment === 'number' ? '[]' : String(segment))).join('.');
 
 /** Field paths only, never zod's wording and never a value: this message reaches a public CI job log. */
-export const problemPaths = (error: z.ZodError, data: unknown): string[] => {
+const problemPaths = (error: z.ZodError, data: unknown): string[] => {
   const paths = error.issues.flatMap((issue) => {
     if (issue.code === 'unrecognized_keys') {
       return issue.keys.map((key) => fieldPath([...issue.path, key]));

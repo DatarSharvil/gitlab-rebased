@@ -7,7 +7,7 @@ import GatherAYear from './GatherAYear.vue';
 
 const meta = {
   component: GatherAYear,
-  args: { joinedAt: A_VIEWER.joinedAt, years: [], offersAGather: false },
+  args: { joinedAt: A_VIEWER.joinedAt, years: [] },
   parameters: { layout: 'fullscreen' },
   render: (args) => ({
     setup: () => {
@@ -38,8 +38,6 @@ export const Queued: Story = {
   parameters: { replies: theQueue({ state: 'queued', position: 3, of: 9 }) },
   play: askedForAGather,
 };
-
-export const QueuedWithAGatherInBrowser: Story = { ...Queued, args: { offersAGather: true } };
 
 export const Running: Story = {
   parameters: { replies: theQueue({ state: 'running', sets: 4, of: 9 }) },

@@ -78,7 +78,6 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `title` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
 | `webUrl` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
 | `groupFullPath` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork` |
-| `authorUsername` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | read back by the publish check | — |
 | `labels` | public | One request for the details of five of a group’s epics of the year, which is where an epic’s every fact comes from | batched | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
 
 ### `issues` — 58 API requests
@@ -99,7 +98,6 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `milestone` | public, private | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
 | `confidential` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `publishedFileExamples` | `DataTables` |
 | `iid` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `publishedFileExamples` | `DataTables` |
-| `assigneeUsernames` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | read back by the publish check | — |
 | `id` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `publishedFileExamples` | `DataTables` |
 | `title` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
 | `webUrl` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |

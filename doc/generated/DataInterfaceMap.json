@@ -811,12 +811,6 @@
         },
         {
           "collection": "epics",
-          "field": "authorUsername",
-          "cost": "batched",
-          "readOn": []
-        },
-        {
-          "collection": "epics",
           "field": "labels",
           "cost": "batched",
           "readOn": [
@@ -1093,12 +1087,6 @@
               "page": "data"
             }
           ]
-        },
-        {
-          "collection": "issues",
-          "field": "assigneeUsernames",
-          "cost": "free",
-          "readOn": []
         },
         {
           "collection": "issues",

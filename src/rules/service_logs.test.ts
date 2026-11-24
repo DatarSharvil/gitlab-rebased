@@ -15,8 +15,6 @@ const CONTRACT = [
   'A field never names a subject: no username, path, title or URL, and a route by its pattern.',
 ].join(' ');
 
-const IN_THE_BROWSER = ['src/service/gather/GatherCard.vue', 'src/service/gather/gathering.ts'];
-
 const CONSOLE = /\bconsole\s*\.\s*\w+/;
 const A_STREAM = /\bprocess\s*\.\s*std(out|err)\b/;
 
@@ -49,10 +47,7 @@ describe('what the service writes to its log', () => {
       naming(A_STREAM),
       `Cloud Run reads a line of JSON as fields and anything else as an opaque string. ${CONTRACT}`,
     ).toEqual([THE_LOG]);
-    expect(
-      naming(CONSOLE),
-      `A console line on the server is a line nothing can query. ${CONTRACT} The two allowed run in the viewer's tab, whose console is theirs.`,
-    ).toEqual(IN_THE_BROWSER);
+    expect(naming(CONSOLE), `A console line on the server is a line nothing can query. ${CONTRACT}`).toEqual([]);
   });
 
   it("is never the command line's logger, which draws for a terminal and says what a server withholds", () => {

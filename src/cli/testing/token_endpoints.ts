@@ -10,12 +10,6 @@ export const MAY_NOT_READ_ITSELF = new ApiRequestError(
   { status: 403 },
 );
 
-export const NOT_AN_OAUTH_TOKEN = new ApiRequestError('401 Unauthorized — invalid_token [invalid_token]', {
-  status: 401,
-});
-
-export const OAUTH_TOKEN_INFO = { resource_owner_id: 1, scopes: ['read_api'], expires_in_seconds: 7200 };
-
 export type Answer = () => Promise<unknown>;
 
 export const describing =

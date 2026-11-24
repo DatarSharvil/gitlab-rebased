@@ -31,14 +31,13 @@ const seated = async (answer: Response): Promise<Seated> => {
 export const openSession = async (grant: SignInGrant, send: typeof fetch = fetch): Promise<Seated> =>
   seated(await send(SESSION_PATH, { method: 'POST', headers: presenting(grant) }));
 
-export const sessionHeld = async (send: typeof fetch = fetch): Promise<Seated | 'nobody' | 'unanswered'> => {
+export const sessionHeld = async (send: typeof fetch = fetch): Promise<Seated | undefined> => {
   try {
     const answer = await send(SESSION_PATH, { cache: 'no-store' });
 
-    if (answer.status === 204) return 'nobody';
-    return answer.status === 200 ? await seated(answer) : 'unanswered';
+    return answer.status === 200 ? await seated(answer) : undefined;
   } catch {
-    return 'unanswered';
+    return undefined;
   }
 };
 

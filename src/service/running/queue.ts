@@ -2,16 +2,15 @@ import { around, type GitLabTransport } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { aPause, type Pause } from '~/cli/rate_limit';
 import { ApiRequestError } from '~/cli/run/request_failure';
-import type { StopReason } from '~/shared/gatherEndings';
 import { usernameKey } from '~/shared/usernames';
-import { EVERY_SET } from '../gather/gathering';
 import { theStoreHealth } from '../logging/health';
 import { type Meters, theMeters } from '../metrics/meters';
 import { FIRST_YEAR } from '../serving/firstYear';
 import { reportsIn } from '../serving/reports';
 import { type ServiceAccount, theServiceAccount } from '../serving/serviceAccount';
 import { type GatherRun, type Store, theStore, type Wiped } from '../serving/store';
-import { aRun, gatherOnServer, type Ran, type RunHandle, type RunOf } from './gathering';
+import { aRun, EVERY_SET, gatherOnServer, type Ran, type RunHandle, type RunOf } from './gathering';
+import type { StopReason } from './stopping';
 
 const AT_ONCE = 'REBASED_SERVER_RUNS_AT_ONCE';
 
@@ -233,7 +232,7 @@ export const aRunQueue = (
   };
 
   const dropFrom = (each: Held, why: StopReason): void => {
-    if (!each.started && each.run.endedAt === undefined) meters.gathered({ where: 'server', outcome: 'dropped' });
+    if (!each.started && each.run.endedAt === undefined) meters.gathered({ outcome: 'dropped' });
     each.dropped = true;
     each.abandoned.abort();
     each.run = { ...each.run, endedAt: each.run.endedAt ?? new Date(now()).toISOString(), failure: why };
@@ -364,7 +363,7 @@ export const aRunQueue = (
 
       for (const each of stopped) {
         each.run = { ...each.run, endedAt: new Date(at).toISOString(), failure: 'shut down' };
-        meters.gathered({ where: 'server', outcome: 'stopped', reason: 'shut down' });
+        meters.gathered({ outcome: 'stopped', reason: 'shut down' });
       }
       await into.interrupt(
         stopped.map(({ run }) => run.id),
@@ -391,7 +390,7 @@ export const aRunQueue = (
       });
 
       for (const { username, instanceUrl, year, failure, askedBy } of claimed) {
-        if (failure === 'stopped answering') meters.gathered({ where: 'server', outcome: 'stopped', reason: failure });
+        if (failure === 'stopped answering') meters.gathered({ outcome: 'stopped', reason: failure });
         if (held.has(keyOf({ username, year })) || stopping || since !== wipes) continue;
         await queued({ username, instanceUrl, year: Number(year) }, askedBy).catch((cause: unknown) =>
           theStoreHealth.failed(cause),

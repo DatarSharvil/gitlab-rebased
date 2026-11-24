@@ -17,11 +17,7 @@ const tokenMetadataSchema = z.object({
   granular: z.boolean().optional(),
 });
 
-const oauthTokenSchema = z.object({
-  resource_owner_id: z.number(),
-});
-
-export type TokenClass = 'legacy' | 'granular' | 'oauth' | 'undetermined';
+export type TokenClass = 'legacy' | 'granular' | 'undetermined';
 
 export function assertTokenOwner(tokenOwner: string, target: string): void {
   if (sameUsername(tokenOwner, target)) {
@@ -37,7 +33,7 @@ export function assertTokenOwner(tokenOwner: string, target: string): void {
 }
 
 /** Only a granular scope narrows what the schema answers; an undetermined class is charged for one anyway. */
-export const grantsAreFiltered = (tokenClass: TokenClass): boolean => tokenClass !== 'legacy' && tokenClass !== 'oauth';
+export const grantsAreFiltered = (tokenClass: TokenClass): boolean => tokenClass !== 'legacy';
 
 /** A token this endpoint is not for, or one it may not describe: either way it is answering about the token. */
 const DECLINED = new Set([400, 401, 403]);
@@ -52,15 +48,6 @@ export async function readTokenClass(client: TokenApiClient, instanceUrl: string
     const self = await client.fetchRest<unknown>(`${instanceUrl}/api/v4/personal_access_tokens/self`);
     // Absent before 18.11, which is before granular tokens existed to report.
     return tokenMetadataSchema.safeParse(self).data?.granular === true ? 'granular' : 'legacy';
-  } catch (error) {
-    if (!declined(error)) {
-      throw error;
-    }
-  }
-
-  try {
-    const info = await client.fetchRest<unknown>(`${instanceUrl}/oauth/token/info`, 'bearer');
-    return oauthTokenSchema.safeParse(info).success ? 'oauth' : 'undetermined';
   } catch (error) {
     if (!declined(error)) {
       throw error;

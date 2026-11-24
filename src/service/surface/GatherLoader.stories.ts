@@ -17,9 +17,7 @@ const meta = {
     ({ gathering }) =>
     () =>
       h(StorySurface, { gathering, year: YEAR, handle: A_VIEWER.username }, () =>
-        gathering.kind === 'whole'
-          ? h(EnterBar, { href: `/${A_VIEWER.username}/${YEAR}`, 'data-loader-action': '' }, () => 'Start')
-          : null,
+        gathering.kind === 'whole' ? h(EnterBar, { href: `/${A_VIEWER.username}/${YEAR}` }, () => 'Start') : null,
       ),
 } satisfies Meta<GatherArgs>;
 

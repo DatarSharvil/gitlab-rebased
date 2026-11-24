@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
-import { type Browser, heldIn, holdAuthorisation } from './browser';
+import { type Browser, heldIn } from './browser';
 
 export interface Application {
   readonly instanceUrl: string;
@@ -13,15 +13,8 @@ export interface Credential {
 }
 
 export interface Authorisation extends Credential {
-  /** An instance's token lifetime is an administrator's setting: read off the `expires_in` that arrived. */
   readonly expiresAt: number;
 }
-
-/** Read back rather than trusted: anything running on a page can write where one is kept. */
-export const authorisationSchema = z.object({
-  accessToken: z.string().min(1),
-  expiresAt: z.number(),
-});
 
 export interface Viewer {
   readonly id: number;
@@ -34,13 +27,6 @@ export interface Viewer {
 
 /** Proves who the viewer is, and reads no project. */
 export const SIGN_IN_SCOPE = 'read_user';
-
-/** GitLab offers nothing narrower than this for a report of somebody's own work. */
-export const GATHER_SCOPE = 'read_api';
-
-const SCOPE = { 'sign-in': SIGN_IN_SCOPE, gather: GATHER_SCOPE };
-
-export type Purpose = keyof typeof SCOPE;
 
 export const failureIn = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
@@ -61,7 +47,6 @@ const PENDING = 'rebased.authorising';
 
 /** What the tab has to still have when the browser comes back, the redirect being a fresh document. */
 const pendingSchema = z.object({
-  purpose: z.enum(['sign-in', 'gather']),
   verifier: z.string().min(1),
   state: z.string().min(1),
   returnTo: z.string(),
@@ -70,7 +55,6 @@ const pendingSchema = z.object({
 /** A public client is not authenticated at the token endpoint at all, which is what PKCE replaces. */
 const tokenSchema = z.object({
   access_token: z.string().min(1),
-  expires_in: z.number().positive(),
 });
 
 const userSchema = z.object({
@@ -90,7 +74,7 @@ export interface SignInGrant extends Credential {
 }
 
 export interface Authorised {
-  readonly signInGrant: SignInGrant | undefined;
+  readonly signInGrant: SignInGrant;
   readonly returnTo: string;
 }
 
@@ -119,11 +103,10 @@ export const aPathHere = (returnTo: string, origin: string): string => {
 
 export const beginAuthorisation = async (
   application: Application,
-  purpose: Purpose,
   from: { readonly origin: string; readonly returnTo: string },
   browser: Browser,
 ): Promise<string> => {
-  const pending = { purpose, verifier: secret(), state: secret(), returnTo: from.returnTo };
+  const pending = { verifier: secret(), state: secret(), returnTo: from.returnTo };
   // A GitLab instance can be served from under a path, which resolving an absolute endpoint would drop.
   const request = new URL(`${application.instanceUrl}${AUTHORIZE}`);
 
@@ -133,7 +116,7 @@ export const beginAuthorisation = async (
     redirect_uri: new URL(RETURN_PATH, from.origin).href,
     response_type: 'code',
     state: pending.state,
-    scope: SCOPE[purpose],
+    scope: SIGN_IN_SCOPE,
     code_challenge: await challengeFor(pending.verifier),
     code_challenge_method: 'S256',
   }).toString();
@@ -164,7 +147,6 @@ export const completeAuthorisation = async (
   returned: URL,
   browser: Browser,
   send: typeof fetch = fetch,
-  now: number = Date.now(),
 ): Promise<Authorised> => {
   const pending = pendingSchema.safeParse(heldIn(browser.tab, PENDING));
   browser.tab.removeItem(PENDING);
@@ -194,13 +176,10 @@ export const completeAuthorisation = async (
     ),
   );
 
-  const returnTo = aPathHere(pending.data.returnTo, returned.origin);
-
-  if (pending.data.purpose === 'sign-in') {
-    return { signInGrant: { accessToken: token.access_token, scope: SIGN_IN_SCOPE }, returnTo };
-  }
-  holdAuthorisation(browser.tab, { accessToken: token.access_token, expiresAt: now + token.expires_in * 1000 });
-  return { signInGrant: undefined, returnTo };
+  return {
+    signInGrant: { accessToken: token.access_token, scope: SIGN_IN_SCOPE },
+    returnTo: aPathHere(pending.data.returnTo, returned.origin),
+  };
 };
 
 const PRESENTED = /^Bearer[ \t]+(\S+)$/;

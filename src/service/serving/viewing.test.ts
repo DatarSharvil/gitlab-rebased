@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Health, type InstanceFailure, instanceHealth } from '../logging/health';
-import { acceptedFrom } from '../publish/accepting';
 import { askForARun } from '../running/asking';
 import { SESSION } from '../session/jar';
 import {
@@ -16,7 +15,7 @@ import { writtenLines } from '../testing/stdout';
 import { takeDownAYear } from '../years/takingDown';
 import { aRationing, RATIONED, type Rationing } from './rationing';
 import { reportsIn } from './reports';
-import { sameInstance, whoPresentsIt, whoseSessionItIs } from './viewing';
+import { whoPresentsIt, whoseSessionItIs } from './viewing';
 
 const NOW = Date.parse('2027-01-02T03:04:05.000Z');
 
@@ -157,7 +156,6 @@ describe('what a session’s token costs at the instance', () => {
 
   it.each([
     ['asks for a run', askForARun, 'POST', '/runs'],
-    ['sends a report', acceptedFrom, 'POST', '/publish'],
     ['takes a year down', takeDownAYear, 'DELETE', '/years'],
   ] as const)('asks the instance about a session every time it %s', async (_case, route, method, path) => {
     const instance = anInstance();
@@ -299,22 +297,5 @@ describe('what a presented token costs at the instance', () => {
     await presentedBy(instance, rationing, 'unanswered', '203.0.113.1');
 
     expect(tokensAsked(instance)).toHaveLength(2);
-  });
-});
-
-describe('whether two addresses name one instance', () => {
-  it.each([
-    ['the same address twice', THE_INSTANCE.instanceUrl, THE_INSTANCE.instanceUrl, true],
-    ['a trailing slash on one', THE_INSTANCE.instanceUrl, `${THE_INSTANCE.instanceUrl}/`, true],
-    ['a host spelled in another case', THE_INSTANCE.instanceUrl, 'https://GitLab.example.com', true],
-    // An instance can be served from under a path, so the path is part of which instance it is.
-    ['an instance under a path', 'https://example.com/gitlab', 'https://example.com/gitlab/', true],
-    ['two different hosts', THE_INSTANCE.instanceUrl, 'https://gitlab.elsewhere.example', false],
-    ['one under a path the other is not', 'https://example.com/gitlab', 'https://example.com', false],
-    ['an address that is not one', THE_INSTANCE.instanceUrl, 'gitlab.example.com', false],
-    ['nothing at all', THE_INSTANCE.instanceUrl, '', false],
-    ['nothing at all on either side', '', '', false],
-  ])('is %s', (_case, one, other, expected) => {
-    expect(sameInstance(one, other)).toBe(expected);
   });
 });

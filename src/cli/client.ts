@@ -64,9 +64,6 @@ const pageInfoOf = <TNode>(connection: Connection<TNode>): Connection<TNode>['pa
   return shape.data.pageInfo;
 };
 
-/** Which header carries the token: GitLab's own API reads either, Doorkeeper reads a bearer one alone. */
-export type TokenAuth = 'private-token' | 'bearer';
-
 export type Heard = (headers: Headers) => void;
 
 export interface Operation {
@@ -82,13 +79,13 @@ export const charactersIn = (operations: readonly Operation[]): number =>
 export interface GitLabTransport {
   gql<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal, heard?: Heard): Promise<T>;
   envelope(operations: readonly Operation[], signal: AbortSignal, heard?: Heard): Promise<Answered[]>;
-  rest<T>(url: string, signal: AbortSignal, auth: TokenAuth, heard?: Heard): Promise<T>;
+  rest<T>(url: string, signal: AbortSignal, heard?: Heard): Promise<T>;
 }
 
 export type GitLabRequest =
   | { readonly gql: string; readonly variables: Record<string, unknown> }
   | { readonly envelope: readonly Operation[] }
-  | { readonly rest: string; readonly auth: TokenAuth };
+  | { readonly rest: string };
 
 export type Around = <T>(
   send: (signal: AbortSignal) => Promise<T>,
@@ -101,8 +98,7 @@ export const around = (transport: GitLabTransport, each: Around): GitLabTranspor
     each((sent) => transport.gql(query, variables, sent, heard), signal, { gql: query, variables }),
   envelope: (operations, signal, heard) =>
     each((sent) => transport.envelope(operations, sent, heard), signal, { envelope: operations }),
-  rest: (url, signal, auth, heard) =>
-    each((sent) => transport.rest(url, sent, auth, heard), signal, { rest: url, auth }),
+  rest: (url, signal, heard) => each((sent) => transport.rest(url, sent, heard), signal, { rest: url }),
 });
 
 export const responseStatus = (error: unknown): number | undefined => {
@@ -143,14 +139,11 @@ export const isRetryable = (error: unknown): boolean =>
   // RFC 9110 §9.2.2 permits repeating a request that got no response, whatever its method.
   (!(error instanceof ApiRequestError) || error.status === undefined || statusIsRetryable(error.status));
 
-const tokenHeader = (token: string, auth: TokenAuth): Record<string, string> =>
-  auth === 'bearer' ? { Authorization: `Bearer ${token}` } : { 'PRIVATE-TOKEN': token };
-
-export const httpTransport = (token: string, instanceUrl: string, sentAs?: TokenAuth): GitLabTransport => {
-  const carrying = (asked: TokenAuth): Record<string, string> => tokenHeader(token, sentAs ?? asked);
+export const httpTransport = (token: string, instanceUrl: string): GitLabTransport => {
+  const carrying = { 'PRIVATE-TOKEN': token };
   const endpoint = `${instanceUrl}/api/graphql`;
   const gqlClient = new GraphQLClient(endpoint, {
-    headers: carrying('private-token'),
+    headers: carrying,
   });
 
   return {
@@ -168,7 +161,7 @@ export const httpTransport = (token: string, instanceUrl: string, sentAs?: Token
     async envelope(operations: readonly Operation[], signal: AbortSignal, heard?: Heard): Promise<Answered[]> {
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { ...carrying('private-token'), 'content-type': 'application/json' },
+        headers: { ...carrying, 'content-type': 'application/json' },
         body: JSON.stringify(operations),
         signal,
       });
@@ -184,9 +177,9 @@ export const httpTransport = (token: string, instanceUrl: string, sentAs?: Token
       );
     },
 
-    async rest<T>(url: string, signal: AbortSignal, auth: TokenAuth, heard?: Heard): Promise<T> {
+    async rest<T>(url: string, signal: AbortSignal, heard?: Heard): Promise<T> {
       const response = await fetch(url, {
-        headers: carrying(auth),
+        headers: carrying,
         signal,
       });
 
@@ -307,8 +300,8 @@ export class GitLabApiClient {
     });
   }
 
-  fetchRest<T>(url: string, auth: TokenAuth = 'private-token'): Promise<T> {
-    return this.#fetch(requestLabel({ rest: url }), (signal) => this.#transport.rest<T>(url, signal, auth));
+  fetchRest<T>(url: string): Promise<T> {
+    return this.#fetch(requestLabel({ rest: url }), (signal) => this.#transport.rest<T>(url, signal));
   }
 
   async drainPages<TNode>(
@@ -337,7 +330,7 @@ export class GitLabApiClient {
         answered = await this.#fetch(
           label,
           (signal) =>
-            this.#transport.rest<TNode[]>(asked, signal, 'private-token', (headers) => {
+            this.#transport.rest<TNode[]>(asked, signal, (headers) => {
               next = headers.get('x-next-page') ?? '';
               total = headers.get('x-total') ?? '';
             }),

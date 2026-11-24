@@ -5,7 +5,7 @@ import DataView from '~/web/data/DataView.astro';
 import StoryView from '~/web/index/StoryView.astro';
 import Layout from '~/web/layouts/Layout.astro';
 import type { PagePath } from '~/web/projections/pageData';
-import { allowTheInstance } from '../../authorising/instancePolicy';
+import { allowAvatarsFrom } from '../../authorising/instancePolicy';
 import { applicationOffered } from '../../authorising/registration';
 import CookiePreferences from '../../measuring/CookiePreferences.astro';
 import MeasurementTags from '../../measuring/MeasurementTags.astro';
@@ -47,7 +47,7 @@ if (answer.kind === 'nothing') {
 }
 
 if (answer.kind === 'page') {
-  allowTheInstance(Astro.csp, application?.instanceUrl, answer.served.provenance.instanceUrl);
+  allowAvatarsFrom(Astro.csp, application?.instanceUrl, answer.served.provenance.instanceUrl);
   renderedPages.set(Astro.request, answer.page);
 }
 

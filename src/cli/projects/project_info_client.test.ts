@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { GitLabApiClient, type TokenAuth } from '../client';
+import { GitLabApiClient } from '../client';
 import { ApiRequestError } from '../run/request_failure';
 import { askedFor } from '../testing/asked_for';
 import { ASKS_NOTHING, testConfig, withoutRetryBackoff } from '../testing/etl_harness';
@@ -72,10 +72,10 @@ const clientOver = (projects: WorldProject[], unreachable: WorldProject[] = [], 
   const refusedRefs = refusesRestFor ? [String(refusesRestFor.id), encodeURIComponent(refusesRestFor.fullPath)] : [];
   const requests = askedFor({
     ...world,
-    rest: <T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> =>
+    rest: <T>(url: string, signal: AbortSignal): Promise<T> =>
       refusedRefs.some((ref) => url.endsWith(`/${ref}`))
         ? Promise.reject(new ApiRequestError('Failed to fetch REST API: 403', { status: 403 }))
-        : world.rest<T>(url, signal, auth),
+        : world.rest<T>(url, signal),
   });
 
   return {

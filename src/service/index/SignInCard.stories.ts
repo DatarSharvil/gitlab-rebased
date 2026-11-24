@@ -16,7 +16,7 @@ import SignInCard from './SignInCard.vue';
 
 const meta = {
   component: SignInCard,
-  args: { application: AN_APPLICATION, offersAGather: false },
+  args: { application: AN_APPLICATION },
   parameters: { layout: 'fullscreen', replies: SIGNED_OUT },
 } satisfies Meta<typeof SignInCard>;
 
@@ -50,7 +50,6 @@ export const ContributeSignedIn: Story = {
 export const LookingForYears: Story = { parameters: { replies: { ...SIGNED_IN, '/years': 'pending' } } };
 
 export const RunQueued: Story = {
-  args: { offersAGather: true },
   parameters: { replies: { ...NOTHING_HELD, ...theQueue({ state: 'queued', position: 3, of: 9 }) } },
   play: askedForAGather,
 };

@@ -17,11 +17,8 @@ export interface Source {
   readonly fields: readonly string[];
 }
 
-export const PUBLISH_CHECK = 'the publish check';
-
 export interface Fetching {
   readonly sources: readonly Source[];
-  readonly readBack?: Readonly<Record<string, string>>;
 }
 
 const verdict = (fields: string[], hosted: 'project' | 'group'): Source =>
@@ -120,15 +117,12 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
         {
           fetched: 'One request for the details of five of a group\u2019s epics of the year, which is where an epic\u2019s every fact comes from', // biome-ignore format: the fetch table reads a row at a time
           cost: 'batched',
-          fields: ['id', 'groupId', 'createdAt', 'closedAt', 'state', 'confidential', 'title', 'webUrl', 'groupFullPath', 'authorUsername', 'labels'], // biome-ignore format: the fetch table reads a row at a time
+          fields: ['id', 'groupId', 'createdAt', 'closedAt', 'state', 'confidential', 'title', 'webUrl', 'groupFullPath', 'labels'], // biome-ignore format: the fetch table reads a row at a time
         },
         { fetched: 'Which of the two group walks found the epic', cost: 'free', fields: ['epicTypes'] },
         { fetched: 'A page of comments selected on that same query, and a walk on for an epic whose page promised more', cost: 'batched', fields: ['commentCount', 'commentCounts'] }, // biome-ignore format: the fetch table reads a row at a time
         verdict(['private'], 'group'),
       ],
-      readBack: {
-        authorUsername: PUBLISH_CHECK,
-      },
     },
   },
   issues: {
@@ -137,7 +131,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
         {
           fetched: 'The issues connection on the user, walked a month at a time as author and as assignee',
           cost: 'free',
-          fields: ['projectId', 'createdAt', 'closedAt', 'weight', 'state', 'milestone', 'confidential', 'iid', 'assigneeUsernames', 'id', 'issueId', 'title', 'webUrl', 'authorUsername', 'labels'], // biome-ignore format: the fetch table reads a row at a time
+          fields: ['projectId', 'createdAt', 'closedAt', 'weight', 'state', 'milestone', 'confidential', 'iid', 'id', 'issueId', 'title', 'webUrl', 'authorUsername', 'labels'], // biome-ignore format: the fetch table reads a row at a time
         },
         { fetched: 'Whether the issue has one, off a selection on that same walk', cost: 'free', fields: ['hasBlockingIssues', 'hasEpic'] }, // biome-ignore format: the fetch table reads a row at a time
         { fetched: 'Which of the two walks found the issue', cost: 'free', fields: ['issueTypes'] },
@@ -149,9 +143,6 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
         { fetched: 'One request for a page of the comments of a hundred of a project\u2019s issues, and a walk on for an issue whose page promised more', cost: 'batched', fields: ['commentCount', 'commentCounts'] }, // biome-ignore format: the fetch table reads a row at a time
         verdict(['private'], 'project'),
       ],
-      readBack: {
-        assigneeUsernames: PUBLISH_CHECK,
-      },
     },
   },
   contributions: {
@@ -181,17 +172,14 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
   authored_merge_requests: { mergeRequests: MERGE_REQUESTS },
 };
 
-export const fetchingOf = (file: PublishedFile, collection: string): Fetching | undefined =>
-  FETCHING[file]?.[collection];
-
 export const sourceOf = (file: PublishedFile, collection: string, field: string): Source | undefined =>
-  fetchingOf(file, collection)?.sources.find((source) => source.fields.includes(field));
+  FETCHING[file]?.[collection]?.sources.find((source) => source.fields.includes(field));
 
 export const declared = (): { file: PublishedFile; collection: string; fields: string[] }[] =>
   Object.entries(FETCHING).flatMap(([file, collections]) =>
-    Object.entries(collections).map(([collection, { sources, readBack }]) => ({
+    Object.entries(collections).map(([collection, { sources }]) => ({
       file: file as PublishedFile,
       collection,
-      fields: [...sources.flatMap(({ fields }) => fields), ...Object.keys(readBack ?? {})],
+      fields: sources.flatMap(({ fields }) => fields),
     })),
   );

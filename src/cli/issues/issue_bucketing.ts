@@ -25,7 +25,6 @@ const FIELDS = {
   milestone: split(text(UNBOUNDED_TEXT).nullable(), z.literal(PRIVATE_MILESTONE).nullable()),
   confidential: open(z.literal(false)),
   iid: open(text(A_FIELD)),
-  assigneeUsernames: open(listOf(text(A_FIELD))),
   id: open(text(A_FIELD)),
   title: open(text(A_FIELD)),
   webUrl: open(httpUrlSchema),
@@ -63,7 +62,6 @@ export const ISSUES: Bucketing<UniqueIssue, typeof FIELDS> = {
     projectName: (issue.project as Project).name,
     projectFullPath: (issue.project as Project).fullPath,
     authorUsername: issue.author?.username ?? 'unknown',
-    assigneeUsernames: issue.assignees?.nodes.map((assignee) => assignee.username) ?? [],
     labels: issue.labels.nodes.map((label) => label.title),
   }),
   redact: (issue) => ({

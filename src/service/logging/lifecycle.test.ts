@@ -152,16 +152,6 @@ describe('a service starting with a service account', () => {
     });
   });
 
-  it('says the browser gather is on where REBASED_BROWSER_GATHER is exactly on, and off otherwise', async () => {
-    for (const set of ['on', 'yes']) {
-      await serviceStarted({ ...DEPLOYED, REBASED_BROWSER_GATHER: set }, instanceHolding().send);
-    }
-
-    const said = written.filter(({ message }) => message === 'Service started').map((line) => line.browser_gather);
-
-    expect(said).toEqual(['on', 'off']);
-  });
-
   it('does not warn at exactly 14 days left, and warns the moment there are fewer', async () => {
     await serviceStarted(DEPLOYED, instanceHolding({ expiresAt: '2027-06-16' }).send);
 

@@ -7,7 +7,6 @@ import { subject, year } from './served_pages';
 import { asAnOperator, unlocked } from './signed_in';
 
 const OUT = 'tmp/service-gallery';
-const BROWSER_GATHER = 'http://localhost:4325';
 
 const seated = (page: Page) =>
   page.route('**/session', (route) =>
@@ -173,15 +172,6 @@ const VARIATIONS: Variation[] = [
     show: async (page) => {
       await unlocked(page, SERVICE);
       await page.goto(`${OPERATOR_PATH}?asked=4&queued=3&cooling=1`);
-    },
-  },
-  { name: 'Signed out', page: 'Gather in browser', show: (page) => page.goto(`${BROWSER_GATHER}/gather`) },
-  {
-    name: 'Signed in',
-    page: 'Gather in browser',
-    show: async (page) => {
-      await seated(page);
-      await page.goto(`${BROWSER_GATHER}/gather`);
     },
   },
 ];

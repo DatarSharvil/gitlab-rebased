@@ -19,14 +19,11 @@ import {
   completeAuthorisation,
   credentialPresented,
   failureIn,
-  GATHER_SCOPE,
-  type Purpose,
   RETURN_PATH,
   revokeAuthorisation,
   SIGN_IN_SCOPE,
   whoHolds,
 } from './authorisation';
-import { authorisationIn } from './browser';
 
 const ORIGIN = 'https://rebased.example.org';
 const REPORT = '/rebased-reviewer/2026';
@@ -34,8 +31,8 @@ const AUTHORISED_AT = Date.parse('2027-01-02T03:04:05.000Z');
 
 const PENDING = 'rebased.authorising';
 
-const asking = async (browser: HeldBrowser, returnTo = REPORT, purpose: Purpose = 'sign-in'): Promise<URL> =>
-  new URL(await beginAuthorisation(THE_INSTANCE, purpose, { origin: ORIGIN, returnTo }, browser));
+const asking = async (browser: HeldBrowser, returnTo = REPORT): Promise<URL> =>
+  new URL(await beginAuthorisation(THE_INSTANCE, { origin: ORIGIN, returnTo }, browser));
 
 const returned = (request: URL, over: Record<string, string> = {}): URL => {
   const back = new URL(RETURN_PATH, ORIGIN);
@@ -95,19 +92,9 @@ describe('the authorisation a browser asks for', () => {
     expect(request.searchParams.get('access_type')).toBeNull();
   });
 
-  it('asks for `read_api` to gather, and keeps that purpose for the tab to come back to', async () => {
-    const browser = aBrowser();
-    const request = await asking(browser, REPORT, 'gather');
-
-    expect(request.searchParams.get('scope')).toBe('read_api');
-    expect(pendingIn(browser).purpose).toBe('gather');
-  });
-
   it('goes to the instance where it is served from, path and all', async () => {
     const under = { ...THE_INSTANCE, instanceUrl: 'https://example.com/gitlab' };
-    const request = new URL(
-      await beginAuthorisation(under, 'sign-in', { origin: ORIGIN, returnTo: REPORT }, aBrowser()),
-    );
+    const request = new URL(await beginAuthorisation(under, { origin: ORIGIN, returnTo: REPORT }, aBrowser()));
 
     expect(request.pathname).toBe('/gitlab/oauth/authorize');
   });
@@ -128,7 +115,7 @@ describe('the authorisation a browser comes back with', () => {
     const instance = anInstance();
     const verifier = verifierIn(browser);
 
-    await completeAuthorisation(THE_INSTANCE, returned(request), browser, instance.send, AUTHORISED_AT);
+    await completeAuthorisation(THE_INSTANCE, returned(request), browser, instance.send);
     const exchange = tokenAsked(instance);
     const form = formIn(exchange?.body ?? '');
 
@@ -140,24 +127,11 @@ describe('the authorisation a browser comes back with', () => {
     expect(form.get('client_secret')).toBeNull();
   });
 
-  it('holds a gather grant in the tab that asked for it until it expires, handing back nothing to sign in with', async () => {
-    const browser = aBrowser();
-    const request = await asking(browser, REPORT, 'gather');
-
-    const { signInGrant } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send, AUTHORISED_AT); // biome-ignore format: one call a line
-
-    expect(signInGrant).toBeUndefined();
-    expect(authorisationIn(browser.tab, AUTHORISED_AT)).toEqual({
-      accessToken: 'an-access-token',
-      expiresAt: AUTHORISED_AT + LIFETIME_SECONDS * 1000,
-    });
-  });
-
   it('keeps a sign-in token out of the tab, handing it back to open the session with', async () => {
     const browser = aBrowser();
     const request = await asking(browser);
 
-    const { signInGrant } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send, AUTHORISED_AT); // biome-ignore format: one call a line
+    const { signInGrant } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send); // biome-ignore format: one call a line
 
     expect(signInGrant).toEqual({ accessToken: 'an-access-token', scope: SIGN_IN_SCOPE });
     expect(everythingIn(browser)).not.toContain('an-access-token');
@@ -167,7 +141,7 @@ describe('the authorisation a browser comes back with', () => {
     const browser = aBrowser();
     const request = await asking(browser);
 
-    await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send, AUTHORISED_AT);
+    await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send);
 
     expect(everythingIn(browser)).not.toContain('refresh');
   });
@@ -176,13 +150,7 @@ describe('the authorisation a browser comes back with', () => {
     const browser = aBrowser();
     const request = await asking(browser);
 
-    const { returnTo } = await completeAuthorisation(
-      THE_INSTANCE,
-      returned(request),
-      browser,
-      anInstance().send,
-      AUTHORISED_AT,
-    );
+    const { returnTo } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send);
 
     expect(returnTo).toBe(REPORT);
   });
@@ -194,13 +162,7 @@ describe('the authorisation a browser comes back with', () => {
     const browser = aBrowser();
     const request = await asking(browser, poisoned);
 
-    const { returnTo } = await completeAuthorisation(
-      THE_INSTANCE,
-      returned(request),
-      browser,
-      anInstance().send,
-      AUTHORISED_AT,
-    );
+    const { returnTo } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send);
 
     expect(returnTo).toBe('/');
   });
@@ -210,13 +172,7 @@ describe('the authorisation a browser comes back with', () => {
     const request = await asking(browser);
 
     await expect(
-      completeAuthorisation(
-        THE_INSTANCE,
-        returned(request, { state: 'another' }),
-        browser,
-        anInstance().send,
-        AUTHORISED_AT,
-      ),
+      completeAuthorisation(THE_INSTANCE, returned(request, { state: 'another' }), browser, anInstance().send),
     ).rejects.toThrow(/state/i);
   });
 
@@ -227,9 +183,7 @@ describe('the authorisation a browser comes back with', () => {
       const back = new URL(`${RETURN_PATH}?code=an-authorisation-code&state=whatever`, ORIGIN);
       if (pending !== undefined) browser.tab.setItem(PENDING, pending);
 
-      await expect(
-        completeAuthorisation(THE_INSTANCE, back, browser, anInstance().send, AUTHORISED_AT),
-      ).rejects.toThrow();
+      await expect(completeAuthorisation(THE_INSTANCE, back, browser, anInstance().send)).rejects.toThrow();
     },
   );
 
@@ -239,9 +193,9 @@ describe('the authorisation a browser comes back with', () => {
     const declined = returned(request, { error: 'access_denied' });
     declined.searchParams.delete('code');
 
-    await expect(
-      completeAuthorisation(THE_INSTANCE, declined, browser, anInstance().send, AUTHORISED_AT),
-    ).rejects.toThrow(/access_denied/);
+    await expect(completeAuthorisation(THE_INSTANCE, declined, browser, anInstance().send)).rejects.toThrow(
+      /access_denied/,
+    );
   });
 
   it.each([['one it refused', { state: 'another' }]])(
@@ -250,13 +204,9 @@ describe('the authorisation a browser comes back with', () => {
       const browser = aBrowser();
       const request = await asking(browser);
 
-      await completeAuthorisation(
-        THE_INSTANCE,
-        returned(request, over),
-        browser,
-        anInstance().send,
-        AUTHORISED_AT,
-      ).catch(() => undefined);
+      await completeAuthorisation(THE_INSTANCE, returned(request, over), browser, anInstance().send).catch(
+        () => undefined,
+      );
 
       expect(browser.tab.holding()).not.toContain(PENDING);
     },
@@ -267,13 +217,7 @@ describe('the authorisation a browser comes back with', () => {
     const request = await asking(browser);
 
     await expect(
-      completeAuthorisation(
-        THE_INSTANCE,
-        returned(request),
-        browser,
-        anInstance({ token: { status: 401 } }).send,
-        AUTHORISED_AT,
-      ),
+      completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance({ token: { status: 401 } }).send),
     ).rejects.toThrow('401');
   });
 
@@ -283,13 +227,7 @@ describe('the authorisation a browser comes back with', () => {
     const refused = { status: 401, body: { error: 'invalid_client', error_description: 'Client failed' } };
 
     await expect(
-      completeAuthorisation(
-        THE_INSTANCE,
-        returned(request),
-        browser,
-        anInstance({ token: refused }).send,
-        AUTHORISED_AT,
-      ),
+      completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance({ token: refused }).send),
     ).rejects.toThrow(/invalid_client.*Client failed/);
   });
 
@@ -298,29 +236,21 @@ describe('the authorisation a browser comes back with', () => {
     const request = await asking(browser);
     const instance = anInstance({ token: { status: 401 } });
 
-    const failure = await completeAuthorisation(
-      THE_INSTANCE,
-      returned(request),
-      browser,
-      instance.send,
-      AUTHORISED_AT,
-    ).then(() => '', String);
+    const failure = await completeAuthorisation(THE_INSTANCE, returned(request), browser, instance.send).then(
+      () => '',
+      String,
+    );
 
     expect(failure).not.toContain('an-authorisation-code');
     expect(failure).not.toContain('an-access-token');
   });
 
-  it.each([
-    ['a token answer with no token in it', { token: { body: { expires_in: LIFETIME_SECONDS } } }],
-    ['one that never says when it expires', { token: { body: { access_token: 'a-token' } } }],
-  ])('fails on %s, rather than signing in as nobody', async (_case, answering) => {
+  it('fails on a token answer with no token in it, rather than signing in as nobody', async () => {
     const browser = aBrowser();
     const request = await asking(browser);
+    const answering = anInstance({ token: { body: { expires_in: LIFETIME_SECONDS } } });
 
-    await expect(
-      completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance(answering).send, AUTHORISED_AT),
-    ).rejects.toThrow();
-    expect(authorisationIn(browser.tab, AUTHORISED_AT)).toBeUndefined();
+    await expect(completeAuthorisation(THE_INSTANCE, returned(request), browser, answering.send)).rejects.toThrow();
   });
 });
 
@@ -391,9 +321,9 @@ describe('a token the service acts on', () => {
   });
 
   it.each([
-    [GATHER_SCOPE, [GATHER_SCOPE]],
+    ['read_api', ['read_api']],
     ['api', ['api']],
-    ['more besides', [SIGN_IN_SCOPE, GATHER_SCOPE]],
+    ['more besides', [SIGN_IN_SCOPE, 'read_api']],
   ])('refuses a token granted %s, signing in taking `read_user` alone', async (_case, scope) => {
     const instance = anInstance({ tokenInfo: { body: { ...TOKEN_INFO, scope } } });
 

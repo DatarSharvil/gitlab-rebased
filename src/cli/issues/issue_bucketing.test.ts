@@ -32,7 +32,6 @@ const anIssue = (overrides: Partial<Issue> = {}): Issue => ({
   notes: { nodes: [] },
   project: publicProject,
   author: { username: 'author' },
-  assignees: withinBound([]),
   ...overrides,
 });
 

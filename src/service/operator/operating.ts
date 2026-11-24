@@ -1,7 +1,7 @@
 import { usernameKey } from '~/shared/usernames';
 import { isYear } from '~/shared/years';
-import { EVERY_SET } from '../gather/gathering';
 import { log } from '../logging/serviceLog';
+import { EVERY_SET } from '../running/gathering';
 import type { RunQueue } from '../running/queue';
 import { FIRST_YEAR } from '../serving/firstYear';
 import type { GatherRun, Store } from '../serving/store';

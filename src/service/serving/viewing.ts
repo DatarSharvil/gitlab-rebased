@@ -22,22 +22,6 @@ export const accountIn = (subjectId: string): number | undefined => {
 
 export const subjectIdOf = (account: number): string => `gid://gitlab/User/${account}`;
 
-export const anAddress = (instanceUrl: string): string | undefined => {
-  try {
-    const { origin, pathname } = new URL(instanceUrl);
-
-    return `${origin}${pathname}`.replace(/\/+$/, '');
-  } catch {
-    return undefined;
-  }
-};
-
-export const sameInstance = (one: string, other: string): boolean => {
-  const named = anAddress(one);
-
-  return named !== undefined && named === anAddress(other);
-};
-
 const SERVER_ERROR = 500;
 
 type Vouching = Viewing & Pick<Vouched, 'secondsLeft'>;

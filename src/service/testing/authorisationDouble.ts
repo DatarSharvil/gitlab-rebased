@@ -1,4 +1,4 @@
-import type { Application, Authorisation } from '../authorising/authorisation';
+import type { Application } from '../authorising/authorisation';
 
 export const THE_INSTANCE: Application = {
   instanceUrl: 'https://gitlab.example.com',
@@ -10,11 +10,6 @@ export const LIFETIME_SECONDS = 7200;
 
 /** The floor an administrator can set the lifetime to. */
 export const SHORTEST_LIFETIME_SECONDS = 300;
-
-export const aGatherGrant = (now: number = Date.now()): Authorisation => ({
-  accessToken: 'an-access-token',
-  expiresAt: now + LIFETIME_SECONDS * 1000,
-});
 
 const A_TOKEN = {
   access_token: 'an-access-token',

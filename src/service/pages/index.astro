@@ -1,17 +1,16 @@
 ---
 import '~/web/styles/theme.css';
 import ThemeClass from '~/web/components/ThemeClass.astro';
-import { allowTheInstance } from '../authorising/instancePolicy';
+import { allowAvatarsFrom } from '../authorising/instancePolicy';
 import { applicationOffered } from '../authorising/registration';
 import SignInCard from '../index/SignInCard.vue';
 import CookiePreferences from '../measuring/CookiePreferences.astro';
 import MeasurementTags from '../measuring/MeasurementTags.astro';
 import { measured } from '../measuring/measurement';
-import { theSending } from '../serving/mode';
 
 const application = applicationOffered();
 
-allowTheInstance(Astro.csp, application?.instanceUrl);
+allowAvatarsFrom(Astro.csp, application?.instanceUrl);
 
 const measurement = measured(Astro.csp);
 ---
@@ -29,7 +28,7 @@ const measurement = measured(Astro.csp);
   </head>
   <body class="gl-bg-application-chrome">
     <main class="gl-relative">
-      <SignInCard client:only="vue" application={application} offersAGather={theSending().offersAGather} />
+      <SignInCard client:only="vue" application={application} />
       {measurement && (
         <div class="gl-dark-scope gl-absolute gl-inset-x-0 gl-bottom-0 gl-z-1">
           <CookiePreferences />

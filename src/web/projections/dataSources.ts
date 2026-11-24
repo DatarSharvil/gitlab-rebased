@@ -1,4 +1,3 @@
-import { fetchingOf } from '~/cli/interface_map/fetching';
 import { publishedRecords } from '~/cli/interface_map/published_fields';
 import type { PublishedData, PublishedFile } from '~/cli/published_data';
 import type { StoryCardSources } from '../figures/storyCard';
@@ -35,13 +34,12 @@ export const recordSetsOf = (file: PublishedFile) => {
     publicSet,
     privateSet: records.find(({ bucket }) => bucket === 'private'),
     collection,
-    readBack: fetchingOf(file, collection)?.readBack ?? {},
   };
 };
 
 const examplesOf = (report: PublishedData, file: PublishedFile): PublishedFileExamples => {
   const held = (report[file] ?? {}) as Record<string, unknown>;
-  const { publicSet, privateSet, readBack } = recordSetsOf(file);
+  const { publicSet, privateSet } = recordSetsOf(file);
   const listOf = (key: string | undefined): Record<string, unknown>[] =>
     key === undefined ? [held] : ((held[key] as Record<string, unknown>[] | undefined) ?? []);
   const publicList = publicSet ? listOf(publicSet.key) : [];
@@ -50,7 +48,7 @@ const examplesOf = (report: PublishedData, file: PublishedFile): PublishedFileEx
   for (const field of publicSet?.fields ?? []) {
     const found = publicList.map((record) => record[field]).find((value) => !isEmpty(value));
 
-    if (found !== undefined && !(field in readBack)) examples[field] = Array.isArray(found) ? found.slice(0, 1) : found;
+    if (found !== undefined) examples[field] = Array.isArray(found) ? found.slice(0, 1) : found;
   }
 
   return {

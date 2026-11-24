@@ -31,7 +31,7 @@ describe('visualShots', () => {
   it('shoots the gate field every service page stands on, and none of the forms on it', () => {
     const index = indexOf(
       ['service-surface-storysurface--queued', 'Service/surface/StorySurface'],
-      ['service-surface-gathersets--default', 'Service/surface/GatherSets'],
+      ['service-surface-gatherloader--queued', 'Service/surface/GatherLoader'],
       ['service-index-signincard--signed-out', 'Service/index/SignInCard'],
     );
 
