@@ -1,5 +1,4 @@
 import type { z } from 'zod';
-import { withinTheYear } from '~/shared/years';
 import { wholeConnection } from '../client';
 import { askedByProject, askedInBatches, BY_IID, type ProjectQuery } from '../run/batching';
 import { ETLProcessor } from '../run/etl_processor';
@@ -67,7 +66,7 @@ export class EpicETLProcessor extends ETLProcessor<UniqueEpic[], z.infer<typeof 
 
   async #walk(fullPaths: string[], role: Role): Promise<{ fullPath: string; role: Role; refs: EpicRef[] }[]> {
     const { query, atOnce } = WALKS[role];
-    const ask = askedByGroup(query, this.config.username);
+    const ask = askedByGroup(query, this.config);
     const firstPages = await askedInBatches(
       this.asking,
       {
@@ -83,17 +82,16 @@ export class EpicETLProcessor extends ETLProcessor<UniqueEpic[], z.infer<typeof 
     );
 
     return Promise.all(
-      firstPages.map(async ({ fullPath, walked }) => {
-        const refs = await this.client.completeConnection<WalkedGroups, EpicRef>(
+      firstPages.map(async ({ fullPath, walked }) => ({
+        fullPath,
+        role,
+        refs: await this.client.completeConnection<WalkedGroups, EpicRef>(
           walked,
           query(1),
           ask([fullPath]).variables,
           (response) => this.reachable(response.group0)?.walked,
-        );
-
-        // Bounded here, not in the query as issues are: a date argument either epic root rejects fails the run.
-        return { fullPath, role, refs: refs.filter(({ createdAt }) => withinTheYear(createdAt, this.config.year)) };
-      }),
+        ),
+      })),
     );
   }
 

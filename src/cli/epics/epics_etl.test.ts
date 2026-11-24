@@ -41,20 +41,23 @@ const createdOn = (createdAt: string, at: number): WorldEpic => ({
 });
 
 describe('the year an epic counts in', () => {
-  it('excludes the year before it and the year after it, before asking for any details', async () => {
-    const { detailsAsked } = await gatherOver({
-      ...WORLD,
-      epics: [
-        '2025-12-31T23:59:59Z',
-        '2026-01-01T00:00:00Z',
-        '2026-06-01T12:00:00Z',
-        '2026-12-31T23:59:59Z',
-        '2027-01-01T00:00:00Z',
-      ].map(createdOn),
-    });
+  it.each(['Authored', 'Assigned'] as const)(
+    'excludes the year before it and the year after it, before asking for any details: %s',
+    async (variant) => {
+      const { detailsAsked } = await gatherOver({
+        ...WORLD,
+        epics: [
+          '2025-12-31T23:59:59Z',
+          '2026-01-01T00:00:00Z',
+          '2026-06-01T12:00:00Z',
+          '2026-12-31T23:59:59Z',
+          '2027-01-01T00:00:00Z',
+        ].map((createdAt, at) => ({ ...createdOn(createdAt, at), variant })),
+      });
 
-    expect(detailsAsked).toEqual([['2', '3', '4']]);
-  });
+      expect(detailsAsked).toEqual([['2', '3', '4']]);
+    },
+  );
 });
 
 describe('the groups epics are walked in', () => {
