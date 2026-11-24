@@ -3,7 +3,9 @@ import RebasedButton from '../components/rebased/RebasedButton.vue';
 
 type Thumb = 'left' | 'right' | 'jump';
 
-const emit = defineEmits<{ hold: [thumb: Thumb, down: boolean] }>();
+const { drop = false } = defineProps<{ drop?: boolean }>();
+
+const emit = defineEmits<{ hold: [thumb: Thumb, down: boolean]; drop: [] }>();
 
 const down = (thumb: Thumb, event: PointerEvent) => {
   event.preventDefault();
@@ -25,6 +27,15 @@ const THUMBS = {
 <template>
   <div class="pad">
     <div v-for="(side, name) in THUMBS" :key="name">
+      <RebasedButton
+        v-if="drop && name === 'right'"
+        class="thumb"
+        tabindex="-1"
+        aria-label="Drop through the ledge"
+        @pointerdown.prevent="emit('drop')"
+        @contextmenu.prevent
+        >▼</RebasedButton
+      >
       <RebasedButton
         v-for="{ thumb, label, glyph } in side"
         :key="thumb"
