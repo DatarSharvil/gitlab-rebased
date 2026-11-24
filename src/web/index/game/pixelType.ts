@@ -42,6 +42,7 @@ export const drawGlyph = (g: G2, seed: number, x: number, y: number, col: string
       }
 };
 
+// Five rows each, so a shape's width is its length over five; M and N are wider to read as themselves.
 const DIG: Readonly<Record<string, string>> = {
   '0': '111101101101111',
   '1': '010110010010111',
@@ -62,11 +63,11 @@ const DIG: Readonly<Record<string, string>> = {
   B: '110101110101110',
   U: '101101101101111',
   '-': '000000111000000',
-  M: '101111111101101',
+  M: '1000111011101011000110001',
   A: '111101111101101',
   S: '111100111001111',
   O: '111101101101111',
-  N: '111101101101101',
+  N: '10011101101110011001',
   D: '110101101101110',
   C: '111100100100111',
   E: '111100110100111',
@@ -94,9 +95,21 @@ export const digits = (g: G2, text: string | number, x: number, y: number, s: nu
       cx += 2 * s;
       continue;
     }
-    for (let i = 0; i < 15; i++) if (m[i] === '1') rect(g, cx + (i % 3) * s, y + Math.floor(i / 3) * s, s, s, col);
-    cx += 4 * s;
+    const w = m.length / 5;
+    for (let i = 0; i < m.length; i++)
+      if (m[i] === '1') rect(g, cx + (i % w) * s, y + Math.floor(i / w) * s, s, s, col);
+    cx += (w + 1) * s;
   }
+};
+
+// Width in pixels of what digits() draws, without the gap after the last shape.
+export const digitsWidth = (text: string | number, s = 1) => {
+  let w = 0;
+  for (const q of String(text)) {
+    const m = DIG[q];
+    w += m ? m.length / 5 + 1 : 2;
+  }
+  return Math.max(0, w - 1) * s;
 };
 
 type Block = readonly [x: number, y: number, w: number, h: number];

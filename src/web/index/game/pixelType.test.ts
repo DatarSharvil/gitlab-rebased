@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { recordingCanvas } from '../../testing/recordingCanvas';
 import { contextOf } from './kitDither';
-import { digits, duoDraw, duoW, glyph } from './pixelType';
+import { digits, digitsWidth, duoDraw, duoW, glyph } from './pixelType';
 
 const recorded = () => {
   const { canvas, drawn } = recordingCanvas(64, 64);
@@ -49,6 +49,25 @@ describe('digits', () => {
     digits(g, '1?1', 0, 0, 1, '#ffffff');
     const columns = new Set(rects().map(([x]) => x));
     expect([...columns].sort((a, b) => Number(a) - Number(b))).toEqual([0, 1, 2, 6, 7, 8]);
+  });
+
+  it('draws M five cells wide and N four, so neither reads as H or an arch', () => {
+    for (const [q, w] of [
+      ['M', 5],
+      ['N', 4],
+      ['H', 3],
+    ] as const) {
+      const { g, rects } = recorded();
+      digits(g, q, 0, 0, 1, '#ffffff');
+      expect(Math.max(...rects().map(([x]) => Number(x))) + 1).toBe(w);
+    }
+  });
+
+  it('measures what it draws, one cell between shapes and none after', () => {
+    expect(digitsWidth('JAN')).toBe(3 + 1 + 3 + 1 + 4);
+    expect(digitsWidth('MAR')).toBe(5 + 1 + 3 + 1 + 3);
+    expect(digitsWidth('1?1', 2)).toBe((3 + 1 + 2 + 3) * 2);
+    expect(digitsWidth('')).toBe(0);
   });
 
   it('has a shape for every letter, digit and mark a project name keeps', () => {

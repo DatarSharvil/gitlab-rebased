@@ -10,7 +10,7 @@ import { AMB, B, clamp, DAWN, DAWN_V, eo, GROUND, lerp, MOSS, mixc, NIGHT_V, rgb
 import type { Frame, LevelGeometry, Plat, Tip } from '../level';
 import { hazard, jag, masonry, PLATE, padDraw, plating, rock, slab, wrapVine } from '../materials';
 import { type G2, rect } from '../paint';
-import { digits } from '../pixelType';
+import { digits, digitsWidth } from '../pixelType';
 import { drawFlag, RUNNER_GLOW } from '../runner';
 import { drawShimmer, type Sky, skyBuild, wrapX } from '../scenery';
 import { RW } from '../view';
@@ -76,10 +76,15 @@ const SKY_D = [
   '#0d0e2c',
 ];
 const COLD_SKY = ['#0d0e2c', '#1d2153', '#2c1f66', '#483698', '#5b46b8', '#362676', '#1d2153'] as const;
-const MON = 'JFMAMJJASOND';
 const WALL = 90;
 const TALLEST = 24;
 const PINK = '#f08aa0';
+
+// Three-letter month under each stone, centred, matching the toasts.
+const monthLabel = (G: G2, s: Stone, y: number, col: string) => {
+  const name = (MONTH_ABBREVIATIONS[s.i] ?? '').toUpperCase();
+  digits(G, name, s.x + Math.round((s.w - digitsWidth(name)) / 2), y, 1, col);
+};
 
 const changes = (count: number) => `${count} ${count === 1 ? 'change' : 'changes'}`;
 
@@ -354,7 +359,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
           moss: 0.2,
         });
         grass(G, s.x + 2, s.x + s.w - 2, s.y, 170 + s.i, V, 0.5, null);
-        digits(G, MON[s.i] ?? '', s.x + s.w / 2 - 1, s.y + s.h + 3, 1, Vb[6]);
+        monthLabel(G, s, s.y + s.h + 3, Vb[6]);
       }
       liftShaft(G, level.lift, PY);
       const Sm = level.summit;
@@ -546,8 +551,10 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
         const key = s === pk ? B.o400 : B.sand;
         rect(G, s.x, s.y, s.w, 1, mixc(Vb[9], s === pk ? B.o500 : B.sand, t));
         rect(G, s.x + 1, s.y + 1, s.w - 2, 2, rgba(key, 0.5 * t));
-        digits(G, MON[s.i] ?? '', s.x + s.w / 2 - 1, s.y + s.h + 3, 1, mixc(Vb[6], key, t));
+        if (s !== pk) monthLabel(G, s, s.y + s.h + 3, mixc(Vb[6], key, t));
       }
+      // The peak's only label, riding under the stone as it lifts.
+      monthLabel(G, pk, y + pk.h + 3, mixc(Vb[6], B.o400, eo(pk.lit)));
       drawFlag(G, pk.x + pk.w - 8, pk.y, level.flag, T);
     },
     glow(frame) {
@@ -647,7 +654,6 @@ const liftTrack = (G: G2, s: PeakStone) => {
     rect(G, rx - 2, s.top - 8, 8, 3, Vb[4]);
     rect(G, rx - 2, s.rest + s.h + 3, 8, 3, Vb[4]);
   }
-  digits(G, MON[s.i] ?? '', s.x + s.w / 2 - 1, s.rest + s.h + 3, 1, Vb[6]);
 };
 
 const liftShaft = (G: G2, E: ServiceLift, PY: number) => {

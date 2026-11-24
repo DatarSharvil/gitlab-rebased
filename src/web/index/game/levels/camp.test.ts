@@ -75,14 +75,15 @@ describe('Camp', () => {
 
   it.each([
     ['', [], 36, 10],
-    ['handbook', ['HANDBOOK'], 36, 10],
+    ['handbook', ['HANDBOOK'], 37, 10],
     [
       'frontend-platform-design-system-component-library-migration-tooling',
       ['FRONTEND-PLATFORM-', 'DESIGN-SYSTEM-', 'COMPONENT-LIBRARY-', 'MIGRATION-TOOLING'],
-      76,
+      80,
       28,
     ],
     ['a'.repeat(25), ['A'.repeat(20), 'AAAAA'], 84, 16],
+    ['gitlab-runner', ['GITLAB-RUNNER'], 58, 10],
     ['Déjà vu 🔥 café_2.0', ['DEJA VU  CAFE_2.0'], 72, 10],
   ])('grows the sign for %j left from the fire and up, twenty characters a line', (sign, lines, w, h) => {
     const level = camp({ ...SHAPES.guardian, sign });

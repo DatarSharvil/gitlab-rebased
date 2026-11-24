@@ -9,7 +9,7 @@ import { AMB, B, eo, GROUND, MOSS, mixc, NIGHT_V, SKY_N2, TERR, TRK_N, Vb } from
 import type { Frame, LevelGeometry } from '../level';
 import { FIRE_O, flame, jag, lantern, masonry, PLATE, padDraw, plating, rock, slab, wrapVine } from '../materials';
 import { type G2, rect } from '../paint';
-import { digits } from '../pixelType';
+import { digits, digitsWidth } from '../pixelType';
 import {
   cliff,
   drawFar,
@@ -137,7 +137,7 @@ export const camp = (story: CampStory): CampLevel => {
         { x: Math.round(LW * 0.22), w: 28, h: 22 },
         { x: Math.round(LW * 0.34), w: 26, h: 40 },
       ];
-      const w = Math.max(36, 4 * Math.max(...lines.map((line) => line.length)) + 4);
+      const w = Math.max(36, ...lines.map((line) => digitsWidth(line) + 5));
       const h = 4 + 6 * Math.max(1, lines.length);
       level.board = { x: hut.x - 50 - w, y: PY - 26 - h, w, h, lines };
       level.blocks = Array.from({ length: count }, (_, i) => {
