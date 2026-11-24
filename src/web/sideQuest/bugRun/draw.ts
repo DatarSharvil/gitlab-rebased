@@ -1,9 +1,8 @@
 import { rng } from '~/shared/seededRandom';
 import { SH, SW } from '../../index/game/engine';
 import { bay } from '../../index/game/kitDither';
-import { AMB, B, clamp, HC, type Hex, rgba, Vb } from '../../index/game/kitPalette';
-import { type Cell, cellsOf, collarOrder, litCount, pose } from '../../index/game/runner';
-import { RUNNER_PALETTE } from '../../index/game/runnerFrames';
+import { AMB, B, clamp, type Hex, heatAt, rgba, Vb } from '../../index/game/kitPalette';
+import { type Cell, cellsOf, litCount, pose, SC, scarfOrder } from '../../index/game/runner';
 import {
   type Beam,
   type Box,
@@ -140,7 +139,7 @@ const runnerBurst = (fx: Effects, ch: Runner, T: number) => {
   const pixels = runnerCells(ch, T).map((c) => ({
     x: ox + (ch.face > 0 ? c.x : SW - 1 - c.x),
     y: oy + c.y,
-    colour: RUNNER_PALETTE[c.k] ?? Vb[0],
+    colour: SC[c.k] ?? Vb[0],
   }));
   burst(fx, pixels, 70);
 };
@@ -295,26 +294,27 @@ const backdropOf = () => {
 const drawRunner = (g: G, world: World, dx: number) => {
   const ch = world.runner;
   const cells = runnerCells(ch, world.T);
-  const collar = collarOrder(cells);
+  const scarf = scarfOrder(cells);
   const lit = new Map<Cell, Hex>();
   const count = litCount(cells, world.dotsTaken);
   for (let i = 0; i < count; i++) {
-    const cell = collar[i];
-    if (cell) lit.set(cell, HC(i * 3, world.T));
+    const cell = scarf[i];
+    if (cell) lit.set(cell, heatAt(i * 3, world.T));
   }
   const ox = Math.round(ch.x) - SW / 2 + dx;
   const oy = Math.round(ch.y) - SH;
   if (!ch.air) {
     g.fillStyle = rgba(Vb[0], 0.5);
-    g.fillRect(ox + 6, Math.round(ch.y), 12, 1);
+    g.fillRect(ox + SW / 2 - 6, Math.round(ch.y), 12, 1);
   }
   for (const c of cells) {
-    g.fillStyle = lit.get(c) ?? RUNNER_PALETTE[c.k] ?? Vb[0];
+    g.fillStyle = lit.get(c) ?? SC[c.k] ?? Vb[0];
     g.fillRect(ox + (ch.face > 0 ? c.x : SW - 1 - c.x), oy + c.y, 1, 1);
   }
   if (ch.glide) {
     g.fillStyle = rgba(B.v300, 0.5);
-    for (let i = 0; i < 3; i++) g.fillRect(ox + (ch.face > 0 ? -2 - i * 3 : SW + i * 3), oy + 18 + i, 2, 1);
+    for (let i = 0; i < 3; i++)
+      g.fillRect(ox + (ch.face > 0 ? -2 - i * 3 : SW + i * 3), oy + Math.round(SH / 2) + i, 2, 1);
   }
 };
 
