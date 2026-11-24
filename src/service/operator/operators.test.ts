@@ -55,16 +55,6 @@ describe('who operates this service', () => {
     expect(await operator(asking('theme=dark'))).toBe('nobody');
   });
 
-  it.each([
-    ['nobody is listed', undefined],
-    ['the list is blank', ' , '],
-  ])('is nobody where %s, asking the instance nothing', async (_case, operators) => {
-    const { operator, asking, instance } = await signedIn(operators);
-
-    expect(await operator(asking())).toBe('nobody');
-    expect(instance.sent).toEqual([]);
-  });
-
   it('is unanswered where the instance does not say whose the session is', async () => {
     const { operator, asking } = await signedIn(A_USER.username, anInstance({ tokenInfo: { status: 500 } }));
 

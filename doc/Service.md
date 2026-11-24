@@ -154,8 +154,8 @@ rotation rather than restarting it.
 `/operator` is served only where `REBASED_GATE_PASSWORD` and `REBASED_OPERATORS` are both set, and only to a
 signed-in username the second lists: anybody else is answered 404, and 503 where the instance does not say who is
 signed in. An operator gives the password once, at `/operator/unlock`, and holds a cookie for `/operator` for a
-fortnight. Nothing throttles a guess, so length stands in for a lockout: under 24 characters is refused, and
-`/operator` is answered 500 until it has one (`openssl rand -base64 24` makes one). The cookie holds a digest, never
+fortnight. Nothing throttles a guess, so length stands in for a lockout: under 24 characters is refused, `/operator`
+is answered 404 and `Service started` says why (`openssl rand -base64 24` makes one). The cookie holds a digest, never
 the password.
 
 The page has four parts:

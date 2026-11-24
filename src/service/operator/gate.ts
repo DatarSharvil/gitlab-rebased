@@ -1,4 +1,10 @@
+import { usernameKey } from '~/shared/usernames';
+
 const GATE_PASSWORD = 'REBASED_GATE_PASSWORD';
+
+const OPERATORS = 'REBASED_OPERATORS';
+
+const LISTED = /[\s,]+/;
 
 export const COOKIE_NAME = 'rebased_gate';
 
@@ -10,10 +16,18 @@ export const SHORTEST_PASSWORD = 24;
 
 export type GateSet = { readonly password: string } | { readonly refused: string } | undefined;
 
+export const operatorsIn = (env: Record<string, string | undefined>): ReadonlySet<string> =>
+  new Set(
+    (env[OPERATORS] ?? '')
+      .split(LISTED)
+      .filter((one) => one !== '')
+      .map(usernameKey),
+  );
+
 export const gateSet = (env: Record<string, string | undefined> = process.env): GateSet => {
   const given = env[GATE_PASSWORD]?.trim();
 
-  if (given === undefined || given === '') return undefined;
+  if (given === undefined || given === '' || operatorsIn(env).size === 0) return undefined;
   if (given.length < SHORTEST_PASSWORD) {
     return {
       refused: `${GATE_PASSWORD} is ${given.length} characters and nothing here throttles a guess at it, so fewer than ${SHORTEST_PASSWORD} is not a gate. Generate one: openssl rand -base64 24`,
@@ -26,8 +40,7 @@ export const gateSet = (env: Record<string, string | undefined> = process.env): 
 export const passwordHeld = (env: Record<string, string | undefined> = process.env): string | undefined => {
   const set = gateSet(env);
 
-  if (set !== undefined && 'refused' in set) throw new Error(set.refused);
-  return set?.password;
+  return set !== undefined && 'password' in set ? set.password : undefined;
 };
 
 const digestOf = async (password: string): Promise<string> => {
