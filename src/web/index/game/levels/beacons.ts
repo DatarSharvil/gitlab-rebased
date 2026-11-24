@@ -60,6 +60,7 @@ const FG_V: Foliage = { o: '#04040f', d: '#060612', m: '#080816', l: '#0a0a1c', 
 const FG_T: Trunk = { o: '#04040f', d: '#060612', m: '#080816' };
 const BASE = 26;
 const RISE = 9;
+const NUMBER_DROP = 5;
 
 const empty: LevelGeometry = {
   LW: 0,
@@ -174,7 +175,7 @@ export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'cop
         rect(g, b.x - 6, top - 8, 13, 1, Vb[5]);
         for (let y = top + 8; y < PY - 4; y += 10) rect(g, b.x - 3, y, 7, 1, Vb[2]);
         wrapVine(g, b.x - 3, top + 6, 7, b.h - 8, 870 + b.i, V);
-        digits(g, String(b.n), b.x - 1, top - 16, 1, Vb[6]);
+        digits(g, String(b.n), b.x - 1, PY + NUMBER_DROP, 1, Vb[7]);
       }
       ledge(g, ld.x, PY - ld.h, ld.w, AMB, PY);
       const t = level.term;
@@ -225,7 +226,7 @@ export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'cop
         const t = eo(b.lit);
         if (t <= 0) continue;
         flame(g, b.x, PY - b.h - 7, T, b.i * 3, 0.7 + b.heat * 0.1, FIRE_G);
-        digits(g, String(b.n), b.x - 1, PY - b.h - 16, 1, mixc(Vb[6], B.sand, t));
+        digits(g, String(b.n), b.x - 1, PY + NUMBER_DROP, 1, mixc(Vb[7], B.sand, t));
         if (t < 1)
           for (let a = 0; a < 10; a++) {
             const an = (a / 10) * TAU;

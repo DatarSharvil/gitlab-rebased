@@ -76,13 +76,12 @@ describe('the levels of a run', () => {
 });
 
 describe('Boot', () => {
-  it('wakes the reader by name in the lab, and boots their year', () => {
+  it('greets the reader by name with their year and its levels, and boots it', () => {
     const boot = levelOf(guardian, 'boot');
     expect(read(boot.copy.arrival)).toEqual([
       'Rebased 2026',
-      '@priya.raman, you wake in the lab under the old world.',
-      'One year of your work, twelve levels.',
-      'The way out is up.',
+      '@priya.raman, this is your year on GitLab, in twelve levels.',
+      'Reach the end to see what kind of builder you are.',
     ]);
     expect(tally(boot)).toBe('mount runner · ok · link gitlab · ok · load fy26 · 365 days · ok');
   });
@@ -97,7 +96,7 @@ describe('a short run', () => {
 
   it('counts only the levels shown, in the HUD and in Boot’s copy', () => {
     expect(run.map(({ hud }) => `${hud.number} / ${hud.total}`)).toEqual(['1 / 5', '2 / 5', '3 / 5', '4 / 5', '5 / 5']);
-    expect(read(run[0]?.copy.arrival)).toContain('One year of your work, five levels.');
+    expect(read(run[0]?.copy.arrival)[1]).toMatch(/, in five levels\.$/);
   });
 
   it('never tells a zero in Your class’s counter line', () => {
@@ -220,7 +219,6 @@ describe('the level copy', () => {
   it('names the streak in Glow water with its month, and its article', () => {
     expect(read(levelOf(FIXTURES.artisan.figures, 'glow-water').copy.arrival)).toEqual([
       'You made 110 contributions',
-      'That’s a lot of road.',
       '110 days, two per light, with an 8-day streak in April.',
     ]);
     expect(read(levelOf(EDGE_CASES.fewDays, 'glow-water').copy.payoff)).toEqual([
@@ -233,7 +231,6 @@ describe('the level copy', () => {
   it('names Glow water’s bundle in its copy once the days are bundled, so the coral agrees with the world', () => {
     const glow = levelOf(FIXTURES.maximum.figures, 'glow-water');
     expect([...read(glow.copy.arrival).slice(1), ...read(glow.copy.payoff)]).toEqual([
-      'That’s a lot of road.',
       '105 days, two per light, with a 97-day streak in February.',
       '105 days, two per light',
       '105 contributions.',
@@ -258,13 +255,9 @@ describe('the level copy', () => {
     expect(read(morning.copy.arrival)).toEqual([
       'Your energy peaks in the morning',
       'A fresh start is when you make the most progress.',
-      'The mist burns off by nine.',
+      'The stones light up for the hours you were active.',
     ]);
-    expect(read(morning.copy.payoff)).toEqual([
-      'Most active 06 to 12',
-      'The first six hours of light carry the year.',
-      'After noon the stones stay dark.',
-    ]);
+    expect(read(morning.copy.payoff)).toEqual(['Most active 06 to 12', 'The first six hours of light carry the year.']);
     expect(tally(morning)).toBe('06 to 12 lit · your most active hours');
     expect(morning.hours).toEqual({ from: 6, to: 12 });
   });
@@ -294,7 +287,7 @@ describe('the level copy', () => {
     expect(read(camp.copy.payoff)).toEqual([
       '18 of 34 changes landed here',
       'gitlab-rebased is where you did most of the year’s work.',
-      'The dark blocks went elsewhere.',
+      'The rest went to other projects.',
     ]);
   });
 
@@ -315,11 +308,11 @@ describe('the level copy', () => {
     expect(levelOf({ ...guardian, projectMerges: [{ name: null, merged: 34 }] }, 'camp').sign).toBe('');
   });
 
-  it('lights a beacon for each other project, the busiest named', () => {
+  it('lights a beacon for each other project, says what its number counts, and names the busiest', () => {
     const beacons = levelOf(guardian, 'beacons');
     expect(read(beacons.copy.arrival)).toEqual([
       '8 more projects',
-      'A beacon for each place you worked.',
+      'A beacon for each of them, numbered with the changes you merged there.',
       'gitlab burns brightest, with 5 changes.',
     ]);
     expect(read(beacons.copy.payoff)).toEqual([
@@ -328,12 +321,20 @@ describe('the level copy', () => {
     ]);
   });
 
-  it('leaves Beacons out for a reader with one project, and keeps The complex as home', () => {
+  it('leaves Beacons out for a reader with one project, and keeps The complex as theirs', () => {
     const run = levelsOf(FIXTURES.minimum.figures);
     expect(run.map(({ id }) => id)).not.toContain('beacons');
     expect(read(levelOf(FIXTURES.minimum.figures, 'complex').copy.payoff)).toEqual([
-      'One project, all of it home.',
+      'One project, all of it yours.',
       '1 person lit in the windows.',
+    ]);
+  });
+
+  it('says what The big climb’s stones and letters stand for', () => {
+    expect(read(levelOf(guardian, 'big-climb').copy.arrival)).toEqual([
+      'Which month was your big climb?',
+      'Twelve stones, January to December, each as tall as the changes you merged that month.',
+      'The tallest is your big climb.',
     ]);
   });
 
@@ -348,13 +349,12 @@ describe('the level copy', () => {
   it('lights Stilt village by exchanges, not reviews, the closest teammate’s house brightest', () => {
     const village = levelOf(guardian, 'stilt-village');
     expect(read(village.copy.arrival)).toEqual([
-      'You helped 22 teammates keep going',
+      'You worked with 22 teammates',
       '244 exchanges, each one a light in a window.',
       '@mkhalil got 64 of them.',
     ]);
     expect(read(village.copy.payoff)).toEqual([
       '244 exchanges, every window lit',
-      '22 teammates moved faster because of them.',
       'The brightest house is @mkhalil’s.',
     ]);
     expect(village.copy.counter).toEqual({ total: 244, unit: 'exchanges lit', per: 'five per window' });
@@ -369,8 +369,16 @@ describe('the level copy', () => {
     expect(read(complex.copy.payoff)).toEqual([
       '9 projects, one network',
       '22 people lit in the windows.',
-      'Every line runs back to home.',
+      'Every line leads back to gitlab-rebased.',
     ]);
+  });
+
+  it('leads The complex’s lines back to a private top project without its name', () => {
+    const complex = levelOf(
+      { ...guardian, projectMerges: [{ name: null, merged: 18 }, ...guardian.projectMerges.slice(1)] },
+      'complex',
+    );
+    expect(read(complex.copy.payoff)[2]).toBe('Every line leads back to your top project.');
   });
 
   it('names the issues and comments along the way that linked The complex', () => {
@@ -392,8 +400,8 @@ describe('the level copy', () => {
     expect(linked(0, null)).toBe('All of it linked by what you shipped and reviewed.');
   });
 
-  it('counts The complex’s other projects onto home, and counts nothing for a single project', () => {
-    expect(levelOf(guardian, 'complex').copy.counter).toEqual({ total: 8, unit: 'linked to home' });
+  it('counts The complex’s other projects as they link, and counts nothing for a single project', () => {
+    expect(levelOf(guardian, 'complex').copy.counter).toEqual({ total: 8, unit: 'projects linked' });
     expect(levelOf(FIXTURES.minimum.figures, 'complex').copy.counter).toBeUndefined();
   });
 
@@ -407,8 +415,8 @@ describe('the level copy', () => {
     expect(read(canal.copy.arrival)).toEqual(['']);
     expect(read(canal.copy.payoff)).toEqual([
       'Everything flows to main',
-      '110 contributions in one channel.',
-      'March is where it runs deepest, pressing up under the walk and draining through every break in it.',
+      '110 contributions, all flowing the same way.',
+      'March ran deepest: your busiest month.',
     ]);
     expect(tally(canal)).toBe('34 changes · one head');
   });

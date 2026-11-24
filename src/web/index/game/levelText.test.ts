@@ -18,7 +18,7 @@ describe('captionOf', () => {
     const caption = captionOf(bootOf(), false);
     expect(caption.counter).toEqual([]);
     expect(caption.body).toMatch(
-      /you wake in the lab under the old world\. One year of your work, .+ levels\. The way out is up\.$/,
+      /this is your year on GitLab, in .+ levels\. Reach the end to see what kind of builder you are\.$/,
     );
   });
 
@@ -77,7 +77,7 @@ describe('captionOf on a counted level', () => {
 
 describe('arrivalAnnouncement', () => {
   it('announces the level number, name and copy', () => {
-    expect(arrivalAnnouncement(bootOf())).toMatch(/^Level 1, Boot\. Rebased \d{4}\. @.+, you wake/);
+    expect(arrivalAnnouncement(bootOf())).toMatch(/^Level 1, Boot\. Rebased \d{4}\. @.+, this is your year/);
   });
 
   it('leaves out the parts a level arrives without, rather than speaking empty sentences', () => {
