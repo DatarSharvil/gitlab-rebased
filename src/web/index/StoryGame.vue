@@ -15,6 +15,7 @@ import {
   pressJump,
   resizePlay,
   restart,
+  SH,
   skip,
   slotsFilled,
   stepPlay,
@@ -29,6 +30,7 @@ import { cssSize, fitView as fitted, sameView, type View } from './game/view';
 import { type Invitation, pillOf } from './invitation';
 import LevelCaption from './LevelCaption.vue';
 import PlayYourOwn from './PlayYourOwn.vue';
+import type { Reading } from './reading';
 import type { StoryLevel } from './storyLevels';
 import TouchPad from './TouchPad.vue';
 
@@ -45,6 +47,7 @@ const {
   final = false,
   wiping = false,
   paused = false,
+  reading = {},
 } = defineProps<{
   story: StoryLevel;
   level: Level;
@@ -58,7 +61,14 @@ const {
   final?: boolean;
   wiping?: boolean;
   paused?: boolean;
+  reading?: Reading;
 }>();
+
+const READING_BEAT = 800;
+let beatUntil = 0;
+let noBeatUntil = 0;
+const beating = () => performance.now() < beatUntil;
+const toastAt = shallowRef<{ x: number; y: number } | null>(null);
 
 const pill = computed(() => pillOf(invitation, 'level'));
 
@@ -130,7 +140,19 @@ const runnerOnScreen = (now: Play) => ({
   y: Math.round(now.runner.y) - Math.round(now.camY) - 6,
 });
 
+const placeToast = (now: Play, fresh: boolean) => {
+  const element = root.value;
+  if (!reading.nearRunner || !element || (reduced.value && !fresh)) return;
+  const left = (element.clientWidth - view.W * view.S) / 2;
+  const top = (element.clientHeight - view.H * view.S) / 2;
+  const x = Math.round(left + (Math.round(now.runner.x) - Math.round(now.cam)) * view.S);
+  const y = Math.round(top + (Math.round(now.runner.y) - SH - Math.round(now.camY)) * view.S);
+  if (toastAt.value?.x !== x || toastAt.value?.y !== y) toastAt.value = { x, y };
+};
+
 const sync = (now: Play, live: boolean) => {
+  if (reading.beat && live && now.level.done && !done.value && performance.now() > noBeatUntil)
+    beatUntil = performance.now() + READING_BEAT;
   done.value = now.level.done;
   counted.value = now.level.counted;
   revealing.value = !!now.level.reveal;
@@ -140,6 +162,7 @@ const sync = (now: Play, live: boolean) => {
   popped.value = poppedSlot(now);
   for (const event of paused ? [] : now.events.splice(0)) {
     if (event.kind === 'toast') {
+      placeToast(now, true);
       toast.value = { text: event.text, key: ++toasts };
       if (live) speak(event.text);
     } else if (live && event.kind === 'announce') speak(event.text);
@@ -153,6 +176,7 @@ const sync = (now: Play, live: boolean) => {
     else if (live && event.kind === 'beamed-out') window.setTimeout(() => enter(now, now.level), BEAT_AFTER_BEAM_OUT);
   }
   placeTip(now);
+  placeToast(now, false);
 };
 
 const paintGrain = () => {
@@ -197,7 +221,7 @@ const draw = () => {
 
 const loop = frameLoop((dt) => {
   if (!play) return;
-  play.paused = portrait?.matches ?? false;
+  play.paused = (portrait?.matches ?? false) || beating();
   play.wiping = wiping;
   stepPlay(play, dt);
   draw();
@@ -252,7 +276,7 @@ const keyDown = (event: KeyboardEvent) => {
     return;
   }
   play.held[control] = true;
-  if (control === 'jump' && !event.repeat) pressJump(play);
+  if (control === 'jump' && !event.repeat && !beating()) pressJump(play);
 };
 
 const keyUp = (event: KeyboardEvent) => {
@@ -271,7 +295,7 @@ const hold = (thumb: 'left' | 'right' | 'jump', down: boolean) => {
   if (!play || paused) return;
   live();
   if (thumb === 'jump') {
-    if (down) pressJump(play);
+    if (down && !beating()) pressJump(play);
     play.held.jump = down;
   } else play.touchDir = down ? (thumb === 'left' ? -1 : 1) : 0;
 };
@@ -279,12 +303,15 @@ const hold = (thumb: 'left' | 'right' | 'jump', down: boolean) => {
 const onSkip = () => {
   if (!play || paused) return;
   live();
+  beatUntil = 0;
+  noBeatUntil = performance.now() + 3000;
   skip(play);
 };
 
 const onRestart = () => {
   if (!play || paused) return;
   live();
+  beatUntil = 0;
   restart(play);
   onRestarted?.();
 };
@@ -314,6 +341,7 @@ onMounted(() => {
   coarse = window.matchMedia(COARSE);
   portrait = window.matchMedia(PORTRAIT_TOUCH);
   start();
+  if (reading.louder !== undefined) Object.assign(window, { readingProbe: () => ({ play, route }) });
   window.addEventListener('keydown', keyDown);
   window.addEventListener('keyup', keyUp);
   window.addEventListener('blur', letGo);
@@ -333,7 +361,15 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="story-game game-tokens gl-dark-scope">
+  <div
+    ref="root"
+    class="story-game game-tokens gl-dark-scope"
+    :class="{
+      'read-louder': reading.louder,
+      'read-highlight': reading.highlight,
+      'read-near': reading.nearRunner,
+    }"
+  >
     <canvas ref="canvas" class="world" aria-hidden="true" :style="canvasSize" />
     <canvas ref="grain" class="grain" aria-hidden="true" />
     <div class="vignette" aria-hidden="true"></div>
@@ -343,6 +379,7 @@ onUnmounted(() => {
       :carried="carried"
       :popped="popped"
       :toast="toast"
+      :toast-at="reading.nearRunner ? toastAt : null"
       :menu="onMenu !== undefined"
       @skip="onSkip"
       @restart="onRestart"

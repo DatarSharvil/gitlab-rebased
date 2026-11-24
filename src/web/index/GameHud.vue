@@ -1,24 +1,63 @@
 <script setup lang="ts">
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import GameLockup from './game/GameLockup.vue';
 import { letGoOfPointer } from './game/input';
 import { padded } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
 
-const { popped = undefined, menu = false } = defineProps<{
+const {
+  popped = undefined,
+  menu = false,
+  toast,
+  toastAt = null,
+} = defineProps<{
   story: StoryLevel;
   done: boolean;
   carried: readonly boolean[];
   popped?: number;
   toast: { text: string; key: number } | null;
   menu?: boolean;
+  toastAt?: { x: number; y: number } | null;
 }>();
+
+const hud = useTemplateRef<HTMLElement>('hud');
+const toastElement = useTemplateRef<HTMLElement>('toastElement');
+const toastSize = ref({ width: 0, height: 0 });
+const EDGE = 18;
+const ABOVE_HEAD = 18;
+const TOP_BAND = 64;
+
+watch(
+  () => [toast?.key, toastAt !== null],
+  async () => {
+    await nextTick();
+    const element = toastElement.value;
+    if (element) toastSize.value = { width: element.offsetWidth, height: element.offsetHeight };
+  },
+  { flush: 'post' },
+);
+
+const toastStyle = computed(() => {
+  const holder = hud.value;
+  if (!toastAt || !holder) return undefined;
+  const { width, height } = toastSize.value;
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  const floor = holder.clientHeight - (coarse ? 84 : 12) - height;
+  let x = Math.min(Math.max(toastAt.x, EDGE + width / 2), holder.clientWidth - EDGE - width / 2);
+  const y = Math.min(Math.max(toastAt.y - ABOVE_HEAD - height, TOP_BAND), floor);
+  const caption = holder.parentElement?.querySelector('.caption')?.getBoundingClientRect();
+  const origin = holder.getBoundingClientRect();
+  if (caption && y < caption.bottom - origin.top && y + height > caption.top - origin.top)
+    x = Math.max(x, caption.right - origin.left + EDGE + width / 2);
+  return { left: `${x}px`, top: `${y}px` };
+});
 
 defineEmits<{ skip: []; restart: []; menu: [] }>();
 </script>
 
 <template>
-  <div class="hud">
+  <div ref="hud" class="hud">
     <div class="top-left" aria-hidden="true"><GameLockup /></div>
     <div class="top-right" aria-hidden="true">
       {{ padded(story.hud.number) }}<i> / {{ story.hud.total }}</i>
@@ -26,8 +65,17 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
     <div :class="['objective', { done }]" aria-hidden="true">
       <s></s><span>{{ story.objective }}</span>
     </div>
-    <div v-if="toast" :key="toast.key" class="toast" aria-hidden="true">{{ toast.text }}</div>
-    <div class="bottom-left" aria-hidden="true">
+    <div
+      v-if="toast"
+      :key="toast.key"
+      ref="toastElement"
+      :class="['toast', { near: toastStyle }]"
+      :style="toastStyle"
+      aria-hidden="true"
+    >
+      {{ toast.text }}
+    </div>
+    <div :class="['bottom-left', { popping: popped !== undefined }]" aria-hidden="true">
       <div class="label">
         <span>Artifacts</span><b>{{ padded(carried.filter(Boolean).length) }}</b><i>/ {{ padded(carried.length) }}</i>
       </div>
@@ -353,6 +401,200 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   .bottom-left,
   .toast {
     top: calc(32px + var(--st));
+  }
+}
+</style>
+
+<style>
+.read-louder .hud .objective {
+  font-size: 13px;
+  color: var(--fg);
+}
+.read-louder .hud .objective s {
+  width: 8px;
+  height: 8px;
+  border-color: var(--fg);
+}
+.read-louder .hud .toast {
+  font-size: 14px;
+}
+.read-louder .hud .top-right {
+  font-size: 14px;
+}
+.read-louder .hud .label {
+  font-size: 12px;
+}
+.read-louder .hud .label b,
+.read-louder .hud .label i {
+  font-size: 14px;
+}
+@media (max-width: 759px) {
+  .read-louder .hud .toast {
+    font-size: 12px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .read-louder .hud .objective {
+    font-size: 11px;
+  }
+  .read-louder .hud .objective s {
+    width: 7px;
+    height: 7px;
+  }
+  .read-louder .hud .top-right {
+    font-size: 12px;
+  }
+  .read-louder .hud .label {
+    font-size: 11px;
+  }
+  .read-louder .hud .label b,
+  .read-louder .hud .label i {
+    font-size: 12px;
+  }
+  .read-louder .hud .toast {
+    left: auto;
+    right: max(18px, var(--sr));
+    top: calc(68px + var(--st));
+    font-size: 12px;
+    animation-name: toast-aside;
+  }
+}
+@media (max-height: 330px) and (orientation: landscape) {
+  .read-louder .hud .toast {
+    top: calc(60px + var(--st));
+  }
+}
+@keyframes toast-aside {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  12% {
+    opacity: 1;
+    transform: none;
+  }
+  20% {
+    opacity: 0.4;
+  }
+  28%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.read-near .hud .toast.near {
+  right: auto;
+  padding: 5px 8px;
+  background: rgba(11, 12, 34, 0.72);
+  animation-name: read-toast-near;
+}
+@keyframes read-toast-near {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  20% {
+    opacity: 0.4;
+  }
+  28%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.read-highlight .hud .objective.done s {
+  animation: read-flash-fill 0.4s steps(4);
+}
+.read-highlight .hud .objective.done span {
+  animation: read-flash-text 0.4s steps(4);
+}
+.read-highlight .hud .slots li.pop {
+  animation: read-flash-slot 0.4s steps(4);
+}
+.read-highlight .hud .popping .label b {
+  animation: read-flash-text 0.4s steps(4);
+}
+@keyframes read-flash-fill {
+  0% {
+    background: var(--acc);
+    border-color: var(--acc);
+    box-shadow: 0 0 0 4px var(--acc);
+  }
+}
+@keyframes read-flash-text {
+  0% {
+    color: var(--acc);
+    text-shadow: 0 0 10px var(--acc);
+  }
+}
+@keyframes read-flash-slot {
+  0% {
+    background: var(--acc);
+    box-shadow: 0 0 0 4px var(--acc);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .read-louder .hud .toast,
+  .read-near .hud .toast.near {
+    animation: none;
+    opacity: 1;
+  }
+  .read-near .hud .toast.near {
+    transform: translateX(-50%);
+  }
+  .read-highlight .hud .objective.done s,
+  .read-highlight .hud .objective.done span,
+  .read-highlight .hud .slots li.pop,
+  .read-highlight .hud .popping .label b {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (max-height: 520px) and (orientation: landscape) {
+  .read-louder .hud .toast:not(.near) {
+    transform: none;
+  }
+}
+.read-highlight .caption h2.landed b {
+  animation: read-flash-box 0.4s steps(4);
+}
+.read-highlight .caption p.counter.step b {
+  animation: read-flash-count 0.4s steps(4);
+}
+@keyframes read-flash-box {
+  0%,
+  24%,
+  50%,
+  74% {
+    background-image: linear-gradient(var(--acc), var(--acc));
+  }
+  25%,
+  49%,
+  75%,
+  100% {
+    background-image: linear-gradient(var(--fg), var(--fg));
+  }
+}
+@keyframes read-flash-count {
+  0% {
+    color: var(--acc);
+    text-shadow: 0 0 10px var(--acc);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .read-highlight .caption h2.landed b,
+  .read-highlight .caption p.counter.step b {
+    animation: none;
   }
 }
 </style>

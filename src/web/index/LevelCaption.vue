@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import CaptionPhrases from './CaptionPhrases.vue';
 import { captionOf, padded } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
@@ -12,6 +12,21 @@ const {
 } = defineProps<{ story: StoryLevel; done: boolean; counted?: number; band?: boolean }>();
 
 const caption = computed(() => captionOf(story, done, counted));
+
+const landed = ref(0);
+const step = ref(0);
+watch(
+  () => done,
+  (now, before) => {
+    if (now && !before) landed.value++;
+  },
+);
+watch(
+  () => counted,
+  (now, before) => {
+    if (now !== undefined && before !== undefined && now > before) step.value++;
+  },
+);
 </script>
 
 <template>
@@ -19,9 +34,11 @@ const caption = computed(() => captionOf(story, done, counted));
     <p class="eyebrow">
       <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em>{{ story.code }}</em>
     </p>
-    <h2><CaptionPhrases :phrases="caption.headline" /></h2>
+    <h2 :key="`h${landed}`" :class="{ landed: landed > 0 }"><CaptionPhrases :phrases="caption.headline" /></h2>
     <p v-if="caption.body" class="body">{{ caption.body }}</p>
-    <p v-if="caption.counter.length" class="counter"><CaptionPhrases :phrases="caption.counter" /></p>
+    <p v-if="caption.counter.length" :key="`c${step}`" class="counter" :class="{ step: step > 0 }">
+      <CaptionPhrases :phrases="caption.counter" />
+    </p>
   </div>
 </template>
 
@@ -180,6 +197,24 @@ p.counter :deep(b) {
   }
   h2 {
     font-size: clamp(18px, 7vh, 26px);
+  }
+}
+</style>
+
+<style>
+.read-louder .caption p.body,
+.read-louder .caption p.counter {
+  font-size: 16px;
+}
+@media (max-width: 759px) {
+  .read-louder .caption p.body {
+    font-size: 13px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .read-louder .caption p.body,
+  .read-louder .caption p.counter {
+    font-size: 13px;
   }
 }
 </style>
