@@ -180,10 +180,19 @@ describe('the level copy', () => {
     const first = levelOf(guardian, 'first-commit');
     expect(read(first.copy.arrival)).toEqual([
       'Your journey began on Jan 8',
-      'Your first step was one merge request.',
+      'Your first step was “Ship the next piece of gitlab-rebased”.',
       'Everything after traces back to it.',
     ]);
     expect(tally(first)).toBe('Merge request · day 8 of 365 · “Ship the next piece of gitlab-rebased”');
+  });
+
+  it('says the first merge was private rather than naming it', () => {
+    const first = levelOf({ ...guardian, firstMergedTitle: null }, 'first-commit');
+    expect(read(first.copy.arrival)).toEqual([
+      'Your journey began on Jan 8',
+      'Your first step was one merge request, in a private project.',
+      'Everything after traces back to it.',
+    ]);
   });
 
   it('cuts the first merge’s month and day into First commit’s stone', () => {

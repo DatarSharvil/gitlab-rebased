@@ -564,7 +564,7 @@ export const activeTip = (play: Play): Tip<Play> | undefined => {
   let distance = Number.POSITIVE_INFINITY;
   for (const tip of tips) {
     const d = Math.abs(tip.x - 30 - ch.x);
-    if (!tip.done(play) && ch.x > tip.x - 150 && ch.x < tip.x + 90 && d < distance) {
+    if (!tip.done(play) && ch.x > tip.x - 150 && ch.x < tip.x + 90 && d < distance && (tip.ready?.(play) ?? true)) {
       distance = d;
       best = tip;
     }

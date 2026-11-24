@@ -73,6 +73,7 @@ export interface Tip<P = unknown> {
   touchKey: string;
   text: string;
   done: (play: P) => boolean;
+  ready?: (play: P) => boolean;
 }
 
 export interface Paint {
