@@ -85,7 +85,7 @@ p.body,
 p.counter {
   margin: 16px 0 0;
   max-width: 44ch;
-  font: 500 13px / 1.6 var(--f-mono);
+  font: 500 16px / 1.6 var(--f-mono);
   letter-spacing: 0.02em;
   text-shadow:
     0 1px 0 rgba(11, 12, 34, 0.6),
@@ -158,7 +158,7 @@ p.counter :deep(b) {
   p.body,
   p.counter {
     margin-top: 6px;
-    font-size: 10px;
+    font-size: 13px;
     line-height: 1.45;
     max-width: 40ch;
   }
