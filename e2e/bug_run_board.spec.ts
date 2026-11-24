@@ -18,6 +18,8 @@ const AN_HOUR_MS = 60 * 60 * 1000;
 
 const ROUNDS_TO_SCORE_IN = 6;
 
+const NEW_BEST_ON_THE_BOARD = 'New best on the board';
+
 const subjectIdOf = ({ account }: { account: number }) => `gid://gitlab/User/${account}`;
 
 const offTheBoard = async (who: { account: number }): Promise<void> => {
@@ -51,12 +53,13 @@ const scoredRunningRight = async (page: Page, again: () => Promise<void>): Promi
     const answer = await sent;
     await page.keyboard.up('ArrowRight');
 
-    expect(answer.status()).toBe(204);
+    expect(answer.status()).toBe(200);
     const { seed, log } = answer.request().postDataJSON() as Round;
     const { score } = replay(seed, unpackLog(log) ?? []);
 
-    if (score > 0) return score;
     await expect(page.getByRole('heading', { name: 'Round over' })).toBeVisible();
+    if (score > 0) return score;
+    await expect(page.getByText(NEW_BEST_ON_THE_BOARD)).toHaveCount(0);
     await again();
   }
   throw new Error(`No round running right scored in ${ROUNDS_TO_SCORE_IN}`);
@@ -67,7 +70,7 @@ test.use({ reducedMotion: 'reduce' });
 test.describe('a signed-in viewer’s round of Bug run', () => {
   test.setTimeout(180_000);
 
-  test('played from the start screen reaches the board at the score the service played back', async ({
+  test('played from the start screen reaches the board at the score the service played back, and says so', async ({
     page,
     context,
     baseURL,
@@ -88,9 +91,15 @@ test.describe('a signed-in viewer’s round of Bug run', () => {
     expect(await bestOf(ON_THE_START_SCREEN)).toEqual(
       expect.objectContaining({ username: ON_THE_START_SCREEN.username, score }),
     );
+    await expect(page.getByText(NEW_BEST_ON_THE_BOARD)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Leaderboard' })).toHaveAttribute('href', '/bug-run/leaderboard');
   });
 
-  test('played on the loader while a year is gathered reaches the board', async ({ page, context, baseURL }) => {
+  test('played on the loader while a year is gathered reaches the board, and says so with no way off the loader', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
     const thisYear = new Date().getUTCFullYear();
     const waiting: RunState = { state: 'waiting', until: '2027-01-02T16:04:05.000Z', sets: 3, of: 8 };
 
@@ -106,9 +115,15 @@ test.describe('a signed-in viewer’s round of Bug run', () => {
     const score = await scoredRunningRight(page, () => page.getByRole('button', { name: 'Play again' }).click());
 
     expect(await bestOf(ON_THE_LOADER)).toEqual(expect.objectContaining({ username: ON_THE_LOADER.username, score }));
+    await expect(page.getByText(NEW_BEST_ON_THE_BOARD)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Leaderboard' })).toHaveCount(0);
   });
 
-  test('played at /bug-run reaches the board, which shows it as theirs', async ({ page, context, baseURL }) => {
+  test('played at /bug-run reaches the board, whose Leaderboard leads to the board showing it as theirs', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
     await offTheBoard(AT_ITS_ADDRESS);
     await signedIn(context, baseURL ?? '', AT_ITS_ADDRESS, AN_HOUR_MS);
     await page.goto('/bug-run', { waitUntil: 'load' });
@@ -117,6 +132,11 @@ test.describe('a signed-in viewer’s round of Bug run', () => {
     const score = await scoredRunningRight(page, () => page.getByRole('button', { name: 'Play again' }).click());
 
     expect(await bestOf(AT_ITS_ADDRESS)).toEqual(expect.objectContaining({ username: AT_ITS_ADDRESS.username, score }));
+    await expect(page.getByText(NEW_BEST_ON_THE_BOARD)).toBeVisible();
+
+    await page.getByRole('link', { name: 'Leaderboard' }).click();
+    await expect(page).toHaveURL(/\/bug-run\/leaderboard$/);
+    await expect(page.getByRole('heading', { name: 'Leaderboard' })).toBeVisible();
 
     await page.goto(`/bug-run/leaderboard?q=${AT_ITS_ADDRESS.username.toUpperCase()}`, { waitUntil: 'load' });
     const row = page.getByRole('row', { name: new RegExp(`${AT_ITS_ADDRESS.username} you`) });

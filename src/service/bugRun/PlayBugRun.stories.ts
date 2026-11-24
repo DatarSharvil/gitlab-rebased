@@ -14,4 +14,6 @@ type Story = StoryObj<typeof meta>;
 
 export const SignedOut: Story = {};
 
-export const SignedIn: Story = { parameters: { replies: { ...SIGNED_IN, 'POST /bug-run/scores': { status: 204 } } } };
+export const SignedIn: Story = {
+  parameters: { replies: { ...SIGNED_IN, 'POST /bug-run/scores': { json: { kept: true } } } },
+};

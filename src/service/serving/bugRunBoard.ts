@@ -1,6 +1,8 @@
 import { onMounted, watch } from 'vue';
 import { type Board, connectBoard, type Round } from '~/web/sideQuest/bugRun/board';
 
+export const GAME_PATH = '/bug-run';
+
 export const LEADERBOARD_PATH = '/bug-run/leaderboard';
 
 const SCORES_PATH = '/bug-run/scores';
@@ -9,10 +11,17 @@ const AS_JSON = { 'content-type': 'application/json' };
 
 const sending =
   (send: typeof fetch) =>
-  (round: Round): void => {
+  async (round: Round): Promise<boolean> => {
     const body = JSON.stringify(round);
 
-    void send(SCORES_PATH, { method: 'POST', headers: AS_JSON, body, keepalive: true }).catch(() => undefined);
+    try {
+      const answer = await send(SCORES_PATH, { method: 'POST', headers: AS_JSON, body, keepalive: true });
+      const said: unknown = answer.ok ? await answer.json() : undefined;
+
+      return typeof said === 'object' && said !== null && 'kept' in said && said.kept === true;
+    } catch {
+      return false;
+    }
   };
 
 export const boardFor = (signedIn: boolean, send: typeof fetch = fetch): Board => ({

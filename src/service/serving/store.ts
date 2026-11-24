@@ -85,14 +85,24 @@ export interface BoardScore {
   readonly archetype: ArchetypeKey | null;
 }
 
-export interface BoardRow extends Omit<BoardScore, 'reachedAt'> {
+export interface RankedRow extends Omit<BoardScore, 'reachedAt'> {
   readonly rank: number;
+}
+
+export interface BoardRow extends RankedRow {
+  readonly report: Pick<ReportAddress, 'username' | 'year'> | null;
 }
 
 export interface BoardPage {
   readonly rows: readonly BoardRow[];
   readonly page: number;
   readonly pages: number;
+}
+
+export interface BoardPlace {
+  readonly rank: number;
+  readonly score: number;
+  readonly page: number;
 }
 
 export interface BoardAsked {
@@ -165,6 +175,7 @@ export interface Store extends Sessions {
   bestOf(subjectId: string): Promise<BoardScore | undefined>;
   keepBest(best: BoardScore): Promise<boolean>;
   boardPage(asked: BoardAsked): Promise<BoardPage>;
+  boardPlaceOf(subjectId: string): Promise<BoardPlace | undefined>;
   reachable(): Promise<void>;
   wipe(): Promise<Wiped>;
   close(): Promise<void>;
@@ -506,10 +517,23 @@ const BOARD_PAGE_AT = `
   ), found AS (
     SELECT *, count(*) OVER ()::int AS total FROM ranked WHERE strpos(username_key, $1) > 0
   )
-  SELECT subject_id, username, score, archetype, rank, total FROM found
-  ORDER BY score DESC, reached_at, subject_id COLLATE "C"
+  SELECT f.subject_id, f.username, f.score, f.archetype, f.rank, f.total,
+    newest.username AS report_username, newest.year AS report_year
+  FROM found f LEFT JOIN LATERAL (
+    SELECT username, year FROM reports WHERE subject_id = f.subject_id AND revealed ORDER BY year DESC LIMIT 1
+  ) newest ON true
+  ORDER BY f.score DESC, f.reached_at, f.subject_id COLLATE "C"
   LIMIT ${BOARD_PAGE}
   OFFSET ${BOARD_PAGE} * LEAST($2::int - 1, GREATEST((SELECT count(*) FROM found) - 1, 0) / ${BOARD_PAGE})
+`;
+
+const BOARD_PLACE_OF = `
+  WITH ranked AS (
+    SELECT subject_id, score, rank() OVER (ORDER BY score DESC)::int AS rank,
+      row_number() OVER (ORDER BY score DESC, reached_at, subject_id COLLATE "C")::int AS position
+    FROM bug_run_board
+  )
+  SELECT rank, score, position FROM ranked WHERE subject_id = $1
 `;
 
 const REACHABLE = 'SELECT 1';
@@ -587,7 +611,11 @@ const scoredIn = (row: Row): Omit<BoardScore, 'reachedAt'> => ({
 
 const bestIn = (row: Row): BoardScore => ({ ...scoredIn(row), reachedAt: Number(row.reached_at) });
 
-const boardRowIn = (row: Row): BoardRow => ({ ...scoredIn(row), rank: Number(row.rank) });
+const boardRowIn = (row: Row): BoardRow => ({
+  ...scoredIn(row),
+  rank: Number(row.rank),
+  report: row.report_year === null ? null : { username: String(row.report_username), year: String(row.report_year) },
+});
 
 const authorisationIn = (
   row: Row | undefined,
@@ -827,6 +855,11 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
       const pages = boardPagesOf(Number(rows[0]?.total ?? 0));
 
       return { rows: rows.map(boardRowIn), page: Math.min(page, pages), pages };
+    },
+    boardPlaceOf: async (subjectId) => {
+      const [row] = await asked(BOARD_PLACE_OF, [subjectId]);
+
+      return row && { rank: Number(row.rank), score: Number(row.score), page: boardPagesOf(Number(row.position)) };
     },
     reachable: async () => void (await asked(REACHABLE)),
     wipe: async () => {

@@ -43,8 +43,12 @@ describe('the game', () => {
     ]);
     expect(
       naming(/var\(--acc\)/, [...game, ...sourcesOf('service')]),
-      'Use --acc only where kit/game.css does: the HUD and the loader’s log, which the service draws over a gather.',
-    ).toEqual(['src/web/index/GameHud.vue', 'src/service/surface/StorySurface.vue']);
+      'Use --acc only where kit/game.css does (the HUD, the loader’s log) and on your leaderboard row: orange marks you as it marks the runner.',
+    ).toEqual([
+      'src/web/index/GameHud.vue',
+      'src/service/bugRun/LeaderboardPage.vue',
+      'src/service/surface/StorySurface.vue',
+    ]);
   });
 
   it('holds brand orange in exactly the constants the kit holds it in, whatever they are called', () => {

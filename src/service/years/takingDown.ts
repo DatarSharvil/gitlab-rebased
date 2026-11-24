@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { log } from '../logging/serviceLog';
 import type { RunQueue } from '../running/queue';
+import { reportAt } from '../serving/reports';
 import type { Store } from '../serving/store';
 import { subjectIdOf } from '../serving/viewing';
 import { type Signing, sessionOf } from '../session/signing';
@@ -29,11 +30,7 @@ export const yearsYouHold = async (request: Request, deps: TakingDown): Promise<
   if (viewer instanceof Response) return viewer;
 
   const held = await deps.store.addressesOf(subjectIdOf(viewer.id));
-  const years = held.map(({ username, year, gatheredAt }) => ({
-    year,
-    at: `/${encodeURIComponent(username)}/${year}`,
-    gatheredAt,
-  }));
+  const years = held.map(({ username, year, gatheredAt }) => ({ year, at: reportAt({ username, year }), gatheredAt }));
 
   return Response.json({ years }, { headers: NO_STORE });
 };

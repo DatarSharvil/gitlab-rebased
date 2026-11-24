@@ -45,7 +45,7 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
   },
   'src/service/serving/bugRunBoard.ts': {
     handlers: 1,
-    why: "Runs in the viewer's tab, and a round the board missed loses only its place on it",
+    why: "Runs in the viewer's tab, and a round the board missed loses only its place on it and the line saying so",
   },
   'src/service/serving/serviceAccount.ts': {
     handlers: 3,

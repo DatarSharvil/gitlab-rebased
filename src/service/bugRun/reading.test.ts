@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Tab } from '../authorising/browser';
 import { aTab } from '../testing/browserDouble';
-import { backFrom, boardAsked, boardHref } from './reading';
+import { backFrom, boardAsked, boardHref, placeOver, type ShownBoard, type ShownPlace } from './reading';
 
 const asked = (query: string) => boardAsked(new URLSearchParams(query));
 
@@ -123,5 +123,45 @@ describe('the address of a page of the board', () => {
     const at = { page: 4, search: 'Den_Meister' };
 
     expect(boardAsked(new URL(boardHref(at), 'https://rebased.example.com').searchParams)).toEqual(at);
+  });
+});
+
+describe('the line over the board telling a signed-in viewer their place', () => {
+  const A_ROW = {
+    rank: 1,
+    subjectId: 'gid://gitlab/User/1',
+    username: 'player',
+    score: 10,
+    archetype: null,
+    yours: false,
+    profile: undefined,
+    report: undefined,
+  };
+  const PLACED: ShownPlace = { kind: 'placed', rank: 37, score: 210, at: '/bug-run/leaderboard?page=2' };
+  const UNPLACED: ShownPlace = { kind: 'unplaced' };
+
+  const aBoard = (rows: ShownBoard['rows'], search: string, place: ShownPlace | undefined): ShownBoard => ({
+    kind: 'board',
+    rows,
+    page: 1,
+    pages: 1,
+    search,
+    previous: undefined,
+    next: undefined,
+    place,
+  });
+
+  it.each([
+    ['their place, over rows', aBoard([A_ROW], '', PLACED), PLACED],
+    ['a lead to a round, over rows', aBoard([A_ROW], '', UNPLACED), UNPLACED],
+    ['their place, over a search nobody matches', aBoard([], 'nobody', PLACED), PLACED],
+    ['a lead to a round, over a search nobody matches', aBoard([], 'nobody', UNPLACED), UNPLACED],
+    ['nothing for a reader signed out', aBoard([A_ROW], '', undefined), undefined],
+  ])('is %s', (_case, board, line) => {
+    expect(placeOver(board)).toEqual(line);
+  });
+
+  it('is nothing over an empty board, whose own line leads the viewer to a round', () => {
+    expect(placeOver(aBoard([], '', UNPLACED))).toBeUndefined();
   });
 });

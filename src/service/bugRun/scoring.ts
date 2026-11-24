@@ -58,15 +58,15 @@ export const keepARound = async (request: Request, deps: Scoring): Promise<Respo
 
   const subjectId = subjectIdOf(viewer.id);
   const best = await deps.store.bestOf(subjectId);
+  let kept = false;
 
   if (score > (best?.score ?? 0)) {
     const archetype = await newestArchetypeOf(subjectId, deps.store, deps.reports);
     const reachedAt = deps.now ?? Date.now();
 
-    if (await deps.store.keepBest({ subjectId, username: viewer.username, score, reachedAt, archetype })) {
-      log.write('Bug run best kept', { score });
-    }
+    kept = await deps.store.keepBest({ subjectId, username: viewer.username, score, reachedAt, archetype });
+    if (kept) log.write('Bug run best kept', { score });
   }
 
-  return new Response(null, { status: 204, headers: NO_STORE });
+  return Response.json({ kept }, { headers: NO_STORE });
 };

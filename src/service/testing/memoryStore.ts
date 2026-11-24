@@ -17,6 +17,7 @@ import {
   seasonOf,
 } from '../serving/holding';
 import type {
+  BoardRow,
   BoardScore,
   Counted,
   GatherRun,
@@ -109,6 +110,14 @@ export const aStore = (...reports: StoredReport[]): Store => {
     shown()
       .filter((stored) => addressedAt(stored) === askedAt(subject, year))
       .sort(byGatheredAt)[0];
+
+  const newestOf = (subjectId: string): BoardRow['report'] => {
+    const [newest] = shown()
+      .filter((stored) => stored.subjectId === subjectId)
+      .sort((one, other) => byYearDescending(one.year, other.year));
+
+    return newest === undefined ? null : { username: newest.username, year: newest.year };
+  };
 
   const yearsOf = (subject: string): GatheredYear[] => {
     const years = shown().filter((stored) => usernameKey(stored.username) === usernameKey(subject));
@@ -318,7 +327,20 @@ export const aStore = (...reports: StoredReport[]): Store => {
       const pages = boardPagesOf(found.length);
       const at = Math.min(page, pages);
 
-      return { rows: found.slice((at - 1) * BOARD_PAGE, at * BOARD_PAGE), page: at, pages };
+      const rows = found
+        .slice((at - 1) * BOARD_PAGE, at * BOARD_PAGE)
+        .map((row) => ({ ...row, report: newestOf(row.subjectId) }));
+
+      return { rows, page: at, pages };
+    },
+    boardPlaceOf: async (subjectId) => {
+      const ranked = rankedOn([...board.values()]);
+      const position = ranked.findIndex((row) => row.subjectId === subjectId);
+
+      if (position === -1) return undefined;
+      const { rank, score } = ranked[position];
+
+      return { rank, score, page: boardPagesOf(position + 1) };
     },
     reachable: async () => undefined,
     wipe: async () => {

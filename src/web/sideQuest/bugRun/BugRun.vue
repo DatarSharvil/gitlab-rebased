@@ -2,7 +2,6 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
 import EnterBar from '../../components/EnterBar.vue';
-import RebasedButton from '../../components/rebased/RebasedButton.vue';
 import { frameLoop } from '../../index/game/frameLoop';
 import { ownsKeys } from '../../index/game/input';
 import TouchPad from '../../index/TouchPad.vue';
@@ -10,6 +9,8 @@ import '../../index/game/gameButtons.css';
 import '../../index/game/gameTokens.css';
 import { sendRound, useBoard } from './board';
 import { createEffects, drawIcon, drawWorld, type Effects, ICON, type Icon, react, stepEffects } from './draw';
+import PanelCard from './PanelCard.vue';
+import RoundOver from './RoundOver.vue';
 import {
   advance,
   createWorld,
@@ -84,6 +85,7 @@ const phase = ref<Phase>('title');
 const score = ref(0);
 const endedBy = ref<Ending | null>(null);
 const newBest = ref(false);
+const onTheBoard = ref(false);
 const scale = ref(1);
 const board = useBoard();
 
@@ -106,6 +108,7 @@ const fresh = () => {
   round++;
   score.value = 0;
   endedBy.value = null;
+  onTheBoard.value = false;
   carry = 0;
 };
 
@@ -176,7 +179,10 @@ const tick = (dt: number) => {
   }
   score.value = world.score;
   if (p === 'playing' && world.ended) {
-    sendRound(board.value, world);
+    const sentIn = round;
+    void sendRound(board.value, world).then((kept) => {
+      if (sentIn === round) onTheBoard.value = kept;
+    });
     endedBy.value = world.ended;
     phase.value = 'ending';
     endingFor = reduced.value ? 0.3 : 0.9;
@@ -319,12 +325,6 @@ const progressShown = computed(
   () => `${(Math.min(1, Math.max(0, props.done ? 1 : props.progress)) * 100).toFixed(1)}%`,
 );
 
-const ENDINGS: Readonly<Record<Ending, string>> = {
-  crawler: 'A crawler got you',
-  shooter: 'A shooter got you',
-  beam: 'A beam got you',
-};
-
 const LEGEND: readonly { icon: Icon; text: string }[] = [
   { icon: 'dot', text: 'Dots appear now and then. Grab them for 10.' },
   { icon: 'crawler', text: 'Crawlers walk and hop. Land on them for 20.' },
@@ -359,9 +359,7 @@ const paintIcon = (icon: Icon) => (element: unknown) => {
     </div>
 
     <div v-if="phase === 'title'" class="panel">
-      <div class="card">
-        <p class="eyb">Rebased side quest</p>
-        <h1>Bug run</h1>
+      <PanelCard eyebrow="Rebased side quest" title="Bug run" heading="h1">
         <ul class="legend">
           <li v-for="{ icon, text } in LEGEND" :key="icon">
             <canvas :ref="paintIcon(icon)" :width="ICON.w" :height="ICON.h" aria-hidden="true" />{{ text }}
@@ -372,27 +370,27 @@ const paintIcon = (icon: Icon) => (element: unknown) => {
           ><kbd>←</kbd> <kbd>→</kbd> run · <kbd>↑</kbd> jump, twice, hold to glide · <kbd>↓</kbd> drop · <kbd>P</kbd>
           pause</span
         >
-      </div>
+      </PanelCard>
     </div>
 
     <div v-else-if="phase === 'over'" class="panel">
-      <div class="card">
-        <p class="eyb">{{ endedBy ? ENDINGS[endedBy] : '' }}</p>
-        <h2>Round over</h2>
-        <span class="big">{{ shown }}</span>
-        <p class="note">{{ newBest ? 'New best' : `Best ${bestShown}` }}</p>
-        <EnterBar @click="begin">Play again</EnterBar>
-        <RebasedButton v-if="context === 'play'" class="glink" category="tertiary" @click="emit('leave')"
-          >Main menu</RebasedButton
-        >
-      </div>
+      <RoundOver
+        :context="context"
+        :ended-by="endedBy"
+        :score="shown"
+        :best="bestShown"
+        :new-best="newBest"
+        :on-the-board="onTheBoard"
+        :leaderboard="board?.leaderboard"
+        @again="begin"
+        @leave="emit('leave')"
+      />
     </div>
 
     <div v-else-if="phase === 'paused'" class="panel">
-      <div class="card">
-        <h2>Paused</h2>
+      <PanelCard title="Paused">
         <EnterBar @click="resume">Resume</EnterBar>
-      </div>
+      </PanelCard>
     </div>
 
     <TouchPad drop @hold="hold" @drop="drop" />
@@ -520,26 +518,6 @@ canvas {
   padding: 24px;
   background: rgba(11, 12, 34, 0.72);
 }
-.card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: clamp(8px, 3cqh, 14px);
-  width: 100%;
-  max-width: 420px;
-}
-.eyb {
-  margin: 0;
-  font: 500 11px / 1 var(--f-mono);
-  letter-spacing: 0.08em;
-  color: var(--fg2);
-}
-h1,
-h2 {
-  margin: 0;
-  font: 600 clamp(32px, 12cqh, 56px) / 0.92 var(--f-sans);
-  letter-spacing: -0.045em;
-}
 .legend {
   display: grid;
   gap: 8px;
@@ -558,16 +536,6 @@ h2 {
   flex: none;
   width: 32px;
   height: 20px;
-}
-.big {
-  font: 600 clamp(28px, 9cqh, 40px) / 1 var(--f-mono);
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.note {
-  margin: 0;
-  font: 500 13px / 1.6 var(--f-mono);
-  color: var(--fg2);
 }
 .hint {
   margin: 0;

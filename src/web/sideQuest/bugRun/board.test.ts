@@ -4,11 +4,16 @@ import { BUILD_TAG, type Log, TUNING } from './world';
 
 const PLAYED = { seed: 7, log: [[0, 2]] satisfies Log, tuning: TUNING };
 
-const aBoard = (signedIn: boolean) => {
+const aBoard = (signedIn: boolean, kept = false) => {
   const sent: Round[] = [];
   const board: Board = {
     leaderboard: '/bug-run/leaderboard',
-    send: signedIn ? (round) => sent.push(round) : undefined,
+    send: signedIn
+      ? async (round) => {
+          sent.push(round);
+          return kept;
+        }
+      : undefined,
   };
 
   return { board, sent };
@@ -23,23 +28,29 @@ describe('a round that ended', () => {
     expect(sent).toEqual([{ seed: 7, build: BUILD_TAG, log: '0C' }]);
   });
 
-  it('goes nowhere without a board, as on a fork', () => {
-    expect(() => sendRound(undefined, PLAYED)).not.toThrow();
+  it('is on the board when the board says it kept it', async () => {
+    expect(await sendRound(aBoard(true, true).board, PLAYED)).toBe(true);
   });
 
-  it('is not sent with nobody signed in', () => {
+  it('is not on the board when the board did not keep it', async () => {
+    expect(await sendRound(aBoard(true, false).board, PLAYED)).toBe(false);
+  });
+
+  it('goes nowhere without a board, as on a fork', async () => {
+    expect(await sendRound(undefined, PLAYED)).toBe(false);
+  });
+
+  it('is not sent with nobody signed in', async () => {
     const { board, sent } = aBoard(false);
 
-    sendRound(board, PLAYED);
-
+    expect(await sendRound(board, PLAYED)).toBe(false);
     expect(sent).toEqual([]);
   });
 
-  it('is not sent when played with other tuning than the game’s own', () => {
-    const { board, sent } = aBoard(true);
+  it('is not sent when played with other tuning than the game’s own', async () => {
+    const { board, sent } = aBoard(true, true);
 
-    sendRound(board, { ...PLAYED, tuning: { ...TUNING } });
-
+    expect(await sendRound(board, { ...PLAYED, tuning: { ...TUNING } })).toBe(false);
     expect(sent).toEqual([]);
   });
 });
