@@ -251,6 +251,10 @@ const hold = (thumb: 'left' | 'right' | 'jump', down: boolean) => {
   else held[thumb] = false;
 };
 
+const drop = () => {
+  if (phase.value === 'playing') press('down');
+};
+
 const scaleToFit = () => {
   const box = root.value;
   if (!box) return;
@@ -391,7 +395,7 @@ const paintIcon = (icon: Icon) => (element: unknown) => {
       </div>
     </div>
 
-    <TouchPad @hold="hold" />
+    <TouchPad drop @hold="hold" @drop="drop" />
   </div>
 </template>
 
