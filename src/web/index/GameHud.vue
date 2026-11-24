@@ -92,7 +92,7 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   position: absolute;
   right: max(24px, var(--sr));
   top: calc(28px + var(--st));
-  font: 500 12px / 1 var(--f-mono);
+  font: 500 14px / 1 var(--f-mono);
   letter-spacing: 0.08em;
 }
 .top-right i {
@@ -108,9 +108,9 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   gap: 10px;
   align-items: center;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 13px;
   letter-spacing: 0.08em;
-  color: var(--fg2);
+  color: var(--fg);
   text-shadow:
     0 1px 0 rgba(11, 12, 34, 0.6),
     0 0 8px rgba(11, 12, 34, 0.6);
@@ -118,9 +118,9 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
 .objective s {
   text-decoration: none;
   display: inline-block;
-  width: 6px;
-  height: 6px;
-  border: 1px solid var(--fg2);
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--fg);
 }
 .objective.done s {
   background: var(--fg);
@@ -134,8 +134,9 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   position: absolute;
   left: 50%;
   top: calc(52px + var(--st));
-  transform: translateX(-50%);
-  font: 500 11px / 1 var(--f-mono);
+  --toast-x: -50%;
+  transform: translateX(var(--toast-x));
+  font: 500 14px / 1 var(--f-mono);
   letter-spacing: 0.08em;
   white-space: nowrap;
   opacity: 0;
@@ -153,11 +154,11 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
 @keyframes toast {
   0% {
     opacity: 0;
-    transform: translate(-50%, -4px);
+    transform: translate(var(--toast-x), -4px);
   }
   12% {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: translate(var(--toast-x), 0);
   }
   20% {
     opacity: 0.4;
@@ -165,7 +166,7 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   28%,
   85% {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: translate(var(--toast-x), 0);
   }
   100% {
     opacity: 0;
@@ -182,18 +183,18 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   align-items: baseline;
   margin-bottom: 9px;
   color: var(--fg2);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
 }
 .label b {
   color: var(--fg);
   font-weight: 600;
-  font-size: 12px;
+  font-size: 14px;
   letter-spacing: 0.06em;
 }
 .label i {
   font-style: normal;
-  font-size: 12px;
+  font-size: 14px;
   letter-spacing: 0.06em;
 }
 .slots {
@@ -263,7 +264,7 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   }
   .toast {
     top: calc(48px + var(--st));
-    font-size: 10px;
+    font-size: 12px;
   }
   .objective {
     display: none;
@@ -276,7 +277,7 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   .toast {
     animation: none;
     opacity: 1;
-    transform: translateX(-50%);
+    transform: translateX(var(--toast-x));
   }
   .slots li.pop {
     animation: none;
@@ -301,19 +302,30 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   .top-right {
     right: max(18px, var(--sr));
     top: calc(15px + var(--st));
-    font-size: 11px;
+    font-size: 12px;
   }
   .top-right i {
     display: inline;
   }
   .objective {
     top: calc(15px + var(--st));
-    font-size: 9px;
+    font-size: 11px;
     display: flex;
   }
+  .objective s {
+    width: 7px;
+    height: 7px;
+  }
   .toast {
-    top: calc(36px + var(--st));
-    font-size: 10px;
+    left: auto;
+    right: max(18px, var(--sr));
+    top: calc(68px + var(--st));
+    --toast-x: 0;
+    max-width: calc(52vw - max(18px, var(--sl)) - max(18px, var(--sr)) - 18px);
+    white-space: normal;
+    text-align: right;
+    line-height: 1.4;
+    font-size: 12px;
   }
   .bottom-left {
     left: auto;
@@ -326,11 +338,11 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
     display: flex;
     justify-content: flex-end;
     margin-bottom: 6px;
-    font-size: 9px;
+    font-size: 11px;
   }
   .label b,
   .label i {
-    font-size: 11px;
+    font-size: 12px;
   }
   .slots {
     justify-content: flex-end;
@@ -350,9 +362,11 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   .bottom-right {
     bottom: calc(16px + var(--sb));
   }
-  .bottom-left,
-  .toast {
+  .bottom-left {
     top: calc(32px + var(--st));
+  }
+  .toast {
+    top: calc(60px + var(--st));
   }
 }
 </style>
