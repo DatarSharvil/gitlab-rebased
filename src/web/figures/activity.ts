@@ -36,7 +36,7 @@ type MomentKind = keyof typeof WEIGHT;
 interface Moment {
   kind: MomentKind;
   day: string;
-  hour: number;
+  at: string;
 }
 
 const moments = (sources: ActivitySources, year: string | number): Moment[] => {
@@ -47,7 +47,7 @@ const moments = (sources: ActivitySources, year: string | number): Moment[] => {
     if (!timestamp?.startsWith(prefix)) {
       return;
     }
-    found.push({ kind, day: timestamp.slice(0, 10), hour: Number(timestamp.slice(11, 13)) });
+    found.push({ kind, day: timestamp.slice(0, 10), at: timestamp });
   };
 
   const { authoredMergeRequests, reviewedMergeRequests, issues, epics, contributions } = sources;
@@ -121,10 +121,22 @@ interface TimeOfDayFigures {
   busiestPart: DayPart;
 }
 
-export const timeOfDayFigures = (sources: ActivitySources, year: string | number): TimeOfDayFigures => {
+export const readerTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const hourIn = (timeZone: string) => {
+  const format = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone });
+  return (at: string): number => Number(format.format(new Date(at)));
+};
+
+export const timeOfDayFigures = (
+  sources: ActivitySources,
+  year: string | number,
+  timeZone = 'UTC',
+): TimeOfDayFigures => {
+  const hourOf = hourIn(timeZone);
   const hourly = along(
     24,
-    weighed(moments(sources, year), (moment) => moment.hour),
+    weighed(moments(sources, year), (moment) => hourOf(moment.at)),
   );
 
   const parts = DAY_PARTS.map(({ part, from }, index) => ({
@@ -168,7 +180,10 @@ interface WeekdayFigures {
 
 export const weekdayFigures = (sources: ActivitySources, year: string | number): WeekdayFigures => {
   const events = moments(sources, year);
-  const grid = weighed(events, (moment) => weekdayOf(moment.day) * SLOTS + Math.floor(moment.hour / SLOT_HOURS));
+  const grid = weighed(
+    events,
+    (moment) => weekdayOf(moment.day) * SLOTS + Math.floor(Number(moment.at.slice(11, 13)) / SLOT_HOURS),
+  );
 
   const cells = along(7 * SLOTS, grid).map((contributions, cell) => ({
     weekday: Math.floor(cell / SLOTS),

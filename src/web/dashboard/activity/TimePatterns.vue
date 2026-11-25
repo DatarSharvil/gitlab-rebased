@@ -6,7 +6,7 @@ import VChart from 'vue-echarts';
 import { useChart } from '../../components/composables/useChart';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import { html } from '../../components/tooltip';
-import { type ActivitySources, type DayPart, timeOfDayFigures } from '../../figures/activity';
+import { type ActivitySources, type DayPart, readerTimeZone, timeOfDayFigures } from '../../figures/activity';
 import { formatHour, hourBars } from './hourBars';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
@@ -15,7 +15,7 @@ const { colors, theme } = useChart([BarChart, TooltipComponent, GridComponent]);
 
 type AxisTooltipParams = { dataIndex: number; value: number }[];
 
-const figures = computed(() => timeOfDayFigures(props, props.gitlabYear));
+const figures = computed(() => timeOfDayFigures(props, props.gitlabYear, readerTimeZone()));
 
 const PART_STYLE: Record<DayPart, { name: string; icon: string }> = {
   night: { name: 'Night', icon: '🌙' },
@@ -79,7 +79,7 @@ const chartOption = computed(() => ({
 <template>
   <RebasedCard
     title="Peak hours"
-    description="When you're most productive, in UTC"
+    description="When you're most productive, in your local time"
     class="gl-h-full gl-flex gl-flex-col"
   >
     <RebasedCard variant="warning" radius="xl" class="gl-flex gl-items-center gl-gap-5 gl-mb-5">

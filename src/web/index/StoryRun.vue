@@ -57,7 +57,7 @@ import StartScreen from './StartScreen.vue';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext, StoryLevel } from './storyLevels';
-import { storyLevels } from './storyLevels';
+import { seenBy, storyLevels } from './storyLevels';
 
 export type RunOpening = 'boot' | 'level-card';
 
@@ -148,7 +148,8 @@ const inLevel = computed(() => ['playing', 'wiping', 'finale'].includes(phase.va
 const dashboardHref = computed(() => pageHref(context.base ?? '', 'dashboard'));
 
 const playingOf = (runLevel: RunLevel): Playing => {
-  const { story, plan } = runLevel;
+  const { plan } = runLevel;
+  const story = seenBy(runLevel.story, invitation.value !== undefined);
   return { story, level: plan.build(story, context), route: plan.route(), final: runLevel === levels.at(-1) };
 };
 

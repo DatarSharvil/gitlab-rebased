@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { YearAt } from '../components/yearMenu';
+import { readerTimeZone } from '../figures/activity';
 import StoryRun from './StoryRun.vue';
 import { type StorySources, storyFigures } from './storyFigures';
 import type { StoryContext } from './storyLevels';
@@ -23,7 +24,7 @@ const props = defineProps<{
 
 const figures = computed(() => {
   const sources = { ...props, username: props.reader.username, joinedAt: props.reader.joinedAt };
-  return storyFigures(storyYear(sources, props.gitlabYear, props.capabilities));
+  return storyFigures(storyYear(sources, props.gitlabYear, props.capabilities), readerTimeZone());
 });
 
 const context = computed<StoryContext>(() => ({

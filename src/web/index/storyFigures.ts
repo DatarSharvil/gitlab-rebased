@@ -123,7 +123,7 @@ const dailyOf = (days: Map<string, number>, year: number): number[] => {
   return daily;
 };
 
-export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYear): StoryFigures => {
+export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYear, timeZone = 'UTC'): StoryFigures => {
   const { authoredMergeRequests, reviewedMergeRequests, issues, epics, contributions, awards, username, instanceUrl } =
     sources;
   const ofTheYear = ({ createdAt }: { createdAt: string }) => withinTheYear(createdAt, year);
@@ -157,7 +157,7 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
   const awardsThisYear = awards ? awardsOfTheYear(awards, year) : { publicAwards: [], privateAwards: [] };
   const awardedThisYear = awardsThisYear.publicAwards;
 
-  const timeOfDay = timeOfDayFigures(sources, year);
+  const timeOfDay = timeOfDayFigures(sources, year, timeZone);
   const figures: StoryFigures = {
     totalAuthoredMRs: authored.length,
     totalReviewedMRs: reviewed.length,

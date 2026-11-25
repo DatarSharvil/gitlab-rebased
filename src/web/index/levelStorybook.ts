@@ -6,7 +6,7 @@ import { MOMENTS, type Moment } from './game/playLevel';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext } from './storyLevels';
-import { storyLevels } from './storyLevels';
+import { seenBy, storyLevels } from './storyLevels';
 
 export type { LevelPlan };
 
@@ -21,8 +21,9 @@ export const levelMeta = (plan: LevelPlan): Meta<LevelArgs> => ({
   render: (args, { parameters }) => {
     const figures: StoryFigures = parameters.figures ?? FIXTURES.guardian.figures;
     const context: StoryContext = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
-    const story = storyLevels(figures, context).find((each) => each.id === plan.id);
-    if (!story) throw new Error(`these figures leave the ${plan.id} level out of the run`);
+    const found = storyLevels(figures, context).find((each) => each.id === plan.id);
+    if (!found) throw new Error(`these figures leave the ${plan.id} level out of the run`);
+    const story = seenBy(found, parameters.invitation !== undefined);
     return () =>
       h(StoryGame, {
         key: args.moment,

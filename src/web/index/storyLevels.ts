@@ -16,6 +16,7 @@ import {
   duoBayCopy,
   firstCommitCopy,
   firstLightCopy,
+  firstLightVisitorArrival,
   glowWaterCopy,
   type LevelCopy,
   STREAK_NAMED,
@@ -49,6 +50,7 @@ interface LevelBase {
   objective: string;
   hud: { number: number; total: number };
   copy: LevelCopy;
+  visitorCopy?: LevelCopy;
   objects?: LevelObjects;
   hours?: Hours;
   stone?: string;
@@ -103,6 +105,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   shown?: (figures: Pick<StoryFigures, K>) => boolean;
   code?: (figures: Pick<StoryFigures, K>) => string;
   copy: (figures: Pick<StoryFigures, K>, run: RunInfo) => LevelCopy;
+  visitorCopy?: (figures: Pick<StoryFigures, K>, copy: LevelCopy) => LevelCopy;
   objects?: (figures: Pick<StoryFigures, K>) => Counted;
   hours?: (figures: Pick<StoryFigures, K>) => Hours;
   stone?: (figures: Pick<StoryFigures, K>) => string;
@@ -139,6 +142,9 @@ interface LevelBuilder {
   build: (figures: StoryFigures, run: RunInfo) => Omit<StoryLevel, 'hud'>;
 }
 
+export const seenBy = ({ visitorCopy, ...story }: StoryLevel, visitor: boolean): StoryLevel =>
+  visitor && visitorCopy ? { ...story, copy: visitorCopy } : story;
+
 const read = <K extends keyof StoryFigures>(figures: StoryFigures, reads: readonly K[]): Pick<StoryFigures, K> =>
   Object.fromEntries(reads.map((key) => [key, figures[key]])) as Pick<StoryFigures, K>;
 
@@ -155,6 +161,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       objective: spec.objective,
       ...(spec.code && { code: spec.code(own) }),
       copy: counted ? bundled(copy, counted) : copy,
+      ...(spec.visitorCopy && { visitorCopy: spec.visitorCopy(own, copy) }),
       ...(counted && { objects: counted.objects }),
       ...(spec.hours && { hours: spec.hours(own) }),
       ...(spec.stone && { stone: spec.stone(own) }),
@@ -291,6 +298,10 @@ const LEVELS: LevelBuilder[] = [
       const within = hourly.slice(span.from, span.to).reduce((sum, count) => sum + count, 0);
       return firstLightCopy(dayPartOf(span.from + 1), span, Math.round((within / Math.max(total, 1)) * 100));
     },
+    visitorCopy: ({ hourly }, copy) => ({
+      ...copy,
+      arrival: firstLightVisitorArrival(busiestSpanOf(hourly) ?? { from: 6, to: 6 + BUSIEST_SPAN }),
+    }),
     hours: ({ hourly }) => busiestSpanOf(hourly) ?? { from: 6, to: 6 + BUSIEST_SPAN },
   }),
   level({
