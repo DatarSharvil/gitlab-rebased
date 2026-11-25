@@ -15,6 +15,8 @@ import {
   pressJump,
   resizePlay,
   restart,
+  SH,
+  SW,
   skip,
   slotsFilled,
   stepPlay,
@@ -22,7 +24,7 @@ import {
 import type { BeamedOut } from './game/finale';
 import { frameLoop } from './game/frameLoop';
 import type { Point } from './game/gateField';
-import { COARSE, controlFor, controlOf, PORTRAIT_TOUCH } from './game/input';
+import { COARSE, controlFor, controlOf, PHONE_SIDEWAYS, PORTRAIT_TOUCH } from './game/input';
 import { Vb } from './game/kitPalette';
 import { arrivalAnnouncement } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
@@ -34,6 +36,7 @@ import PlayYourOwn from './PlayYourOwn.vue';
 import type { StoryLevel } from './storyLevels';
 import TouchPad from './TouchPad.vue';
 import { clearOfCaption } from './tipClearance';
+import { type Box, nearRunner } from './toastPlacement';
 
 const {
   story,
@@ -67,6 +70,9 @@ const pill = computed(() => pillOf(invitation, 'level'));
 
 const BEAT_AFTER_BEAM_OUT = 900;
 const GRAIN_TILE = 220;
+const TOAST_SHOWN = 2600;
+const TOAST_EDGE = 18;
+const TOAST_TOP = 64;
 
 const root = useTemplateRef<HTMLElement>('root');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
@@ -82,6 +88,7 @@ const encoded = ref({ width: 0, height: 0, gap: 0 });
 const carried = ref<boolean[]>([]);
 const popped = ref<number>();
 const toast = ref<{ text: string; key: number } | null>(null);
+const toastAt = shallowRef<{ left: number; top: number } | null>(null);
 const spokenText = ref('');
 const tip = shallowRef<{ id: string; key: string; text: string; x: number; y: number; stem: number } | null>(null);
 const tipBox = ref<HTMLElement>();
@@ -96,9 +103,12 @@ watch(reduced, (still) => {
 let surface: Surface | undefined;
 let view: View = { W: 480, H: 300, S: 1 };
 let toasts = 0;
+let toastAnchor: Box | undefined;
+let toastUntil = 0;
 let speaking = 0;
 let coarse: MediaQueryList | undefined;
 let portrait: MediaQueryList | undefined;
+let sideways: MediaQueryList | undefined;
 
 const canvasOf = (width: number, height: number) =>
   Object.assign(document.createElement('canvas'), { width: Math.max(1, width | 0), height: Math.max(1, height | 0) });
@@ -115,12 +125,78 @@ const speak = (text: string) => {
 
 const TIP_HEIGHT = 33;
 
-const captionBox = (element: HTMLElement) => {
+const within = (frame: DOMRect, { left, right, top, bottom }: DOMRect): Box => ({
+  left: left - frame.left,
+  right: right - frame.left,
+  top: top - frame.top,
+  bottom: bottom - frame.top,
+});
+
+const shownCaption = (element: HTMLElement) => {
   const caption = element.querySelector<HTMLElement>('.caption');
-  if (!caption || caption.classList.contains('dim')) return undefined;
+  return caption && !caption.classList.contains('dim') ? caption : undefined;
+};
+
+const captionBox = (element: HTMLElement) => {
+  const caption = shownCaption(element);
+  return caption && within(element.getBoundingClientRect(), caption.getBoundingClientRect());
+};
+
+const captionLines = (element: HTMLElement): Box[] => {
+  const caption = shownCaption(element);
+  if (!caption) return [];
   const frame = element.getBoundingClientRect();
-  const { left, right, top, bottom } = caption.getBoundingClientRect();
-  return { left: left - frame.left, right: right - frame.left, top: top - frame.top, bottom: bottom - frame.top };
+  if (caption.classList.contains('band')) return [within(frame, caption.getBoundingClientRect())];
+  const range = document.createRange();
+  return [...caption.children].flatMap((line) => {
+    range.selectNodeContents(line);
+    return [...range.getClientRects()]
+      .filter(({ width, height }) => width > 0 && height > 0)
+      .map((rect) => within(frame, rect));
+  });
+};
+
+const toastFrame = (element: HTMLElement): Box => {
+  const frame = element.getBoundingClientRect();
+  const floors = [...element.querySelectorAll('.hud .bottom-right, .pad')]
+    .map((below) => below.getBoundingClientRect())
+    .filter(({ height }) => height > 0)
+    .map(({ top }) => top - frame.top);
+  return {
+    left: TOAST_EDGE,
+    right: element.clientWidth - TOAST_EDGE,
+    top: TOAST_TOP,
+    bottom: Math.min(element.clientHeight, ...floors) - TOAST_EDGE,
+  };
+};
+
+const worldOrigin = (element: HTMLElement) => ({
+  left: (element.clientWidth - view.W * view.S) / 2,
+  top: (element.clientHeight - view.H * view.S) / 2,
+});
+
+const runnerBox = (now: Play, element: HTMLElement): Box => {
+  const origin = worldOrigin(element);
+  const x = origin.left + (Math.round(now.runner.x) - Math.round(now.cam)) * view.S;
+  const feet = origin.top + (Math.round(now.runner.y) - Math.round(now.camY)) * view.S;
+  const half = (SW * view.S) / 2;
+  return { left: x - half, right: x + half, top: feet - SH * view.S, bottom: feet };
+};
+
+const placeToast = (now: Play) => {
+  const element = root.value;
+  const shown = element?.querySelector<HTMLElement>('.hud .toast');
+  if (!element || !shown || (!reduced.value && performance.now() > toastUntil)) return;
+  if (!toastAnchor || !reduced.value) toastAnchor = runnerBox(now, element);
+  const { left, top } = nearRunner(
+    { width: shown.offsetWidth, height: shown.offsetHeight },
+    toastAnchor,
+    captionLines(element),
+    toastFrame(element),
+    sideways?.matches ?? false,
+  );
+  const placed = { left: Math.round(left), top: Math.round(top) };
+  if (toastAt.value?.left !== placed.left || toastAt.value?.top !== placed.top) toastAt.value = placed;
 };
 
 const placeTip = (now: Play) => {
@@ -130,8 +206,7 @@ const placeTip = (now: Play) => {
     tip.value = null;
     return;
   }
-  const left = (element.clientWidth - view.W * view.S) / 2;
-  const top = (element.clientHeight - view.H * view.S) / 2;
+  const { left, top } = worldOrigin(element);
   const x = Math.round(left + (active.x - Math.round(now.cam)) * view.S);
   const shown = tip.value?.id === active.id ? tipBox.value : undefined;
   const { y, stem } = clearOfCaption(
@@ -162,9 +237,15 @@ const sync = (now: Play, live: boolean) => {
   for (const event of paused ? [] : now.events.splice(0)) {
     if (event.kind === 'toast') {
       toast.value = { text: event.text, key: ++toasts };
+      toastAt.value = null;
+      toastAnchor = undefined;
+      toastUntil = performance.now() + TOAST_SHOWN;
+      void nextTick(() => play && placeToast(play));
       if (live) speak(event.text);
+    } else if (event.kind === 'entered') {
+      toast.value = null;
+      if (live) speak(arrivalAnnouncement(story));
     } else if (live && event.kind === 'announce') speak(event.text);
-    else if (live && event.kind === 'entered') speak(arrivalAnnouncement(story));
     else if (live && event.kind === 'beamed-out' && onBeamedOut)
       onBeamedOut({
         got: collected(now),
@@ -174,6 +255,7 @@ const sync = (now: Play, live: boolean) => {
     else if (live && event.kind === 'beamed-out') window.setTimeout(() => enter(now, now.level), BEAT_AFTER_BEAM_OUT);
   }
   placeTip(now);
+  placeToast(now);
 };
 
 const paintGrain = () => {
@@ -207,6 +289,7 @@ const fitView = () => {
   view = fitted(element);
   surface = surfaceFor(target, canvasOf, view.W, view.H);
   canvasSize.value = cssSize(view);
+  toastAnchor = undefined;
   paintGrain();
   encodeReveal();
 };
@@ -345,6 +428,7 @@ const orientationChanged = () => window.setTimeout(refit, 350);
 onMounted(() => {
   coarse = window.matchMedia(COARSE);
   portrait = window.matchMedia(PORTRAIT_TOUCH);
+  sideways = window.matchMedia(PHONE_SIDEWAYS);
   start();
   window.addEventListener('keydown', keyDown);
   window.addEventListener('keyup', keyUp);
@@ -375,6 +459,7 @@ onUnmounted(() => {
       :carried="carried"
       :popped="popped"
       :toast="toast"
+      :toast-at="toastAt"
       :menu="onMenu !== undefined"
       @skip="onSkip"
       @restart="onRestart"
