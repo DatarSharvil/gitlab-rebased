@@ -33,6 +33,7 @@ import LevelCaption from './LevelCaption.vue';
 import PlayYourOwn from './PlayYourOwn.vue';
 import type { StoryLevel } from './storyLevels';
 import TouchPad from './TouchPad.vue';
+import { clearOfCaption } from './tipClearance';
 
 const {
   story,
@@ -82,7 +83,8 @@ const carried = ref<boolean[]>([]);
 const popped = ref<number>();
 const toast = ref<{ text: string; key: number } | null>(null);
 const spokenText = ref('');
-const tip = shallowRef<{ id: string; key: string; text: string; x: number; y: number } | null>(null);
+const tip = shallowRef<{ id: string; key: string; text: string; x: number; y: number; stem: number } | null>(null);
+const tipBox = ref<HTMLElement>();
 const canvasSize = ref({ width: '0px', height: '0px' });
 
 let play: Play | undefined;
@@ -111,6 +113,16 @@ const speak = (text: string) => {
   }, 80);
 };
 
+const TIP_HEIGHT = 33;
+
+const captionBox = (element: HTMLElement) => {
+  const caption = element.querySelector<HTMLElement>('.caption');
+  if (!caption || caption.classList.contains('dim')) return undefined;
+  const frame = element.getBoundingClientRect();
+  const { left, right, top, bottom } = caption.getBoundingClientRect();
+  return { left: left - frame.left, right: right - frame.left, top: top - frame.top, bottom: bottom - frame.top };
+};
+
 const placeTip = (now: Play) => {
   const active = activeTip(now);
   const element = root.value;
@@ -120,13 +132,18 @@ const placeTip = (now: Play) => {
   }
   const left = (element.clientWidth - view.W * view.S) / 2;
   const top = (element.clientHeight - view.H * view.S) / 2;
-  tip.value = {
-    id: active.id,
-    key: coarse?.matches ? active.touchKey : active.key,
-    text: active.text,
-    x: Math.round(left + (active.x - Math.round(now.cam)) * view.S),
-    y: Math.round(top + (active.y - Math.round(now.camY)) * view.S),
-  };
+  const x = Math.round(left + (active.x - Math.round(now.cam)) * view.S);
+  const shown = tip.value?.id === active.id ? tipBox.value : undefined;
+  const { y, stem } = clearOfCaption(
+    {
+      x,
+      y: Math.round(top + (active.y - Math.round(now.camY)) * view.S),
+      width: shown?.offsetWidth ?? Number.POSITIVE_INFINITY,
+      height: shown?.offsetHeight ?? TIP_HEIGHT,
+    },
+    captionBox(element),
+  );
+  tip.value = { id: active.id, key: coarse?.matches ? active.touchKey : active.key, text: active.text, x, y, stem };
 };
 
 const runnerOnScreen = (now: Play) => ({
@@ -367,8 +384,13 @@ onUnmounted(() => {
       <div
         v-if="tip"
         :key="tip.id"
+        ref="tipBox"
         class="tip"
-        :style="{ transform: `translate(${tip.x}px, ${tip.y}px) translate(-50%, calc(-100% - 30px))` }"
+        :class="{ stemless: tip.stem === 0 }"
+        :style="{
+          transform: `translate(${tip.x}px, ${tip.y}px) translate(-50%, calc(-100% - 30px))`,
+          '--stem': `${tip.stem}px`,
+        }"
       >
         <kbd v-if="tip.key">{{ tip.key }}</kbd><span>{{ tip.text }}</span><i></i>
       </div>
@@ -481,18 +503,22 @@ onUnmounted(() => {
   left: 50%;
   top: 100%;
   width: 1px;
-  height: 26px;
+  height: var(--stem, 26px);
   background: linear-gradient(var(--fg2), transparent);
 }
 .tip::after {
   content: "";
   position: absolute;
   left: 50%;
-  top: calc(100% + 26px);
+  top: calc(100% + var(--stem, 26px));
   width: 3px;
   height: 3px;
   margin-left: -1px;
   background: var(--fg);
+}
+.tip.stemless i,
+.tip.stemless::after {
+  display: none;
 }
 .dim {
   visibility: hidden;
