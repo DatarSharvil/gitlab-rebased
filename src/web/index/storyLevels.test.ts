@@ -40,18 +40,18 @@ const keyed = (phrases: readonly Phrase[]) =>
   phrases.flatMap((phrase) => (typeof phrase !== 'string' && phrase.key ? [phrase.figure] : []));
 
 describe('the levels of a run', () => {
-  it('runs the kit’s thirteen levels in its order when every figure is there', () => {
+  it('runs thirteen levels as two nights that each end in a dawn, then indoors, when every figure is there', () => {
     expect(levelsOf(duoReviewed).map(({ name }) => name)).toEqual([
       'Boot',
       'First commit',
       'Boardwalk',
       'Glow water',
-      'Duo bay',
       'First light',
+      'Duo bay',
+      'Stilt village',
       'Camp',
       'Beacons',
       'The big climb',
-      'Stilt village',
       'The complex',
       'The canal',
       'Your class',
@@ -70,12 +70,12 @@ describe('the levels of a run', () => {
       ['Trace the first signal', 'EVT/DAY-008'],
       ['Lay the boardwalk', 'MR/034'],
       ['Light the glow water', 'CTB/110'],
-      ['Watch Duo work', 'DUO/042'],
       ['Read the clock', 'CLK/AM'],
+      ['Watch Duo work', 'DUO/042'],
+      ['Light the village', 'RV/244'],
       ['Make camp', 'BASE/018'],
       ['Light the beacons', 'PRJ/008'],
       ['Find the peak month', 'PK/03'],
-      ['Light the village', 'RV/244'],
       ['Light the network', 'NET/031'],
       ['Open the pipes', 'MAIN/HEAD'],
       ['Receive your reading', 'CLS/GRD'],
@@ -134,9 +134,9 @@ describe('Duo bay', () => {
     expect(levelsOf(guardian).map(({ id }) => id)).not.toContain('duo-bay');
   });
 
-  it('stands after Glow water once Duo reviewed one change, the singular in its copy', () => {
+  it('stands after First light once Duo reviewed one change, the singular in its copy', () => {
     const run = levelsOf({ ...guardian, duoReviewedMRs: 1 });
-    expect(run.map(({ id }) => id).slice(3, 6)).toEqual(['glow-water', 'duo-bay', 'first-light']);
+    expect(run.map(({ id }) => id).slice(3, 6)).toEqual(['glow-water', 'first-light', 'duo-bay']);
     const duo = levelOf({ ...guardian, duoReviewedMRs: 1 }, 'duo-bay');
     expect(read(duo.copy.arrival)).toEqual([
       '1 change reviewed with Duo',

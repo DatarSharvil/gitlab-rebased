@@ -157,9 +157,9 @@ export const COLLECTIBLES = [
   { name: 'Issue stub', seed: 21, kitId: 2 },
   { name: 'Merge plank', seed: 34, kitId: 3 },
   { name: 'Glow lily', seed: 47, kitId: 4 },
+  { name: 'Heart', seed: 104, kitId: 10 },
   { name: 'Camp key', seed: 72, kitId: 7 },
   { name: 'Summit flag', seed: 91, kitId: 9 },
-  { name: 'Heart', seed: 104, kitId: 10 },
   { name: 'Main drop', seed: 126, kitId: 12 },
 ] as const;
 

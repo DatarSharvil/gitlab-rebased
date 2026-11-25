@@ -291,19 +291,6 @@ const LEVELS: LevelBuilder[] = [
     place: (figures, objects) => ({ glow: { buds: glowBuds(figures, objects?.lights ?? { per: 1, count: 0 }) } }),
   }),
   level({
-    id: 'duo-bay',
-    name: 'Duo bay',
-    objective: 'Watch Duo work',
-    reads: ['duoReviewedMRs'],
-    shown: ({ duoReviewedMRs }) => duoReviewedMRs >= 1,
-    code: ({ duoReviewedMRs }) => `DUO/${padded(duoReviewedMRs)}`,
-    copy: ({ duoReviewedMRs }) => duoBayCopy(duoReviewedMRs),
-    objects: ({ duoReviewedMRs }) => {
-      const letters = objectsOf('letter', duoReviewedMRs);
-      return { objects: { letters }, bundles: [{ per: letters.per, object: 'letter' }] };
-    },
-  }),
-  level({
     id: 'first-light',
     name: 'First light',
     objective: 'Read the clock',
@@ -321,6 +308,45 @@ const LEVELS: LevelBuilder[] = [
       arrival: firstLightVisitorArrival(busiestSpanOf(hourly) ?? { from: 6, to: 6 + BUSIEST_SPAN }),
     }),
     hours: ({ hourly }) => busiestSpanOf(hourly) ?? { from: 6, to: 6 + BUSIEST_SPAN },
+  }),
+  level({
+    id: 'duo-bay',
+    name: 'Duo bay',
+    objective: 'Watch Duo work',
+    reads: ['duoReviewedMRs'],
+    shown: ({ duoReviewedMRs }) => duoReviewedMRs >= 1,
+    code: ({ duoReviewedMRs }) => `DUO/${padded(duoReviewedMRs)}`,
+    copy: ({ duoReviewedMRs }) => duoBayCopy(duoReviewedMRs),
+    objects: ({ duoReviewedMRs }) => {
+      const letters = objectsOf('letter', duoReviewedMRs);
+      return { objects: { letters }, bundles: [{ per: letters.per, object: 'letter' }] };
+    },
+  }),
+  level({
+    id: 'stilt-village',
+    name: 'Stilt village',
+    objective: 'Light the village',
+    reads: ['uniqueCollaborators', 'topCollaborators', 'mostDiscussed'],
+    shown: ({ uniqueCollaborators, topCollaborators }) =>
+      uniqueCollaborators > 0 && totalExchanges(topCollaborators) > 0,
+    code: ({ topCollaborators }) => `RV/${padded(totalExchanges(topCollaborators))}`,
+    copy: (figures, { context }) =>
+      stiltVillageCopy(figures, pageOn(context.instanceUrl, figures.topCollaborators[0]?.username)),
+    objects: ({ topCollaborators }) => {
+      const houses = objectsOf('house', topCollaborators.length);
+      const lit = Array.from({ length: houses.count }, (_, i) =>
+        totalExchanges(topCollaborators.slice(i * houses.per, (i + 1) * houses.per)),
+      );
+      const { per } = objectsOf('window', Math.max(0, ...lit));
+      return {
+        objects: { houses, windows: { per, counts: lit.map((exchanges) => Math.ceil(exchanges / per)) } },
+        bundles: [
+          { per, object: 'window' },
+          { per: houses.per, object: 'house', each: 'teammate' },
+        ],
+      };
+    },
+    closest: ({ topCollaborators: [top] }) => top && { username: top.username, exchanges: top.exchanges },
   }),
   level({
     id: 'camp',
@@ -367,32 +393,6 @@ const LEVELS: LevelBuilder[] = [
     code: ({ monthlyMerges }) => `PK/${padded(monthlyMerges.indexOf(Math.max(...monthlyMerges)) + 1, 2)}`,
     copy: ({ monthlyMerges, pipelineMarathon }) => bigClimbCopy(monthlyMerges, pipelineMarathon),
     months: ({ monthlyMerges }) => monthlyMerges,
-  }),
-  level({
-    id: 'stilt-village',
-    name: 'Stilt village',
-    objective: 'Light the village',
-    reads: ['uniqueCollaborators', 'topCollaborators', 'mostDiscussed'],
-    shown: ({ uniqueCollaborators, topCollaborators }) =>
-      uniqueCollaborators > 0 && totalExchanges(topCollaborators) > 0,
-    code: ({ topCollaborators }) => `RV/${padded(totalExchanges(topCollaborators))}`,
-    copy: (figures, { context }) =>
-      stiltVillageCopy(figures, pageOn(context.instanceUrl, figures.topCollaborators[0]?.username)),
-    objects: ({ topCollaborators }) => {
-      const houses = objectsOf('house', topCollaborators.length);
-      const lit = Array.from({ length: houses.count }, (_, i) =>
-        totalExchanges(topCollaborators.slice(i * houses.per, (i + 1) * houses.per)),
-      );
-      const { per } = objectsOf('window', Math.max(0, ...lit));
-      return {
-        objects: { houses, windows: { per, counts: lit.map((exchanges) => Math.ceil(exchanges / per)) } },
-        bundles: [
-          { per, object: 'window' },
-          { per: houses.per, object: 'house', each: 'teammate' },
-        ],
-      };
-    },
-    closest: ({ topCollaborators: [top] }) => top && { username: top.username, exchanges: top.exchanges },
   }),
   level({
     id: 'complex',

@@ -51,10 +51,10 @@ describe('runLevels', () => {
     );
   });
 
-  it('plays Duo bay straight after Glow water in a year Duo reviewed', () => {
+  it('plays Duo bay straight after First light in a year Duo reviewed', () => {
     const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
     const ids = runLevels(storyLevels(DUO_CASES.reviewed, context)).map(({ story }) => story.id);
-    expect(ids.indexOf('duo-bay')).toBe(ids.indexOf('glow-water') + 1);
+    expect(ids.indexOf('duo-bay')).toBe(ids.indexOf('first-light') + 1);
   });
 
   it('numbers the HUD across the levels it plays, so the count is honest', () => {
