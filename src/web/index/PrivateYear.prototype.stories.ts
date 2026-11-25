@@ -46,7 +46,7 @@ const meta: Meta<Takes> = {
     fork: { control: { type: 'radio', labels: FORK_TAKE_NAMES }, options: [...FORK_TAKES] },
     moment: { control: { type: 'inline-radio' }, options: [...MOMENTS] },
   },
-  args: { level: 'day-one', card: 'cells', fork: 'body', moment: 'payoff' },
+  args: { level: 'day-one', card: 'cells', fork: 'under-card', moment: 'payoff' },
 };
 
 export default meta;
