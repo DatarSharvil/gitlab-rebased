@@ -50,6 +50,16 @@ export const itemised = <Public, Private>(family: BucketPair<Public, Private> | 
   return [...publicRecords];
 };
 
+export type Marked<Public, Private> = (Public & { private: false }) | (Private & { private: true });
+
+export const marked = <Public, Private>(family: BucketPair<Public, Private> | undefined): Marked<Public, Private>[] => {
+  const [publicRecords, privateRecords] = buckets(family);
+  return [
+    ...publicRecords.map((record) => ({ ...record, private: false as const })),
+    ...privateRecords.map((record) => ({ ...record, private: true as const })),
+  ];
+};
+
 export const withheld = <Public, Private>(family: BucketPair<Public, Private> | undefined): number =>
   buckets(family)[1].length;
 

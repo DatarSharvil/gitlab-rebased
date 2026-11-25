@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { COMPLEX_CASES, FIXTURES } from '../figureFixtures';
+import { COMPLEX_CASES, FIXTURES, MOMENT_CASES } from '../figureFixtures';
 import { complex } from '../game/levels/complex';
 import { complexRoute } from '../game/levels/complexRoute';
 import { levelMeta, levelStory } from '../levelStorybook';
@@ -23,3 +23,5 @@ export const Pioneer: Story = levelStory(FIXTURES.pioneer.figures);
 export const Refactorer: Story = levelStory(FIXTURES.refactorer.figures);
 export const Artisan: Story = levelStory(FIXTURES.artisan.figures);
 export const IssuesAndComments: Story = levelStory(COMPLEX_CASES.linked);
+export const Moment: Story = levelStory(MOMENT_CASES.public);
+export const PrivateMoment: Story = levelStory(MOMENT_CASES.private);

@@ -87,7 +87,14 @@ export const firstCommitCopy = (
   };
 };
 
-export const boardwalkCopy = (merged: number): LevelCopy => ({
+const titled = (title: string) => `“${title}”`;
+
+const longestRoadLine = ({ title, days }: NonNullable<StoryFigures['longestRoad']>): Phrase[] =>
+  title === null
+    ? ['The longest plank took ', { figure: days }, ' days to lay, in a private project.']
+    : ['The longest plank, ', { figure: titled(title) }, ', took ', { figure: days }, ' days to lay.'];
+
+export const boardwalkCopy = (merged: number, longestRoad: StoryFigures['longestRoad']): LevelCopy => ({
   arrival: {
     headline: ['You shipped ', { figure: merged }, ` ${plural(merged, 'change')}`],
     body:
@@ -98,6 +105,7 @@ export const boardwalkCopy = (merged: number): LevelCopy => ({
   payoff: {
     headline: ['You shipped ', { figure: merged, key: true }, ` ${plural(merged, 'change')}`],
     body: [[merged === 1 ? 'It merged.' : 'Every one of them merged.'], ['Behind you, the way is lit.']],
+    ...(longestRoad && { moment: longestRoadLine(longestRoad) }),
   },
   counter: { total: merged, unit: 'planks laid' },
 });
@@ -274,7 +282,22 @@ export const beaconsCopy = (others: StoryFigures['projectMerges']): LevelCopy =>
   };
 };
 
-export const bigClimbCopy = (monthlyMerges: StoryFigures['monthlyMerges']): LevelCopy => {
+const marathonLine = ({ title, pipelines, failedJobs }: NonNullable<StoryFigures['pipelineMarathon']>): Phrase[] => {
+  const ran: Phrase[] = [
+    ' ran ',
+    { figure: pipelines },
+    ` ${plural(pipelines, 'pipeline')}`,
+    ...(failedJobs > 0 ? [' and ', { figure: failedJobs }, ` failed ${plural(failedJobs, 'job')}`] : []),
+  ];
+  return title === null
+    ? ['Your steepest pitch', ...ran, ' in a private project, then it merged.']
+    : ['Your steepest pitch: ', { figure: titled(title) }, ...ran, ', then it merged.'];
+};
+
+export const bigClimbCopy = (
+  monthlyMerges: StoryFigures['monthlyMerges'],
+  pipelineMarathon: StoryFigures['pipelineMarathon'],
+): LevelCopy => {
   const peak = peakOf(monthlyMerges);
   const merged = peak?.merged ?? 0;
   const changes = plural(merged, 'change');
@@ -294,6 +317,7 @@ export const bigClimbCopy = (monthlyMerges: StoryFigures['monthlyMerges']): Leve
           : [{ figure: merged }, ` ${changes}, your busiest month.`],
         ['Every other month fits in its shadow.'],
       ],
+      ...(pipelineMarathon && { moment: marathonLine(pipelineMarathon) }),
     },
     counter: { total: 12, unit: 'months read' },
   };
@@ -302,10 +326,20 @@ export const bigClimbCopy = (monthlyMerges: StoryFigures['monthlyMerges']): Leve
 export const totalExchanges = (topCollaborators: StoryFigures['topCollaborators']): number =>
   topCollaborators.reduce((sum, { exchanges }) => sum + exchanges, 0);
 
+const mostDiscussedLine = ({ title, comments, others }: NonNullable<StoryFigures['mostDiscussed']>): Phrase[] => [
+  { figure: titled(title) },
+  ' drew ',
+  { figure: comments },
+  ' comments from you and ',
+  { figure: others },
+  ' others. Together, you got it merged.',
+];
+
 export const stiltVillageCopy = ({
   uniqueCollaborators: people,
   topCollaborators,
-}: Pick<StoryFigures, 'uniqueCollaborators' | 'topCollaborators'>): LevelCopy => {
+  mostDiscussed,
+}: Pick<StoryFigures, 'uniqueCollaborators' | 'topCollaborators' | 'mostDiscussed'>): LevelCopy => {
   const exchanges = totalExchanges(topCollaborators);
   const closest = topCollaborators[0];
   const brightest = closest && `@${closest.username}`;
@@ -320,6 +354,7 @@ export const stiltVillageCopy = ({
     payoff: {
       headline: [{ figure: exchanges, key: true }, ` ${plural(exchanges, 'exchange')}, every window lit`],
       body: [['The brightest house is ', { figure: brightest }, '’s.']],
+      ...(mostDiscussed && { moment: mostDiscussedLine(mostDiscussed) }),
     },
     counter: { total: exchanges, unit: 'exchanges lit' },
   };
@@ -340,12 +375,23 @@ const alongTheWay = (issueCount: number, commentCount: number | null): Phrase[] 
   ];
 };
 
+const stillOpenLine = ({ title, comments }: NonNullable<StoryFigures['stillOpen']>): Phrase[] => [
+  ...(title === null ? ['An issue in a private project'] : [{ figure: titled(title) }]),
+  ' is still open, ',
+  { figure: comments },
+  ' comments in. Some lines are still being drawn.',
+];
+
 export const complexCopy = ({
   projectMerges,
   uniqueCollaborators,
   issueCount,
   commentCount,
-}: Pick<StoryFigures, 'projectMerges' | 'uniqueCollaborators' | 'issueCount' | 'commentCount'>): LevelCopy => {
+  stillOpen,
+}: Pick<
+  StoryFigures,
+  'projectMerges' | 'uniqueCollaborators' | 'issueCount' | 'commentCount' | 'stillOpen'
+>): LevelCopy => {
   const projects = projectMerges.length;
   const others = projects - 1;
   const named =
@@ -353,6 +399,7 @@ export const complexCopy = ({
       ? `${formatFigure(uniqueCollaborators)} ${uniqueCollaborators === 1 ? 'person' : 'people'}`
       : undefined;
   const litInWindows: Phrase[] = [{ figure: named }, ' lit in the windows.'];
+  const moment = stillOpen ? { moment: stillOpenLine(stillOpen) } : {};
   return {
     arrival: {
       headline: [
@@ -364,10 +411,11 @@ export const complexCopy = ({
     },
     payoff:
       others === 0
-        ? { headline: [{ figure: 'One', key: true }, ' project, all of it yours.'], body: [litInWindows] }
+        ? { headline: [{ figure: 'One', key: true }, ' project, all of it yours.'], body: [litInWindows], ...moment }
         : {
             headline: [{ figure: counted(projects, 'project'), key: true }, ', one network'],
             body: [litInWindows, [`Every line leads back to ${projectMerges[0]?.name ?? 'your top project'}.`]],
+            ...moment,
           },
     ...(others > 0 && { counter: { total: others, unit: 'projects linked' } }),
   };

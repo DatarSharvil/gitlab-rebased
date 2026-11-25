@@ -36,6 +36,9 @@ interface ReadersYear {
   duoReviewed?: number;
   issues?: number;
   commented?: number;
+  pipelines?: { most: number; failed: number };
+  discussedBy?: Record<string, number>;
+  openIssue?: { comments: number; private?: true };
 }
 
 const HOUR_MS = 3_600_000;
@@ -75,6 +78,11 @@ const activeDays = ({ from, days, usual }: ReadersYear['streak'], others = 0): s
 
 const NO_LINES = { totalLinesAdded: 0, totalLinesDeleted: 0 };
 
+const FEW_PIPELINES = { pipelineCount: 2, failedJobCount: 0 };
+
+const commentsBy = (comments: Record<string, number>) =>
+  Object.entries(comments).map(([author, numberOfComments]) => ({ author, numberOfComments }));
+
 const DUO = 'gitlabduo';
 
 const publicProject = (name: string) => ({
@@ -85,6 +93,8 @@ const publicProject = (name: string) => ({
   commitCounts: [],
   commentCounts: [],
 });
+
+const ISSUE = { createdAt: `${FIXTURE_YEAR}-05-12T12:00:00Z`, closedAt: null, state: 'opened', commentCount: 0 };
 
 const sourcesOf = (year: ReadersYear): Sources => {
   const projects = [
@@ -98,11 +108,19 @@ const sourcesOf = (year: ReadersYear): Sources => {
   const merged = months.map((month, index) => {
     const mergedAt = noon(index === 0 ? year.firstMergedOn : `${monthOf(month)}-28`);
     const hours = index === projects.length - 1 ? year.longestOpenDays * 24 : index === 0 ? fastest : usual;
-    return { ...projects[index], ...NO_LINES, createdAt: iso(mergedAt - hours * HOUR_MS), mergedAt: iso(mergedAt) };
+    const pipelines = index === 1 && year.pipelines;
+    return {
+      ...projects[index],
+      ...NO_LINES,
+      ...(pipelines ? { pipelineCount: pipelines.most, failedJobCount: pipelines.failed } : FEW_PIPELINES),
+      createdAt: iso(mergedAt - hours * HOUR_MS),
+      mergedAt: iso(mergedAt),
+    };
   });
   const opened = repeated(year.opened - merged.length, {
     ...publicProject('drafts'),
     ...NO_LINES,
+    ...FEW_PIPELINES,
     createdAt: `${FIXTURE_YEAR}-06-15T12:00:00Z`,
     mergedAt: null,
   });
@@ -112,6 +130,11 @@ const sourcesOf = (year: ReadersYear): Sources => {
   const shrinking = year.shrinking ?? 0;
   const commenters = Object.keys(year.comments);
   const coauthors = Array.from({ length: year.coauthors }, (_, index) => commenters[index] ?? `coauthor-${index}`);
+  const open = year.openIssue && {
+    ...ISSUE,
+    createdAt: `${FIXTURE_YEAR}-04-02T12:00:00Z`,
+    commentCount: year.openIssue.comments,
+  };
 
   return {
     authoredMergeRequests: {
@@ -121,12 +144,13 @@ const sourcesOf = (year: ReadersYear): Sources => {
           totalLinesAdded: year.lines?.added ?? 0,
           totalLinesDeleted: (year.lines?.deleted ?? 0) - shrinking,
           commitCounts: coauthors.map((author) => ({ author })),
-          commentCounts: Object.entries(year.comments).map(([author, numberOfComments]) => ({
-            author,
-            numberOfComments,
-          })),
+          commentCounts: commentsBy(year.comments),
         },
-        ...rest.map((mr, index) => (index < shrinking ? { ...mr, totalLinesDeleted: 1 } : mr)),
+        ...rest
+          .map((mr, index) => (index < shrinking ? { ...mr, totalLinesDeleted: 1 } : mr))
+          .map((mr, index) =>
+            index === 1 && year.discussedBy ? { ...mr, commentCounts: commentsBy(year.discussedBy) } : mr,
+          ),
       ],
       privateMergeRequests: merged.filter((mr) => !('projectName' in mr)),
     },
@@ -137,8 +161,11 @@ const sourcesOf = (year: ReadersYear): Sources => {
       })),
     },
     issues: {
-      publicIssues: [],
-      privateIssues: repeated(year.issues ?? 0, { createdAt: `${FIXTURE_YEAR}-05-12T12:00:00Z`, closedAt: null }),
+      publicIssues:
+        open && !year.openIssue?.private
+          ? [{ ...open, title: 'Rethink how a runner picks its next job', commentCounts: [] }]
+          : [],
+      privateIssues: [...repeated(year.issues ?? 0, ISSUE), ...(open && year.openIssue?.private ? [open] : [])],
     },
     epics: { publicEpics: [], privateEpics: [] },
     contributions: {
@@ -544,6 +571,22 @@ export const DUO_CASES = {
 
 export const COMPLEX_CASES = {
   linked: guardianWith({ issues: 84, commented: 54 }),
+} satisfies Record<string, StoryFigures>;
+
+export const MOMENT_CASES = {
+  public: guardianWith({
+    longestOpenDays: 41.2,
+    pipelines: { most: 23, failed: 4 },
+    discussedBy: { 'priya.raman': 7, mkhalil: 6, jbrennan: 4 },
+    openIssue: { comments: 31 },
+  }),
+  private: guardianWith({
+    merged: { 'gitlab-rebased': 1 },
+    mergedPrivately: [33],
+    longestOpenDays: 41.2,
+    pipelines: { most: 23, failed: 0 },
+    openIssue: { comments: 31, private: true },
+  }),
 } satisfies Record<string, StoryFigures>;
 
 export const BEACON_CASES = {

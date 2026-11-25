@@ -5,6 +5,7 @@ import type { StoryLevel } from '../storyLevels';
 export interface CaptionText {
   headline: ShownPhrase[];
   body: string;
+  moment: string;
   counter: ShownPhrase[];
 }
 
@@ -18,6 +19,7 @@ export const captionOf = ({ copy }: Pick<StoryLevel, 'copy'>, done: boolean, cou
   return {
     headline: shown.headline,
     body: shown.body.map(clauseText).join(' '),
+    moment: shown.moment ? clauseText(shown.moment) : '',
     counter: counting ? counterLine(copy.counter, counted) : tallyLine,
   };
 };

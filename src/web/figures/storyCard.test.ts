@@ -89,7 +89,10 @@ describe('the data page’s story card', () => {
 
   it('counts issues and epics, private ones included', () => {
     const counted = sources();
-    counted.issues = { publicIssues: [], privateIssues: [{ createdAt: '2025-12-01T00:00:00Z', closedAt: null }] };
+    counted.issues = {
+      publicIssues: [],
+      privateIssues: [{ createdAt: '2025-12-01T00:00:00Z', closedAt: null, state: 'opened', commentCount: 0 }],
+    };
     counted.epics = { publicEpics: [], privateEpics: [{ createdAt: '2025-12-01T00:00:00Z', closedAt: null }] };
 
     expect(storyCardFigures(counted, '2026').figures).toMatchObject({ issues: 1, epics: 1 });

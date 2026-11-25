@@ -21,8 +21,8 @@ const levelOf = (figures: StoryFigures, id: LevelId): StoryLevel => {
 
 const read = (copy: LevelCopyText | undefined): string[] => {
   if (!copy) return [];
-  const { headline, body } = shownCopy(copy);
-  return [spoken(headline), ...body.map(spoken)];
+  const { headline, body, moment } = shownCopy(copy);
+  return [spoken(headline), ...body.map(spoken), ...(moment ? [spoken(moment)] : [])];
 };
 
 const tally = (level: StoryLevel): string =>
@@ -434,6 +434,76 @@ describe('the level copy', () => {
     expect(levelOf({ ...guardian, totalMergedMRs: 3 }, 'canal').place).toEqual({
       canal: { branches: [0, 1, 0, 1, 1] },
     });
+  });
+});
+
+describe('the moments', () => {
+  const payoffOf = (figures: StoryFigures, id: LevelId) => read(levelOf(figures, id).copy.payoff);
+
+  it('ends Boardwalk’s payoff on the longest road', () => {
+    expect(payoffOf({ ...guardian, longestRoad: { title: 'Rework the merge train', days: 41 } }, 'boardwalk')).toEqual([
+      'You shipped 34 changes',
+      'Every one of them merged.',
+      'Behind you, the way is lit.',
+      'The longest plank, “Rework the merge train”, took 41 days to lay.',
+    ]);
+  });
+
+  it('says the longest road was private rather than naming it', () => {
+    expect(payoffOf({ ...guardian, longestRoad: { title: null, days: 41 } }, 'boardwalk').at(-1)).toBe(
+      'The longest plank took 41 days to lay, in a private project.',
+    );
+  });
+
+  it('ends The big climb’s payoff on the pipeline marathon, its failed jobs dropped at zero', () => {
+    const marathon = (title: string | null, failedJobs: number) =>
+      payoffOf({ ...guardian, pipelineMarathon: { title, pipelines: 23, failedJobs } }, 'big-climb');
+
+    expect(marathon('Rework the merge train', 4)).toEqual([
+      'Then came March, your big climb',
+      '8 changes, 3.4× your usual pace.',
+      'Every other month fits in its shadow.',
+      'Your steepest pitch: “Rework the merge train” ran 23 pipelines and 4 failed jobs, then it merged.',
+    ]);
+    expect(marathon('Rework the merge train', 1).at(-1)).toBe(
+      'Your steepest pitch: “Rework the merge train” ran 23 pipelines and 1 failed job, then it merged.',
+    );
+    expect(marathon('Rework the merge train', 0).at(-1)).toBe(
+      'Your steepest pitch: “Rework the merge train” ran 23 pipelines, then it merged.',
+    );
+    expect(marathon(null, 4).at(-1)).toBe(
+      'Your steepest pitch ran 23 pipelines and 4 failed jobs in a private project, then it merged.',
+    );
+    expect(marathon(null, 0).at(-1)).toBe('Your steepest pitch ran 23 pipelines in a private project, then it merged.');
+  });
+
+  it('ends Stilt village’s payoff on the most discussed change', () => {
+    const mostDiscussed = { title: 'Rework the merge train', comments: 17, others: 2 };
+
+    expect(payoffOf({ ...guardian, mostDiscussed }, 'stilt-village')).toEqual([
+      '244 exchanges, every window lit',
+      'The brightest house is @mkhalil’s.',
+      '“Rework the merge train” drew 17 comments from you and 2 others. Together, you got it merged.',
+    ]);
+  });
+
+  it('ends The complex’s payoff on the issue still open, a private one unnamed', () => {
+    const stillOpen = (title: string | null) =>
+      payoffOf({ ...guardian, stillOpen: { title, comments: 31 } }, 'complex');
+
+    expect(stillOpen('Rethink how a runner picks its next job')).toEqual([
+      '9 projects, one network',
+      '22 people lit in the windows.',
+      'Every line leads back to gitlab-rebased.',
+      '“Rethink how a runner picks its next job” is still open, 31 comments in. Some lines are still being drawn.',
+    ]);
+    expect(stillOpen(null).at(-1)).toBe(
+      'An issue in a private project is still open, 31 comments in. Some lines are still being drawn.',
+    );
+  });
+
+  it('ends a payoff without a moment where there is none', () => {
+    expect(levelOf({ ...guardian, longestRoad: null }, 'boardwalk').copy.payoff?.moment).toBeUndefined();
   });
 });
 
