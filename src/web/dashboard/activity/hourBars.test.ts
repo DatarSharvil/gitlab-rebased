@@ -28,7 +28,7 @@ describe('hourBars', () => {
   });
 
   it('labels no bar in a year without contributions', () => {
-    const bars = hourBars(new Array(24).fill(0), { hour: 0, contributions: 0 }, colors);
+    const bars = hourBars(new Array(24).fill(0), null, colors);
 
     expect(bars.filter((bar) => bar.label)).toHaveLength(0);
   });

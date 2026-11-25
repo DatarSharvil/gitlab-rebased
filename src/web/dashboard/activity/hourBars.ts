@@ -18,13 +18,13 @@ interface HourBar {
 
 export const hourBars = (
   hourly: number[],
-  busiestHour: { hour: number; contributions: number },
+  busiestHour: { hour: number; contributions: number } | null,
   colors: ChartColors,
 ): HourBar[] =>
   hourly.map((value, hour) => ({
     value,
     itemStyle: { color: PART_COLOR[dayPartOf(hour)](colors) },
-    ...(hour === busiestHour.hour && busiestHour.contributions > 0
+    ...(hour === busiestHour?.hour
       ? { label: { show: true, position: 'top', formatter: formatHour(hour), color: colors.text, fontSize: 10 } }
       : {}),
   }));

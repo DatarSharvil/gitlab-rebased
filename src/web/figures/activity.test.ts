@@ -167,9 +167,9 @@ describe('timeOfDayFigures', () => {
 
   it('buckets in the timezone it is given, and in UTC without one', () => {
     const lateUtc = authored(mr('2026-02-01T16:30:00Z'));
-    expect(timeOfDayFigures(lateUtc, 2026).busiestHour.hour).toBe(16);
-    expect(timeOfDayFigures(lateUtc, 2026, 'America/Los_Angeles').busiestHour.hour).toBe(8);
-    expect(timeOfDayFigures(lateUtc, 2026, 'Asia/Kolkata').busiestHour.hour).toBe(22);
+    expect(timeOfDayFigures(lateUtc, 2026).busiestHour?.hour).toBe(16);
+    expect(timeOfDayFigures(lateUtc, 2026, 'America/Los_Angeles').busiestHour?.hour).toBe(8);
+    expect(timeOfDayFigures(lateUtc, 2026, 'Asia/Kolkata').busiestHour?.hour).toBe(22);
   });
 
   it('places every hour of the day in exactly one part', () => {
@@ -200,8 +200,15 @@ describe('timeOfDayFigures', () => {
     const figures = timeOfDayFigures(morningSpike, 2026);
 
     expect(figures.busiestHour).toEqual({ hour: 10, contributions: 5 });
-    expect(dayPartOf(figures.busiestHour.hour)).toBe('morning');
+    expect(figures.busiestHour && dayPartOf(figures.busiestHour.hour)).toBe('morning');
     expect(figures.busiestPart).toBe('afternoon');
+  });
+
+  it('names no busiest hour and no busiest part in a year with no contributions', () => {
+    const figures = timeOfDayFigures(roundTheClock, 2025);
+
+    expect(figures.busiestHour).toBeNull();
+    expect(figures.busiestPart).toBeNull();
   });
 
   it('reads the same hour whatever zone the page is read in', () => {

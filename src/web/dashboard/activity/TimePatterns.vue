@@ -28,7 +28,10 @@ const parts = computed(() =>
   figures.value.parts.map((part) => ({ ...PART_STYLE[part.part], contributions: part.contributions })),
 );
 
-const busiestPart = computed(() => PART_STYLE[figures.value.busiestPart]);
+const busiest = computed(() => {
+  const { busiestHour, busiestPart } = figures.value;
+  return busiestHour && busiestPart && { hour: busiestHour, part: PART_STYLE[busiestPart] };
+});
 
 const chartOption = computed(() => ({
   tooltip: {
@@ -83,28 +86,35 @@ const chartOption = computed(() => ({
     class="gl-h-full gl-flex gl-flex-col"
   >
     <RebasedCard variant="warning" radius="xl" class="gl-flex gl-items-center gl-gap-5 gl-mb-5">
-      <div class="gl-text-size-h1-xl gl-leading-42">{{ busiestPart.icon }}</div>
-      <div>
-        <div class="gl-text-base gl-leading-20 gl-text-subtle">You're most active in the</div>
-        <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
-          {{ busiestPart.name }}
+      <template v-if="busiest">
+        <div class="gl-text-size-h1-xl gl-leading-42">{{ busiest.part.icon }}</div>
+        <div>
+          <div class="gl-text-base gl-leading-20 gl-text-subtle">You're most active in the</div>
+          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
+            {{ busiest.part.name }}
+          </div>
+          <div class="gl-text-sm gl-leading-16 gl-text-subtle">
+            Busiest hour: {{ formatHour(busiest.hour.hour) }},
+            {{ busiest.hour.contributions }} contributions
+          </div>
         </div>
-        <div class="gl-text-sm gl-leading-16 gl-text-subtle">
-          Busiest hour: {{ formatHour(figures.busiestHour.hour) }},
-          {{ figures.busiestHour.contributions }} contributions
-        </div>
+      </template>
+      <div v-else class="gl-text-base gl-leading-20 gl-text-subtle">
+        No contributions in {{ gitlabYear }} to read your hours from.
       </div>
     </RebasedCard>
 
-    <div class="gl-flex-1 gl-min-h-26">
-      <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
-    </div>
-
-    <div class="gl-grid gl-grid-cols-4 gl-gap-3 gl-mt-5">
-      <div v-for="part in parts" :key="part.name" class="gl-text-center gl-p-3 gl-rounded-lg gl-bg-strong">
-        <div class="gl-text-500-fixed gl-leading-28 gl-mb-2">{{ part.icon }}</div>
-        <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">{{ part.contributions }}</div>
+    <template v-if="busiest">
+      <div class="gl-flex-1 gl-min-h-26">
+        <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
-    </div>
+
+      <div class="gl-grid gl-grid-cols-4 gl-gap-3 gl-mt-5">
+        <div v-for="part in parts" :key="part.name" class="gl-text-center gl-p-3 gl-rounded-lg gl-bg-strong">
+          <div class="gl-text-500-fixed gl-leading-28 gl-mb-2">{{ part.icon }}</div>
+          <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">{{ part.contributions }}</div>
+        </div>
+      </div>
+    </template>
   </RebasedCard>
 </template>

@@ -116,9 +116,9 @@ export const dayPartOf = (hour: number): DayPart =>
 
 interface TimeOfDayFigures {
   hourly: number[];
-  busiestHour: { hour: number; contributions: number };
+  busiestHour: { hour: number; contributions: number } | null;
   parts: { part: DayPart; contributions: number }[];
-  busiestPart: DayPart;
+  busiestPart: DayPart | null;
 }
 
 export const readerTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -145,6 +145,10 @@ export const timeOfDayFigures = (
   }));
 
   const hour = peak(hourly);
+
+  if (hour.total === 0) {
+    return { hourly, busiestHour: null, parts, busiestPart: null };
+  }
 
   return {
     hourly,
