@@ -82,7 +82,7 @@ export interface LevelPlace {
   glow?: { buds: GlowBud[] };
   network?: { towers: number; people: number };
   canal?: { branches: number[] };
-  workshop?: { tier: number | null };
+  workshop?: { tier: number | null; held: number | null };
 }
 
 export interface StoryContext {
@@ -428,11 +428,24 @@ const LEVELS: LevelBuilder[] = [
     id: 'achievements',
     name: 'The workshop',
     objective: 'Light the reactors',
-    reads: ['achievements', 'privateAwards', 'contributorLevelAwarded'],
+    reads: [
+      'achievements',
+      'privateAwards',
+      'contributorLevelAwarded',
+      'contributorLevelMonth',
+      'contributorJourneyTag',
+      'contributorLevelHeld',
+      'contributorLevelHeldSince',
+    ],
     shown: ({ achievements }) => achievements.length > 0,
     copy: (figures) => achievementsCopy(figures),
     objects: ({ achievements }) => ({ objects: { frames: framesOf(achievements) }, bundles: [] }),
-    place: ({ contributorLevelAwarded }) => ({ workshop: { tier: contributorLevelAwarded } }),
+    place: ({ contributorLevelAwarded, contributorLevelHeld }) => ({
+      workshop: {
+        tier: contributorLevelAwarded,
+        held: contributorLevelAwarded === null ? contributorLevelHeld : null,
+      },
+    }),
   }),
   yourClass,
 ];

@@ -109,7 +109,9 @@ export interface StoryFigures {
   privateAwards: number;
   contributorJourneyTag: JourneyTag | null;
   contributorLevelAwarded: number | null;
+  contributorLevelMonth: number | null;
   contributorLevelHeld: number | null;
+  contributorLevelHeldSince: number | null;
   longestRoad: { title: string | null; url: string | null; days: number } | null;
   pipelineMarathon: { title: string | null; url: string | null; pipelines: number; failedJobs: number } | null;
   mostDiscussed: { title: string; url: string; comments: number; others: number } | null;
@@ -217,6 +219,8 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
   );
   const awardsThisYear = awards ? awardsOfTheYear(awards, year) : { publicAwards: [], privateAwards: [] };
   const awardedThisYear = awardsThisYear.publicAwards;
+  const levelThisYear = contributorLevelHeld(awardedThisYear, year, instanceUrl);
+  const levelHeld = contributorLevelHeld(awards?.publicAwards ?? [], year, instanceUrl);
 
   const timeOfDay = timeOfDayFigures(sources, year, timeZone);
   const figures: StoryFigures = {
@@ -260,8 +264,10 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
     achievements: achievementCounts(awardedThisYear, instanceUrl),
     privateAwards: awardsThisYear.privateAwards.length,
     contributorJourneyTag: journeyTagOf(awardedThisYear, instanceUrl) ?? null,
-    contributorLevelAwarded: contributorLevelHeld(awardedThisYear, year, instanceUrl)?.level ?? null,
-    contributorLevelHeld: contributorLevelHeld(awards?.publicAwards ?? [], year, instanceUrl)?.level ?? null,
+    contributorLevelAwarded: levelThisYear?.level ?? null,
+    contributorLevelMonth: levelThisYear ? new Date(levelThisYear.awardedAt).getUTCMonth() : null,
+    contributorLevelHeld: levelHeld?.level ?? null,
+    contributorLevelHeldSince: levelHeld ? new Date(levelHeld.awardedAt).getUTCFullYear() : null,
     longestRoad: road
       ? { title: titleOf(road.record), url: urlOf(road.record), days: Math.floor(road.value / DAY_SECONDS) }
       : null,

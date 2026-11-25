@@ -39,7 +39,7 @@ describe('the achievements level', () => {
     }).toEqual({
       name: 'The workshop',
       code: undefined,
-      place: { workshop: { tier: 3 } },
+      place: { workshop: { tier: 3, held: null } },
       reactors: 7,
     });
   });
@@ -50,12 +50,14 @@ describe('the achievements level’s copy', () => {
     const copy = achievementsCopy(ACHIEVEMENT_CASES.journey);
 
     expect(read(copy.arrival)).toEqual([
-      'Level 3 contributor',
+      'Level 3 Contributor',
+      'Reached in September.',
       '63 awards across 7 achievements.',
       'The rarer the award, the brighter the glow.',
     ]);
     expect(read(copy.payoff)).toEqual([
-      'Level 3 contributor',
+      'Level 3 Contributor',
+      'Reached in September.',
       '63 awards across 7 achievements.',
       'Rarest: Notable Contributor, legendary.',
       '2 more from groups that aren’t public.',
@@ -74,9 +76,55 @@ describe('the achievements level’s copy', () => {
   it('speaks only of the rings where the contributor level is the year’s one award', () => {
     const copy = achievementsCopy(ACHIEVEMENT_CASES.levelOnly);
 
-    expect(read(copy.arrival)).toEqual(['Level 2 contributor']);
-    expect(read(copy.payoff)).toEqual(['Level 2 contributor', 'Two of five rings lit.']);
+    expect(read(copy.arrival)).toEqual([
+      'Level 2 Contributor',
+      'Reached in April.',
+      'The rarer the award, the brighter the glow.',
+    ]);
+    expect(read(copy.payoff)).toEqual(['Level 2 Contributor', 'Reached in April.', 'Two of five rings lit.']);
     expect(copy.counter).toBeUndefined();
+  });
+
+  it('counts the contributor level as the rarest where it outranks the row', () => {
+    expect(read(achievementsCopy(ACHIEVEMENT_CASES.outranked).payoff)).toContain(
+      'Rarest: Level 5 Contributor, legendary.',
+    );
+  });
+
+  it('leads with the journey achievement in a year with one and no new contributor level', () => {
+    const copy = achievementsCopy(ACHIEVEMENT_CASES.podium);
+
+    expect(read(copy.arrival)).toEqual([
+      'Hackathon First Place',
+      '4 achievements awarded this year.',
+      'The rarer the award, the brighter the glow.',
+    ]);
+  });
+
+  it('names no rarest where the contributor level is the only ranked thing in the room', () => {
+    expect(read(achievementsCopy(ACHIEVEMENT_CASES.firstLevel).payoff)).toEqual([
+      'Level 1 Contributor',
+      'Reached in February.',
+      '6 awards across 1 achievement.',
+      'One of five rings lit.',
+    ]);
+  });
+
+  it('says since when a contributor level from an earlier year is held, and keeps the headline for this year', () => {
+    const copy = achievementsCopy(ACHIEVEMENT_CASES.carried);
+
+    expect(read(copy.arrival)).toEqual([
+      'Notable Contributor',
+      '7 awards across 2 achievements.',
+      'Level 3 Contributor, held since 2025.',
+      'The rarer the award, the brighter the glow.',
+    ]);
+    expect(read(copy.payoff)).toEqual([
+      'Notable Contributor',
+      '7 awards across 2 achievements.',
+      'Rarest: Notable Contributor, legendary.',
+      'Level 3 Contributor, held since 2025.',
+    ]);
   });
 
   it('speaks of one achievement in the singular', () => {

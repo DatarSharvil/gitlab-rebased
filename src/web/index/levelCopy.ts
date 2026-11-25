@@ -1,7 +1,7 @@
 // Ported from kit 2026-11-08.
 import { formatFigure } from '../components/figureFormat';
 import { MONTH_ABBREVIATIONS, MONTHS, peakOf } from '../components/months';
-import { RARITIES, TOP_CONTRIBUTOR_LEVEL } from '../figures/achievements';
+import { contributorLevelRarity, RARITIES, TOP_CONTRIBUTOR_LEVEL } from '../figures/achievements';
 import type { DayPart } from '../figures/activity';
 import type { Archetype, ArchetypeFigures } from './archetype';
 import { builderTypeCopy } from './archetypeCopy';
@@ -450,21 +450,41 @@ export const achievementsCopy = (
     achievements,
     privateAwards,
     contributorLevelAwarded: tier,
-  }: Pick<StoryFigures, 'achievements' | 'privateAwards' | 'contributorLevelAwarded'>,
+    contributorLevelMonth: month,
+    contributorJourneyTag: tag,
+    contributorLevelHeld: held,
+    contributorLevelHeldSince: since,
+  }: Pick<
+    StoryFigures,
+    | 'achievements'
+    | 'privateAwards'
+    | 'contributorLevelAwarded'
+    | 'contributorLevelMonth'
+    | 'contributorJourneyTag'
+    | 'contributorLevelHeld'
+    | 'contributorLevelHeldSince'
+  >,
   most: number = CEILINGS.frame,
 ): LevelCopy => {
   const row = inTheRow(achievements);
   const count = row.length;
   const awards = row.reduce((sum, { count: times }) => sum + times, 0);
   const named = counted(count, 'achievement');
-  const rarest = row.reduce<{ name: string; rarity: number } | null>(
+  const ranked = [
+    ...row,
+    ...(tier === null ? [] : [{ name: `Level ${tier} Contributor`, rarity: contributorLevelRarity(tier) }]),
+  ];
+  const rarest = ranked.reduce<{ name: string; rarity: number } | null>(
     (top, { name, rarity }) => (rarity !== null && rarity > (top?.rarity ?? -1) ? { name, rarity } : top),
     null,
   );
   const headline: Phrase[] =
-    tier === null
-      ? [{ figure: named, key: true }, ' awarded']
-      : linked(CONTRIBUTOR_PLATFORM, 'Level ', { figure: tier, key: true }, ' contributor');
+    tier !== null
+      ? linked(CONTRIBUTOR_PLATFORM, 'Level ', { figure: tier, key: true }, ' Contributor')
+      : tag
+        ? linked(CONTRIBUTOR_PLATFORM, { figure: tag, key: true })
+        : [{ figure: named, key: true }, ' awarded'];
+  const reached: Phrase[][] = tier !== null && month !== null ? [[`Reached in ${MONTHS[month]}.`]] : [];
   const shown = Math.min(count, most);
   const kept: Phrase[][] =
     count === 0
@@ -476,8 +496,12 @@ export const achievementsCopy = (
     count > shown
       ? [['The top ', { figure: shown }, ' are here, the other ', { figure: count - shown }, ' on your dashboard.']]
       : [];
-  const glow: Phrase[][] = rarest ? [['The rarer the award, the brighter the glow.']] : [];
-  const rarity: Phrase[][] = rarest ? [[`Rarest: ${rarest.name}, ${RARITIES[rarest.rarity]}.`]] : [];
+  const carried = tier === null ? held : null;
+  const glow: Phrase[][] = rarest || carried !== null ? [['The rarer the award, the brighter the glow.']] : [];
+  const standing: Phrase[][] =
+    carried !== null && since !== null ? [[`Level ${carried} Contributor, held since ${since}.`]] : [];
+  const compared = row.some(({ rarity }) => rarity !== null);
+  const rarity: Phrase[][] = rarest && compared ? [[`Rarest: ${rarest.name}, ${RARITIES[rarest.rarity]}.`]] : [];
   const notPublic: Phrase[] = [{ figure: present(privateAwards) }, ' more from groups that aren’t public.'];
   const cells: Phrase[][] =
     tier === null
@@ -490,8 +514,8 @@ export const achievementsCopy = (
           ],
         ];
   return {
-    arrival: { headline, body: [...kept, ...elsewhere, ...glow] },
-    payoff: { headline, body: [...kept, ...elsewhere, ...rarity, notPublic, ...cells] },
+    arrival: { headline, body: [...reached, ...kept, ...elsewhere, ...standing, ...glow] },
+    payoff: { headline, body: [...reached, ...kept, ...elsewhere, ...rarity, ...standing, notPublic, ...cells] },
     ...(shown > 0 && { counter: { total: shown, unit: shown === 1 ? 'achievement awarded' : 'achievements awarded' } }),
   };
 };

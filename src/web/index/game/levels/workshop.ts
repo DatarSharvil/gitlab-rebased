@@ -23,13 +23,14 @@ interface Dot {
 export interface Loot {
   x: number;
   i: number;
-  seed: number;
   label: string;
   lines: string[];
   tone: Hex;
   rarity: number | null;
+  cells: readonly boolean[];
   on: boolean;
   lit: number;
+  flare: number;
   flow: number;
   route: Dot[];
   shades: string[];
@@ -55,6 +56,7 @@ export interface WorkshopLevel extends Level {
   out: Dot[];
   bay: number;
   tier: number | null;
+  held: number | null;
   ceil: number;
 }
 
@@ -76,6 +78,8 @@ const SKY = [B.ink, B.ultra, B.v900, B.v800, B.v600] as const;
 const TONES: readonly Hex[] = ['#a8adc4', GRN.a, B.b300, B.v300, B.gold];
 const NEUTRAL: Hex = '#8a8fb0';
 const TOASTED_WHEN_FULL = 2;
+const LEGENDARY = RARITIES.length - 1;
+const FLARE = { fade: 1.2, reach: 0.1, glow: 0.3 } as const;
 
 const toneOf = (rarity: number | null): Hex => (rarity === null ? NEUTRAL : (TONES[rarity] ?? B.gold));
 const SPAWN_X = 60;
@@ -164,9 +168,54 @@ const legend = (g: G2, PY: number, held: ReadonlySet<number>) => {
   });
 };
 
-const emblem = (g: G2, seed: number, x: number, y: number, s: number, col: string) => {
-  const cells = glyph(seed);
-  for (let i = 0; i < cells.length; i++) if (cells[i]) rect(g, x + (i % 7) * s, y + Math.floor(i / 7) * s, s, s, col);
+const GLYPH = 7;
+
+const EMBLEMS: Record<string, readonly string[]> = {
+  'Notable Contributor': ['...#...', '...#...', '#######', '.#####.', '..###..', '.##.##.', '.#...#.'],
+  'Hackathon First Place': [
+    '#######',
+    '###.###',
+    '##..###',
+    '###.###',
+    '###.###',
+    '##...##',
+    '.#####.',
+    '...#...',
+    '.#####.',
+  ],
+  'Hackathon Second Place': [
+    '#######',
+    '##..###',
+    '####.##',
+    '###.###',
+    '##.####',
+    '##...##',
+    '.#####.',
+    '...#...',
+    '.#####.',
+  ],
+  'Hackathon Third Place': [
+    '#######',
+    '##..###',
+    '####.##',
+    '###.###',
+    '####.##',
+    '##..###',
+    '.#####.',
+    '...#...',
+    '.#####.',
+  ],
+};
+
+const emblemOf = ({ name, rarity }: AwardFrame): readonly boolean[] => {
+  const drawn = rarity === null ? undefined : EMBLEMS[name];
+  return drawn ? [...drawn.join('')].map((cell) => cell === '#') : glyph(seedOf(name));
+};
+
+const emblem = (g: G2, cells: readonly boolean[], x: number, y: number, s: number, col: string) => {
+  const top = y - Math.round(((cells.length / GLYPH - GLYPH) * s) / 2);
+  for (let i = 0; i < cells.length; i++)
+    if (cells[i]) rect(g, x + (i % GLYPH) * s, top + Math.floor(i / GLYPH) * s, s, s, col);
 };
 
 const nameplate = (g: G2, f: Loot, PY: number, col: string) => {
@@ -286,8 +335,6 @@ const BOX = (g: G2, x: number, y: number) => {
   rect(g, x + 7, y + 7, 2, 2, GRN.a);
 };
 
-const OUT_SHADES = [0, 1, 2, 3, 4].map((k) => mixc(B.gold, '#ffffff', (k / 4) * 0.7));
-
 const ringY = (PY: number, ceil: number, k: number) => {
   const bottom = PY - CORE.base;
   const top = ceil + 70 + CORE.cap;
@@ -303,7 +350,14 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
   const total = story.copy.counter?.total ?? rows.length;
   const full = rows.length > BAY.most;
   const held = new Set(rows.flatMap(({ rarity }) => (rarity === null ? [] : [rarity])));
-  if (tier !== null) held.add(contributorLevelRarity(tier));
+  const carried = tier === null ? (story.place?.workshop?.held ?? null) : null;
+  const standing = tier === null ? null : contributorLevelRarity(tier);
+  if (standing !== null) held.add(standing);
+  if (carried !== null) held.add(contributorLevelRarity(carried));
+  const shown = tier ?? carried;
+  const charge = toneOf(shown === null ? null : contributorLevelRarity(shown));
+  const bright = mixc(charge, '#ffffff', 0.4);
+  const outShades = [0, 1, 2, 3, 4].map((k) => mixc(charge, '#ffffff', (k / 4) * 0.7));
   const level: WorkshopLevel = {
     id: story.id,
     kitId: KIT,
@@ -320,6 +374,7 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
     out: [],
     bay: BAY.roomy,
     tier,
+    held: carried,
     ceil: 0,
     counted: 0,
     motes: [],
@@ -371,19 +426,20 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
         return {
           x,
           i,
-          seed: seedOf(row.name),
           label: labelOf(row),
           lines: engraved(row),
           tone,
           rarity: row.rarity,
+          cells: emblemOf(row),
           on: false,
           lit: 0,
+          flare: 0,
           flow: 0,
           route,
           shades: [0, 1, 2, 3, 4].map((k) => mixc(base, mixc(tone, '#ffffff', 0.7), k / 4)),
         };
       });
-      level.core = tier === null ? null : { x: coreX, charge: 0, named: false };
+      level.core = shown === null ? null : { x: coreX, charge: carried ?? 0, named: carried !== null };
       level.counted = 0;
       level.geometry = {
         LW,
@@ -480,7 +536,7 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
         led(g, f.rarity, f.x - 2, top - 8, Vb[4]);
         rect(g, f.x - CASE.w / 2, top, 1, CASE.h - 3, Vb[4]);
         rect(g, f.x + CASE.w / 2 - 1, top, 1, CASE.h - 3, Vb[2]);
-        emblem(g, f.seed, f.x - 10, top + 8, 3, Vb[2]);
+        emblem(g, f.cells, f.x - 10, top + 8, 3, Vb[2]);
       }
 
       const core = level.core;
@@ -531,10 +587,13 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
       for (const f of level.loot) {
         if (!f.on && ch.x > f.x - 20) {
           f.on = true;
-          glitch(play, 1);
+          const legendary = f.rarity === LEGENDARY;
+          if (legendary) f.flare = 1;
+          glitch(play, legendary ? 3 : 1);
           if (!full || (f.rarity ?? -1) >= TOASTED_WHEN_FULL) toast(play, f.label);
           sound(play, reactorOf(f.rarity, RARITIES.length), rarityPitch(f.rarity));
         }
+        f.flare = Math.max(0, f.flare - dt * FLARE.fade);
         if (f.on) {
           f.lit = Math.min(1, f.lit + dt * 1.6);
           f.flow = Math.min(f.route.length, f.flow + dt * FLOW);
@@ -551,15 +610,15 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
         if (now > was && now < tier) sound(play, WORKSHOP_SOUNDS.charge, rarityPitch(now - 1));
         if (core.charge >= tier && !core.named) {
           core.named = true;
-          glitch(play, 3);
-          toast(play, `Level ${tier} contributor`);
+          glitch(play, standing === LEGENDARY ? 5 : 3);
+          toast(play, `Level ${tier} Contributor · ${RARITIES[standing ?? 0] ?? ''}`);
           sound(play, WORKSHOP_SOUNDS.named);
         }
       }
       level.layerShare = IDLE + (1 - IDLE) * (lit / Math.max(1, level.loot.length));
       if (level.done) return;
       level.counted = Math.min(total, lit);
-      if (lit >= level.loot.length && fed >= lit && (!core || core.named)) {
+      if (lit >= level.loot.length && fed >= lit && (tier === null || core?.named)) {
         level.done = true;
         glitch(play, 2);
       }
@@ -575,10 +634,10 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
         fiber(g, f.route, f.flow, cx - 4, cx + W + 4, f.shades, T * PULSE.speed + f.i * 53, rgba(f.tone, 0.1));
       }
       const core = level.core;
-      if (core && tier !== null) {
+      if (core && shown !== null) {
         const x0 = core.x - CORE.w / 2;
         const bottom = PY - CORE.base;
-        const k = core.charge / tier;
+        const k = core.charge / shown;
         if (core.charge > 0) {
           const first = ringY(PY, ceil, 0);
           const spacing = first - ringY(PY, ceil, 1);
@@ -587,8 +646,8 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
           for (let y = Math.round(top); y < bottom - 1; y++) {
             const w = 5 + 2.5 * Math.sin(T * 5 + y * 0.45) + 1.5 * Math.sin(T * 8 - y * 0.8);
             rect(g, core.x - w - 3, y, w * 2 + 6, 1, rgba(B.v300, 0.3));
-            rect(g, core.x - w, y, w * 2, 1, B.gold);
-            rect(g, core.x - w / 2, y, w, 1, '#fff6d8');
+            rect(g, core.x - w, y, w * 2, 1, charge);
+            rect(g, core.x - w / 2, y, w, 1, mixc(charge, '#ffffff', 0.8));
           }
           if (core.named) {
             const r = rng(Math.floor(T * 9));
@@ -602,25 +661,25 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
             }
           }
         }
-        for (let ring = 0; ring < Math.min(tier, TOP_CONTRIBUTOR_LEVEL); ring++) {
+        for (let ring = 0; ring < Math.min(shown, TOP_CONTRIBUTOR_LEVEL); ring++) {
           const fill = Math.min(1, Math.max(0, core.charge - ring));
           if (fill <= 0) continue;
           const y = ringY(PY, ceil, ring);
-          rect(g, core.x - 26, y - 2, 52, 2, mixc(Vb[5], AMB.b, fill));
-          rect(g, core.x - 26, y, 52, 3, mixc(Vb[3], B.gold, fill));
-          rect(g, core.x - 30, y - 4, 7, 9, mixc(Vb[2], B.gold, fill * 0.8));
-          rect(g, core.x + 23, y - 4, 7, 9, mixc(Vb[2], B.gold, fill * 0.8));
+          rect(g, core.x - 26, y - 2, 52, 2, mixc(Vb[5], bright, fill));
+          rect(g, core.x - 26, y, 52, 3, mixc(Vb[3], charge, fill));
+          rect(g, core.x - 30, y - 4, 7, 9, mixc(Vb[2], charge, fill * 0.8));
+          rect(g, core.x + 23, y - 4, 7, 9, mixc(Vb[2], charge, fill * 0.8));
           digits(g, String(ring + 1), core.x + 25, y - 2, 1, mixc(Vb[4], DARK, fill));
         }
         if (core.named) {
           rect(g, x0 + 5, bottom + 5, CORE.w - 10, 13, DARK);
-          digits(g, `LEVEL ${tier}`, core.x - 27, bottom + 6, 2, AMB.b);
+          digits(g, `LEVEL ${shown}`, core.x - 27, bottom + 6, 2, bright);
         } else if (core.charge > 0) {
           rect(g, x0 + 5, bottom + 5, CORE.w - 10, 13, DARK);
           centred(g, 'CHARGING', core.x, bottom + 9, AMB.a);
         }
         if (k > 0)
-          fiber(g, level.out, k * level.out.length, cx - 4, cx + W + 4, OUT_SHADES, T * PULSE.speed, rgba(B.gold, 0.1));
+          fiber(g, level.out, k * level.out.length, cx - 4, cx + W + 4, outShades, T * PULSE.speed, rgba(charge, 0.1));
       }
       for (const f of level.loot) {
         const t = eo(f.lit);
@@ -634,7 +693,7 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
           rect(g, f.x - w - 2, y, w * 2 + 4, 1, mixc(GLASS, f.tone, 0.3 * t));
           rect(g, f.x - w, y, w * 2, 1, plasma);
         }
-        emblem(g, f.seed, f.x - 10, top + 8 + bob, 3, mixc(Vb[2], mixc(f.tone, '#ffffff', 0.7), t));
+        emblem(g, f.cells, f.x - 10, top + 8 + bob, 3, mixc(Vb[2], mixc(f.tone, '#ffffff', 0.7), t));
         rect(g, f.x - CASE.w / 2 - 3, top - 11, CASE.w + 6, 1, mixc(Vb[6], f.tone, t));
         rect(g, f.x - CASE.w / 2 - 2, PY - PLINTH.h - 3, CASE.w + 4, 1, mixc(Vb[6], f.tone, t));
         nameplate(g, f, PY, mixc(Vb[4], f.tone, t));
@@ -647,14 +706,22 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
       for (const f of level.loot) {
         const t = eo(f.lit);
         if (t <= 0) continue;
-        glowAt(frame, f.x - cx, PY - PLINTH.h - CASE.h / 2, Math.round(W * 0.06), f.tone, 0.34 * t);
+        const reach = 0.06 + FLARE.reach * f.flare;
+        glowAt(
+          frame,
+          f.x - cx,
+          PY - PLINTH.h - CASE.h / 2,
+          Math.round(W * reach),
+          f.tone,
+          0.34 * t + FLARE.glow * f.flare,
+        );
       }
       const core = level.core;
-      if (core && tier !== null && core.charge > 0) {
-        const k = core.charge / tier;
+      if (core && shown !== null && core.charge > 0) {
+        const k = core.charge / shown;
         const beat = core.named ? 0.07 * Math.sin(T * 2.4) : 0;
         const mid = PY - CORE.base - 30 - core.charge * 6;
-        glowAt(frame, core.x - cx, mid, Math.round(W * (0.07 + 0.08 * k)), B.gold, 0.32 + 0.2 * k + beat);
+        glowAt(frame, core.x - cx, mid, Math.round(W * (0.07 + 0.08 * k)), charge, 0.32 + 0.2 * k + beat);
         if (core.named) glowAt(frame, core.x - cx, mid, Math.round(W * 0.2), B.v300, 0.14 + beat);
       }
       glowAt(frame, pad.x + 15 - cx, PY + 2, Math.round(W * 0.04), Vb[10], 0.16);

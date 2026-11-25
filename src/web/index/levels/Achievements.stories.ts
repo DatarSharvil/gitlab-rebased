@@ -27,6 +27,11 @@ export const SingleAchievement: Story = levelStory(ACHIEVEMENT_CASES.single);
 export const TopContributorLevel: Story = levelStory(ACHIEVEMENT_CASES.topTier);
 export const SelfManaged: Story = levelStory(ACHIEVEMENT_CASES.selfManaged);
 export const ContributorLevelOnly: Story = levelStory(ACHIEVEMENT_CASES.levelOnly);
+export const FirstContributorLevel: Story = levelStory(ACHIEVEMENT_CASES.firstLevel);
+export const LevelOutranksTheRow: Story = levelStory(ACHIEVEMENT_CASES.outranked);
+export const LevelHeldFromAnEarlierYear: Story = levelStory(ACHIEVEMENT_CASES.carried);
+export const HackathonPlaces: Story = levelStory(ACHIEVEMENT_CASES.podium);
+export const HackathonPlacesPlayable: Story = { ...levelStory(ACHIEVEMENT_CASES.podium, 'playable'), tags: ['live'] };
 export const ManyAchievements: Story = levelStory(ACHIEVEMENT_CASES.many);
 export const ManyAchievementsPlayable: Story = {
   ...levelStory(ACHIEVEMENT_CASES.many, 'playable'),
