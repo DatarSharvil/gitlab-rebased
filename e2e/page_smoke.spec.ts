@@ -454,6 +454,24 @@ test.describe('every published page', () => {
       expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
     });
 
+    test('opens the reader’s profile from Boot’s caption in a new tab, then hands Space back to the runner', async ({
+      page,
+      context,
+    }) => {
+      await started(page);
+      const profile = page.locator('.caption .body').getByRole('link', { name: /^@\S+ \(opens in a new tab\)$/ });
+      const href = await profile.getAttribute('href');
+      expect(href, 'Boot links the reader’s handle').toMatch(/^https?:\/\/.+\/[^/]+$/);
+      await expect(profile).toHaveAttribute('target', '_blank');
+      await expect(profile).toHaveAttribute('rel', 'noopener noreferrer');
+      await context.route(href ?? '', (route) => route.fulfill({ body: '' }));
+
+      const [tab] = await Promise.all([context.waitForEvent('page'), profile.click()]);
+      await tab.close();
+
+      expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+    });
+
     test('skips through every level to the card, after which R and Main menu go back to the whole menu', async ({
       page,
     }) => {

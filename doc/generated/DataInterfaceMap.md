@@ -100,7 +100,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `iid` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `publishedFileExamples` | `DataTables` |
 | `id` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `publishedFileExamples` | `DataTables` |
 | `title` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabSocialNetwork`, `HomepageStory`, `IssueEpicStats`, `RebasedDashboardHero` |
-| `webUrl` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork`, `IssueEpicStats` |
+| `webUrl` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples`, `socialNetworkSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabSocialNetwork`, `HomepageStory`, `IssueEpicStats`, `RebasedDashboardHero` |
 | `projectName` | public | The same project lookup the verdict makes, which the walk selects none of | once per project | `publishedFileExamples` | `DataTables` |
 | `projectFullPath` | public | The same project lookup the verdict makes, which the walk selects none of | once per project | `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabSocialNetwork` |
 | `authorUsername` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `publishedFileExamples` | `DataTables` |
@@ -196,9 +196,9 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `milestone` | public, private | One request for the milestone and a page of the pipelines, comments and commits of fifty of a project’s merge requests, and a walk on for a record whose page promised more | batched | `mergeRequestStatSources`, `publishedFileExamples` | `DataTables`, `MergeRequestStats` |
 | `iid` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples` | `DataTables` |
 | `title` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `HomepageStory`, `MergeRequestStats`, `RebasedDashboardHero` |
-| `webUrl` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `MergeRequestStats` |
+| `webUrl` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mergeRequestStatSources`, `mrCollaboratorSources`, `publishedFileExamples`, `socialNetworkSources`, `storySources` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `HomepageStory`, `MergeRequestStats`, `RebasedDashboardHero` |
 | `projectName` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `HomepageStory`, `RebasedDashboardHero` |
-| `projectFullPath` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `ciSources`, `diffSources`, `publishedFileExamples`, `socialNetworkSources` | `DataTables`, `GitLabCIStats`, `GitLabDiffAnalytics`, `GitLabSocialNetwork` |
+| `projectFullPath` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `ciSources`, `diffSources`, `publishedFileExamples`, `socialNetworkSources`, `storySources` | `DataTables`, `GitLabCIStats`, `GitLabDiffAnalytics`, `GitLabSocialNetwork`, `HomepageStory`, `RebasedDashboardHero` |
 | `diffStats` | public | Selected on that same walk, and only where the run’s token may read a diff at all | free | `diffSources`, `publishedFileExamples` | `DataTables`, `GitLabDiffAnalytics` |
 | `authorUsername` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `mrCollaboratorSources`, `publishedFileExamples` | `DataTables`, `GitLabMRCollaborators` |
 | `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked a month at a time | free | `publishedFileExamples`, `socialNetworkSources`, `storyCardSources`, `storySources` | `DataTables`, `GitLabSocialNetwork`, `HomepageStory`, `RebasedDashboardHero` |
@@ -241,7 +241,7 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `Layout` | data | server | handed whole | `user_info` | 1 | 1 |
 | `Layout` | index | server | handed whole | `user_info` | 1 | 1 |
 | `PageShell` | dashboard | server | handed whole | `user_info` | 7 | 1 |
-| `RebasedDashboardHero` | dashboard | server | handed whole, `storySources` | `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 44 | 120 |
+| `RebasedDashboardHero` | dashboard | server | handed whole, `storySources` | `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 47 | 120 |
 | `ContributionHeatmap` | dashboard | browser | `activitySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 17 | 115 |
 | `ProductivityStreak` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 113 |
 | `TimePatterns` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 113 |
@@ -258,7 +258,7 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `PageShell` | data | server | handed whole | `user_info` | 7 | 1 |
 | `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 137 | 135 |
 | `PageShell` | index | server | handed whole | `user_info` | 7 | 1 |
-| `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 33 | 120 |
+| `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 36 | 120 |
 
 The reference run made 136 API requests in all.
 

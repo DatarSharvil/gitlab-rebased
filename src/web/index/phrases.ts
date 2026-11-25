@@ -38,7 +38,12 @@ export const inWords = (count: number): string => {
 
 export type Figure = number | string | undefined;
 
-export type Phrase = string | { figure: Figure; key?: boolean; dim?: boolean };
+export type Phrase = string | { figure: Figure; key?: boolean; dim?: boolean; href?: string };
+
+export const linked = (href: string | undefined, ...phrases: Phrase[]): Phrase[] =>
+  href === undefined
+    ? phrases
+    : phrases.map((phrase) => (typeof phrase === 'string' ? { figure: phrase, href } : { ...phrase, href }));
 
 export interface LevelCopyText {
   headline: readonly Phrase[];
@@ -46,7 +51,31 @@ export interface LevelCopyText {
   moment?: readonly Phrase[];
 }
 
-export type ShownPhrase = string | { text: string; key: boolean; dim: boolean; running?: boolean };
+export type ShownPhrase = string | { text: string; key: boolean; dim: boolean; running?: boolean; href?: string };
+
+const WEB_PAGE = /^https?:\/\//;
+
+export interface LinkRun {
+  href?: string;
+  phrases: ShownPhrase[];
+}
+
+const unlinked = (phrase: ShownPhrase): { href?: string; plain: ShownPhrase } => {
+  if (typeof phrase === 'string' || phrase.href === undefined) return { plain: phrase };
+  const { href, ...plain } = phrase;
+  return { href, plain };
+};
+
+export const linkRuns = (phrases: readonly ShownPhrase[]): LinkRun[] => {
+  const runs: LinkRun[] = [];
+  for (const phrase of phrases) {
+    const { href, plain } = unlinked(phrase);
+    const last = runs.at(-1);
+    if (last && last.href === href) last.phrases.push(plain);
+    else runs.push({ ...(href !== undefined && { href }), phrases: [plain] });
+  }
+  return runs;
+};
 
 interface ShownCopy {
   headline: ShownPhrase[];
@@ -66,7 +95,8 @@ const shownClause = (clause: readonly Phrase[]): ShownPhrase[] | undefined => {
     }
     const text = shownFigure(phrase.figure);
     if (text === undefined) return undefined;
-    shown.push({ text, key: phrase.key ?? false, dim: phrase.dim ?? false });
+    const href = phrase.href !== undefined && WEB_PAGE.test(phrase.href) ? phrase.href : undefined;
+    shown.push({ text, key: phrase.key ?? false, dim: phrase.dim ?? false, ...(href && { href }) });
   }
   return shown;
 };

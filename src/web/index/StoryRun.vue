@@ -57,7 +57,7 @@ import StartScreen from './StartScreen.vue';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext, StoryLevel } from './storyLevels';
-import { seenBy, storyLevels } from './storyLevels';
+import { pageOn, seenBy, storyLevels } from './storyLevels';
 
 export type RunOpening = 'boot' | 'level-card';
 
@@ -519,6 +519,7 @@ onUnmounted(() => {
       :played="!skipped"
       :invitation="invitation"
       :dashboard-href="dashboardHref"
+      :profile-href="pageOn(context.instanceUrl, context.reader.username)"
       :leaving="phase === 'collapsing'"
       @menu="toMenu"
     />

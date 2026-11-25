@@ -18,7 +18,9 @@ const sources = (overrides: Partial<StorySources> = {}): StorySources => ({
 const publicMR = (overrides: Partial<Authored['publicMergeRequests'][number]> = {}) => ({
   projectId: 'p1',
   projectName: 'public/project',
+  projectFullPath: 'public/project',
   title: 'Fix typo in contributor onboarding docs',
+  webUrl: 'https://gitlab.example/public/project/-/merge_requests/1',
   totalLinesAdded: 0,
   totalLinesDeleted: 0,
   reviewerUsernames: [],
@@ -230,12 +232,20 @@ describe('the first merge', () => {
     expect(counted.firstMergedOn).toBe('2026-01-05');
   });
 
-  it('carries the first merge request’s title only when that merge request is public', () => {
-    const first = publicMR({ title: 'Fix typo in contributor onboarding docs', mergedAt: '2026-01-16T09:00:00Z' });
+  it('carries the first merge request’s title and address only when that merge request is public', () => {
+    const first = publicMR({
+      title: 'Fix typo in contributor onboarding docs',
+      webUrl: 'https://gitlab.example/public/project/-/merge_requests/7',
+      mergedAt: '2026-01-16T09:00:00Z',
+    });
     const later = publicMR({ title: 'Later', mergedAt: '2026-03-01T00:00:00Z' });
-    expect(figures(authored([later, first])).firstMergedTitle).toBe('Fix typo in contributor onboarding docs');
-    expect(figures(authored([later], [privateMR({ mergedAt: '2026-01-05T00:00:00Z' })])).firstMergedTitle).toBeNull();
-    expect(figures().firstMergedTitle).toBeNull();
+    const privateFirst = figures(authored([later], [privateMR({ mergedAt: '2026-01-05T00:00:00Z' })]));
+    expect(figures(authored([later, first]))).toMatchObject({
+      firstMergedTitle: 'Fix typo in contributor onboarding docs',
+      firstMergedUrl: 'https://gitlab.example/public/project/-/merge_requests/7',
+    });
+    expect(privateFirst).toMatchObject({ firstMergedTitle: null, firstMergedUrl: null });
+    expect(figures()).toMatchObject({ firstMergedTitle: null, firstMergedUrl: null });
   });
 });
 
@@ -270,7 +280,13 @@ describe('the contribution calendar', () => {
 
 describe('the merges per project', () => {
   const merged = (projectId: string, more: Record<string, unknown> = {}) =>
-    publicMR({ projectId, projectName: `group/${projectId}`, mergedAt: '2026-05-01T00:00:00Z', ...more });
+    publicMR({
+      projectId,
+      projectName: `group/${projectId}`,
+      projectFullPath: `parent/group/${projectId}`,
+      mergedAt: '2026-05-01T00:00:00Z',
+      ...more,
+    });
 
   it('is one named project when every merge landed in it, leaving out what did not merge this year', () => {
     const counted = figures(
@@ -282,20 +298,20 @@ describe('the merges per project', () => {
       ]),
     );
 
-    expect(counted.projectMerges).toEqual([{ name: 'group/a', merged: 2 }]);
+    expect(counted.projectMerges).toEqual([{ name: 'group/a', merged: 2, path: 'parent/group/a' }]);
   });
 
   it('ranks many projects largest first', () => {
     const counted = figures(authored([merged('a'), merged('b'), merged('b'), merged('c'), merged('b'), merged('c')]));
 
     expect(counted.projectMerges).toEqual([
-      { name: 'group/b', merged: 3 },
-      { name: 'group/c', merged: 2 },
-      { name: 'group/a', merged: 1 },
+      { name: 'group/b', merged: 3, path: 'parent/group/b' },
+      { name: 'group/c', merged: 2, path: 'parent/group/c' },
+      { name: 'group/a', merged: 1, path: 'parent/group/a' },
     ]);
   });
 
-  it('counts a private project without naming it, because a project name is content', () => {
+  it('counts a private project without its name or path, because both are content', () => {
     const counted = figures(
       authored(
         [merged('a')],
@@ -307,8 +323,8 @@ describe('the merges per project', () => {
     );
 
     expect(counted.projectMerges).toEqual([
-      { name: null, merged: 2 },
-      { name: 'group/a', merged: 1 },
+      { name: null, merged: 2, path: null },
+      { name: 'group/a', merged: 1, path: 'parent/group/a' },
     ]);
   });
 
@@ -318,9 +334,9 @@ describe('the merges per project', () => {
     );
 
     expect(counted.projectMerges).toEqual([
-      { name: 'group/a', merged: 1 },
-      { name: 'group/b', merged: 1 },
-      { name: null, merged: 1 },
+      { name: 'group/a', merged: 1, path: 'parent/group/a' },
+      { name: 'group/b', merged: 1, path: 'parent/group/b' },
+      { name: null, merged: 1, path: null },
     ]);
   });
 });
@@ -400,6 +416,7 @@ describe('the top collaborators', () => {
             closedAt: null,
             state: 'opened',
             title: 'Plan the migration',
+            webUrl: 'https://gitlab.example/public/project/-/issues/1',
             commentCount: 5,
             commentCounts: [{ author: 'linus', numberOfComments: 5 }],
           },
@@ -456,6 +473,8 @@ describe('a year with nothing merged', () => {
   });
 });
 
+const MR_URL = 'https://gitlab.example/public/project/-/merge_requests/1';
+
 describe('the longest road', () => {
   const open = (days: number, more: Partial<Authored['publicMergeRequests'][number]> = {}) =>
     publicMR({
@@ -465,20 +484,32 @@ describe('the longest road', () => {
     });
 
   it('is the merged change open longest before it merged, in whole days', () => {
-    const counted = figures(authored([open(1), open(35.5, { title: 'Shorter' }), open(40.2, { title: 'Longest' })]));
+    const longest = open(40.2, {
+      title: 'Longest',
+      webUrl: 'https://gitlab.example/public/project/-/merge_requests/40',
+    });
+    const counted = figures(authored([open(1), open(35.5, { title: 'Shorter' }), longest]));
 
-    expect(counted.longestRoad).toEqual({ title: 'Longest', days: 40 });
+    expect(counted.longestRoad).toEqual({ title: 'Longest', url: longest.webUrl, days: 40 });
   });
 
   it('is left out when no change took thirty days', () => {
     expect(figures(authored([open(1), open(29.9)])).longestRoad).toBeNull();
-    expect(figures(authored([open(1), open(30)])).longestRoad).toEqual({ title: publicMR().title, days: 30 });
+    expect(figures(authored([open(1), open(30)])).longestRoad).toEqual({
+      title: publicMR().title,
+      url: MR_URL,
+      days: 30,
+    });
   });
 
   it('never takes First commit’s merge request, the year’s first merge', () => {
     const first = publicMR({ title: 'First', createdAt: '2025-06-01T00:00:00Z', mergedAt: '2026-01-02T00:00:00Z' });
 
-    expect(figures(authored([first, open(31, { title: 'Next' })])).longestRoad).toEqual({ title: 'Next', days: 31 });
+    expect(figures(authored([first, open(31, { title: 'Next' })])).longestRoad).toEqual({
+      title: 'Next',
+      url: MR_URL,
+      days: 31,
+    });
     expect(figures(authored([first])).longestRoad).toBeNull();
   });
 
@@ -491,15 +522,15 @@ describe('the longest road', () => {
       ]),
     );
 
-    expect(counted.longestRoad).toEqual({ title: 'Later', days: 42 });
+    expect(counted.longestRoad).toEqual({ title: 'Later', url: MR_URL, days: 42 });
   });
 
-  it('carries no title for a change in a private project', () => {
+  it('carries no title or address for a change in a private project', () => {
     const counted = figures(
       authored([open(1)], [privateMR({ createdAt: '2026-01-01T00:00:00Z', mergedAt: '2026-03-01T00:00:00Z' })]),
     );
 
-    expect(counted.longestRoad).toEqual({ title: null, days: 59 });
+    expect(counted.longestRoad).toEqual({ title: null, url: null, days: 59 });
   });
 });
 
@@ -509,9 +540,13 @@ describe('the pipeline marathon', () => {
   const first = publicMR({ mergedAt: '2026-01-02T00:00:00Z', pipelineCount: 50, failedJobCount: 9 });
 
   it('is the merged change that ran the most pipelines, with its failed jobs', () => {
-    const counted = figures(authored([first, ran(12, 3), ran(31, 7, { title: 'Marathon' })]));
+    const marathon = ran(31, 7, {
+      title: 'Marathon',
+      webUrl: 'https://gitlab.example/public/project/-/merge_requests/31',
+    });
+    const counted = figures(authored([first, ran(12, 3), marathon]));
 
-    expect(counted.pipelineMarathon).toEqual({ title: 'Marathon', pipelines: 31, failedJobs: 7 });
+    expect(counted.pipelineMarathon).toEqual({ title: 'Marathon', url: marathon.webUrl, pipelines: 31, failedJobs: 7 });
   });
 
   it('is left out below ten pipelines, and never taken from First commit’s merge request', () => {
@@ -533,7 +568,7 @@ describe('the pipeline marathon', () => {
     );
 
     expect(counted.longestRoad).toMatchObject({ title: 'Long road' });
-    expect(counted.pipelineMarathon).toEqual({ title: 'Next', pipelines: 14, failedJobs: 1 });
+    expect(counted.pipelineMarathon).toEqual({ title: 'Next', url: MR_URL, pipelines: 14, failedJobs: 1 });
   });
 
   it('goes to the more recent merge on a tie, and names no private change', () => {
@@ -551,7 +586,7 @@ describe('the pipeline marathon', () => {
       ),
     );
 
-    expect(counted.pipelineMarathon).toEqual({ title: null, pipelines: 20, failedJobs: 5 });
+    expect(counted.pipelineMarathon).toEqual({ title: null, url: null, pipelines: 20, failedJobs: 5 });
   });
 });
 
@@ -569,11 +604,19 @@ describe('the most discussed change', () => {
       authored([
         first,
         discussed({ reader: 4, ada: 4, grace: 4 }, { title: 'Quieter' }),
-        discussed({ reader: 6, ada: 5, grace: 2, 'gitlab-bot': 3 }, { title: 'Loudest' }),
+        discussed(
+          { reader: 6, ada: 5, grace: 2, 'gitlab-bot': 3 },
+          { title: 'Loudest', webUrl: 'https://gitlab.example/public/project/-/merge_requests/16' },
+        ),
       ]),
     );
 
-    expect(counted.mostDiscussed).toEqual({ title: 'Loudest', comments: 16, others: 2 });
+    expect(counted.mostDiscussed).toEqual({
+      title: 'Loudest',
+      url: 'https://gitlab.example/public/project/-/merge_requests/16',
+      comments: 16,
+      others: 2,
+    });
   });
 
   it('needs ten comments and two people besides the reader, bots and Duo not counted as people', () => {
@@ -604,7 +647,7 @@ describe('the most discussed change', () => {
     );
 
     expect(counted.pipelineMarathon).toMatchObject({ title: 'Marathon' });
-    expect(counted.mostDiscussed).toEqual({ title: 'Later', comments: 12, others: 2 });
+    expect(counted.mostDiscussed).toEqual({ title: 'Later', url: MR_URL, comments: 12, others: 2 });
   });
 });
 
@@ -616,7 +659,13 @@ describe('the issue still open', () => {
     commentCount,
     ...more,
   });
-  const listed = (more = {}) => ({ title: 'Plan the migration', commentCounts: [], ...issue(0, more) });
+  const ISSUE_URL = 'https://gitlab.example/public/project/-/issues/1';
+  const listed = (more = {}) => ({
+    title: 'Plan the migration',
+    webUrl: ISSUE_URL,
+    commentCounts: [],
+    ...issue(0, more),
+  });
 
   it('is the year’s open issue with the most comments', () => {
     const counted = figures({
@@ -624,13 +673,21 @@ describe('the issue still open', () => {
         publicIssues: [
           listed({ commentCount: 30, state: 'closed' }),
           listed({ commentCount: 12, title: 'Quieter' }),
-          listed({ commentCount: 18, title: 'Still talking' }),
+          listed({
+            commentCount: 18,
+            title: 'Still talking',
+            webUrl: 'https://gitlab.example/public/project/-/issues/18',
+          }),
         ],
         privateIssues: [],
       },
     });
 
-    expect(counted.stillOpen).toEqual({ title: 'Still talking', comments: 18 });
+    expect(counted.stillOpen).toEqual({
+      title: 'Still talking',
+      url: 'https://gitlab.example/public/project/-/issues/18',
+      comments: 18,
+    });
   });
 
   it('is left out below ten comments, and for an issue opened before the year', () => {
@@ -638,7 +695,11 @@ describe('the issue still open', () => {
       figures({ issues: { publicIssues: [record], privateIssues: [] } });
 
     expect(only(listed({ commentCount: 9 })).stillOpen).toBeNull();
-    expect(only(listed({ commentCount: 10 })).stillOpen).toEqual({ title: 'Plan the migration', comments: 10 });
+    expect(only(listed({ commentCount: 10 })).stillOpen).toEqual({
+      title: 'Plan the migration',
+      url: ISSUE_URL,
+      comments: 10,
+    });
     expect(only(listed({ commentCount: 40, createdAt: '2025-12-31T00:00:00Z' })).stillOpen).toBeNull();
   });
 
@@ -650,7 +711,7 @@ describe('the issue still open', () => {
       },
     });
 
-    expect(counted.stillOpen).toEqual({ title: null, comments: 14 });
+    expect(counted.stillOpen).toEqual({ title: null, url: null, comments: 14 });
   });
 });
 
@@ -660,6 +721,7 @@ describe('the issues and comments of the year', () => {
     closedAt: null,
     state: 'opened',
     title: 'Plan the migration',
+    webUrl: 'https://gitlab.example/public/project/-/issues/1',
     commentCount: 0,
     commentCounts: [],
   });

@@ -25,6 +25,7 @@ const meta = {
           levels: 13,
           played: parameters.played,
           invitation: parameters.invitation,
+          profileHref: fixture.subject.webUrl,
         }),
       ]);
   },

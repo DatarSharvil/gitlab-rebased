@@ -10,7 +10,9 @@ type Authored = Story['authoredMergeRequests']['publicMergeRequests'][number];
 const authoredMR = (overrides: Partial<Authored> = {}): Authored => ({
   projectId: 'p1',
   projectName: 'public/project',
+  projectFullPath: 'public/project',
   title: 'Fix typo in contributor onboarding docs',
+  webUrl: 'https://gitlab.example/public/project/-/merge_requests/1',
   totalLinesAdded: 0,
   totalLinesDeleted: 0,
   reviewerUsernames: [],

@@ -9,6 +9,7 @@ import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import { ARCHETYPE_HOW, type ArchetypeKey } from './archetype';
 import { archetypeFigures } from './archetypeCopy';
+import CaptionPhrases from './CaptionPhrases.vue';
 import { LOOKS } from './game/end/archetypeLooks';
 import { bento } from './game/end/bento';
 import { ART_WINDOW, artChips, cardDrawing, cardLabel } from './game/end/cardDrawing';
@@ -41,6 +42,7 @@ import { COLLECTIBLES } from './game/level';
 import { COLLAPSE } from './game/run';
 import { screenRatio } from './game/view';
 import type { Invitation } from './invitation';
+import { linked, shownCopy } from './phrases';
 
 const {
   figures,
@@ -52,6 +54,7 @@ const {
   leaving = false,
   invitation = undefined,
   dashboardHref = undefined,
+  profileHref = undefined,
 } = defineProps<{
   figures: EndCardSources & NextContributorLevelSources;
   username: string;
@@ -62,6 +65,7 @@ const {
   leaving?: boolean;
   invitation?: Invitation;
   dashboardHref?: string;
+  profileHref?: string;
 }>();
 
 const emit = defineEmits<{ menu: [] }>();
@@ -213,15 +217,18 @@ const copy = computed(() =>
     ? {
         eyebrow: 'Sample imprint',
         headline: `A sample ${shown.value.role} card.`,
-        body: 'Not yours, just to look at. Go back to see your own.',
+        body: ['Not yours, just to look at. Go back to see your own.'],
         label: `A sample ${shown.value.role} card`,
       }
     : {
         eyebrow: played ? `Rebased ${year} · run complete` : `Rebased ${year}`,
         headline: 'What a year.',
         body: invitation
-          ? `@${username}'s year in one card. Now play your own.`
-          : 'This card is your year in one place. Share it with your team and show them what you grew.',
+          ? shownCopy({
+              headline: [...linked(profileHref, `@${username}`), "'s year in one card. Now play your own."],
+              body: [],
+            }).headline
+          : ['This card is your year in one place. Share it with your team and show them what you grew.'],
         label: `${invitation ? `@${username}'s` : 'Your'} Rebased ${year} card: ${cardLabel(shown.value, picks.value)}`,
       },
 );
@@ -442,7 +449,7 @@ onUnmounted(() => {
       <div class="infocol">
         <p class="eyb">{{ copy.eyebrow }}</p>
         <h2 id="endh" ref="headline" tabindex="-1">{{ copy.headline }}</h2>
-        <p class="body">{{ copy.body }}</p>
+        <p class="body"><CaptionPhrases :phrases="copy.body" /></p>
         <p v-if="nextContributorLevelLink" class="nextcontributorlevel">
           <RebasedButton
             class="glink"

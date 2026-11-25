@@ -4,12 +4,24 @@ import type { StoryLevel } from '../storyLevels';
 
 export interface CaptionText {
   headline: ShownPhrase[];
-  body: string;
-  moment: string;
+  body: ShownPhrase[];
+  moment: ShownPhrase[];
   counter: ShownPhrase[];
 }
 
 const clauseText = (phrases: readonly ShownPhrase[]) => spoken(phrases);
+
+const joined = (clauses: readonly ShownPhrase[][]): ShownPhrase[] =>
+  clauses
+    .flatMap((clause, index) => (index ? [' ', ...clause] : clause))
+    .reduce<ShownPhrase[]>((text, phrase) => {
+      const words = typeof phrase === 'string' || !phrase.href ? spoken([phrase]) : undefined;
+      const last = text.at(-1);
+      if (words === undefined) text.push(phrase);
+      else if (typeof last === 'string') text[text.length - 1] = last + words;
+      else text.push(words);
+      return text;
+    }, []);
 
 export const captionOf = ({ copy }: Pick<StoryLevel, 'copy'>, done: boolean, counted?: number): CaptionText => {
   const shown = shownCopy(done && copy.payoff ? copy.payoff : copy.arrival);
@@ -18,8 +30,8 @@ export const captionOf = ({ copy }: Pick<StoryLevel, 'copy'>, done: boolean, cou
   const tallyLine = tally.length ? [tally.map(clauseText).join(' · ')] : [];
   return {
     headline: shown.headline,
-    body: shown.body.map(clauseText).join(' '),
-    moment: shown.moment ? clauseText(shown.moment) : '',
+    body: joined(shown.body),
+    moment: shown.moment ? joined([shown.moment]) : [],
     counter: counting ? counterLine(copy.counter, counted) : tallyLine,
   };
 };
@@ -27,7 +39,7 @@ export const captionOf = ({ copy }: Pick<StoryLevel, 'copy'>, done: boolean, cou
 export const arrivalAnnouncement = (story: Pick<StoryLevel, 'hud' | 'name' | 'copy'>) => {
   const { headline, body } = captionOf(story, false);
   const said = spoken(headline);
-  return [`Level ${story.hud.number}, ${story.name}.`, said && `${said}.`, body].filter(Boolean).join(' ');
+  return [`Level ${story.hud.number}, ${story.name}.`, said && `${said}.`, spoken(body)].filter(Boolean).join(' ');
 };
 
 export const padded = (count: number) => String(count).padStart(2, '0');

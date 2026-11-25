@@ -1156,7 +1156,15 @@
               "page": "dashboard"
             },
             {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
               "island": "IssueEpicStats",
+              "page": "dashboard"
+            },
+            {
+              "island": "RebasedDashboardHero",
               "page": "dashboard"
             }
           ]
@@ -2512,7 +2520,15 @@
               "page": "dashboard"
             },
             {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
               "island": "MergeRequestStats",
+              "page": "dashboard"
+            },
+            {
+              "island": "RebasedDashboardHero",
               "page": "dashboard"
             }
           ]
@@ -2555,6 +2571,14 @@
             },
             {
               "island": "GitLabSocialNetwork",
+              "page": "dashboard"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
+              "island": "RebasedDashboardHero",
               "page": "dashboard"
             }
           ]
@@ -2868,7 +2892,7 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 44,
+      "fields": 47,
       "requests": 120
     },
     {
@@ -3092,7 +3116,7 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 33,
+      "fields": 36,
       "requests": 120
     }
   ]

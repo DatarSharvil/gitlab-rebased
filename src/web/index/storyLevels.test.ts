@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from './figureFixtures';
+import {
+  ACHIEVEMENT_CASES,
+  EDGE_CASES,
+  FIXTURE_INSTANCE,
+  FIXTURE_YEAR,
+  FIXTURES,
+  linesWithheld,
+  MOMENT_CASES,
+} from './figureFixtures';
 import { counterLine } from './levelCopy';
-import { type LevelCopyText, type Phrase, shownCopy, spoken } from './phrases';
+import { type LevelCopyText, linkRuns, type Phrase, shownCopy, spoken } from './phrases';
 import type { StoryFigures } from './storyFigures';
 import { type LevelId, type StoryLevel, seenBy, storyLevels } from './storyLevels';
 
@@ -296,7 +304,7 @@ describe('the level copy', () => {
   });
 
   it('names a private camp without its name', () => {
-    const camp = levelOf({ ...guardian, projectMerges: [{ name: null, merged: 34 }] }, 'camp');
+    const camp = levelOf({ ...guardian, projectMerges: [{ name: null, merged: 34, path: null }] }, 'camp');
     expect(read(camp.copy.arrival)).toEqual([
       'You made camp in a private project',
       'Every one of your 34 changes happened here.',
@@ -309,7 +317,7 @@ describe('the level copy', () => {
 
   it('hangs the top project’s name on the camp sign, and leaves a private camp’s sign blank', () => {
     expect(levelOf(guardian, 'camp').sign).toBe('gitlab-rebased');
-    expect(levelOf({ ...guardian, projectMerges: [{ name: null, merged: 34 }] }, 'camp').sign).toBe('');
+    expect(levelOf({ ...guardian, projectMerges: [{ name: null, merged: 34, path: null }] }, 'camp').sign).toBe('');
   });
 
   it('lights a beacon for each other project, says what its number counts, and names the busiest', () => {
@@ -379,7 +387,7 @@ describe('the level copy', () => {
 
   it('leads The complex’s lines back to a private top project without its name', () => {
     const complex = levelOf(
-      { ...guardian, projectMerges: [{ name: null, merged: 18 }, ...guardian.projectMerges.slice(1)] },
+      { ...guardian, projectMerges: [{ name: null, merged: 18, path: null }, ...guardian.projectMerges.slice(1)] },
       'complex',
     );
     expect(read(complex.copy.payoff)[2]).toBe('Every line leads back to your top project.');
@@ -441,7 +449,9 @@ describe('the moments', () => {
   const payoffOf = (figures: StoryFigures, id: LevelId) => read(levelOf(figures, id).copy.payoff);
 
   it('ends Boardwalk’s payoff on the longest road', () => {
-    expect(payoffOf({ ...guardian, longestRoad: { title: 'Rework the merge train', days: 41 } }, 'boardwalk')).toEqual([
+    expect(
+      payoffOf({ ...guardian, longestRoad: { title: 'Rework the merge train', url: null, days: 41 } }, 'boardwalk'),
+    ).toEqual([
       'You shipped 34 changes',
       'Every one of them merged.',
       'Behind you, the way is lit.',
@@ -450,14 +460,14 @@ describe('the moments', () => {
   });
 
   it('says the longest road was private rather than naming it', () => {
-    expect(payoffOf({ ...guardian, longestRoad: { title: null, days: 41 } }, 'boardwalk').at(-1)).toBe(
+    expect(payoffOf({ ...guardian, longestRoad: { title: null, url: null, days: 41 } }, 'boardwalk').at(-1)).toBe(
       'The longest plank took 41 days to lay, in a private project.',
     );
   });
 
   it('ends The big climb’s payoff on the pipeline marathon, its failed jobs dropped at zero', () => {
     const marathon = (title: string | null, failedJobs: number) =>
-      payoffOf({ ...guardian, pipelineMarathon: { title, pipelines: 23, failedJobs } }, 'big-climb');
+      payoffOf({ ...guardian, pipelineMarathon: { title, url: null, pipelines: 23, failedJobs } }, 'big-climb');
 
     expect(marathon('Rework the merge train', 4)).toEqual([
       'Then came March, your big climb',
@@ -478,7 +488,8 @@ describe('the moments', () => {
   });
 
   it('ends Stilt village’s payoff on the most discussed change', () => {
-    const mostDiscussed = { title: 'Rework the merge train', comments: 17, others: 2 };
+    const url = 'https://gitlab.example/gitlab-org/gitlab-rebased/-/merge_requests/9';
+    const mostDiscussed = { title: 'Rework the merge train', url, comments: 17, others: 2 };
 
     expect(payoffOf({ ...guardian, mostDiscussed }, 'stilt-village')).toEqual([
       '244 exchanges, every window lit',
@@ -489,7 +500,7 @@ describe('the moments', () => {
 
   it('ends The complex’s payoff on the issue still open, a private one unnamed', () => {
     const stillOpen = (title: string | null) =>
-      payoffOf({ ...guardian, stillOpen: { title, comments: 31 } }, 'complex');
+      payoffOf({ ...guardian, stillOpen: { title, url: null, comments: 31 } }, 'complex');
 
     expect(stillOpen('Rethink how a runner picks its next job')).toEqual([
       '9 projects, one network',
@@ -725,5 +736,101 @@ describe('Glow water’s buds', () => {
       { day: 8, units: 2, streak: false },
     ]);
     expect(buds.at(-1)).toEqual({ day: 120, units: 1, streak: false });
+  });
+});
+
+describe('the links of a run', () => {
+  const linkedRun = (figures: StoryFigures) => storyLevels(figures, { ...context, instanceUrl: FIXTURE_INSTANCE });
+  const linksIn = (copy: LevelCopyText | undefined): string[] => {
+    if (!copy) return [];
+    const { headline, body, moment = [] } = shownCopy(copy);
+    return [headline, ...body, moment]
+      .flatMap(linkRuns)
+      .flatMap(({ href, phrases }) => (href ? [`${spoken(phrases)} → ${href}`] : []));
+  };
+  const links = (figures: StoryFigures) =>
+    Object.fromEntries(
+      linkedRun(figures)
+        .map(({ id, copy }) => [id, [...linksIn(copy.arrival), ...linksIn(copy.payoff)]] as const)
+        .filter(([, found]) => found.length > 0),
+    );
+  const named = { ...guardian, projectMerges: [{ name: null, merged: 18, path: null }, ...guardian.projectMerges] };
+
+  it('links each name that stands for one public thing to its page, and nothing that counts many', () => {
+    expect(links(guardian)).toEqual({
+      boot: ['@priya.raman → https://gitlab.example/priya.raman'],
+      'first-commit': [
+        '“Ship the next piece of gitlab-rebased” → https://gitlab.example/gitlab-org/gitlab-rebased/-/merge_requests/1',
+      ],
+      camp: [
+        'gitlab-rebased → https://gitlab.example/gitlab-org/gitlab-rebased',
+        'gitlab-rebased → https://gitlab.example/gitlab-org/gitlab-rebased',
+      ],
+      beacons: ['gitlab → https://gitlab.example/gitlab-org/gitlab'],
+      'stilt-village': ['@mkhalil → https://gitlab.example/mkhalil', '@mkhalil → https://gitlab.example/mkhalil'],
+      complex: ['gitlab-rebased → https://gitlab.example/gitlab-org/gitlab-rebased'],
+    });
+  });
+
+  it('links no private record, naming it without a page', () => {
+    const privately = { ...named, firstMergedTitle: null, firstMergedUrl: null };
+    expect(links(privately)).toEqual({
+      boot: ['@priya.raman → https://gitlab.example/priya.raman'],
+      beacons: ['gitlab-rebased → https://gitlab.example/gitlab-org/gitlab-rebased'],
+      'stilt-village': ['@mkhalil → https://gitlab.example/mkhalil', '@mkhalil → https://gitlab.example/mkhalil'],
+    });
+  });
+
+  it('links no private project named first among the beacons', () => {
+    const privateFirst = {
+      ...guardian,
+      projectMerges: [
+        ...guardian.projectMerges.slice(0, 1),
+        { name: null, merged: 6, path: null },
+        ...guardian.projectMerges.slice(1),
+      ],
+    };
+    expect(links(privateFirst).beacons).toBeUndefined();
+  });
+
+  it('links no project the beacons bundle with others', () => {
+    expect(
+      linkedRun(FIXTURES.maximum.figures).find(({ id }) => id === 'beacons')?.objects?.pillars?.per,
+    ).toBeGreaterThan(1);
+    expect(links(FIXTURES.maximum.figures).beacons).toBeUndefined();
+  });
+
+  it('links each public moment’s title to its merge request or issue', () => {
+    const moments = links(MOMENT_CASES.public);
+    expect([moments.boardwalk, moments['big-climb'], moments['stilt-village']?.at(-1), moments.complex]).toEqual([
+      [
+        '“Ship the next piece of pajamas-adoption-scanner” → https://gitlab.example/gitlab-org/pajamas-adoption-scanner/-/merge_requests/1',
+      ],
+      ['“Ship the next piece of gitlab-rebased” → https://gitlab.example/gitlab-org/gitlab-rebased/-/merge_requests/1'],
+      '“Ship the next piece of gitlab-rebased” → https://gitlab.example/gitlab-org/gitlab-rebased/-/merge_requests/1',
+      [
+        'gitlab-rebased → https://gitlab.example/gitlab-org/gitlab-rebased',
+        '“Rethink how a runner picks its next job” → https://gitlab.example/gitlab-org/gitlab-rebased/-/issues/1',
+      ],
+    ]);
+  });
+
+  it('links no private moment', () => {
+    const moments = links(MOMENT_CASES.private);
+    expect([moments.boardwalk, moments['big-climb'], moments.complex]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('links the contributor level to the contributor platform', () => {
+    expect(links(ACHIEVEMENT_CASES.journey).achievements).toEqual([
+      'Level 3 contributor → https://contributors.gitlab.com',
+      'Level 3 contributor → https://contributors.gitlab.com',
+    ]);
+  });
+
+  it('keeps the caption reading as it did, link or none', () => {
+    const read = (levels: StoryLevel[]) => levels.map(({ copy }) => [copy.arrival, copy.payoff].map(spokenCopy));
+    const spokenCopy = (copy: LevelCopyText | undefined) =>
+      copy ? [...shownCopy(copy).body, shownCopy(copy).headline].map(spoken) : [];
+    expect(read(linkedRun(guardian))).toEqual(read(levelsOf(guardian)));
   });
 });
