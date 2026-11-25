@@ -39,7 +39,10 @@ watch(
       <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em v-if="story.code">{{ story.code }}</em>
     </p>
     <h2 :key="`payoff-${landed}`" :class="{ landed: landed > 0 }"><CaptionPhrases :phrases="caption.headline" /></h2>
-    <p v-if="caption.body" class="body">{{ caption.body }}</p>
+    <p v-if="caption.body || caption.moment" :class="['body', { 'with-moment': caption.moment }]">
+      <span v-if="caption.body" class="said">{{ caption.body }}</span>
+      <span v-if="caption.moment">{{ caption.body && ' ' }}{{ caption.moment }}</span>
+    </p>
     <p v-if="caption.counter.length" :key="`step-${steps}`" :class="['counter', { step: steps > 0 }]">
       <CaptionPhrases :phrases="caption.counter" />
     </p>
@@ -221,8 +224,16 @@ p.counter.step :deep(b) {
     top: calc(34px + var(--st));
   }
   .eyebrow,
-  p.body {
+  p.body:not(.with-moment),
+  p.body .said {
     display: none;
+  }
+  p.body.with-moment {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
   }
   p.counter {
     margin-top: 4px;

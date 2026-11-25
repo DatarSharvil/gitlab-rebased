@@ -5,14 +5,25 @@ import { awardFields, awardsOf, contributionsOf, epicFields, issueFields, mergeR
 
 export const storySources = (data: PublishedData): Omit<StorySources, 'username' | 'joinedAt' | 'instanceUrl'> => {
   const authoredMergeRequests = mergeRequestFields(data.authored_merge_requests, {
-    shared: ['createdAt', 'mergedAt', 'projectId', 'totalLinesAdded', 'totalLinesDeleted'],
+    shared: [
+      'createdAt',
+      'mergedAt',
+      'projectId',
+      'totalLinesAdded',
+      'totalLinesDeleted',
+      'pipelineCount',
+      'failedJobCount',
+    ],
     publicOnly: ['commentCounts', 'projectName', 'title', 'reviewerUsernames', 'commitCounts'],
   });
   const reviewedMergeRequests = mergeRequestFields(data.reviewed_merge_requests, {
     shared: ['createdAt'],
     publicOnly: ['commentCounts', 'authorUsername'],
   });
-  const issues = issueFields(data.issues, { shared: ['createdAt', 'closedAt'], publicOnly: ['commentCounts'] });
+  const issues = issueFields(data.issues, {
+    shared: ['createdAt', 'closedAt', 'state', 'commentCount'],
+    publicOnly: ['commentCounts', 'title'],
+  });
   const epics = epicFields(data.epics, { shared: ['createdAt', 'closedAt'], publicOnly: ['commentCounts'] });
   const awards = awardsOf(data);
 

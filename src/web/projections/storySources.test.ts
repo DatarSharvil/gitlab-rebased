@@ -48,10 +48,18 @@ describe('storySources', () => {
     const keysOf = (records: object[]) => new Set(records.flatMap((record) => Object.keys(record)));
 
     expect(keysOf(sources.authoredMergeRequests.privateMergeRequests)).toEqual(
-      new Set(['createdAt', 'mergedAt', 'projectId', 'totalLinesAdded', 'totalLinesDeleted']),
+      new Set([
+        'createdAt',
+        'mergedAt',
+        'projectId',
+        'totalLinesAdded',
+        'totalLinesDeleted',
+        'pipelineCount',
+        'failedJobCount',
+      ]),
     );
     expect(keysOf(sources.reviewedMergeRequests.privateMergeRequests)).toEqual(new Set(['createdAt']));
-    expect(keysOf(sources.issues.privateIssues)).toEqual(new Set(['createdAt', 'closedAt']));
+    expect(keysOf(sources.issues.privateIssues)).toEqual(new Set(['createdAt', 'closedAt', 'state', 'commentCount']));
     expect(keysOf(sources.epics.privateEpics)).toEqual(new Set(['createdAt', 'closedAt']));
   });
 
@@ -66,6 +74,8 @@ describe('storySources', () => {
         'projectId',
         'totalLinesAdded',
         'totalLinesDeleted',
+        'pipelineCount',
+        'failedJobCount',
         'commentCounts',
         'projectName',
         'title',
@@ -76,7 +86,9 @@ describe('storySources', () => {
     expect(keysOf(sources.reviewedMergeRequests.publicMergeRequests)).toEqual(
       new Set(['createdAt', 'commentCounts', 'authorUsername']),
     );
-    expect(keysOf(sources.issues.publicIssues)).toEqual(new Set(['createdAt', 'closedAt', 'commentCounts']));
+    expect(keysOf(sources.issues.publicIssues)).toEqual(
+      new Set(['createdAt', 'closedAt', 'state', 'commentCount', 'commentCounts', 'title']),
+    );
     expect(keysOf(sources.epics.publicEpics)).toEqual(new Set(['createdAt', 'closedAt', 'commentCounts']));
   });
 

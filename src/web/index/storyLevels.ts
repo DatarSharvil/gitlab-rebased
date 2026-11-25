@@ -247,10 +247,10 @@ const LEVELS: LevelBuilder[] = [
     id: 'boardwalk',
     name: 'Boardwalk',
     objective: 'Lay the boardwalk',
-    reads: ['totalMergedMRs', 'monthlyMerges'],
+    reads: ['totalMergedMRs', 'monthlyMerges', 'longestRoad'],
     shown: ({ totalMergedMRs }) => totalMergedMRs > 0,
     code: ({ totalMergedMRs }) => `MR/${padded(totalMergedMRs)}`,
-    copy: ({ totalMergedMRs }) => boardwalkCopy(totalMergedMRs),
+    copy: ({ totalMergedMRs, longestRoad }) => boardwalkCopy(totalMergedMRs, longestRoad),
     objects: ({ totalMergedMRs, monthlyMerges }) => {
       const planks = objectsOf('plank', totalMergedMRs);
       return {
@@ -342,17 +342,17 @@ const LEVELS: LevelBuilder[] = [
     id: 'big-climb',
     name: 'The big climb',
     objective: 'Find the peak month',
-    reads: ['monthlyMerges'],
+    reads: ['monthlyMerges', 'pipelineMarathon'],
     shown: ({ monthlyMerges }) => monthlyMerges.some((merged) => merged > 0),
     code: ({ monthlyMerges }) => `PK/${padded(monthlyMerges.indexOf(Math.max(...monthlyMerges)) + 1, 2)}`,
-    copy: ({ monthlyMerges }) => bigClimbCopy(monthlyMerges),
+    copy: ({ monthlyMerges, pipelineMarathon }) => bigClimbCopy(monthlyMerges, pipelineMarathon),
     months: ({ monthlyMerges }) => monthlyMerges,
   }),
   level({
     id: 'stilt-village',
     name: 'Stilt village',
     objective: 'Light the village',
-    reads: ['uniqueCollaborators', 'topCollaborators'],
+    reads: ['uniqueCollaborators', 'topCollaborators', 'mostDiscussed'],
     shown: ({ uniqueCollaborators, topCollaborators }) =>
       uniqueCollaborators > 0 && totalExchanges(topCollaborators) > 0,
     code: ({ topCollaborators }) => `RV/${padded(totalExchanges(topCollaborators))}`,
@@ -377,7 +377,7 @@ const LEVELS: LevelBuilder[] = [
     id: 'complex',
     name: 'The complex',
     objective: 'Light the network',
-    reads: ['projectMerges', 'uniqueCollaborators', 'issueCount', 'commentCount'],
+    reads: ['projectMerges', 'uniqueCollaborators', 'issueCount', 'commentCount', 'stillOpen'],
     shown: ({ projectMerges }) => projectMerges.length > 0,
     code: ({ projectMerges, uniqueCollaborators }) => `NET/${padded(projectMerges.length + uniqueCollaborators)}`,
     copy: complexCopy,
@@ -419,9 +419,10 @@ const LEVELS: LevelBuilder[] = [
 const shownClause = (clause: readonly Phrase[]): boolean =>
   clause.every((phrase) => typeof phrase === 'string' || phrase.figure !== undefined);
 
-const withheldDropped = ({ headline, body }: LevelCopyText): LevelCopyText => ({
+const withheldDropped = ({ headline, body, moment }: LevelCopyText): LevelCopyText => ({
   headline: shownClause(headline) ? headline : [],
   body: body.filter(shownClause),
+  ...(moment && shownClause(moment) && { moment }),
 });
 
 const levelCopyShown = ({ arrival, payoff, tally, ...rest }: LevelCopy): LevelCopy => ({

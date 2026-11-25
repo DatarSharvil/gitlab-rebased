@@ -1,6 +1,7 @@
 import { pluralize } from '../../components/utils';
+import { commentsOn, pick } from '../../figures/rankers';
 import { sum, sumBy } from '../../figures/sums';
-import { type Highlight, highlightOf, pick, type Titled, type Untitled } from '../highlights';
+import { type Highlight, highlightOf, type Titled, type Untitled } from '../highlights';
 import { byMilestoneName, type TrendView, trendSeries } from '../trendSeries';
 
 export type Assignment = 'Assigned' | 'Authored';
@@ -68,7 +69,7 @@ export const topLabels = (items: StatsItem[]): [string, number][] => {
 
 export const issueEpicHighlights = (items: StatsItem[], noun: 'issue' | 'epic'): Highlight[] => {
   const listed = items.filter((item) => !item.private);
-  const hottest = pick(listed, (item) => item.commentCount || null);
+  const hottest = pick(listed, commentsOn);
   const milestones = sumBy(listed.filter(inRole('Authored')), (item) => (isIssue(item) ? item.milestone : null));
   const busiest = pick(
     [...milestones].sort(([a], [b]) => byMilestoneName(a, b)),

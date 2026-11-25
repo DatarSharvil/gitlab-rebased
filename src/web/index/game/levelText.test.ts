@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUO_CASES, FIXTURE_YEAR, FIXTURES } from '../figureFixtures';
+import { DUO_CASES, FIXTURE_YEAR, FIXTURES, MOMENT_CASES } from '../figureFixtures';
 import { spoken } from '../phrases';
 import { storyLevels } from '../storyLevels';
 import { arrivalAnnouncement, captionOf } from './levelText';
@@ -42,6 +42,32 @@ describe('captionOf', () => {
       '0 of 140 reviewed with Duo, five per letter',
       '140 of 140 reviewed with Duo, five per letter',
     ]);
+  });
+});
+
+describe('captionOf with a moment', () => {
+  const boardwalk = () => {
+    const found = storyLevels(MOMENT_CASES.public, {
+      reader: FIXTURES.guardian.subject,
+      gitlabYear: FIXTURE_YEAR,
+    }).find((level) => level.id === 'boardwalk');
+    if (!found) throw new Error('the run has no Boardwalk');
+    return found;
+  };
+
+  it('keeps the moment apart from the body, once the level is done, so a short screen can keep it alone', () => {
+    const caption = captionOf(boardwalk(), true);
+    expect({ body: caption.body, moment: caption.moment }).toEqual({
+      body: 'Every one of them merged. Behind you, the way is lit.',
+      moment: 'The longest plank, “Ship the next piece of pajamas-adoption-scanner”, took 41 days to lay.',
+    });
+    expect(captionOf(boardwalk(), false).moment).toBe('');
+  });
+
+  it('announces the arrival without the moment', () => {
+    expect(arrivalAnnouncement(boardwalk())).toBe(
+      `Level ${boardwalk().hud.number}, Boardwalk. You shipped 34 changes. Each one went through review and landed. One plank each, all the way across.`,
+    );
   });
 });
 

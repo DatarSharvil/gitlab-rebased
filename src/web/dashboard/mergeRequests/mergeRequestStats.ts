@@ -1,7 +1,7 @@
-import { spanSeconds } from '~/shared/recordSpan';
 import { pluralize } from '../../components/utils';
+import { discussed, openFor, pick } from '../../figures/rankers';
 import { sum } from '../../figures/sums';
-import { type Highlight, highlightOf, pick, type Titled, type Untitled } from '../highlights';
+import { type Highlight, highlightOf, type Titled, type Untitled } from '../highlights';
 import { type TrendView, trendSeries } from '../trendSeries';
 
 type Counted = {
@@ -58,11 +58,6 @@ export const formatDuration = (hours: number): string => {
 };
 
 const changed = (mr: Counted) => linesChanged(mr) || null;
-
-const openFor = (mr: AuthoredMergeRequest) => spanSeconds(mr.createdAt, mr.mergedAt);
-
-const discussed = (mr: AuthoredMergeRequest) =>
-  mr.private ? null : sum(mr.commentCounts.map((count) => count.numberOfComments)) || null;
 
 const linesFigure = (lines: number) => `${pluralize(lines, 'line')} changed`;
 

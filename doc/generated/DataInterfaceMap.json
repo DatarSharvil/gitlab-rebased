@@ -982,7 +982,15 @@
               "page": "data"
             },
             {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
               "island": "IssueEpicStats",
+              "page": "dashboard"
+            },
+            {
+              "island": "RebasedDashboardHero",
               "page": "dashboard"
             }
           ]
@@ -1023,7 +1031,15 @@
               "page": "data"
             },
             {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
               "island": "IssueEpicStats",
+              "page": "dashboard"
+            },
+            {
+              "island": "RebasedDashboardHero",
               "page": "dashboard"
             }
           ]
@@ -1113,7 +1129,15 @@
               "page": "dashboard"
             },
             {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
               "island": "IssueEpicStats",
+              "page": "dashboard"
+            },
+            {
+              "island": "RebasedDashboardHero",
               "page": "dashboard"
             }
           ]
@@ -2273,6 +2297,14 @@
             {
               "island": "GitLabCIStats",
               "page": "dashboard"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
+              "island": "RebasedDashboardHero",
+              "page": "dashboard"
             }
           ]
         },
@@ -2317,6 +2349,14 @@
             },
             {
               "island": "GitLabCIStats",
+              "page": "dashboard"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
+              "island": "RebasedDashboardHero",
               "page": "dashboard"
             }
           ]
@@ -2828,7 +2868,7 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 39,
+      "fields": 44,
       "requests": 120
     },
     {
@@ -3052,7 +3092,7 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 28,
+      "fields": 33,
       "requests": 120
     }
   ]

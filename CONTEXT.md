@@ -167,7 +167,8 @@ in the year becomes the card's tag.
 
 **Level copy** — what a level says, in two parts: a headline whose key figure is boxed, and a body in the
 second person that carries the reader's other figures, with a counter line that counts up as the level fills. A clause
-whose figure the run withheld is left out, never filled.
+whose figure the run withheld is left out, never filled. Four payoffs end on a moment, one record of the year named
+where it is public, which a short screen keeps when it drops the body.
 _Avoid_: frame copy, slide text, blurb, fact
 
 **Start screen** — the menu the run opens on and pauses on, over the gate field, in `StartScreen.vue`: Start and

@@ -26,6 +26,8 @@ const publicMR = (overrides: Partial<Authored['publicMergeRequests'][number]> = 
   commentCounts: [],
   createdAt: '2026-02-01T00:00:00Z',
   mergedAt: null,
+  pipelineCount: null,
+  failedJobCount: null,
   ...overrides,
 });
 
@@ -35,6 +37,8 @@ const privateMR = (overrides: Partial<Authored['privateMergeRequests'][number]> 
   totalLinesDeleted: 0,
   createdAt: '2026-02-01T00:00:00Z',
   mergedAt: null,
+  pipelineCount: null,
+  failedJobCount: null,
   ...overrides,
 });
 
@@ -394,6 +398,9 @@ describe('the top collaborators', () => {
           {
             createdAt: '2026-02-01T00:00:00Z',
             closedAt: null,
+            state: 'opened',
+            title: 'Plan the migration',
+            commentCount: 5,
             commentCounts: [{ author: 'linus', numberOfComments: 5 }],
           },
         ],
@@ -449,8 +456,213 @@ describe('a year with nothing merged', () => {
   });
 });
 
+describe('the longest road', () => {
+  const open = (days: number, more: Partial<Authored['publicMergeRequests'][number]> = {}) =>
+    publicMR({
+      createdAt: '2026-01-01T00:00:00Z',
+      mergedAt: new Date(Date.UTC(2026, 0, 1) + days * 86_400_000).toISOString(),
+      ...more,
+    });
+
+  it('is the merged change open longest before it merged, in whole days', () => {
+    const counted = figures(authored([open(1), open(35.5, { title: 'Shorter' }), open(40.2, { title: 'Longest' })]));
+
+    expect(counted.longestRoad).toEqual({ title: 'Longest', days: 40 });
+  });
+
+  it('is left out when no change took thirty days', () => {
+    expect(figures(authored([open(1), open(29.9)])).longestRoad).toBeNull();
+    expect(figures(authored([open(1), open(30)])).longestRoad).toEqual({ title: publicMR().title, days: 30 });
+  });
+
+  it('never takes First commit’s merge request, the year’s first merge', () => {
+    const first = publicMR({ title: 'First', createdAt: '2025-06-01T00:00:00Z', mergedAt: '2026-01-02T00:00:00Z' });
+
+    expect(figures(authored([first, open(31, { title: 'Next' })])).longestRoad).toEqual({ title: 'Next', days: 31 });
+    expect(figures(authored([first])).longestRoad).toBeNull();
+  });
+
+  it('goes to the more recent merge when two took as long', () => {
+    const counted = figures(
+      authored([
+        open(1),
+        publicMR({ title: 'Earlier', createdAt: '2026-02-01T00:00:00Z', mergedAt: '2026-03-15T00:00:00Z' }),
+        publicMR({ title: 'Later', createdAt: '2026-05-01T00:00:00Z', mergedAt: '2026-06-12T00:00:00Z' }),
+      ]),
+    );
+
+    expect(counted.longestRoad).toEqual({ title: 'Later', days: 42 });
+  });
+
+  it('carries no title for a change in a private project', () => {
+    const counted = figures(
+      authored([open(1)], [privateMR({ createdAt: '2026-01-01T00:00:00Z', mergedAt: '2026-03-01T00:00:00Z' })]),
+    );
+
+    expect(counted.longestRoad).toEqual({ title: null, days: 59 });
+  });
+});
+
+describe('the pipeline marathon', () => {
+  const ran = (pipelineCount: number | null, failedJobCount: number | null, more = {}) =>
+    publicMR({ mergedAt: '2026-03-01T00:00:00Z', pipelineCount, failedJobCount, ...more });
+  const first = publicMR({ mergedAt: '2026-01-02T00:00:00Z', pipelineCount: 50, failedJobCount: 9 });
+
+  it('is the merged change that ran the most pipelines, with its failed jobs', () => {
+    const counted = figures(authored([first, ran(12, 3), ran(31, 7, { title: 'Marathon' })]));
+
+    expect(counted.pipelineMarathon).toEqual({ title: 'Marathon', pipelines: 31, failedJobs: 7 });
+  });
+
+  it('is left out below ten pipelines, and never taken from First commit’s merge request', () => {
+    expect(figures(authored([first, ran(9, 0)])).pipelineMarathon).toBeNull();
+    expect(figures(authored([first, ran(10, 0)])).pipelineMarathon).toMatchObject({ pipelines: 10 });
+  });
+
+  it('is left out of a run that could not read the pipelines', () => {
+    expect(figures(authored([ran(null, null), ran(null, null)])).pipelineMarathon).toBeNull();
+  });
+
+  it('passes over the longest road, Boardwalk’s moment, for the next most pipelines', () => {
+    const counted = figures(
+      authored([
+        first,
+        ran(40, 2, { title: 'Long road', createdAt: '2026-01-01T00:00:00Z' }),
+        ran(14, 1, { title: 'Next' }),
+      ]),
+    );
+
+    expect(counted.longestRoad).toMatchObject({ title: 'Long road' });
+    expect(counted.pipelineMarathon).toEqual({ title: 'Next', pipelines: 14, failedJobs: 1 });
+  });
+
+  it('goes to the more recent merge on a tie, and names no private change', () => {
+    const counted = figures(
+      authored(
+        [first, ran(20, 0, { title: 'Earlier', mergedAt: '2026-03-01T00:00:00Z' })],
+        [
+          privateMR({
+            createdAt: '2026-03-25T00:00:00Z',
+            mergedAt: '2026-04-01T00:00:00Z',
+            pipelineCount: 20,
+            failedJobCount: 5,
+          }),
+        ],
+      ),
+    );
+
+    expect(counted.pipelineMarathon).toEqual({ title: null, pipelines: 20, failedJobs: 5 });
+  });
+});
+
+describe('the most discussed change', () => {
+  const first = publicMR({ mergedAt: '2026-01-02T00:00:00Z' });
+  const discussed = (comments: Record<string, number>, more = {}) =>
+    publicMR({
+      mergedAt: '2026-03-01T00:00:00Z',
+      commentCounts: Object.entries(comments).map(([author, numberOfComments]) => ({ author, numberOfComments })),
+      ...more,
+    });
+
+  it('is the merged change with the most comments, and how many people besides the reader made them', () => {
+    const counted = figures(
+      authored([
+        first,
+        discussed({ reader: 4, ada: 4, grace: 4 }, { title: 'Quieter' }),
+        discussed({ reader: 6, ada: 5, grace: 2, 'gitlab-bot': 3 }, { title: 'Loudest' }),
+      ]),
+    );
+
+    expect(counted.mostDiscussed).toEqual({ title: 'Loudest', comments: 16, others: 2 });
+  });
+
+  it('needs ten comments and two people besides the reader, bots and Duo not counted as people', () => {
+    expect(figures(authored([first, discussed({ reader: 3, ada: 3, grace: 3 })])).mostDiscussed).toBeNull();
+    expect(figures(authored([first, discussed({ reader: 8, ada: 4, GitLabDuo: 4 })])).mostDiscussed).toBeNull();
+    expect(figures(authored([first, discussed({ ada: 5, grace: 5 })])).mostDiscussed).toMatchObject({ others: 2 });
+  });
+
+  it('is only ever a public change, and never First commit’s', () => {
+    const many = { ada: 10, grace: 10 };
+    const privately = { ...privateMR({ mergedAt: '2026-03-01T00:00:00Z' }), commentCounts: [] };
+
+    expect(figures(authored([discussed(many, { mergedAt: '2026-01-02T00:00:00Z' })])).mostDiscussed).toBeNull();
+    expect(figures(authored([first], [privately])).mostDiscussed).toBeNull();
+  });
+
+  it('passes over the pipeline marathon for the next most discussed, and goes to the more recent on a tie', () => {
+    const counted = figures(
+      authored([
+        first,
+        discussed({ ada: 20, grace: 20 }, { title: 'Marathon', pipelineCount: 30, failedJobCount: 0 }),
+        discussed({ ada: 6, grace: 6 }, { title: 'Earlier', mergedAt: '2026-03-01T00:00:00Z' }),
+        discussed(
+          { ada: 6, grace: 6 },
+          { title: 'Later', createdAt: '2026-03-30T00:00:00Z', mergedAt: '2026-04-01T00:00:00Z' },
+        ),
+      ]),
+    );
+
+    expect(counted.pipelineMarathon).toMatchObject({ title: 'Marathon' });
+    expect(counted.mostDiscussed).toEqual({ title: 'Later', comments: 12, others: 2 });
+  });
+});
+
+describe('the issue still open', () => {
+  const issue = (commentCount: number, more = {}) => ({
+    createdAt: '2026-03-01T00:00:00Z',
+    closedAt: null,
+    state: 'opened',
+    commentCount,
+    ...more,
+  });
+  const listed = (more = {}) => ({ title: 'Plan the migration', commentCounts: [], ...issue(0, more) });
+
+  it('is the year’s open issue with the most comments', () => {
+    const counted = figures({
+      issues: {
+        publicIssues: [
+          listed({ commentCount: 30, state: 'closed' }),
+          listed({ commentCount: 12, title: 'Quieter' }),
+          listed({ commentCount: 18, title: 'Still talking' }),
+        ],
+        privateIssues: [],
+      },
+    });
+
+    expect(counted.stillOpen).toEqual({ title: 'Still talking', comments: 18 });
+  });
+
+  it('is left out below ten comments, and for an issue opened before the year', () => {
+    const only = (record: ReturnType<typeof listed>) =>
+      figures({ issues: { publicIssues: [record], privateIssues: [] } });
+
+    expect(only(listed({ commentCount: 9 })).stillOpen).toBeNull();
+    expect(only(listed({ commentCount: 10 })).stillOpen).toEqual({ title: 'Plan the migration', comments: 10 });
+    expect(only(listed({ commentCount: 40, createdAt: '2025-12-31T00:00:00Z' })).stillOpen).toBeNull();
+  });
+
+  it('goes to the more recently opened issue on a tie, and names no private one', () => {
+    const counted = figures({
+      issues: {
+        publicIssues: [listed({ commentCount: 14, createdAt: '2026-02-01T00:00:00Z' })],
+        privateIssues: [issue(14, { createdAt: '2026-05-01T00:00:00Z' })],
+      },
+    });
+
+    expect(counted.stillOpen).toEqual({ title: null, comments: 14 });
+  });
+});
+
 describe('the issues and comments of the year', () => {
-  const issue = (createdAt: string) => ({ createdAt, closedAt: null, commentCounts: [] });
+  const issue = (createdAt: string) => ({
+    createdAt,
+    closedAt: null,
+    state: 'opened',
+    title: 'Plan the migration',
+    commentCount: 0,
+    commentCounts: [],
+  });
   const event = (createdAt: string, action: 'commented' | 'pushed') => ({ createdAt, action });
 
   it('counts the year’s issues, private ones included, because a count is an aggregate not content', () => {

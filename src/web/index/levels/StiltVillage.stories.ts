@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { DUO_CASES, EDGE_CASES, FIXTURES } from '../figureFixtures';
+import { DUO_CASES, EDGE_CASES, FIXTURES, MOMENT_CASES } from '../figureFixtures';
 import { stiltVillage } from '../game/levels/stiltVillage';
 import { stiltVillageRoute } from '../game/levels/stiltVillageRoute';
 import { levelMeta, levelStory } from '../levelStorybook';
@@ -28,3 +28,4 @@ export const Artisan: Story = levelStory(FIXTURES.artisan.figures);
 export const NothingMerged: Story = levelStory(EDGE_CASES.nothingMerged);
 
 export const Duo: Story = levelStory(DUO_CASES.reviewed);
+export const Moment: Story = levelStory(MOMENT_CASES.public);

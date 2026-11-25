@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { FIXTURES } from '../figureFixtures';
+import { FIXTURES, MOMENT_CASES } from '../figureFixtures';
 import { bigClimb } from '../game/levels/bigClimb';
 import { bigClimbRoute } from '../game/levels/bigClimbRoute';
 import { levelMeta, levelStory } from '../levelStorybook';
@@ -25,3 +25,5 @@ export const Engine: Story = levelStory(FIXTURES.engine.figures);
 export const Pioneer: Story = levelStory(FIXTURES.pioneer.figures);
 export const Refactorer: Story = levelStory(FIXTURES.refactorer.figures);
 export const Artisan: Story = levelStory(FIXTURES.artisan.figures);
+export const Moment: Story = levelStory(MOMENT_CASES.public);
+export const PrivateMoment: Story = levelStory(MOMENT_CASES.private);

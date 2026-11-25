@@ -14,6 +14,8 @@ const merging = (mergedAt: string | null) => ({
   commentCounts: [],
   createdAt: '2025-12-01T00:00:00Z',
   mergedAt,
+  pipelineCount: null,
+  failedJobCount: null,
 });
 
 type Authored = StorySources['authoredMergeRequests'];

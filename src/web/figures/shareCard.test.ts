@@ -18,6 +18,8 @@ const authoredMR = (overrides: Partial<Authored> = {}): Authored => ({
   commentCounts: [],
   createdAt: '2026-04-01T09:00:00Z',
   mergedAt: null,
+  pipelineCount: null,
+  failedJobCount: null,
   ...overrides,
 });
 

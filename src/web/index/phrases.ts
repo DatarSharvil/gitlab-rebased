@@ -43,6 +43,7 @@ export type Phrase = string | { figure: Figure; key?: boolean; dim?: boolean };
 export interface LevelCopyText {
   headline: readonly Phrase[];
   body: readonly (readonly Phrase[])[];
+  moment?: readonly Phrase[];
 }
 
 export type ShownPhrase = string | { text: string; key: boolean; dim: boolean; running?: boolean };
@@ -50,6 +51,7 @@ export type ShownPhrase = string | { text: string; key: boolean; dim: boolean; r
 interface ShownCopy {
   headline: ShownPhrase[];
   body: ShownPhrase[][];
+  moment?: ShownPhrase[];
 }
 
 const shownFigure = (figure: Figure): string | undefined =>
@@ -69,10 +71,14 @@ const shownClause = (clause: readonly Phrase[]): ShownPhrase[] | undefined => {
   return shown;
 };
 
-export const shownCopy = ({ headline, body }: LevelCopyText): ShownCopy => ({
-  headline: shownClause(headline) ?? [],
-  body: body.map(shownClause).filter((clause) => clause !== undefined),
-});
+export const shownCopy = ({ headline, body, moment }: LevelCopyText): ShownCopy => {
+  const shownMoment = moment && shownClause(moment);
+  return {
+    headline: shownClause(headline) ?? [],
+    body: body.map(shownClause).filter((clause) => clause !== undefined),
+    ...(shownMoment && { moment: shownMoment }),
+  };
+};
 
 export const spoken = (phrases: readonly ShownPhrase[]): string =>
   phrases.map((phrase) => (typeof phrase === 'string' ? phrase : phrase.text)).join('');
