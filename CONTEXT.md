@@ -182,8 +182,8 @@ first opens its own menu, Start to play and Leaderboard for the board's page, an
 _Avoid_: title screen, landing
 
 **Runner** — the reader's character: beams in on a pad, runs, jumps, double jumps and glides through a level, and beams
-out on the pad at its end. Brand orange belongs to the runner, a collectible's glow and the HUD's marker; elsewhere in a
-level it appears only where the kit draws it. Outside a level it marks you: the menu's cursor, and your own row on the
+out on the pad at its end. Brand orange belongs to the runner, a collectible's glow, the HUD's marker and the flash on
+a HUD or caption figure that changed; elsewhere in a level it appears only where the kit draws it. Outside a level it marks you: the menu's cursor, and your own row on the
 leaderboard.
 _Avoid_: player, protagonist, avatar, lead block
 

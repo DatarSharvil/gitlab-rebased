@@ -45,3 +45,5 @@ export const controlFor = (
 export const PORTRAIT_TOUCH = '(orientation: portrait) and (pointer: coarse)';
 
 export const COARSE = '(pointer: coarse)';
+
+export const PHONE_SIDEWAYS = '(max-height: 520px) and (orientation: landscape)';

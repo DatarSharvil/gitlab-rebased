@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import CaptionPhrases from './CaptionPhrases.vue';
 import { captionOf, padded } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
@@ -12,6 +12,25 @@ const {
 } = defineProps<{ story: StoryLevel; done: boolean; counted?: number; band?: boolean }>();
 
 const caption = computed(() => captionOf(story, done, counted));
+
+const landed = ref(0);
+const steps = ref(0);
+watch(
+  () => done,
+  (now, before) => {
+    if (now && !before) landed.value++;
+    if (!now) {
+      landed.value = 0;
+      steps.value = 0;
+    }
+  },
+);
+watch(
+  () => counted,
+  (now, before) => {
+    if (now !== undefined && before !== undefined && now > before) steps.value++;
+  },
+);
 </script>
 
 <template>
@@ -19,9 +38,11 @@ const caption = computed(() => captionOf(story, done, counted));
     <p class="eyebrow">
       <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em v-if="story.code">{{ story.code }}</em>
     </p>
-    <h2><CaptionPhrases :phrases="caption.headline" /></h2>
+    <h2 :key="`payoff-${landed}`" :class="{ landed: landed > 0 }"><CaptionPhrases :phrases="caption.headline" /></h2>
     <p v-if="caption.body" class="body">{{ caption.body }}</p>
-    <p v-if="caption.counter.length" class="counter"><CaptionPhrases :phrases="caption.counter" /></p>
+    <p v-if="caption.counter.length" :key="`step-${steps}`" :class="['counter', { step: steps > 0 }]">
+      <CaptionPhrases :phrases="caption.counter" />
+    </p>
   </div>
 </template>
 
@@ -99,6 +120,32 @@ p.counter :deep(b) {
   color: var(--fg);
   font-weight: 600;
 }
+h2.landed :deep(b) {
+  animation: flash-box 0.4s steps(4);
+}
+p.counter.step :deep(b) {
+  animation: flash-count 0.4s steps(4);
+}
+@keyframes flash-box {
+  0%,
+  24%,
+  50%,
+  74% {
+    background-image: linear-gradient(var(--acc), var(--acc));
+  }
+  25%,
+  49%,
+  75%,
+  100% {
+    background-image: linear-gradient(var(--fg), var(--fg));
+  }
+}
+@keyframes flash-count {
+  0% {
+    color: var(--acc);
+    text-shadow: 0 0 10px var(--acc);
+  }
+}
 @keyframes caption-in {
   0% {
     opacity: 0;
@@ -137,7 +184,9 @@ p.counter :deep(b) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .caption {
+  .caption,
+  h2.landed :deep(b),
+  p.counter.step :deep(b) {
     animation: none;
   }
 }

@@ -5,12 +5,17 @@ import { letGoOfPointer } from './game/input';
 import { padded } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
 
-const { popped = undefined, menu = false } = defineProps<{
+const {
+  popped = undefined,
+  menu = false,
+  toastAt = null,
+} = defineProps<{
   story: StoryLevel;
   done: boolean;
   carried: readonly boolean[];
   popped?: number;
   toast: { text: string; key: number } | null;
+  toastAt?: { left: number; top: number } | null;
   menu?: boolean;
 }>();
 
@@ -26,8 +31,16 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
     <div :class="['objective', { done }]" aria-hidden="true">
       <s></s><span>{{ story.objective }}</span>
     </div>
-    <div v-if="toast" :key="toast.key" class="toast" aria-hidden="true">{{ toast.text }}</div>
-    <div class="bottom-left" aria-hidden="true">
+    <div
+      v-if="toast"
+      :key="toast.key"
+      :class="['toast', { placed: toastAt }]"
+      :style="toastAt && { left: `${toastAt.left}px`, top: `${toastAt.top}px` }"
+      aria-hidden="true"
+    >
+      {{ toast.text }}
+    </div>
+    <div :class="['bottom-left', { popping: popped !== undefined }]" aria-hidden="true">
       <div class="label">
         <span>Artifacts</span><b>{{ padded(carried.filter(Boolean).length) }}</b><i>/ {{ padded(carried.length) }}</i>
       </div>
@@ -125,22 +138,28 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
 .objective.done s {
   background: var(--fg);
   border-color: var(--fg);
+  animation: flash-fill 0.4s steps(4);
 }
 .objective.done span {
   color: var(--fg3);
   text-decoration: line-through;
+  animation: flash-text 0.4s steps(4);
 }
 .toast {
   position: absolute;
-  left: 50%;
-  top: calc(52px + var(--st));
-  --toast-x: -50%;
-  transform: translateX(var(--toast-x));
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  padding: 5px 8px;
+  background: rgba(11, 12, 34, 0.72);
   font: 500 14px / 1 var(--f-mono);
   letter-spacing: 0.08em;
   white-space: nowrap;
   opacity: 0;
   animation: toast 2.6s steps(8) both;
+}
+.toast.placed {
+  visibility: visible;
 }
 .toast::before {
   content: "";
@@ -154,11 +173,11 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
 @keyframes toast {
   0% {
     opacity: 0;
-    transform: translate(var(--toast-x), -4px);
+    transform: translateY(4px);
   }
   12% {
     opacity: 1;
-    transform: translate(var(--toast-x), 0);
+    transform: none;
   }
   20% {
     opacity: 0.4;
@@ -166,10 +185,23 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   28%,
   85% {
     opacity: 1;
-    transform: translate(var(--toast-x), 0);
+    transform: none;
   }
   100% {
     opacity: 0;
+  }
+}
+@keyframes flash-fill {
+  0% {
+    background: var(--acc);
+    border-color: var(--acc);
+    box-shadow: 0 0 0 4px var(--acc);
+  }
+}
+@keyframes flash-text {
+  0% {
+    color: var(--acc);
+    text-shadow: 0 0 10px var(--acc);
   }
 }
 .bottom-left {
@@ -213,16 +245,10 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   background: var(--fg);
 }
 .slots li.pop {
-  animation: pop 0.5s steps(4);
+  animation: flash-fill 0.4s steps(4);
 }
-@keyframes pop {
-  0% {
-    background: var(--acc);
-    box-shadow: 0 0 0 3px var(--acc);
-  }
-  60% {
-    box-shadow: 0 0 0 6px transparent;
-  }
+.popping .label b {
+  animation: flash-text 0.4s steps(4);
 }
 .bottom-right {
   position: absolute;
@@ -263,7 +289,6 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
     display: none;
   }
   .toast {
-    top: calc(48px + var(--st));
     font-size: 12px;
   }
   .objective {
@@ -277,9 +302,11 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   .toast {
     animation: none;
     opacity: 1;
-    transform: translateX(var(--toast-x));
   }
-  .slots li.pop {
+  .objective.done s,
+  .objective.done span,
+  .slots li.pop,
+  .popping .label b {
     animation: none;
   }
 }
@@ -317,14 +344,6 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
     height: 7px;
   }
   .toast {
-    left: auto;
-    right: max(18px, var(--sr));
-    top: calc(68px + var(--st));
-    --toast-x: 0;
-    max-width: calc(52vw - max(18px, var(--sl)) - max(18px, var(--sr)) - 18px);
-    white-space: normal;
-    text-align: right;
-    line-height: 1.4;
     font-size: 12px;
   }
   .bottom-left {
@@ -364,9 +383,6 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   }
   .bottom-left {
     top: calc(32px + var(--st));
-  }
-  .toast {
-    top: calc(60px + var(--st));
   }
 }
 </style>
