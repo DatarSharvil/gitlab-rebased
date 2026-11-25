@@ -1,13 +1,14 @@
 import type { PublishedData } from '~/cli/published_data';
-import type { DayPart } from '../figures/activity';
+import { dayPartOf } from '../figures/activity';
 import { ARCHETYPE_READS, type Archetype, type ArchetypeKey, archetype } from './archetype';
 import {
   achievementsCopy,
+  BUSIEST_SPAN,
   beaconsCopy,
   bigClimbCopy,
   boardwalkCopy,
   bootCopy,
-  busiestPartOf,
+  busiestSpanOf,
   campCopy,
   canalCopy,
   complexCopy,
@@ -174,8 +175,6 @@ const monthLinesOf = (monthlyMerges: readonly number[], { per, count }: Bundle):
   return [...new Set(lines)].filter((line) => line > 0 && line < count);
 };
 
-const PART_FROM: Record<DayPart, number> = { night: 0, morning: 6, afternoon: 12, evening: 18 };
-
 const padded = (count: number, width = 3): string => String(count).padStart(width, '0');
 
 const glowBuds = (
@@ -283,17 +282,16 @@ const LEVELS: LevelBuilder[] = [
     id: 'first-light',
     name: 'First light',
     objective: 'Read the clock',
-    reads: ['dayParts'],
-    shown: ({ dayParts }) => busiestPartOf(dayParts) !== undefined,
-    code: ({ dayParts }) => {
-      const part = busiestPartOf(dayParts);
-      return `CLK/${part === 'night' || part === 'morning' ? 'AM' : 'PM'}`;
+    reads: ['hourly'],
+    shown: ({ hourly }) => busiestSpanOf(hourly) !== undefined,
+    code: ({ hourly }) => `CLK/${(busiestSpanOf(hourly)?.from ?? 0) + BUSIEST_SPAN / 2 < 12 ? 'AM' : 'PM'}`,
+    copy: ({ hourly }) => {
+      const span = busiestSpanOf(hourly) ?? { from: 6, to: 6 + BUSIEST_SPAN };
+      const total = hourly.reduce((sum, count) => sum + count, 0);
+      const within = hourly.slice(span.from, span.to).reduce((sum, count) => sum + count, 0);
+      return firstLightCopy(dayPartOf(span.from + 1), span, Math.round((within / Math.max(total, 1)) * 100));
     },
-    copy: ({ dayParts }) => firstLightCopy(busiestPartOf(dayParts) ?? 'morning'),
-    hours: ({ dayParts }) => {
-      const from = PART_FROM[busiestPartOf(dayParts) ?? 'morning'];
-      return { from, to: from + 6 };
-    },
+    hours: ({ hourly }) => busiestSpanOf(hourly) ?? { from: 6, to: 6 + BUSIEST_SPAN },
   }),
   level({
     id: 'camp',

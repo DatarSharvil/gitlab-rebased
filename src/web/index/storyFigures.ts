@@ -12,7 +12,6 @@ import {
 import {
   type ActivitySources,
   activityDays,
-  type DayPart,
   monthlyFigures,
   streakFigures,
   timeOfDayFigures,
@@ -86,7 +85,7 @@ export interface StoryFigures {
   contributions: number;
   activeDays: number;
   dailyContributions: number[];
-  dayParts: { part: DayPart; contributions: number }[];
+  hourly: number[];
   projectMerges: ProjectMerges[];
   medianMergeHours: number | null;
   monthlyMerges: number[];
@@ -158,6 +157,7 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
   const awardsThisYear = awards ? awardsOfTheYear(awards, year) : { publicAwards: [], privateAwards: [] };
   const awardedThisYear = awardsThisYear.publicAwards;
 
+  const timeOfDay = timeOfDayFigures(sources, year);
   const figures: StoryFigures = {
     totalAuthoredMRs: authored.length,
     totalReviewedMRs: reviewed.length,
@@ -172,7 +172,7 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
     contributions: [...days.values()].reduce((sum, count) => sum + count, 0),
     activeDays: days.size,
     dailyContributions: dailyOf(days, year),
-    dayParts: timeOfDayFigures(sources, year).parts,
+    hourly: timeOfDay.hourly,
     projectMerges: [...sumBy(mergedThisYear, (mr) => mr.projectId)]
       .map(([projectId, count]) => ({ name: projectNames.get(projectId) ?? null, merged: count }))
       .sort(byMergesThenName),

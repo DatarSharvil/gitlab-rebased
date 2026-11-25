@@ -15,12 +15,11 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const PEAK: Record<DayPart, number> = { night: 2, morning: 9, afternoon: 15, evening: 21 };
+
 const busiestIn = (busiest: DayPart): StoryFigures => ({
   ...FIXTURES.guardian.figures,
-  dayParts: (['night', 'morning', 'afternoon', 'evening'] as const).map((part) => ({
-    part,
-    contributions: part === busiest ? 12 : 2,
-  })),
+  hourly: Array.from({ length: 24 }, (_, hour) => (Math.abs(hour - PEAK[busiest]) <= 1 ? 6 : 1)),
 });
 
 export const Arrival: Story = levelStory(FIXTURES.guardian.figures, 'arrival');

@@ -254,7 +254,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
       if (!level.done && Dl.sweep >= readBy) {
         level.done = true;
         glitch(play, 2);
-        toast(play, `${PARTS[hours.from] ?? 'Morning'} read`);
+        toast(play, `${PARTS[Math.floor((hours.from + 1) / 6) * 6] ?? 'Morning'} read`);
       }
       waterFall(play, dt, level.geometry.PY + level.geometry.LH * 0.12);
     },

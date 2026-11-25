@@ -63,7 +63,7 @@ describe('the levels of a run', () => {
       ['Lay the boardwalk', 'MR/034'],
       ['Light the glow water', 'CTB/110'],
       ['Watch Duo work', 'DUO/042'],
-      ['Read the clock', 'CLK/PM'],
+      ['Read the clock', 'CLK/AM'],
       ['Make camp', 'BASE/018'],
       ['Light the beacons', 'PRJ/008'],
       ['Find the peak month', 'PK/03'],
@@ -109,7 +109,7 @@ describe('a short run', () => {
       contributions: 0,
       activeDays: 0,
       dailyContributions: [],
-      dayParts: [],
+      hourly: new Array(24).fill(0),
       longestStreak: null,
       uniqueCollaborators: 0,
       topCollaborators: [],
@@ -165,7 +165,7 @@ describe('the level copy', () => {
       boardwalk: [[], [34]],
       'glow-water': [[110], [110]],
       'duo-bay': [[42], [42]],
-      'first-light': [['afternoon'], ['12 to 18']],
+      'first-light': [['morning'], ['10 to 13']],
       camp: [['gitlab-rebased'], [18]],
       beacons: [[8], ['8 beacons']],
       'big-climb': [[], ['March']],
@@ -247,44 +247,32 @@ describe('the level copy', () => {
     ]);
   });
 
-  it('reads First light’s hours off the busiest part of the reader’s day', () => {
+  it('lights First light’s busiest three hours, and says how much of the year they hold', () => {
     const morning = levelOf(
-      {
-        ...guardian,
-        dayParts: [
-          { part: 'night', contributions: 1 },
-          { part: 'morning', contributions: 9 },
-          { part: 'afternoon', contributions: 4 },
-          { part: 'evening', contributions: 2 },
-        ],
-      },
+      { ...guardian, hourly: Array.from({ length: 24 }, (_, hour) => (hour >= 8 && hour < 11 ? 10 : 1)) },
       'first-light',
     );
     expect(morning.code).toBe('CLK/AM');
     expect(read(morning.copy.arrival)).toEqual([
       'Your energy peaks in the morning',
       'A fresh start is when you make the most progress.',
-      'The stones light up for the hours you were active.',
+      'The stones light up for the hours you were busiest.',
     ]);
-    expect(read(morning.copy.payoff)).toEqual(['Most active 06 to 12', 'The first six hours of light carry the year.']);
-    expect(tally(morning)).toBe('06 to 12 lit · your most active hours');
-    expect(morning.hours).toEqual({ from: 6, to: 12 });
+    expect(read(morning.copy.payoff)).toEqual([
+      'Most active 08 to 11',
+      '59% of your year happened in these three hours.',
+    ]);
+    expect(tally(morning)).toBe('08 to 11 lit · UTC');
+    expect(morning.hours).toEqual({ from: 8, to: 11 });
   });
 
   it('hands First light the evening’s hours when the evening is busiest', () => {
     const evening = levelOf(
-      {
-        ...guardian,
-        dayParts: [
-          { part: 'night', contributions: 1 },
-          { part: 'morning', contributions: 2 },
-          { part: 'afternoon', contributions: 4 },
-          { part: 'evening', contributions: 9 },
-        ],
-      },
+      { ...guardian, hourly: Array.from({ length: 24 }, (_, hour) => (hour >= 21 ? 9 : 1)) },
       'first-light',
     );
-    expect(evening.hours).toEqual({ from: 18, to: 24 });
+    expect(evening.hours).toEqual({ from: 21, to: 24 });
+    expect(evening.code).toBe('CLK/PM');
   });
 
   it('makes camp in the top project, against all of the reader’s merges', () => {
