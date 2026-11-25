@@ -53,6 +53,7 @@ import {
 import { useInvitation } from './invitation';
 import LevelCard from './LevelCard.vue';
 import { leftLevel, levelKept } from './leftLevel';
+import type { PrivateEnd } from './privateYear.prototype';
 import StartScreen from './StartScreen.vue';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
@@ -66,11 +67,15 @@ const {
   context,
   opens = 'boot',
   years = undefined,
+  stages = undefined,
+  privateYear = undefined,
 } = defineProps<{
   figures: StoryFigures;
   context: StoryContext;
   opens?: RunOpening;
   years?: readonly YearAt[];
+  stages?: StoryLevel[];
+  privateYear?: PrivateEnd;
 }>();
 
 interface Playing {
@@ -413,7 +418,7 @@ const keyDown = (event: KeyboardEvent) => {
 };
 
 onMounted(() => {
-  levels = runLevels(storyLevels(figures, context));
+  levels = runLevels(stages ?? storyLevels(figures, context));
   total.value = levels.length;
   stories.value = levels.map(({ story }) => story);
   const startScreen = opens === 'boot';
@@ -520,6 +525,7 @@ onUnmounted(() => {
       :invitation="invitation"
       :dashboard-href="dashboardHref"
       :leaving="phase === 'collapsing'"
+      :private-year="privateYear"
       @menu="toMenu"
     />
   </div>

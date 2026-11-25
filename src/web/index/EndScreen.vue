@@ -36,11 +36,13 @@ import {
 import GameLockup from './game/GameLockup.vue';
 import './game/gameButtons.css';
 import './game/gameTokens.css';
+import { artBoxOf, privateArtChips, privateCardDrawing } from './game/end/privateCard.prototype';
 import { eo } from './game/kitPalette';
 import { COLLECTIBLES } from './game/level';
 import { COLLAPSE } from './game/run';
 import { screenRatio } from './game/view';
 import type { Invitation } from './invitation';
+import { cardFacts, FORK_HREF, type PrivateEnd } from './privateYear.prototype';
 
 const {
   figures,
@@ -52,6 +54,7 @@ const {
   leaving = false,
   invitation = undefined,
   dashboardHref = undefined,
+  privateYear = undefined,
 } = defineProps<{
   figures: EndCardSources & NextContributorLevelSources;
   username: string;
@@ -62,6 +65,7 @@ const {
   leaving?: boolean;
   invitation?: Invitation;
   dashboardHref?: string;
+  privateYear?: PrivateEnd;
 }>();
 
 const emit = defineEmits<{ menu: [] }>();
@@ -87,9 +91,29 @@ const collapsePoint = () => {
 defineExpose({ collapsePoint });
 const live = useTemplateRef<HTMLCanvasElement>('live');
 
-const card = computed(() => endCard(figures, username, year));
+const card = computed(() => {
+  const made = endCard(figures, username, year);
+  return privateYear
+    ? { ...made, tag: `Year ${privateYear.facts.yearWord}`, since: `since ${privateYear.facts.joinedShort}` }
+    : made;
+});
+const facts = computed(() => (privateYear ? cardFacts(privateYear.facts) : []));
+const artBox = computed(() => (privateYear ? artBoxOf(privateYear.card) : ART_WINDOW));
+const livePosition = computed(() =>
+  privateYear
+    ? {
+        left: `${(artBox.value.x / 900) * 100}%`,
+        top: `${(artBox.value.y / 1240) * 100}%`,
+        width: `${(artBox.value.size / 900) * 100}%`,
+      }
+    : CARD_MOTION.livePosition,
+);
+const drawingOf = (scale: number) =>
+  privateYear
+    ? privateCardDrawing(shown.value, facts.value, privateYear.card, measurer, scale)
+    : cardDrawing(shown.value, picks.value, measurer, scale);
 const nextContributorLevelLink = computed(() => nextContributorLevel(figures));
-const picks = ref<StatKey[]>([...FIRST_PICKS]);
+const picks = ref<StatKey[]>(privateYear ? [] : [...FIRST_PICKS]);
 const viewing = ref<ArchetypeKey | null>(null);
 const shown = computed(() => (viewing.value ? sampleCard(card.value, viewing.value) : card.value));
 const yearFigures = computed(() => archetypeFigures(figures));
@@ -136,12 +160,12 @@ const scaleOfScreen = () => (screenRatio() > 1 ? 2 : 1);
 const paintCard = () => {
   const canvas = cardCanvas.value;
   if (!canvas || !ready) return;
-  paintDrawing(canvas, cardDrawing(shown.value, picks.value, measurer, scaleOfScreen()), canvasOf);
+  paintDrawing(canvas, drawingOf(scaleOfScreen()), canvasOf);
 };
 
 const cardImage = () => {
   const canvas = canvasOf(1, 1);
-  paintDrawing(canvas, cardDrawing(shown.value, picks.value, measurer, 2), canvasOf);
+  paintDrawing(canvas, drawingOf(2), canvasOf);
   return new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
 };
 
@@ -154,14 +178,17 @@ const artDrawing = (key: (typeof LOOKS)[number]['key'], size: number, t: number,
 /** One frame of the live layer: the art moving over the card's art window, its chips redrawn on top. */
 const liveFrame = (canvas: HTMLCanvasElement, key: (typeof LOOKS)[number]['key'], t: number, build?: number) => {
   const size = CARD_MOTION.liveSize;
-  const k = size / ART_WINDOW.size;
+  const box = artBox.value;
+  const k = size / box.size;
   const drawing = artDrawing(key, size, t, build);
   drawing.ops.push({
     kind: 'group',
-    x: -ART_WINDOW.x * k,
-    y: -ART_WINDOW.y * k,
+    x: -box.x * k,
+    y: -box.y * k,
     scale: k,
-    ops: artChips(shown.value, measurer, ART_WINDOW.x, ART_WINDOW.y, ART_WINDOW.size),
+    ops: privateYear
+      ? privateArtChips(shown.value, facts.value, privateYear.card, measurer, box)
+      : artChips(shown.value, measurer, box.x, box.y, box.size),
   });
   paintDrawing(canvas, drawing, canvasOf);
 };
@@ -208,6 +235,18 @@ const paintThumbs = (t: number) =>
     if (look) paintDrawing(element, artDrawing(look.key, CARD_MOTION.thumbSize, t), canvasOf);
   });
 
+const privateCopy = computed(() =>
+  privateYear
+    ? {
+        headline: `Your ${privateYear.facts.ordinal} year.`,
+        body:
+          privateYear.fork === 'body'
+            ? `Your ${year} work is in private projects, and Rebased reads public work only. This card holds what is yours anyway.`
+            : `Your ${year} in one card: when you joined, your year on GitLab, and the award that came with it.`,
+      }
+    : undefined,
+);
+
 const copy = computed(() =>
   shown.value.sample
     ? {
@@ -218,11 +257,20 @@ const copy = computed(() =>
       }
     : {
         eyebrow: played ? `Rebased ${year} · run complete` : `Rebased ${year}`,
-        headline: 'What a year.',
+        headline: privateCopy.value?.headline ?? 'What a year.',
         body: invitation
           ? `@${username}'s year in one card. Now play your own.`
-          : 'This card is your year in one place. Share it with your team and show them what you grew.',
-        label: `${invitation ? `@${username}'s` : 'Your'} Rebased ${year} card: ${cardLabel(shown.value, picks.value)}`,
+          : (privateCopy.value?.body ??
+            'This card is your year in one place. Share it with your team and show them what you grew.'),
+        label: `${invitation ? `@${username}'s` : 'Your'} Rebased ${year} card: ${
+          privateYear
+            ? [
+                shown.value.handle,
+                `the ${shown.value.role}`,
+                ...facts.value.map(({ label, value }) => `${label} ${value}`),
+              ].join(', ')
+            : cardLabel(shown.value, picks.value)
+        }`,
       },
 );
 
@@ -443,6 +491,13 @@ onUnmounted(() => {
         <p class="eyb">{{ copy.eyebrow }}</p>
         <h2 id="endh" ref="headline" tabindex="-1">{{ copy.headline }}</h2>
         <p class="body">{{ copy.body }}</p>
+        <p v-if="privateYear?.fork === 'body'" class="body forkbody">
+          Run Rebased in your own fork with <code>GITLAB_PRIVATE_WORK=true</code>, and your private work counts too.
+          <RebasedButton class="glink" category="tertiary" :href="FORK_HREF" target="_blank" rel="noopener noreferrer">
+            How to run your own
+            <RebasedIcon name="external-link" :size="12" />
+          </RebasedButton>
+        </p>
         <p v-if="nextContributorLevelLink" class="nextcontributorlevel">
           <RebasedButton
             class="glink"
@@ -455,7 +510,13 @@ onUnmounted(() => {
             <RebasedIcon name="external-link" :size="12" />
           </RebasedButton>
         </p>
-        <fieldset class="bento" aria-label="Your year in numbers. Tap a tile to put it on the card.">
+        <dl v-if="privateYear" class="facts">
+          <div v-for="(fact, index) in facts" :key="fact.label" :style="{ '--i': index }">
+            <dt class="lb">{{ fact.label }}</dt>
+            <dd>{{ fact.value }}</dd>
+          </div>
+        </dl>
+        <fieldset v-else class="bento" aria-label="Your year in numbers. Tap a tile to put it on the card.">
           <template v-for="(tile, index) in tiles" :key="tile.label">
             <div v-if="tile.months" class="wide m" :style="{ '--i': index, '--heat': tile.heat }">
               <span class="lb">{{ tile.label }}</span>
@@ -506,11 +567,16 @@ onUnmounted(() => {
               :height="CARD_MOTION.liveSize"
               aria-hidden="true"
               :hidden="!liveOn"
-              :style="CARD_MOTION.livePosition"
+              :style="livePosition"
             />
             <div class="foil" aria-hidden="true" :style="{ '--fx': foil.x, '--fy': foil.y }" />
           </div>
         </div>
+        <p v-if="privateYear?.fork === 'under-card'" class="forknote">
+          This card holds your public year. Your private work can be on it too: run Rebased in your own fork with
+          <code>GITLAB_PRIVATE_WORK=true</code>.
+          <a :href="FORK_HREF" target="_blank" rel="noopener noreferrer">How to run your own</a>
+        </p>
       </div>
       <div class="actbar">
         <EnterBar
@@ -544,7 +610,25 @@ onUnmounted(() => {
           >
             Save image
           </RebasedButton>
-          <RebasedButton class="glink" category="tertiary" :aria-expanded="archOpen" @click="toggleArchetypes">
+          <RebasedButton
+            v-if="privateYear?.fork === 'action'"
+            class="glink"
+            category="tertiary"
+            :href="FORK_HREF"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="In your own fork, with GITLAB_PRIVATE_WORK=true"
+          >
+            Add your private work
+            <RebasedIcon name="external-link" :size="12" />
+          </RebasedButton>
+          <RebasedButton
+            v-if="!privateYear"
+            class="glink"
+            category="tertiary"
+            :aria-expanded="archOpen"
+            @click="toggleArchetypes"
+          >
             All archetypes
           </RebasedButton>
           <RebasedButton class="glink" category="tertiary" @click="emit('menu')">Main menu</RebasedButton>
@@ -559,6 +643,9 @@ onUnmounted(() => {
           </RebasedButton>
           <small aria-live="polite">{{ note }}</small>
         </div>
+        <small v-if="privateYear?.fork === 'action'" class="forkaction">
+          Your {{ year }} work is in private projects. A fork of Rebased with GITLAB_PRIVATE_WORK=true reads it too.
+        </small>
         <fieldset v-if="posts.length" class="sharepanel" aria-label="Share the card">
           <RebasedButton
             v-for="post in posts"
@@ -812,6 +899,51 @@ h2 {
 }
 .nextcontributorlevel {
   margin: -12px 0 28px;
+}
+.forkbody {
+  color: var(--fg);
+}
+.forkbody .glink {
+  margin-left: 4px;
+}
+code {
+  font: 500 12px / 1 var(--f-mono);
+  padding: 2px 5px;
+  background: rgba(247, 247, 245, 0.1);
+  color: var(--fg);
+}
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px;
+}
+.facts > div {
+  background: #0c0b10;
+  box-shadow: 0 0 0 1px rgba(247, 247, 245, 0.14);
+  padding: 16px;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.facts dd {
+  margin: 14px 0 0;
+  font: 600 32px / 1.05 var(--f-sans);
+  letter-spacing: -0.03em;
+}
+.forknote {
+  margin: 20px 0 0;
+  font: 500 12px / 1.6 var(--f-mono);
+  letter-spacing: 0.02em;
+  color: var(--fg2);
+}
+.forknote a {
+  color: var(--fg);
+}
+.forkaction {
+  flex-basis: 100%;
 }
 .bento {
   min-width: 0;
@@ -1094,7 +1226,8 @@ small {
 .end.arrive .nextcontributorlevel {
   animation: ecut 0.01s steps(1, end) 0.4s backwards;
 }
-.end.arrive .bento > * {
+.end.arrive .bento > *,
+.end.arrive .facts > * {
   animation: etile 0.28s steps(1, end) backwards;
   animation-delay: calc(0.62s + var(--i, 0) * 0.06s);
 }

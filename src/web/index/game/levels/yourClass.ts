@@ -598,7 +598,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
         soft(frame, px, py, W * 0.3, ink.X, 0.14 * u);
         X.globalCompositeOperation = 'source-over';
         // On the floor under the plinth, clear of the relic; the encoded name sits above the HTML title.
-        if (u > 0.5 && !level.handed) {
+        if (u > 0.5 && !level.handed && reviews + changes > 0) {
           const k = (u - 0.5) * 2;
           const rows = tallyRows(reviews, changes);
           const ratio = ratioLine(reviews, changes);

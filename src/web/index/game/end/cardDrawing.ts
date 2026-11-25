@@ -9,10 +9,10 @@ import { type EndCard, pickedStats, STAT_LABELS, type StatKey, statPhrase } from
 export const CARD_SIZE = { width: 900, height: 1240 } as const;
 export const BANNER_SIZE = { width: 1200, height: 630 } as const;
 
-const BONE = '#f4f1f8';
-const DIM = 'rgba(244,241,248,.58)';
+export const BONE = '#f4f1f8';
+export const DIM = 'rgba(244,241,248,.58)';
 const NIGHT = '#0b0a10';
-const BODY = '#08080c';
+export const BODY = '#08080c';
 
 export const TANUKI_MARK =
   'M167.074 64.7793L166.841 64.1749L143.707 3.82767C143.244 2.63983 142.412 1.63243 141.332 0.954495C140.254 0.264456 138.984 -0.0659 137.706 0.0109067C136.427 0.0729813 135.201 0.539752 134.204 1.34389C133.208 2.14802 132.492 3.24796 132.161 4.485L116.576 52.2476H53.3877L37.739 4.485C37.4045 3.25538 36.688 2.16384 35.6928 1.36798C34.691 0.574337 33.4674 0.111357 32.1912 0.0429868C30.915 -0.0253831 29.649 0.304231 28.5681 0.9863C27.4916 1.66763 26.6598 2.67393 26.1933 3.85948L3.07005 64.1749L2.8368 64.7793C-0.49254 73.4793 -0.903039 83.026 1.66719 91.9797C4.23743 100.933 9.64905 108.809 17.086 114.418L17.1603 114.471L17.3723 114.63L52.6031 141.008L70.033 154.198L80.6352 162.213C81.8779 163.156 83.3953 163.667 84.9555 163.667C86.5157 163.667 88.0331 163.156 89.2759 162.213L99.878 154.198L117.308 141.008L152.74 114.503L152.836 114.44C160.274 108.826 165.685 100.947 168.254 91.9888C170.822 83.0311 170.408 73.4811 167.074 64.7793Z';
@@ -68,10 +68,17 @@ const run = (
   });
 };
 
-const monoText = (measure: Measure, text: string, x: number, y: number, size: number, colour: string, ls = 0.14) =>
-  run(measure, plainStarred(text, size), x, y, colour, ls);
+export const monoText = (
+  measure: Measure,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  colour: string,
+  ls = 0.14,
+) => run(measure, plainStarred(text, size), x, y, colour, ls);
 
-const monoWidth = (measure: Measure, text: string, size: number, ls = 0.14) =>
+export const monoWidth = (measure: Measure, text: string, size: number, ls = 0.14) =>
   runWidth(measure, plainStarred(text, size), ls);
 
 const mark = (x: number, y: number, w: number, colour: string): Op => ({
@@ -89,7 +96,7 @@ const H = CARD_SIZE.height;
 /** The art window, in card pixels. */
 export const ART_WINDOW = { x: 52, y: 52, size: 796 } as const;
 
-const FOIL_BLOCK = 4;
+export const FOIL_BLOCK = 4;
 const BAY = [
   [0, 8, 2, 10],
   [12, 4, 14, 6],
@@ -106,7 +113,7 @@ const sampled = (ramp: readonly string[], t: number) => {
 const foils = new Map<string, Raster>();
 
 /** The foil: the whole card in 4 px blocks along the archetype's ramp, dithered toward white or deep violet. */
-const foilRaster = (look: ArchetypeLook): Raster => {
+export const foilRaster = (look: ArchetypeLook): Raster => {
   const known = foils.get(look.key);
   if (known) return known;
   const cols = W / FOIL_BLOCK;
@@ -140,8 +147,8 @@ const METAL = [
   [1, '#e9ecf4'],
 ] as const;
 
-const SHEEN = 0.11;
-const sheen = (a: number): Op => ({
+export const SHEEN = 0.11;
+export const sheen = (a: number): Op => ({
   kind: 'group',
   x: 0,
   y: 0,
@@ -168,7 +175,7 @@ const sheen = (a: number): Op => ({
   ],
 });
 
-const glint = (x: number, y: number, s: number): Op[] => [
+export const glint = (x: number, y: number, s: number): Op[] => [
   { kind: 'fill', colour: '#ffffff', x: x - 1, y: y - s, w: 3, h: s * 2 + 1 },
   { kind: 'fill', colour: '#ffffff', x: x - s, y: y - 1, w: s * 2 + 1, h: 3 },
   { kind: 'fill', colour: 'rgba(255,255,255,.5)', x: x - s * 2, y, w: s * 4 + 1, h: 1 },
@@ -198,13 +205,13 @@ export const artChips = (card: EndCard, measure: Measure, ax: number, ay: number
   ];
 };
 
-const typeLine = (card: EndCard) =>
+export const typeLine = (card: EndCard) =>
   (card.role
     ? `ARCHETYPE ${card.look.roman} / VI  —  ${card.tag}`
     : `REBASED ${card.year}  —  ${card.tag}`
   ).toUpperCase();
 
-const metalName = (measure: Measure, card: EndCard, x: number, y: number): Op[] => {
+export const metalName = (measure: Measure, card: EndCard, x: number, y: number): Op[] => {
   if (!card.role) return [];
   const font = sans(500, 128);
   const spacing = -Math.round(128 * 0.04);
