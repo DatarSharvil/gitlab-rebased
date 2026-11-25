@@ -5,11 +5,11 @@ import { renderSound } from './runnerSound';
 const peakOf = (samples: Float32Array) => samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
 
 describe('the Camp level sounds', () => {
-  it('loops its ambient track every sixteen seconds, its last sample meeting its first', () => {
+  it('loops its ambient track every thirty-two beats at 130 a minute, its last sample meeting its first', () => {
     const { ambient } = CAMP_SOUNDS;
     const samples = renderSound(ambient, ambient.rate);
 
-    expect(samples.length).toBe(16 * ambient.rate);
+    expect(samples.length).toBe(Math.round(((32 * 60) / 130) * ambient.rate));
     expect(peakOf(samples)).toBeGreaterThan(0.2);
     expect(peakOf(samples)).toBeLessThanOrEqual(1);
     expect(Math.abs((samples[0] ?? 0) - (samples.at(-1) ?? 1))).toBeLessThan(0.001);

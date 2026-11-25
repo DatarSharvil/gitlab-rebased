@@ -6,6 +6,25 @@ export const BARS = 16;
 /** A voice that sounds at one level for the whole track; its pitch has to fit a whole number of cycles into it. */
 export const HELD = { length: BARS, attack: 0, curve: 0 } as const;
 
+interface Track extends RunnerSound {
+  seconds: number;
+  rate: number;
+}
+
+/** A track written at 120 beats a minute, played at another tempo; a held voice still fits whole cycles into it. */
+export const paced = <T extends Track>(track: T, bpm: number): T => {
+  const quicker = 120 / bpm;
+  const seconds = Math.round(track.seconds * quicker * track.rate) / track.rate;
+  const whole = (hertz: number) => Math.round(hertz * seconds) / seconds;
+  const voices = track.voices.map((voice): Voice => {
+    if (voice.length < track.seconds) return { ...voice, at: (voice.at ?? 0) * quicker };
+    const flutter = voice.flutter === undefined ? {} : { flutter: whole(voice.flutter) };
+    return { ...voice, length: seconds, from: whole(voice.from), ...flutter };
+  });
+  const echo = track.echo && { echo: { ...track.echo, every: track.echo.every * quicker } };
+  return { ...track, seconds, voices, ...echo };
+};
+
 export const D = note(0);
 export const E = note(1);
 export const G = note(2);
