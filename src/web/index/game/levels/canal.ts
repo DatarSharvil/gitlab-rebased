@@ -3,7 +3,8 @@ import { rng } from '~/shared/seededRandom';
 import { counted } from '../../phrases';
 import { CANAL_BRANCHES, type StoryLevel } from '../../storyLevels';
 import { glowAt, mist, rays, soft } from '../atmosphere';
-import { glitch, type Level, type Play, toast } from '../engine';
+import { CANAL_SOUNDS, pipePitch } from '../canalSound';
+import { glitch, type Level, type Play, sound, toast } from '../engine';
 import { contextOf, ditherV } from '../kitDither';
 import { B, COLD, clamp, HC, type Hex, lerp, mixc, NIGHT_V, rgba, STONE, Vb } from '../kitPalette';
 import type { Frame, LevelGeometry, Point } from '../level';
@@ -43,6 +44,8 @@ export interface CanalLevel extends Level {
   surface: (x: number) => number;
 }
 
+/** How much of the water's sound runs before any pipe has opened. */
+const TRICKLE = 0.15;
 const SEGMENTS = CANAL_BRANCHES + 1;
 const GAPS = [34, 112, 60, 204, 124] as const;
 const WALKS = [84, 92, 120, 110, 84] as const;
@@ -377,6 +380,9 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLe
     kitId: 12,
     name: story.name,
     moteN: 0.8,
+    ambient: CANAL_SOUNDS.ambient,
+    layer: CANAL_SOUNDS.flow,
+    layerShare: TRICKLE,
     geometry: empty,
     c0: 0,
     c1: 0,
@@ -612,10 +618,13 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLe
           b.at = level.drift;
           glitch(play, 1);
           toast(play, `${counted(b.changes, 'change')} merged`);
+          sound(play, CANAL_SOUNDS.pipe, pipePitch(level.branches.indexOf(b)));
         }
         if (b.open) b.pour = Math.min(1, b.pour + dt * POUR);
       }
       level.rise = Math.min(poured() / Math.max(1, total), level.rise + dt * RISE);
+      const opened = level.branches.filter((b) => b.open).length;
+      level.layerShare = TRICKLE + (1 - TRICKLE) * (opened / Math.max(1, level.branches.length));
       if (!level.done) {
         level.counted = level.branches.reduce((sum, b) => sum + (b.open ? b.changes : 0), 0);
         if (ch.x >= level.panel - 6) {
@@ -623,13 +632,16 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLe
           level.counted = total;
           glitch(play, 3);
           toast(play, 'Merged to main');
+          sound(play, CANAL_SOUNDS.merged);
         }
       }
       level.flood = Math.min(1, level.flood + dt * (level.done ? 0.5 : 0));
       level.open = Math.min(1, level.open + dt * (level.done ? 1 / PUMPS_START : 0));
       level.clock = play.T;
       level.drift += dt * DRIFT * (1 + 2.5 * level.flood);
+      const fell = level.fall;
       waterFall(play, dt, Math.round(level.surface(ch.x)) + 4);
+      if (!fell && level.fall) sound(play, CANAL_SOUNDS.splash);
     },
     back(frame) {
       intBack(frame);

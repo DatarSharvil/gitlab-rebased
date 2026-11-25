@@ -28,11 +28,13 @@ import { COARSE, controlFor, controlOf, PHONE_SIDEWAYS, PORTRAIT_TOUCH } from '.
 import { Vb } from './game/kitPalette';
 import { arrivalAnnouncement } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
+import { RUNNER_SOUNDS, type RunnerSound, runnerSounds } from './game/runnerSound';
 import { cssSize, fitView as fitted, sameView, type View } from './game/view';
 import { encodeName } from './game/wipe';
 import { type Invitation, pillOf } from './invitation';
 import LevelCaption from './LevelCaption.vue';
 import PlayYourOwn from './PlayYourOwn.vue';
+import { soundSwitch } from './soundSwitch';
 import type { StoryLevel } from './storyLevels';
 import TouchPad from './TouchPad.vue';
 import { clearOfCaption } from './tipClearance';
@@ -95,6 +97,38 @@ const tipBox = ref<HTMLElement>();
 const canvasSize = ref({ width: '0px', height: '0px' });
 
 let play: Play | undefined;
+
+const sounds = runnerSounds();
+const { on: soundOn, toggle: onSound, sync: syncSound } = soundSwitch();
+syncSound();
+watch(soundOn, (now) => sounds.mute(!now), { immediate: true });
+
+const SOUNDED: readonly Level['id'][] = [
+  'boot',
+  'first-commit',
+  'boardwalk',
+  'glow-water',
+  'duo-bay',
+  'first-light',
+  'camp',
+  'beacons',
+  'big-climb',
+  'stilt-village',
+  'complex',
+  'canal',
+  'achievements',
+  'your-class',
+];
+const looping: { ambient?: RunnerSound; layer?: RunnerSound } = {};
+
+const under = (slot: keyof typeof looping, next: RunnerSound | undefined, share = 1) => {
+  const now = looping[slot];
+  if (now && now !== next) sounds.stop(now);
+  looping[slot] = next;
+  if (!next) return;
+  sounds.share(next, share);
+  sounds.play(next);
+};
 
 const reduced = useReducedMotion();
 watch(reduced, (still) => {
@@ -246,7 +280,9 @@ const sync = (now: Play, live: boolean) => {
       toast.value = null;
       if (live) speak(arrivalAnnouncement(story));
     } else if (live && event.kind === 'announce') speak(event.text);
-    else if (live && event.kind === 'beamed-out' && onBeamedOut)
+    else if (event.kind === 'sound') {
+      if (live && SOUNDED.includes(now.level.id)) sounds.play(event.sound, event.pitch);
+    } else if (live && event.kind === 'beamed-out' && onBeamedOut)
       onBeamedOut({
         got: collected(now),
         at: runnerOnScreen(now),
@@ -254,6 +290,11 @@ const sync = (now: Play, live: boolean) => {
       });
     else if (live && event.kind === 'beamed-out') window.setTimeout(() => enter(now, now.level), BEAT_AFTER_BEAM_OUT);
   }
+  const sounded = live && SOUNDED.includes(now.level.id);
+  if (sounded && now.runner.glide) sounds.play(RUNNER_SOUNDS.glide);
+  else sounds.stop(RUNNER_SOUNDS.glide);
+  under('ambient', sounded ? now.level.ambient : undefined, now.level.ambientShare);
+  under('layer', sounded ? now.level.layer : undefined, now.level.layerShare);
   placeTip(now);
   placeToast(now);
 };
@@ -357,9 +398,14 @@ const keyDown = (event: KeyboardEvent) => {
   const control = controlFor(event);
   if (!control || !play || paused) return;
   event.preventDefault();
+  sounds.wake();
   live();
   if (control === 'restart') {
     if (!event.repeat) onRestart();
+    return;
+  }
+  if (control === 'sound') {
+    if (!event.repeat) onSound();
     return;
   }
   if (control === 'skip') {
@@ -372,7 +418,7 @@ const keyDown = (event: KeyboardEvent) => {
 
 const keyUp = (event: KeyboardEvent) => {
   const control = controlOf(event.key);
-  if (!play || !control || control === 'restart' || control === 'skip' || paused) return;
+  if (!play || !control || control === 'restart' || control === 'skip' || control === 'sound' || paused) return;
   play.held[control] = false;
 };
 
@@ -384,6 +430,7 @@ const letGo = () => {
 
 const hold = (thumb: 'left' | 'right' | 'jump', down: boolean) => {
   if (!play || paused) return;
+  sounds.wake();
   live();
   if (thumb === 'jump') {
     if (down) pressJump(play);
@@ -409,6 +456,9 @@ watch(
   (now) => {
     if (!now) return live();
     loop.stop();
+    sounds.stop(RUNNER_SOUNDS.glide);
+    under('ambient', undefined);
+    under('layer', undefined);
     letGo();
   },
 );
@@ -439,6 +489,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   loop.stop();
+  sounds.retire();
   clearTimeout(speaking);
   window.removeEventListener('keydown', keyDown);
   window.removeEventListener('keyup', keyUp);
@@ -461,6 +512,8 @@ onUnmounted(() => {
       :toast="toast"
       :toast-at="toastAt"
       :menu="onMenu !== undefined"
+      :sound="soundOn"
+      @sound="onSound"
       @skip="onSkip"
       @restart="onRestart"
       @menu="askForMenu"

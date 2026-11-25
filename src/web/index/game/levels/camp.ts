@@ -2,7 +2,8 @@
 import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, puff, shade, soft, stars } from '../atmosphere';
-import { glitch, type Level, type Play, toast } from '../engine';
+import { blockPitch, CAMP_SOUNDS } from '../campSound';
+import { glitch, type Level, type Play, sound, toast } from '../engine';
 import { bush, canopy, grass, vineL } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eo, GROUND, MOSS, mixc, NIGHT_V, SKY_N2, TERR, TRK_N, Vb } from '../kitPalette';
@@ -106,6 +107,7 @@ export const camp = (story: CampStory): CampLevel => {
     kitId: 7,
     name: story.name,
     moteN: 0.7,
+    ambient: CAMP_SOUNDS.ambient,
     geometry: empty,
     hut: { x: 0, w: 0, h: 0, roofY: 0 },
     fire: { x: 0, on: false, lit: 0 },
@@ -304,11 +306,13 @@ export const camp = (story: CampStory): CampLevel => {
         F.on = true;
         glitch(play, 2);
         toast(play, 'Camp made');
+        sound(play, CAMP_SOUNDS.fire);
         const smoke = level.geometry.emit[0];
         if (smoke) smoke.rate = 1.4;
       }
       if (!F.on) return;
       F.lit = Math.min(1, F.lit + dt);
+      const before = level.litN;
       for (const bl of level.blocks) {
         if (bl.i >= lit) continue;
         if (!bl.on && F.lit * SPREAD - bl.i * stagger > 0) {
@@ -318,7 +322,11 @@ export const camp = (story: CampStory): CampLevel => {
         if (bl.on) bl.lit = Math.min(1, bl.lit + dt * 2.5);
       }
       level.counted = Math.min(here, level.litN * per);
-      if (!level.done && level.litN >= lit) level.done = true;
+      if (level.litN > before) sound(play, CAMP_SOUNDS.block, blockPitch(before, lit));
+      if (!level.done && level.litN >= lit) {
+        level.done = true;
+        sound(play, CAMP_SOUNDS.made);
+      }
     },
     back(frame) {
       const { X, W, H, cx } = frame;

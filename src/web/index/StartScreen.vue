@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { measure } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedDisclosureDropdown from '../components/rebased/RebasedDisclosureDropdown.vue';
@@ -8,11 +8,13 @@ import BugRun from '../sideQuest/bugRun/BugRun.vue';
 import type { Board } from '../sideQuest/bugRun/board';
 import GateCanvas from './GateCanvas.vue';
 import GameLockup from './game/GameLockup.vue';
+import { GATE } from './gateSound';
 import './startMenu.css';
 import './game/gameTokens.css';
 import { padded } from './game/levelText';
 import { type Invitation, pillOf } from './invitation';
 import PlayYourOwn from './PlayYourOwn.vue';
+import { pageSound } from './pageSound';
 import { cursorAfter, focusAfter, type MenuChoice, menuOf } from './startMenu';
 import type { StoryLevel } from './storyLevels';
 
@@ -56,6 +58,17 @@ const hrefs = computed(
 );
 
 const view = ref<'menu' | 'levels' | 'bugRunMenu' | 'bugRun'>('menu');
+
+const sound = pageSound();
+/** The gate's track plays under the menus. Bug run, opened from here, has its own track and its own sound control. */
+watch(
+  view,
+  (shown) => {
+    sound.stand(shown === 'bugRun' ? undefined : GATE.ambient);
+    sound.yield(shown === 'bugRun');
+  },
+  { immediate: true },
+);
 const at = ref(0);
 const nav = useTemplateRef<HTMLElement>('nav');
 
@@ -89,6 +102,7 @@ const play = () => {
 };
 
 const pick = (index: number) => {
+  sound.play(GATE.enter);
   if (index === 0) return play();
   measure('story_start', { from: 'level' });
   emit('level', index);
@@ -108,7 +122,12 @@ const CHOSEN: Record<MenuChoice, () => unknown> = {
   leaderboard: () => undefined,
 };
 
-const choose = (choice: MenuChoice) => void CHOSEN[choice]();
+const OPENS: ReadonlySet<MenuChoice> = new Set(['levels', 'bugRun']);
+
+const choose = (choice: MenuChoice) => {
+  sound.play(OPENS.has(choice) && (choice !== 'bugRun' || bugRunMenu.value) ? GATE.opened : GATE.enter);
+  void CHOSEN[choice]();
+};
 
 interface Row {
   key: string;
@@ -141,6 +160,8 @@ const submenu = computed((): { title: string; from: MenuChoice; rows: Row[] } | 
 });
 
 const back = () => {
+  if (!submenu.value && !fromLevel) return;
+  sound.play(GATE.shut);
   if (submenu.value) void backTo(submenu.value.from);
   else if (fromLevel) emit('resume');
 };
@@ -155,12 +176,15 @@ const moved = (event: KeyboardEvent) => {
   const to = cursorAfter(event.key, at.value, items().length);
   if (to === undefined) return;
   event.preventDefault();
+  if (to !== at.value) sound.play(GATE.moved);
   focusAt(to);
 };
 
 // A browser fires mouseenter, never mousemove, at an element that appears under a pointer at rest.
 const pointed = (index: number) => {
-  if (at.value !== index) focusAt(index, { preventScroll: true });
+  if (at.value === index) return;
+  sound.play(GATE.moved);
+  focusAt(index, { preventScroll: true });
 };
 
 watch(menu, async (now, was) => {
@@ -172,7 +196,12 @@ watch(menu, async (now, was) => {
   focusAt(at.value, { preventScroll: true });
 });
 
-onMounted(() => focusAt(0, { preventScroll: true }));
+onMounted(() => {
+  sound.listen();
+  focusAt(0, { preventScroll: true });
+});
+
+onUnmounted(() => sound.leave());
 </script>
 
 <template>
@@ -252,6 +281,15 @@ onMounted(() => focusAt(0, { preventScroll: true }));
         <PlayYourOwn v-if="pill && !submenu" class="pill" :pill="pill" />
       </div>
 
+      <RebasedButton
+        class="gsound"
+        category="tertiary"
+        :aria-pressed="sound.on.value"
+        aria-keyshortcuts="M"
+        @click="sound.toggle"
+        >Sound <span class="state" aria-hidden="true">{{ sound.on.value ? 'on' : 'off' }}</span>
+        <kbd aria-hidden="true">M</kbd></RebasedButton
+      >
       <p class="keys" aria-hidden="true">
         <span><kbd>↑</kbd><kbd>↓</kbd> select</span><span><kbd>⏎</kbd> confirm</span>
         <span v-if="submenu || fromLevel"><kbd>esc</kbd> {{ submenu ? 'back' : 'continue' }}</span>
@@ -409,6 +447,34 @@ onMounted(() => focusAt(0, { preventScroll: true }));
 }
 .pill {
   margin-top: 20px;
+}
+.gsound {
+  position: absolute;
+  left: max(24px, var(--sl));
+  bottom: calc(22px + var(--sb));
+  z-index: 1;
+  min-height: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 0;
+  background: rgba(15, 14, 19, 0.8);
+  color: var(--fg2);
+  font: 500 11px / 1 var(--f-mono);
+  letter-spacing: 0.06em;
+}
+.gsound:hover {
+  background: rgba(15, 14, 19, 0.8);
+  color: var(--fg);
+}
+.gsound:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.gsound .state {
+  display: inline-block;
+  min-width: 3ch;
+  color: var(--fg);
 }
 .keys {
   position: absolute;

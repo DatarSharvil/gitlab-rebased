@@ -14,6 +14,8 @@ describe('controlOf', () => {
     ['R', 'restart'],
     ['n', 'skip'],
     ['N', 'skip'],
+    ['m', 'sound'],
+    ['M', 'sound'],
   ])('reads %j as %s', (key, control) => {
     expect(controlOf(key)).toBe(control);
   });
@@ -61,6 +63,14 @@ describe('controlFor', () => {
 
   it.each(['BODY', 'CANVAS', 'BUTTON'])('skips on N while a %s has focus', (tagName) => {
     expect(press('n', {}, tagName)).toBe('skip');
+  });
+
+  it.each(['INPUT', 'TEXTAREA', 'SELECT'])('leaves M to a focused %s', (tagName) => {
+    expect([press('m', {}, tagName), press('M', {}, tagName)]).toEqual([undefined, undefined]);
+  });
+
+  it.each(['BODY', 'CANVAS', 'BUTTON'])('turns the sound on or off on M while a %s has focus', (tagName) => {
+    expect(press('m', {}, tagName)).toBe('sound');
   });
 });
 

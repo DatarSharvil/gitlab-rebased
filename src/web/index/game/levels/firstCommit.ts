@@ -2,7 +2,8 @@
 import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { beam, glowAt, mist, shade, soft, stars } from '../atmosphere';
-import { glitch, type Level, type Play, toast } from '../engine';
+import { glitch, type Level, type Play, sound, toast } from '../engine';
+import { FIRST_COMMIT_SOUNDS } from '../firstCommitSound';
 import { bush, grass } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, COLD, eo, GROUND, mixc, NIGHT_V, rgba, TRK_N, Vb } from '../kitPalette';
@@ -80,6 +81,7 @@ export const firstCommit = (story: Pick<StoryLevel, 'id' | 'name' | 'stone'>): F
     kitId: 2,
     name: story.name,
     moteN: 0.4,
+    ambient: FIRST_COMMIT_SOUNDS.ambient,
     geometry: empty,
     stations: {
       outcrop: { x: 0, w: 0, h: 0 },
@@ -239,6 +241,7 @@ export const firstCommit = (story: Pick<StoryLevel, 'id' | 'name' | 'stone'>): F
         level.traced = true;
         glitch(play, 3);
         toast(play, 'First signal traced');
+        sound(play, FIRST_COMMIT_SOUNDS.traced);
         level.geometry.emit.push({ x: St.x + St.w + 7, y: level.geometry.PY - 12, r: 4, rate: 1.2, c: AMB.b });
         level.done = true;
       }

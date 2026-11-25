@@ -3,7 +3,7 @@ import { rng } from '~/shared/seededRandom';
 import { counted as countOf } from '../../phrases';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
-import { glitch, type Level, type Play, toast } from '../engine';
+import { glitch, type Level, type Play, sound, toast } from '../engine';
 import { bush } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eo, mixc, NIGHT_V, Vb, WOOD } from '../kitPalette';
@@ -23,6 +23,7 @@ import {
   waterC,
   wrapX,
 } from '../scenery';
+import { housePitch, STILT_VILLAGE_SOUNDS } from '../stiltVillageSound';
 import { RW } from '../view';
 import { drawSplash, waterFall } from '../water';
 
@@ -97,6 +98,7 @@ export const stiltVillage = (
     kitId: 10,
     name: story.name,
     moteN: 0.5,
+    ambient: STILT_VILLAGE_SOUNDS.ambient,
     geometry: empty,
     houses: [],
     term: { x: 0, y: 0, w: 0, h: 0 },
@@ -246,8 +248,10 @@ export const stiltVillage = (
       for (const h of level.houses) {
         if (!h.on && ch.x > h.x - 30) {
           h.on = true;
-          if (h.i === 0 && story.closest)
+          if (h.i === 0 && story.closest) {
             toast(play, `@${story.closest.username} · ${countOf(story.closest.exchanges, 'exchange')}`);
+            sound(play, STILT_VILLAGE_SOUNDS.closest);
+          } else sound(play, STILT_VILLAGE_SOUNDS.house, housePitch(h.i));
         }
         if (h.on) {
           h.lit = Math.min(1, h.lit + dt * 0.9);
@@ -261,9 +265,12 @@ export const stiltVillage = (
           level.done = true;
           glitch(play, 2);
           toast(play, 'Village lit');
+          sound(play, STILT_VILLAGE_SOUNDS.lit);
         }
       }
+      const fell = level.fall;
       waterFall(play, dt, level.geometry.PY + 12);
+      if (!fell && level.fall) sound(play, STILT_VILLAGE_SOUNDS.splash);
     },
     back(frame) {
       if (!backdrop) return;

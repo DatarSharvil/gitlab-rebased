@@ -2,11 +2,13 @@
 import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, soft } from '../atmosphere';
-import { glitch, type Level, type Play, toast } from '../engine';
+import { BOOT_SOUNDS } from '../bootSound';
+import { glitch, type Level, type Play, sound, toast } from '../engine';
 import { bush } from '../foliage';
 import { bay, contextOf } from '../kitDither';
 import { AMB, B, COLD, GROUND, mixc, NIGHT_V, rgba, Vb } from '../kitPalette';
 import type { Frame, LevelGeometry, Tip } from '../level';
+import { SPLASH } from '../levelSound';
 import { hazard, PLATE, padDraw, plating, slab, termFill, terminal } from '../materials';
 import { type G2, rect } from '../paint';
 import { intBack, interior, washAll } from '../scenery';
@@ -119,6 +121,7 @@ export const boot = (story: Pick<StoryLevel, 'id' | 'name'>): BootLevel => {
     kitId: 1,
     name: story.name,
     moteN: 0.25,
+    ambient: BOOT_SOUNDS.ambient,
     geometry: empty,
     stations: {
       pod: { x: 0 },
@@ -286,10 +289,13 @@ export const boot = (story: Pick<StoryLevel, 'id' | 'name'>): BootLevel => {
         level.booted = true;
         glitch(play, 2);
         toast(play, 'Runner online');
+        sound(play, BOOT_SOUNDS.terminal);
         level.done = true;
       }
       if (level.booted) level.boot = Math.min(1, level.boot + dt * 0.6);
+      const fell = level.fall;
       waterFall(play, dt, level.geometry.PY + 10);
+      if (!fell && level.fall) sound(play, SPLASH);
     },
     back(frame) {
       intBack(frame);

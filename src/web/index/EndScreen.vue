@@ -18,6 +18,7 @@ import type { Drawing } from './game/end/drawList';
 import { emblemArt } from './game/end/emblemArt';
 import { type EndCardSources, endCard, FIRST_PICKS, type StatKey, sampleCard, togglePick } from './game/end/endCard';
 import { paintEndField } from './game/end/endField';
+import { END_SOUNDS } from './game/end/endSound';
 import { type NextContributorLevelSources, nextContributorLevel } from './game/end/nextContributorLevel';
 import { canvasMeasure, paintDrawing } from './game/end/paintCard';
 import {
@@ -37,12 +38,15 @@ import {
 import GameLockup from './game/GameLockup.vue';
 import './game/gameButtons.css';
 import './game/gameTokens.css';
+import { controlFor } from './game/input';
 import { eo } from './game/kitPalette';
 import { COLLECTIBLES } from './game/level';
 import { COLLAPSE } from './game/run';
+import { runnerSounds } from './game/runnerSound';
 import { screenRatio } from './game/view';
 import type { Invitation } from './invitation';
 import { linked, shownCopy } from './phrases';
+import { soundSwitch } from './soundSwitch';
 
 const {
   figures,
@@ -122,6 +126,39 @@ const counted = useCountUp(
 
 const reduced = useReducedMotion();
 let focusing = 0;
+
+const sounds = runnerSounds();
+const { on: soundOn, toggle: toggleSound, sync: syncSound } = soundSwitch();
+watch(soundOn, (now) => sounds.mute(!now), { immediate: true });
+let arrived = false;
+
+/** The sound starts with the screen if the reader has pressed something already, and on their first press if not. */
+const sounding = () => {
+  sounds.play(END_SOUNDS.track);
+  if (arrived || navigator.userActivation?.hasBeenActive === false) return;
+  arrived = true;
+  sounds.play(END_SOUNDS.arrival);
+};
+
+watch(
+  () => leaving,
+  (going) => {
+    if (going) sounds.play(END_SOUNDS.collapse);
+  },
+);
+
+const pressedKey = (event: KeyboardEvent) => {
+  if (!event.isTrusted) return;
+  sounds.wake();
+  sounding();
+  if (!event.repeat && controlFor(event) === 'sound') toggleSound();
+};
+
+const pressedPointer = (event: Event) => {
+  if (!event.isTrusted) return;
+  sounds.wake();
+  sounding();
+};
 let ready = false;
 let animating = 0;
 let thumbing = 0;
@@ -189,6 +226,7 @@ const intro = (first: boolean) => {
     requestAnimationFrame(() => {
       stage.value = 'sweep';
       liveOn.value = true;
+      sounds.play(first ? END_SOUNDS.card : END_SOUNDS.look);
       const start = performance.now();
       let last = Number.NEGATIVE_INFINITY;
       const tick = (now: number) => {
@@ -238,6 +276,7 @@ const shownValue = (index: number, value: number | string | undefined) =>
 
 const pick = (key: StatKey) => {
   picks.value = togglePick(picks.value, key);
+  sounds.play(picks.value.includes(key) ? END_SOUNDS.picked : END_SOUNDS.dropped);
 };
 
 const view = (key: ArchetypeKey | null) => {
@@ -246,6 +285,7 @@ const view = (key: ArchetypeKey | null) => {
 
 const toggleArchetypes = () => {
   archOpen.value = !archOpen.value;
+  sounds.play(archOpen.value ? END_SOUNDS.opened : END_SOUNDS.shut);
 };
 
 const say = async (action: () => Promise<string>) => {
@@ -253,6 +293,7 @@ const say = async (action: () => Promise<string>) => {
   busy.value = true;
   try {
     note.value = await action();
+    if (note.value) sounds.play(END_SOUNDS.shared);
   } finally {
     busy.value = false;
   }
@@ -406,6 +447,10 @@ const watchCard = () => {
 };
 
 onMounted(async () => {
+  syncSound();
+  sounding();
+  window.addEventListener('keydown', pressedKey, true);
+  window.addEventListener('pointerdown', pressedPointer, true);
   paintField();
   window.addEventListener('resize', paintField);
   await fontsLoaded();
@@ -420,10 +465,14 @@ onMounted(async () => {
   );
   requestAnimationFrame(() => {
     on.value = true;
+    if (!reduced.value) sounds.play(END_SOUNDS.tally);
   });
 });
 
 onUnmounted(() => {
+  sounds.retire();
+  window.removeEventListener('keydown', pressedKey, true);
+  window.removeEventListener('pointerdown', pressedPointer, true);
   clearTimeout(focusing);
   window.removeEventListener('resize', paintField);
   stopLive();
@@ -441,9 +490,21 @@ onUnmounted(() => {
     aria-labelledby="endh"
   >
     <canvas ref="field" class="endbg" aria-hidden="true" />
-    <div class="endchrome" aria-hidden="true">
-      <span class="lk"><GameLockup /></span>
-      <span v-if="played" class="fol">{{ levels }}<i> / {{ levels }}</i> · run complete</span>
+    <div class="endchrome">
+      <span class="lk" aria-hidden="true"><GameLockup /></span>
+      <span class="endright">
+        <RebasedButton
+          class="endsound"
+          category="tertiary"
+          size="small"
+          :aria-pressed="soundOn"
+          aria-keyshortcuts="M"
+          @click="toggleSound"
+          >Sound <span class="state" aria-hidden="true">{{ soundOn ? 'on' : 'off' }}</span>
+          <kbd aria-hidden="true">M</kbd></RebasedButton
+        >
+        <span v-if="played" class="fol" aria-hidden="true">{{ levels }}<i> / {{ levels }}</i> · run complete</span>
+      </span>
     </div>
     <div class="ex">
       <div class="infocol">
@@ -659,6 +720,37 @@ onUnmounted(() => {
 .endchrome .lk {
   display: block;
   height: 20px;
+}
+.endright {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.endsound {
+  position: relative;
+  z-index: 2;
+  min-height: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg2);
+  font: 500 10px / 1 var(--f-mono);
+  letter-spacing: 0.08em;
+}
+.endsound:hover {
+  background: transparent;
+  color: var(--fg);
+}
+.endsound:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.endsound .state {
+  display: inline-block;
+  min-width: 3ch;
+  color: var(--fg);
 }
 .end.on {
   opacity: 1;

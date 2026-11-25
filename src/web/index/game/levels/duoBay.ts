@@ -2,7 +2,8 @@
 import { rng } from '~/shared/seededRandom';
 import type { StoryContext, StoryLevel } from '../../storyLevels';
 import { glowAt, mist, puff, soft } from '../atmosphere';
-import { glitch, type Level, type Play, toast } from '../engine';
+import { DUO_BAY_SOUNDS, letterPitch } from '../duoBaySound';
+import { glitch, type Level, type Play, sound, toast } from '../engine';
 import { contextOf, ditherV } from '../kitDither';
 import { COLD, clamp, eo, FAM, HC, mixc, rgba, STONE, Vb } from '../kitPalette';
 import type { Frame, LevelGeometry } from '../level';
@@ -73,6 +74,7 @@ export const duoBay = (
     kitId: 5,
     name: story.name,
     moteN: 0.8,
+    ambient: DUO_BAY_SOUNDS.ambient,
     geometry: empty,
     tape: tapeOf(context.reader.username, letters.count),
     rail: { x0: 0, x1: 0, y: 0, h: 0 },
@@ -176,9 +178,16 @@ export const duoBay = (
       const ch = play.runner;
       const { x0, x1 } = level.rail;
       const want = clamp((ch.x - x0) / (x1 - x0)) * letters.count;
-      if (want > level.punched) level.punched = Math.min(letters.count, Math.floor(want) + 1);
+      if (want > level.punched) {
+        level.punched = Math.min(letters.count, Math.floor(want) + 1);
+        const letter = level.tape[level.punched - 1] ?? ' ';
+        if (letter !== ' ') sound(play, DUO_BAY_SOUNDS.letter, letterPitch(charBits(letter)));
+      }
       for (const c of level.cons) {
-        if (!c.on && Math.abs(ch.x - c.x) < 30) c.on = true;
+        if (!c.on && Math.abs(ch.x - c.x) < 30) {
+          c.on = true;
+          sound(play, DUO_BAY_SOUNDS.construct);
+        }
         if (c.on) c.lit = Math.min(1, c.lit + dt * 2);
       }
       if (!level.done) {
@@ -187,6 +196,7 @@ export const duoBay = (
           level.done = true;
           glitch(play, 2);
           toast(play, 'Chorus read');
+          sound(play, DUO_BAY_SOUNDS.chorus);
         }
       }
     },

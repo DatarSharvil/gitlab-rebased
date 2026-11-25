@@ -1,4 +1,4 @@
-export type Control = 'left' | 'right' | 'jump' | 'restart' | 'skip';
+export type Control = 'left' | 'right' | 'jump' | 'restart' | 'skip' | 'sound';
 
 const CONTROLS: Readonly<Record<string, Control>> = {
   ArrowLeft: 'left',
@@ -15,6 +15,8 @@ const CONTROLS: Readonly<Record<string, Control>> = {
   R: 'restart',
   n: 'skip',
   N: 'skip',
+  m: 'sound',
+  M: 'sound',
 };
 
 export const controlOf = (key: string): Control | undefined => CONTROLS[key];
@@ -39,7 +41,7 @@ export const controlFor = (
   if (event.ctrlKey || event.metaKey || event.altKey) return undefined;
   if (event.key === ' ' && ownsKeys(event.target)) return undefined;
   const control = controlOf(event.key);
-  return control === 'skip' && takesText(event.target) ? undefined : control;
+  return (control === 'skip' || control === 'sound') && takesText(event.target) ? undefined : control;
 };
 
 export const PORTRAIT_TOUCH = '(orientation: portrait) and (pointer: coarse)';

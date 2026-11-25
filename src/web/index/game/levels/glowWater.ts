@@ -2,11 +2,13 @@
 import { rng } from '~/shared/seededRandom';
 import type { GlowBud, StoryLevel } from '../../storyLevels';
 import { glowAt, mist, type Star, shade, soft, stars } from '../atmosphere';
-import { glitch, inCone, type Level, type Play, toast } from '../engine';
+import { glitch, inCone, type Level, type Play, sound, toast } from '../engine';
 import { bush, vineL } from '../foliage';
+import { budPitch, GLOW_WATER_SOUNDS } from '../glowWaterSound';
 import { bay, ditherV } from '../kitDither';
 import { B, BR, eo, type Foliage, GRN, GROUND, type Hex, MOSS, mixc, rgba, TAU, type Trunk, Vb } from '../kitPalette';
 import type { Built, Frame, LevelGeometry } from '../level';
+import { SPLASH } from '../levelSound';
 import { masonry, padDraw, rock, slab } from '../materials';
 import { type G2, rect } from '../paint';
 import {
@@ -104,6 +106,7 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Glo
     kitId: 4,
     name: story.name,
     moteN: 0.9,
+    ambient: GLOW_WATER_SOUNDS.ambient,
     geometry: empty,
     buds: [],
     breaks: [],
@@ -240,9 +243,12 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Glo
     },
     step(dt, play) {
       const ch = play.runner;
-      for (const L of level.buds) {
+      let sounded = false;
+      for (const [i, L] of level.buds.entries()) {
         if (!L.on && (inCone(play, L.x, L.y) || Math.abs(ch.x - L.x) < 16)) {
           L.on = true;
+          if (!sounded) sound(play, GLOW_WATER_SOUNDS.bud, budPitch(i));
+          sounded = true;
           level.litN++;
           level.counted = (level.counted ?? 0) + L.units;
         }
@@ -252,8 +258,11 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Glo
         level.done = true;
         glitch(play, 2);
         toast(play, 'Glow water lit');
+        sound(play, GLOW_WATER_SOUNDS.lit);
       }
+      const fell = level.fall;
       waterFall(play, dt, level.geometry.PY + 12);
+      if (!fell && level.fall) sound(play, SPLASH);
     },
     back(frame) {
       if (!marsh) return;

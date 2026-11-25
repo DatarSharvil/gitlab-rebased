@@ -4,7 +4,7 @@ import { contributorLevelRarity, RARITIES, TOP_CONTRIBUTOR_LEVEL } from '../../.
 import type { AwardFrame } from '../../levelObjects';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, soft } from '../atmosphere';
-import { glitch, type Level, type Play, toast } from '../engine';
+import { glitch, type Level, type Play, sound, toast } from '../engine';
 import { contextOf, ditherV } from '../kitDither';
 import { AMB, B, eo, FAM, GRN, type Hex, mixc, NIGHT_V, rgba, Vb } from '../kitPalette';
 import type { Frame, LevelGeometry } from '../level';
@@ -13,6 +13,7 @@ import { type G2, rect } from '../paint';
 import { digits, duoDraw, glyph } from '../pixelType';
 import { intBack, interior, washAll } from '../scenery';
 import { RW } from '../view';
+import { rarityPitch, reactorOf, WORKSHOP_SOUNDS } from '../workshopSound';
 
 interface Dot {
   x: number;
@@ -293,6 +294,9 @@ const ringY = (PY: number, ceil: number, k: number) => {
   return Math.round(bottom - 8 - (k * (bottom - top - 14)) / (TOP_CONTRIBUTOR_LEVEL - 1));
 };
 
+/** How much of the reactors' hum runs before any of them is lit. */
+const IDLE = 0.2;
+
 export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'copy' | 'place'>): WorkshopLevel => {
   const rows = story.objects?.frames ?? [];
   const tier = story.place?.workshop?.tier ?? null;
@@ -305,6 +309,9 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
     kitId: KIT,
     name: story.name,
     moteN: 0.6,
+    ambient: WORKSHOP_SOUNDS.ambient,
+    layer: WORKSHOP_SOUNDS.hum,
+    layerShare: IDLE,
     geometry: empty,
     loot: [],
     windows: [],
@@ -526,6 +533,7 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
           f.on = true;
           glitch(play, 1);
           if (!full || (f.rarity ?? -1) >= TOASTED_WHEN_FULL) toast(play, f.label);
+          sound(play, reactorOf(f.rarity, RARITIES.length), rarityPitch(f.rarity));
         }
         if (f.on) {
           f.lit = Math.min(1, f.lit + dt * 1.6);
@@ -536,13 +544,19 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
       }
       const core = level.core;
       if (core && tier !== null && fed >= level.loot.length && core.charge < tier) {
+        if (core.charge === 0) sound(play, WORKSHOP_SOUNDS.charging);
+        const was = Math.floor(core.charge);
         core.charge = Math.min(tier, core.charge + dt * 2.4);
+        const now = Math.floor(core.charge);
+        if (now > was && now < tier) sound(play, WORKSHOP_SOUNDS.charge, rarityPitch(now - 1));
         if (core.charge >= tier && !core.named) {
           core.named = true;
           glitch(play, 3);
           toast(play, `Level ${tier} contributor`);
+          sound(play, WORKSHOP_SOUNDS.named);
         }
       }
+      level.layerShare = IDLE + (1 - IDLE) * (lit / Math.max(1, level.loot.length));
       if (level.done) return;
       level.counted = Math.min(total, lit);
       if (lit >= level.loot.length && fed >= lit && (!core || core.named)) {

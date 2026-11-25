@@ -2,6 +2,7 @@ import { rng } from '~/shared/seededRandom';
 import { clamp, heatAt, lerp, TAU } from './kitPalette';
 import { COLLECTIBLES, collectibleIndex, floorBelow, type LevelPlay, type Mote, type Tip } from './level';
 import { RUNNER_BOX, VISOR } from './runnerFrames';
+import { collectedPitch, RUNNER_SOUNDS, type RunnerSound } from './runnerSound';
 import type { View } from './view';
 
 export interface Keys {
@@ -50,7 +51,8 @@ export type GameEvent =
   | { kind: 'toast'; text: string }
   | { kind: 'announce'; text: string }
   | { kind: 'entered' }
-  | { kind: 'beamed-out' };
+  | { kind: 'beamed-out' }
+  | { kind: 'sound'; sound: RunnerSound; pitch: number };
 
 export const SW = RUNNER_BOX.w;
 export const SH = RUNNER_BOX.h;
@@ -156,8 +158,13 @@ export const toast = (play: Play, text: string) => play.events.push({ kind: 'toa
 
 export const announce = (play: Play, text: string) => play.events.push({ kind: 'announce', text });
 
+export const sound = (play: Play, asked: RunnerSound, pitch = 1) =>
+  play.events.push({ kind: 'sound', sound: asked, pitch });
+
 export const teleport = (play: Play, dur: number, rev = false, final = false) => {
   play.tp = { t: 0, dur, g: false, rev, final };
+  if (!rev) sound(play, RUNNER_SOUNDS.beamIn);
+  else sound(play, final && dur >= FINAL_BEAM_OUT ? RUNNER_SOUNDS.finalBeamOut : RUNNER_SOUNDS.beamOut);
 };
 
 const inTransition = (play: Play) => !!play.tp || play.wiping;
@@ -261,11 +268,13 @@ const doJump = (play: Play) => {
     ch.jumps = 1;
     ch.coy = 0;
     play.jumped = true;
+    sound(play, RUNNER_SOUNDS.jump);
   } else if (ch.jumps < 2) {
     ch.vy = -DOUBLE_JUMP_SPEED;
     ch.jumps = 2;
     ch.spin = 0.001;
     play.djumped = true;
+    sound(play, RUNNER_SOUNDS.doubleJump);
   }
 };
 
@@ -389,6 +398,7 @@ const stepCollectible = (play: Play, dt: number) => {
         slot: false,
       };
       announce(play, `${name} collected. Visor range widened.`);
+      sound(play, RUNNER_SOUNDS.collect, collectedPitch(collected(play)));
       glitch(play, 1);
     }
   }
@@ -481,7 +491,10 @@ export const stepPlay = (play: Play, dt: number) => {
   if (Math.abs(ch.vx) > 0.1 && !ch.air) {
     const stride = Math.floor(ch.walk / STRIDE);
     ch.walk += dt;
-    if (fast && Math.floor(ch.walk / STRIDE) !== stride) puff(play, ch.x - ch.face * 5, -ch.face * 14);
+    if (fast && Math.floor(ch.walk / STRIDE) !== stride) {
+      puff(play, ch.x - ch.face * 5, -ch.face * 14);
+      sound(play, RUNNER_SOUNDS.step);
+    }
   }
   for (const p of plats) {
     if (!p.solid) continue;
@@ -509,7 +522,10 @@ export const stepPlay = (play: Play, dt: number) => {
     const floor = ch.vy >= 0 ? floorBelow(plats, ch.x, ch.y, ny) : null;
     if (floor !== null) {
       ch.y = floor;
-      if (ch.vy > LAND_PUFF) for (const side of [-1, 1]) puff(play, ch.x + side * 4, side * 22);
+      if (ch.vy > LAND_PUFF) {
+        for (const side of [-1, 1]) puff(play, ch.x + side * 4, side * 22);
+        sound(play, RUNNER_SOUNDS.land);
+      }
       ch.vy = 0;
       ch.air = 0;
       ch.jumps = 0;

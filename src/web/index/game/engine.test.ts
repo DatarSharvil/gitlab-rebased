@@ -21,6 +21,7 @@ import { bigClimbRoute } from './levels/bigClimbRoute';
 import { type BootLevel, boot } from './levels/boot';
 import { bootRoute } from './levels/bootRoute';
 import { driven } from './playLevel';
+import { collectedPitch, RUNNER_SOUNDS } from './runnerSound';
 
 const BEAMED_IN = 1.3;
 
@@ -310,5 +311,68 @@ describe('the HUD slots', () => {
       { carried: false, popped: undefined },
       { carried: true, popped: SUMMIT_FLAG },
     ]);
+  });
+});
+
+describe('the sounds a play asks for', () => {
+  const asked = (play: Play) => play.events.flatMap((event) => (event.kind === 'sound' ? [event.sound.label] : []));
+  const boots = (options: PlayOptions = {}) => createPlay(boot({ id: 'boot', name: 'Boot' }), options);
+  const settled = (options: PlayOptions = {}) => {
+    const play = driven(boots(options), () => ({}), BEAMED_IN);
+    play.events.splice(0);
+    return play;
+  };
+
+  it('beams in as a level is entered', () => {
+    expect(asked(boots())).toEqual(['Beam in']);
+  });
+
+  it('jumps, jumps again in the air, and lands, in that order', () => {
+    const play = settled();
+    driven(
+      play,
+      (now) => ({ jump: now.T < BEAMED_IN + 0.05 || (now.T > BEAMED_IN + 0.3 && now.T < BEAMED_IN + 0.35) }),
+      2,
+    );
+
+    expect(asked(play)).toEqual(['Jump', 'Double jump', 'Land']);
+  });
+
+  it('steps once a stride while it runs, and not while it stands', () => {
+    const play = settled();
+    driven(play, () => ({}), 1);
+    expect(asked(play)).toEqual([]);
+
+    driven(play, () => ({ right: true }), 1.2);
+    expect(asked(play)).toEqual(['Run', 'Run', 'Run']);
+  });
+
+  it('raises each collect by the number of collectibles held', () => {
+    const play = boots();
+    play.got[SUMMIT_FLAG] = true;
+    driven(play, bootRoute(), 40, (now) => !!now.level.geometry.collectible?.got);
+
+    expect(play.events).toContainEqual({ kind: 'sound', sound: RUNNER_SOUNDS.collect, pitch: collectedPitch(2) });
+  });
+
+  it('beams out of a level, and out of the last one from its pad with the long beam', () => {
+    const { pad } = settled().level.geometry;
+    const fromPad = (play: Play) => {
+      Object.assign(play.runner, { x: pad.x + pad.w / 2, y: pad.y });
+      return driven(
+        play,
+        () => ({}),
+        0.5,
+        (now) => !!now.tp,
+      );
+    };
+    const skipped = (play: Play) => {
+      skip(play);
+      return play;
+    };
+
+    expect(asked(fromPad(settled())).at(-1)).toBe('Beam out');
+    expect(asked(fromPad(settled({ final: true }))).at(-1)).toBe('Final beam out');
+    expect(asked(skipped(settled({ final: true })))).toEqual(['Beam out']);
   });
 });

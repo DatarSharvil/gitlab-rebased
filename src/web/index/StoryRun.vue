@@ -9,6 +9,7 @@ import { type DeepLink, deepLinkOf, fromLoader } from './deepLink';
 import EndScreen from './EndScreen.vue';
 import './game/gameTokens.css';
 import { finishedRun } from './finishedRun';
+import { CARD_SOUNDS, cardPitch } from './game/cardSound';
 import type { Level } from './game/engine';
 import { type BeamedOut, drawFinale, type Finale, finaleOf } from './game/finale';
 import { frameLoop } from './game/frameLoop';
@@ -38,6 +39,7 @@ import {
   stepRun,
   wipeSeconds,
 } from './game/run';
+import { runnerSounds } from './game/runnerSound';
 import { cssSize, fitView as fitted, sameView, type View } from './game/view';
 import {
   drawWipe,
@@ -55,6 +57,7 @@ import LevelCard from './LevelCard.vue';
 import { leftLevel, levelKept } from './leftLevel';
 import StartScreen from './StartScreen.vue';
 import StoryGame from './StoryGame.vue';
+import { soundSwitch } from './soundSwitch';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext, StoryLevel } from './storyLevels';
 import { pageOn, seenBy, storyLevels } from './storyLevels';
@@ -111,6 +114,10 @@ const skipped = ref(false);
 const finished = ref(false);
 
 const reduced = useReducedMotion();
+
+const sounds = runnerSounds();
+const { on: soundOn } = soundSwitch();
+watch(soundOn, (now) => sounds.mute(!now), { immediate: true });
 const invitation = useInvitation();
 const board = useBoard();
 const finishedHere = computed(() => finishedRun(context.reader.username, context.gitlabYear));
@@ -192,7 +199,10 @@ const sync = () => {
   const fade = run.wipe ? wipeAtmosphere(run.wipe.t) : 1;
   if (atmosphere.value !== fade) atmosphere.value = fade;
   const shown = run.wipe?.card ?? false;
-  if (card.value.shown !== shown) card.value = { ...card.value, shown };
+  if (card.value.shown === shown) return;
+  card.value = { ...card.value, shown };
+  if (shown) sounds.play(CARD_SOUNDS.card, cardPitch(run.wipe?.to ?? run.index, levels.length));
+  else if (run.phase !== 'ended') sounds.play(CARD_SOUNDS.wipeOut);
 };
 
 const gateFrame = () => {
@@ -321,8 +331,10 @@ const wipeTo = (index: number) => {
 const toNext = (beamed?: BeamedOut) => {
   if (!run) return;
   if (beamed) got.value = beamed.got;
-  if (levels[run.index + 1]) wipeTo(run.index + 1);
-  else {
+  if (levels[run.index + 1]) {
+    wipeTo(run.index + 1);
+    sounds.play(CARD_SOUNDS.wipeIn);
+  } else {
     const at = beamed?.at ?? { x: view.W / 2, y: view.H / 2 };
     finale = finaleOf(canvasOf, beamed?.frame ?? null, view.W, view.H, at, cardPoint());
   }
@@ -460,6 +472,7 @@ watch(phase, (now) => {
 
 onUnmounted(() => {
   loop.stop();
+  sounds.retire();
   window.removeEventListener('keydown', keyDown);
   resizing?.disconnect();
 });

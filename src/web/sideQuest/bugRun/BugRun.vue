@@ -4,11 +4,14 @@ import { useReducedMotion } from '../../components/composables/useReducedMotion'
 import EnterBar from '../../components/EnterBar.vue';
 import RebasedButton from '../../components/rebased/RebasedButton.vue';
 import { frameLoop } from '../../index/game/frameLoop';
-import { ownsKeys } from '../../index/game/input';
+import { controlFor, ownsKeys } from '../../index/game/input';
+import { RUNNER_SOUNDS, runnerSounds } from '../../index/game/runnerSound';
+import { soundSwitch } from '../../index/soundSwitch';
 import TouchPad from '../../index/TouchPad.vue';
 import '../../index/game/gameButtons.css';
 import '../../index/game/gameTokens.css';
 import { sendRound, useBoard } from './board';
+import { BUG_RUN_SOUNDS, heard, type Seen, seen, swarmShare } from './bugRunSound';
 import { createEffects, drawIcon, drawWorld, type Effects, ICON, type Icon, react, stepEffects } from './draw';
 import PanelCard from './PanelCard.vue';
 import RoundOver from './RoundOver.vue';
@@ -91,12 +94,36 @@ const held: Held = { left: false, right: false, jump: false };
 
 const NOBODY: Held = { left: false, right: false, jump: false };
 
+const sounds = runnerSounds();
+const { on: soundOn, toggle: toggleSound, sync: syncSound } = soundSwitch();
+watch(soundOn, (now) => sounds.mute(!now), { immediate: true });
+let was: Seen = seen(world);
+
+const TRACK_SHARE: Readonly<Record<Phase, number>> = {
+  playing: 1,
+  ending: 0.5,
+  title: 0.55,
+  paused: 0.3,
+  over: 0.5,
+  still: 0,
+};
+
+const underscore = (p: Phase) => {
+  sounds.share(BUG_RUN_SOUNDS.track, TRACK_SHARE[p]);
+  sounds.play(BUG_RUN_SOUNDS.track);
+  sounds.share(BUG_RUN_SOUNDS.swarm, p === 'playing' ? swarmShare(world) : 0);
+  sounds.play(BUG_RUN_SOUNDS.swarm);
+  if (p === 'playing' && world.runner.glide) sounds.play(RUNNER_SOUNDS.glide);
+  else sounds.stop(RUNNER_SOUNDS.glide);
+};
+
 const release = () => Object.assign(held, NOBODY);
 
 const fresh = () => {
   world = createWorld(roundSeed + round, props.tuning);
   fx = createEffects(roundSeed + round);
   round++;
+  was = seen(world);
   score.value = 0;
   endedBy.value = null;
   onTheBoard.value = false;
@@ -111,6 +138,7 @@ const focusMain = async () => {
 const begin = () => {
   fresh();
   release();
+  sounds.play(BUG_RUN_SOUNDS.begin);
   phase.value = 'playing';
   (document.activeElement as HTMLElement | null)?.blur?.();
 };
@@ -118,12 +146,15 @@ const begin = () => {
 const pause = () => {
   if (phase.value !== 'playing') return;
   release();
+  sounds.play(BUG_RUN_SOUNDS.paused);
   phase.value = 'paused';
   focusMain();
 };
 
 const resume = () => {
-  if (phase.value === 'paused') phase.value = 'playing';
+  if (phase.value !== 'paused') return;
+  sounds.play(BUG_RUN_SOUNDS.resumed);
+  phase.value = 'playing';
 };
 
 const howToPlay = (from: OpenedFrom) => {
@@ -147,6 +178,7 @@ const escapeCard = () => {
 const finish = () => {
   phase.value = 'over';
   newBest.value = score.value > 0 && score.value > best.value;
+  sounds.play(newBest.value ? BUG_RUN_SOUNDS.best : BUG_RUN_SOUNDS.over);
   if (newBest.value) {
     best.value = score.value;
     attempt(() => storage().setItem(BEST_KEY, String(score.value)), undefined);
@@ -180,16 +212,25 @@ const paint = () => {
 
 const tick = (dt: number) => {
   const p = phase.value;
-  if (p === 'paused' || p === 'still') return paint();
+  if (p === 'still') return paint();
+  if (p === 'paused') {
+    underscore(p);
+    return paint();
+  }
   if (p === 'title' || p === 'over') world.T += dt;
   carry += dt;
   while (carry >= STEP) {
     carry -= STEP;
-    if (p === 'playing' || p === 'ending') stepWorld(world, STEP, held);
+    if (p === 'playing' || p === 'ending') {
+      stepWorld(world, STEP, held);
+      for (const { sound, pitch } of heard(world, was)) sounds.play(sound, pitch);
+      was = seen(world);
+    }
     react(fx, world, reduced.value);
     stepEffects(fx, STEP);
   }
   score.value = world.score;
+  underscore(p);
   if (p === 'playing' && world.ended) {
     const sentIn = round;
     void sendRound(board.value, world).then((kept) => {
@@ -235,6 +276,7 @@ const press = (control: Control) => {
 
 const keydown = (event: KeyboardEvent) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!event.repeat && controlFor(event) === 'sound') return toggleSound();
   const control = CONTROLS[event.key];
   const onButton = ownsKeys(event.target);
   const p = phase.value;
@@ -284,6 +326,7 @@ const scaleToFit = () => {
 let resizing: ResizeObserver | undefined;
 
 onMounted(() => {
+  syncSound();
   settle();
   scaleToFit();
   resizing = new ResizeObserver(scaleToFit);
@@ -303,6 +346,7 @@ const blurred = () => {
 
 onUnmounted(() => {
   loop.stop();
+  sounds.close();
   resizing?.disconnect();
   window.removeEventListener('keydown', keydown);
   window.removeEventListener('keyup', keyup);
@@ -361,6 +405,17 @@ const paintIcon = (icon: Icon) => (element: unknown) => {
         <div><span class="lb">Score</span><span class="sc">{{ shown }}</span></div>
         <div class="r"><span class="lb">Best</span><span class="sc">{{ bestShown }}</span></div>
       </div>
+      <RebasedButton
+        v-if="phase !== 'still'"
+        class="sound"
+        category="tertiary"
+        size="small"
+        :aria-pressed="soundOn"
+        aria-keyshortcuts="M"
+        @click="toggleSound"
+        >Sound <span class="state" aria-hidden="true">{{ soundOn ? 'on' : 'off' }}</span>
+        <kbd aria-hidden="true">M</kbd></RebasedButton
+      >
       <div v-if="context === 'gather'" class="gather">
         <div class="progress">
           <p class="line" role="status">
@@ -452,6 +507,35 @@ canvas {
   pointer-events: none;
   font: 500 11px / 1 var(--f-mono);
   letter-spacing: 0.06em;
+}
+.sound {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  z-index: 2;
+  min-height: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 0;
+  background: rgba(15, 14, 19, 0.6);
+  color: var(--fg2);
+  font: 500 10px / 1 var(--f-mono);
+  letter-spacing: 0.08em;
+  transform: translateX(-50%);
+}
+.sound:hover {
+  background: rgba(15, 14, 19, 0.6);
+  color: var(--fg);
+}
+.sound:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.sound .state {
+  display: inline-block;
+  min-width: 3ch;
+  color: var(--fg);
 }
 .lb {
   display: block;
@@ -581,6 +665,11 @@ kbd {
   border: 1px solid var(--fg3);
   font: inherit;
   color: var(--fg);
+}
+.sound kbd {
+  margin-left: 2px;
+  padding: 2px 4px 1px;
+  font-size: 10px;
 }
 .touch :deep(.pad) {
   display: flex;

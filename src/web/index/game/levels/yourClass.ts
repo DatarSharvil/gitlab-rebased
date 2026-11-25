@@ -5,7 +5,7 @@ import { type Phrase, plural, spoken } from '../../phrases';
 import type { StoryLevel } from '../../storyLevels';
 import { beam, glowAt, mist, rays, soft } from '../atmosphere';
 import { emblemRelic } from '../end/emblemArt';
-import { announce, collected, glitch, type Level, type Play, toast } from '../engine';
+import { announce, collected, glitch, type Level, type Play, sound, toast } from '../engine';
 import { bay, contextOf, ditherV } from '../kitDither';
 import { AMB, B, COLD, clamp, eo, HC, type Hex, mixc, NIGHT_V, rgba, STONE, TAU, Vb } from '../kitPalette';
 import { COLLECTIBLES, type Frame, type LevelGeometry } from '../level';
@@ -15,6 +15,7 @@ import { type G2, rect } from '../paint';
 import { digits } from '../pixelType';
 import { intBack, interior, washAll } from '../scenery';
 import { RW } from '../view';
+import { YOUR_CLASS_SOUNDS } from '../yourClassSound';
 
 interface Plinth {
   x: number;
@@ -152,6 +153,9 @@ const empty: LevelGeometry = {
   emit: [],
 };
 
+/** How far the music is pulled back as the room dims for the reveal: nearly all of it. */
+const HUSH = 1;
+
 export const yourClass = (story: StoryLevel): YourClassLevel => {
   const archetype = 'archetype' in story ? story.archetype : null;
   const className = archetype ? archetype.title.replace(/^The /, '') : null;
@@ -165,6 +169,10 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
     kitId: 13,
     name: story.name,
     moteN: 0.5,
+    ambient: YOUR_CLASS_SOUNDS.ambient,
+    ambientShare: 1,
+    layer: YOUR_CLASS_SOUNDS.assembly,
+    layerShare: 0,
     geometry: empty,
     archetype,
     className,
@@ -376,10 +384,13 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
         level.counted = Math.round(level.asm * 100);
       }
       level.dimK = level.done ? Math.max(0, level.dimK - dt * 0.35) : clamp((level.asm - 0.55) / 0.45) * 0.85;
+      level.ambientShare = Math.round((1 - level.dimK * HUSH) * 20) / 20;
+      level.layerShare = !level.done && level.asm > 0 ? Math.round((0.3 + 0.7 * level.asm) * 10) / 10 : 0;
       if (!level.done && level.asm >= 1) {
         level.done = true;
         level.flash = play.still ? 0 : 0.12;
         glitch(play, 4);
+        sound(play, YOUR_CLASS_SOUNDS.reveal);
         level.rev = 0;
         level.flare = 1;
         level.reveal = className ?? undefined;
@@ -411,17 +422,24 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
           level.handoff -= dt;
           if (level.handoff <= 0) {
             level.captionHeld = false;
-            if (className) toast(play, `${className} · your class`);
+            if (className) {
+              toast(play, `${className} · your class`);
+              sound(play, YOUR_CLASS_SOUNDS.named);
+            }
           }
         }
         const Gt = level.gate;
         if (level.handed && (Gt.open > 0 || ch.x > Gt.x - 230)) {
-          if (Gt.open === 0) glitch(play, 2);
+          if (Gt.open === 0) {
+            glitch(play, 2);
+            sound(play, YOUR_CLASS_SOUNDS.gate);
+          }
           Gt.open = Math.min(1, Gt.open + dt * 0.3);
           if (Gt.open > 0.6 && level.geometry.padOff) {
             level.geometry.padOff = false;
             if (beamIn) beamIn.rate = 1.6;
             toast(play, 'The gate is open · step into the beam');
+            sound(play, YOUR_CLASS_SOUNDS.beam);
           }
         }
       }
