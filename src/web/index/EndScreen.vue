@@ -1195,6 +1195,17 @@ small {
     padding-top: 20px;
   }
 }
+@media (min-width: 861px) and (max-height: 780px) {
+  .bento {
+    grid-auto-rows: minmax(72px, auto);
+  }
+  .bento > * {
+    padding: 8px 12px 6px;
+  }
+  .bento b {
+    margin: 8px 0 6px;
+  }
+}
 @media (max-width: 860px) {
   .end {
     padding-inline: max(16px, var(--sl)) max(16px, var(--sr));
