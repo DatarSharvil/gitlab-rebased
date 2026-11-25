@@ -151,10 +151,11 @@ not one, and follows Pajamas. A control follows Pajamas too, except on the start
 the leaderboard page and in the HUD, where it is a `RebasedButton` drawn in the kit's style.
 _Avoid_: hero, custom section, off-system
 
-**Level** — one playable place in the run on the homepage, in the kit's order from Boot to Your class, each a module in
-`src/web/index/game/levels/` handed only its own figures. `storyLevels()` in `src/web/index/storyLevels.ts` decides
-which are shown: Boot and Your class always, any other only where its figure is present and not zero. The run opens on
-Boot and closes on the card. A level's Storybook stories are `Levels/<name>`; a Storybook story is always called
+**Level** — one playable place in the run on the homepage, each a module in `src/web/index/game/levels/` handed only
+its own figures. `storyLevels()` in `src/web/index/storyLevels.ts` decides which are shown: Boot and Your class always,
+any other only where its figure is present and not zero. Its list is the order played: two nights that each end in a
+dawn, then four levels indoors. A level's `kitId` is the kit's number for it, not its place in the run. The run opens
+on Boot and closes on the card. A level's Storybook stories are `Levels/<name>`; a Storybook story is always called
 that in full, never a story.
 _Avoid_: frame, slide, chapter, room, scene, Storybook "story" unqualified, contributor level
 

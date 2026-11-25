@@ -270,8 +270,8 @@ describe('resizing the view mid-level', () => {
     const play = climbed();
     resizePlay(play, { W: 640, H: 360 });
 
-    expect(play.level.geometry.collectible).toMatchObject({ i: 5, seed: 91, got: true });
-    expect(play.got.map((got, index) => (got ? index : -1)).filter((index) => index >= 0)).toEqual([5]);
+    expect(play.level.geometry.collectible).toMatchObject({ i: SUMMIT_FLAG, seed: 91, got: true });
+    expect(play.got.map((got, index) => (got ? index : -1)).filter((index) => index >= 0)).toEqual([SUMMIT_FLAG]);
     play.events.splice(0);
     driven(play, () => ({}), 2);
     expect(play.events.filter((event) => event.kind === 'announce')).toEqual([]);
