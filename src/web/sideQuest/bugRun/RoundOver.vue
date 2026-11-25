@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import EnterBar from '../../components/EnterBar.vue';
 import RebasedButton from '../../components/rebased/RebasedButton.vue';
 import PanelCard from './PanelCard.vue';
+import type { Context } from './titleCard';
 import type { Ending } from './world';
 
 const {
@@ -14,7 +15,7 @@ const {
   onTheBoard = false,
   leaderboard,
 } = defineProps<{
-  context: 'play' | 'gather';
+  context: Context;
   endedBy: Ending | null;
   score: string;
   best: string;
@@ -23,7 +24,7 @@ const {
   leaderboard: string | undefined;
 }>();
 
-const emit = defineEmits<{ again: []; leave: [] }>();
+const emit = defineEmits<{ again: []; 'how-to-play': []; leave: [] }>();
 
 const ENDINGS: Readonly<Record<Ending, string>> = {
   crawler: 'A crawler got you',
@@ -48,6 +49,7 @@ const note = computed(() => {
         >Leaderboard</RebasedButton
       >
     </div>
+    <RebasedButton v-else class="glink" category="tertiary" @click="emit('how-to-play')">How to play</RebasedButton>
   </PanelCard>
 </template>
 

@@ -37,5 +37,10 @@ export const Stopped: Story = { args: { gathering: { kind: 'stopped' } } };
 
 export const Playing: Story = {
   args: { gathering: { kind: 'sets', done: 4, of: 9 } },
-  play: () => void dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })),
+  play: async ({ canvas, userEvent }) => {
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await canvas.findByRole('img', { name: 'Bug run' });
+    await new Promise(requestAnimationFrame);
+    if (canvas.queryByRole('heading', { name: 'Bug run' })) await userEvent.keyboard('{Enter}');
+  },
 };
