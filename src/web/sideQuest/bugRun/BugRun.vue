@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../../components/composables/useReducedMotion';
 import EnterBar from '../../components/EnterBar.vue';
+import RebasedButton from '../../components/rebased/RebasedButton.vue';
 import { frameLoop } from '../../index/game/frameLoop';
 import { ownsKeys } from '../../index/game/input';
 import TouchPad from '../../index/TouchPad.vue';
@@ -11,6 +12,8 @@ import { sendRound, useBoard } from './board';
 import { createEffects, drawIcon, drawWorld, type Effects, ICON, type Icon, react, stepEffects } from './draw';
 import PanelCard from './PanelCard.vue';
 import RoundOver from './RoundOver.vue';
+import { attempt, BEST_KEY, type Remembering } from './storage';
+import { type Context, markSeen, type OpenedFrom, opensOn, type Phase, wayOut } from './titleCard';
 import {
   advance,
   createWorld,
@@ -27,12 +30,9 @@ import {
   type World,
 } from './world';
 
-type Remembering = Pick<Storage, 'getItem' | 'setItem'>;
-type Phase = 'title' | 'playing' | 'paused' | 'ending' | 'over' | 'still';
-
 const props = withDefaults(
   defineProps<{
-    context?: 'play' | 'gather';
+    context?: Context;
     progress?: number;
     done?: boolean;
     status?: string;
@@ -61,17 +61,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{ 'start-run': []; leave: [] }>();
 
-const BEST_KEY = 'rebased:bug-run:best';
-
-// A browser that blocks storage, or Safari in a private window, throws on reaching it.
-const attempt = <T>(reach: () => T, otherwise: T): T => {
-  try {
-    return reach();
-  } catch {
-    return otherwise;
-  }
-};
-
 const storage = () => props.storage ?? localStorage;
 const best = ref(attempt(() => Number(storage().getItem(BEST_KEY)) || 0, 0));
 
@@ -82,6 +71,8 @@ const root = useTemplateRef<HTMLElement>('root');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 
 const phase = ref<Phase>('title');
+const opened = ref<OpenedFrom>('opening');
+const way = computed(() => wayOut(opened.value));
 const score = ref(0);
 const endedBy = ref<Ending | null>(null);
 const newBest = ref(false);
@@ -135,6 +126,24 @@ const resume = () => {
   if (phase.value === 'paused') phase.value = 'playing';
 };
 
+const howToPlay = (from: OpenedFrom) => {
+  opened.value = from;
+  phase.value = 'title';
+  focusMain();
+};
+
+const playFromCard = () => {
+  if (way.value.action === 'begin') return begin();
+  phase.value = 'playing';
+};
+
+const escapeCard = () => {
+  const to = way.value.escape;
+  if (to === 'leave') return emit('leave');
+  phase.value = to;
+  focusMain();
+};
+
 const finish = () => {
   phase.value = 'over';
   newBest.value = score.value > 0 && score.value > best.value;
@@ -155,14 +164,17 @@ const settle = () => {
     phase.value = 'still';
     return;
   }
-  phase.value = props.context === 'play' ? 'title' : 'playing';
+  opened.value = 'opening';
+  phase.value = opensOn(props.context, storage);
+  markSeen(props.context, storage);
   fresh();
 };
 
 const paint = () => {
   const g = canvas.value?.getContext('2d');
   if (!g) return;
-  const runner = phase.value !== 'ending' && phase.value !== 'over';
+  const p = phase.value;
+  const runner = p === 'title' ? way.value.runner : p !== 'ending' && p !== 'over';
   drawWorld(g, world, fx, { reduced: reduced.value, hitboxes: props.hitboxes, runner });
 };
 
@@ -231,9 +243,10 @@ const keydown = (event: KeyboardEvent) => {
     if (event.key === 'Enter' && !onButton) {
       event.preventDefault();
       if (p === 'paused') resume();
+      else if (p === 'title') playFromCard();
       else begin();
     } else if (p === 'paused' && PAUSE.has(event.key)) resume();
-    else if (p === 'title' && event.key === 'Escape') emit('leave');
+    else if (p === 'title' && event.key === 'Escape') escapeCard();
     return;
   }
   if (phase.value !== 'playing') return;
@@ -318,6 +331,9 @@ watch(
 
 watch(() => props.hitboxes, paint);
 
+const CARDS: ReadonlySet<Phase> = new Set(['title', 'paused', 'over']);
+const stripAside = computed(() => props.context === 'gather' && scale.value < 2 && CARDS.has(phase.value));
+
 const stageSize = computed(() => ({ width: `${W * scale.value}px`, height: `${H * scale.value}px` }));
 const shown = computed(() => String(Math.min(9999, score.value)).padStart(4, '0'));
 const bestShown = computed(() => String(Math.min(9999, best.value)).padStart(4, '0'));
@@ -338,7 +354,7 @@ const paintIcon = (icon: Icon) => (element: unknown) => {
 </script>
 
 <template>
-  <div ref="root" :class="['bug-run', 'game-tokens', { touch }]">
+  <div ref="root" :class="['bug-run', 'game-tokens', { touch, 'strip-aside': stripAside }]">
     <div class="stage" :style="stageSize">
       <canvas ref="canvas" :width="W" :height="H" role="img" aria-label="Bug run" />
       <div class="hud" aria-hidden="true">
@@ -365,7 +381,7 @@ const paintIcon = (icon: Icon) => (element: unknown) => {
             <canvas :ref="paintIcon(icon)" :width="ICON.w" :height="ICON.h" aria-hidden="true" />{{ text }}
           </li>
         </ul>
-        <EnterBar @click="begin">Play</EnterBar>
+        <EnterBar @click="playFromCard">{{ way.label }}</EnterBar>
         <span class="hint"
           ><kbd>←</kbd> <kbd>→</kbd> run · <kbd>↑</kbd> jump, twice, hold to glide · <kbd>↓</kbd> drop · <kbd>P</kbd>
           pause</span
@@ -383,6 +399,7 @@ const paintIcon = (icon: Icon) => (element: unknown) => {
         :on-the-board="onTheBoard"
         :leaderboard="board?.leaderboard"
         @again="begin"
+        @how-to-play="howToPlay('over')"
         @leave="emit('leave')"
       />
     </div>
@@ -390,6 +407,7 @@ const paintIcon = (icon: Icon) => (element: unknown) => {
     <div v-else-if="phase === 'paused'" class="panel">
       <PanelCard title="Paused">
         <EnterBar @click="resume">Resume</EnterBar>
+        <RebasedButton class="glink" category="tertiary" @click="howToPlay('paused')">How to play</RebasedButton>
       </PanelCard>
     </div>
 
@@ -495,6 +513,18 @@ canvas {
   height: 100%;
   background: var(--fg);
 }
+.strip-aside .gather {
+  /* A size container is the containing block of its fixed descendants. */
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  width: min(100% - 32px, 720px);
+}
+.strip-aside :deep(.pad) {
+  pointer-events: none;
+}
+.strip-aside :deep(.thumb) {
+  pointer-events: auto;
+}
 .gather .start {
   width: auto;
   height: 28px;
@@ -517,6 +547,9 @@ canvas {
   place-items: center;
   padding: 24px;
   background: rgba(11, 12, 34, 0.72);
+}
+.strip-aside .panel {
+  padding-top: calc(48px + env(safe-area-inset-top, 0px));
 }
 .legend {
   display: grid;

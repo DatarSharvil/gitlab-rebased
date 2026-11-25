@@ -95,7 +95,7 @@ test.describe('a signed-in viewer’s round of Bug run', () => {
     await expect(page.getByRole('link', { name: 'Leaderboard' })).toHaveAttribute('href', '/bug-run/leaderboard');
   });
 
-  test('played on the loader while a year is gathered reaches the board, and says so with no way off the loader', async ({
+  test('played on the loader while a year is gathered shows how to play the first time only, reaches the board, and says so with no way off the loader', async ({
     page,
     context,
     baseURL,
@@ -110,7 +110,13 @@ test.describe('a signed-in viewer’s round of Bug run', () => {
     await page.getByRole('button', { name: `Gather my ${thisYear}` }).click();
     await expect(page.getByRole('heading', { name: `Gathering your ${thisYear}.` })).toBeVisible();
     await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('heading', { name: 'Bug run' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Play Bug run' })).toBeVisible();
+    await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('img', { name: 'Bug run' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bug run' })).toHaveCount(0);
 
     const score = await scoredRunningRight(page, () => page.getByRole('button', { name: 'Play again' }).click());
 

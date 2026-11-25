@@ -101,6 +101,7 @@ watch(
       context="gather"
       v-bind="gameOf(run, year)"
       @start-run="startRun"
+      @leave="playing = false"
     >
       <RebasedButton class="switch" category="tertiary" @click="playing = false">Back to loading</RebasedButton>
     </component>
@@ -111,7 +112,9 @@ watch(
         <GameLockup /><span class="gl-sr-only">GitLab</span>
         <span v-if="greets" class="gname" aria-hidden="true">Rebased {{ thisYear }}</span>
       </p>
-      <RebasedButton v-if="run" class="switch" category="tertiary" @click="startPlaying">Play Bug run</RebasedButton>
+      <RebasedButton v-if="run" class="switch" category="tertiary" @click="startPlaying"
+        ><span class="cue" aria-hidden="true">▶</span>Play Bug run</RebasedButton
+      >
       <p v-if="hud" class="readout" aria-hidden="true" data-hud>{{ hud }}</p>
     </div>
     <div v-show="!playing" class="column">
@@ -211,7 +214,16 @@ watch(
   position: absolute;
   left: 50%;
   top: calc(24px + var(--st));
+  border-color: var(--fg2);
+  color: var(--fg);
   transform: translateX(-50%);
+}
+.hud .switch:hover {
+  border-color: var(--fg);
+}
+.cue {
+  margin-right: 8px;
+  color: var(--acc);
 }
 .readout {
   position: absolute;
