@@ -39,9 +39,11 @@ watch(
       <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em v-if="story.code">{{ story.code }}</em>
     </p>
     <h2 :key="`payoff-${landed}`" :class="{ landed: landed > 0 }"><CaptionPhrases :phrases="caption.headline" /></h2>
-    <p v-if="caption.body || caption.moment" :class="['body', { 'with-moment': caption.moment }]">
-      <span v-if="caption.body" class="said">{{ caption.body }}</span>
-      <span v-if="caption.moment">{{ caption.body && ' ' }}{{ caption.moment }}</span>
+    <p v-if="caption.body.length || caption.moment.length" :class="['body', { 'with-moment': caption.moment.length }]">
+      <span v-if="caption.body.length" class="said"><CaptionPhrases :phrases="caption.body" /></span>
+      <span v-if="caption.moment.length"
+        >{{ caption.body.length ? ' ' : '' }}<CaptionPhrases :phrases="caption.moment" /></span
+      >
     </p>
     <p v-if="caption.counter.length" :key="`step-${steps}`" :class="['counter', { step: steps > 0 }]">
       <CaptionPhrases :phrases="caption.counter" />

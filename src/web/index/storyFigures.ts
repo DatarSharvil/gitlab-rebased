@@ -64,6 +64,8 @@ export interface StorySources {
         projectName: string;
         title: string;
         commitCounts: { author: string }[];
+        webUrl: string;
+        projectFullPath: string;
       },
     AuthoredAggregates
   >;
@@ -71,7 +73,7 @@ export interface StorySources {
     ReviewedAggregates & Exchanged<'publicReviewedMergeRequests'>,
     ReviewedAggregates
   >;
-  issues: IssueBuckets<Issue & Exchanged<'publicIssueRecords'> & { title: string }, Issue>;
+  issues: IssueBuckets<Issue & Exchanged<'publicIssueRecords'> & { title: string; webUrl: string }, Issue>;
   epics: EpicBuckets<Opened & Exchanged<'publicEpicRecords'>, Opened>;
   contributions?: ActivitySources['contributions'];
   awards?: AwardBuckets<JourneyAward, { createdAt: string }>;
@@ -91,6 +93,7 @@ export interface StoryFigures {
   duoReviewedMRs: number;
   firstMergedOn: string | null;
   firstMergedTitle: string | null;
+  firstMergedUrl: string | null;
   contributions: number;
   activeDays: number;
   dailyContributions: number[];
@@ -107,15 +110,16 @@ export interface StoryFigures {
   contributorJourneyTag: JourneyTag | null;
   contributorLevelAwarded: number | null;
   contributorLevelHeld: number | null;
-  longestRoad: { title: string | null; days: number } | null;
-  pipelineMarathon: { title: string | null; pipelines: number; failedJobs: number } | null;
-  mostDiscussed: { title: string; comments: number; others: number } | null;
-  stillOpen: { title: string | null; comments: number } | null;
+  longestRoad: { title: string | null; url: string | null; days: number } | null;
+  pipelineMarathon: { title: string | null; url: string | null; pipelines: number; failedJobs: number } | null;
+  mostDiscussed: { title: string; url: string; comments: number; others: number } | null;
+  stillOpen: { title: string | null; url: string | null; comments: number } | null;
 }
 
 interface ProjectMerges {
   name: string | null;
   merged: number;
+  path: string | null;
 }
 
 const byMergesThenName = (a: ProjectMerges, b: ProjectMerges): number =>
@@ -146,6 +150,9 @@ const atLeast =
 
 const titleOf = (record: { private: true } | { private: false; title: string }): string | null =>
   record.private ? null : record.title;
+
+const urlOf = (record: { private: true } | { private: false; webUrl: string }): string | null =>
+  record.private ? null : record.webUrl || null;
 
 const daysInYear = (year: number) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / DAY_MS;
 
@@ -183,7 +190,9 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
     collaborators.add(mr.authorUsername);
   }
   const mergeHoursThisYear = durationsInHours(mergedThisYear);
-  const projectNames = new Map(publicAuthored.map((mr) => [mr.projectId, mr.projectName || null]));
+  const projects = new Map(
+    publicAuthored.map((mr) => [mr.projectId, { name: mr.projectName || null, path: mr.projectFullPath || null }]),
+  );
   const streak = streakFigures(sources, year, asOf);
   const monthly = monthlyFigures({ ...sources, authoredMergeRequests: merged }, year);
   const days = activityDays(sources, year);
@@ -221,12 +230,16 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
     duoReviewedMRs: publicMerged.filter((mr) => mr.reviewerUsernames.some(isDuo)).length,
     firstMergedOn: first?.mergedAt?.slice(0, 10) ?? null,
     firstMergedTitle: (first && titleOf(first)) || null,
+    firstMergedUrl: (first && urlOf(first)) || null,
     contributions: [...days.values()].reduce((sum, count) => sum + count, 0),
     activeDays: days.size,
     dailyContributions: dailyOf(days, year),
     hourly: timeOfDay.hourly,
     projectMerges: [...sumBy(mergedThisYear, (mr) => mr.projectId)]
-      .map(([projectId, count]) => ({ name: projectNames.get(projectId) ?? null, merged: count }))
+      .map(([projectId, count]) => {
+        const { name, path } = projects.get(projectId) ?? { name: null, path: null };
+        return { name, merged: count, path };
+      })
       .sort(byMergesThenName),
     medianMergeHours: mergeHoursThisYear.length > 0 ? median(mergeHoursThisYear) : null,
     monthlyMerges: monthly.mergeRequestsMerged,
@@ -249,15 +262,29 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
     contributorJourneyTag: journeyTagOf(awardedThisYear, instanceUrl) ?? null,
     contributorLevelAwarded: contributorLevelHeld(awardedThisYear, year, instanceUrl)?.level ?? null,
     contributorLevelHeld: contributorLevelHeld(awards?.publicAwards ?? [], year, instanceUrl)?.level ?? null,
-    longestRoad: road ? { title: titleOf(road.record), days: Math.floor(road.value / DAY_SECONDS) } : null,
+    longestRoad: road
+      ? { title: titleOf(road.record), url: urlOf(road.record), days: Math.floor(road.value / DAY_SECONDS) }
+      : null,
     pipelineMarathon: marathon
-      ? { title: titleOf(marathon.record), pipelines: marathon.value, failedJobs: marathon.record.failedJobCount ?? 0 }
+      ? {
+          title: titleOf(marathon.record),
+          url: urlOf(marathon.record),
+          pipelines: marathon.value,
+          failedJobs: marathon.record.failedJobCount ?? 0,
+        }
       : null,
     mostDiscussed:
       mostDiscussed && !mostDiscussed.record.private
-        ? { title: mostDiscussed.record.title, comments: mostDiscussed.value, others: othersOn(mostDiscussed.record) }
+        ? {
+            title: mostDiscussed.record.title,
+            url: mostDiscussed.record.webUrl,
+            comments: mostDiscussed.value,
+            others: othersOn(mostDiscussed.record),
+          }
         : null,
-    stillOpen: stillOpen ? { title: titleOf(stillOpen.record), comments: stillOpen.value } : null,
+    stillOpen: stillOpen
+      ? { title: titleOf(stillOpen.record), url: urlOf(stillOpen.record), comments: stillOpen.value }
+      : null,
   };
   for (const figure of withheld) figures[figure] = null;
   return figures;

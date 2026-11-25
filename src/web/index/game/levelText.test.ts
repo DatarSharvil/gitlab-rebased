@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DUO_CASES, FIXTURE_YEAR, FIXTURES, MOMENT_CASES } from '../figureFixtures';
-import { spoken } from '../phrases';
+import { linked, linkRuns, spoken } from '../phrases';
 import { storyLevels } from '../storyLevels';
 import { arrivalAnnouncement, captionOf } from './levelText';
 
@@ -17,9 +17,30 @@ describe('captionOf', () => {
   it('captions Boot with its arrival copy and no counter line until the terminal boots', () => {
     const caption = captionOf(bootOf(), false);
     expect(caption.counter).toEqual([]);
-    expect(caption.body).toMatch(
+    expect(spoken(caption.body)).toMatch(
       /this is your year on GitLab, in .+ levels\. Reach the end to see what kind of builder you are\.$/,
     );
+  });
+
+  it('sets the body as one plain text, broken only where a link is', () => {
+    const profile = 'https://gitlab.example/priya.raman';
+    const caption = captionOf(
+      { copy: { arrival: { headline: ['Hi'], body: [[...linked(profile, '@priya.raman'), ', hello.'], ['Bye.']] } } },
+      false,
+    );
+    expect(linkRuns(caption.body)).toEqual([
+      { href: profile, phrases: [{ text: '@priya.raman', key: false, dim: false }] },
+      { phrases: [', hello. Bye.'] },
+    ]);
+    const canal = storyLevels(FIXTURES.guardian.figures, {
+      reader: FIXTURES.guardian.subject,
+      gitlabYear: FIXTURE_YEAR,
+    }).find(({ id }) => id === 'canal');
+    if (!canal) throw new Error('no canal');
+    expect(captionOf(canal, false).body).toEqual([
+      'That’s how long a typical merge request of yours stays open. Each pipe holds some of your 34 changes.',
+    ]);
+    expect(spoken(caption.body)).toBe('@priya.raman, hello. Bye.');
   });
 
   it('prints the tally as one plain phrase, nothing in it set in bold', () => {
@@ -57,11 +78,24 @@ describe('captionOf with a moment', () => {
 
   it('keeps the moment apart from the body, once the level is done, so a short screen can keep it alone', () => {
     const caption = captionOf(boardwalk(), true);
-    expect({ body: caption.body, moment: caption.moment }).toEqual({
+    expect({ body: spoken(caption.body), moment: spoken(caption.moment) }).toEqual({
       body: 'Every one of them merged. Behind you, the way is lit.',
       moment: 'The longest plank, “Ship the next piece of pajamas-adoption-scanner”, took 41 days to lay.',
     });
-    expect(captionOf(boardwalk(), false).moment).toBe('');
+    expect(captionOf(boardwalk(), false).moment).toEqual([]);
+  });
+
+  it('sets the moment as one plain text around its linked title', () => {
+    expect(captionOf(boardwalk(), true).moment).toEqual([
+      'The longest plank, ',
+      {
+        text: '“Ship the next piece of pajamas-adoption-scanner”',
+        key: false,
+        dim: false,
+        href: 'https://gitlab.example/gitlab-org/pajamas-adoption-scanner/-/merge_requests/1',
+      },
+      ', took 41 days to lay.',
+    ]);
   });
 
   it('announces the arrival without the moment', () => {

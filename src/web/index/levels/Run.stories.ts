@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import { FROM_LOADER } from '../deepLink';
-import { DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES, type StoryFixture } from '../figureFixtures';
+import { DUO_CASES, EDGE_CASES, FIXTURE_INSTANCE, FIXTURE_YEAR, FIXTURES, type StoryFixture } from '../figureFixtures';
 import { invite } from '../invitation';
 import StoryRun, { type RunOpening } from '../StoryRun.vue';
 
@@ -16,7 +16,7 @@ const meta = {
   args: { opens: 'boot' },
   render: (args, { parameters }) => {
     const fixture: StoryFixture = parameters.fixture ?? FIXTURES.guardian;
-    const context = { reader: fixture.subject, gitlabYear: FIXTURE_YEAR };
+    const context = { reader: fixture.subject, gitlabYear: FIXTURE_YEAR, instanceUrl: FIXTURE_INSTANCE };
     return () => h(StoryRun, { key: args.opens, figures: fixture.figures, context, opens: args.opens });
   },
 } satisfies Meta<RunArgs>;

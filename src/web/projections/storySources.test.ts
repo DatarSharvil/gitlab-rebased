@@ -81,13 +81,15 @@ describe('storySources', () => {
         'title',
         'reviewerUsernames',
         'commitCounts',
+        'webUrl',
+        'projectFullPath',
       ]),
     );
     expect(keysOf(sources.reviewedMergeRequests.publicMergeRequests)).toEqual(
       new Set(['createdAt', 'commentCounts', 'authorUsername']),
     );
     expect(keysOf(sources.issues.publicIssues)).toEqual(
-      new Set(['createdAt', 'closedAt', 'state', 'commentCount', 'commentCounts', 'title']),
+      new Set(['createdAt', 'closedAt', 'state', 'commentCount', 'commentCounts', 'title', 'webUrl']),
     );
     expect(keysOf(sources.epics.publicEpics)).toEqual(new Set(['createdAt', 'closedAt', 'commentCounts']));
   });

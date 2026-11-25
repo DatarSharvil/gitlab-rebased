@@ -89,7 +89,16 @@ export interface StoryContext {
   reader: Pick<PublishedData['user_info'], 'username' | 'joinedAt'>;
   gitlabYear: string;
   base?: string;
+  instanceUrl?: string;
 }
+
+export const pageOn = (instanceUrl: string | undefined, path: string | null | undefined): string | undefined =>
+  instanceUrl && path ? `${instanceUrl}/${path}` : undefined;
+
+const projectPage = (
+  { instanceUrl }: StoryContext,
+  project: StoryFigures['projectMerges'][number] | undefined,
+): string | undefined => (project?.name ? pageOn(instanceUrl, project.path) : undefined);
 
 export type StoryLevel = LevelBase &
   ({ id: Exclude<LevelId, 'your-class'> } | { id: 'your-class'; archetype: Archetype | null });
@@ -231,16 +240,23 @@ const LEVELS: LevelBuilder[] = [
     objective: 'Boot the runner',
     reads: [],
     code: () => 'SYS/BOOT',
-    copy: (_, { context, total }) => bootCopy(context.reader.username, context.gitlabYear, total),
+    copy: (_, { context, total }) =>
+      bootCopy(
+        context.reader.username,
+        context.gitlabYear,
+        total,
+        pageOn(context.instanceUrl, context.reader.username),
+      ),
   }),
   level({
     id: 'first-commit',
     name: 'First commit',
     objective: 'Trace the first signal',
-    reads: ['firstMergedOn', 'firstMergedTitle', 'totalMergedMRs'],
+    reads: ['firstMergedOn', 'firstMergedTitle', 'firstMergedUrl', 'totalMergedMRs'],
     shown: ({ firstMergedOn, totalMergedMRs }) => firstMergedOn !== null && totalMergedMRs > 0,
     code: ({ firstMergedOn }) => `EVT/DAY-${padded(firstMergedOn ? dayOfYear(firstMergedOn) : 0)}`,
-    copy: ({ firstMergedOn, firstMergedTitle }) => firstCommitCopy(firstMergedOn ?? '', firstMergedTitle),
+    copy: ({ firstMergedOn, firstMergedTitle, firstMergedUrl }) =>
+      firstCommitCopy(firstMergedOn ?? '', firstMergedTitle, firstMergedUrl ?? undefined),
     stone: ({ firstMergedOn }) => (firstMergedOn ?? '').slice(5).replace('-', '/'),
   }),
   level({
@@ -313,7 +329,7 @@ const LEVELS: LevelBuilder[] = [
     reads: ['projectMerges', 'totalMergedMRs'],
     shown: ({ projectMerges, totalMergedMRs }) => (projectMerges[0]?.merged ?? 0) > 0 && totalMergedMRs > 0,
     code: ({ projectMerges }) => `BASE/${padded(projectMerges[0]?.merged ?? 0)}`,
-    copy: campCopy,
+    copy: (figures, { context }) => campCopy(figures, projectPage(context, figures.projectMerges[0])),
     objects: ({ projectMerges, totalMergedMRs }) => {
       const blocks = objectsOf('block', totalMergedMRs);
       const lit = Math.ceil((projectMerges[0]?.merged ?? 0) / blocks.per);
@@ -328,7 +344,11 @@ const LEVELS: LevelBuilder[] = [
     reads: ['projectMerges'],
     shown: ({ projectMerges }) => projectMerges.length > 1,
     code: ({ projectMerges }) => `PRJ/${padded(projectMerges.length - 1)}`,
-    copy: ({ projectMerges }) => beaconsCopy(projectMerges.slice(1)),
+    copy: ({ projectMerges }, { context }) =>
+      beaconsCopy(
+        projectMerges.slice(1),
+        objectsOf('pillar', projectMerges.length - 1).per > 1 ? undefined : projectPage(context, projectMerges[1]),
+      ),
     objects: ({ projectMerges }) => {
       const pillars = objectsOf('pillar', projectMerges.length - 1);
       return {
@@ -356,7 +376,8 @@ const LEVELS: LevelBuilder[] = [
     shown: ({ uniqueCollaborators, topCollaborators }) =>
       uniqueCollaborators > 0 && totalExchanges(topCollaborators) > 0,
     code: ({ topCollaborators }) => `RV/${padded(totalExchanges(topCollaborators))}`,
-    copy: stiltVillageCopy,
+    copy: (figures, { context }) =>
+      stiltVillageCopy(figures, pageOn(context.instanceUrl, figures.topCollaborators[0]?.username)),
     objects: ({ topCollaborators }) => {
       const houses = objectsOf('house', topCollaborators.length);
       const lit = Array.from({ length: houses.count }, (_, i) =>
@@ -380,7 +401,7 @@ const LEVELS: LevelBuilder[] = [
     reads: ['projectMerges', 'uniqueCollaborators', 'issueCount', 'commentCount', 'stillOpen'],
     shown: ({ projectMerges }) => projectMerges.length > 0,
     code: ({ projectMerges, uniqueCollaborators }) => `NET/${padded(projectMerges.length + uniqueCollaborators)}`,
-    copy: complexCopy,
+    copy: (figures, { context }) => complexCopy(figures, projectPage(context, figures.projectMerges[0])),
     place: ({ projectMerges, uniqueCollaborators }) => ({
       network: { towers: projectMerges.length - 1, people: uniqueCollaborators },
     }),

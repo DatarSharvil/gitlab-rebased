@@ -1,7 +1,7 @@
 // Ported from kit 2026-11-08: level 13, Your class (game.js 912-986).
 import { rng } from '~/shared/seededRandom';
 import type { Archetype } from '../../archetype';
-import { type Phrase, plural } from '../../phrases';
+import { type Phrase, plural, spoken } from '../../phrases';
 import type { StoryLevel } from '../../storyLevels';
 import { beam, glowAt, mist, rays, soft } from '../atmosphere';
 import { emblemRelic } from '../end/emblemArt';
@@ -397,7 +397,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
             p: random() * TAU,
             c: HC(random() * 64, play.T),
           });
-        const body = captionOf(story, true).body;
+        const body = spoken(captionOf(story, true).body);
         announce(play, className ? `Your class: ${className}. ${body}` : body);
       }
       if (level.done) {

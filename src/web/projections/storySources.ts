@@ -14,7 +14,15 @@ export const storySources = (data: PublishedData): Omit<StorySources, 'username'
       'pipelineCount',
       'failedJobCount',
     ],
-    publicOnly: ['commentCounts', 'projectName', 'title', 'reviewerUsernames', 'commitCounts'],
+    publicOnly: [
+      'commentCounts',
+      'projectName',
+      'title',
+      'reviewerUsernames',
+      'commitCounts',
+      'webUrl',
+      'projectFullPath',
+    ],
   });
   const reviewedMergeRequests = mergeRequestFields(data.reviewed_merge_requests, {
     shared: ['createdAt'],
@@ -22,7 +30,7 @@ export const storySources = (data: PublishedData): Omit<StorySources, 'username'
   });
   const issues = issueFields(data.issues, {
     shared: ['createdAt', 'closedAt', 'state', 'commentCount'],
-    publicOnly: ['commentCounts', 'title'],
+    publicOnly: ['commentCounts', 'title', 'webUrl'],
   });
   const epics = epicFields(data.epics, { shared: ['createdAt', 'closedAt'], publicOnly: ['commentCounts'] });
   const awards = awardsOf(data);

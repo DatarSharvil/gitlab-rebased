@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { counted, inWords, plural, shownCopy, spoken } from './phrases';
+import { counted, inWords, linked, linkRuns, plural, shownCopy, spoken } from './phrases';
 
 describe('what a frame copy shows', () => {
   it('drops a clause whose figure was withheld, keeping the rest of the body', () => {
@@ -33,6 +33,44 @@ describe('what a frame copy shows', () => {
     expect(copy.body).toEqual([
       [{ text: '0', key: false, dim: false }, ' reviews, ', { text: '2,289', key: false, dim: false }],
     ]);
+  });
+});
+
+describe('a linked phrase', () => {
+  const PLATFORM = 'https://contributors.gitlab.com';
+
+  it('links the words and figures it wraps as one link, spoken as the words alone', () => {
+    const { headline } = shownCopy({
+      headline: ['You are a ', ...linked(PLATFORM, 'Level ', { figure: 3, key: true }, ' contributor'), '.'],
+      body: [],
+    });
+    expect(linkRuns(headline)).toEqual([
+      { phrases: ['You are a '] },
+      {
+        href: PLATFORM,
+        phrases: [
+          { text: 'Level ', key: false, dim: false },
+          { text: '3', key: true, dim: false },
+          { text: ' contributor', key: false, dim: false },
+        ],
+      },
+      { phrases: ['.'] },
+    ]);
+    expect(spoken(headline)).toBe('You are a Level 3 contributor.');
+  });
+
+  it('leaves the words plain where there is no page to link to', () => {
+    expect(linked(undefined, 'A private project', { figure: 3 })).toEqual(['A private project', { figure: 3 }]);
+  });
+
+  it('links to nothing but a web page', () => {
+    const { headline } = shownCopy({ headline: linked('javascript:alert(1)', 'gitlab'), body: [] });
+    expect(linkRuns(headline)).toEqual([{ phrases: [{ text: 'gitlab', key: false, dim: false }] }]);
+  });
+
+  it('keeps a withheld figure withheld inside a link, dropping its clause', () => {
+    const { body } = shownCopy({ headline: [], body: [linked(PLATFORM, { figure: undefined }), ['Kept.']] });
+    expect(body).toEqual([['Kept.']]);
   });
 });
 

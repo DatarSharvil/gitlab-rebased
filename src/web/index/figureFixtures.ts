@@ -8,6 +8,8 @@ export const FIXTURE_YEAR = '2026';
 
 export const READ_ON = new Date('2027-01-01T00:00:00Z');
 
+export const FIXTURE_INSTANCE = 'https://gitlab.example';
+
 type UserInfo = z.infer<typeof userInfoSchema>;
 
 type Sources = Omit<StorySources, 'username' | 'joinedAt'>;
@@ -88,7 +90,9 @@ const DUO = 'gitlabduo';
 const publicProject = (name: string) => ({
   projectId: name,
   projectName: name,
+  projectFullPath: `gitlab-org/${name}`,
   title: `Ship the next piece of ${name}`,
+  webUrl: `${FIXTURE_INSTANCE}/gitlab-org/${name}/-/merge_requests/1`,
   reviewerUsernames: [],
   commitCounts: [],
   commentCounts: [],
@@ -163,7 +167,14 @@ const sourcesOf = (year: ReadersYear): Sources => {
     issues: {
       publicIssues:
         open && !year.openIssue?.private
-          ? [{ ...open, title: 'Rethink how a runner picks its next job', commentCounts: [] }]
+          ? [
+              {
+                ...open,
+                title: 'Rethink how a runner picks its next job',
+                webUrl: `${FIXTURE_INSTANCE}/gitlab-org/gitlab-rebased/-/issues/1`,
+                commentCounts: [],
+              },
+            ]
           : [],
       privateIssues: [...repeated(year.issues ?? 0, ISSUE), ...(open && year.openIssue?.private ? [open] : [])],
     },
@@ -213,7 +224,7 @@ const subject = (id: string, username: string, name: string, joinedAt: string): 
   username,
   name,
   avatarUrl: AVATAR,
-  webUrl: `https://gitlab.example/${username}`,
+  webUrl: `${FIXTURE_INSTANCE}/${username}`,
   joinedAt,
   bio: '',
 });

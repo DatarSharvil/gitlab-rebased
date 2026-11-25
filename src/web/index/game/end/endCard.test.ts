@@ -14,7 +14,7 @@ const year = (overrides: Partial<EndCardSources> = {}): EndCardSources => ({
   uniqueCollaborators: 3,
   contributions: 40,
   activeDays: 22,
-  projectMerges: [{ name: 'a', merged: 10 }],
+  projectMerges: [{ name: 'a', merged: 10, path: 'group/a' }],
   longestStreak: null,
   firstMergedOn: '2026-01-16',
   duoReviewedMRs: 0,

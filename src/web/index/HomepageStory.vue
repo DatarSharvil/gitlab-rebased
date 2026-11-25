@@ -31,6 +31,7 @@ const context = computed<StoryContext>(() => ({
   reader: props.reader,
   gitlabYear: props.gitlabYear,
   base: props.base,
+  instanceUrl: props.instanceUrl,
 }));
 </script>
 

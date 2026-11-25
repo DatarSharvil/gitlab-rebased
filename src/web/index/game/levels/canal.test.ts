@@ -138,9 +138,9 @@ describe('The canal', () => {
     const payoff = captionOf(story, play.level.done, play.level.counted);
 
     expect(spoken(arrival.headline)).toBe('You merge a change in about 19 hours');
-    expect(arrival.body).toMatch(/Each pipe holds some of your 34 changes/);
+    expect(spoken(arrival.body)).toMatch(/Each pipe holds some of your 34 changes/);
     expect(spoken(payoff.headline)).toBe('Everything flows to main');
-    expect(payoff.body).toBe('All 34 changes are on main. Half of them took under 19 hours.');
+    expect(spoken(payoff.body)).toBe('All 34 changes are on main. Half of them took under 19 hours.');
     expect(spoken(payoff.counter)).toBe('34 changes · 19 hours to main');
   });
 
@@ -148,7 +148,7 @@ describe('The canal', () => {
     const story = storyOf({ ...FIXTURES.guardian.figures, medianMergeHours: null });
 
     expect(spoken(captionOf(story, false, 0).headline)).toBe('Your changes flow to main');
-    expect(captionOf(story, true, 34).body).toBe('All 34 changes are on main.');
+    expect(spoken(captionOf(story, true, 34).body)).toBe('All 34 changes are on main.');
     expect(spoken(captionOf(story, true, 34).counter)).toBe('34 changes');
   });
 
@@ -156,17 +156,21 @@ describe('The canal', () => {
     const story = storyOf({ ...FIXTURES.guardian.figures, totalMergedMRs: 1, medianMergeHours: 26 });
 
     expect(spoken(captionOf(story, false, 0).headline)).toBe('Your change merged in 26 hours');
-    expect(captionOf(story, false, 0).body).toBe(
+    expect(spoken(captionOf(story, false, 0).body)).toBe(
       'From opening the merge request to merging it. One pipe pours it into the canal.',
     );
-    expect(captionOf(story, true, 1).body).toBe('Your change is on main. It got there 26 hours after you opened it.');
+    expect(spoken(captionOf(story, true, 1).body)).toBe(
+      'Your change is on main. It got there 26 hours after you opened it.',
+    );
   });
 
   it('names a merge time under an hour in minutes, in every line that carries it', () => {
     const story = storyOf({ ...FIXTURES.guardian.figures, medianMergeHours: 0.4 });
 
     expect(spoken(captionOf(story, false, 0).headline)).toBe('You merge a change in about 24 minutes');
-    expect(captionOf(story, true, 34).body).toBe('All 34 changes are on main. Half of them took under 24 minutes.');
+    expect(spoken(captionOf(story, true, 34).body)).toBe(
+      'All 34 changes are on main. Half of them took under 24 minutes.',
+    );
     expect(spoken(captionOf(story, true, 34).counter)).toBe('34 changes · 24 minutes to main');
   });
 
