@@ -8,6 +8,7 @@ import type { StoryLevel } from './storyLevels';
 const {
   popped = undefined,
   menu = false,
+  sound = true,
   toastAt = null,
 } = defineProps<{
   story: StoryLevel;
@@ -17,9 +18,10 @@ const {
   toast: { text: string; key: number } | null;
   toastAt?: { left: number; top: number } | null;
   menu?: boolean;
+  sound?: boolean;
 }>();
 
-defineEmits<{ skip: []; restart: []; menu: [] }>();
+defineEmits<{ skip: []; restart: []; menu: []; sound: [] }>();
 </script>
 
 <template>
@@ -49,6 +51,19 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
       </ul>
     </div>
     <div class="bottom-right">
+      <RebasedButton
+        category="tertiary"
+        size="small"
+        :class="['control', { off: !sound }]"
+        :aria-pressed="sound"
+        aria-keyshortcuts="M"
+        @click="
+          letGoOfPointer($event);
+          $emit('sound');
+        "
+        >Sound <span class="state" aria-hidden="true">{{ sound ? 'on' : 'off' }}</span>
+        <kbd aria-hidden="true">M</kbd></RebasedButton
+      >
       <RebasedButton
         category="tertiary"
         size="small"
@@ -279,6 +294,14 @@ defineEmits<{ skip: []; restart: []; menu: [] }>();
   outline: 2px solid var(--fg);
   outline-offset: 2px;
   box-shadow: none;
+}
+.control .state {
+  display: inline-block;
+  min-width: 3ch;
+  color: var(--fg);
+}
+.control.off .state {
+  color: var(--fg2);
 }
 .hud .control kbd {
   font-size: 10px;

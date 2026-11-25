@@ -2,6 +2,7 @@ import type { LevelId } from '../storyLevels';
 import type { CanvasOf } from './kitDither';
 import type { Hex } from './kitPalette';
 import type { G2 } from './paint';
+import type { RunnerSound } from './runnerSound';
 import type { View } from './view';
 
 export interface Plat {
@@ -122,6 +123,13 @@ export interface LevelPlay<P> {
   readonly name: string;
   readonly moteN: number;
   readonly captionBand?: boolean;
+  /** The loop that plays under the level for as long as the reader is in it. */
+  readonly ambient?: RunnerSound;
+  /** How much of its volume the ambient loop plays at, from 0 to 1, where a level pulls its music back. */
+  ambientShare?: number;
+  /** A second loop over the ambient one, and how much of its volume it plays at as the level goes on, from 0 to 1. */
+  readonly layer?: RunnerSound;
+  layerShare?: number;
   geometry: LevelGeometry;
   motes: Mote[];
   done: boolean;

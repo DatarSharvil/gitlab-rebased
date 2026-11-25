@@ -2,11 +2,13 @@
 import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
-import { glitch, type Level, type Play, toast } from '../engine';
+import { BOARDWALK_SOUNDS, plankPitch } from '../boardwalkSound';
+import { glitch, type Level, type Play, sound, toast } from '../engine';
 import { bush } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eback, eo, GROUND, lerp, mixc, NIGHT_V, rgba, SKY_N2, TRK_N, Vb, WOOD } from '../kitPalette';
 import type { Frame, LevelGeometry, Plat } from '../level';
+import { SPLASH } from '../levelSound';
 import { flame, hazard, lantern, PLATE, padDraw, plating, rock, slab } from '../materials';
 import { type G2, rect } from '../paint';
 import {
@@ -94,6 +96,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
     kitId: 3,
     name: story.name,
     moteN: 0.5,
+    ambient: BOARDWALK_SOUNDS.ambient,
     captionBand: true,
     geometry: empty,
     planks: [],
@@ -219,6 +222,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
         if (!p.on && ch.x > p.x - RISE_AHEAD) {
           p.on = true;
           level.laid++;
+          sound(play, BOARDWALK_SOUNDS.plank, plankPitch(p.i));
           level.counted = Math.min(total, level.laid * per);
         }
         if (p.on && p.t < 1) {
@@ -231,12 +235,14 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
         level.done = true;
         glitch(play, 2);
         toast(play, 'Boardwalk laid');
+        sound(play, BOARDWALK_SOUNDS.laid);
       }
       if (ch.y > PY + 12 && !level.fall && !play.tp) {
         level.fall = 1;
         level.fT = 0;
         glitch(play, 2);
         toast(play, 'Into the water');
+        sound(play, SPLASH);
         level.splash = { x: ch.x, t: 0 };
       }
       if (level.fall) {

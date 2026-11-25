@@ -2,11 +2,13 @@
 import { rng } from '~/shared/seededRandom';
 import type { Hours, StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
-import { glitch, type Level, type Play, toast } from '../engine';
+import { glitch, type Level, type Play, sound, toast } from '../engine';
+import { FIRST_LIGHT_SOUNDS, hourPitch } from '../firstLightSound';
 import { bush, canopy, grass } from '../foliage';
 import { bay, type CanvasOf, contextOf, ditherV } from '../kitDither';
 import { B, clamp, DAWN, DAWN_V, eo, type Foliage, MOSS, mixc, rgba, TERR, TRK_D, type Trunk, Vb } from '../kitPalette';
 import type { Frame, LevelGeometry, Plat } from '../level';
+import { SPLASH } from '../levelSound';
 import { jag, masonry, padDraw, rock, slab } from '../materials';
 import { type G2, rect } from '../paint';
 import { digits } from '../pixelType';
@@ -168,6 +170,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
     name: story.name,
     moteN: 0.8,
     captionBand: true,
+    ambient: FIRST_LIGHT_SOUNDS.ambient,
     hours,
     geometry: empty,
     dial: { x: 0, r: 0, sweep: 0 },
@@ -248,15 +251,22 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
     step(dt, play) {
       const Dl = level.dial;
       const p = clamp((play.runner.x - (Dl.x - Dl.r - 20)) / (Dl.r * 2 + 40));
+      const was = Math.floor(Dl.sweep);
       Dl.sweep = Math.max(Dl.sweep, p * 24);
+      const hour = Math.min(23, Math.floor(Dl.sweep));
+      if (hour > was && lightsOn(hour)) sound(play, FIRST_LIGHT_SOUNDS.hour, hourPitch(hour - hours.from));
+      else if (hour > was) sound(play, FIRST_LIGHT_SOUNDS.tick);
       for (const n of level.notches) if (n.i <= Dl.sweep) n.lit = Math.min(1, n.lit + dt * 2);
       level.counted = Math.floor(Dl.sweep);
       if (!level.done && Dl.sweep >= readBy) {
         level.done = true;
         glitch(play, 2);
         toast(play, `${PARTS[Math.floor((hours.from + 1) / 6) * 6] ?? 'Morning'} read`);
+        sound(play, FIRST_LIGHT_SOUNDS.read);
       }
+      const fell = level.fall;
       waterFall(play, dt, level.geometry.PY + level.geometry.LH * 0.12);
+      if (!fell && level.fall) sound(play, SPLASH);
     },
     back(frame) {
       const { X, W, H, T, cx } = frame;

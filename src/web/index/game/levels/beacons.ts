@@ -3,7 +3,8 @@ import { rng } from '~/shared/seededRandom';
 import type { Beacon } from '../../levelObjects';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
-import { glitch, type Level, type Play, toast } from '../engine';
+import { BEACONS_SOUNDS, beaconPitch } from '../beaconsSound';
+import { glitch, type Level, type Play, sound, toast } from '../engine';
 import { bush, canopy, grass } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eo, type Foliage, MOSS, mixc, NIGHT_V, rgba, SKY_N2, TAU, TERR, type Trunk, Vb } from '../kitPalette';
@@ -81,6 +82,9 @@ const labelOf = ({ name, merged, projects }: Beacon, i: number) => {
   return `${projects > 1 ? `${named} and ${projects - 1} more` : named} · ${changes(merged)}`;
 };
 
+/** How much of the flames' sound burns before any beacon is lit: the deck's own torches. */
+const EMBERS = 0.25;
+
 export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'copy'>): BeaconsLevel => {
   const rows = story.objects?.beacons ?? [];
   const projects = story.copy.counter?.total ?? rows.reduce((sum, row) => sum + row.projects, 0);
@@ -90,6 +94,9 @@ export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'cop
     kitId: 8,
     name: story.name,
     moteN: 0.6,
+    ambient: BEACONS_SOUNDS.ambient,
+    layer: BEACONS_SOUNDS.flames,
+    layerShare: EMBERS,
     geometry: empty,
     beacons: [],
     ledge: { x: 0, w: 0, h: 0 },
@@ -197,6 +204,8 @@ export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'cop
           b.on = true;
           glitch(play, 1);
           toast(play, b.label);
+          const greatest = b.n >= Math.max(...level.beacons.map((other) => other.n));
+          sound(play, greatest ? BEACONS_SOUNDS.greatBeacon : BEACONS_SOUNDS.beacon, beaconPitch(b.i));
         }
         if (b.on) {
           b.lit = Math.min(1, b.lit + dt * 1.6);
@@ -204,9 +213,13 @@ export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'cop
           counted += rows[b.i]?.projects ?? 1;
         }
       }
+      level.layerShare = EMBERS + (1 - EMBERS) * (n / Math.max(1, level.beacons.length));
       if (!level.done) {
         level.counted = Math.min(projects, counted);
-        if (n >= level.beacons.length) level.done = true;
+        if (n >= level.beacons.length) {
+          level.done = true;
+          sound(play, BEACONS_SOUNDS.lit);
+        }
       }
     },
     back(frame) {

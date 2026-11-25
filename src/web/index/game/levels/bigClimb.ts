@@ -3,7 +3,8 @@ import { rng } from '~/shared/seededRandom';
 import { MONTH_ABBREVIATIONS } from '../../../components/months';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, keyWash, mist, rays, shade, soft, stars } from '../atmosphere';
-import { glitch, inCone, type Level, type Play, toast } from '../engine';
+import { BIG_CLIMB_SOUNDS, monthPitch } from '../bigClimbSound';
+import { glitch, inCone, type Level, type Play, sound, toast } from '../engine';
 import { bush, canopy, grass, monuments, treeSil, vineL } from '../foliage';
 import { contextOf, ditherV } from '../kitDither';
 import { AMB, B, clamp, DAWN, DAWN_V, eo, GROUND, lerp, MOSS, mixc, NIGHT_V, rgba, TERR, Vb } from '../kitPalette';
@@ -121,6 +122,9 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
     kitId: 9,
     name: story.name,
     moteN: 1,
+    ambient: BIG_CLIMB_SOUNDS.ambient,
+    layer: BIG_CLIMB_SOUNDS.thinAir,
+    layerShare: 0,
     geometry: empty,
     stones: [],
     peak: { ...stoneAt(0, 0), rest: 0, top: 0, cur: 0, lift: 0, ride: 0 },
@@ -419,6 +423,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
             if (pk.lift === 0) {
               glitch(play, 1);
               toast(play, `${MONTH_ABBREVIATIONS[pk.i]} · rising`);
+              sound(play, BIG_CLIMB_SOUNDS.rising);
             }
             pk.lift = Math.min(1, pk.lift + dt * (40 / Math.max(1, pk.rest - pk.top)));
           }
@@ -431,6 +436,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
           pk.on = true;
           glitch(play, 3);
           toast(play, `${MONTH_ABBREVIATIONS[pk.i]} · your peak`);
+          sound(play, BIG_CLIMB_SOUNDS.peak);
           level.done = true;
         }
       }
@@ -444,6 +450,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
             E.state = 'up';
             glitch(play, 1);
             toast(play, 'Service lift · rising');
+            sound(play, BIG_CLIMB_SOUNDS.lift);
           }
         } else E.wait = 0;
       } else if (E.state === 'up') {
@@ -454,11 +461,13 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
           if (!s.on && s !== pk && s.y >= E.cur) {
             s.on = true;
             toast(play, `${MONTH_ABBREVIATIONS[s.i]} · ${changes(monthly[s.i] ?? 0)}`);
+            sound(play, BIG_CLIMB_SOUNDS.stone, monthPitch(s.i));
           }
         if (pk.lift < 1 && pk.top >= E.cur - 10) pk.lift = 1;
         if (E.cur <= E.top) {
           E.state = 'top';
           toast(play, 'Summit');
+          sound(play, BIG_CLIMB_SOUNDS.summit);
         }
       }
       for (const s of level.stones) {
@@ -466,12 +475,15 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
         if (!s.on && (standingOn(play, s.x, s.w, s.y) || inCone(play, s.x + s.w / 2, s.y - 4))) {
           s.on = true;
           toast(play, `${MONTH_ABBREVIATIONS[s.i]} · ${changes(monthly[s.i] ?? 0)}`);
+          sound(play, BIG_CLIMB_SOUNDS.stone, monthPitch(s.i));
         }
         if (s.on) s.lit = Math.min(1, s.lit + dt * 1.6);
       }
       if (pk.on) pk.lit = Math.min(1, pk.lit + dt * 1.6);
       level.counted = level.stones.filter((s) => s.on).length;
       if (pk.on) level.flag = Math.min(1, level.flag + dt * 1.2);
+      const foot = level.geometry.spawn.y;
+      level.layerShare = Math.round(clamp((foot - ch.y) / Math.max(1, foot - level.summit.y)) * 20) / 20;
     },
     back(frame) {
       if (!backdrop) return;

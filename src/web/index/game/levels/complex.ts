@@ -3,7 +3,8 @@ import { rng } from '~/shared/seededRandom';
 import { CEILINGS } from '../../levelObjects';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, soft } from '../atmosphere';
-import { glitch, type Level, type Play, toast } from '../engine';
+import { COMPLEX_SOUNDS, towerPitch } from '../complexSound';
+import { glitch, type Level, type Play, sound, toast } from '../engine';
 import { contextOf } from '../kitDither';
 import { AMB, eo, mixc, NIGHT_V, Vb } from '../kitPalette';
 import type { Frame, LevelGeometry } from '../level';
@@ -61,6 +62,9 @@ const WIDEST = 28;
 const shares = (others: number, n: number) =>
   Array.from({ length: n }, (_, i) => Math.round(((i + 1) * others) / n) - Math.round((i * others) / n));
 
+/** How much of the network's hum runs before any tower is linked: the home tower alone. */
+const IDLE = 0.2;
+
 export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): ComplexLevel => {
   const others = Math.max(0, story.place?.network?.towers ?? 0);
   const collab = story.place?.network?.people ?? 0;
@@ -72,6 +76,9 @@ export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Compl
     kitId: 11,
     name: story.name,
     moteN: 0.6,
+    ambient: COMPLEX_SOUNDS.ambient,
+    layer: COMPLEX_SOUNDS.hum,
+    layerShare: IDLE,
     geometry: empty,
     home: { x: 0, w: 0, h: 0 },
     towers: [],
@@ -173,19 +180,24 @@ export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Compl
       let linked = 0;
       let counted = 0;
       for (const t of level.towers) {
-        if (!t.on && Math.abs(ch.x - t.x - t.w / 2) < 40) t.on = true;
+        if (!t.on && Math.abs(ch.x - t.x - t.w / 2) < 40) {
+          t.on = true;
+          sound(play, COMPLEX_SOUNDS.tower, towerPitch(level.towers.indexOf(t)));
+        }
         if (t.on) {
           t.lit = Math.min(1, t.lit + dt * 1.4);
           linked++;
           counted += t.projects;
         }
       }
+      level.layerShare = IDLE + (1 - IDLE) * (linked / Math.max(1, level.towers.length));
       if (level.done) return;
       if (level.towers.length > 0) level.counted = counted;
       if (linked >= level.towers.length) {
         level.done = true;
         glitch(play, 2);
         toast(play, 'Network lit');
+        sound(play, COMPLEX_SOUNDS.lit);
       }
     },
     back(frame) {

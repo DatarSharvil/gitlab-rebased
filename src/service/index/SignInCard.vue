@@ -3,11 +3,13 @@ import { computed, ref, useTemplateRef, watch } from 'vue';
 import EnterBar from '~/web/components/EnterBar.vue';
 import { measure } from '~/web/components/measure';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
+import { pageSound } from '~/web/index/pageSound';
 import type { Application } from '../authorising/authorisation';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
 import { useBoardConnection } from '../serving/bugRunBoard';
 import { type YearHeld, yourYears } from '../serving/yourYears';
+import { GATE_SOUNDS } from '../surface/gateSound';
 import { type Gathering, REST, showsARun } from '../surface/runShown';
 import StorySurface from '../surface/StorySurface.vue';
 import { contributingLine } from './contributing';
@@ -25,6 +27,7 @@ const { viewer, asking, failure, signIn, signOut } = useViewer(() => props.appli
 useBoardConnection(() => viewer.value !== undefined);
 
 const startSignIn = (): void => {
+  pageSound().play(GATE_SOUNDS.enter);
   measure('sign_in_start', { method: 'gitlab' });
   void signIn();
 };

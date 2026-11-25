@@ -4,8 +4,10 @@ import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import GateCanvas from '~/web/index/GateCanvas.vue';
 import GameLockup from '~/web/index/game/GameLockup.vue';
 import { LOADER_BAR_WIDTH } from '~/web/index/game/gateLoader';
+import { pageSound } from '~/web/index/pageSound';
 import { STORY_INKS } from '~/web/index/palette';
 import GatherLoader from './GatherLoader.vue';
+import { GATE_SOUNDS, loadingShare, setPitch } from './gateSound';
 import { type Gathering, gameOf, headlineOf, hudOf, loaderOf, REST, showsARun } from './runShown';
 
 const {
@@ -38,6 +40,8 @@ const greets = computed(() => greeting !== undefined && !run.value);
 
 const lines = computed(() => (run.value ? loaderOf(run.value).lines : []));
 
+const sound = pageSound();
+
 const hex = (index: number) => `0x${String(index).padStart(4, '0')}`;
 
 const title = useTemplateRef<HTMLElement>('title');
@@ -65,17 +69,49 @@ const play = (event: KeyboardEvent) => {
   void startPlaying();
 };
 
+/** The gate's track carries on under a run, with the loading layer over it. Bug run has the room to itself. */
+watch(
+  [() => gathering, playing, () => leaving],
+  ([now, inGame, going]) => {
+    const quiet = inGame || going;
+    sound.yield(inGame);
+    sound.stand(quiet ? undefined : GATE_SOUNDS.ambient);
+    sound.over(quiet || !showsARun(now) ? undefined : GATE_SOUNDS.loading, loadingShare(now));
+  },
+  { immediate: true },
+);
+
+watch(
+  () => gathering,
+  (now, was) => {
+    if (now.kind === 'whole' && was.kind !== 'whole') sound.play(GATE_SOUNDS.ready);
+    else if (now.kind === 'stopped' && was.kind !== 'stopped') sound.play(GATE_SOUNDS.stopped);
+    else if (now.kind !== 'sets' || playing.value) return;
+    else if (now.until !== undefined && (was.kind !== 'sets' || was.until === undefined)) sound.play(GATE_SOUNDS.held);
+    else if (was.kind === 'sets' && now.done > was.done) sound.play(GATE_SOUNDS.set, setPitch(now.done, now.of));
+  },
+);
+
+watch(
+  () => leaving,
+  (going) => {
+    if (going) sound.play(GATE_SOUNDS.leaving);
+  },
+);
+
 const startRun = () => {
   playing.value = false;
   emit('start-run');
 };
 
 onMounted(() => {
+  sound.listen();
   if (run.value) settleFocus();
   addEventListener('keydown', play);
 });
 
 onUnmounted(() => {
+  sound.leave();
   removeEventListener('keydown', play);
 });
 
@@ -116,6 +152,15 @@ watch(
         ><span class="cue" aria-hidden="true">▶</span>Play Bug run</RebasedButton
       >
       <p v-if="hud" class="readout" aria-hidden="true" data-hud>{{ hud }}</p>
+      <RebasedButton
+        :class="['sound', { under: hud }]"
+        category="tertiary"
+        :aria-pressed="sound.on.value"
+        aria-keyshortcuts="M"
+        @click="sound.toggle"
+        >Sound <span class="state" aria-hidden="true">{{ sound.on.value ? 'on' : 'off' }}</span>
+        <kbd aria-hidden="true">M</kbd></RebasedButton
+      >
     </div>
     <div v-show="!playing" class="column">
       <div class="panel">
@@ -220,6 +265,42 @@ watch(
 }
 .hud .switch:hover {
   border-color: var(--fg);
+}
+.sound {
+  position: absolute;
+  right: max(18px, calc(var(--sr) - 6px));
+  top: calc(20px + var(--st));
+  min-height: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 0;
+  background: rgba(15, 14, 19, 0.8);
+  color: var(--fg2);
+  font: 500 11px / 1 var(--f-mono);
+  letter-spacing: 0.08em;
+  pointer-events: auto;
+}
+.sound.under {
+  top: calc(52px + var(--st));
+}
+.sound:hover {
+  background: rgba(15, 14, 19, 0.8);
+  color: var(--fg);
+}
+.sound:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.sound .state {
+  display: inline-block;
+  min-width: 3ch;
+  color: var(--fg);
+}
+.sound kbd {
+  margin-left: 4px;
+  padding: 2px 4px 1px;
+  font-size: 10px;
 }
 .cue {
   margin-right: 8px;
