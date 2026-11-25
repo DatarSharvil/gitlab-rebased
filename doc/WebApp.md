@@ -61,6 +61,7 @@ the card as its merge base does. It builds Storybook on both sides, screenshots 
 Storybook stories at a desktop and a phone width with motion reduced, renders the OG cards, and
 compares them pixel by pixel, in about eight minutes. It never blocks: a difference shows as a
 warning, with each one's before, after and diff images kept as an artifact for the review to judge.
+It also checks that every end screen story shows its action bar whole at 1512 by 860 and 1440 by 800.
 
 The same check runs locally in about a minute, and needs the browser once
 (`pnpm exec playwright install chromium`):

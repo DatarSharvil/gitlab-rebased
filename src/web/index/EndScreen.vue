@@ -1181,6 +1181,20 @@ small {
     opacity: 0;
   }
 }
+@media (min-width: 861px) and (max-height: 860px) {
+  .ex {
+    margin-top: 24px;
+    grid-template-columns: 1fr minmax(300px, min(420px, calc((90vh - 120px) * 900 / 1240)));
+    row-gap: 24px;
+  }
+  .body,
+  .nextcontributorlevel {
+    margin-bottom: 20px;
+  }
+  .actbar {
+    padding-top: 20px;
+  }
+}
 @media (max-width: 860px) {
   .end {
     padding-inline: max(16px, var(--sl)) max(16px, var(--sr));
