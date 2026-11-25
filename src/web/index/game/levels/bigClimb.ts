@@ -1,7 +1,7 @@
 // Ported from kit 2026-11-08: level 9, The big climb (game.js 456-539).
 import { rng } from '~/shared/seededRandom';
 import { MONTH_ABBREVIATIONS } from '../../../components/months';
-import type { StoryLevel } from '../../storyLevels';
+import type { StoryLevel, TallyNoun } from '../../storyLevels';
 import { glowAt, keyWash, mist, rays, shade, soft, stars } from '../atmosphere';
 import { glitch, inCone, type Level, type Play, toast } from '../engine';
 import { bush, canopy, grass, monuments, treeSil, vineL } from '../foliage';
@@ -86,7 +86,12 @@ const monthLabel = (G: G2, s: Stone, y: number, col: string) => {
   digits(G, name, s.x + Math.round((s.w - digitsWidth(name)) / 2), y, 1, col);
 };
 
-const changes = (count: number) => `${count} ${count === 1 ? 'change' : 'changes'}`;
+const CHANGE: TallyNoun = { one: 'change', many: 'changes' };
+
+const changesOf =
+  ({ one, many }: TallyNoun = CHANGE) =>
+  (count: number) =>
+    `${count} ${count === 1 ? one : many}`;
 
 const empty: LevelGeometry = {
   LW: 0,
@@ -110,8 +115,9 @@ const standingOn = (play: Play, x: number, w: number, y: number) => {
   return !ch.air && Math.abs(ch.y - y) < 1 && ch.x > x - 6 && ch.x < x + w + 6;
 };
 
-export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): BigClimbLevel => {
+export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'noun'>): BigClimbLevel => {
   const monthly = story.months ?? [];
+  const changes = changesOf(story.noun);
   const most = Math.max(0, ...monthly);
   const peakIndex = monthly.indexOf(most);
   const scale = Math.min(1, TALLEST / Math.max(1, most));

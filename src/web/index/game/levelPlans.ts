@@ -56,9 +56,9 @@ export interface RunLevel {
   plan: LevelPlan;
 }
 
-export const runLevels = (stories: readonly StoryLevel[]): RunLevel[] => {
+export const runLevels = (stories: readonly StoryLevel[], plans: readonly LevelPlan[] = LEVEL_PLANS): RunLevel[] => {
   const built = stories.flatMap((story) => {
-    const plan = LEVEL_PLANS.find(({ id }) => id === story.id);
+    const plan = plans.find(({ id }) => id === story.id);
     return plan ? [{ story, plan }] : [];
   });
   return built.map(({ story, plan }, index) => ({

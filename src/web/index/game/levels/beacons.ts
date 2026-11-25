@@ -1,7 +1,7 @@
 // Ported from kit 2026-11-08: level 8, Beacons (game.js 787-811).
 import { rng } from '~/shared/seededRandom';
 import type { Beacon } from '../../levelObjects';
-import type { StoryLevel } from '../../storyLevels';
+import type { StoryLevel, TallyNoun } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
 import { glitch, type Level, type Play, toast } from '../engine';
 import { bush, canopy, grass } from '../foliage';
@@ -74,14 +74,16 @@ const empty: LevelGeometry = {
   emit: [],
 };
 
-const changes = (n: number) => `${n} ${n === 1 ? 'change' : 'changes'}`;
+const CHANGE: TallyNoun = { one: 'change', many: 'changes' };
 
-const labelOf = ({ name, merged, projects }: Beacon, i: number) => {
+const changes = (n: number, { one, many }: TallyNoun = CHANGE) => `${n} ${n === 1 ? one : many}`;
+
+const labelOf = ({ name, merged, projects }: Beacon, i: number, noun?: TallyNoun) => {
   const named = name ?? `project ${i + 1}`;
-  return `${projects > 1 ? `${named} and ${projects - 1} more` : named} · ${changes(merged)}`;
+  return `${projects > 1 ? `${named} and ${projects - 1} more` : named} · ${changes(merged, noun)}`;
 };
 
-export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'copy'>): BeaconsLevel => {
+export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'copy' | 'noun'>): BeaconsLevel => {
   const rows = story.objects?.beacons ?? [];
   const projects = story.copy.counter?.total ?? rows.reduce((sum, row) => sum + row.projects, 0);
   let backdrop: Backdrop | null = null;
@@ -119,7 +121,7 @@ export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'cop
           n: row.merged,
           heat: (h - BASE) / RISE,
           i,
-          label: labelOf(row, i),
+          label: labelOf(row, i, story.noun),
           on: false,
           lit: 0,
         };

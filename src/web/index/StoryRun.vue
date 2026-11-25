@@ -17,7 +17,7 @@ import { cellsOf, type Point } from './game/gateField';
 import { controlFor } from './game/input';
 import { type CanvasOf, contextOf } from './game/kitDither';
 import { clamp } from './game/kitPalette';
-import { type RunLevel, runLevels } from './game/levelPlans';
+import { type LevelPlan, type RunLevel, runLevels } from './game/levelPlans';
 import { padded } from './game/levelText';
 import { drawClosing, drawFlyIn, drawOpening, type OpeningField } from './game/opening';
 import type { KeyScript } from './game/playLevel';
@@ -66,11 +66,13 @@ const {
   context,
   opens = 'boot',
   years = undefined,
+  route = undefined,
 } = defineProps<{
   figures: StoryFigures;
   context: StoryContext;
   opens?: RunOpening;
   years?: readonly YearAt[];
+  route?: { stories: readonly StoryLevel[]; plans: readonly LevelPlan[] };
 }>();
 
 interface Playing {
@@ -413,7 +415,7 @@ const keyDown = (event: KeyboardEvent) => {
 };
 
 onMounted(() => {
-  levels = runLevels(storyLevels(figures, context));
+  levels = route ? runLevels(route.stories, route.plans) : runLevels(storyLevels(figures, context));
   total.value = levels.length;
   stories.value = levels.map(({ story }) => story);
   const startScreen = opens === 'boot';

@@ -42,6 +42,7 @@ export type LevelId =
   | 'complex'
   | 'canal'
   | 'achievements'
+  | 'studio'
   | 'your-class';
 
 interface LevelBase {
@@ -58,6 +59,7 @@ interface LevelBase {
   sign?: string;
   place?: LevelPlace;
   closest?: Closest;
+  noun?: TallyNoun;
 }
 
 export interface Closest {
@@ -89,8 +91,15 @@ export interface StoryContext {
   base?: string;
 }
 
+export interface TallyNoun {
+  one: string;
+  many: string;
+}
+
+export type TallyNouns = readonly [TallyNoun, TallyNoun];
+
 export type StoryLevel = LevelBase &
-  ({ id: Exclude<LevelId, 'your-class'> } | { id: 'your-class'; archetype: Archetype | null });
+  ({ id: Exclude<LevelId, 'your-class'> } | { id: 'your-class'; archetype: Archetype | null; tallyNouns?: TallyNouns });
 
 interface RunInfo {
   context: StoryContext;
@@ -130,7 +139,7 @@ interface Counted {
 const bundleNamed = ({ per, object, each }: Bundling): string =>
   `${inWords(per)}${each ? ` ${plural(per, each)}` : ''} per ${object}`;
 
-const bundled = (copy: LevelCopy, { bundles, unit }: Counted): LevelCopy => {
+export const bundled = (copy: LevelCopy, { bundles, unit }: Counted): LevelCopy => {
   const named = bundles.filter(({ per }) => per > 1).map(bundleNamed);
   return named.length > 0 && copy.counter
     ? { ...copy, counter: { ...copy.counter, unit: unit ?? copy.counter.unit, per: named.join(', ') } }
@@ -173,7 +182,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
   },
 });
 
-const monthLinesOf = (monthlyMerges: readonly number[], { per, count }: Bundle): number[] => {
+export const monthLinesOf = (monthlyMerges: readonly number[], { per, count }: Bundle): number[] => {
   let merged = 0;
   const lines = monthlyMerges.map((month) => {
     merged += month;
@@ -417,7 +426,7 @@ const withheldDropped = ({ headline, body }: LevelCopyText): LevelCopyText => ({
   body: body.filter(shownClause),
 });
 
-const levelCopyShown = ({ arrival, payoff, tally, ...rest }: LevelCopy): LevelCopy => ({
+export const levelCopyShown = ({ arrival, payoff, tally, ...rest }: LevelCopy): LevelCopy => ({
   ...rest,
   arrival: withheldDropped(arrival),
   ...(payoff && { payoff: withheldDropped(payoff) }),

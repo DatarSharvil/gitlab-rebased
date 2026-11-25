@@ -48,6 +48,8 @@ export interface LevelObjects {
   houses?: Bundle;
   windows?: { per: number; counts: number[] };
   frames?: AwardFrame[];
+  stamps?: Bundle;
+  easels?: Bundle & { lit: number };
 }
 
 export const objectsOf = (kind: ObjectKind, units: number): Bundle => bundleOf(units, CEILINGS[kind]);

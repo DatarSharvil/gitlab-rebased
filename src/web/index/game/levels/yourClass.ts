@@ -1,8 +1,8 @@
 // Ported from kit 2026-11-08: level 13, Your class (game.js 912-986).
 import { rng } from '~/shared/seededRandom';
 import type { Archetype } from '../../archetype';
-import { type Phrase, plural } from '../../phrases';
-import type { StoryLevel } from '../../storyLevels';
+import type { Phrase } from '../../phrases';
+import type { StoryLevel, TallyNoun, TallyNouns } from '../../storyLevels';
 import { beam, glowAt, mist, rays, soft } from '../atmosphere';
 import { emblemRelic } from '../end/emblemArt';
 import { announce, collected, glitch, type Level, type Play, toast } from '../engine';
@@ -117,19 +117,26 @@ export const relicOf = (archetype: Archetype | null): readonly string[] =>
 /** Width of a line in the 3×5 pixel face at scale 1: every character advances four pixels. */
 const textW = (text: string) => Math.max(0, text.length * 4 - 1);
 
+const CODE_NOUNS: TallyNouns = [
+  { one: 'review', many: 'reviews' },
+  { one: 'change', many: 'changes' },
+];
+
+const nounOf = (count: number, { one, many }: TallyNoun) => (Math.abs(count) === 1 ? one : many);
+
 /** The two tallies under the relic, worded so the bars say what they count. */
-export const tallyRows = (reviews: number, changes: number) => [
-  { count: reviews, label: `${reviews} ${plural(reviews, 'review')}`.toUpperCase() },
-  { count: changes, label: `${changes} ${plural(changes, 'change')}`.toUpperCase() },
+export const tallyRows = (reviews: number, changes: number, nouns: TallyNouns = CODE_NOUNS) => [
+  { count: reviews, label: `${reviews} ${nounOf(reviews, nouns[0])}`.toUpperCase() },
+  { count: changes, label: `${changes} ${nounOf(changes, nouns[1])}`.toUpperCase() },
 ];
 
 /** Why the class fits: the larger tally per one of the smaller, or nothing when either is zero. */
-export const ratioLine = (reviews: number, changes: number): string => {
+export const ratioLine = (reviews: number, changes: number, nouns: TallyNouns = CODE_NOUNS): string => {
   if (reviews <= 0 || changes <= 0) return '';
   const [more, less, of] =
-    reviews >= changes ? ['review', 'change', reviews / changes] : ['change', 'review', changes / reviews];
+    reviews >= changes ? [nouns[0], nouns[1], reviews / changes] : [nouns[1], nouns[0], changes / reviews];
   const n = Number(of.toFixed(1));
-  return `${n} ${plural(n, more)} for every ${less}`.toUpperCase();
+  return `${n} ${nounOf(n, more)} for every ${less.one}`.toUpperCase();
 };
 
 /** Blocks in a tally's bar: a count above zero keeps at least one, so no worded row sits on an empty bar. */
@@ -159,6 +166,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
   const relic = relicOf(archetype);
   const reviews = figureOf(story.copy.tally?.[0]);
   const changes = figureOf(story.copy.tally?.[1]);
+  const nouns = ('tallyNouns' in story && story.tallyNouns) || CODE_NOUNS;
   let backdrop: Backdrop | null = null;
   const level: YourClassLevel = {
     id: story.id,
@@ -600,8 +608,8 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
         // On the floor under the plinth, clear of the relic; the encoded name sits above the HTML title.
         if (u > 0.5 && !level.handed) {
           const k = (u - 0.5) * 2;
-          const rows = tallyRows(reviews, changes);
-          const ratio = ratioLine(reviews, changes);
+          const rows = tallyRows(reviews, changes, nouns);
+          const ratio = ratioLine(reviews, changes, nouns);
           const per = Math.max(4, Math.ceil(Math.max(reviews, changes) / ((W * 0.5) / PT)));
           const bars = rows.map(({ count }) => barsFor(count, per));
           const labelW = Math.max(...rows.map(({ label }) => textW(label)));
