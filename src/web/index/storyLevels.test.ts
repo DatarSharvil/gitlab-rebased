@@ -69,7 +69,7 @@ describe('the levels of a run', () => {
       ['Find the peak month', 'PK/03'],
       ['Light the village', 'RV/244'],
       ['Light the network', 'NET/031'],
-      ['Follow the canal', 'MAIN/HEAD'],
+      ['Open the pipes', 'MAIN/HEAD'],
       ['Receive your reading', 'CLS/GRD'],
     ]);
   });
@@ -171,7 +171,7 @@ describe('the level copy', () => {
       'big-climb': [[], ['March']],
       'stilt-village': [['22 teammates'], [244]],
       complex: [['9 projects', '22 people'], ['9 projects']],
-      canal: [[], ['main']],
+      canal: [['22 hours'], ['main']],
       'your-class': [[], ['the Guardian']],
     });
   });
@@ -414,21 +414,25 @@ describe('the level copy', () => {
     expect(levelOf(FIXTURES.minimum.figures, 'complex').place).toEqual({ network: { towers: 0, people: 1 } });
   });
 
-  it('waits on The canal’s headline until it is all on main, and counts no branches', () => {
+  it('says The canal’s merge time on arrival and again on main, and counts no branches', () => {
     const canal = levelOf(guardian, 'canal');
-    expect(read(canal.copy.arrival)).toEqual(['']);
+    expect(read(canal.copy.arrival)).toEqual([
+      'You merge a change in about 22 hours',
+      'That’s how long a typical merge request of yours stays open.',
+      'Each pipe holds some of your 34 changes.',
+    ]);
     expect(read(canal.copy.payoff)).toEqual([
       'Everything flows to main',
-      '110 contributions, all flowing the same way.',
-      'March ran deepest: your busiest month.',
+      'All 34 changes are on main.',
+      'Half of them took under 22 hours.',
     ]);
-    expect(tally(canal)).toBe('34 changes · one head');
+    expect(tally(canal)).toBe('34 changes · 22 hours to main');
   });
 
-  it('hands The canal each month’s depth against the peak month, and nothing about branches', () => {
-    const figures = { ...guardian, monthlyMerges: [2, 4, 8, 0, 0, 1, 0, 0, 0, 6, 0, 3] };
-    expect(levelOf(figures, 'canal').place).toEqual({
-      canal: { depths: [0.25, 0.5, 1, 0, 0, 0.125, 0, 0, 0, 0.75, 0, 0.375] },
+  it('hands The canal its changes shared across the pipes, and no branch count', () => {
+    expect(levelOf(guardian, 'canal').place).toEqual({ canal: { branches: [6, 7, 7, 7, 7] } });
+    expect(levelOf({ ...guardian, totalMergedMRs: 3 }, 'canal').place).toEqual({
+      canal: { branches: [0, 1, 0, 1, 1] },
     });
   });
 });
@@ -532,7 +536,7 @@ describe('the objects a counting level draws', () => {
       camp: '1 of 590 lit here, fifty per block',
       beacons: '1 of 59 projects, five per beacon',
       'big-climb': '1 of 12 months read',
-      canal: '1 of 12 months flowing',
+      canal: '1 of 1,362 changes merged',
     });
   });
 
