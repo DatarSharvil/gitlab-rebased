@@ -643,5 +643,28 @@ export const ACHIEVEMENT_CASES = {
   selfManaged: guardianAwarded(JOURNEY_AWARDS, 0, SELF_MANAGED),
   many: guardianAwarded(MANY_AWARDS, 5),
   levelOnly: guardianAwarded(awarded('Level 2 Contributor', 4, 1, JOURNEY_GROUP)),
+  firstLevel: guardianAwarded([
+    ...awarded('Level 1 Contributor', 2, 1, JOURNEY_GROUP),
+    ...awarded('Fast review!', 3, 6),
+  ]),
+  outranked: guardianAwarded([
+    ...awarded('Level 5 Contributor', 10, 1, JOURNEY_GROUP),
+    ...awarded('Hackathon Third Place', 5, 1, JOURNEY_GROUP),
+  ]),
+  podium: guardianAwarded([
+    ...awarded('Hackathon First Place', 11, 1, JOURNEY_GROUP),
+    ...awarded('Hackathon Second Place', 8, 1, JOURNEY_GROUP),
+    ...awarded('Hackathon Third Place', 5, 1, JOURNEY_GROUP),
+    ...awarded('Docs hero', 8),
+  ]),
+  carried: guardianAwarded([
+    {
+      name: 'Level 3 Contributor',
+      groupFullPath: JOURNEY_GROUP,
+      createdAt: `${Number(FIXTURE_YEAR) - 1}-06-12T09:00:00Z`,
+    },
+    ...awarded('Notable Contributor', 6, 1, JOURNEY_GROUP),
+    ...awarded('Fast review!', 3, 6),
+  ]),
   privateOnly: guardianAwarded([], 3),
 } satisfies Record<string, StoryFigures>;

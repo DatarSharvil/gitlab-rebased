@@ -31,6 +31,9 @@ describe('The workshop', () => {
     ['single', ACHIEVEMENT_CASES.single, 1, null],
     ['topTier', ACHIEVEMENT_CASES.topTier, 1, 5],
     ['levelOnly', ACHIEVEMENT_CASES.levelOnly, 0, 2],
+    ['firstLevel', ACHIEVEMENT_CASES.firstLevel, 1, 1],
+    ['outranked', ACHIEVEMENT_CASES.outranked, 1, 5],
+    ['podium', ACHIEVEMENT_CASES.podium, 4, null],
     ['selfManaged', ACHIEVEMENT_CASES.selfManaged, 8, null],
     ['many', ACHIEVEMENT_CASES.many, 20, null],
   ] as const)(
@@ -62,14 +65,53 @@ describe('The workshop', () => {
       'Docs hero',
       'Hackathon Second Place · epic',
       'Notable Contributor · legendary',
-      'Level 3 contributor',
+      'Level 3 Contributor · rare',
     ]);
   });
 
   it('leaves the contributor level to the contributor reactor, with no reactor of its own in the row', () => {
     const { loot } = createPlay(levelOf(ACHIEVEMENT_CASES.journey)).level as WorkshopLevel;
 
-    expect(loot.map(({ label }) => label)).not.toContain('Level 3 Contributor');
+    expect(loot.filter(({ label }) => label.startsWith('Level 3 Contributor'))).toEqual([]);
+  });
+
+  it('draws the journey’s own emblems on gitlab.com, and a generated one for every other achievement', () => {
+    const drawn = (figures: StoryFigures, name: string) => {
+      const { loot } = createPlay(levelOf(figures)).level as WorkshopLevel;
+      const cells = loot.find(({ label }) => label.startsWith(name))?.cells ?? [];
+      return Array.from({ length: cells.length / 7 }, (_, row) =>
+        cells
+          .slice(row * 7, row * 7 + 7)
+          .map((on) => (on ? '#' : '.'))
+          .join(''),
+      );
+    };
+
+    expect(drawn(ACHIEVEMENT_CASES.journey, 'Notable Contributor')).toEqual([
+      '...#...',
+      '...#...',
+      '#######',
+      '.#####.',
+      '..###..',
+      '.##.##.',
+      '.#...#.',
+    ]);
+    expect(drawn(ACHIEVEMENT_CASES.podium, 'Hackathon First Place')).toHaveLength(9);
+    expect(drawn(ACHIEVEMENT_CASES.selfManaged, 'Notable Contributor')).not.toEqual(
+      drawn(ACHIEVEMENT_CASES.journey, 'Notable Contributor'),
+    );
+  });
+
+  it('flares a legendary reactor as it lights, and no other', () => {
+    const level = levelOf(ACHIEVEMENT_CASES.journey);
+    const play = createPlay(level);
+    const flared = new Set<string>();
+    driven(play, beaconsRoute(), 60, (now) => {
+      for (const { label, flare } of level.loot) if (flare > 0) flared.add(label);
+      return now.level.done;
+    });
+
+    expect([...flared]).toEqual(['Notable Contributor · legendary']);
   });
 
   it('gives no rarity off gitlab.com, where the contributor level is one more reactor', () => {
@@ -83,6 +125,30 @@ describe('The workshop', () => {
     const play = playLevel(levelOf(ACHIEVEMENT_CASES.many), beaconsRoute(), 60);
 
     expect(toasts(play)).toEqual([]);
+  });
+
+  it('stands a level held from an earlier year as a reactor already charged, with no toast of its own', () => {
+    const level = levelOf(ACHIEVEMENT_CASES.carried);
+    const play = playLevel(level, beaconsRoute(), 60);
+
+    expect({ tier: level.tier, held: level.held, ...state(level), beamedOut: play.beamedOut }).toEqual({
+      tier: null,
+      held: 3,
+      lit: 2,
+      counted: 2,
+      charge: 3,
+      named: true,
+      done: true,
+      beamedOut: true,
+    });
+    expect(toasts(play)).toEqual(['Fast review! 6x', 'Notable Contributor · legendary']);
+  });
+
+  it('has the held level charged before the runner moves', () => {
+    const level = levelOf(ACHIEVEMENT_CASES.carried);
+    createPlay(level);
+
+    expect(state(level)).toMatchObject({ lit: 0, charge: 3, named: true, done: false });
   });
 
   it('draws no contributor reactor off gitlab.com', () => {

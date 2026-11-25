@@ -822,8 +822,8 @@ describe('the links of a run', () => {
 
   it('links the contributor level to the contributor platform', () => {
     expect(links(ACHIEVEMENT_CASES.journey).achievements).toEqual([
-      'Level 3 contributor → https://contributors.gitlab.com',
-      'Level 3 contributor → https://contributors.gitlab.com',
+      'Level 3 Contributor → https://contributors.gitlab.com',
+      'Level 3 Contributor → https://contributors.gitlab.com',
     ]);
   });
 
