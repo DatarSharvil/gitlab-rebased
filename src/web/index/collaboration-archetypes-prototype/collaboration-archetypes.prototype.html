@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>PROTOTYPE: collaboration archetypes and route choice</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 32px; color: #1d1b24; background: #faf9fc; max-width: 1280px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 8px; }
+  h3 { font-size: 14px; margin: 16px 0 6px; color: #4a4658; }
+  p.lead { max-width: 820px; color: #4a4658; }
+  .warn { display: inline-block; background: #fff1e6; color: #8a3b00; padding: 2px 8px; border-radius: 4px; font-size: 13px; }
+  .verdict { background: #fff; border-left: 4px solid #6e49cb; padding: 4px 20px; max-width: 900px; }
+  .verdict li { margin: 6px 0; }
+  .card { background: #fff; border: 1px solid #e6e3ee; border-radius: 6px; padding: 12px 20px; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .row > .card:first-child { flex: 1 1 620px; }
+  table { border-collapse: collapse; margin: 4px 0; }
+  th, td { padding: 3px 10px; text-align: right; border-bottom: 1px solid #eeebf3; }
+  th:first-child, td:first-child { text-align: left; }
+  td.over { color: #b3261e; font-weight: 600; }
+  td.under { color: #b3261e; font-weight: 600; }
+  tr.win td { font-weight: 600; color: #6e49cb; }
+  td.how { text-align: left; color: #4a4658; font-size: 13px; }
+  td.bars { width: 240px; text-align: left; position: relative; }
+  .axis { position: absolute; left: 130px; top: 2px; bottom: 2px; border-left: 1px solid #bbb; }
+  .bar { display: inline-block; height: 10px; background: #6e49cb; vertical-align: middle; }
+  .bar.neg { background: #c9bfe6; }
+  label { display: grid; grid-template-columns: 250px 80px 44px; gap: 8px; margin: 3px 0; align-items: center; font-size: 14px; }
+  label.inline { display: block; margin: 6px 0; }
+  input[type=number] { width: 72px; }
+  button { margin: 2px 4px 2px 0; padding: 4px 10px; border: 1px solid #6e49cb; background: #fff; color: #6e49cb; border-radius: 4px; cursor: pointer; font: inherit; font-size: 14px; }
+  button.on { background: #6e49cb; color: #fff; }
+  button:disabled { border-color: #d8d3e6; color: #a8a2b8; cursor: default; }
+  button.done { background: #efeaf9; }
+  ol.steps li { margin: 4px 0; }
+  .headline { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .route { font-weight: 700; font-size: 18px; }
+  .route.code { color: #1f6f43; } .route.collaboration { color: #6e49cb; } .route.private { color: #8a3b00; }
+  .arch { font-size: 18px; }
+  .changed { background: #fff6c8; padding: 0 6px; border-radius: 3px; font-size: 13px; }
+  .muted { color: #8a8599; }
+  fieldset { border: 1px solid #e6e3ee; border-radius: 6px; padding: 12px 16px; background: #fff; }
+  fieldset label { grid-template-columns: 250px 80px; }
+</style>
+</head>
+<body>
+<script id="model">
+// PROTOTYPE, throwaway. The pure module: no DOM. The HTML inlines a copy; calibrate.mjs reads this file.
+
+const KEYS = ['guardian', 'mentor', 'engine', 'pioneer', 'refactorer', 'artisan'];
+const ACTIONS = [
+  'pushed', 'issueOpened', 'issueClosed', 'mergeRequestOpened', 'mergeRequestMerged', 'mergeRequestClosed',
+  'approved', 'commented', 'design',
+];
+const OPENING = ['issueOpened', 'mergeRequestOpened'];
+const CLOSING = ['issueClosed', 'mergeRequestClosed', 'mergeRequestMerged'];
+const CODE_ACTIONS = ['pushed', 'mergeRequestOpened', 'mergeRequestMerged', 'mergeRequestClosed'];
+const COLLABORATION_ACTIONS = ['commented', 'approved', 'issueOpened', 'issueClosed', 'design'];
+
+const count = (year, actions) => actions.reduce((total, action) => total + (year.counts[action] ?? 0), 0);
+const contributionsOf = (year) => count(year, ACTIONS);
+const collaborationsOf = (year) => count(year, COLLABORATION_ACTIONS);
+
+// The lean of archetype.ts, unchanged: ±log((numerator / typical + pseudoCount) / (denominator + pseudoCount)) / log(spread).
+const lean = (numerator, denominator, [typical, spread, pseudoCount], leans = 1) =>
+  (leans * Math.log((numerator / typical + pseudoCount) / (denominator + pseudoCount))) / Math.log(spread);
+
+const strongest = (leans, among = KEYS) =>
+  among.reduce((best, key) => (leans[key] > leans[best] ? key : best), among.includes('artisan') ? 'artisan' : among[0]);
+
+// Collaboration route: the six signals of the handoff, read from the contributions set plus people and active days.
+const COLLABORATION_SIGNALS = {
+  guardian: { how: 'approvals per issue or merge request opened', numerator: (y) => y.counts.approved ?? 0, denominator: (y) => count(y, OPENING) },
+  mentor: { how: 'people per comment or approval', numerator: (y) => y.people, denominator: (y) => count(y, ['commented', 'approved']) },
+  engine: { how: 'contributions per active day', numerator: contributionsOf, denominator: (y) => y.activeDays },
+  pioneer: { how: 'share of contributions that open something', numerator: (y) => count(y, OPENING), denominator: contributionsOf },
+  refactorer: { how: 'share of contributions that close or merge something', numerator: (y) => count(y, CLOSING), denominator: contributionsOf },
+  artisan: { how: 'share of contributions that are design changes', numerator: (y) => y.counts.design ?? 0, denominator: contributionsOf },
+};
+
+// [typical, spread, pseudoCount], from `node calibrate.mjs`.
+const COLLABORATION_CONSTANTS = {
+  guardian: [0.363, 2, 9.07],
+  mentor: [0.0829, 1.67, 35.1],
+  engine: [1.6, 1.46, 16.7],
+  pioneer: [0.14, 1.6, 20],
+  refactorer: [0.063, 1.6, 17.4],
+  artisan: [0.0215, 1.35, 17.4],
+};
+
+const collaborationLeans = (year, constants = COLLABORATION_CONSTANTS) =>
+  Object.fromEntries(KEYS.map((key) => {
+    const { numerator, denominator } = COLLABORATION_SIGNALS[key];
+    return [key, lean(numerator(year), denominator(year), constants[key])];
+  }));
+
+// flat: a year where nothing leans past typical reads as the Artisan, as the private year's tie does.
+const collaborationArchetype = (year, constants = COLLABORATION_CONSTANTS, { flat = false } = {}) => {
+  const leans = collaborationLeans(year, constants);
+  const key = strongest(leans);
+  return { key: flat && leans[key] <= 0 ? 'artisan' : key, leans };
+};
+
+// Code route: archetype.ts as merged, constants copied. `lines: null` is a year with line counts withheld.
+const CODE_CONSTANTS = {
+  guardian: [1.1, 2.05, 10],
+  mentor: [0.3, 1.7, 40],
+  engine: [0.55, 2.15, 20],
+  pioneer: [2.2, 1.5, 400],
+  refactorer: [0.27, 1.55, 10],
+  artisan: [120, 1.9, 10],
+};
+const WITHOUT_LINES = ['guardian', 'mentor', 'engine'];
+
+const codeLeans = (year) => {
+  const { authored, reviewed, merged, people, activeDays, lines } = year;
+  const leans = {
+    guardian: lean(reviewed, authored, CODE_CONSTANTS.guardian),
+    mentor: lean(people, authored + reviewed, CODE_CONSTANTS.mentor),
+    engine: lean(merged, activeDays, CODE_CONSTANTS.engine),
+  };
+  if (!lines) return leans;
+  return {
+    ...leans,
+    pioneer: lean(lines.added, lines.deleted, CODE_CONSTANTS.pioneer),
+    refactorer: lean(lines.shrinking, authored, CODE_CONSTANTS.refactorer),
+    artisan: lean(lines.added + lines.deleted, authored, CODE_CONSTANTS.artisan, -1),
+  };
+};
+
+const codeArchetype = (year) => {
+  const leans = codeLeans(year);
+  return { key: strongest(leans, year.lines ? KEYS : WITHOUT_LINES), leans };
+};
+
+// Route rules. Each returns 'code', 'collaboration' or 'private'.
+const isPrivate = (year) => year.merged === 0 && contributionsOf(year) === 0;
+const ROUTE_RULES = {
+  'Any public merge': (year) =>
+    isPrivate(year) ? 'private' : year.merged > 0 ? 'code' : 'collaboration',
+  'Collaborations per merge': (year, { perMerge }) =>
+    isPrivate(year) ? 'private' : year.merged > 0 && collaborationsOf(year) <= perMerge * year.merged ? 'code' : 'collaboration',
+  'Code share of contributions': (year, { codeShare }) =>
+    isPrivate(year) ? 'private' : year.merged > 0 && count(year, CODE_ACTIONS) >= codeShare * contributionsOf(year) ? 'code' : 'collaboration',
+};
+const ROUTE_SETTINGS = { perMerge: 40, codeShare: 0.2 };
+
+const otherRouteOffered = (year) => year.merged > 0 && collaborationsOf(year) > 0;
+
+const archetypeOnRoute = (year, route) =>
+  route === 'code' ? codeArchetype(year) : collaborationArchetype(year);
+</script>
+<script id="populations">
+// PROTOTYPE, throwaway. Invented populations; no report is read.
+
+const seeded = (seed) => () => {
+  seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+const drawer = (seed) => {
+  const random = seeded(seed);
+  const normal = () => Math.sqrt(-2 * Math.log(random() || 1e-9)) * Math.cos(2 * Math.PI * random());
+  const around = (median, spread) => median * Math.exp(spread * normal());
+  const split = (total, weights) => {
+    const sum = weights.reduce((a, b) => a + b, 0);
+    const out = weights.map(() => 0);
+    for (let i = 0; i < total; i += 1) {
+      let pick = random() * sum;
+      let index = 0;
+      while (pick > weights[index] && index < weights.length - 1) { pick -= weights[index]; index += 1; }
+      out[index] += 1;
+    }
+    return out;
+  };
+  return { random, around, split };
+};
+
+const emptyCounts = () => Object.fromEntries(ACTIONS.map((action) => [action, 0]));
+
+// A collaboration year: public contributions, no public merge. Medians, each person drawn log-normal around them.
+const TYPICAL_COLLABORATION = {
+  contributions: 80,
+  perActiveDay: 1.8,
+  openShare: 0.15,
+  closeShare: 0.06,
+  approvalsPerOpened: 0.4,
+  designers: 0.12,
+  peoplePerAction: 0.1,
+};
+
+// About as far apart as the guesses #575 calibrated on (reviews per merge request 0.7 to 1.4).
+const COLLABORATION_OFF_BY = {
+  contributions: [40, 160],
+  perActiveDay: [1.5, 2.2],
+  openShare: [0.11, 0.2],
+  closeShare: [0.045, 0.085],
+  approvalsPerOpened: [0.28, 0.56],
+  designers: [0.06, 0.2],
+  peoplePerAction: [0.07, 0.14],
+};
+
+// Twice as far: a stress row, not a target.
+const COLLABORATION_FAR_OFF = {
+  contributions: [20, 320],
+  perActiveDay: [1.3, 2.8],
+  openShare: [0.08, 0.28],
+  closeShare: [0.03, 0.12],
+  approvalsPerOpened: [0.2, 0.8],
+  designers: [0.03, 0.3],
+  peoplePerAction: [0.05, 0.2],
+};
+
+const collaborationYears = (p, size, seed) => {
+  const { random, around, split } = drawer(seed);
+  return Array.from({ length: size }, () => {
+    const total = Math.max(1, Math.round(around(p.contributions, 0.9)));
+    const designer = random() < p.designers;
+    let opened = around(p.openShare, 0.5);
+    let closed = around(p.closeShare, 0.6);
+    let approved = opened * around(p.approvalsPerOpened, 0.9);
+    let pushed = around(0.04, 0.8);
+    let design = designer ? around(0.3, 0.5) : 0;
+    const rest = opened + closed + approved + pushed + design;
+    if (rest > 0.9) [opened, closed, approved, pushed, design] = [opened, closed, approved, pushed, design].map((w) => (w * 0.9) / rest);
+    const commented = 1 - (opened + closed + approved + pushed + design);
+    const [c, io, mo, ic, mm, mc, ap, pu, de] = split(total, [
+      commented, opened * 0.75, opened * 0.25, closed * 0.6, closed * 0.25, closed * 0.15, approved, pushed, design,
+    ]);
+    const counts = { ...emptyCounts(), commented: c, issueOpened: io, mergeRequestOpened: mo, issueClosed: ic,
+      mergeRequestMerged: mm, mergeRequestClosed: mc, approved: ap, pushed: pu, design: de };
+    const perDay = Math.max(1, around(p.perActiveDay * (total / p.contributions) ** 0.3, 0.3));
+    const activeDays = Math.min(365, total, Math.max(1, Math.round(total / perDay)));
+    const people = Math.round((c + ap) * around(p.peoplePerAction, 0.6));
+    return { designer, counts, people, activeDays, merged: 0, authored: mo, reviewed: 0, lines: null };
+  });
+};
+
+// A code year: readerPopulation.ts's typical team, plus the contributions such a year leaves.
+const TYPICAL_CODE = { authored: 90, reviewsPerMR: 1, activeDays: 170, peoplePerMR: 0.3, linesPerMR: 50, addedPerRemoved: 2.5, commentsPerMR: 2.5 };
+
+const codeYears = (p, size, seed) => {
+  const { around } = drawer(seed);
+  return Array.from({ length: size }, () => {
+    const authored = Math.max(1, Math.round(around(p.authored, 0.8)));
+    const reviewed = Math.round(authored * around(p.reviewsPerMR, 0.8));
+    const activeDays = Math.min(365, Math.max(1, Math.round(around(p.activeDays * (authored / p.authored) ** 0.3, 0.35))));
+    const leaning = around(p.addedPerRemoved, 0.5);
+    const sized = around(p.linesPerMR, 0.5);
+    let added = 0, deleted = 0, shrinking = 0;
+    for (let mr = 0; mr < authored; mr += 1) {
+      const lines = around(sized, 1.4);
+      const ratio = around(leaning, 1.3);
+      added += (lines * ratio) / (1 + ratio); deleted += lines / (1 + ratio);
+      if (ratio < 1) shrinking += 1;
+    }
+    const issueOpened = Math.round(authored * around(0.12, 1));
+    const counts = {
+      ...emptyCounts(),
+      pushed: Math.round(authored * around(3, 0.6)),
+      mergeRequestOpened: authored,
+      mergeRequestMerged: Math.round(reviewed * around(0.25, 0.9)),
+      mergeRequestClosed: Math.round(authored * 0.08),
+      commented: Math.round((authored + reviewed) * around(p.commentsPerMR, 0.7)),
+      approved: Math.round(reviewed * around(0.6, 0.5)),
+      issueOpened,
+      issueClosed: Math.round(issueOpened * around(0.6, 0.8)),
+    };
+    return {
+      counts, authored, reviewed, merged: Math.round(authored * 0.85), activeDays,
+      people: Math.round((authored + reviewed) * around(p.peoplePerMR, 0.5)),
+      lines: { added: Math.round(added), deleted: Math.round(deleted), shrinking },
+    };
+  });
+};
+
+const familyOf = (typical, offBy) => [
+  { name: 'typical', population: typical },
+  ...Object.entries(offBy).flatMap(([guess, values]) =>
+    values.map((value) => ({ name: `${guess} ${value}`, population: { ...typical, [guess]: value } }))),
+];
+
+const sharesOf = (pick, years) => {
+  const counts = Object.fromEntries(KEYS.map((key) => [key, 0]));
+  for (const year of years) counts[pick(year)] += 1;
+  return Object.fromEntries(KEYS.map((key) => [key, counts[key] / years.length]));
+};
+</script>
+<h1>PROTOTYPE, throwaway: collaboration archetypes and the route a year takes</h1>
+<p class="lead">
+  Two questions. <b>One:</b> on the collaboration route, does reading six collaboration signals
+  through archetype.ts's lean split a typical collaboration year population across the six
+  archetypes: every one 8–30% of the typical population, and 2–35% when any one guess about that
+  population is off? <b>Two:</b> what rule picks the code route or the collaboration route for a year?
+  <span class="warn">Every population here is invented; no report is read.</span>
+</p>
+
+<section class="verdict">
+  <h2>What it found</h2>
+  <ul>
+    <li><b>The signals split.</b> On the typical collaboration population, with the calibrated constants:
+      14–19% each. With any one guess off by about as much as #575 allowed: 7–32%. Twice as far off pushes
+      Pioneer, Refactorer, Engine or Mentor past 35%. A search on those wider guesses still leaves three of
+      them past 35% (FAR=1 node calibrate.mjs).</li>
+    <li><b>The Artisan is the designers.</b> Almost every year with a design change reads as the Artisan, and
+      almost no other year does, so its share is whatever share of collaboration years have design changes.
+      The guess is 12%.</li>
+    <li><b>Rule for the route: collaborations per merge.</b> Use the code route if the year has a public merge and
+      no more than 40 comments, approvals, issues and designs per merge. Otherwise the collaboration
+      route. A year with no public contribution is a private year. 40 is about 5× a typical
+      engineer's year, which has about 8. It moves 2% of code years (5% if engineers comment more
+      than guessed), most of them reviewers, who read as Guardian on both routes.</li>
+    <li><b>Keep the archetype when the reader switches routes.</b> Read on collaboration signals, 82% of typical
+      code years are Engines, because pushes and review comments give many contributions per active day.</li>
+    <li><b>A year that leans nowhere reads as the Artisan.</b> A private year already does. Without this, a
+      year with one public comment reads as Guardian, because that is the one lean left at zero.</li>
+  </ul>
+</section>
+
+<h2>Guided walkthroughs</h2>
+<div id="tabs"></div>
+<div id="walkthrough" class="card"></div>
+
+<h2>The year</h2>
+<div class="row">
+  <div class="card" id="state"></div>
+  <div class="card">
+    <h3>Route rule</h3>
+    <div id="rule-picker"></div>
+    <label class="inline">Collaborations per merge, at most <input id="per-merge" type="number" step="1"></label>
+    <label class="inline">Code share of contributions, at least <input id="code-share" type="number" step="0.05"></label>
+    <label class="inline"><input id="flat" type="checkbox" checked> A year that leans nowhere reads as the Artisan</label>
+    <h3>Change the year (free play)</h3>
+    <div id="free-play"></div>
+  </div>
+</div>
+
+<h2>Populations</h2>
+<p class="lead">Each row is 2,000 invented collaboration years: the typical population, then each guess
+  moved on its own. Red is outside the band (8–30% typical, 2–35% one guess off). Change a guess and
+  press Recompute.</p>
+<div class="row">
+  <fieldset id="guesses"><legend>Typical collaboration year (medians)</legend>
+    <button id="recompute" class="on">Recompute</button></fieldset>
+  <div id="population-shares"></div>
+</div>
+<h3>Code years under each route rule</h3>
+<p class="lead">4,000 years from readerPopulation.ts's typical team, with the contributions such a year leaves.
+  The rule decides how many go to the collaboration route, and the table shows what those years read as there.</p>
+<div id="route-shares"></div>
+
+<script>
+const LABELS = {
+  pushed: 'Pushes', issueOpened: 'Issues opened', issueClosed: 'Issues closed',
+  mergeRequestOpened: 'Merge requests opened', mergeRequestMerged: 'Merge requests merged (as merger)',
+  mergeRequestClosed: 'Merge requests closed', approved: 'Approvals', commented: 'Comments', design: 'Design changes',
+};
+const OTHER_FIELDS = {
+  merged: 'Own merge requests merged', authored: 'Own merge requests written', reviewed: 'Merge requests reviewed',
+  people: 'People worked with', activeDays: 'Active days',
+};
+const LINE_FIELDS = { added: 'Lines added', deleted: 'Lines removed', shrinking: 'Merge requests removing more than adding' };
+const TITLES = { guardian: 'Guardian', mentor: 'Mentor', engine: 'Engine', pioneer: 'Pioneer', refactorer: 'Refactorer', artisan: 'Artisan' };
+const ROUTE_NAMES = { code: 'Code route', collaboration: 'Collaboration route', private: 'Private year' };
+const CODE_HOW = {
+  guardian: 'reviews per merge request opened', mentor: 'people per merge request opened or reviewed',
+  engine: 'merged per active day', pioneer: 'lines added per line removed',
+  refactorer: 'share of merge requests removing more than they add', artisan: 'lines per merge request, fewer leans',
+};
+
+const blank = () => ({ counts: emptyCounts(), merged: 0, authored: 0, reviewed: 0, people: 0, activeDays: 0, lines: { added: 0, deleted: 0, shrinking: 0 } });
+let year = blank();
+let previous = null;
+let ruleName = 'Collaborations per merge';
+const settings = { ...ROUTE_SETTINGS };
+let flat = true;
+
+const SCENARIOS = [
+  {
+    name: 'A designer',
+    text: 'A product designer whose year starts private and goes public piece by piece. Watch the Artisan: it arrives with her first public design change, and stays when comments and approvals outnumber designs. On a code route she would be a Guardian on two merges and 40 reviews. At the last step she merges two typo fixes. "Any public merge" sends her to a code route that has two merges to tell. "Collaborations per merge" keeps her on the collaboration route, and offers the code route on the start screen.',
+    steps: [
+      ['Her year is all private', (y) => y],
+      ['She posts 60 design changes on public issues', (y) => { y.counts.design += 60; y.activeDays += 30; }],
+      ['She comments 220 times on issues and merge requests', (y) => { y.counts.commented += 220; y.activeDays += 100; y.people += 18; }],
+      ['She approves 40 merge requests as the UX reviewer', (y) => { y.counts.approved += 40; y.reviewed += 40; y.people += 22; }],
+      ['She opens 15 issues', (y) => { y.counts.issueOpened += 15; }],
+      ['She merges two typo fixes', (y) => { y.merged += 2; y.authored += 2; y.counts.mergeRequestOpened += 2; y.counts.pushed += 3; y.lines.added += 4; y.lines.deleted += 4; y.lines.shrinking += 0; }],
+    ],
+  },
+  {
+    name: 'A product manager',
+    text: 'A product manager: many issues opened and closed, a lot of discussion, hardly any approvals and no merges. The archetype follows whatever is unusual about the year. Opening many issues makes a Pioneer, and closing them catches up as a Refactorer. The route never changes: with no merge there is no code route to offer.',
+    steps: [
+      ['Start from nothing public', (y) => y],
+      ['She comments 300 times', (y) => { y.counts.commented += 300; y.activeDays += 150; y.people += 30; }],
+      ['She opens 110 issues', (y) => { y.counts.issueOpened += 110; y.activeDays += 20; y.people += 15; }],
+      ['She closes 70 issues after planning', (y) => { y.counts.issueClosed += 70; }],
+      ['She approves 5 merge requests', (y) => { y.counts.approved += 5; y.reviewed += 5; }],
+    ],
+  },
+  {
+    name: 'An engineer who mostly reviews',
+    text: 'A maintainer who writes little and reviews a lot. Once he reviews he is a Guardian on both routes, so the route he takes does not change who he is. Under "Collaborations per merge" at 40, the rule moves him to the collaboration route when his comments, approvals and issues pass 40 per merge, and offers the code route. That route has his 10 merges and none of his reviews. Try 20 and 80 in the rule settings.',
+    steps: [
+      ['Start from nothing public', (y) => y],
+      ['He writes 12 merge requests; 10 merge', (y) => { y.authored += 12; y.merged += 10; y.counts.mergeRequestOpened += 12; y.counts.pushed += 40; y.activeDays += 40; y.people += 8; y.lines.added += 1200; y.lines.deleted += 600; y.lines.shrinking += 3; }],
+      ['He reviews 180 merge requests and approves 160', (y) => { y.reviewed += 180; y.counts.approved += 160; y.activeDays += 120; y.people += 62; }],
+      ['He merges 60 of them as maintainer', (y) => { y.counts.mergeRequestMerged += 60; }],
+      ['He leaves 250 review comments', (y) => { y.counts.commented += 250; y.activeDays += 20; }],
+      ['He leaves 250 more', (y) => { y.counts.commented += 250; }],
+    ],
+  },
+  {
+    name: 'A private year',
+    text: 'Nothing public at all. Every lean is exactly zero, the tie reads as the Artisan, and the run is the private year, not a route. Then one comment goes public. Without "A year that leans nowhere reads as the Artisan", that one comment makes a Guardian: every other lean drops below zero, and Guardian\'s, with no approvals and nothing opened, stays at zero. Untick the box to see it.',
+    steps: [
+      ['All of the year is private', (y) => y],
+      ['One comment goes public', (y) => { y.counts.commented += 1; y.activeDays += 1; }],
+      ['Then five more', (y) => { y.counts.commented += 5; y.activeDays += 4; y.people += 1; }],
+    ],
+  },
+  {
+    name: 'Half code, half comments',
+    text: 'An engineer whose contributions are half code (pushes, merge requests opened and merged) and half comments. Every rule picks the code route: a typical engineer\'s year already looks like this. The steps then add comments. Watch where each rule flips. "Code share" turns on pushes, which depend on how someone pushes, not on their year. "Collaborations per merge" turns past 40 per merge, at more than 40 comments for every merge.',
+    steps: [
+      ['Start from nothing public', (y) => y],
+      ['He merges 20 of 24 merge requests, with 76 pushes', (y) => { y.authored += 24; y.merged += 20; y.counts.mergeRequestOpened += 24; y.counts.pushed += 76; y.activeDays += 90; y.people += 25; y.lines.added += 2400; y.lines.deleted += 1000; y.lines.shrinking += 6; y.reviewed += 20; }],
+      ['He comments 100 times: now half and half', (y) => { y.counts.commented += 100; y.activeDays += 20; }],
+      ['He comments 300 more', (y) => { y.counts.commented += 300; y.activeDays += 30; }],
+      ['He comments 400 more', (y) => { y.counts.commented += 400; y.activeDays += 20; }],
+      ['He comments 200 more', (y) => { y.counts.commented += 200; y.activeDays += 10; }],
+    ],
+  },
+  {
+    name: 'A community contributor',
+    text: 'A short code year from outside GitLab: three merges and some discussion. Every rule picks the code route. A rule that asked for a minimum number of merges would send this year to the collaboration route, which is why the rule compares collaborations with merges instead of counting merges.',
+    steps: [
+      ['Start from nothing public', (y) => y],
+      ['She merges 3 of 4 merge requests', (y) => { y.authored += 4; y.merged += 3; y.counts.mergeRequestOpened += 4; y.counts.pushed += 9; y.counts.mergeRequestClosed += 1; y.activeDays += 8; y.people += 4; y.lines.added += 220; y.lines.deleted += 40; }],
+      ['She comments 14 times and opens 2 issues', (y) => { y.counts.commented += 14; y.counts.issueOpened += 2; y.activeDays += 6; y.people += 2; }],
+    ],
+  },
+];
+let scenario = 0;
+let step = 0;
+
+const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(n < 1 ? 3 : 2));
+const routeOf = (y, name = ruleName) => ROUTE_RULES[name](y, settings);
+const collab = (y) => collaborationArchetype(y, COLLABORATION_CONSTANTS, { flat });
+
+const leanBars = (leans, winner, how) => `<table class="leans">${Object.keys(leans).map((key) => `
+  <tr class="${key === winner ? 'win' : ''}"><td>${TITLES[key]}</td><td>${leans[key].toFixed(2)}</td>
+  <td class="bars"><span class="axis"></span><span class="bar ${leans[key] < 0 ? 'neg' : ''}" style="width:${Math.min(120, Math.abs(leans[key]) * 30)}px;${leans[key] < 0 ? `margin-left:${120 - Math.min(120, Math.abs(leans[key]) * 30)}px` : 'margin-left:120px'}"></span></td>
+  <td class="how">${how[key]}</td></tr>`).join('')}</table>`;
+
+const changed = (now, before) => {
+  if (!before) return [];
+  const out = [];
+  for (const action of ACTIONS) if (now.counts[action] !== before.counts[action]) out.push(LABELS[action]);
+  for (const key of Object.keys(OTHER_FIELDS)) if (now[key] !== before[key]) out.push(OTHER_FIELDS[key]);
+  return out;
+};
+
+const renderState = () => {
+  const route = routeOf(year);
+  const offered = route !== 'private' && otherRouteOffered(year);
+  const collaboration = collab(year);
+  const code = year.merged > 0 ? codeArchetype(year) : null;
+  const shown = route === 'collaboration' || route === 'private' ? collaboration : code;
+  const before = previous && routeOf(previous);
+  const rules = Object.keys(ROUTE_RULES).map((name) => `<tr class="${name === ruleName ? 'win' : ''}"><td>${name}</td><td>${ROUTE_NAMES[routeOf(year, name)]}</td></tr>`).join('');
+  const diff = changed(year, previous);
+  document.getElementById('state').innerHTML = `
+    <div class="headline"><span class="route ${route}">${ROUTE_NAMES[route]}</span>
+      <span class="arch">The ${TITLES[shown.key]}</span>
+      ${before && before !== route ? `<span class="changed">was ${ROUTE_NAMES[before]}</span>` : ''}</div>
+    <p>${route === 'private' ? 'No route: the private year run. Its Artisan cites no figure.' :
+      offered ? `The start screen offers the ${route === 'code' ? 'collaboration' : 'code'} route too.` :
+      'The other route has nothing to show, so it is not offered.'}
+      ${diff.length ? `<br><span class="changed">Just changed: ${diff.join(', ')}</span>` : ''}</p>
+    <table class="figures">
+      <tr><td>Contributions</td><td>${contributionsOf(year)}</td><td>Collaborations (comments, approvals, issues, designs)</td><td>${collaborationsOf(year)}</td></tr>
+      <tr><td>Own merges</td><td>${year.merged}</td><td>Collaborations per merge</td><td>${year.merged ? fmt(collaborationsOf(year) / year.merged) : '–'}</td></tr>
+      <tr><td>Active days</td><td>${year.activeDays}</td><td>Code share of contributions</td><td>${contributionsOf(year) ? `${Math.round((count(year, CODE_ACTIONS) / contributionsOf(year)) * 100)}%` : '–'}</td></tr>
+    </table>
+    <h3>Each rule would pick</h3><table>${rules}</table>
+    <h3>Collaboration route: leans ${route === 'collaboration' ? '(this year\'s archetype)' : ''}</h3>
+    ${leanBars(collaboration.leans, collaboration.key, Object.fromEntries(KEYS.map((key) => {
+      const { numerator, denominator, how } = COLLABORATION_SIGNALS[key];
+      const d = denominator(year);
+      return [key, `${how}: <b>${d ? fmt(numerator(year) / d) : '–'}</b>, typical ${COLLABORATION_CONSTANTS[key][0]}`];
+    })))}
+    <h3>Code route: leans ${route === 'code' ? '(this year\'s archetype)' : ''}</h3>
+    ${code ? leanBars(code.leans, code.key, CODE_HOW) : '<p class="muted">No public merge: there is no code route.</p>'}`;
+};
+
+const renderWalkthrough = () => {
+  document.getElementById('tabs').innerHTML = SCENARIOS.map((s, i) => `<button data-tab="${i}" class="${i === scenario ? 'on' : ''}">${s.name}</button>`).join('');
+  document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { scenario = Number(b.dataset.tab); start(); }));
+  const s = SCENARIOS[scenario];
+  document.getElementById('walkthrough').innerHTML = `<p>${s.text}</p><ol class="steps">${s.steps.map(([label], i) =>
+    `<li><button data-step="${i}" class="${i < step ? 'done' : ''}" ${i === step ? '' : 'disabled'}>${label}</button></li>`).join('')}</ol>
+    <button id="restart">Start again</button>`;
+  document.querySelectorAll('[data-step]').forEach((b) => (b.onclick = () => {
+    previous = structuredClone(year);
+    s.steps[step][1](year);
+    step += 1;
+    renderAll();
+  }));
+  document.getElementById('restart').onclick = start;
+};
+
+const renderFreePlay = () => {
+  const root = document.getElementById('free-play');
+  const field = (label, get, set) => {
+    const row = document.createElement('label');
+    row.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'number'; input.min = 0; input.value = get();
+    input.oninput = () => { previous = structuredClone(year); set(Math.max(0, Number(input.value) || 0)); renderState(); };
+    const plus = document.createElement('button');
+    plus.textContent = '+10';
+    plus.onclick = () => { previous = structuredClone(year); set(get() + 10); input.value = get(); renderState(); };
+    row.append(input, plus);
+    root.append(row);
+  };
+  root.innerHTML = '';
+  for (const action of ACTIONS) field(LABELS[action], () => year.counts[action], (v) => (year.counts[action] = v));
+  for (const [key, label] of Object.entries(OTHER_FIELDS)) field(label, () => year[key], (v) => (year[key] = v));
+  const withheld = document.createElement('label');
+  withheld.className = 'inline';
+  withheld.innerHTML = `<input type="checkbox" ${year.lines ? '' : 'checked'}> Line counts withheld`;
+  withheld.querySelector('input').onchange = (e) => { year.lines = e.target.checked ? null : { added: 0, deleted: 0, shrinking: 0 }; renderAll(); };
+  root.append(withheld);
+  if (year.lines) for (const [key, label] of Object.entries(LINE_FIELDS)) field(label, () => year.lines[key], (v) => (year.lines[key] = v));
+};
+
+const renderRulePicker = () => {
+  document.getElementById('rule-picker').innerHTML = Object.keys(ROUTE_RULES).map((name) =>
+    `<button data-rule="${name}" class="${name === ruleName ? 'on' : ''}">${name}</button>`).join('');
+  document.querySelectorAll('[data-rule]').forEach((b) => (b.onclick = () => { ruleName = b.dataset.rule; renderAll(); renderRouteShares(); }));
+};
+
+const start = () => { year = blank(); previous = null; step = 0; SCENARIOS[scenario].steps[0][1](year); step = 1; renderAll(); };
+const renderAll = () => { renderWalkthrough(); renderRulePicker(); renderFreePlay(); renderState(); };
+
+const percent = (s) => `${Math.round(s * 100)}%`;
+const shareRow = (name, shares, [floor, ceiling] = [0, 1]) =>
+  `<tr><td>${name}</td>${KEYS.map((key) => `<td class="${shares[key] > ceiling ? 'over' : shares[key] < floor ? 'under' : ''}">${percent(shares[key])}</td>`).join('')}</tr>`;
+const sharesTable = (rows) => `<table class="shares"><tr><th></th>${KEYS.map((key) => `<th>${TITLES[key]}</th>`).join('')}</tr>${rows}</table>`;
+
+const guesses = { ...TYPICAL_COLLABORATION };
+const renderPopulationShares = () => {
+  const pick = (y) => collab(y).key;
+  const near = familyOf(guesses, COLLABORATION_OFF_BY);
+  const far = familyOf(guesses, COLLABORATION_FAR_OFF).slice(1);
+  document.getElementById('population-shares').innerHTML = sharesTable(
+    near.map(({ name, population: p }, i) => shareRow(name === 'typical' ? '<b>typical</b>' : name, sharesOf(pick, collaborationYears(p, 2000, 1051 + i)), i === 0 ? [0.08, 0.3] : [0.02, 0.35])).join('') +
+    `<tr><td colspan="7" class="muted">Twice as far off: a stress row, not a target</td></tr>` +
+    far.map(({ name, population: p }, i) => shareRow(name, sharesOf(pick, collaborationYears(p, 2000, 2052 + i)), [0.02, 0.35])).join(''));
+};
+
+const renderRouteShares = () => {
+  const years = codeYears(TYPICAL_CODE, 4000, 575);
+  const rows = [];
+  rows.push(shareRow('Code route, all six (today)', sharesOf((y) => codeArchetype(y).key, years)));
+  rows.push(shareRow('Code route, line counts withheld', sharesOf((y) => codeArchetype({ ...y, lines: null }).key, years)));
+  rows.push(shareRow('All of them read on collaboration signals', sharesOf((y) => collab(y).key, years)));
+  const moved = years.filter((y) => routeOf(y) === 'collaboration');
+  rows.push(`<tr><td colspan="7"><b>${ruleName}</b>${ruleName === 'Collaborations per merge' ? ` at ${settings.perMerge}` : ruleName === 'Code share of contributions' ? ` at ${settings.codeShare}` : ''}: sends ${percent(moved.length / years.length)} of code years to the collaboration route</td></tr>`);
+  if (moved.length) {
+    rows.push(shareRow('&nbsp;&nbsp;what they were on the code route', sharesOf((y) => codeArchetype(y).key, moved)));
+    rows.push(shareRow('&nbsp;&nbsp;what they read on the collaboration route', sharesOf((y) => collab(y).key, moved)));
+  }
+  document.getElementById('route-shares').innerHTML = sharesTable(rows.join(''));
+};
+
+const guessRoot = document.getElementById('guesses');
+for (const [name, value] of Object.entries(guesses)) {
+  const label = document.createElement('label');
+  label.textContent = { contributions: 'Contributions in the year', perActiveDay: 'Contributions per active day', openShare: 'Share that opens something', closeShare: 'Share that closes something', approvalsPerOpened: 'Approvals per thing opened', designers: 'Share of people with design changes', peoplePerAction: 'People per comment or approval' }[name];
+  const input = document.createElement('input');
+  input.type = 'number'; input.step = 'any'; input.value = value;
+  input.oninput = () => (guesses[name] = Number(input.value));
+  label.append(input);
+  guessRoot.insertBefore(label, document.getElementById('recompute'));
+}
+document.getElementById('recompute').onclick = renderPopulationShares;
+const perMerge = document.getElementById('per-merge');
+const codeShare = document.getElementById('code-share');
+perMerge.value = settings.perMerge; codeShare.value = settings.codeShare;
+perMerge.oninput = () => { settings.perMerge = Number(perMerge.value); renderState(); renderRouteShares(); };
+codeShare.oninput = () => { settings.codeShare = Number(codeShare.value); renderState(); renderRouteShares(); };
+document.getElementById('flat').onchange = (e) => { flat = e.target.checked; renderState(); renderPopulationShares(); renderRouteShares(); };
+
+start();
+setTimeout(() => { renderPopulationShares(); renderRouteShares(); }, 0);
+</script>
+</body>
+</html>
