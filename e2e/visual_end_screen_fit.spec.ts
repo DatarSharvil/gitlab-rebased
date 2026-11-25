@@ -6,12 +6,16 @@ import { builtFor } from './visual';
 const LAPTOPS = [
   { width: 1512, height: 860 },
   { width: 1440, height: 800 },
+  { width: 1366, height: 768 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 720 },
 ];
 
 const index: StorybookIndex = JSON.parse(readFileSync(`${builtFor('after', 'storybook')}/index.json`, 'utf8'));
 const stories = Object.values(index.entries)
   .filter(({ type, title }) => type === 'story' && title === 'Levels/End screen')
   .map(({ id }) => id);
+if (stories.length === 0) throw new Error('The Storybook index has no Levels/End screen story, so nothing is checked');
 
 for (const viewport of LAPTOPS) {
   test.describe(`${viewport.width} by ${viewport.height}`, () => {
