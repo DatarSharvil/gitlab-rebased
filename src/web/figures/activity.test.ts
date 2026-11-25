@@ -165,6 +165,13 @@ describe('timeOfDayFigures', () => {
     );
   });
 
+  it('buckets in the timezone it is given, and in UTC without one', () => {
+    const lateUtc = authored(mr('2026-02-01T16:30:00Z'));
+    expect(timeOfDayFigures(lateUtc, 2026).busiestHour.hour).toBe(16);
+    expect(timeOfDayFigures(lateUtc, 2026, 'America/Los_Angeles').busiestHour.hour).toBe(8);
+    expect(timeOfDayFigures(lateUtc, 2026, 'Asia/Kolkata').busiestHour.hour).toBe(22);
+  });
+
   it('places every hour of the day in exactly one part', () => {
     const placed = Array.from({ length: 24 }, (_, hour) => dayPartOf(hour));
 

@@ -3,7 +3,7 @@ import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from './figureFixtu
 import { counterLine } from './levelCopy';
 import { type LevelCopyText, type Phrase, shownCopy, spoken } from './phrases';
 import type { StoryFigures } from './storyFigures';
-import { type LevelId, type StoryLevel, storyLevels } from './storyLevels';
+import { type LevelId, type StoryLevel, seenBy, storyLevels } from './storyLevels';
 
 const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
 
@@ -262,7 +262,14 @@ describe('the level copy', () => {
       'Most active 08 to 11',
       '59% of your year happened in these three hours.',
     ]);
-    expect(tally(morning)).toBe('08 to 11 lit · UTC');
+    expect(tally(morning)).toBe('08 to 11 lit · your time');
+    expect(read(morning.visitorCopy?.arrival)).toEqual([
+      'Busiest 08 to 11',
+      'On your clock, the stones light up for the hours this year was busiest.',
+    ]);
+    expect(morning.visitorCopy?.payoff).toEqual(morning.copy.payoff);
+    expect(read(seenBy(morning, true).copy.arrival)[0]).toBe('Busiest 08 to 11');
+    expect(seenBy(morning, false).copy).toEqual(morning.copy);
     expect(morning.hours).toEqual({ from: 8, to: 11 });
   });
 

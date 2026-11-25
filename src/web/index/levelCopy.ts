@@ -195,9 +195,16 @@ export const busiestSpanOf = (hourly: readonly number[]): { from: number; to: nu
 
 const clock = (hour: number) => String(hour).padStart(2, '0');
 
+const spanOf = ({ from, to }: { from: number; to: number }) => `${clock(from)} to ${clock(to)}`;
+
+export const firstLightVisitorArrival = (span: { from: number; to: number }): LevelCopy['arrival'] => ({
+  headline: ['Busiest ', { figure: spanOf(span), key: true }],
+  body: [['On your clock, the stones light up for the hours this year was busiest.']],
+});
+
 export const firstLightCopy = (part: DayPart, span: { from: number; to: number }, share: number): LevelCopy => {
   const { peak, rhythm } = HOURS[part];
-  const hours = `${clock(span.from)} to ${clock(span.to)}`;
+  const hours = spanOf(span);
   return {
     arrival: { headline: peak, body: [[rhythm], ['The stones light up for the hours you were busiest.']] },
     payoff: {
@@ -205,7 +212,7 @@ export const firstLightCopy = (part: DayPart, span: { from: number; to: number }
       body: [[{ figure: `${share}%` }, ' of your year happened in these three hours.']],
     },
     counter: { total: 24, unit: 'hours read' },
-    tally: [[{ figure: hours }, ' lit'], ['UTC']],
+    tally: [[{ figure: hours }, ' lit'], ['your time']],
   };
 };
 

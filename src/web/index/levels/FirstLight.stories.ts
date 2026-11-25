@@ -3,7 +3,7 @@ import type { DayPart } from '../../figures/activity';
 import { EDGE_CASES, FIXTURES } from '../figureFixtures';
 import { firstLight } from '../game/levels/firstLight';
 import { firstLightRoute } from '../game/levels/firstLightRoute';
-import { levelMeta, levelStory } from '../levelStorybook';
+import { levelMeta, levelStory, visitorStory } from '../levelStorybook';
 import type { StoryFigures } from '../storyFigures';
 
 const meta = {
@@ -40,3 +40,5 @@ export const NothingMerged: Story = levelStory(EDGE_CASES.nothingMerged);
 export const Night: Story = levelStory(busiestIn('night'));
 export const Morning: Story = levelStory(busiestIn('morning'));
 export const Evening: Story = levelStory(busiestIn('evening'));
+
+export const Visitor: Story = visitorStory(busiestIn('morning'));
