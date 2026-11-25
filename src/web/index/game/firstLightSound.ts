@@ -90,9 +90,11 @@ export const FIRST_LIGHT_SOUNDS = {
     voices: [
       { wave: 'noise', from: 500, to: 5000, length: 0.6, gain: 0.24, soft: 3000, attack: 0.4, curve: 1 },
       ...[D, A, D * 2, E * 2].map(
-        (from, i): Voice => ({ wave: 'sine', from, at: i * 0.05, length: 1.2, gain: 0.14, attack: 0.25, curve: 1.5 }),
+        (from, i): Voice => ({ wave: 'sine', from, at: i * 0.05, length: 2.7, gain: 0.14, attack: 0.25, curve: 1.5 }),
       ),
-      ...particles(10, 2000, 5000, 0.6, 1.3, 0.08, 0.2),
+      { wave: 'triangle', from: D / 2, length: 2.8, gain: 0.14, soft: 600, attack: 0.4, curve: 1.5 },
+      { wave: 'triangle', from: A / 2, length: 2.8, gain: 0.1, soft: 600, attack: 0.4, curve: 1.5 },
+      ...particles(18, 2000, 5000, 1.6, 1.3, 0.08, 0.2),
     ],
   },
 } satisfies Record<string, RunnerSound>;

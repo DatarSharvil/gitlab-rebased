@@ -69,6 +69,8 @@ export const BOARDWALK_SOUNDS = {
       ...tock(A, 0.11, 0.4),
       ...tock(D * 2, 0.22, 0.45),
       { wave: 'sine', from: 150, to: 70, at: 0.33, length: 0.12, gain: 0.4, curve: 2.5 },
+      { wave: 'triangle', from: D / 2, at: 0.33, length: 1.1, gain: 0.16, soft: 700, attack: 0.04, curve: 1.5 },
+      { wave: 'triangle', from: A / 2, at: 0.33, length: 1.1, gain: 0.1, soft: 700, attack: 0.04, curve: 1.5 },
       ...particles(12, 2200, 5200, 0.4, 1.4, 0.1, 0.33),
     ],
   },

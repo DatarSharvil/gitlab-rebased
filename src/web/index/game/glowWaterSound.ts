@@ -99,10 +99,11 @@ export const GLOW_WATER_SOUNDS = {
     echo: { every: 0.09, keep: 0.3 },
     voices: [
       { wave: 'noise', from: 500, to: 5000, length: 0.5, gain: 0.26, soft: 3000, attack: 0.3, curve: 1 },
-      { wave: 'sine', from: D, length: 0.9, gain: 0.16, attack: 0.15, curve: 1.5 },
-      { wave: 'sine', from: A, length: 0.9, gain: 0.14, attack: 0.15, curve: 1.5 },
-      { wave: 'sine', from: D * 2, length: 0.9, gain: 0.12, attack: 0.15, curve: 1.5 },
-      ...particles(18, 1800, 6000, 0.7, 1.3, 0.1, 0.1),
+      { wave: 'sine', from: D, length: 1.9, gain: 0.16, attack: 0.15, curve: 1.5 },
+      { wave: 'sine', from: A, length: 1.9, gain: 0.14, attack: 0.15, curve: 1.5 },
+      { wave: 'sine', from: D * 2, length: 1.9, gain: 0.12, attack: 0.15, curve: 1.5 },
+      { wave: 'triangle', from: D / 2, length: 1.9, gain: 0.12, soft: 600, attack: 0.2, curve: 1.5 },
+      ...particles(26, 1800, 6000, 1.5, 1.3, 0.1, 0.1),
     ],
   },
 } satisfies Record<string, RunnerSound>;

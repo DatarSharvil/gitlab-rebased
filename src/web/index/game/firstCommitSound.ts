@@ -51,6 +51,7 @@ export const FIRST_COMMIT_SOUNDS = {
       { wave: 'square', from: D / 2, to: D, steps: 4, length: 0.45, gain: 0.1, soft: 1400, bits: 3, curve: 1 },
       { wave: 'noise', from: 2600, to: 900, at: 0.45, length: 0.3, gain: 0.22, bits: 3, attack: 0.01, curve: 1.6 },
       { wave: 'noise', from: 7000, at: 0.45, length: 0.4, gain: 0.5, soft: 500, attack: 0.05, curve: 1.5 },
+      { wave: 'triangle', from: D / 2, at: 0.45, length: 0.7, gain: 0.14, soft: 700, attack: 0.05, curve: 1.5 },
       ...particles(12, 2200, 5200, 0.4, 1.4, 0.1, 0.45),
     ],
   },
