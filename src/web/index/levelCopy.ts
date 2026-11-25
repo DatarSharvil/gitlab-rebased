@@ -161,52 +161,51 @@ export const duoBayCopy = (reviewed: number): LevelCopy => ({
 interface Hours {
   peak: Phrase[];
   rhythm: string;
-  hours: string;
-  carry: string;
 }
 
 const HOURS: Record<DayPart, Hours> = {
   night: {
     peak: ['Your energy peaks at ', { figure: 'night', key: true }],
     rhythm: 'You do your best work while the world sleeps.',
-    hours: '00 to 06',
-    carry: 'The six hours before dawn carry the year.',
   },
   morning: {
     peak: ['Your energy peaks in the ', { figure: 'morning', key: true }],
     rhythm: 'A fresh start is when you make the most progress.',
-    hours: '06 to 12',
-    carry: 'The first six hours of light carry the year.',
   },
   afternoon: {
     peak: ['Your energy peaks in the ', { figure: 'afternoon', key: true }],
     rhythm: 'Once the day is in full swing, so are you.',
-    hours: '12 to 18',
-    carry: 'The six hours after noon carry the year.',
   },
   evening: {
     peak: ['Your energy peaks in the ', { figure: 'evening', key: true }],
     rhythm: 'Your ideas flow best once the day settles.',
-    hours: '18 to 24',
-    carry: 'The last six hours of the day carry the year.',
   },
 };
 
-export const busiestPartOf = (dayParts: StoryFigures['dayParts']): DayPart | undefined => {
-  const busiest = dayParts.reduce<StoryFigures['dayParts'][number] | undefined>(
-    (best, part) => (part.contributions > (best?.contributions ?? 0) ? part : best),
-    undefined,
-  );
-  return busiest?.part;
+export const BUSIEST_SPAN = 3;
+
+export const busiestSpanOf = (hourly: readonly number[]): { from: number; to: number } | undefined => {
+  let best: { from: number; total: number } | undefined;
+  for (let from = 0; from + BUSIEST_SPAN <= 24; from++) {
+    const total = hourly.slice(from, from + BUSIEST_SPAN).reduce((sum, count) => sum + count, 0);
+    if (total > (best?.total ?? 0)) best = { from, total };
+  }
+  return best && { from: best.from, to: best.from + BUSIEST_SPAN };
 };
 
-export const firstLightCopy = (part: DayPart): LevelCopy => {
-  const { peak, rhythm, hours, carry } = HOURS[part];
+const clock = (hour: number) => String(hour).padStart(2, '0');
+
+export const firstLightCopy = (part: DayPart, span: { from: number; to: number }, share: number): LevelCopy => {
+  const { peak, rhythm } = HOURS[part];
+  const hours = `${clock(span.from)} to ${clock(span.to)}`;
   return {
-    arrival: { headline: peak, body: [[rhythm], ['The stones light up for the hours you were active.']] },
-    payoff: { headline: ['Most active ', { figure: hours, key: true }], body: [[carry]] },
+    arrival: { headline: peak, body: [[rhythm], ['The stones light up for the hours you were busiest.']] },
+    payoff: {
+      headline: ['Most active ', { figure: hours, key: true }],
+      body: [[{ figure: `${share}%` }, ' of your year happened in these three hours.']],
+    },
     counter: { total: 24, unit: 'hours read' },
-    tally: [[{ figure: hours }, ' lit'], ['your most active hours']],
+    tally: [[{ figure: hours }, ' lit'], ['UTC']],
   };
 };
 

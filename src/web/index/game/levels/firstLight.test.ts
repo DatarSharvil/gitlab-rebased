@@ -52,7 +52,7 @@ describe('First light', () => {
     });
 
     expect(played.length).toBe(Object.keys(fixtures).length);
-    for (const [, outcome] of played) expect(outcome).toEqual({ done: true, beamedOut: true, lit: 7 });
+    for (const [, outcome] of played) expect(outcome).toEqual({ done: true, beamedOut: true, lit: 4 });
   });
 
   it('lights the reader’s own hours, not the kit’s fixed 06 to 12', () => {

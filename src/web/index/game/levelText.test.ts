@@ -71,7 +71,7 @@ describe('captionOf on a counted level', () => {
   });
 
   it('swaps the count for the tally once the moment lands', () => {
-    expect(spoken(captionOf(firstLight(), true, 24).counter)).toBe('12 to 18 lit · your most active hours');
+    expect(spoken(captionOf(firstLight(), true, 24).counter)).toBe('10 to 13 lit · UTC');
   });
 });
 

@@ -257,14 +257,10 @@ describe('the contribution calendar', () => {
     expect(counted.dailyContributions[60]).toBe(1);
   });
 
-  it('weighs the parts of the day the year’s work fell in', () => {
-    const counted = figures(contributions(['2026-02-01T08:00:00Z', '2026-02-02T09:00:00Z', '2026-02-03T20:00:00Z']));
-    expect(Object.fromEntries(counted.dayParts.map(({ part, contributions: weight }) => [part, weight]))).toEqual({
-      night: 0,
-      morning: 2,
-      afternoon: 0,
-      evening: 1,
-    });
+  it('counts the year’s work into the hour of the day it fell in', () => {
+    const counted = figures(contributions(['2026-02-01T08:00:00Z', '2026-02-02T08:30:00Z', '2026-02-03T20:00:00Z']));
+    expect(counted.hourly).toHaveLength(24);
+    expect({ 8: counted.hourly[8], 20: counted.hourly[20], 9: counted.hourly[9] }).toEqual({ 8: 2, 20: 1, 9: 0 });
   });
 });
 
