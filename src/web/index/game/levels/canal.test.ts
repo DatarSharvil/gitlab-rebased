@@ -5,7 +5,7 @@ import { mergeSpan } from '../../levelCopy';
 import { spoken } from '../../phrases';
 import type { StoryFigures } from '../../storyFigures';
 import { storyLevels } from '../../storyLevels';
-import { createPlay, type Play } from '../engine';
+import { createPlay, type Play, resizePlay } from '../engine';
 import { captionOf } from '../levelText';
 import { atMoment, driven, playLevel } from '../playLevel';
 import { canal } from './canal';
@@ -72,6 +72,56 @@ describe('The canal', () => {
     expect(toasts(play)).toEqual(['6 changes merged', '7 changes merged']);
   });
 
+  it('keeps the branches already opened open and poured through a resize, without toasting them again', () => {
+    const level = canal(storyOf(FIXTURES.guardian.figures));
+    const play = createPlay(level);
+    driven(play, route(), 60, () => level.branches.filter((branch) => branch.pour >= 1).length >= 2);
+    const rise = level.rise;
+    resizePlay(play, { W: 640, H: 360 });
+    driven(play, () => ({}), 0.1);
+
+    expect(level.branches.map(({ open, pour }) => ({ open, pour }))).toEqual([
+      { open: true, pour: 1 },
+      { open: true, pour: 1 },
+      { open: false, pour: 0 },
+      { open: false, pour: 0 },
+      { open: false, pour: 0 },
+    ]);
+    expect({ rise: level.rise >= rise, counted: level.counted }).toEqual({ rise: true, counted: 13 });
+    expect(toasts(play)).toEqual(['6 changes merged', '7 changes merged']);
+  });
+
+  it('stays merged to main through a resize once the lever is thrown', () => {
+    const story = storyOf(FIXTURES.guardian.figures);
+    const level = canal(story);
+    const play = createPlay(level);
+    driven(play, route(), 60, () => level.done);
+    const toasted = toasts(play).length;
+    resizePlay(play, { W: 640, H: 360 });
+    driven(play, () => ({}), 0.1);
+
+    expect({ counted: level.counted, rise: level.rise, flood: level.flood, open: level.open }).toEqual({
+      counted: FIXTURES.guardian.figures.totalMergedMRs,
+      rise: 1,
+      flood: 1,
+      open: 1,
+    });
+    expect(toasts(play)).toHaveLength(toasted);
+  });
+
+  it('starts every branch shut again on Restart', () => {
+    const level = canal(storyOf(FIXTURES.guardian.figures));
+    const play = createPlay(level);
+    driven(play, route(), 60, () => level.done);
+    driven(play, () => ({ restart: true }), 0.05);
+
+    expect({ open: level.branches.some((branch) => branch.open), rise: level.rise, counted: level.counted }).toEqual({
+      open: false,
+      rise: 0,
+      counted: 0,
+    });
+  });
+
   it('shares every change out across the branches', () => {
     expect.assertions(SHOWN.length);
     for (const [, figures] of SHOWN) {
@@ -112,8 +162,18 @@ describe('The canal', () => {
     expect(captionOf(story, true, 1).body).toBe('Your change is on main. It got there 26 hours after you opened it.');
   });
 
+  it('names a merge time under an hour in minutes, in every line that carries it', () => {
+    const story = storyOf({ ...FIXTURES.guardian.figures, medianMergeHours: 0.4 });
+
+    expect(spoken(captionOf(story, false, 0).headline)).toBe('You merge a change in about 24 minutes');
+    expect(captionOf(story, true, 34).body).toBe('All 34 changes are on main. Half of them took under 24 minutes.');
+    expect(spoken(captionOf(story, true, 34).counter)).toBe('34 changes · 24 minutes to main');
+  });
+
   it.each([
-    [0.4, 'under an hour'],
+    [0.001, '1 minute'],
+    [0.4, '24 minutes'],
+    [0.999, '1 hour'],
     [1, '1 hour'],
     [47.4, '47 hours'],
     [72, '3 days'],

@@ -428,7 +428,8 @@ export const achievementsCopy = (
 
 export const mergeSpan = (hours: number | null): string | undefined => {
   if (hours === null) return undefined;
-  if (hours < 1) return 'under an hour';
+  const minutes = Math.round(hours * 60);
+  if (minutes < 60) return counted(Math.max(1, minutes), 'minute');
   if (hours < 48) return counted(Math.round(hours), 'hour');
   return counted(Math.round(hours / 24), 'day');
 };

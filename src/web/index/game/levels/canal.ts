@@ -31,7 +31,7 @@ export interface CanalLevel extends Level {
   bed: number;
   ledge: { x: number; w: number; h: number };
   branches: Branch[];
-  fill: number;
+  relaid: boolean;
   rise: number;
   flood: number;
   open: number;
@@ -385,7 +385,7 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLe
     bed: 0,
     ledge: { x: 0, w: 0, h: 0 },
     branches: [],
-    fill: 0,
+    relaid: false,
     rise: 0,
     flood: 0,
     open: 0,
@@ -445,7 +445,7 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLe
       const walk = plats[3] as (typeof plats)[number];
       const ledge = { x: walk.x + 20, w: 28, h: 36 };
       level.ledge = ledge;
-      level.fill = 0;
+      level.relaid = true;
       level.rise = 0;
       level.flood = 0;
       level.open = 0;
@@ -595,9 +595,19 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLe
     },
     step(dt, play: Play) {
       const ch = play.runner;
-      level.fill = Math.max(level.fill, clamp((ch.x - level.c0) / (level.c1 - level.c0)));
+      const reached = (b: Branch) => b.changes > 0 && ch.x > b.x - b.w / 2 - REACH;
+      const poured = () => level.branches.reduce((sum, b) => sum + (b.pour >= 1 ? b.changes : 0), 0);
+      if (level.relaid) {
+        level.relaid = false;
+        for (const b of level.branches)
+          if (reached(b)) Object.assign(b, { open: true, at: level.drift - FLOATS * SPACING, pour: 1 });
+        level.rise = poured() / Math.max(1, total);
+        level.flood = level.done ? 1 : 0;
+        level.open = level.done ? 1 : 0;
+        if (level.done) level.counted = total;
+      }
       for (const b of level.branches) {
-        if (!b.open && b.changes > 0 && ch.x > b.x - b.w / 2 - REACH) {
+        if (!b.open && reached(b)) {
           b.open = true;
           b.at = level.drift;
           glitch(play, 1);
@@ -605,8 +615,7 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLe
         }
         if (b.open) b.pour = Math.min(1, b.pour + dt * POUR);
       }
-      const pouring = level.branches.reduce((sum, b) => sum + (b.pour >= 1 ? b.changes : 0), 0);
-      level.rise = Math.min(pouring / Math.max(1, total), level.rise + dt * RISE);
+      level.rise = Math.min(poured() / Math.max(1, total), level.rise + dt * RISE);
       if (!level.done) {
         level.counted = level.branches.reduce((sum, b) => sum + (b.open ? b.changes : 0), 0);
         if (ch.x >= level.panel - 6) {
