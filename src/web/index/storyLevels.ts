@@ -76,10 +76,12 @@ export interface GlowBud {
   streak: boolean;
 }
 
+export const CANAL_BRANCHES = 5;
+
 export interface LevelPlace {
   glow?: { buds: GlowBud[] };
   network?: { towers: number; people: number };
-  canal?: { depths: number[] };
+  canal?: { branches: number[] };
   workshop?: { tier: number | null };
 }
 
@@ -386,15 +388,20 @@ const LEVELS: LevelBuilder[] = [
   level({
     id: 'canal',
     name: 'The canal',
-    objective: 'Follow the canal',
-    reads: ['monthlyMerges', 'contributions', 'totalMergedMRs'],
+    objective: 'Open the pipes',
+    reads: ['monthlyMerges', 'medianMergeHours', 'totalMergedMRs'],
     shown: ({ monthlyMerges }) => monthlyMerges.some((merged) => merged > 0),
     code: () => 'MAIN/HEAD',
     copy: canalCopy,
-    place: ({ monthlyMerges }) => {
-      const peak = Math.max(...monthlyMerges);
-      return { canal: { depths: monthlyMerges.map((merged) => merged / peak) } };
-    },
+    place: ({ totalMergedMRs }) => ({
+      canal: {
+        branches: Array.from(
+          { length: CANAL_BRANCHES },
+          (_, i) =>
+            Math.floor((totalMergedMRs * (i + 1)) / CANAL_BRANCHES) - Math.floor((totalMergedMRs * i) / CANAL_BRANCHES),
+        ),
+      },
+    }),
   }),
   level({
     id: 'achievements',

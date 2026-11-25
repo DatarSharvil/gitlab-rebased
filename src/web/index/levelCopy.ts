@@ -426,23 +426,47 @@ export const achievementsCopy = (
   };
 };
 
+export const mergeSpan = (hours: number | null): string | undefined => {
+  if (hours === null) return undefined;
+  if (hours < 1) return 'under an hour';
+  if (hours < 48) return counted(Math.round(hours), 'hour');
+  return counted(Math.round(hours / 24), 'day');
+};
+
 export const canalCopy = ({
-  monthlyMerges,
-  contributions,
+  medianMergeHours,
   totalMergedMRs,
-}: Pick<StoryFigures, 'monthlyMerges' | 'contributions' | 'totalMergedMRs'>): LevelCopy => {
-  const peak = peakOf(monthlyMerges);
+}: Pick<StoryFigures, 'medianMergeHours' | 'totalMergedMRs'>): LevelCopy => {
+  const span = mergeSpan(medianMergeHours);
+  const one = totalMergedMRs === 1;
+  const changes = plural(totalMergedMRs, 'change');
+  const pipes: Phrase[] = one
+    ? ['One pipe pours it into the canal.']
+    : ['Each pipe holds some of your ', { figure: present(totalMergedMRs) }, ' changes.'];
+  const timed: Phrase[] = one
+    ? ['From opening the merge request to merging it.']
+    : ['That’s how long a typical merge request of yours stays open.'];
   return {
-    arrival: { headline: [], body: [] },
+    arrival: {
+      headline: span
+        ? [one ? 'Your change merged in ' : 'You merge a change in about ', { figure: span, key: true }]
+        : [one ? 'Your change flows to ' : 'Your changes flow to ', { figure: 'main', key: true }],
+      body: [...(span ? [timed] : []), pipes],
+    },
     payoff: {
       headline: ['Everything flows to ', { figure: 'main', key: true }],
       body: [
-        [{ figure: present(contributions) }, ` ${plural(contributions, 'contribution')}, all flowing the same way.`],
-        [{ figure: peak ? MONTHS[peak.month] : undefined }, ' ran deepest: your busiest month.'],
+        one ? ['Your change is on main.'] : ['All ', { figure: present(totalMergedMRs) }, ' changes are on main.'],
+        one
+          ? ['It got there ', { figure: span }, ' after you opened it.']
+          : ['Half of them took under ', { figure: span }, '.'],
       ],
     },
-    counter: { total: 12, unit: 'months flowing' },
-    tally: [[{ figure: totalMergedMRs }, ` ${plural(totalMergedMRs, 'change')}`], ['one head']],
+    counter: { total: totalMergedMRs, unit: `${changes} merged` },
+    tally: [
+      [{ figure: totalMergedMRs }, ` ${changes}`],
+      [{ figure: span }, ' to main'],
+    ],
   };
 };
 
