@@ -4,6 +4,7 @@
 @import "@gitlab/ui/src/tokens/build/css/tokens.css";
 @import "@gitlab/ui/src/tokens/build/css/tokens.dark.css";
 @import "../../../tmp/gl-utilities.css";
+@import "./fonts.css";
 
 /* Tailwind emits only the utilities its sources name; this goes once a page names a gl- one. */
 @source inline("gl-p-5 gl-bg-subtle");
@@ -59,6 +60,9 @@
 
 @theme {
   --animate-bounce-slow: bounce-slow 2s ease-in-out infinite;
+  --default-font-family:
+    "GitLab Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Ubuntu, Cantarell,
+    "Helvetica Neue", sans-serif;
   --default-mono-font-family:
     "GitLab Mono", "JetBrains Mono", Menlo, "DejaVu Sans Mono", "Liberation Mono", Consolas, "Ubuntu Mono",
     "Courier New", monospace;
