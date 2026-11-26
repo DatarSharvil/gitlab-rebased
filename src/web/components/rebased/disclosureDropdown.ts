@@ -11,7 +11,7 @@ export const DISCLOSURE_PANEL = [
   'gl-bg-dropdown gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-dropdown',
 ].join(' ');
 
-export const DISCLOSURE_ITEM = [
+const DISCLOSURE_ITEM = [
   'gl-flex gl-items-center gl-px-4 gl-py-3 gl-rounded-lg gl-whitespace-nowrap gl-no-underline',
   'gl-text-base gl-leading-20 text-(--gl-dropdown-option-text-color-default)',
   'hover:bg-(--gl-dropdown-option-background-color-unselected-hover) focus-visible:gl-focus gl-transition-colors',
@@ -22,8 +22,3 @@ const CURRENT =
 
 export const disclosureItemClasses = (current: boolean): string =>
   current ? `${DISCLOSURE_ITEM} ${CURRENT}` : DISCLOSURE_ITEM;
-
-export const PLACEMENTS: Record<DisclosurePlacement, string> = {
-  'bottom-start': 'gl-absolute gl-left-0 gl-top-full gl-mt-3 gl-z-4',
-  'bottom-end': 'gl-absolute gl-right-0 gl-top-full gl-mt-3 gl-z-4',
-};

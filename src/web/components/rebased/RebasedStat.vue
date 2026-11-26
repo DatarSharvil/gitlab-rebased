@@ -4,7 +4,7 @@ import { useReducedMotion } from '../composables/useReducedMotion';
 import CountUp from '../countup/CountUp.vue';
 import { formatFigure } from '../figureFormat';
 import RebasedCard from './RebasedCard.vue';
-import { attachesToFigure, STAT_COUNT_UP_SECONDS, STAT_DESCRIPTION, STAT_TITLE, STAT_UNIT, STAT_VALUE } from './stat';
+import { attachesToFigure } from './stat';
 
 const {
   title = undefined,
@@ -27,21 +27,25 @@ const reducedMotion = useReducedMotion();
 const counting = computed(() => countUp && typeof value === 'number' && !reducedMotion.value);
 
 const figure = computed(() => (typeof value === 'number' ? formatFigure(value, { decimalPlaces }) : value));
+
+const UNIT = 'gl-ml-2 gl-text-base gl-leading-20 gl-font-normal gl-text-subtle';
 </script>
 
 <template>
   <RebasedCard variant="subtle" class="gl-text-center">
-    <p v-if="title" :class="STAT_TITLE">{{ title }}</p>
-    <div :class="STAT_VALUE">
-      <CountUp v-if="counting" :end-val="value" :duration="STAT_COUNT_UP_SECONDS" :decimal-places="decimalPlaces" />
+    <p v-if="title" class="gl-mb-3 gl-text-base gl-leading-20 gl-text-subtle">{{ title }}</p>
+    <div
+      class="gl-flex gl-justify-center gl-items-baseline gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong"
+    >
+      <CountUp v-if="counting" :end-val="value" :duration="2" :decimal-places="decimalPlaces" />
       <span v-else :class="{ 'gl-text-subtle': typeof value === 'string' }">{{ figure }}</span>
       <template v-if="unit">
         <span v-if="attachesToFigure(unit)">{{ unit }}</span>
-        <span v-else :class="STAT_UNIT">{{ unit }}</span>
+        <span v-else :class="UNIT">{{ unit }}</span>
       </template>
-      <span v-if="$slots.unit" :class="STAT_UNIT"><slot name="unit" /></span>
+      <span v-if="$slots.unit" :class="UNIT"><slot name="unit" /></span>
     </div>
-    <div v-if="description || $slots.description" :class="STAT_DESCRIPTION">
+    <div v-if="description || $slots.description" class="gl-text-base gl-leading-20 gl-text-subtle">
       <slot name="description">{{ description }}</slot>
     </div>
     <slot />
