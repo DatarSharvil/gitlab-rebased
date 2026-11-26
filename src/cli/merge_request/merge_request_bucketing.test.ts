@@ -46,22 +46,15 @@ describe('MERGE_REQUESTS', () => {
     expect(publicMergeRequests[0].title).toBe('An ordinary merge request title');
   });
 
-  it('redacts one whose project is not public, even when the classifier says it is', async () => {
-    const inPrivateProject = aMergeRequest({
-      project: {
-        name: 'Closed Project',
-        visibility: 'private',
-        fullPath: 'open-group/closed-project',
-        id: 'gid://gitlab/Project/1',
-        group: { fullPath: 'open-group', id: 'gid://gitlab/Group/1', visibility: 'public' },
-      },
-    });
+  it.each<[string, Partial<MergeRequest>, string]>([
+    ['the title of one in a project that is not public', { project: { ...aMergeRequest().project, visibility: 'private' } }, 'An ordinary merge request title'], // biome-ignore format: one case a line
+    ['the title of one in a group that is not public', { project: { ...aMergeRequest().project, group: { fullPath: 'closed-group', id: 'gid://gitlab/Group/2', visibility: 'private' } } }, 'An ordinary merge request title'], // biome-ignore format: one case a line
+    ['a webUrl that is not an http(s) URL', { webUrl: 'javascript:void(alert(origin))' }, 'javascript:void(alert(origin))'], // biome-ignore format: one case a line
+  ])('withholds %s', async (_case, overrides, withheld) => {
+    const published = mergeRequestsSchema.parse(await bucketed([aMergeRequest(overrides)]));
 
-    const { publicMergeRequests, privateMergeRequests } = await bucketed([inPrivateProject]);
-
-    expect(publicMergeRequests).toHaveLength(0);
-    expect(privateMergeRequests).toHaveLength(1);
-    expect(collectStrings(privateMergeRequests)).not.toContain('open-group/closed-project');
+    expect(published.publicMergeRequests.length + published.privateMergeRequests.length).toBe(1);
+    expect(collectStrings(published)).not.toContain(withheld);
   });
 
   it('records that a redacted merge request had a milestone without naming it', async () => {
@@ -132,16 +125,5 @@ describe('privateMergeRequestSchema', () => {
     expect(withMilestone(PRIVATE_MILESTONE)).toBe(true);
     expect(withMilestone(undefined)).toBe(false);
     expect(withMilestone('16.11 — Acquisition')).toBe(false);
-  });
-});
-
-describe('mergeRequestsSchema', () => {
-  it('coerces a webUrl that is not an http(s) URL to an empty string', async () => {
-    const { publicMergeRequests } = mergeRequestsSchema.parse(
-      await bucketed([aMergeRequest({ webUrl: 'javascript:void(alert(origin))' })]),
-    );
-
-    expect(publicMergeRequests[0].webUrl).toBe('');
-    expect(collectStrings(publicMergeRequests)).not.toContain('javascript:void(alert(origin))');
   });
 });

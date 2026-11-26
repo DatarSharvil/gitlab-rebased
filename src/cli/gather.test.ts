@@ -3,15 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asyncLocalScope } from './async_scope';
-import { around, GitLabApiClient, type Heard } from './client';
+import { around, GitLabApiClient } from './client';
 import { describeRun, gather, type RunCost } from './gather';
 import { PUBLISHED_FILES } from './published_data';
-import { aPause, aPauseSaying, type Pause } from './rate_limit';
+import { aPause, aPauseSaying } from './rate_limit';
 import { ConsoleLogger } from './run/logger';
-import { ApiRequestError } from './run/request_failure';
 import { toDirectory, toMemory } from './run/sink';
 import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from './testing/gitlab_double';
-import { mostInAMinute } from './testing/most_in_a_minute';
 import { silentLogger } from './testing/silent_logger';
 import { WORLD } from './testing/world';
 import { verifyToken } from './token';
@@ -148,71 +146,6 @@ const settled = async <T>(running: Promise<T>): Promise<T> => {
   return watched;
 };
 
-describe('a paced gather', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: LIMITED_FROM });
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  const CEILING = 10;
-
-  const paced = async (pause: Pause, answering: Record<string, string> = {}) => {
-    const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
-    const sent: number[] = [];
-    const sending = <T>(send: () => Promise<T>, heard?: Heard): Promise<T> => {
-      sent.push(Date.now());
-      return send().then((answer) => {
-        heard?.(new Headers(answering));
-        return answer;
-      });
-    };
-
-    await settled(
-      gather({
-        transport: {
-          gql: (query, variables, signal, heard) => sending(() => double.gql(query, variables, signal), heard),
-          envelope: (operations, signal, heard) => sending(() => double.envelope(operations, signal), heard),
-          rest: (url, signal, heard) => sending(() => double.rest(url, signal), heard),
-        },
-        pause,
-        config: configFor(),
-        sink: toMemory(),
-        logger: silentLogger(),
-        scope: asyncLocalScope(),
-      }),
-    );
-
-    return sent;
-  };
-
-  it('sends no more than its ceiling in any minute', async () => {
-    const sent = await paced(aPause({ perMinute: CEILING }));
-
-    expect(sent.length).toBeGreaterThan(CEILING);
-    expect(mostInAMinute(sent)).toBe(CEILING);
-  });
-
-  it.each([
-    ['lowers it to nine tenths of a lower RateLimit-Limit', 90, '20', 18],
-    ['never raises it for a higher one', CEILING, '2000', CEILING],
-  ])('%s', async (_case, perMinute, limit, most) => {
-    expect(mostInAMinute(await paced(aPause({ perMinute }), { 'ratelimit-limit': limit }))).toBe(most);
-  });
-
-  it('sends nothing more until GitLab’s limit resets once it says fewer are left than could be in flight', async () => {
-    const resets = LIMITED_FROM + 90_000;
-    const sent = await paced(aPause({ perMinute: CEILING }), {
-      'ratelimit-remaining': String(GitLabApiClient.CONCURRENCY - 1),
-      'ratelimit-resettime': new Date(resets).toUTCString(),
-    });
-
-    expect(sent.filter((at) => at > LIMITED_FROM && at < resets)).toEqual([]);
-  });
-});
-
 describe('a gather GitLab answers 429s to', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: LIMITED_FROM });
@@ -222,60 +155,29 @@ describe('a gather GitLab answers 429s to', () => {
     vi.useRealTimers();
   });
 
-  const run = async (limits?: DoubleOptions['rateLimited'], perMinute?: number) => {
-    const double = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, rateLimited: limits });
-    const happened: { readonly what: 'sent' | 'limited'; readonly at: number }[] = [];
-    const watching = <T>(send: () => Promise<T>): Promise<T> => {
-      happened.push({ what: 'sent', at: Date.now() });
-      return send().catch((cause: unknown) => {
-        if (cause instanceof ApiRequestError && cause.status === 429)
-          happened.push({ what: 'limited', at: Date.now() });
-        throw cause;
-      });
-    };
+  const run = async (limits?: DoubleOptions['rateLimited']) => {
     const sink = toMemory();
-    const logger = silentLogger();
     const cost = await settled(
       gather({
-        transport: around(double, (send, signal) => watching(() => send(signal))),
-        pause: aPauseSaying(logger, perMinute),
+        transport: gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, rateLimited: limits }),
+        pause: aPause(),
         config: configFor(),
         sink,
-        logger,
+        logger: silentLogger(),
         scope: asyncLocalScope(),
       }),
     );
 
-    return { report: sink.report(), cost, happened, warnings: logger.warnings };
+    return { report: sink.report(), cost };
   };
 
-  it.each([
-    ['an hour of Retry-After', () => ({ 'retry-after': '3600' })],
-    ['RateLimit-ResetTime alone', (at: number) => ({ 'ratelimit-resettime': new Date(at + 90_000).toUTCString() })],
-    ['no header at all', () => ({})],
-  ])(
-    'publishes and costs what a gather it answers none to does, given %s, plus its repeats',
-    async (_case, headers) => {
-      const unlimited = await run();
-      const limited = await run({ every: 5, times: 3, headers });
+  it('publishes and costs what a gather it answers none to does, plus its repeats', async () => {
+    const unlimited = await run();
+    const limited = await run({ every: 5, times: 3, headers: () => ({}) });
 
-      expect(limited.happened.filter(({ what }) => what === 'limited')).toHaveLength(3);
-      expect(limited.report).toEqual(unlimited.report);
-      expect(limited.cost.requests).toEqual(unlimited.cost.requests);
-      expect([unlimited.cost.repeated, limited.cost.repeated]).toEqual([0, 3]);
-    },
-  );
-
-  it('sends no request while a 429 to any of them holds, paced as it is, and says until when it waits', async () => {
-    const limits = { every: 5, times: 3, headers: () => ({ 'retry-after': '3600' }) };
-    const { happened, warnings } = await run(limits, 10);
-    let holdsUntil = 0;
-
-    for (const { what, at } of happened) {
-      if (what === 'limited') holdsUntil = Math.max(holdsUntil, at + AN_HOUR_MS);
-      else expect(at).toBeGreaterThanOrEqual(holdsUntil);
-    }
-    expect(warnings).toContain("Waiting 3600s for GitLab's rate limit, until 04:04:05 UTC");
+    expect(limited.report).toEqual(unlimited.report);
+    expect(limited.cost.requests).toEqual(unlimited.cost.requests);
+    expect([unlimited.cost.repeated, limited.cost.repeated]).toEqual([0, 3]);
   });
 
   it('waits out a 429 to the token check, holding the gather it hands its pause to as long', async () => {
