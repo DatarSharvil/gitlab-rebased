@@ -599,7 +599,7 @@ describe('the most discussed change', () => {
       ...more,
     });
 
-  it('is the merged change with the most comments, and how many people besides the reader made them', () => {
+  it('is the merged change with the most comments, counting every comment on it, bots’ too', () => {
     const counted = figures(
       authored([
         first,
@@ -615,14 +615,13 @@ describe('the most discussed change', () => {
       title: 'Loudest',
       url: 'https://gitlab.example/public/project/-/merge_requests/16',
       comments: 16,
-      others: 2,
     });
   });
 
   it('needs ten comments and two people besides the reader, bots and Duo not counted as people', () => {
     expect(figures(authored([first, discussed({ reader: 3, ada: 3, grace: 3 })])).mostDiscussed).toBeNull();
     expect(figures(authored([first, discussed({ reader: 8, ada: 4, GitLabDuo: 4 })])).mostDiscussed).toBeNull();
-    expect(figures(authored([first, discussed({ ada: 5, grace: 5 })])).mostDiscussed).toMatchObject({ others: 2 });
+    expect(figures(authored([first, discussed({ ada: 5, grace: 5 })])).mostDiscussed).toMatchObject({ comments: 10 });
   });
 
   it('is only ever a public change, and never First commit’s', () => {
@@ -647,7 +646,7 @@ describe('the most discussed change', () => {
     );
 
     expect(counted.pipelineMarathon).toMatchObject({ title: 'Marathon' });
-    expect(counted.mostDiscussed).toEqual({ title: 'Later', url: MR_URL, comments: 12, others: 2 });
+    expect(counted.mostDiscussed).toEqual({ title: 'Later', url: MR_URL, comments: 12 });
   });
 });
 

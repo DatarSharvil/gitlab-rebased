@@ -482,13 +482,12 @@ export const bigClimbCopy = (
 export const totalExchanges = (topCollaborators: StoryFigures['topCollaborators']): number =>
   topCollaborators.reduce((sum, { exchanges }) => sum + exchanges, 0);
 
-const mostDiscussedLine = ({ title, url, comments, others }: NonNullable<StoryFigures['mostDiscussed']>): Phrase[] => [
+const mostDiscussedLine = ({ title, url, comments }: NonNullable<StoryFigures['mostDiscussed']>): Phrase[] => [
+  'Your most-discussed change, ',
   ...titled(title, url),
-  ' drew ',
+  ', drew ',
   { figure: comments },
-  ' comments from you and ',
-  { figure: others },
-  ' others. Together, you got it merged.',
+  ' comments before it merged.',
 ];
 
 export const stiltVillageCopy = (

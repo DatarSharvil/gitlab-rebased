@@ -122,7 +122,7 @@ export interface StoryFigures {
   contributorLevelHeldSince: number | null;
   longestRoad: { title: string | null; url: string | null; days: number } | null;
   pipelineMarathon: { title: string | null; url: string | null; pipelines: number; failedJobs: number } | null;
-  mostDiscussed: { title: string; url: string; comments: number; others: number } | null;
+  mostDiscussed: { title: string; url: string; comments: number } | null;
   stillOpen: { title: string | null; url: string | null; comments: number } | null;
 }
 
@@ -350,7 +350,6 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
             title: mostDiscussed.record.title,
             url: mostDiscussed.record.webUrl,
             comments: mostDiscussed.value,
-            others: othersOn(mostDiscussed.record),
           }
         : null,
     stillOpen: stillOpen

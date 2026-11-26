@@ -496,12 +496,12 @@ describe('the moments', () => {
 
   it('ends Stilt village’s payoff on the most discussed change', () => {
     const url = 'https://gitlab.example/gitlab-org/gitlab-rebased/-/merge_requests/9';
-    const mostDiscussed = { title: 'Rework the merge train', url, comments: 17, others: 2 };
+    const mostDiscussed = { title: 'Rework the merge train', url, comments: 17 };
 
     expect(payoffOf({ ...guardian, mostDiscussed }, 'stilt-village')).toEqual([
       '244 exchanges, every window lit',
       'The brightest house is @mkhalil’s.',
-      '“Rework the merge train” drew 17 comments from you and 2 others. Together, you got it merged.',
+      'Your most-discussed change, “Rework the merge train”, drew 17 comments before it merged.',
     ]);
   });
 
