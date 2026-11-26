@@ -60,23 +60,18 @@ const highlightsOf = ({ card, picks, visitor }: SharedCard) => {
     .join(' · ');
 };
 
-const postOf = (shared: SharedCard, link: string, hashtags: string) =>
-  [headlineOf(shared), highlightsOf(shared), link, `@GitLab #Rebased${shared.card.year} #GitLab${hashtags}`].join(
-    '\n\n',
-  );
+const INVITE = 'Play through your year and find out what kind of builder you are:';
+
+const postOf = (shared: SharedCard, link: string) =>
+  [headlineOf(shared), highlightsOf(shared), link, `@GitLab #Rebased${shared.card.year}`].join('\n\n');
 
 export const postText = (shared: SharedCard): string => {
   const { host, pathname } = new URL(shared.href);
   const whose = shared.visitor ? 'Their' : 'My';
-  return postOf(
-    shared,
-    `${whose} whole year: ${host}${pathname}\nFind out yours at ${host}`,
-    ' #GitLabRebased #DevOps',
-  );
+  return postOf(shared, `${whose} whole year: ${host}${pathname}\n${INVITE} ${host}`);
 };
 
-const postOnX = (shared: SharedCard) =>
-  postOf(shared, `Find out yours: ${sharedLink(shared.href, shared.card.year, 'x')}`, '');
+const postOnX = (shared: SharedCard) => postOf(shared, `${INVITE} ${sharedLink(shared.href, shared.card.year, 'x')}`);
 
 export type Platform = 'linkedin' | 'x';
 
