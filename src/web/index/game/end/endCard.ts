@@ -2,39 +2,64 @@
 import { formatFigure } from '../../../components/figureFormat';
 import { MONTH_ABBREVIATIONS, peakOf } from '../../../components/months';
 import type { JourneyTag } from '../../../figures/achievements';
-import { type ArchetypeFigures, type ArchetypeKey, archetype } from '../../archetype';
+import type { Archetype, ArchetypeKey } from '../../archetype';
+import type { PlayedRoute } from '../../runPlan';
 import type { StoryFigures } from '../../storyFigures';
-import { type ArchetypeLook, lookOf, NO_ARCHETYPE } from './archetypeLooks';
+import { type ArchetypeLook, lookOf } from './archetypeLooks';
 
-export type EndCardSources = ArchetypeFigures &
-  Pick<
-    StoryFigures,
-    | 'monthlyMerges'
-    | 'totalMergedMRs'
-    | 'uniqueCollaborators'
-    | 'contributions'
-    | 'activeDays'
-    | 'projectMerges'
-    | 'longestStreak'
-    | 'firstMergedOn'
-    | 'duoReviewedMRs'
-    | 'contributorJourneyTag'
-    | 'contributorLevelAwarded'
-  >;
+export type EndCardSources = Pick<
+  StoryFigures,
+  | 'monthlyMerges'
+  | 'totalMergedMRs'
+  | 'totalReviewedMRs'
+  | 'uniqueCollaborators'
+  | 'contributions'
+  | 'activeDays'
+  | 'projectMerges'
+  | 'longestStreak'
+  | 'firstMergedOn'
+  | 'duoReviewedMRs'
+  | 'contributorJourneyTag'
+  | 'contributorLevelAwarded'
+  | 'contributionsBy'
+  | 'monthlyContributions'
+  | 'projectContributions'
+>;
 
-export const STAT_KEYS = ['mrs', 'reviews', 'people', 'contrib', 'days', 'projects', 'contributorLevel'] as const;
+export const STAT_KEYS = [
+  'mrs',
+  'reviews',
+  'people',
+  'contrib',
+  'days',
+  'projects',
+  'comments',
+  'approvals',
+  'issues',
+  'contributorLevel',
+] as const;
 
 export type StatKey = (typeof STAT_KEYS)[number];
 
-export const STAT_LABELS: Record<StatKey, string> = {
+const STAT_LABELS: Record<StatKey, string> = {
   mrs: 'merge requests',
   reviews: 'reviews',
   people: 'people you built with',
   contrib: 'contributions',
   days: 'active days',
   projects: 'projects',
+  comments: 'comments',
+  approvals: 'approvals',
+  issues: 'issues opened',
   contributorLevel: 'contributor level',
 };
+
+const WITH_PEOPLE: Record<PlayedRoute, string> = { code: 'built', collaboration: 'worked' };
+
+export const labelsOf = (
+  { readOn }: Pick<EndCard, 'readOn'>,
+  who: 'you' | 'I' | 'they' = 'you',
+): Record<StatKey, string> => ({ ...STAT_LABELS, people: `people ${who} ${WITH_PEOPLE[readOn]} with` });
 
 export const statPhrase = (key: StatKey, value: number, label = STAT_LABELS[key]) =>
   key === 'contributorLevel' ? `${label} ${formatFigure(value)}` : `${formatFigure(value)} ${label}`;
@@ -47,21 +72,55 @@ export const pickedStats = (card: EndCard, picks: readonly StatKey[]) =>
     return value === undefined ? [] : [{ key, value }];
   });
 
-export const FIRST_PICKS: readonly StatKey[] = ['mrs', 'reviews', 'people'];
+const PICK_ORDER: Record<PlayedRoute, readonly StatKey[]> = {
+  code: [
+    'mrs',
+    'reviews',
+    'people',
+    'contrib',
+    'days',
+    'projects',
+    'comments',
+    'approvals',
+    'issues',
+    'contributorLevel',
+  ],
+  collaboration: [
+    'comments',
+    'approvals',
+    'people',
+    'contrib',
+    'issues',
+    'days',
+    'projects',
+    'mrs',
+    'reviews',
+    'contributorLevel',
+  ],
+};
+
+export const firstPicks = (card: EndCard, readOn: PlayedRoute): StatKey[] =>
+  PICK_ORDER[readOn].filter((key) => (card.stats[key] ?? 0) > 0).slice(0, 3);
+
+export interface CardFact {
+  label: string;
+  value: string;
+  said: string;
+}
 
 export interface EndCard {
+  readOn: PlayedRoute;
   year: string;
   handle: string;
-  archetype: ArchetypeKey | null;
-  /** The colours the card is drawn in; a year with no archetype takes the dark ground's, and no emblem. */
+  archetype: ArchetypeKey;
   look: ArchetypeLook;
-  /** Null where the year reads as no archetype: the card then names none, never a stand-in. */
-  role: string | null;
+  role: string;
   tag: string;
   serial: string;
   since: string;
   stats: Stats;
-  monthly: number[];
+  facts?: readonly CardFact[];
+  monthly: { of: 'merges' | 'contributions'; counts: number[] } | null;
   changes: number;
   sample: boolean;
 }
@@ -81,37 +140,76 @@ const JOURNEY_TAG_TEXT: Record<JourneyTag, string> = {
   'Hackathon Third Place': 'Hackathon 3rd place',
 };
 
-const tagOf = (sources: EndCardSources) => {
-  if (sources.contributorJourneyTag) return JOURNEY_TAG_TEXT[sources.contributorJourneyTag];
-  const mrs = sources.totalMergedMRs;
-  const peak = peakOf(sources.monthlyMerges);
-  const tags: [boolean, string][] = [
-    [(sources.longestStreak?.days ?? 0) >= 14, 'Streak keeper'],
-    [!!peak && mrs > 0 && peak.merged >= mrs * 0.35, `${short(peak?.month ?? -1)} surge`],
-    [sources.projectMerges.length >= 6, 'Wide ranger'],
-    [sources.totalReviewedMRs >= mrs * 1.5, 'Quiet hand'],
+const surgeOf = (monthly: readonly number[], total: number): [boolean, string] => {
+  const peak = peakOf(monthly);
+  return [!!peak && total > 0 && peak.merged >= total * 0.35, `${short(peak?.month ?? -1)} surge`];
+};
+
+const codeTags = (sources: EndCardSources): [boolean, string][] => [
+  surgeOf(sources.monthlyMerges, sources.totalMergedMRs),
+  [sources.projectMerges.length >= 6, 'Wide ranger'],
+  [sources.totalReviewedMRs > 0 && sources.totalReviewedMRs >= sources.totalMergedMRs * 1.5, 'Quiet hand'],
+];
+
+const collaborationTags = ({ contributionsBy: by, ...sources }: EndCardSources): [boolean, string][] => {
+  const approved = by.approved ?? 0;
+  return [
+    surgeOf(
+      sources.monthlyContributions,
+      sources.monthlyContributions.reduce((sum, count) => sum + count, 0),
+    ),
+    [sources.projectContributions.length >= 6, 'Wide ranger'],
+    [approved > 0 && approved >= ((by.issueOpened ?? 0) + (by.mergeRequestOpened ?? 0)) * 1.5, 'Trusted approver'],
   ];
-  return tags.find(([holds]) => holds)?.[1] ?? 'Long-haul finisher';
+};
+
+const TAGS: Record<PlayedRoute, { earned: (sources: EndCardSources) => [boolean, string][]; otherwise: string }> = {
+  code: { earned: codeTags, otherwise: 'Long-haul finisher' },
+  collaboration: { earned: collaborationTags, otherwise: 'Steady hand' },
+};
+
+const tagOf = (sources: EndCardSources, readOn: PlayedRoute) => {
+  if (sources.contributorJourneyTag) return JOURNEY_TAG_TEXT[sources.contributorJourneyTag];
+  const { earned, otherwise } = TAGS[readOn];
+  const tags: [boolean, string][] = [[(sources.longestStreak?.days ?? 0) >= 14, 'Streak keeper'], ...earned(sources)];
+  return tags.find(([holds]) => holds)?.[1] ?? otherwise;
 };
 
 const sinceOf = ({ firstMergedOn, activeDays }: EndCardSources) => {
-  const days = `${formatFigure(activeDays)} active days`;
-  if (!firstMergedOn) return days;
+  const days = activeDays > 0 ? [`${formatFigure(activeDays)} active days`] : [];
+  if (!firstMergedOn) return days.join('');
   const [, month, day] = firstMergedOn.split('-').map(Number);
-  return `since ${short((month ?? 1) - 1)} ${day} · ${days}`;
+  return [`since ${short((month ?? 1) - 1)} ${day}`, ...days].join(' · ');
 };
 
-export const endCard = (sources: EndCardSources, username: string, year: string): EndCard => {
-  const found = archetype(sources);
+const monthlyOf = (sources: EndCardSources, readOn: PlayedRoute): EndCard['monthly'] => {
+  const merges: NonNullable<EndCard['monthly']> = { of: 'merges', counts: [...sources.monthlyMerges] };
+  const contributions: NonNullable<EndCard['monthly']> = {
+    of: 'contributions',
+    counts: [...sources.monthlyContributions],
+  };
+  const series = readOn === 'collaboration' ? [contributions, merges] : [merges, contributions];
+  return series.find(({ counts }) => counts.some((count) => count > 0)) ?? null;
+};
+
+export const endCard = (
+  sources: EndCardSources,
+  { key }: Archetype,
+  username: string,
+  year: string,
+  readOn: PlayedRoute,
+): EndCard => {
   const handle = `@${username}`;
   const contributorLevel = sources.contributorLevelAwarded;
+  const { commented = 0, approved = 0, issueOpened = 0 } = sources.contributionsBy;
   return {
+    readOn,
     year,
     handle,
-    archetype: found?.key ?? null,
-    look: lookOf(found?.key ?? NO_ARCHETYPE),
-    role: found ? lookOf(found.key).role : null,
-    tag: tagOf(sources),
+    archetype: key,
+    look: lookOf(key),
+    role: lookOf(key).role,
+    tag: tagOf(sources, readOn),
     serial: serialOf(handle),
     since: sinceOf(sources),
     stats: {
@@ -120,10 +218,13 @@ export const endCard = (sources: EndCardSources, username: string, year: string)
       people: sources.uniqueCollaborators,
       contrib: sources.contributions,
       days: sources.activeDays,
-      projects: sources.projectMerges.length,
+      projects: (readOn === 'collaboration' ? sources.projectContributions : sources.projectMerges).length,
+      comments: commented,
+      approvals: approved,
+      issues: issueOpened,
       ...(contributorLevel === null ? {} : { contributorLevel }),
     },
-    monthly: [...sources.monthlyMerges],
+    monthly: monthlyOf(sources, readOn),
     changes: sources.totalMergedMRs + sources.totalReviewedMRs,
     sample: false,
   };
@@ -136,6 +237,9 @@ const SAMPLE_STATS: Stats = {
   contrib: 612,
   days: 160,
   projects: 9,
+  comments: 286,
+  approvals: 64,
+  issues: 18,
   contributorLevel: 3,
 };
 
@@ -152,6 +256,7 @@ export const sampleCard = (card: EndCard, key: ArchetypeKey): EndCard =>
         serial: '0424',
         since: 'since Mar 2019',
         stats: SAMPLE_STATS,
+        facts: undefined,
         sample: true,
       };
 

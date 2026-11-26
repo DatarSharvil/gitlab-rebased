@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { A_FIELD, listOf, text } from '~/shared/bounds';
 import type { ProjectInfo } from '../projects/project_info';
-import { type Bucketing, schemasOf, shared } from '../publishability/buckets';
+import { type Bucketing, open, schemasOf, shared } from '../publishability/buckets';
 import { CONTRIBUTION, inProject } from '../publishability/privacy';
 
 export const CONTRIBUTION_ACTIONS = [
@@ -28,6 +28,9 @@ export interface Contribution {
 const FIELDS = {
   createdAt: shared(text(A_FIELD)),
   action: shared(z.literal(CONTRIBUTION_ACTIONS)),
+  projectId: open(text(A_FIELD)),
+  projectName: open(text(A_FIELD)),
+  projectFullPath: open(text(A_FIELD)),
 };
 
 export const CONTRIBUTIONS: Bucketing<Contribution, typeof FIELDS> = {
@@ -39,15 +42,18 @@ export const CONTRIBUTIONS: Bucketing<Contribution, typeof FIELDS> = {
   }),
   subject: ({ action, createdAt, project }, ref) => `${action} contribution ${ref(project?.fullPath)} ${createdAt}`,
   shared: ({ action, createdAt }) => ({ action, createdAt }),
-  publish: () => ({}),
+  publish: ({ project }) => {
+    if (!project) throw new Error('A contribution in no project has no public verdict to publish it on');
+    return { projectId: project.projectId, projectName: project.name, projectFullPath: project.fullPath };
+  },
   redact: () => ({}),
 };
 
-const { open: contributionSchema } = schemasOf(CONTRIBUTIONS);
+export const { open: publicContributionSchema, redacted: privateContributionSchema } = schemasOf(CONTRIBUTIONS);
 
 export const contributionsSchema = z
   .object({
-    publicContributions: listOf(contributionSchema),
-    privateContributions: listOf(contributionSchema),
+    publicContributions: listOf(publicContributionSchema),
+    privateContributions: listOf(privateContributionSchema),
   })
   .strict();

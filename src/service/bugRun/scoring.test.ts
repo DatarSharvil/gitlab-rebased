@@ -207,11 +207,22 @@ describe('a round a signed-in viewer sends', () => {
 });
 
 describe('the emblem kept with a best', () => {
-  const artisan = publicReport(
-    { ...publicCorpus, user_info: { ...publicCorpus.user_info, id: YOURS, username: A_USER.username } },
-    'an artisan’s year',
+  const yours = { ...publicCorpus, user_info: { ...publicCorpus.user_info, id: YOURS, username: A_USER.username } };
+  const artisan = publicReport(yours, 'an artisan’s year');
+  const reviewer = publicReport(
+    {
+      ...yours,
+      authored_merge_requests: { publicMergeRequests: [], privateMergeRequests: [] },
+      contributions: {
+        publicContributions: (yours.contributions?.publicContributions ?? []).filter(({ action }) =>
+          ['approved', 'commented'].includes(action),
+        ),
+        privateContributions: [],
+      },
+    },
+    'a guardian’s year',
   );
-  const noArchetype = { ...artisan, run_capabilities: { ...artisan.run_capabilities, diffStats: false } };
+  const linesWithheld = { ...artisan, run_capabilities: { ...artisan.run_capabilities, diffStats: false } };
   const later = { ...GATHERED, gatheredAt: '2027-03-01T00:00:00.000Z' };
 
   const emblemAfter = async (...saved: Parameters<ReturnType<typeof reportsIn>['save']>[]) => {
@@ -223,13 +234,9 @@ describe('the emblem kept with a best', () => {
   };
 
   it('is the archetype of the newest year the account has revealed, whenever another was gathered', async () => {
-    const emblem = await emblemAfter([artisan, YEAR, GATHERED], [noArchetype, String(CORPUS_YEAR - 1), later]);
+    const emblem = await emblemAfter([reviewer, YEAR, GATHERED], [linesWithheld, String(CORPUS_YEAR - 1), later]);
 
-    expect(emblem).toBe('artisan');
-  });
-
-  it('is none for a year that reads as no archetype', async () => {
-    expect(await emblemAfter([noArchetype, YEAR, GATHERED], [artisan, String(CORPUS_YEAR - 1), GATHERED])).toBeNull();
+    expect(emblem).toBe('guardian');
   });
 
   it('is none without a report', async () => {
@@ -243,7 +250,7 @@ describe('the emblem kept with a best', () => {
   it('is none from a year another account holds under the username', async () => {
     const theirs = { ...artisan, user_info: { ...artisan.user_info, id: 'gid://gitlab/User/7' } };
 
-    expect(await emblemAfter([noArchetype, YEAR, GATHERED], [theirs, YEAR, later])).toBeNull();
+    expect(await emblemAfter([linesWithheld, YEAR, GATHERED], [theirs, YEAR, later])).toBeNull();
   });
 
   it('is worked out again on a new best', async () => {
@@ -251,10 +258,10 @@ describe('the emblem kept with a best', () => {
     const session = await aSession();
 
     await keepARound(posting(sent(LOWER), session), deps);
-    await reports.save(artisan, YEAR, GATHERED);
+    await reports.save(reviewer, YEAR, GATHERED);
     await keepARound(posting(sent(HIGHER), session), deps);
 
-    expect((await store.bestOf(YOURS))?.archetype).toBe('artisan');
+    expect((await store.bestOf(YOURS))?.archetype).toBe('guardian');
   });
 });
 

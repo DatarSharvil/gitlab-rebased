@@ -151,7 +151,12 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
         {
           fetched: 'The Events API on the user, walked a month at a time a hundred events a page, keeping what GitLab\u2019s contribution calendar counts', // biome-ignore format: the fetch table reads a row at a time
           cost: 'free',
-          fields: ['createdAt', 'action'],
+          fields: ['createdAt', 'action', 'projectId'],
+        },
+        {
+          fetched: 'The same project lookup the verdict makes, which the walk names by id alone',
+          cost: 'once per project',
+          fields: ['projectName', 'projectFullPath'],
         },
       ],
     },

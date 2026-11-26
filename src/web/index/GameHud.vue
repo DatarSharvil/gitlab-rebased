@@ -28,7 +28,8 @@ defineEmits<{ skip: []; restart: []; menu: []; sound: [] }>();
   <div class="hud">
     <div class="top-left" aria-hidden="true"><GameLockup /></div>
     <div class="top-right" aria-hidden="true">
-      {{ padded(story.hud.number) }}<i> / {{ story.hud.total }}</i>
+      <span v-if="story.hud.sample" class="sample">{{ story.hud.sample }}</span>{{ padded(story.hud.number)
+      }}<i> / {{ story.hud.total }}</i>
     </div>
     <div :class="['objective', { done }]" aria-hidden="true">
       <s></s><span>{{ story.objective }}</span>
@@ -126,6 +127,13 @@ defineEmits<{ skip: []; restart: []; menu: []; sound: [] }>();
 .top-right i {
   font-style: normal;
   color: var(--fg2);
+}
+.sample {
+  margin-right: 12px;
+  padding: 3px 6px;
+  border: 1px solid var(--fg2);
+  font-size: 11px;
+  vertical-align: 2px;
 }
 .objective {
   position: absolute;

@@ -1,6 +1,7 @@
 // Ported from kit 2026-11-08: level 12, The canal (game.js 869-910), rebuilt around pipes that pour into it.
 import { rng } from '~/shared/seededRandom';
-import { counted } from '../../phrases';
+import { formatFigure } from '../../../components/figureFormat';
+import { nounOf } from '../../levelCopy';
 import { CANAL_BRANCHES, type StoryLevel } from '../../storyLevels';
 import { glowAt, mist, rays, soft } from '../atmosphere';
 import { CANAL_SOUNDS, pipePitch } from '../canalSound';
@@ -362,6 +363,10 @@ const wrapped = (value: number, by: number) => ((value % by) + by) % by;
 
 export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Declared<CanalLevel> => {
   const changes = story.place?.canal?.branches ?? [];
+  const toasts = story.place?.canal?.toasts ?? {
+    each: { one: 'change merged', many: 'changes merged' },
+    done: 'Merged to main',
+  };
   const total = changes.reduce((sum, count) => sum + count, 0);
   const level: CanalLevel = declared({
     id: story.id,
@@ -597,7 +602,7 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Declare
           b.open = true;
           b.at = level.drift;
           glitch(play, 1);
-          toast(play, `${counted(b.changes, 'change')} merged`);
+          toast(play, `${formatFigure(b.changes)} ${nounOf(b.changes, toasts.each)}`);
           sound(play, CANAL_SOUNDS.pipe, pipePitch(level.branches.indexOf(b)));
         }
         if (b.open) b.pour = Math.min(1, b.pour + dt * POUR);
@@ -611,7 +616,7 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Declare
           level.done = true;
           level.counted = total;
           glitch(play, 3);
-          toast(play, 'Merged to main');
+          toast(play, toasts.done);
           sound(play, CANAL_SOUNDS.merged);
         }
       }

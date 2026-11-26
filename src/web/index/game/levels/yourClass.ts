@@ -1,14 +1,15 @@
 // Ported from kit 2026-11-08: level 13, Your class (game.js 912-986).
 import { rng } from '~/shared/seededRandom';
 import type { Archetype } from '../../archetype';
-import { type Phrase, plural, spoken } from '../../phrases';
+import { nounOf, type TallyNouns } from '../../levelCopy';
+import { spoken } from '../../phrases';
 import type { StoryLevel } from '../../storyLevels';
 import { beam, glowAt, mist, rays, soft } from '../atmosphere';
 import { emblemRelic } from '../end/emblemArt';
 import { announce, collected, type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { bay, contextOf, ditherV } from '../kitDither';
 import { AMB, B, COLD, clamp, eo, HC, type Hex, mixc, NIGHT_V, rgba, STONE, TAU, Vb } from '../kitPalette';
-import { COLLECTIBLES, type Frame } from '../level';
+import type { Frame } from '../level';
 import { captionOf } from '../levelText';
 import { concrete, hazard, m4, PLATE, PT, padDraw, plating, slab } from '../materials';
 import { type G2, rect } from '../paint';
@@ -68,8 +69,8 @@ interface Backdrop {
 }
 
 export interface YourClassLevel extends Level {
-  archetype: Archetype | null;
-  className: string | null;
+  archetype: Archetype;
+  className: string;
   plinth: Plinth;
   gate: Gate;
   ledge: { x: number; w: number; h: number };
@@ -85,23 +86,6 @@ export interface YourClassLevel extends Level {
   handoff: number;
 }
 
-export const RELIC = [
-  '.OOOOOOOOOOO.',
-  'OXXXXXHXXXXXO',
-  'OXXXXXHXXXXXO',
-  'OXXXXXHXXXXXO',
-  'OHHHHHHHHHHHO',
-  'OXXXXXHXXXXXO',
-  'OXXXXXHXXXXXO',
-  '.OXXXXHXXXXO.',
-  '.OXXXXHXXXXO.',
-  '..OXXXHXXXO..',
-  '...OXXHXXO...',
-  '....OXHXO....',
-  '.....OXO.....',
-  '......O......',
-];
-
 const LILAC = '#a997e1';
 const PALE = '#e1daf7';
 const PS = 5;
@@ -111,46 +95,48 @@ const HANDOFF = 0.42;
 /** The kit's relic inks, the same for every archetype: the shape says which class it is, not the colour. */
 export const RELIC_INKS: { X: Hex; H: Hex } = { X: LILAC, H: PALE };
 
-/** The relic the plinth prints: the archetype's emblem, or with no archetype the kit's neutral shield. */
-export const relicOf = (archetype: Archetype | null): readonly string[] =>
-  archetype ? emblemRelic(archetype.key) : RELIC;
+export const relicOf = (archetype: Archetype): readonly string[] => emblemRelic(archetype.key);
 
 /** Width of a line in the 3×5 pixel face at scale 1: every character advances four pixels. */
 const textW = (text: string) => Math.max(0, text.length * 4 - 1);
 
-/** The two tallies under the relic, worded so the bars say what they count. */
-export const tallyRows = (reviews: number, changes: number) => [
-  { count: reviews, label: `${reviews} ${plural(reviews, 'review')}`.toUpperCase() },
-  { count: changes, label: `${changes} ${plural(changes, 'change')}`.toUpperCase() },
+const REVIEWS_AND_CHANGES: TallyNouns = [
+  { one: 'review', many: 'reviews' },
+  { one: 'change', many: 'changes' },
 ];
 
+/** The two tallies under the relic, worded so the bars say what they count. */
+export const tallyRows = (reviews: number, changes: number, nouns: TallyNouns = REVIEWS_AND_CHANGES) =>
+  [
+    { count: reviews, label: `${reviews} ${nounOf(reviews, nouns[0])}`.toUpperCase() },
+    { count: changes, label: `${changes} ${nounOf(changes, nouns[1])}`.toUpperCase() },
+  ].filter(({ count }) => count > 0);
+
 /** Why the class fits: the larger tally per one of the smaller, or nothing when either is zero. */
-export const ratioLine = (reviews: number, changes: number): string => {
+export const ratioLine = (reviews: number, changes: number, nouns: TallyNouns = REVIEWS_AND_CHANGES): string => {
   if (reviews <= 0 || changes <= 0) return '';
   const [more, less, of] =
-    reviews >= changes ? ['review', 'change', reviews / changes] : ['change', 'review', changes / reviews];
+    reviews >= changes ? [nouns[0], nouns[1], reviews / changes] : [nouns[1], nouns[0], changes / reviews];
   const n = Number(of.toFixed(1));
-  return `${n} ${plural(n, more)} for every ${less}`.toUpperCase();
+  return `${n} ${nounOf(n, more)} for every ${less.one}`.toUpperCase();
 };
 
 /** Blocks in a tally's bar: a count above zero keeps at least one, so no worded row sits on an empty bar. */
 export const barsFor = (count: number, per: number) => (count > 0 ? Math.max(1, Math.round(count / per)) : 0);
 
-const figureOf = (phrases: readonly Phrase[] | undefined) => {
-  const [first] = phrases ?? [];
-  return typeof first === 'object' ? Number(first.figure ?? 0) : 0;
-};
-
 /** How far the music is pulled back as the room dims for the reveal: nearly all of it. */
 const HUSH = 1;
 
 export const yourClass = (story: StoryLevel): Declared<YourClassLevel> => {
-  const archetype = 'archetype' in story ? story.archetype : null;
-  const className = archetype ? archetype.title.replace(/^The /, '') : null;
+  if (story.id !== 'your-class') throw new Error(`Your class is built from its own level, not ${story.id}`);
+  const { archetype } = story;
+  const className = archetype.title.replace(/^The /, '');
   const ink = RELIC_INKS;
   const relic = relicOf(archetype);
-  const reviews = figureOf(story.copy.tally?.[0]);
-  const changes = figureOf(story.copy.tally?.[1]);
+  const [first, second] = (story.id === 'your-class' && story.tallies) || [];
+  const reviews = first?.count ?? 0;
+  const changes = second?.count ?? 0;
+  const nouns: TallyNouns = first && second ? [first.noun, second.noun] : REVIEWS_AND_CHANGES;
   let backdrop: Backdrop | null = null;
   const level: YourClassLevel = declared({
     id: story.id,
@@ -373,8 +359,8 @@ export const yourClass = (story: StoryLevel): Declared<YourClassLevel> => {
         sound(play, YOUR_CLASS_SOUNDS.reveal);
         level.rev = 0;
         level.flare = 1;
-        level.reveal = className ?? undefined;
-        level.captionHeld = className !== null;
+        level.reveal = className;
+        level.captionHeld = true;
         if (print) print.rate = 0;
         const random = play.random;
         for (let i = 0; i < 120; i++)
@@ -389,7 +375,7 @@ export const yourClass = (story: StoryLevel): Declared<YourClassLevel> => {
             c: HC(random() * 64, play.T),
           });
         const body = spoken(captionOf(story, true).body);
-        announce(play, className ? `Your class: ${className}. ${body}` : body);
+        announce(play, `Your class: ${className}. ${body}`);
       }
       if (level.done) {
         level.rev = Math.min(1, level.rev + dt * 0.4);
@@ -402,10 +388,8 @@ export const yourClass = (story: StoryLevel): Declared<YourClassLevel> => {
           level.handoff -= dt;
           if (level.handoff <= 0) {
             level.captionHeld = false;
-            if (className) {
-              toast(play, `${className} · your class`);
-              sound(play, YOUR_CLASS_SOUNDS.named);
-            }
+            toast(play, `${className} · your class`);
+            sound(play, YOUR_CLASS_SOUNDS.named);
           }
         }
         const Gt = level.gate;
@@ -529,9 +513,9 @@ export const yourClass = (story: StoryLevel): Declared<YourClassLevel> => {
           3,
           i < shown ? (i === shown - 1 && Math.floor(T * 6) % 2 ? B.bone : B.v300) : Vb[2],
         );
-      for (let i = 0; i < COLLECTIBLES.length; i++)
-        m4(g, pn.x + 4 + i * (PT + 1), pn.y + 30, play.got[i] ? HC(i * 8, T * 0.5) : Vb[2]);
-      const got = `${String(collected(play)).padStart(2, '0')}/${String(COLLECTIBLES.length).padStart(2, '0')}`;
+      for (const [i, slot] of play.slots.entries())
+        m4(g, pn.x + 4 + i * (PT + 1), pn.y + 30, play.got[slot] ? HC(slot * 8, T * 0.5) : Vb[2]);
+      const got = `${String(collected(play)).padStart(2, '0')}/${String(play.slots.length).padStart(2, '0')}`;
       digits(g, got, pn.x + 4, pn.y + 40, 1, Vb[7]);
       digits(g, done ? 'DONE' : 'BUILD', pn.x + 4, pn.y + 50, 1, done ? HC(10, T) : B.v200);
       if (!done) {
@@ -596,10 +580,10 @@ export const yourClass = (story: StoryLevel): Declared<YourClassLevel> => {
         soft(frame, px, py, W * 0.3, ink.X, 0.14 * u);
         X.globalCompositeOperation = 'source-over';
         // On the floor under the plinth, clear of the relic; the encoded name sits above the HTML title.
-        if (u > 0.5 && !level.handed) {
+        const rows = tallyRows(reviews, changes, nouns);
+        if (u > 0.5 && !level.handed && rows.length > 0) {
           const k = (u - 0.5) * 2;
-          const rows = tallyRows(reviews, changes);
-          const ratio = ratioLine(reviews, changes);
+          const ratio = ratioLine(reviews, changes, nouns);
           const per = Math.max(4, Math.ceil(Math.max(reviews, changes) / ((W * 0.5) / PT)));
           const bars = rows.map(({ count }) => barsFor(count, per));
           const labelW = Math.max(...rows.map(({ label }) => textW(label)));

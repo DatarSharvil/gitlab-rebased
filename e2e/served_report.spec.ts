@@ -9,7 +9,7 @@ import { GATE_PASSWORD } from './operator';
 import { privateRecordsIn, serialisedProps } from './page_source';
 import { paintedIslands, subject, year } from './served_pages';
 import { anOperatorsSession, unlocked } from './signed_in';
-import { aSeededReport, storedAs } from './stored_reports';
+import { aSeededReport, storedAs, theLastLoaded } from './stored_reports';
 
 const SERVED = 'SELECT subject_id AS "subjectId", username, year FROM reports WHERE revealed';
 
@@ -43,8 +43,13 @@ const SOMEBODY_WITH_TWO_YEARS = {
   years: [String(new Date().getFullYear() - 1), String(new Date().getFullYear() - 2)],
 };
 
+const SOMEBODY_ELSE = { account: 8_100_004, username: 'rebased-somebody-else' };
+
 test.beforeAll(async () => {
+  const loaded = await theLastLoaded();
+
   await storedAs(await aSeededReport(), SOMEBODY_WITH_TWO_YEARS);
+  await storedAs(loaded, { ...SOMEBODY_ELSE, years: [loaded.year] });
 });
 
 const meta = (source: string, attribute: string, name: string): string | undefined =>
@@ -130,8 +135,8 @@ test.describe('a report served at a URL', () => {
   });
 
   test('names the person its report is about, and not the person the service was built for', async ({ request }) => {
-    const { username, years } = SOMEBODY_WITH_TWO_YEARS;
-    const [held] = years;
+    const { username } = SOMEBODY_ELSE;
+    const held = year();
     const built = await subject();
     const source = await (await request.get(`/${username}/${held}/dashboard`)).text();
 

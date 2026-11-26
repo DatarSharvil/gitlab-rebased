@@ -12,6 +12,8 @@ describe('the count-to-objects rule', () => {
       house: 24,
       window: 16,
       frame: 20,
+      stamp: 60,
+      easel: 10,
     });
   });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_CASES, FIXTURE_YEAR, FIXTURES } from './figureFixtures';
 import { achievementsCopy } from './levelCopy';
 import { type LevelCopyText, shownCopy, spoken } from './phrases';
-import { storyLevels } from './storyLevels';
+import { runPlan } from './runPlan';
 
 const read = (text: LevelCopyText | undefined) => {
   const { headline, body } = shownCopy(text ?? { headline: [], body: [] });
@@ -12,11 +12,11 @@ const read = (text: LevelCopyText | undefined) => {
 const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
 
 const levelOf = (figures: (typeof ACHIEVEMENT_CASES)[keyof typeof ACHIEVEMENT_CASES]) =>
-  storyLevels(figures, CONTEXT).find(({ id }) => id === 'achievements');
+  runPlan(figures, CONTEXT).levels.find(({ id }) => id === 'achievements');
 
 describe('the achievements level', () => {
   it('sits after The canal and before Your class, in a year with a public award', () => {
-    const ids = storyLevels(ACHIEVEMENT_CASES.journey, CONTEXT).map(({ id }) => id);
+    const ids = runPlan(ACHIEVEMENT_CASES.journey, CONTEXT).levels.map(({ id }) => id);
 
     expect(ids.slice(-3)).toEqual(['canal', 'achievements', 'your-class']);
   });

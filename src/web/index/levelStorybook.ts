@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
-import { FIXTURE_INSTANCE, FIXTURE_YEAR, FIXTURES } from './figureFixtures';
+import { FIXTURE_INSTANCE, FIXTURE_YEAR, FIXTURES, type StoryFixture } from './figureFixtures';
 import { LEVEL_PLANS } from './game/levelPlans';
 import { MOMENTS, type Moment } from './game/playLevel';
+import { runPlan } from './runPlan';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
 import type { LevelId, StoryContext } from './storyLevels';
-import { seenBy, storyLevels } from './storyLevels';
+import { seenBy } from './storyLevels';
 
 export interface LevelArgs {
   moment: Moment;
@@ -19,11 +20,11 @@ export const levelMeta = (id: LevelId): Meta<LevelArgs> => ({
   render: (args, { parameters }) => {
     const figures: StoryFigures = parameters.figures ?? FIXTURES.guardian.figures;
     const context: StoryContext = {
-      reader: FIXTURES.guardian.subject,
+      reader: parameters.reader ?? FIXTURES.guardian.subject,
       gitlabYear: FIXTURE_YEAR,
       instanceUrl: FIXTURE_INSTANCE,
     };
-    const found = storyLevels(figures, context).find((each) => each.id === id);
+    const found = runPlan(figures, context, parameters.journey).levels.find((each) => each.id === id);
     if (!found) throw new Error(`these figures leave the ${id} level out of the run`);
     const story = seenBy(found, parameters.invitation !== undefined);
     const { build, route } = LEVEL_PLANS[id];
@@ -42,6 +43,19 @@ export const levelMeta = (id: LevelId): Meta<LevelArgs> => ({
 export const levelStory = (figures: StoryFigures, moment: Moment = 'payoff'): StoryObj<Meta<LevelArgs>> => ({
   args: { moment },
   parameters: { figures },
+});
+
+export const collaborationStory = (figures: StoryFigures, moment: Moment = 'payoff'): StoryObj<Meta<LevelArgs>> => ({
+  args: { moment },
+  parameters: { figures, journey: 'collaboration' },
+});
+
+export const readerStory = (
+  { subject, figures }: StoryFixture,
+  moment: Moment = 'payoff',
+): StoryObj<Meta<LevelArgs>> => ({
+  args: { moment },
+  parameters: { figures, reader: subject },
 });
 
 export const visitorStory = (figures: StoryFigures): StoryObj<Meta<LevelArgs>> => ({

@@ -88,6 +88,7 @@ describe('shareCard', () => {
 });
 
 const card: EndCard = {
+  readOn: 'code',
   year: '2026',
   handle: '@reader',
   archetype: 'engine',
@@ -96,8 +97,18 @@ const card: EndCard = {
   tag: 'Streak keeper',
   serial: '1234',
   since: 'since Jan 5 · 200 active days',
-  stats: { mrs: 1471, reviews: 382, people: 50, contrib: 2000, days: 200, projects: 7 },
-  monthly: [],
+  stats: {
+    mrs: 1471,
+    reviews: 382,
+    people: 50,
+    contrib: 2000,
+    days: 200,
+    projects: 7,
+    comments: 640,
+    approvals: 95,
+    issues: 12,
+  },
+  monthly: null,
   changes: 1853,
   sample: false,
 };
@@ -133,11 +144,28 @@ describe('postText', () => {
     expect(text).not.toContain('@reader');
   });
 
-  it('names no archetype for a year that reads as none', () => {
-    const none = { ...shared, card: { ...card, archetype: null, role: null } };
+  it('tells the three facts of a private year in place of numbers', () => {
+    const facts = [
+      { label: 'joined', value: 'Nov 2024', said: 'joined Nov 2024' },
+      { label: 'on gitlab', value: 'Year three', said: 'year three on GitLab' },
+      { label: 'awarded', value: 'Docs hero', said: 'awarded Docs hero' },
+    ];
+    const text = postText({ ...shared, picks: [], card: { ...card, facts }, visitor: false });
 
-    expect(postText({ ...none, visitor: false })).toMatch(/^My 2026 on GitLab, rebased\.\n\n/);
-    expect(postText({ ...none, visitor: true })).toMatch(/^reader’s 2026 on GitLab, rebased\.\n\n/);
+    expect(text).toContain('\n\njoined Nov 2024 · year three on GitLab · awarded Docs hero\n\n');
+  });
+});
+
+describe('postText of a collaboration card', () => {
+  const worked = {
+    ...shared,
+    card: { ...card, readOn: 'collaboration' as const },
+    picks: ['comments', 'approvals', 'people'] as const,
+  };
+
+  it('shares the comments, approvals and the people the reader worked with', () => {
+    expect(postText({ ...worked, visitor: false })).toContain('640 comments · 95 approvals · 50 people I worked with');
+    expect(postText({ ...worked, visitor: true })).toContain('50 people they worked with');
   });
 });
 

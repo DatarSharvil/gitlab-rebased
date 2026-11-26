@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { DUO_CASES, FIXTURE_YEAR, FIXTURES, MOMENT_CASES } from '../figureFixtures';
+import { DUO_CASES, FIXTURE_YEAR, FIXTURES, MOMENT_CASES, ROUTE_CASES } from '../figureFixtures';
 import { linked, linkRuns, spoken } from '../phrases';
-import { storyLevels } from '../storyLevels';
+import { runPlan } from '../runPlan';
 import { arrivalAnnouncement, captionOf } from './levelText';
 
 const bootOf = () => {
-  const [first] = storyLevels(FIXTURES.guardian.figures, {
+  const [first] = runPlan(FIXTURES.guardian.figures, {
     reader: FIXTURES.guardian.subject,
     gitlabYear: FIXTURE_YEAR,
-  });
+  }).levels;
   if (!first) throw new Error('the run has no first level');
   return first;
 };
@@ -32,10 +32,10 @@ describe('captionOf', () => {
       { href: profile, phrases: [{ text: '@priya.raman', key: false, dim: false }] },
       { phrases: [', hello. Bye.'] },
     ]);
-    const canal = storyLevels(FIXTURES.guardian.figures, {
+    const canal = runPlan(FIXTURES.guardian.figures, {
       reader: FIXTURES.guardian.subject,
       gitlabYear: FIXTURE_YEAR,
-    }).find(({ id }) => id === 'canal');
+    }).levels.find(({ id }) => id === 'canal');
     if (!canal) throw new Error('no canal');
     expect(captionOf(canal, false).body).toEqual([
       'That’s how long a typical merge request of yours stays open. Each pipe holds some of your 34 changes.',
@@ -55,7 +55,7 @@ describe('captionOf', () => {
   });
 
   it("counts a counting level's objects in the counter line as they light, bundle and all", () => {
-    const duo = storyLevels(DUO_CASES.heavy, { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR }).find(
+    const duo = runPlan(DUO_CASES.heavy, { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR }).levels.find(
       ({ id }) => id === 'duo-bay',
     );
     if (!duo) throw new Error('no Duo bay');
@@ -68,10 +68,10 @@ describe('captionOf', () => {
 
 describe('captionOf with a moment', () => {
   const boardwalk = () => {
-    const found = storyLevels(MOMENT_CASES.public, {
+    const found = runPlan(MOMENT_CASES.public, {
       reader: FIXTURES.guardian.subject,
       gitlabYear: FIXTURE_YEAR,
-    }).find((level) => level.id === 'boardwalk');
+    }).levels.find((level) => level.id === 'boardwalk');
     if (!found) throw new Error('the run has no Boardwalk');
     return found;
   };
@@ -107,10 +107,10 @@ describe('captionOf with a moment', () => {
 
 describe('captionOf on a counted level', () => {
   const firstLight = () => {
-    const found = storyLevels(FIXTURES.guardian.figures, {
+    const found = runPlan(FIXTURES.guardian.figures, {
       reader: FIXTURES.guardian.subject,
       gitlabYear: FIXTURE_YEAR,
-    }).find((level) => level.id === 'first-light');
+    }).levels.find((level) => level.id === 'first-light');
     if (!found) throw new Error('the run has no First light');
     return found;
   };
@@ -141,11 +141,18 @@ describe('arrivalAnnouncement', () => {
   });
 
   it('leaves out the parts a level arrives without, rather than speaking empty sentences', () => {
-    const yourClass = storyLevels(FIXTURES.guardian.figures, {
+    const yourClass = runPlan(FIXTURES.guardian.figures, {
       reader: FIXTURES.guardian.subject,
       gitlabYear: FIXTURE_YEAR,
-    }).find(({ id }) => id === 'your-class');
+    }).levels.find(({ id }) => id === 'your-class');
     if (!yourClass) throw new Error('Your class is not in the run');
     expect(arrivalAnnouncement(yourClass)).toBe(`Level ${yourClass.hud.number}, Your class.`);
+  });
+
+  it('says a level is the sample’s, the HUD saying so only to the eye', () => {
+    const { subject, figures } = ROUTE_CASES.private;
+    const [boot] = runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }, 'sample-collaboration').levels;
+    if (!boot) throw new Error('the sample has no first level');
+    expect(arrivalAnnouncement(boot)).toMatch(/^Level 1 of the sample collaboration year, Boot\. A sample /);
   });
 });

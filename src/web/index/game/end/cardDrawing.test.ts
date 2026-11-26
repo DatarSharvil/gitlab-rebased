@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
-import { artOf, bannerDrawing, cardDrawing } from './cardDrawing';
+import { COLLABORATION_CASES, FIXTURE_YEAR, FIXTURES, ROUTE_CASES } from '../../figureFixtures';
+import { runPlan } from '../../runPlan';
+import { bannerDrawing, cardDrawing, cardLabel } from './cardDrawing';
 import type { Measure, Op } from './drawList';
-import { endCard, sampleCard } from './endCard';
+import { sampleCard } from './endCard';
 
 const measure: Measure = (text, font) => [...text].length * font.size * 0.6;
 
 const texts = (ops: readonly Op[]): string[] =>
   ops.flatMap((op) => (op.kind === 'text' ? [op.text] : op.kind === 'group' ? texts(op.ops) : []));
 
-const card = endCard(FIXTURES.guardian.figures, FIXTURES.guardian.subject.username, FIXTURE_YEAR);
+const card = runPlan(FIXTURES.guardian.figures, { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR }).card;
 
 describe('cardDrawing', () => {
   it('exports at twice its size, 1800 by 2480', () => {
@@ -31,16 +32,6 @@ describe('cardDrawing', () => {
     expect(written).not.toContain('PEOPLE YOU BUILT WITH');
   });
 
-  it('names no archetype and draws no emblem where the year reads as none', () => {
-    const none = { ...card, archetype: null, role: null };
-    const written = texts(cardDrawing(none, ['mrs'], measure).ops).join('|');
-
-    expect(written).not.toContain('ARCHETYPE');
-    expect(written).not.toContain('Guardian');
-    expect(written).toContain(`REBASED ${FIXTURE_YEAR}`);
-    expect(artOf(none)).not.toBe(artOf(card));
-  });
-
   it('draws a sample card with the sample record, not the reader’s', () => {
     const written = texts(cardDrawing(sampleCard(card, 'pioneer'), ['mrs'], measure).ops).join('|');
 
@@ -59,5 +50,50 @@ describe('bannerDrawing', () => {
     expect(written).toContain('Guardian');
     expect(written).toContain(`no. ${card.serial}`);
     expect(written).toContain('people you built with');
+  });
+
+  it('draws a collaboration card’s comments, approvals and the people the reader worked with', () => {
+    const designer = COLLABORATION_CASES.designer;
+    const context = { reader: designer.subject, gitlabYear: FIXTURE_YEAR };
+    const { card: worked, picks } = runPlan(designer.figures, context, 'collaboration');
+    const banner = texts(bannerDrawing(worked, picks, measure).ops).join('|');
+    const drawn = texts(cardDrawing(worked, picks, measure).ops).join('|');
+
+    expect(banner).toContain('comments|');
+    expect(banner).toContain('approvals|');
+    expect(banner).toContain('people you worked with');
+    expect(drawn).toContain('PEOPLE YOU WORKED WITH');
+    expect(cardLabel(worked, picks)).toContain('500 comments, 80 approvals, 11 people you worked with');
+  });
+});
+
+describe('the card of a private year', () => {
+  const plan = runPlan(ROUTE_CASES.private.figures, { reader: ROUTE_CASES.private.subject, gitlabYear: FIXTURE_YEAR });
+  const awarded = runPlan(ROUTE_CASES.privateAwarded.figures, {
+    reader: ROUTE_CASES.privateAwarded.subject,
+    gitlabYear: FIXTURE_YEAR,
+  });
+
+  it('draws its three facts where the numbers sit, and no number', () => {
+    const written = texts(cardDrawing(plan.card, plan.picks, measure).ops);
+
+    expect(written).toEqual(expect.arrayContaining(['Nov 2024', 'Year three', 'Private']));
+    expect(written.join('|')).toContain('JOINED');
+    expect(written.join('|')).toContain('THIS YEAR’S WORK');
+    expect(written.join('|')).toContain('YEAR THREE ON GITLAB');
+    expect(written.filter((text) => /^\d+$/.test(text))).toEqual([]);
+  });
+
+  it('draws the same facts on the link preview', () => {
+    const written = texts(bannerDrawing(awarded.card, awarded.picks, measure).ops);
+
+    expect(written).toEqual(expect.arrayContaining(['Jan 2018', 'Year nine', 'Docs hero', 'awarded']));
+    expect(written.filter((text) => /^\d+$/.test(text))).toEqual([]);
+  });
+
+  it('reads its facts aloud, with no zero and the day they joined', () => {
+    expect(cardLabel(plan.card, plan.picks)).toBe(
+      '@noor.haddad, the Artisan, year three on gitlab. joined Nov 2024, year three on GitLab, this year’s work in private projects. since Nov 2024',
+    );
   });
 });

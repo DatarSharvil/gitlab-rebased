@@ -619,12 +619,6 @@ export const emblemArt = (key: ArchetypeKey, size: number, t: number, build?: nu
   return { width: size, height: size, data: canvas.data };
 };
 
-/** A background with neither an emblem nor its shadow: the art panel of a card whose year reads as no archetype. */
-export const emblemGround = (key: ArchetypeKey, size: number): Raster => {
-  const canvas = new Canvas(size, backgroundOf(size, key, false));
-  return { width: size, height: size, data: canvas.data };
-};
-
 const stills = new Map<ArchetypeKey, Raster>();
 
 /** The still the card, the saved image and the link preview all use: t = 1, at 1024. */

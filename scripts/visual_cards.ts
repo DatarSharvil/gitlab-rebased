@@ -19,7 +19,7 @@ const CARDS: Record<string, StoryFixture> = {
 
 await mkdir(into, { recursive: true });
 for (const [name, { subject, figures }] of Object.entries(CARDS)) {
-  const shared = shareCardOf(figures, subject.username, FIXTURE_YEAR);
+  const shared = shareCardOf(figures, subject, FIXTURE_YEAR);
   await writeFile(join(into, `${name}.png`), await renderShareCard(shared));
   await writeFile(join(into, `${name}-share.png`), await renderCardImage(shared));
 }

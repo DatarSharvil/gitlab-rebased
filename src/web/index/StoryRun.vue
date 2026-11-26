@@ -5,10 +5,9 @@ import { measure } from '../components/measure';
 import { pageHref } from '../components/sitePages';
 import type { YearAt } from '../components/yearMenu';
 import { useBoard } from '../sideQuest/bugRun/board';
-import { type DeepLink, deepLinkOf, fromLoader } from './deepLink';
+import { type DeepLink, deepLinkAcross, fromLoader } from './deepLink';
 import EndScreen from './EndScreen.vue';
 import './game/gameTokens.css';
-import { finishedRun } from './finishedRun';
 import { CARD_SOUNDS } from './game/cardSound';
 import type { Declared } from './game/engine';
 import { type BeamedOut, drawFinale, type Finale, finaleOf } from './game/finale';
@@ -18,7 +17,8 @@ import { cellsOf, type Point } from './game/gateField';
 import { controlFor } from './game/input';
 import { type CanvasOf, contextOf } from './game/kitDither';
 import { clamp } from './game/kitPalette';
-import { LEVEL_PLANS } from './game/levelPlans';
+import { runSlots } from './game/level';
+import { LEVEL_PLANS, runKitsOf } from './game/levelPlans';
 import { padded } from './game/levelText';
 import { drawClosing, drawFlyIn, drawOpening, type OpeningField } from './game/opening';
 import type { KeyScript } from './game/playLevel';
@@ -27,6 +27,7 @@ import {
   beamedOut,
   createRun,
   flight,
+  leaveLevel,
   openMenu,
   pickLevel,
   type Run,
@@ -53,13 +54,15 @@ import {
 } from './game/wipe';
 import { useInvitation } from './invitation';
 import LevelCard from './LevelCard.vue';
-import { leftLevel, levelKept } from './leftLevel';
+import { levelKept, resumedAcross } from './leftLevel';
+import { runMemory } from './runMemory';
+import { type Journey, type RunPlan, routePlans, runPlan } from './runPlan';
 import StartScreen from './StartScreen.vue';
 import StoryGame from './StoryGame.vue';
 import { soundSwitch } from './soundSwitch';
 import type { StoryFigures } from './storyFigures';
 import type { StoryContext, StoryLevel } from './storyLevels';
-import { pageOn, seenBy, storyLevels } from './storyLevels';
+import { pageOn, seenBy } from './storyLevels';
 
 const {
   figures,
@@ -101,10 +104,13 @@ const playing = shallowRef<Playing | null>(null);
 const canvasSize = ref({ width: '0px', height: '0px' });
 const got = ref(0);
 const total = ref(0);
+const runKits = shallowRef<number[]>([]);
 const stories = shallowRef<StoryLevel[]>([]);
 const skipped = ref(false);
 const finished = ref(false);
 
+const journey = ref<Journey>();
+const yearPlan = computed(() => runPlan(figures, context, journey.value));
 const reduced = useReducedMotion();
 
 const sounds = runnerSounds();
@@ -112,8 +118,7 @@ const { on: soundOn } = soundSwitch();
 watch(soundOn, (now) => sounds.mute(!now), { immediate: true });
 const invitation = useInvitation();
 const board = useBoard();
-const finishedHere = computed(() => finishedRun(context.reader.username, context.gitlabYear));
-const leftHere = computed(() => leftLevel(context.reader.username, context.gitlabYear));
+const memory = computed(() => runMemory(context.reader.username, context.gitlabYear)(yearPlan.value));
 const leftAt = ref<number>();
 let run: Run | undefined;
 
@@ -149,7 +154,7 @@ const dashboardHref = computed(() => pageHref(context.base ?? '', 'dashboard'));
 const playingOf = (shown: StoryLevel): Playing => {
   const { build, route } = LEVEL_PLANS[shown.id];
   const story = seenBy(shown, invitation.value !== undefined);
-  return { story, level: build(story, context), route: route(), final: shown === levels.at(-1) };
+  return { story, level: build(story, yearPlan.value.context), route: route(), final: shown === levels.at(-1) };
 };
 
 const arrivalAt = (index: number) => {
@@ -165,8 +170,8 @@ const arrivalAt = (index: number) => {
 
 const reached = (level: StoryLevel | undefined, index: number) => {
   const kept = level && levelKept(level.id, index, invitation.value !== undefined);
-  if (kept) leftHere.value.set(kept);
-  else leftHere.value.remove();
+  if (kept) memory.value.left.set(yearPlan.value.route, kept);
+  else memory.value.left.remove();
 };
 
 const handle = (events: RunEvent[]) => {
@@ -387,6 +392,13 @@ const toMenu = () => {
   sync();
 };
 
+let backToOwn = false;
+
+const toOwnYear = () => {
+  backToOwn = true;
+  toMenu();
+};
+
 const followLink = () => {
   if (!run || linkedTo === undefined || (linkedTo !== 'card' && run.phase !== 'start')) return;
   const to = linkedTo;
@@ -408,18 +420,49 @@ const keyDown = (event: KeyboardEvent) => {
   }
 };
 
-onMounted(() => {
-  levels = storyLevels(figures, context);
+const load = () => {
+  levels = yearPlan.value.levels;
   total.value = levels.length;
+  runKits.value = runKitsOf(levels, yearPlan.value.context);
   stories.value = levels;
-  linkedTo = deepLinkOf(
-    window.location.hash,
-    stories.value.map(({ id }) => id),
+  if (run) run.levels = levels.length;
+};
+
+const switchJourney = (to: Journey) => {
+  if (run?.phase !== 'start') return;
+  const resuming = leftAt.value !== undefined && !yearPlan.value.sample;
+  journey.value = to;
+  load();
+  if (run.held) handle(leaveLevel(run));
+  if (!resuming || yearPlan.value.sample) return;
+  memory.value.left.remove();
+  leftAt.value = undefined;
+  pick(0);
+};
+
+const shownOn = (plan: RunPlan) => plan.levels.map(({ id }) => id);
+
+const linkOf = (hash: string): DeepLink | undefined => {
+  const routes = routePlans(figures, context);
+  const linked = deepLinkAcross(hash, routes.map(shownOn));
+  journey.value = linked && routes[linked.on]?.journey;
+  return linked?.to;
+};
+
+const resumedOn = (routes: readonly RunPlan[]) =>
+  resumedAcross(
+    memory.value.left.get(),
+    routes.map((plan) => ({ route: plan.route, shown: shownOn(plan) })),
   );
-  finished.value = finishedHere.value.has();
-  const leftId = leftHere.value.get();
-  const left = stories.value.findIndex(({ id }) => id === leftId);
-  if (left >= 0) leftAt.value = left;
+
+onMounted(() => {
+  linkedTo = linkOf(window.location.hash);
+  const routes = routePlans(figures, context);
+  const resumed = resumedOn(routes);
+  if (resumed && linkedTo === undefined) journey.value = routes[resumed.on]?.journey;
+  load();
+  finished.value = memory.value.finished.has();
+  if (resumed && routes[resumed.on]?.journey === yearPlan.value.journey) leftAt.value = resumed.at;
   const spent = fromLoader(window.location);
   if (spent !== undefined) history.replaceState(history.state, '', spent);
   const straightIn = spent !== undefined;
@@ -437,10 +480,16 @@ watch(reduced, (still) => {
 });
 
 watch(phase, (now) => {
+  if (now === 'start' && backToOwn) {
+    backToOwn = false;
+    journey.value = undefined;
+    load();
+  }
   if (now !== 'ended') return;
-  finishedHere.value.mark();
+  memory.value.finished.mark();
+  memory.value.left.remove();
+  if (yearPlan.value.sample) return;
   finished.value = true;
-  leftHere.value.remove();
   leftAt.value = undefined;
   if (!skipped.value) measure('story_complete', { content_type: 'story' });
 });
@@ -469,6 +518,7 @@ onUnmounted(() => {
       moment="playable"
       :route="playing.route"
       :final="playing.final"
+      :run-kits="runKits"
       :wiping="phase === 'wiping'"
       :atmosphere="atmosphere"
       :on-beamed-out="toNext"
@@ -488,10 +538,13 @@ onUnmounted(() => {
       :finished="finished"
       :invitation="invitation"
       :from-level="held"
-      :left="leftAt !== undefined"
+      :left="leftAt !== undefined && !yearPlan.sample"
       :years="years"
       :board="board"
+      :journey="yearPlan.journey"
+      :journeys="yearPlan.journeys"
       @play="pick(0)"
+      @journey="switchJourney"
       @card="toCard"
       @level="pick"
       @resume="carryOn"
@@ -499,10 +552,12 @@ onUnmounted(() => {
     <EndScreen
       v-if="phase === 'ended' || phase === 'collapsing'"
       ref="endScreen"
-      :figures="figures"
+      :figures="yearPlan.figures"
+      :plan="yearPlan"
       :username="context.reader.username"
       :year="context.gitlabYear"
       :got="got"
+      :collectibles="runSlots(runKits).length"
       :levels="total"
       :played="!skipped"
       :invitation="invitation"
@@ -510,6 +565,7 @@ onUnmounted(() => {
       :profile-href="pageOn(context.instanceUrl, context.reader.username)"
       :leaving="phase === 'collapsing'"
       @menu="toMenu"
+      @own="toOwnYear"
     />
   </div>
 </template>

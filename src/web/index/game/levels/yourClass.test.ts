@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { storyOf } from '../../../testing/storyOf';
-import { FIXTURES, linesWithheld } from '../../figureFixtures';
+import { COLLABORATION_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from '../../figureFixtures';
 import { spoken } from '../../phrases';
 import type { StoryFigures } from '../../storyFigures';
 import { emblemRelic } from '../end/emblemArt';
 import { createPlay, type Play } from '../engine';
 import { captionOf } from '../levelText';
 import { driven, playLevel } from '../playLevel';
-import { barsFor, RELIC, ratioLine, relicOf, tallyRows, yourClass } from './yourClass';
+import { barsFor, ratioLine, relicOf, tallyRows, yourClass } from './yourClass';
 import { yourClassRoute } from './yourClassRoute';
 
 const levelOf = (figures: StoryFigures) => yourClass(storyOf('your-class', figures));
@@ -65,25 +65,14 @@ describe('Your class', () => {
     });
   });
 
-  it('prints the kit’s own relic and reveals no class, never a stand-in, when the line counts were withheld', () => {
+  it('prints the relic of the class read without lines, and reveals it, when the line counts were withheld', () => {
     const level = levelOf(linesWithheld(FIXTURES.guardian).figures);
     const play = playLevel(level, yourClassRoute(), 40);
 
-    expect({
-      archetype: level.archetype,
-      relic: relicOf(level.archetype),
-      said: said(play).slice(0, 2),
-      beamedOut: play.beamedOut,
-    }).toEqual({
-      archetype: null,
-      relic: RELIC,
-      said: [
-        'Every change, review and comment shaped your year. The way out is ahead.',
-        expect.not.stringMatching(/your class/),
-      ],
-      beamedOut: true,
+    expect({ relic: relicOf(level.archetype), said: said(play) }).toEqual({
+      relic: emblemRelic('guardian'),
+      said: expect.arrayContaining(['Guardian · your class']),
     });
-    expect(said(play).join('|')).not.toMatch(/Builder|your class/);
   });
 
   it('holds the class name across the frame while the reading lands, then hands it to the caption', () => {
@@ -146,6 +135,14 @@ describe('the reading under the relic', () => {
   });
 
   it.each([
+    [103, 0, ['103 REVIEWS']],
+    [0, 12, ['12 CHANGES']],
+    [0, 0, []],
+  ])('draws no tally of zero, of %i reviews and %i changes', (reviews, changes, labels) => {
+    expect(tallyRows(reviews, changes).map(({ label }) => label)).toEqual(labels);
+  });
+
+  it.each([
     [1, 4, 1],
     [12, 40, 1],
     [0, 4, 0],
@@ -161,5 +158,19 @@ describe('the reading under the relic', () => {
     [0, 34, ''],
   ])('says %i reviews to %i changes as "%s"', (reviews, changes, line) => {
     expect(ratioLine(reviews, changes)).toBe(line);
+  });
+
+  it('words the floor of a collaboration reading by the two figures its signal was read from', () => {
+    const { approver } = COLLABORATION_CASES;
+    const story = storyOf('your-class', approver.figures, { reader: approver.subject, gitlabYear: FIXTURE_YEAR });
+    if (story.id !== 'your-class' || !story.tallies) throw new Error('no Your class tally');
+    const [over, under] = story.tallies;
+    const nouns = [over.noun, under.noun] as const;
+
+    expect(tallyRows(over.count, under.count, nouns).map(({ label }) => label)).toEqual([
+      '80 APPROVALS',
+      '26 ISSUES AND MRS OPENED',
+    ]);
+    expect(ratioLine(over.count, under.count, nouns)).toBe('3.1 APPROVALS FOR EVERY ISSUE OR MR OPENED');
   });
 });

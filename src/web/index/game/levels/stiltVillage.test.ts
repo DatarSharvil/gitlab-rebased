@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { STORY_CONTEXT, storyOf } from '../../../testing/storyOf';
 import { toasts } from '../../../testing/toasts';
 import { DUO_CASES, EDGE_CASES, FIXTURES } from '../../figureFixtures';
+import { runPlan } from '../../runPlan';
 import type { StoryFigures } from '../../storyFigures';
-import { storyLevels } from '../../storyLevels';
 import { collected, createPlay } from '../engine';
 import { driven, playLevel } from '../playLevel';
 import { stiltVillage } from './stiltVillage';
@@ -49,7 +49,7 @@ describe('Stilt village', () => {
       ...DUO_CASES,
     };
     const played = Object.entries(fixtures).flatMap(([name, figures]) => {
-      const story = storyLevels(figures, STORY_CONTEXT).find(({ id }) => id === 'stilt-village');
+      const story = runPlan(figures, STORY_CONTEXT).levels.find(({ id }) => id === 'stilt-village');
       if (!story) return [];
       const level = stiltVillage(story);
       playLevel(level, stiltVillageRoute(), 40);

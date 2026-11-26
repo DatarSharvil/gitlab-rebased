@@ -1,10 +1,11 @@
 // Ported from kit 2026-11-08.
+import type { ContributionAction } from '~/cli/contributions/contribution_bucketing';
 import { formatFigure } from '../components/figureFormat';
 import { MONTH_ABBREVIATIONS, MONTHS, peakOf } from '../components/months';
 import { contributorLevelRarity, RARITIES, TOP_CONTRIBUTOR_LEVEL } from '../figures/achievements';
 import type { DayPart } from '../figures/activity';
 import type { Archetype, ArchetypeFigures } from './archetype';
-import { builderTypeCopy } from './archetypeCopy';
+import { builderTypeCopy, PRIVATE_YEAR_WHY } from './archetypeCopy';
 import { CONTRIBUTOR_PLATFORM } from './game/end/nextContributorLevel';
 import { CEILINGS, inTheRow } from './levelObjects';
 import {
@@ -17,7 +18,9 @@ import {
   plural,
   type ShownPhrase,
 } from './phrases';
-import type { StoryFigures } from './storyFigures';
+import type { PrivateYearFacts } from './privateYear';
+import type { PlayedRoute, Route } from './runPlan';
+import type { FirstContribution, StoryFigures } from './storyFigures';
 
 export interface LevelCounter {
   total: number;
@@ -50,23 +53,67 @@ const daysInYear = (year: number) => (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 
 
 const present = (count: number): Figure => (count > 0 ? count : undefined);
 
-export const bootCopy = (username: string, gitlabYear: string, levels: number, profile?: string): LevelCopy => ({
+export interface Noun {
+  one: string;
+  many: string;
+}
+
+export type TallyNouns = readonly [Noun, Noun];
+
+export const nounOf = (count: number, { one, many }: Noun): string => (Math.abs(count) === 1 ? one : many);
+
+const countOf = (count: number, noun: Noun): string => `${formatFigure(count)} ${nounOf(count, noun)}`;
+
+export interface Measure extends Noun {
+  made: string;
+}
+
+export const CHANGES: Measure = { one: 'change', many: 'changes', made: 'you merged' };
+
+export const CONTRIBUTIONS: Measure = { one: 'contribution', many: 'contributions', made: 'you made' };
+
+const BOOT_CLOSE: Record<Route, string> = {
+  code: 'Reach the end to see what kind of builder you are.',
+  collaboration: 'Reach the end to see what kind of collaborator you are.',
+  private: 'Reach the end to see your class.',
+};
+
+const bootTally = (gitlabYear: string): NonNullable<LevelCopy['tally']> => [
+  ['mount runner'],
+  ['ok'],
+  ['link gitlab'],
+  ['ok'],
+  [`load fy${gitlabYear.slice(-2)}`],
+  [`${daysInYear(Number(gitlabYear))} days`],
+  ['ok'],
+];
+
+export const bootCopy = (
+  username: string,
+  gitlabYear: string,
+  levels: number,
+  route: Route,
+  profile?: string,
+): LevelCopy => ({
   arrival: {
     headline: ['Rebased ', { figure: gitlabYear, key: true }],
     body: [
       [...linked(profile, `@${username}`), `, this is your year on GitLab, in ${inWords(levels)} levels.`],
-      ['Reach the end to see what kind of builder you are.'],
+      [BOOT_CLOSE[route]],
     ],
   },
-  tally: [
-    ['mount runner'],
-    ['ok'],
-    ['link gitlab'],
-    ['ok'],
-    [`load fy${gitlabYear.slice(-2)}`],
-    [`${daysInYear(Number(gitlabYear))} days`],
-    ['ok'],
-  ],
+  tally: bootTally(gitlabYear),
+});
+
+export const sampleBootCopy = (gitlabYear: string, levels: number, route: PlayedRoute): LevelCopy => ({
+  arrival: {
+    headline: ['A ', { figure: 'sample', key: true }, ` ${route} year`],
+    body: [
+      [`An invented year, to show what a ${route} year plays like, in ${inWords(levels)} levels.`],
+      ['Reach the end to see its card. Your own card stays yours.'],
+    ],
+  },
+  tally: bootTally(gitlabYear),
 });
 
 export const dayOfYear = (isoDate: string): number => {
@@ -98,6 +145,17 @@ export const firstCommitCopy = (
   };
 };
 
+export const dayOneCopy = ({ joined, yearOnGitLab, award }: PrivateYearFacts, gitlabYear: string): LevelCopy => ({
+  arrival: {
+    headline: ['You joined GitLab on ', { figure: joined.on, key: true }],
+    body: [
+      [`${gitlabYear} is your `, { figure: `${yearOnGitLab.ordinal} year` }, ' here.'],
+      ...(award ? [['This year you were awarded ', { figure: award }, '.']] : []),
+    ],
+  },
+  tally: [['joined'], [{ figure: joined.on }], ['year ', { figure: yearOnGitLab.word }]],
+});
+
 const titled = (title: string, url: string | null): Phrase[] => linked(url ?? undefined, { figure: `“${title}”` });
 
 const longestRoadLine = ({ title, url, days }: NonNullable<StoryFigures['longestRoad']>): Phrase[] =>
@@ -120,6 +178,86 @@ export const boardwalkCopy = (merged: number, longestRoad: StoryFigures['longest
   },
   counter: { total: merged, unit: 'planks laid' },
 });
+
+const FIRST_STEPS: Record<ContributionAction, { a: string; tally: string }> = {
+  commented: { a: 'a comment', tally: 'Comment' },
+  approved: { a: 'an approval', tally: 'Approval' },
+  issueOpened: { a: 'an issue you opened', tally: 'Issue' },
+  issueClosed: { a: 'an issue you closed', tally: 'Issue closed' },
+  mergeRequestOpened: { a: 'a merge request you opened', tally: 'Merge request' },
+  mergeRequestMerged: { a: 'a merge', tally: 'Merge' },
+  mergeRequestClosed: { a: 'a merge request you closed', tally: 'Merge request closed' },
+  pushed: { a: 'a push', tally: 'Push' },
+  design: { a: 'a design', tally: 'Design' },
+};
+
+export const firstContributionCopy = ({ on, action, project }: FirstContribution, page?: string): LevelCopy => {
+  const [, month, day] = on.split('-').map(Number);
+  const step = FIRST_STEPS[action];
+  return {
+    arrival: {
+      headline: ['Your year began on ', { figure: `${MONTH_ABBREVIATIONS[(month ?? 1) - 1]} ${day}` }],
+      body: [
+        project
+          ? ['Your first step was ', { figure: step.a }, ' in ', ...linked(page, { figure: project }), '.']
+          : ['Your first step was ', { figure: step.a }, ', in a private project.'],
+        ['Everything after traces back to it.'],
+      ],
+    },
+    tally: [
+      [step.tally],
+      ['day ', { figure: dayOfYear(on) }, ` of ${daysInYear(Number(on.slice(0, 4)))}`],
+      [{ figure: project ?? undefined }],
+    ],
+  };
+};
+
+export const commentsCopy = (comments: number): LevelCopy => ({
+  arrival: {
+    headline: ['You left ', { figure: comments }, ` ${plural(comments, 'comment')}`],
+    body:
+      comments === 1
+        ? [['It moved a conversation forward.'], ['One plank, and the way across.']]
+        : [['Each one moved a conversation forward.'], ['One plank each, all the way across.']],
+  },
+  payoff: {
+    headline: ['You left ', { figure: comments, key: true }, ` ${plural(comments, 'comment')}`],
+    body: [['That’s how the work got decided.'], ['Behind you, the way is lit.']],
+  },
+  counter: { total: comments, unit: 'planks laid' },
+});
+
+const STAMPS = 'A stamp on the sheet for every approval you gave.';
+
+const EASELS = 'An easel for every design you put up.';
+
+export const studioCopy = (approvals: number, designs: number): LevelCopy => {
+  const approved = { figure: counted(approvals, 'approval') };
+  const designed = { figure: counted(designs, 'design') };
+  if (designs === 0)
+    return {
+      arrival: { headline: [{ ...approved, key: true }], body: [[STAMPS]] },
+      payoff: {
+        headline: [{ figure: approvals, key: true }, ` ${plural(approvals, 'sign-off')}`],
+        body: [[approvals === 1 ? 'It carries your yes.' : 'Every one of them carries your yes.']],
+      },
+      counter: { total: approvals, unit: 'stamped' },
+    };
+  return {
+    arrival: {
+      headline: [{ ...designed, key: true }, ...(approvals > 0 ? [', ', approved] : [])],
+      body: [[EASELS], ...(approvals > 0 ? [[STAMPS]] : [])],
+    },
+    payoff: {
+      headline: [{ figure: designs, key: true }, ` ${plural(designs, 'design')}, all hung`],
+      body: [
+        [designs === 1 ? 'Out where people could see it.' : 'Every one of them out where people could see it.'],
+        ...(approvals > 0 ? [[approved, ' stamped beside them.']] : []),
+      ],
+    },
+    counter: { total: designs, unit: 'hung' },
+  };
+};
 
 export const STREAK_NAMED = 3;
 
@@ -235,39 +373,41 @@ export const firstLightCopy = (part: DayPart, span: { from: number; to: number }
   };
 };
 
-type Camp = Pick<StoryFigures, 'projectMerges' | 'totalMergedMRs'>;
+export interface ProjectCount {
+  name: string | null;
+  count: number;
+}
 
-export const campCopy = ({ projectMerges, totalMergedMRs: all }: Camp, page?: string): LevelCopy => {
-  const top = projectMerges[0] ?? { name: null, merged: 0 };
+export const campCopy = (top: ProjectCount, all: number, measure: Measure, page?: string): LevelCopy => {
   const name = top.name ?? 'a private project';
-  const changes = plural(all, 'change');
-  const everyOne = top.merged >= all;
+  const each = nounOf(all, measure);
+  const everyOne = top.count >= all;
   return {
     arrival: {
       headline: ['You made camp in ', ...linked(page, { figure: name, key: true })],
       body: [
         all === 1
-          ? ['Your only change happened here.']
+          ? [`Your only ${measure.one} happened here.`]
           : everyOne
-            ? ['Every one of your ', { figure: all }, ` ${changes} happened here.`]
-            : [{ figure: top.merged }, ' of your ', { figure: all }, ` ${changes} happened here.`],
+            ? ['Every one of your ', { figure: all }, ` ${each} happened here.`]
+            : [{ figure: top.count }, ' of your ', { figure: all }, ` ${each} happened here.`],
       ],
     },
     payoff: {
-      headline: [{ figure: top.merged, key: true }, ' of ', { figure: all }, ` ${changes} landed here`],
+      headline: [{ figure: top.count, key: true }, ' of ', { figure: all }, ` ${each} landed here`],
       body: [
         [...linked(page, top.name ?? 'A private project'), ' is where you did most of the year’s work.'],
         ...(everyOne ? [] : [['The rest went to other projects.']]),
       ],
     },
-    counter: { total: top.merged, unit: 'lit here' },
+    counter: { total: top.count, unit: 'lit here' },
   };
 };
 
-export const beaconsCopy = (others: StoryFigures['projectMerges'], page?: string): LevelCopy => {
+export const beaconsCopy = (others: readonly ProjectCount[], measure: Measure, page?: string): LevelCopy => {
   const count = others.length;
-  const first = others[0] ?? { name: null, merged: 0 };
-  const burns = counted(first.merged, 'change');
+  const first = others[0] ?? { name: null, count: 0 };
+  const burns = countOf(first.count, measure);
   return {
     arrival: {
       headline: [{ figure: count, key: true }, ` more ${plural(count, 'project')}`],
@@ -275,7 +415,7 @@ export const beaconsCopy = (others: StoryFigures['projectMerges'], page?: string
         count === 1
           ? [['One other place you worked.'], [...linked(page, first.name ?? 'It'), ` burns with ${burns}.`]]
           : [
-              ['A beacon for each of them, numbered with the changes you merged there.'],
+              [`A beacon for each of them, numbered with the ${measure.many} ${measure.made} there.`],
               [...linked(page, first.name ?? 'The first'), ` burns brightest, with ${burns}.`],
             ],
     },
@@ -311,17 +451,18 @@ const marathonLine = ({
 };
 
 export const bigClimbCopy = (
-  monthlyMerges: StoryFigures['monthlyMerges'],
-  pipelineMarathon: StoryFigures['pipelineMarathon'],
+  monthly: readonly number[],
+  measure: Measure = CHANGES,
+  pipelineMarathon: StoryFigures['pipelineMarathon'] = null,
 ): LevelCopy => {
-  const peak = peakOf(monthlyMerges);
+  const peak = peakOf(monthly);
   const merged = peak?.merged ?? 0;
-  const changes = plural(merged, 'change');
+  const changes = nounOf(merged, measure);
   return {
     arrival: {
       headline: ['Which month was your big climb?'],
       body: [
-        ['Twelve stones, January to December, each as tall as the changes you merged that month.'],
+        [`Twelve stones, January to December, each as tall as the ${measure.many} ${measure.made} that month.`],
         ['The tallest is your big climb.'],
       ],
     },
@@ -379,20 +520,16 @@ export const stiltVillageCopy = (
   };
 };
 
-const LINKED = 'All of it linked by what you shipped and reviewed';
-
-const alongTheWay = (issueCount: number, commentCount: number | null): Phrase[] => {
-  const along = [
-    ...(issueCount > 0 ? [counted(issueCount, 'issue')] : []),
-    ...(commentCount ? [counted(commentCount, 'comment')] : []),
-  ];
-  if (along.length === 0) return [`${LINKED}.`];
+const alongTheWay = (linked: string, along: readonly string[]): Phrase[] => {
+  if (along.length === 0) return [`${linked}.`];
   return [
-    `${LINKED}: `,
+    `${linked}: `,
     ...along.flatMap((figure, i): Phrase[] => [...(i ? [', '] : []), { figure }]),
     ' along the way.',
   ];
 };
+
+const someOf = (count: number | null, noun: string): string[] => (count ? [counted(count, noun)] : []);
 
 const stillOpenLine = ({ title, url, comments }: NonNullable<StoryFigures['stillOpen']>): Phrase[] => [
   ...(title === null ? ['An issue in a private project'] : titled(title, url)),
@@ -401,17 +538,14 @@ const stillOpenLine = ({ title, url, comments }: NonNullable<StoryFigures['still
   ' comments in. Some lines are still being drawn.',
 ];
 
-export const complexCopy = (
-  {
-    projectMerges,
-    uniqueCollaborators,
-    issueCount,
-    commentCount,
-    stillOpen,
-  }: Pick<StoryFigures, 'projectMerges' | 'uniqueCollaborators' | 'issueCount' | 'commentCount' | 'stillOpen'>,
+const networkCopy = (
+  projects: number,
+  top: string | null,
+  uniqueCollaborators: number,
+  along: Phrase[],
+  stillOpen: StoryFigures['stillOpen'],
   page?: string,
 ): LevelCopy => {
-  const projects = projectMerges.length;
   const others = projects - 1;
   const named =
     uniqueCollaborators > 0
@@ -426,22 +560,63 @@ export const complexCopy = (
         ...(named ? ['. ', { figure: named, key: true }] : []),
         '.',
       ],
-      body: [alongTheWay(issueCount, commentCount)],
+      body: [along],
     },
     payoff:
       others === 0
         ? { headline: [{ figure: 'One', key: true }, ' project, all of it yours.'], body: [litInWindows], ...moment }
         : {
             headline: [{ figure: counted(projects, 'project'), key: true }, ', one network'],
-            body: [
-              litInWindows,
-              ['Every line leads back to ', ...linked(page, projectMerges[0]?.name ?? 'your top project'), '.'],
-            ],
+            body: [litInWindows, ['Every line leads back to ', ...linked(page, top ?? 'your top project'), '.']],
             ...moment,
           },
     ...(others > 0 && { counter: { total: others, unit: 'projects linked' } }),
   };
 };
+
+export const complexCopy = (
+  {
+    projectMerges,
+    uniqueCollaborators,
+    issueCount,
+    commentCount,
+    stillOpen,
+  }: Pick<StoryFigures, 'projectMerges' | 'uniqueCollaborators' | 'issueCount' | 'commentCount' | 'stillOpen'>,
+  page?: string,
+): LevelCopy =>
+  networkCopy(
+    projectMerges.length,
+    projectMerges[0]?.name ?? null,
+    uniqueCollaborators,
+    alongTheWay('All of it linked by what you shipped and reviewed', [
+      ...someOf(issueCount, 'issue'),
+      ...someOf(commentCount, 'comment'),
+    ]),
+    stillOpen,
+    page,
+  );
+
+export const collaborationComplexCopy = (
+  projects: number,
+  top: string | null,
+  {
+    uniqueCollaborators,
+    contributionsBy,
+    stillOpen,
+  }: Pick<StoryFigures, 'uniqueCollaborators' | 'contributionsBy' | 'stillOpen'>,
+  page?: string,
+): LevelCopy =>
+  networkCopy(
+    projects,
+    top,
+    uniqueCollaborators,
+    alongTheWay('All of it linked by the conversations you were in', [
+      ...someOf(contributionsBy.issueOpened ?? 0, 'issue'),
+      ...someOf(contributionsBy.approved ?? 0, 'approval'),
+    ]),
+    stillOpen,
+    page,
+  );
 
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -565,22 +740,82 @@ export const canalCopy = ({
   };
 };
 
-export const yourClassCopy = (figures: ArchetypeFigures, type: Archetype | null): LevelCopy => {
-  const { totalReviewedMRs: reviews, totalMergedMRs: merged } = figures;
-  const [line] = builderTypeCopy(figures).body;
+export const flowCopy = (monthly: readonly number[]): LevelCopy => {
+  const total = monthly.reduce((sum, count) => sum + count, 0);
+  const months = monthly.filter((count) => count > 0).length;
+  const perMonth = Math.max(1, Math.round(total / Math.max(1, months)));
+  const peak = peakOf(monthly);
+  const one = total === 1;
+  return {
+    arrival: {
+      headline:
+        months === 12
+          ? ['Your work flowed ', { figure: 'every month', key: true }]
+          : ['Your work flowed in ', { figure: `${months} of 12`, key: true }, ' months'],
+      body: [
+        one
+          ? ['One pipe pours it into the canal.']
+          : ['Each pipe holds some of your ', { figure: total }, ' contributions.'],
+      ],
+    },
+    payoff: {
+      headline: [{ figure: total, key: true }, ` ${plural(total, 'contribution')}, one canal`],
+      body: [
+        one
+          ? ['It got there in ', { figure: peak ? MONTHS[peak.month] : undefined }, '.']
+          : ['About ', { figure: perMonth }, ' a month, all flowing the same way.'],
+        ...(one ? [] : [[{ figure: peak ? MONTHS[peak.month] : undefined }, ' ran deepest.']]),
+      ],
+    },
+    counter: { total, unit: `${plural(total, 'contribution')} poured in` },
+    tally: [
+      [{ figure: total }, ` ${plural(total, 'contribution')}`],
+      [{ figure: perMonth }, ' a month'],
+    ],
+  };
+};
+
+export const privateClassCopy = (type: Archetype): LevelCopy => ({
+  arrival: { headline: [], body: [] },
+  payoff: {
+    headline: ['You’re ', { figure: type.title.replace(/^The /, 'the '), key: true }],
+    body: [[PRIVATE_YEAR_WHY], ['The way out is ahead.']],
+  },
+  tally: [['your card'], ['ready']],
+});
+
+export interface Tallied {
+  count: number;
+  noun: Noun;
+}
+
+const unlessZero = (text: string | undefined): Figure => (text && Number.parseFloat(text) !== 0 ? text : undefined);
+
+const ratioOf = ({ count: over }: Tallied, { count: under }: Tallied, share: boolean): Phrase[] => {
+  const ratio = over > 0 && under > 0 ? over / under : undefined;
+  return share
+    ? [{ figure: unlessZero(ratio === undefined ? undefined : String(Math.round(ratio * 100))) }, '%']
+    : [{ figure: unlessZero(ratio?.toFixed(1)) }, ' to 1'];
+};
+
+export const yourClassCopy = (
+  figures: ArchetypeFigures,
+  type: Archetype,
+  [over, under]: readonly [Tallied, Tallied],
+  share = false,
+): LevelCopy => {
+  const [line] = builderTypeCopy(figures, type).body;
   return {
     arrival: { headline: [], body: [] },
     payoff: {
-      headline: type
-        ? ['You’re ', { figure: type.title.replace(/^The /, 'the '), key: true }]
-        : ['You’re a ', { figure: 'builder', key: true }],
+      headline: ['You’re ', { figure: type.title.replace(/^The /, 'the '), key: true }],
       body: [...(line ? [line] : []), ['The way out is ahead.']],
     },
     counter: { total: 100, unit: 'your card', percent: true },
     tally: [
-      [{ figure: present(reviews) }, ` ${plural(reviews, 'review')}`],
-      [{ figure: present(merged) }, ` ${plural(merged, 'change')}`],
-      [{ figure: reviews > 0 && merged > 0 ? (reviews / merged).toFixed(1) : undefined }, ' to 1'],
+      [{ figure: present(over.count) }, ` ${nounOf(over.count, over.noun)}`],
+      [{ figure: present(under.count) }, ` ${nounOf(under.count, under.noun)}`],
+      ratioOf(over, under, share),
     ],
   };
 };

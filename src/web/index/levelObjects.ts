@@ -8,6 +8,8 @@ export const CEILINGS = {
   house: 24,
   window: 16,
   frame: 20,
+  stamp: 60,
+  easel: 10,
 } as const;
 
 export type ObjectKind = keyof typeof CEILINGS;
@@ -48,6 +50,8 @@ export interface LevelObjects {
   houses?: Bundle;
   windows?: { per: number; counts: number[] };
   frames?: AwardFrame[];
+  stamps?: Bundle;
+  easels?: Bundle;
 }
 
 export const objectsOf = (kind: ObjectKind, units: number): Bundle => bundleOf(units, CEILINGS[kind]);

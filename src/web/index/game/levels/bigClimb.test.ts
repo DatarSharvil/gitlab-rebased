@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { storyOf } from '../../../testing/storyOf';
+import { STORY_CONTEXT, storyOf } from '../../../testing/storyOf';
 import { toasts } from '../../../testing/toasts';
-import { DUO_CASES, EDGE_CASES, FIXTURES } from '../../figureFixtures';
+import { archetype } from '../../archetype';
+import { COLLABORATION_CASES, DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
+import { storyLevels } from '../../storyLevels';
 import { createPlay } from '../engine';
 import { atMoment, playLevel } from '../playLevel';
 import { viewOf } from '../view';
@@ -52,8 +54,10 @@ describe('The big climb', () => {
     expect(toasts(play)).toContain('Summit flag · 1 of 8');
   });
 
-  it('is left out of a year with nothing merged', () => {
-    expect(() => storyOf('big-climb', EDGE_CASES.nothingMerged)).toThrow('out of the run');
+  it('is left out of the code route for a year with nothing merged', () => {
+    const figures = EDGE_CASES.nothingMerged;
+    const levels = storyLevels(figures, STORY_CONTEXT, archetype(figures, 'code'), 'code');
+    expect(levels.find(({ id }) => id === 'big-climb')).toBeUndefined();
   });
 
   it.each([
@@ -90,5 +94,19 @@ describe('The big climb', () => {
     expect(lift.x + lift.w).toBeGreaterThan(play.cam);
     expect(lift.cur).toBeGreaterThan(play.camY);
     expect(lift.cur).toBeLessThan(play.camY + H);
+  });
+
+  it('reads each month of a collaboration year in contributions as the lift passes it', () => {
+    const { designer } = COLLABORATION_CASES;
+    const story = storyOf(
+      'big-climb',
+      designer.figures,
+      { reader: designer.subject, gitlabYear: FIXTURE_YEAR },
+      'collaboration',
+    );
+    const play = playLevel(bigClimb(story), liftRoute(), 40);
+
+    expect(toasts(play)).toEqual(expect.arrayContaining(['Jan · 39 contributions', 'Sep · your peak']));
+    expect(toasts(play).join(' ')).not.toMatch(/change/);
   });
 });

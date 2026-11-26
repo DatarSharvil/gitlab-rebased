@@ -6,8 +6,8 @@ import type { Moment } from '../game/playLevel';
 import { achievementsCopy } from '../levelCopy';
 import { framesOf } from '../levelObjects';
 import { levelMeta, levelStory } from '../levelStorybook';
+import { runPlan } from '../runPlan';
 import StoryGame from '../StoryGame.vue';
-import { storyLevels } from '../storyLevels';
 
 const meta = {
   title: 'Levels/Achievements',
@@ -42,7 +42,7 @@ const uncapped = (moment: Moment): Story => ({
   render: (args) => {
     const figures = ACHIEVEMENT_CASES.many;
     const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
-    const capped = storyLevels(figures, context).find(({ id }) => id === 'achievements');
+    const capped = runPlan(figures, context).levels.find(({ id }) => id === 'achievements');
     if (!capped) throw new Error('these figures leave the achievements level out of the run');
     const story = {
       ...capped,

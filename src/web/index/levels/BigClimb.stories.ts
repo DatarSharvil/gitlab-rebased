@@ -1,6 +1,6 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { FIXTURES, MOMENT_CASES } from '../figureFixtures';
-import { levelMeta, levelStory } from '../levelStorybook';
+import { COLLABORATION_CASES, FIXTURES, MOMENT_CASES } from '../figureFixtures';
+import { collaborationStory, levelMeta, levelStory } from '../levelStorybook';
 
 const meta = {
   title: 'Levels/The big climb',
@@ -25,3 +25,5 @@ export const Refactorer: Story = levelStory(FIXTURES.refactorer.figures);
 export const Artisan: Story = levelStory(FIXTURES.artisan.figures);
 export const Moment: Story = levelStory(MOMENT_CASES.public);
 export const PrivateMoment: Story = levelStory(MOMENT_CASES.private);
+
+export const Collaboration: Story = collaborationStory(COLLABORATION_CASES.designer.figures);

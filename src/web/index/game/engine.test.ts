@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_YEAR, FIXTURES } from '../figureFixtures';
-import { storyLevels } from '../storyLevels';
+import { runPlan } from '../runPlan';
 import {
   collected,
   createPlay,
@@ -47,10 +47,10 @@ const highest = (play: Play, keys: Parameters<typeof driven>[1], seconds: number
 };
 
 const bigClimbStory = () => {
-  const story = storyLevels(FIXTURES.guardian.figures, {
+  const story = runPlan(FIXTURES.guardian.figures, {
     reader: FIXTURES.guardian.subject,
     gitlabYear: FIXTURE_YEAR,
-  }).find(({ id }) => id === 'big-climb');
+  }).levels.find(({ id }) => id === 'big-climb');
   if (!story) throw new Error('The big climb is not in the run');
   return story;
 };
@@ -159,6 +159,15 @@ describe('the collectibles found so far', () => {
 
     expect({ collected: collected(play), stage: visorStage(play) }).toEqual({ collected: 2, stage: 1 });
     expect(play.events).toContainEqual({ kind: 'toast', text: 'Summit flag · 2 of 8' });
+  });
+
+  it('count out of the collectibles the run’s levels hold, one HUD slot each', () => {
+    const play = createPlay(boot({ id: 'boot', name: 'Boot' }), { runKits: [1, 2, 13] });
+    driven(play, bootRoute(), 40, (now) => !!now.level.geometry.collectible?.got);
+    driven(play, () => ({}), 1);
+
+    expect(play.events).toContainEqual({ kind: 'toast', text: 'Boot chip · 1 of 2' });
+    expect(slotsFilled(play)).toEqual([true, false]);
   });
 });
 
@@ -294,10 +303,10 @@ describe('resizing the view mid-level', () => {
 
 describe('the HUD slots', () => {
   it('fills the Summit flag’s HUD slot when the flag reaches the runner, not on contact, and pops it', () => {
-    const story = storyLevels(FIXTURES.guardian.figures, {
+    const story = runPlan(FIXTURES.guardian.figures, {
       reader: FIXTURES.guardian.subject,
       gitlabYear: FIXTURE_YEAR,
-    }).find(({ id }) => id === 'big-climb');
+    }).levels.find(({ id }) => id === 'big-climb');
     if (!story) throw new Error('The big climb is not in the run');
     const play = createPlay(bigClimb(story));
     driven(play, bigClimbRoute(), 60, (now) => !!now.level.geometry.collectible?.got);

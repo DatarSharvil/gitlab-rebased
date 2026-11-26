@@ -1,6 +1,6 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { FIXTURES } from '../figureFixtures';
-import { levelMeta, levelStory } from '../levelStorybook';
+import { COLLABORATION_CASES, FIXTURES } from '../figureFixtures';
+import { collaborationStory, levelMeta, levelStory } from '../levelStorybook';
 
 const meta = {
   title: 'Levels/First commit',
@@ -18,3 +18,5 @@ export const Minimum: Story = levelStory(FIXTURES.minimum.figures);
 export const Sparse: Story = levelStory(FIXTURES.sparse.figures);
 export const Maximum: Story = levelStory(FIXTURES.maximum.figures);
 export const Guardian: Story = levelStory(FIXTURES.guardian.figures);
+
+export const Collaboration: Story = collaborationStory(COLLABORATION_CASES.designer.figures);

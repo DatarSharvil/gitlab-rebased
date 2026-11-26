@@ -22,7 +22,7 @@ const SHAPES = {
 
 describe('Boardwalk', () => {
   it.each(Object.entries(SHAPES))(
-    'lays every plank, takes the Merge plank and beams out from the pad, for %s',
+    'lays every plank, takes the Loose plank and beams out from the pad, for %s',
     (_, story) => {
       const level = boardwalk(story);
       const play = playLevel(level, boardwalkRoute(), 40);
@@ -40,7 +40,7 @@ describe('Boardwalk', () => {
         done: true,
         beamedOut: true,
       });
-      expect(toasts(play).sort()).toEqual(['Boardwalk laid', 'Merge plank · 1 of 8']);
+      expect(toasts(play).sort()).toEqual(['Boardwalk laid', 'Loose plank · 1 of 8']);
     },
   );
 

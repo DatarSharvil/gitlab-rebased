@@ -92,6 +92,10 @@ describe('storySources', () => {
       new Set(['createdAt', 'closedAt', 'state', 'commentCount', 'commentCounts', 'title', 'webUrl']),
     );
     expect(keysOf(sources.epics.publicEpics)).toEqual(new Set(['createdAt', 'closedAt', 'commentCounts']));
+    expect(keysOf(sources.contributions?.publicContributions ?? [])).toEqual(
+      new Set(['createdAt', 'action', 'projectId', 'projectName', 'projectFullPath']),
+    );
+    expect(keysOf(sources.contributions?.privateContributions ?? [])).toEqual(new Set(['createdAt', 'action']));
   });
 
   it('hands the story of its reader only the handle, avatar and join date, and of the run only what it withholds by', () => {

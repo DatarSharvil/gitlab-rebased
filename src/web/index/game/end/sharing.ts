@@ -1,5 +1,5 @@
 // Ported from kit 2026-11-08: share and save the card (game.js 1294-1312).
-import { type EndCard, pickedStats, STAT_LABELS, type StatKey, statPhrase } from './endCard';
+import { type EndCard, labelsOf, pickedStats, type StatKey, statPhrase } from './endCard';
 
 export interface ShareDevice {
   canShare?: (data: ShareData) => boolean;
@@ -47,15 +47,14 @@ export interface SharedCard {
   visitor: boolean;
 }
 
-const PEOPLE = { own: 'people I built with', visitor: 'people they built with' } as const;
-
 const headlineOf = ({ card, visitor }: SharedCard) => {
-  if (!visitor) return `My ${card.year} on GitLab, rebased.${card.role ? ` Turns out I’m The ${card.role}.` : ''}`;
-  return `${card.handle.replace(/^@/, '')}’s ${card.year} on GitLab, rebased${card.role ? `: The ${card.role}.` : '.'}`;
+  if (!visitor) return `My ${card.year} on GitLab, rebased. Turns out I’m The ${card.role}.`;
+  return `${card.handle.replace(/^@/, '')}’s ${card.year} on GitLab, rebased: The ${card.role}.`;
 };
 
 const highlightsOf = ({ card, picks, visitor }: SharedCard) => {
-  const labels = { ...STAT_LABELS, people: PEOPLE[visitor ? 'visitor' : 'own'] };
+  if (card.facts) return card.facts.map(({ said }) => said).join(' · ');
+  const labels = labelsOf(card, visitor ? 'they' : 'I');
   return pickedStats(card, picks)
     .map(({ key, value }) => statPhrase(key, value, labels[key]))
     .join(' · ');

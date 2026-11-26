@@ -1,17 +1,26 @@
 import { describe, expect, it } from 'vitest';
+import { type ArchetypeKey, archetype } from './archetype';
 import {
   ACHIEVEMENT_CASES,
+  COLLABORATION_CASES,
   EDGE_CASES,
   FIXTURE_INSTANCE,
   FIXTURE_YEAR,
   FIXTURES,
   linesWithheld,
   MOMENT_CASES,
+  READ_ON,
+  ROUTE_CASES,
+  type StoryFixture,
 } from './figureFixtures';
+import { LEVEL_PLANS, runKitsOf } from './game/levelPlans';
+import { playLevel } from './game/playLevel';
 import { counterLine } from './levelCopy';
 import { type LevelCopyText, linkRuns, type Phrase, shownCopy, spoken } from './phrases';
-import type { StoryFigures } from './storyFigures';
+import { onRoute, runPlan } from './runPlan';
+import { type StoryFigures, storyFigures } from './storyFigures';
 import { type LevelId, type StoryLevel, seenBy, storyLevels } from './storyLevels';
+import { storyYear } from './storyYear';
 
 const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
 
@@ -19,7 +28,7 @@ const guardian = FIXTURES.guardian.figures;
 
 const duoReviewed = { ...guardian, duoReviewedMRs: 42 };
 
-const levelsOf = (figures: StoryFigures) => storyLevels(figures, context);
+const levelsOf = (figures: StoryFigures) => runPlan(figures, context).levels;
 
 const levelOf = (figures: StoryFigures, id: LevelId): StoryLevel => {
   const found = levelsOf(figures).find((level) => level.id === id);
@@ -96,7 +105,8 @@ describe('Boot', () => {
 });
 
 describe('a short run', () => {
-  const run = levelsOf(EDGE_CASES.nothingMerged);
+  const onTheCodeRoute = (figures: StoryFigures) => storyLevels(figures, context, archetype(figures, 'code'), 'code');
+  const run = onTheCodeRoute(EDGE_CASES.nothingMerged);
 
   it('leaves out every level about merges when nothing was merged, Boot and Your class standing', () => {
     expect(run.map(({ id }) => id)).toEqual(['boot', 'glow-water', 'first-light', 'stilt-village', 'your-class']);
@@ -108,10 +118,11 @@ describe('a short run', () => {
   });
 
   it('never tells a zero in Your class’s counter line', () => {
-    expect(tally(levelOf(EDGE_CASES.nothingMerged, 'your-class'))).toBe('103 reviews');
+    const yourClass = run.find(({ id }) => id === 'your-class');
+    expect(yourClass && tally(yourClass)).toBe('103 reviews');
   });
 
-  it('keeps only Boot and Your class for a year with nothing in it', () => {
+  it('plays a year with nothing public in it as a private year, Day one between Boot and Your class', () => {
     const empty: StoryFigures = {
       ...EDGE_CASES.nothingMerged,
       contributions: 0,
@@ -123,8 +134,9 @@ describe('a short run', () => {
       topCollaborators: [],
     };
     expect(levelsOf(empty).map(({ id, hud }) => [id, hud.number, hud.total])).toEqual([
-      ['boot', 1, 2],
-      ['your-class', 2, 2],
+      ['boot', 1, 3],
+      ['first-commit', 2, 3],
+      ['your-class', 3, 3],
     ]);
   });
 });
@@ -438,9 +450,10 @@ describe('the level copy', () => {
   });
 
   it('hands The canal its changes shared across the pipes, and no branch count', () => {
-    expect(levelOf(guardian, 'canal').place).toEqual({ canal: { branches: [6, 7, 7, 7, 7] } });
+    const toasts = { each: { one: 'change merged', many: 'changes merged' }, done: 'Merged to main' };
+    expect(levelOf(guardian, 'canal').place).toEqual({ canal: { branches: [6, 7, 7, 7, 7], toasts } });
     expect(levelOf({ ...guardian, totalMergedMRs: 3 }, 'canal').place).toEqual({
-      canal: { branches: [0, 1, 0, 1, 1] },
+      canal: { branches: [0, 1, 0, 1, 1], toasts },
     });
   });
 });
@@ -521,7 +534,7 @@ describe('the moments', () => {
 describe('Your class', () => {
   it.each([
     ['minimum', 'artisan', 'You’re the Artisan'],
-    ['sparse', null, 'You’re a builder'],
+    ['sparse', 'engine', 'You’re the Engine'],
     ['maximum', 'engine', 'You’re the Engine'],
     ['guardian', 'guardian', 'You’re the Guardian'],
     ['mentor', 'mentor', 'You’re the Mentor'],
@@ -531,7 +544,7 @@ describe('Your class', () => {
     ['artisan', 'artisan', 'You’re the Artisan'],
   ] as const)('reads the %s reader by the archetype rule', (fixture, key, headline) => {
     const reading = levelOf(FIXTURES[fixture].figures, 'your-class');
-    expect(reading.id === 'your-class' && reading.archetype?.key).toBe(key ?? undefined);
+    expect(reading.id === 'your-class' && reading.archetype.key).toBe(key);
     expect(read(reading.copy.payoff)[0]).toBe(headline);
   });
 
@@ -545,6 +558,13 @@ describe('Your class', () => {
   });
 
   it.each([
+    [2, '2 reviews · 34 changes · 0.1 to 1'],
+    [1, '1 review · 34 changes'],
+  ])('prints reviews to changes only where the ratio reads as more than nothing, here %i of them', (reviews, line) => {
+    expect(tally(levelOf({ ...guardian, totalReviewedMRs: reviews }, 'your-class'))).toBe(line);
+  });
+
+  it.each([
     ['mentor', 'You worked with 130 people across 190 changes.'],
     ['engine', 'You merged 1.5 changes for every day you were active.'],
     ['artisan', 'Your changes averaged 74 lines.'],
@@ -553,12 +573,12 @@ describe('Your class', () => {
     expect(read(levelOf(FIXTURES[fixture].figures, 'your-class').copy.payoff)[1]).toBe(line);
   });
 
-  it('reads no archetype when the run withheld the reader’s lines', () => {
+  it('reads the strongest of the signals that need no lines when the run withheld the reader’s lines', () => {
     const reading = levelOf(linesWithheld(FIXTURES.guardian).figures, 'your-class');
-    expect(reading).toMatchObject({ archetype: null, code: 'CLS/BLD' });
+    expect(reading).toMatchObject({ archetype: { key: 'guardian' }, code: 'CLS/GRD' });
     expect(read(reading.copy.payoff)).toEqual([
-      'You’re a builder',
-      'Every change, review and comment shaped your year.',
+      'You’re the Guardian',
+      'Nearly 3 in 4 of the changes you touched were someone else’s, and you looked after them.',
       'The way out is ahead.',
     ]);
   });
@@ -739,8 +759,305 @@ describe('Glow water’s buds', () => {
   });
 });
 
+describe('the collaboration route', () => {
+  const { designer, approver } = COLLABORATION_CASES;
+
+  const planOf = ({ subject, figures }: StoryFixture) =>
+    runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }, 'collaboration');
+
+  const placeOf = (year: StoryFixture, id: LevelId): StoryLevel => {
+    const found = planOf(year).levels.find((level) => level.id === id);
+    if (!found) throw new Error(`${id} is not in the run`);
+    return found;
+  };
+
+  const withPrivateWork = ({ subject, sources }: StoryFixture, privateContributions: number): StoryFixture => {
+    const contributions = {
+      publicContributions: sources.contributions?.publicContributions ?? [],
+      privateContributions: Array.from({ length: privateContributions }, () => ({
+        createdAt: `${FIXTURE_YEAR}-05-04T10:00:00Z`,
+        action: 'commented' as const,
+      })),
+    };
+    const year = { ...sources, contributions, username: subject.username, joinedAt: subject.joinedAt };
+    return {
+      subject,
+      sources: { ...sources, contributions },
+      figures: storyFigures(storyYear(year, FIXTURE_YEAR, { diffStats: true }, READ_ON)),
+    };
+  };
+
+  const everyWord = (level: StoryLevel): string[] => [
+    level.name,
+    ...read(level.copy.arrival),
+    ...read(level.copy.payoff),
+    tally(level),
+    level.copy.counter ? spoken(counterLine(level.copy.counter, 0)) : '',
+  ];
+
+  it('plays a designer’s year with no merge through the code route’s two nights, The studio in the day between', () => {
+    expect(planOf(designer).levels.map(({ name }) => name)).toEqual([
+      'Boot',
+      'First contribution',
+      'Boardwalk',
+      'Glow water',
+      'First light',
+      'The studio',
+      'Stilt village',
+      'Camp',
+      'Beacons',
+      'The big climb',
+      'The complex',
+      'The canal',
+      'The workshop',
+      'Your class',
+    ]);
+  });
+
+  it('keeps Duo bay straight after First light, The studio after it, in a collaboration year Duo reviewed', () => {
+    const reviewed = { ...designer, figures: { ...designer.figures, duoReviewedMRs: 3 } };
+    const ids = planOf(reviewed).levels.map(({ id }) => id);
+    expect(ids.slice(ids.indexOf('first-light'), ids.indexOf('first-light') + 4)).toEqual([
+      'first-light',
+      'duo-bay',
+      'studio',
+      'stilt-village',
+    ]);
+  });
+
+  it.each([
+    ['a designer with no merge', designer],
+    ['a product manager with no merge request', ROUTE_CASES.productManager],
+  ])('says builder, commit, merge or change nowhere in the run of %s', (_, year) => {
+    const words = planOf(year).levels.flatMap(everyWord);
+    expect(words.filter((line) => /builder|commit|merged|\bmerges?\b(?! request)|\bchanges?\b/i.test(line))).toEqual(
+      [],
+    );
+  });
+
+  it.each([
+    ['a designer with no merge', designer],
+    ['a product manager with no merge request', ROUTE_CASES.productManager],
+  ])('toasts and announces builder, commit, merge, main or change nowhere in the run of %s', (_, year) => {
+    const context = { reader: year.subject, gitlabYear: FIXTURE_YEAR };
+    const { levels } = planOf(year);
+    const runKits = runKitsOf(levels, context);
+    const said = levels.flatMap((story) => {
+      const { build, route } = LEVEL_PLANS[story.id];
+      return playLevel(build(story, context), route(), 60, { runKits }).events.flatMap((event) =>
+        event.kind === 'toast' || event.kind === 'announce' ? [event.text] : [],
+      );
+    });
+    expect(said.filter((line) => /builder|commit|merge|\bmain\b|\bchanges?\b/i.test(line))).toEqual([]);
+  });
+
+  it('boots a collaborator, not a builder', () => {
+    expect(read(placeOf(designer, 'boot').copy.arrival)).toEqual([
+      'Rebased 2026',
+      '@mira.castellanos, this is your year on GitLab, in fourteen levels.',
+      'Reach the end to see what kind of collaborator you are.',
+    ]);
+  });
+
+  it('dates the first place by the year’s first contribution, naming what it was and where', () => {
+    const first = placeOf(designer, 'first-commit');
+    expect(first).toMatchObject({ name: 'First contribution', code: 'EVT/DAY-001', stone: '01/01' });
+    expect(read(first.copy.arrival)).toEqual([
+      'Your year began on Jan 1',
+      'Your first step was a comment in harbor-docs.',
+      'Everything after traces back to it.',
+    ]);
+    expect(tally(first)).toBe('Comment · day 1 of 365 · harbor-docs');
+  });
+
+  it('lays the Boardwalk with the year’s comments, a month line where each month ends', () => {
+    const boardwalk = placeOf(designer, 'boardwalk');
+    expect(read(boardwalk.copy.payoff)).toEqual([
+      'You left 500 comments',
+      'That’s how the work got decided.',
+      'Behind you, the way is lit.',
+    ]);
+    expect(boardwalk.objects).toEqual({
+      planks: { per: 10, count: 50, monthLines: [4, 7, 13, 17, 21, 25, 26, 29, 36, 41, 46] },
+    });
+    expect(spoken(counterLine(boardwalk.copy.counter, 120))).toBe('120 of 500 comments, ten per plank');
+  });
+
+  it('leads The studio with designs where there are any, the approvals stamped beside them', () => {
+    const studio = placeOf(designer, 'studio');
+    expect(studio.code).toBe('DSN/040');
+    expect(read(studio.copy.arrival)).toEqual([
+      '40 designs, 80 approvals',
+      'An easel for every design you put up.',
+      'A stamp on the sheet for every approval you gave.',
+    ]);
+    expect(read(studio.copy.payoff)).toEqual([
+      '40 designs, all hung',
+      'Every one of them out where people could see it.',
+      '80 approvals stamped beside them.',
+    ]);
+    expect(studio.objects).toEqual({ stamps: { per: 2, count: 40 }, easels: { per: 5, count: 8 } });
+    expect(studio.copy.counter).toEqual({ total: 40, unit: 'designs', per: 'five per easel' });
+  });
+
+  it('leads The studio with approvals in a year with no design', () => {
+    const studio = placeOf(approver, 'studio');
+    expect(studio.code).toBe('APR/080');
+    expect(read(studio.copy.arrival)).toEqual(['80 approvals', 'A stamp on the sheet for every approval you gave.']);
+    expect(read(studio.copy.payoff)).toEqual(['80 sign-offs', 'Every one of them carries your yes.']);
+    expect(spoken(counterLine(studio.copy.counter, 20))).toBe('20 of 80 approvals, two per stamp');
+  });
+
+  it('leaves The studio out of a year with neither approvals nor designs', () => {
+    expect(planOf(ROUTE_CASES.oneComment).levels.map(({ id }) => id)).not.toContain('studio');
+  });
+
+  it('makes camp in the project with the most contributions', () => {
+    const camp = placeOf(designer, 'camp');
+    expect(camp).toMatchObject({ sign: 'lantern-ui', code: 'BASE/220' });
+    expect(read(camp.copy.arrival)).toEqual([
+      'You made camp in lantern-ui',
+      '220 of your 654 contributions happened here.',
+    ]);
+  });
+
+  it('lights a beacon for every other project, each labelled with its contributions', () => {
+    const beacons = placeOf(designer, 'beacons');
+    expect(read(beacons.copy.arrival)).toEqual([
+      '7 more projects',
+      'A beacon for each of them, numbered with the contributions you made there.',
+      'harbor-docs burns brightest, with 192 contributions.',
+    ]);
+    expect(beacons.noun).toMatchObject({ one: 'contribution', many: 'contributions' });
+    expect(beacons.objects?.beacons?.map(({ name, merged }) => [name, merged])).toEqual([
+      ['harbor-docs', 192],
+      ['orchard', 95],
+      ['tidewater-api', 62],
+      ['meadow-cli', 39],
+      ['quarry', 25],
+      ['kiln', 13],
+      ['signal-garden', 8],
+    ]);
+  });
+
+  it('ranks Camp and Beacons by public contributions alone, however much private work a fork counts', () => {
+    const forked = withPrivateWork(designer, 900);
+    expect(forked.figures.contributions).toBe(1554);
+    expect(read(placeOf(forked, 'camp').copy.arrival)).toEqual(read(placeOf(designer, 'camp').copy.arrival));
+    expect(placeOf(forked, 'beacons').objects).toEqual(placeOf(designer, 'beacons').objects);
+  });
+
+  it('raises The big climb’s stones by the contributions of each month', () => {
+    const climb = placeOf(designer, 'big-climb');
+    expect(climb.months?.reduce((sum, count) => sum + count, 0)).toBe(654);
+    expect(read(climb.copy.payoff)).toEqual([
+      'Then came September, your big climb',
+      '79 contributions, 1.5× your usual pace.',
+      'Every other month fits in its shadow.',
+    ]);
+  });
+
+  it('links The complex by projects and people, with the issues and approvals along the way', () => {
+    const complex = placeOf(designer, 'complex');
+    expect(read(complex.copy.arrival)).toEqual([
+      '8 projects. 11 people.',
+      'All of it linked by the conversations you were in: 25 issues, 80 approvals along the way.',
+    ]);
+    expect(complex.place).toEqual({ network: { towers: 7, people: 11 } });
+  });
+
+  it('ends The complex on the issue still open, and Boardwalk and The big climb on no merge request', () => {
+    const remembered = {
+      ...designer,
+      figures: {
+        ...designer.figures,
+        longestRoad: { title: 'Tidy the docs nav', url: null, days: 41 },
+        pipelineMarathon: { title: 'Tidy the docs nav', url: null, pipelines: 23, failedJobs: 4 },
+        stillOpen: { title: 'Audit focus rings on dark backgrounds', url: null, comments: 31 },
+      },
+    };
+    expect(placeOf(remembered, 'boardwalk').copy.payoff?.moment).toBeUndefined();
+    expect(placeOf(remembered, 'big-climb').copy.payoff?.moment).toBeUndefined();
+    expect(read(placeOf(remembered, 'complex').copy.payoff).at(-1)).toBe(
+      '“Audit focus rings on dark backgrounds” is still open, 31 comments in. Some lines are still being drawn.',
+    );
+  });
+
+  it('pours the year’s contributions into The canal, about so many a month', () => {
+    const canal = placeOf(designer, 'canal');
+    expect(read(canal.copy.arrival)).toEqual([
+      'Your work flowed every month',
+      'Each pipe holds some of your 654 contributions.',
+    ]);
+    expect(read(canal.copy.payoff)).toEqual([
+      '654 contributions, one canal',
+      'About 55 a month, all flowing the same way.',
+      'September ran deepest.',
+    ]);
+    expect(canal.place?.canal).toEqual({
+      branches: [130, 131, 131, 131, 131],
+      toasts: { each: { one: 'contribution poured in', many: 'contributions poured in' }, done: 'Every pipe open' },
+    });
+  });
+
+  it('names the months the canal ran dry rather than claiming every month', () => {
+    expect(read(placeOf(ROUTE_CASES.productManager, 'canal').copy.arrival)[0]).toBe(
+      'Your work flowed in 10 of 12 months',
+    );
+  });
+
+  it.each([
+    ['guardian', 'approvals', 'issues and MRs opened'],
+    ['mentor', 'people', 'comments and approvals'],
+    ['engine', 'contributions', 'active days'],
+    ['pioneer', 'issues and MRs opened', 'contributions'],
+    ['refactorer', 'issues and MRs closed', 'contributions'],
+    ['artisan', 'designs', 'contributions'],
+  ] as const)('tallies a %s by the two figures its collaboration signal was read from', (key, over, under) => {
+    const reading = { key, title: 'The One', readOn: 'collaboration' } as const;
+    const { levels } = onRoute(
+      'collaboration',
+      designer.figures,
+      { reader: designer.subject, gitlabYear: FIXTURE_YEAR },
+      reading,
+    );
+    const level = levels.find(({ id }) => id === 'your-class');
+    expect(level?.id === 'your-class' && level.tallies?.map(({ noun }) => noun.many)).toEqual([over, under]);
+  });
+
+  it('tallies the designer’s Your class by the signal their archetype was read from', () => {
+    const { archetype, levels } = planOf(designer);
+    const yourClass = levels.find(({ id }) => id === 'your-class');
+    expect(archetype).toMatchObject({ key: 'artisan', readOn: 'collaboration' });
+    expect(yourClass && tally(yourClass)).toBe('40 designs · 654 contributions · 6%');
+  });
+
+  const shareTally = (figures: StoryFigures, key: ArchetypeKey) => {
+    const reading = { key, title: 'The One', readOn: 'collaboration' } as const;
+    const { levels } = onRoute(
+      'collaboration',
+      figures,
+      { reader: designer.subject, gitlabYear: FIXTURE_YEAR },
+      reading,
+    );
+    const level = levels.find(({ id }) => id === 'your-class');
+    return level ? tally(level) : '';
+  };
+
+  it.each([
+    ['pioneer', { issueOpened: 30, commented: 270 }, '30 issues and MRs opened · 300 contributions · 10%'],
+    ['refactorer', { issueClosed: 3, commented: 297 }, '3 issues and MRs closed · 300 contributions · 1%'],
+    ['artisan', { design: 1, commented: 299 }, '1 design · 300 contributions'],
+  ] as const)(
+    'tallies the share a %s is read from as a percentage, and leaves out one that rounds to 0%',
+    (key, by, line) => {
+      expect(shareTally({ ...designer.figures, contributionsBy: by }, key)).toBe(line);
+    },
+  );
+});
+
 describe('the links of a run', () => {
-  const linkedRun = (figures: StoryFigures) => storyLevels(figures, { ...context, instanceUrl: FIXTURE_INSTANCE });
+  const linkedRun = (figures: StoryFigures) => runPlan(figures, { ...context, instanceUrl: FIXTURE_INSTANCE }).levels;
   const linksIn = (copy: LevelCopyText | undefined): string[] => {
     if (!copy) return [];
     const { headline, body, moment = [] } = shownCopy(copy);
@@ -791,6 +1108,29 @@ describe('the links of a run', () => {
       ],
     };
     expect(links(privateFirst).beacons).toBeUndefined();
+  });
+
+  it('links the projects the collaboration route names by contributions to their pages', () => {
+    const { designer } = COLLABORATION_CASES;
+    const levels = runPlan(
+      designer.figures,
+      { reader: designer.subject, gitlabYear: FIXTURE_YEAR, instanceUrl: FIXTURE_INSTANCE },
+      'collaboration',
+    ).levels;
+    const found = Object.fromEntries(
+      levels
+        .filter(({ id }) => ['first-commit', 'camp', 'beacons', 'complex'].includes(id))
+        .map(({ id, copy }) => [id, [...linksIn(copy.arrival), ...linksIn(copy.payoff)]]),
+    );
+    expect(found).toEqual({
+      'first-commit': ['harbor-docs → https://gitlab.example/gitlab-org/harbor-docs'],
+      camp: [
+        'lantern-ui → https://gitlab.example/gitlab-org/lantern-ui',
+        'lantern-ui → https://gitlab.example/gitlab-org/lantern-ui',
+      ],
+      beacons: ['harbor-docs → https://gitlab.example/gitlab-org/harbor-docs'],
+      complex: ['lantern-ui → https://gitlab.example/gitlab-org/lantern-ui'],
+    });
   });
 
   it('links no project the beacons bundle with others', () => {

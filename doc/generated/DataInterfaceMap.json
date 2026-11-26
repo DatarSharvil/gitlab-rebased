@@ -349,6 +349,10 @@
               "page": "index"
             },
             {
+              "island": "PrivateYearPanel",
+              "page": "dashboard"
+            },
+            {
               "island": "RebasedDashboardHero",
               "page": "dashboard"
             }
@@ -400,6 +404,10 @@
               "page": "index"
             },
             {
+              "island": "PrivateYearPanel",
+              "page": "dashboard"
+            },
+            {
               "island": "RebasedDashboardHero",
               "page": "dashboard"
             }
@@ -425,6 +433,10 @@
             {
               "island": "PageShell",
               "page": "index"
+            },
+            {
+              "island": "PrivateYearPanel",
+              "page": "dashboard"
             },
             {
               "island": "RebasedDashboardHero",
@@ -458,6 +470,10 @@
               "page": "index"
             },
             {
+              "island": "PrivateYearPanel",
+              "page": "dashboard"
+            },
+            {
               "island": "RebasedDashboardHero",
               "page": "dashboard"
             }
@@ -483,6 +499,10 @@
             {
               "island": "PageShell",
               "page": "index"
+            },
+            {
+              "island": "PrivateYearPanel",
+              "page": "dashboard"
             },
             {
               "island": "RebasedDashboardHero",
@@ -516,6 +536,10 @@
               "page": "index"
             },
             {
+              "island": "PrivateYearPanel",
+              "page": "dashboard"
+            },
+            {
               "island": "RebasedDashboardHero",
               "page": "dashboard"
             }
@@ -541,6 +565,10 @@
             {
               "island": "PageShell",
               "page": "index"
+            },
+            {
+              "island": "PrivateYearPanel",
+              "page": "dashboard"
             },
             {
               "island": "RebasedDashboardHero",
@@ -2730,6 +2758,63 @@
               "page": "dashboard"
             }
           ]
+        },
+        {
+          "collection": "contributions",
+          "field": "projectId",
+          "cost": "free",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
+              "island": "RebasedDashboardHero",
+              "page": "dashboard"
+            }
+          ]
+        },
+        {
+          "collection": "contributions",
+          "field": "projectName",
+          "cost": "once per project",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
+              "island": "RebasedDashboardHero",
+              "page": "dashboard"
+            }
+          ]
+        },
+        {
+          "collection": "contributions",
+          "field": "projectFullPath",
+          "cost": "once per project",
+          "readOn": [
+            {
+              "island": "DataTables",
+              "page": "data"
+            },
+            {
+              "island": "HomepageStory",
+              "page": "index"
+            },
+            {
+              "island": "RebasedDashboardHero",
+              "page": "dashboard"
+            }
+          ]
         }
       ]
     },
@@ -2892,8 +2977,18 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 47,
+      "fields": 50,
       "requests": 118
+    },
+    {
+      "island": "PrivateYearPanel",
+      "page": "dashboard",
+      "hydrated": false,
+      "files": [
+        "user_info"
+      ],
+      "fields": 7,
+      "requests": 1
     },
     {
       "island": "ContributionHeatmap",
@@ -3089,7 +3184,7 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 137,
+      "fields": 140,
       "requests": 136
     },
     {
@@ -3116,7 +3211,7 @@
         "run_capabilities",
         "user_info"
       ],
-      "fields": 36,
+      "fields": 39,
       "requests": 118
     }
   ]

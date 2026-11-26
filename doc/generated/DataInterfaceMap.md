@@ -53,13 +53,13 @@ Where a field arrives by more than one route, the class is the dearest of them.
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `id` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `PageShell`, `RebasedDashboardHero` |
-| `username` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples`, `storyCardSources`, `storyReader` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `HomepageStory`, `Layout`, `PageShell`, `RebasedDashboardHero` |
-| `name` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `PageShell`, `RebasedDashboardHero` |
-| `avatarUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples`, `storyReader` | `DataTables`, `HomepageStory`, `PageShell`, `RebasedDashboardHero` |
-| `webUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `PageShell`, `RebasedDashboardHero` |
-| `joinedAt` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples`, `storyCardSources`, `storyReader` | `DataTables`, `HomepageStory`, `PageShell`, `RebasedDashboardHero` |
-| `bio` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `PageShell`, `RebasedDashboardHero` |
+| `id` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `PageShell`, `PrivateYearPanel`, `RebasedDashboardHero` |
+| `username` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples`, `storyCardSources`, `storyReader` | `DataTables`, `GitLabMRCollaborators`, `GitLabSocialNetwork`, `HomepageStory`, `Layout`, `PageShell`, `PrivateYearPanel`, `RebasedDashboardHero` |
+| `name` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `PageShell`, `PrivateYearPanel`, `RebasedDashboardHero` |
+| `avatarUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples`, `storyReader` | `DataTables`, `HomepageStory`, `PageShell`, `PrivateYearPanel`, `RebasedDashboardHero` |
+| `webUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `PageShell`, `PrivateYearPanel`, `RebasedDashboardHero` |
+| `joinedAt` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples`, `storyCardSources`, `storyReader` | `DataTables`, `HomepageStory`, `PageShell`, `PrivateYearPanel`, `RebasedDashboardHero` |
+| `bio` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole, `publishedFileExamples` | `DataTables`, `PageShell`, `PrivateYearPanel`, `RebasedDashboardHero` |
 
 ### `epics` — 9 API requests
 
@@ -210,6 +210,9 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | --- | --- | --- | --- | --- | --- |
 | `createdAt` | public, private | The Events API on the user, walked a month at a time a hundred events a page, keeping what GitLab’s contribution calendar counts | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `RebasedDashboardHero`, `TimePatterns`, `WeekdayHeatmap` |
 | `action` | public, private | The Events API on the user, walked a month at a time a hundred events a page, keeping what GitLab’s contribution calendar counts | free | `activitySources`, `publishedFileExamples`, `storyCardSources`, `storySources` | `ContributionHeatmap`, `DataTables`, `HomepageStory`, `MonthlyMomentum`, `ProductivityStreak`, `RebasedDashboardHero`, `TimePatterns`, `WeekdayHeatmap` |
+| `projectId` | public | The Events API on the user, walked a month at a time a hundred events a page, keeping what GitLab’s contribution calendar counts | free | `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `HomepageStory`, `RebasedDashboardHero` |
+| `projectName` | public | The same project lookup the verdict makes, which the walk names by id alone | once per project | `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `HomepageStory`, `RebasedDashboardHero` |
+| `projectFullPath` | public | The same project lookup the verdict makes, which the walk names by id alone | once per project | `publishedFileExamples`, `storyCardSources`, `storySources` | `DataTables`, `HomepageStory`, `RebasedDashboardHero` |
 
 ### `awards` — 4 API requests
 
@@ -241,7 +244,8 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `Layout` | data | server | handed whole | `user_info` | 1 | 1 |
 | `Layout` | index | server | handed whole | `user_info` | 1 | 1 |
 | `PageShell` | dashboard | server | handed whole | `user_info` | 7 | 1 |
-| `RebasedDashboardHero` | dashboard | server | handed whole, `storySources` | `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 47 | 118 |
+| `RebasedDashboardHero` | dashboard | server | handed whole, `storySources` | `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 50 | 118 |
+| `PrivateYearPanel` | dashboard | server | handed whole | `user_info` | 7 | 1 |
 | `ContributionHeatmap` | dashboard | browser | `activitySources`, handed whole | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 17 | 113 |
 | `ProductivityStreak` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 111 |
 | `TimePatterns` | dashboard | browser | `activitySources` | `authored_merge_requests`, `contributions`, `epics`, `issues`, `reviewed_merge_requests` | 9 | 111 |
@@ -256,9 +260,9 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `GitLabMRCollaborators` | dashboard | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 30 | 55 |
 | `GitLabAchievements` | dashboard | browser | `achievementSources` | `awards` | 5 | 4 |
 | `PageShell` | data | server | handed whole | `user_info` | 7 | 1 |
-| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 137 | 136 |
+| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 140 | 136 |
 | `PageShell` | index | server | handed whole | `user_info` | 7 | 1 |
-| `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 36 | 118 |
+| `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 39 | 118 |
 
 The reference run made 137 API requests in all.
 

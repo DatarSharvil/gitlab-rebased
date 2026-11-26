@@ -1,6 +1,6 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { BEACON_CASES, FIXTURES } from '../figureFixtures';
-import { levelMeta, levelStory } from '../levelStorybook';
+import { BEACON_CASES, COLLABORATION_CASES, FIXTURES } from '../figureFixtures';
+import { collaborationStory, levelMeta, levelStory } from '../levelStorybook';
 
 const meta = { title: 'Levels/Beacons', ...levelMeta('beacons') };
 
@@ -20,3 +20,5 @@ export const Engine: Story = levelStory(FIXTURES.engine.figures);
 export const Pioneer: Story = levelStory(FIXTURES.pioneer.figures);
 export const Refactorer: Story = levelStory(FIXTURES.refactorer.figures);
 export const Artisan: Story = levelStory(FIXTURES.artisan.figures);
+
+export const Collaboration: Story = collaborationStory(COLLABORATION_CASES.designer.figures);
