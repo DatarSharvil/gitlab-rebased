@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import CaptionPhrases from './CaptionPhrases.vue';
-import { captionOf, padded } from './game/levelText';
+import { captionOf, headlineLands, padded } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
 
 const {
@@ -31,6 +31,7 @@ watch(
     if (now !== undefined && before !== undefined && now > before) steps.value++;
   },
 );
+const flashed = computed(() => (headlineLands(story) ? landed.value : 0));
 </script>
 
 <template>
@@ -38,7 +39,7 @@ watch(
     <p class="eyebrow">
       <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em v-if="story.code">{{ story.code }}</em>
     </p>
-    <h2 :key="`payoff-${landed}`" :class="{ landed: landed > 0 }"><CaptionPhrases :phrases="caption.headline" /></h2>
+    <h2 :key="`payoff-${flashed}`" :class="{ landed: flashed > 0 }"><CaptionPhrases :phrases="caption.headline" /></h2>
     <p v-if="caption.body.length || caption.moment.length" :class="['body', { 'with-moment': caption.moment.length }]">
       <span v-if="caption.body.length" class="said"><CaptionPhrases :phrases="caption.body" /></span>
       <span v-if="caption.moment.length"
