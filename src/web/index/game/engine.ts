@@ -82,6 +82,7 @@ export const JUMP_BUFFER = 0.12;
 const PAD_HOLD = 0.45;
 const BEAM_OUT = 1;
 const FINAL_BEAM_OUT = 1.8;
+const PAYOFF_READ = 3;
 const WALL = 44;
 
 export interface Dust {
@@ -120,6 +121,7 @@ export interface Play {
   held: Keys;
   touchDir: number;
   beamedOut: boolean;
+  payoffAt: number | null;
   random: () => number;
   events: GameEvent[];
 }
@@ -184,6 +186,11 @@ export const teleport = (play: Play, dur: number, rev = false, final = false) =>
 
 const inTransition = (play: Play) => !!play.tp || play.wiping;
 
+const payoffUp = (play: Play) => (play.payoffAt === null ? Number.POSITIVE_INFINITY : play.T - play.payoffAt);
+
+export const padCharge = (play: Play) =>
+  play.runner.onPad > 0 && !play.tp && payoffUp(play) < PAYOFF_READ ? payoffUp(play) / PAYOFF_READ : 0;
+
 const beamOutSeconds = (play: Play, from: 'pad' | 'skip') => {
   if (play.still) return 0.05;
   if (from === 'pad' && play.final) return FINAL_BEAM_OUT;
@@ -222,6 +229,7 @@ const arrive = (play: Play) => {
   play.runner = { ...freshRunner(), x: spawn.x, y: spawn.y, walk: play.runner.walk };
   play.pb = null;
   play.beamedOut = false;
+  play.payoffAt = null;
   play.dust = [];
   play.sparks = [];
   play.puffs = 0;
@@ -268,6 +276,7 @@ export const createPlay = (
     held: { left: false, right: false, jump: false },
     touchDir: 0,
     beamedOut: false,
+    payoffAt: null,
     random: rng(seed),
     events: [],
   };
@@ -577,6 +586,7 @@ export const stepPlay = (play: Play, dt: number) => {
   play.camY = lerp(play.camY, clamp(ch.y - H * 0.62, 0, Math.max(0, LH - H)), Math.min(1, dt * 3.5));
   stepCollectible(play, dt);
   level.step(dt, play);
+  if (level.done) play.payoffAt ??= play.T;
   stepMotes(play, dt);
   if (
     !inTransition(play) &&
@@ -588,7 +598,7 @@ export const stepPlay = (play: Play, dt: number) => {
     ch.x < pad.x + pad.w + 2
   ) {
     ch.onPad += dt;
-    if (ch.onPad > PAD_HOLD) {
+    if (ch.onPad > PAD_HOLD && payoffUp(play) >= PAYOFF_READ) {
       teleport(play, beamOutSeconds(play, 'pad'), true, play.final);
       ch.vx = 0;
     }
