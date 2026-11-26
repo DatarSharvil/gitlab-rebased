@@ -5,10 +5,10 @@ import { type Phrase, plural, spoken } from '../../phrases';
 import type { StoryLevel } from '../../storyLevels';
 import { beam, glowAt, mist, rays, soft } from '../atmosphere';
 import { emblemRelic } from '../end/emblemArt';
-import { announce, collected, glitch, type Level, type Play, sound, toast } from '../engine';
+import { announce, collected, type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { bay, contextOf, ditherV } from '../kitDither';
 import { AMB, B, COLD, clamp, eo, HC, type Hex, mixc, NIGHT_V, rgba, STONE, TAU, Vb } from '../kitPalette';
-import { COLLECTIBLES, type Frame, type LevelGeometry } from '../level';
+import { COLLECTIBLES, type Frame } from '../level';
 import { captionOf } from '../levelText';
 import { concrete, hazard, m4, PLATE, PT, padDraw, plating, slab } from '../materials';
 import { type G2, rect } from '../paint';
@@ -141,22 +141,10 @@ const figureOf = (phrases: readonly Phrase[] | undefined) => {
   return typeof first === 'object' ? Number(first.figure ?? 0) : 0;
 };
 
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
-
 /** How far the music is pulled back as the room dims for the reveal: nearly all of it. */
 const HUSH = 1;
 
-export const yourClass = (story: StoryLevel): YourClassLevel => {
+export const yourClass = (story: StoryLevel): Declared<YourClassLevel> => {
   const archetype = 'archetype' in story ? story.archetype : null;
   const className = archetype ? archetype.title.replace(/^The /, '') : null;
   const ink = RELIC_INKS;
@@ -164,7 +152,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
   const reviews = figureOf(story.copy.tally?.[0]);
   const changes = figureOf(story.copy.tally?.[1]);
   let backdrop: Backdrop | null = null;
-  const level: YourClassLevel = {
+  const level: YourClassLevel = declared({
     id: story.id,
     kitId: 13,
     name: story.name,
@@ -173,7 +161,6 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
     ambientShare: 1,
     layer: YOUR_CLASS_SOUNDS.assembly,
     layerShare: 0,
-    geometry: empty,
     archetype,
     className,
     plinth: { x: 0, w: 124, h: 16 },
@@ -189,13 +176,6 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
     flare: 0,
     handed: false,
     handoff: 0,
-    motes: [],
-    done: false,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     layout(H) {
       const LW = Math.round(RW * 2.1);
       const PY = Math.round(H * 0.72);
@@ -224,7 +204,7 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       ];
       level.beltY = PY - 78;
       const ld = level.ledge;
-      level.geometry = {
+      return {
         LW,
         LH: H,
         HOR: 0,
@@ -684,6 +664,6 @@ export const yourClass = (story: StoryLevel): YourClassLevel => {
       }
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };

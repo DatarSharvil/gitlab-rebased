@@ -2,12 +2,12 @@
 import { rng } from '~/shared/seededRandom';
 import type { Hours, StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
-import { glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { FIRST_LIGHT_SOUNDS, hourPitch } from '../firstLightSound';
 import { bush, canopy, grass } from '../foliage';
 import { bay, type CanvasOf, contextOf, ditherV } from '../kitDither';
 import { B, clamp, DAWN, DAWN_V, eo, type Foliage, MOSS, mixc, rgba, TERR, TRK_D, type Trunk, Vb } from '../kitPalette';
-import type { Frame, LevelGeometry, Plat } from '../level';
+import type { Frame, Plat } from '../level';
 import { SPLASH } from '../levelSound';
 import { jag, masonry, padDraw, rock, slab } from '../materials';
 import { type G2, rect } from '../paint';
@@ -52,18 +52,6 @@ const HAZE = '#6a4a6e';
 const SHADOW_V: Foliage = { o: '#08060f', d: '#0a0814', m: '#0d0a18', l: '#100c1c', t: '#100c1c' };
 
 const SHADOW_TK: Trunk = { o: '#08060f', d: '#0a0814', m: '#0d0a18' };
-
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
 
 const ring = (g: G2, dial: { x: number }, PY: number, rad: number, col: string, w: number) => {
   for (let a = 0; a <= 180; a += 0.5) {
@@ -160,11 +148,11 @@ const drawDial = (level: FirstLightLevel, g: G2) => {
   digits(g, '18', Dl.x + Dl.r * 0.5 - 4, PY - Dl.r * 0.86 - 10, 1, Vb[6]);
 };
 
-export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Hours }): FirstLightLevel => {
+export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Hours }): Declared<FirstLightLevel> => {
   const hours = story.hours ?? { from: 6, to: 12 };
   const lightsOn = (i: number) => i >= hours.from && i <= hours.to;
   const readBy = Math.min(24, hours.to + 0.5);
-  const level: FirstLightLevel = {
+  const level: FirstLightLevel = declared({
     id: story.id,
     kitId: 6,
     name: story.name,
@@ -172,7 +160,6 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
     captionBand: true,
     ambient: FIRST_LIGHT_SOUNDS.ambient,
     hours,
-    geometry: empty,
     dial: { x: 0, r: 0, sweep: 0 },
     notches: [],
     breaks: [],
@@ -181,13 +168,6 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
     posts: [],
     counted: 0,
     backdrop: null,
-    motes: [],
-    done: false,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     layout(H) {
       const LW = Math.round(RW * 1.95);
       const HOR = Math.round(H * 0.5);
@@ -218,7 +198,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
       const posts: number[] = [];
       for (let px = 70; px < LW - 100; px += 74) posts.push(px);
       Object.assign(level, { dial, breaks, fallen, pillar, notches, posts, counted: 0, backdrop: null });
-      level.geometry = {
+      return {
         LW,
         LH: H,
         HOR,
@@ -264,9 +244,7 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
         toast(play, `${PARTS[Math.floor((hours.from + 1) / 6) * 6] ?? 'Morning'} read`);
         sound(play, FIRST_LIGHT_SOUNDS.read);
       }
-      const fell = level.fall;
-      waterFall(play, dt, level.geometry.PY + level.geometry.LH * 0.12);
-      if (!fell && level.fall) sound(play, SPLASH);
+      waterFall(play, dt, level.geometry.PY + level.geometry.LH * 0.12, { splash: SPLASH });
     },
     back(frame) {
       const { X, W, H, T, cx } = frame;
@@ -345,6 +323,6 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
       soft(frame, pad.x + pad.w / 2 - cx, PY, W * 0.06, DAWN.b, 0.08);
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };

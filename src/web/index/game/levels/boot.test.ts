@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { toasts } from '../../../testing/toasts';
-import { activeTip, createPlay } from '../engine';
+import { activeTip, createPlay, type Declared } from '../engine';
 import { driven, type KeyScript, playLevel } from '../playLevel';
 import { type BootLevel, boot } from './boot';
 import { bootRoute } from './bootRoute';
 
 const STORY = { id: 'boot', name: 'Boot' } as const;
 
-const tipsSeen = (level: BootLevel, keys: KeyScript, seconds: number) => {
+const tipsSeen = (level: Declared<BootLevel>, keys: KeyScript, seconds: number) => {
   const play = createPlay(level);
   const seen: string[] = [];
   driven(
@@ -32,9 +32,9 @@ describe('Boot', () => {
       jumped: play.jumped,
       doubleJumped: level.djDone,
       glided: level.glideDone,
-      collected: level.geometry.collectible?.got,
+      collected: play.level.geometry.collectible?.got,
       booted: level.booted,
-      done: level.done,
+      done: play.level.done,
       beamedOut: play.beamedOut,
     }).toEqual({
       moved: true,
@@ -103,7 +103,7 @@ describe('Boot', () => {
     expect(toasts(play)).toContain('Into the water');
     expect({ x: play.runner.x, y: play.runner.y, air: play.runner.air }).toEqual({
       x: pit.x - 10,
-      y: level.geometry.PY,
+      y: play.level.geometry.PY,
       air: 0,
     });
   });
@@ -113,7 +113,7 @@ describe('Boot', () => {
     const play = playLevel(level, (now) => ({ skip: now.T > 1.5 }), 5);
 
     expect(play.beamedOut).toBe(true);
-    expect(level.done).toBe(false);
+    expect(play.level.done).toBe(false);
     expect(play.events).toContainEqual({ kind: 'announce', text: 'Skipping Boot' });
   });
 
@@ -127,9 +127,9 @@ describe('Boot', () => {
     expect({
       x: again.runner.x,
       got: again.got.some(Boolean),
-      collectible: level.geometry.collectible?.got,
-      done: level.done,
+      collectible: again.level.geometry.collectible?.got,
+      done: again.level.done,
       booted: level.booted,
-    }).toEqual({ x: level.geometry.spawn.x, got: false, collectible: false, done: false, booted: false });
+    }).toEqual({ x: again.level.geometry.spawn.x, got: false, collectible: false, done: false, booted: false });
   });
 });

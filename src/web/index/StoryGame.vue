@@ -8,8 +8,8 @@ import { drawPlay, type Surface, surfaceFor } from './game/draw';
 import {
   activeTip,
   collected,
+  type Declared,
   enter,
-  type Level,
   type Play,
   poppedSlot,
   pressJump,
@@ -55,7 +55,7 @@ const {
   paused = false,
 } = defineProps<{
   story: StoryLevel;
-  level: Level;
+  level: Declared;
   moment: Moment;
   route: KeyScript;
   onBeamedOut?: (beamed: BeamedOut) => void;

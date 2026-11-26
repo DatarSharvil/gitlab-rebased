@@ -18,10 +18,10 @@ describe('First commit', () => {
     const play = playLevel(level, firstCommitRoute(), 30);
 
     expect({
-      collected: level.geometry.collectible?.got,
+      collected: play.level.geometry.collectible?.got,
       traced: level.traced,
       lit: level.lit,
-      done: level.done,
+      done: play.level.done,
       beamedOut: play.beamedOut,
     }).toEqual({ collected: true, traced: true, lit: 1, done: true, beamedOut: true });
     expect(toasts(play)).toEqual(['Issue stub · 1 of 8', 'First signal traced']);
@@ -45,7 +45,7 @@ describe('First commit', () => {
     const level = levelOf(FIXTURES.guardian.figures);
     const play = playLevel(level, () => ({}), 5);
 
-    expect({ traced: level.traced, lit: level.lit, done: level.done, beamedOut: play.beamedOut }).toEqual({
+    expect({ traced: level.traced, lit: level.lit, done: play.level.done, beamedOut: play.beamedOut }).toEqual({
       traced: false,
       lit: 0,
       done: false,

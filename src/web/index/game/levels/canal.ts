@@ -4,10 +4,10 @@ import { counted } from '../../phrases';
 import { CANAL_BRANCHES, type StoryLevel } from '../../storyLevels';
 import { glowAt, mist, rays, soft } from '../atmosphere';
 import { CANAL_SOUNDS, pipePitch } from '../canalSound';
-import { glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { contextOf, ditherV } from '../kitDither';
 import { B, COLD, clamp, HC, type Hex, lerp, mixc, NIGHT_V, rgba, STONE, Vb } from '../kitPalette';
-import type { Frame, LevelGeometry, Point } from '../level';
+import type { Frame, Point } from '../level';
 import { concrete, hazard, padDraw, slab } from '../materials';
 import { type G2, rect } from '../paint';
 import { digits, digitsWidth } from '../pixelType';
@@ -59,18 +59,6 @@ const FLOATS = 4;
 const PUMPS_START = 0.9;
 const BANK = 264;
 const PANEL = { w: 80, h: 64, up: 98 };
-
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
 
 const BENDS = 84;
 const MAIN = 7;
@@ -372,10 +360,10 @@ const serviceRoutes = (mains: readonly Route[], x0: number, x1: number, top: num
 
 const wrapped = (value: number, by: number) => ((value % by) + by) % by;
 
-export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLevel => {
+export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Declared<CanalLevel> => {
   const changes = story.place?.canal?.branches ?? [];
   const total = changes.reduce((sum, count) => sum + count, 0);
-  const level: CanalLevel = {
+  const level: CanalLevel = declared({
     id: story.id,
     kitId: 12,
     name: story.name,
@@ -383,7 +371,6 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLe
     ambient: CANAL_SOUNDS.ambient,
     layer: CANAL_SOUNDS.flow,
     layerShare: TRICKLE,
-    geometry: empty,
     c0: 0,
     c1: 0,
     ceil: 0,
@@ -400,13 +387,6 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLe
     clock: 0,
     counted: 0,
     wcol: [],
-    motes: [],
-    done: false,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     surface(x) {
       const { PY } = level.geometry;
       const surge = level.open * (2 + 2 * Math.sin((x - level.clock * 140) / 16));
@@ -458,7 +438,7 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLe
       level.drift = 0;
       level.clock = 0;
       level.counted = 0;
-      level.geometry = {
+      return {
         LW,
         LH: H,
         HOR: 0,
@@ -639,9 +619,7 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLe
       level.open = Math.min(1, level.open + dt * (level.done ? 1 / PUMPS_START : 0));
       level.clock = play.T;
       level.drift += dt * DRIFT * (1 + 2.5 * level.flood);
-      const fell = level.fall;
-      waterFall(play, dt, Math.round(level.surface(ch.x)) + 4);
-      if (!fell && level.fall) sound(play, CANAL_SOUNDS.splash);
+      waterFall(play, dt, Math.round(level.surface(ch.x)) + 4, { splash: CANAL_SOUNDS.splash });
     },
     back(frame) {
       intBack(frame);
@@ -778,6 +756,6 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): CanalLe
       soft(frame, pad.x + 15 - cx, PY, W * 0.06, Vb[10], 0.08);
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };

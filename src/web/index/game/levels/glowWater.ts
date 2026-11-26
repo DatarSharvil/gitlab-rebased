@@ -2,7 +2,7 @@
 import { rng } from '~/shared/seededRandom';
 import type { GlowBud, StoryLevel } from '../../storyLevels';
 import { glowAt, mist, type Star, shade, soft, stars } from '../atmosphere';
-import { glitch, inCone, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, inCone, type Level, type Play, sound, toast } from '../engine';
 import { bush, vineL } from '../foliage';
 import { budPitch, GLOW_WATER_SOUNDS } from '../glowWaterSound';
 import { bay, ditherV } from '../kitDither';
@@ -71,18 +71,6 @@ const TK: Trunk = { o: '#05071a', d: '#0d1230', m: '#1a2448' };
 const STACK_BUSH: Foliage = { o: '#06081a', d: '#0c1a2c', m: '#12283c', l: '#1a3a44', t: '#1a3a44' };
 const CAUSEWAY = { t: Vb[5], f: Vb[3], s: Vb[2], edge: Vb[7], seam: Vb[4] };
 
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
-
 const lilies = (buds: readonly GlowBud[], WY: number, LW: number): Lily[] => {
   const r = rng(44);
   const x0 = 70;
@@ -98,30 +86,22 @@ const lilies = (buds: readonly GlowBud[], WY: number, LW: number): Lily[] => {
   });
 };
 
-export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): GlowLevel => {
+export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Declared<GlowLevel> => {
   const buds = story.place?.glow?.buds ?? [];
   let marsh: Marsh | null = null;
-  const level: GlowLevel = {
+  const level: GlowLevel = declared({
     id: story.id,
     kitId: 4,
     name: story.name,
     moteN: 0.9,
     ambient: GLOW_WATER_SOUNDS.ambient,
-    geometry: empty,
     buds: [],
     breaks: [],
     stones: [],
     ledge: { x: 0, w: 0, h: 0 },
     litN: 0,
     WY: 0,
-    motes: [],
-    done: false,
     counted: 0,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     layout(H) {
       const LW = Math.round(RW * 2.5);
       const HOR = Math.round(H * 0.44);
@@ -155,7 +135,7 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Glo
       level.buds = lilies(buds, WY, LW);
       level.litN = 0;
       level.counted = 0;
-      level.geometry = {
+      return {
         LW,
         LH: H,
         HOR,
@@ -260,9 +240,7 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Glo
         toast(play, 'Glow water lit');
         sound(play, GLOW_WATER_SOUNDS.lit);
       }
-      const fell = level.fall;
-      waterFall(play, dt, level.geometry.PY + 12);
-      if (!fell && level.fall) sound(play, SPLASH);
+      waterFall(play, dt, level.geometry.PY + 12, { splash: SPLASH });
     },
     back(frame) {
       if (!marsh) return;
@@ -353,6 +331,6 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Glo
       soft(frame, pad.x + pad.w / 2 - cx, PY, W * 0.06, Vb[10], 0.08);
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };

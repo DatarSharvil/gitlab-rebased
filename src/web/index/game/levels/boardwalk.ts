@@ -3,11 +3,11 @@ import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
 import { BOARDWALK_SOUNDS, plankPitch } from '../boardwalkSound';
-import { glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { bush } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eback, eo, GROUND, lerp, mixc, NIGHT_V, rgba, SKY_N2, TRK_N, Vb, WOOD } from '../kitPalette';
-import type { Frame, LevelGeometry, Plat } from '../level';
+import type { Frame, Plat } from '../level';
 import { SPLASH } from '../levelSound';
 import { flame, hazard, lantern, PLATE, padDraw, plating, rock, slab } from '../materials';
 import { type G2, rect } from '../paint';
@@ -28,7 +28,7 @@ import {
   wrapX,
 } from '../scenery';
 import { RW } from '../view';
-import { drawSplash } from '../water';
+import { drawSplash, waterFall } from '../water';
 
 export type BoardwalkStory = Pick<StoryLevel, 'id' | 'name' | 'objects' | 'copy'>;
 
@@ -57,19 +57,6 @@ const GAP = 34;
 const LEDGE_AT = 18;
 const LEDGE_WIDEST = 22;
 const RISE_AHEAD = 46;
-const RESPAWN_AFTER = 0.55;
-
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
 
 const UNDER = { o: '#090a20', d: '#111538', m: '#1a2350', l: '#263466', t: '#324478' };
 const STACK_LEAVES = { o: '#07081c', d: '#10142e', m: '#1a2242', l: '#273456', t: '#273456' };
@@ -85,31 +72,23 @@ const bake = (g: G2, p: Plank, PY: number) => {
   p.baked = true;
 };
 
-export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
+export const boardwalk = (story: BoardwalkStory): Declared<BoardwalkLevel> => {
   const count = story.objects?.planks?.count ?? 0;
   const per = story.objects?.planks?.per ?? 1;
   const lines = story.objects?.planks?.monthLines ?? [];
   const total = story.copy.counter?.total ?? count;
   let backdrop: { sky: Sky; far: Far; bank: HTMLCanvasElement } | null = null;
-  const level: BoardwalkLevel = {
+  const level: BoardwalkLevel = declared({
     id: story.id,
     kitId: 3,
     name: story.name,
     moteN: 0.5,
     ambient: BOARDWALK_SOUNDS.ambient,
     captionBand: true,
-    geometry: empty,
     planks: [],
     lamps: [],
     ledge: { x: 0, w: 0, h: 0 },
     laid: 0,
-    motes: [],
-    done: false,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     layout(H) {
       const LW = Math.round(RW * 2.3);
       const HOR = Math.round(H * 0.46);
@@ -139,7 +118,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
       level.ledge = { x: lp.x + (lp.w - lw) / 2 - 4, w: lw + 8, h: 36 };
       const ld = level.ledge;
       plats.push({ x: ld.x, w: ld.w, y: PY - ld.h });
-      level.geometry = {
+      return {
         LW,
         LH: H,
         HOR,
@@ -216,7 +195,7 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
       return { ...built, wat: waterC(canvasOf, { W, H }, PY, '#3a2f6e') };
     },
     step(dt, play) {
-      const { PY, plats } = level.geometry;
+      const { PY } = level.geometry;
       const ch = play.runner;
       for (const p of level.planks) {
         if (!p.on && ch.x > p.x - RISE_AHEAD) {
@@ -237,32 +216,13 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
         toast(play, 'Boardwalk laid');
         sound(play, BOARDWALK_SOUNDS.laid);
       }
-      if (ch.y > PY + 12 && !level.fall && !play.tp) {
-        level.fall = 1;
-        level.fT = 0;
-        glitch(play, 2);
-        toast(play, 'Into the water');
-        sound(play, SPLASH);
-        level.splash = { x: ch.x, t: 0 };
-      }
-      if (level.fall) {
-        level.fT += dt;
-        if (level.fT > RESPAWN_AFTER) {
-          const back = (plats as PlankPlat[])
-            .filter((p) => p.y === PY && p.x + p.w < ch.x - 10 && (!p.plank || p.plank.t >= 1))
-            .sort((a, b) => b.x - a.x)[0];
-          ch.x = back ? back.x + back.w - 10 : 60;
-          ch.y = PY;
-          ch.vy = 0;
-          ch.vx = 0;
-          ch.air = 0;
-          level.fall = 0;
-        }
-      }
-      if (level.splash) {
-        level.splash.t += dt;
-        if (level.splash.t > 1) level.splash = null;
-      }
+      waterFall(play, dt, PY + 12, {
+        splash: SPLASH,
+        respawnOn: (p) => {
+          const { plank } = p as PlankPlat;
+          return p.y === PY && p.x + p.w < ch.x - 10 && (!plank || plank.t >= 1);
+        },
+      });
     },
     back(frame) {
       const { X, cx } = frame;
@@ -342,6 +302,6 @@ export const boardwalk = (story: BoardwalkStory): BoardwalkLevel => {
       soft(frame, pad.x + pad.w / 2 - cx, PY, W * 0.06, Vb[10], 0.08);
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };

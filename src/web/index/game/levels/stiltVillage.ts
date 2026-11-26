@@ -3,11 +3,11 @@ import { rng } from '~/shared/seededRandom';
 import { counted as countOf } from '../../phrases';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
-import { glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { bush } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eo, mixc, NIGHT_V, Vb, WOOD } from '../kitPalette';
-import type { Frame, LevelGeometry, Plat } from '../level';
+import type { Frame, Plat } from '../level';
 import { padDraw, rock, type Screen, slab, termFill, terminal } from '../materials';
 import { type G2, rect } from '../paint';
 import {
@@ -57,18 +57,6 @@ const ROOFLINE = [0, 9, 4, 13, 2, 7] as const;
 const GAP = 30;
 const PER_DECK = 3;
 
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
-
 const houseOf = (v: number, i: number): House => {
   const cols = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(v))));
   const rows = Math.ceil(v / cols);
@@ -88,29 +76,21 @@ const litOf = (house: House) => Math.round(eo(house.lit) * house.v);
 
 export const stiltVillage = (
   story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'copy' | 'closest'>,
-): StiltVillageLevel => {
+): Declared<StiltVillageLevel> => {
   const windows = story.objects?.windows ?? { per: 1, counts: [story.copy.counter?.total ?? 1] };
   const total = story.copy.counter?.total ?? windows.counts.reduce((sum, v) => sum + v, 0) * windows.per;
   const panes = windows.counts.reduce((sum, v) => sum + v, 0);
   let backdrop: Backdrop | null = null;
-  const level: StiltVillageLevel = {
+  const level: StiltVillageLevel = declared({
     id: story.id,
     kitId: 10,
     name: story.name,
     moteN: 0.5,
     ambient: STILT_VILLAGE_SOUNDS.ambient,
-    geometry: empty,
     houses: [],
     term: { x: 0, y: 0, w: 0, h: 0 },
     lit: 0,
     counted: 0,
-    motes: [],
-    done: false,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     layout(H) {
       const LW = Math.round(RW * 2.7);
       const HOR = Math.round(H * 0.46);
@@ -145,7 +125,7 @@ export const stiltVillage = (
       level.term = term;
       level.lit = 0;
       level.counted = 0;
-      level.geometry = {
+      return {
         LW,
         LH: H,
         HOR,
@@ -268,9 +248,7 @@ export const stiltVillage = (
           sound(play, STILT_VILLAGE_SOUNDS.lit);
         }
       }
-      const fell = level.fall;
-      waterFall(play, dt, level.geometry.PY + 12);
-      if (!fell && level.fall) sound(play, STILT_VILLAGE_SOUNDS.splash);
+      waterFall(play, dt, level.geometry.PY + 12, { splash: STILT_VILLAGE_SOUNDS.splash });
     },
     back(frame) {
       if (!backdrop) return;
@@ -344,6 +322,6 @@ export const stiltVillage = (
       soft(frame, pad.x + 15 - cx, PY, W * 0.06, Vb[10], 0.08);
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };

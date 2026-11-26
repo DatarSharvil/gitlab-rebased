@@ -1,7 +1,7 @@
 import {
   createPlay,
+  type Declared,
   type Keys,
-  type Level,
   type Play,
   type PlayOptions,
   pressJump,
@@ -34,7 +34,7 @@ export const driven = (play: Play, keys: KeyScript, seconds: number, until?: (pl
   return play;
 };
 
-export const playLevel = (level: Level, keys: KeyScript, seconds: number, options: PlayOptions = {}): Play =>
+export const playLevel = (level: Declared, keys: KeyScript, seconds: number, options: PlayOptions = {}): Play =>
   driven(createPlay(level, options), keys, seconds);
 
 export type Moment = 'arrival' | 'payoff' | 'playable';
@@ -46,7 +46,7 @@ const PAYOFF_WITHIN = 120;
 const PAYOFF_SETTLES = 2;
 const idle: KeyScript = () => ({});
 
-export const atMoment = (level: Level, moment: Moment, route: KeyScript, options: PlayOptions = {}): Play => {
+export const atMoment = (level: Declared, moment: Moment, route: KeyScript, options: PlayOptions = {}): Play => {
   const play = createPlay(level, options);
   if (moment === 'playable') return play;
   driven(play, idle, BEAM_IN);

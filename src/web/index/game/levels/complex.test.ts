@@ -40,8 +40,8 @@ describe('The complex', () => {
         towers: level.towers.length,
         linked: level.towers.filter(({ on }) => on).length,
         counted: level.counted,
-        done: level.done,
-        collectible: level.geometry.collectible,
+        done: play.level.done,
+        collectible: play.level.geometry.collectible,
         beamedOut: play.beamedOut,
         toasts: toasts(play),
       }).toEqual({
@@ -63,7 +63,7 @@ describe('The complex', () => {
     expect({
       towers: level.towers.length,
       counted: level.counted,
-      done: level.done,
+      done: play.level.done,
       beamedOut: play.beamedOut,
       toasts: toasts(play),
     }).toEqual({ towers: 0, counted: undefined, done: true, beamedOut: true, toasts: ['Network lit'] });
@@ -71,7 +71,7 @@ describe('The complex', () => {
 
   it('links towers as the runner walks the hall, counting the projects they stand for', () => {
     const level = levelOf(FIXTURES.maximum.figures);
-    driven(
+    const play = driven(
       createPlay(level),
       () => ({ right: true }),
       20,
@@ -82,7 +82,7 @@ describe('The complex', () => {
     expect(linked.length).toBeGreaterThan(3);
     expect(linked.length).toBeLessThan(14);
     expect(level.counted).toBe(linked.reduce((sum, { projects }) => sum + projects, 0));
-    expect(level.done).toBe(false);
+    expect(play.level.done).toBe(false);
   });
 
   it('keeps the kit’s towers, alternating either side of home, for a year that fits', () => {

@@ -3,7 +3,7 @@ import { storyOf } from '../../../testing/storyOf';
 import { toasts } from '../../../testing/toasts';
 import { EDGE_CASES, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
-import { createPlay, type Play } from '../engine';
+import { createPlay, type Declared, type Play } from '../engine';
 import { atMoment, driven, playLevel } from '../playLevel';
 import { type FirstLightLevel, firstLight } from './firstLight';
 import { firstLightRoute } from './firstLightRoute';
@@ -13,7 +13,7 @@ const story = (from: number) => ({ id: 'first-light', name: 'First light', hours
 const mapValues = (fixtures: typeof FIXTURES): Record<string, StoryFigures> =>
   Object.fromEntries(Object.entries(fixtures).map(([name, { figures }]) => [name, figures]));
 
-const litHours = (level: FirstLightLevel) =>
+const litHours = (level: Declared<FirstLightLevel>) =>
   level.notches.filter((notch) => notch.used && notch.lit > 0).map((notch) => notch.i);
 
 const pastFirstBreak = () => {
@@ -29,7 +29,7 @@ describe('First light', () => {
     const level = firstLight(story(12));
     const play = playLevel(level, firstLightRoute(), 40);
 
-    expect({ done: level.done, beamedOut: play.beamedOut, collectible: level.geometry.collectible }).toEqual({
+    expect({ done: play.level.done, beamedOut: play.beamedOut, collectible: play.level.geometry.collectible }).toEqual({
       done: true,
       beamedOut: true,
       collectible: null,
@@ -52,8 +52,8 @@ describe('First light', () => {
   it('lights the reader’s own hours, not the kit’s fixed 06 to 12', () => {
     const lit = (from: number) => {
       const level = firstLight(story(from));
-      playLevel(level, firstLightRoute(), 40);
-      return { lit: litHours(level), done: level.done };
+      const play = playLevel(level, firstLightRoute(), 40);
+      return { lit: litHours(level), done: play.level.done };
     };
 
     expect(lit(0)).toEqual({ lit: [0, 1, 2, 3, 4, 5, 6], done: true });
@@ -65,7 +65,7 @@ describe('First light', () => {
     const level = firstLight(story(6));
     const play = atMoment(level, 'payoff', firstLightRoute());
 
-    expect(level.done).toBe(true);
+    expect(play.level.done).toBe(true);
     expect(level.dial.sweep).toBeGreaterThanOrEqual(12.5);
     expect(level.dial.sweep).toBeLessThan(16);
     expect(play.beamedOut).toBe(false);
@@ -97,7 +97,7 @@ describe('First light', () => {
     expect(toasts(play)).toContain('Into the water');
     expect({ x: play.runner.x, y: play.runner.y, air: play.runner.air }).toEqual({
       x: (gap?.x ?? 0) - 10,
-      y: level.geometry.PY,
+      y: play.level.geometry.PY,
       air: 0,
     });
   });

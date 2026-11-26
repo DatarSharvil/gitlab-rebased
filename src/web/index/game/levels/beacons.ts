@@ -4,11 +4,11 @@ import type { Beacon } from '../../levelObjects';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
 import { BEACONS_SOUNDS, beaconPitch } from '../beaconsSound';
-import { glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { bush, canopy, grass } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eo, type Foliage, MOSS, mixc, NIGHT_V, rgba, SKY_N2, TAU, TERR, type Trunk, Vb } from '../kitPalette';
-import type { Frame, LevelGeometry } from '../level';
+import type { Frame } from '../level';
 import { FIRE_G, flame, masonry, padDraw, rock, type Screen, slab, termFill, terminal, wrapVine } from '../materials';
 import { type G2, rect } from '../paint';
 import { digits } from '../pixelType';
@@ -63,18 +63,6 @@ const BASE = 26;
 const RISE = 9;
 const NUMBER_DROP = 5;
 
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
-
 const changes = (n: number) => `${n} ${n === 1 ? 'change' : 'changes'}`;
 
 const labelOf = ({ name, merged, projects }: Beacon, i: number) => {
@@ -85,11 +73,11 @@ const labelOf = ({ name, merged, projects }: Beacon, i: number) => {
 /** How much of the flames' sound burns before any beacon is lit: the deck's own torches. */
 const EMBERS = 0.25;
 
-export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'copy'>): BeaconsLevel => {
+export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'copy'>): Declared<BeaconsLevel> => {
   const rows = story.objects?.beacons ?? [];
   const projects = story.copy.counter?.total ?? rows.reduce((sum, row) => sum + row.projects, 0);
   let backdrop: Backdrop | null = null;
-  const level: BeaconsLevel = {
+  const level: BeaconsLevel = declared({
     id: story.id,
     kitId: 8,
     name: story.name,
@@ -97,18 +85,10 @@ export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'cop
     ambient: BEACONS_SOUNDS.ambient,
     layer: BEACONS_SOUNDS.flames,
     layerShare: EMBERS,
-    geometry: empty,
     beacons: [],
     ledge: { x: 0, w: 0, h: 0 },
     term: { x: 0, y: 0, w: 0, h: 0 },
     counted: 0,
-    motes: [],
-    done: false,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     layout(H) {
       const LW = Math.round(RW * 1.9);
       const HOR = Math.round(H * 0.46);
@@ -135,7 +115,7 @@ export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'cop
       level.term = { x: Math.round(LW * 0.9) - 26, y: PY - 96, w: 52, h: 40 };
       level.counted = 0;
       const ld = level.ledge;
-      level.geometry = {
+      return {
         LW,
         LH: H,
         HOR,
@@ -280,6 +260,6 @@ export const beacons = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'cop
       soft(frame, pad.x + 15 - cx, PY, W * 0.06, Vb[10], 0.08);
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };

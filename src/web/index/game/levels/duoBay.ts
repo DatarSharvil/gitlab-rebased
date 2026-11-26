@@ -3,10 +3,10 @@ import { rng } from '~/shared/seededRandom';
 import type { StoryContext, StoryLevel } from '../../storyLevels';
 import { glowAt, mist, puff, soft } from '../atmosphere';
 import { DUO_BAY_SOUNDS, letterPitch } from '../duoBaySound';
-import { glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { contextOf, ditherV } from '../kitDither';
 import { COLD, clamp, eo, FAM, HC, mixc, rgba, STONE, Vb } from '../kitPalette';
-import type { Frame, LevelGeometry } from '../level';
+import type { Frame } from '../level';
 import { hazard, padDraw, type Screen, slab, termFill, terminal } from '../materials';
 import { type G2, rect } from '../paint';
 import { charBits, duoDraw } from '../pixelType';
@@ -51,31 +51,18 @@ const tapeOf = (username: string, letters: number) =>
     .padEnd(letters, ' ')
     .slice(0, letters);
 
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
-
 export const duoBay = (
   story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'copy'>,
   context: Pick<StoryContext, 'reader'>,
-): DuoBayLevel => {
+): Declared<DuoBayLevel> => {
   const letters = story.objects?.letters ?? { per: 1, count: story.copy.counter?.total ?? 1 };
   const reviewed = story.copy.counter?.total ?? letters.count * letters.per;
-  const level: DuoBayLevel = {
+  const level: DuoBayLevel = declared({
     id: story.id,
     kitId: 5,
     name: story.name,
     moteN: 0.8,
     ambient: DUO_BAY_SOUNDS.ambient,
-    geometry: empty,
     tape: tapeOf(context.reader.username, letters.count),
     rail: { x0: 0, x1: 0, y: 0, h: 0 },
     cons: [],
@@ -83,13 +70,6 @@ export const duoBay = (
     ceil: 0,
     punched: 0,
     counted: 0,
-    motes: [],
-    done: false,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     layout(H) {
       const LW = Math.round(RW * 1.75);
       const PY = Math.round(H * 0.72);
@@ -112,7 +92,7 @@ export const duoBay = (
       level.term = { x: Math.round(LW * 0.9) + 8, y: PY - 90, w: 48, h: 36 };
       level.punched = 0;
       level.counted = 0;
-      level.geometry = {
+      return {
         LW,
         LH: H,
         HOR: 0,
@@ -258,6 +238,6 @@ export const duoBay = (
       soft(frame, pad.x + 15 - cx, PY, W * 0.06, Vb[10], 0.08);
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };

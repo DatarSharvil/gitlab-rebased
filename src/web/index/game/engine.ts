@@ -1,6 +1,14 @@
 import { rng } from '~/shared/seededRandom';
 import { clamp, heatAt, lerp, TAU } from './kitPalette';
-import { COLLECTIBLES, collectibleIndex, floorBelow, type LevelPlay, type Mote, type Tip } from './level';
+import {
+  COLLECTIBLES,
+  collectibleIndex,
+  floorBelow,
+  type LevelPlay,
+  type LevelState,
+  type Mote,
+  type Tip,
+} from './level';
 import { RUNNER_BOX, VISOR } from './runnerFrames';
 import { collectedPitch, RUNNER_SOUNDS, type RunnerSound } from './runnerSound';
 import type { View } from './view';
@@ -116,6 +124,10 @@ export interface Play {
 
 export type Level = LevelPlay<Play>;
 
+export type Declared<L extends Level = Level> = Omit<L, keyof LevelState>;
+
+export const declared = <L extends Level>(level: Declared<L>) => level as L;
+
 export interface PlayOptions {
   view?: Pick<View, 'W' | 'H'>;
   still?: boolean;
@@ -186,25 +198,27 @@ const placeCollectible = (level: Level) => {
   }
 };
 
-const laidOut = (play: Play, level: Level) => {
-  level.layout(play.view.H);
-  level.built = null;
-  level.done = false;
-  level.fall = 0;
-  level.fT = 0;
-  level.splash = null;
-  level.dimK = 0;
+const laidOut = (declared: Declared, H: number): Level => {
+  const state: LevelState = {
+    geometry: declared.layout(H),
+    motes: [],
+    done: false,
+    fall: 0,
+    fT: 0,
+    splash: null,
+    dimK: 0,
+    built: null,
+  };
+  const level = Object.assign(declared, state);
   placeCollectible(level);
+  return level;
 };
 
-export const enter = (play: Play, level: Level) => {
-  play.level = level;
-  laidOut(play, level);
-  const { spawn, LW, LH } = level.geometry;
+const arrive = (play: Play) => {
+  const { spawn, LW, LH } = play.level.geometry;
   play.runner = { ...freshRunner(), x: spawn.x, y: spawn.y, walk: play.runner.walk };
   play.pb = null;
   play.beamedOut = false;
-  level.motes = [];
   play.dust = [];
   play.sparks = [];
   play.puffs = 0;
@@ -215,13 +229,18 @@ export const enter = (play: Play, level: Level) => {
   play.events.push({ kind: 'entered' });
 };
 
+export const enter = (play: Play, level: Declared) => {
+  play.level = laidOut(level, play.view.H);
+  arrive(play);
+};
+
 export const createPlay = (
-  level: Level,
+  level: Declared,
   { view = { W: 480, H: 300 }, still = false, seed = 1, final = false }: PlayOptions = {},
 ) => {
   const play: Play = {
     T: 0,
-    level,
+    level: laidOut(level, view.H),
     runner: freshRunner(),
     cam: 0,
     camY: 0,
@@ -248,7 +267,7 @@ export const createPlay = (
     random: rng(seed),
     events: [],
   };
-  enter(play, level);
+  arrive(play);
   return play;
 };
 
@@ -304,7 +323,7 @@ export const resizePlay = (play: Play, view: Pick<View, 'W' | 'H'>) => {
   const from = was.plats[on];
   const seen = was.collectible?.seen ?? 0;
   play.view = view;
-  level.layout(view.H);
+  level.geometry = level.layout(view.H);
   level.built = null;
   placeCollectible(level);
   const next = level.geometry;

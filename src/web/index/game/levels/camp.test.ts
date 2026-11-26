@@ -36,8 +36,8 @@ describe('Camp', () => {
       expect({
         fire: level.fire.on,
         lit: level.blocks.filter((block) => block.on).length,
-        collected: level.geometry.collectible?.got,
-        done: level.done,
+        collected: play.level.geometry.collectible?.got,
+        done: play.level.done,
         beamedOut: play.beamedOut,
       }).toEqual({ fire: true, lit: shape.objects?.blocks?.lit, collected: true, done: true, beamedOut: true });
       expect(toasts(play)).toEqual(['Camp made', 'Camp key · 1 of 8']);
@@ -84,11 +84,11 @@ describe('Camp', () => {
     ['Déjà vu 🔥 café_2.0', ['DEJA VU  CAFE_2.0'], 72, 10],
   ])('grows the sign for %j left from the fire and up, twenty characters a line', (sign, lines, w, h) => {
     const level = camp({ ...SHAPES.guardian, sign });
-    level.layout(300);
+    const { PY } = level.layout(300);
 
     expect(level.board).toEqual({
       x: level.hut.x - 50 - w,
-      y: level.geometry.PY - 26 - h,
+      y: PY - 26 - h,
       w,
       h,
       lines,
