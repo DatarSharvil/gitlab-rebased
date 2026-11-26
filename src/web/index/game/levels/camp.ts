@@ -2,7 +2,7 @@
 import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, puff, shade, soft, stars } from '../atmosphere';
-import { blockPitch, CAMP_SOUNDS } from '../campSound';
+import { CAMP_SOUNDS } from '../campSound';
 import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { bush, canopy, grass, vineL } from '../foliage';
 import { contextOf } from '../kitDither';
@@ -11,6 +11,7 @@ import type { Frame } from '../level';
 import { FIRE_O, flame, jag, lantern, masonry, PLATE, padDraw, plating, rock, slab, wrapVine } from '../materials';
 import { type G2, rect } from '../paint';
 import { digits, digitsWidth } from '../pixelType';
+import { progressPitch } from '../runnerSound';
 import {
   cliff,
   drawFar,
@@ -302,7 +303,7 @@ export const camp = (story: CampStory): Declared<CampLevel> => {
         if (bl.on) bl.lit = Math.min(1, bl.lit + dt * 2.5);
       }
       level.counted = Math.min(here, level.litN * per);
-      if (level.litN > before) sound(play, CAMP_SOUNDS.block, blockPitch(before, lit));
+      if (level.litN > before) sound(play, CAMP_SOUNDS.block, progressPitch(before, lit));
       if (!level.done && level.litN >= lit) {
         level.done = true;
         sound(play, CAMP_SOUNDS.made);

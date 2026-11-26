@@ -91,9 +91,6 @@ const drums: Voice[] = [
   ),
 ];
 
-/** A tower links on one of five low scale steps, by where it stands in the network. */
-export const towerPitch = (tower: number) => note(Math.max(0, tower) % 5) / note(0);
-
 export const COMPLEX_SOUNDS = {
   ambient: {
     label: 'The complex ambient',

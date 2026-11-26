@@ -21,10 +21,6 @@ const landed = (from: number, at: number, gain: number): Voice[] => [
   { wave: 'sine', from: from / 2, at, length: 0.8, gain: gain * 0.6, attack: 0.03, curve: 1.6 },
 ];
 
-/** A card sounds higher the further the run has come, eight scale steps from its first level to its last. */
-export const cardPitch = (index: number, levels: number) =>
-  note(Math.min(7, Math.floor((8 * Math.max(0, index)) / Math.max(1, levels)))) / note(0);
-
 export const CARD_SOUNDS = {
   wipeIn: {
     label: 'The wipe closes',

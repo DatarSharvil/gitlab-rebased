@@ -1,5 +1,5 @@
 import { A, B, BARS, bass, D, E, far, G, HELD, pad, pulse, walk } from './levelSound';
-import { note, particles, type RunnerSound, type Voice } from './runnerSound';
+import { particles, type RunnerSound, type Voice } from './runnerSound';
 
 const BEAT = 0.5;
 
@@ -7,9 +7,6 @@ const tock = (from: number, at: number, gain: number): Voice[] => [
   { wave: 'triangle', from, at, length: 0.06, gain, soft: 1200, attack: 0.002, curve: 3 },
   { wave: 'noise', from: 2500, to: 800, at, length: 0.02, gain: gain * 0.6, soft: 2500, curve: 3 },
 ];
-
-/** A plank sounds one of the five scale steps, by where it sits along the boardwalk. */
-export const plankPitch = (plank: number) => note(plank % 5) / note(0);
 
 export const BOARDWALK_SOUNDS = {
   ambient: {

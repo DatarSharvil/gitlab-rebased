@@ -4,10 +4,11 @@ import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import GateCanvas from '~/web/index/GateCanvas.vue';
 import GameLockup from '~/web/index/game/GameLockup.vue';
 import { LOADER_BAR_WIDTH } from '~/web/index/game/gateLoader';
+import { progressPitch } from '~/web/index/game/runnerSound';
 import { pageSound } from '~/web/index/pageSound';
 import { STORY_INKS } from '~/web/index/palette';
 import GatherLoader from './GatherLoader.vue';
-import { GATE_SOUNDS, loadingShare, setPitch } from './gateSound';
+import { GATE_SOUNDS, loadingShare } from './gateSound';
 import { type Gathering, gameOf, headlineOf, hudOf, loaderOf, REST, showsARun } from './runShown';
 
 const {
@@ -88,7 +89,7 @@ watch(
     else if (now.kind === 'stopped' && was.kind !== 'stopped') sound.play(GATE_SOUNDS.stopped);
     else if (now.kind !== 'sets' || playing.value) return;
     else if (now.until !== undefined && (was.kind !== 'sets' || was.until === undefined)) sound.play(GATE_SOUNDS.held);
-    else if (was.kind === 'sets' && now.done > was.done) sound.play(GATE_SOUNDS.set, setPitch(now.done, now.of));
+    else if (was.kind === 'sets' && now.done > was.done) sound.play(GATE_SOUNDS.set, progressPitch(now.done, now.of));
   },
 );
 

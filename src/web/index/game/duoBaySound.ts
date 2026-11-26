@@ -79,9 +79,6 @@ const chatter = (burst: number): Voice[] =>
     curve: 2,
   }));
 
-/** A letter is spoken on the scale step its five punched bits count to, inside one low octave. */
-export const letterPitch = (bits: string) => note(Number.parseInt(bits, 2) % 5) / note(0);
-
 export const DUO_BAY_SOUNDS = {
   ambient: {
     label: 'Duo bay ambient',

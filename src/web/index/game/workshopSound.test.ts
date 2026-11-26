@@ -1,34 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { renderSound, soundSeconds } from './runnerSound';
+import { soundSeconds } from './runnerSound';
 import { rarityPitch, reactorOf, WORKSHOP_SOUNDS } from './workshopSound';
 
-const peakOf = (samples: Float32Array) => samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
-
 describe('The workshop level sounds', () => {
-  it.each([
-    ['ambient', 16],
-    ['hum', 4],
-  ] as const)('loops %s every %i seconds, its last sample meeting its first', (name, seconds) => {
-    const sound = WORKSHOP_SOUNDS[name];
-    const samples = renderSound(sound, sound.rate);
-
-    expect(samples.length).toBe(seconds * sound.rate);
-    expect(peakOf(samples)).toBeGreaterThan(0.1);
-    expect(peakOf(samples)).toBeLessThanOrEqual(1);
-    expect(Math.abs((samples[0] ?? 0) - (samples.at(-1) ?? 1))).toBeLessThan(0.001);
-  });
-
-  it.each(['reactor', 'rare', 'legendary', 'charging', 'charge', 'named'] as const)(
-    '%s is audible, never clips and ends in silence',
-    (name) => {
-      const samples = renderSound(WORKSHOP_SOUNDS[name], 44100);
-
-      expect(peakOf(samples)).toBeGreaterThan(0.3);
-      expect(peakOf(samples)).toBeLessThanOrEqual(1);
-      expect(Math.abs(samples.at(-1) ?? 1)).toBeLessThan(0.001);
-    },
-  );
-
   it('gives the top rung of rarity its own sound, the two under it the middle one, and the rest the plain one', () => {
     const { reactor, rare, legendary } = WORKSHOP_SOUNDS;
 

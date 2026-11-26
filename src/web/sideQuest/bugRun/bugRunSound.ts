@@ -1,6 +1,6 @@
 import { RUN_SPEED, STRIDE } from '../../index/game/engine';
 import { A, B, BARS, D, drum, E, each, G, synth } from '../../index/game/levelSound';
-import { note, RUNNER_SOUNDS, type RunnerSound, scatter, type Voice } from '../../index/game/runnerSound';
+import { note, RUNNER_SOUNDS, type RunnerSound, scatter, stepPitch, type Voice } from '../../index/game/runnerSound';
 import type { World } from './world';
 
 const BEAT = 0.4;
@@ -246,9 +246,6 @@ export const BUG_RUN_SOUNDS = {
   },
 } satisfies Record<string, RunnerSound>;
 
-/** A dot sounds one of five scale steps, climbing with each one taken. */
-export const dotPitch = (taken: number) => note(Math.max(0, taken - 1) % 5) / note(0);
-
 /** A squash sounds higher for each bug stomped without touching the ground between, six steps at most. */
 export const chainPitch = (chain: number) => note(Math.min(5, Math.max(0, chain - 1))) / note(0);
 
@@ -284,7 +281,7 @@ export const heard = (world: World, was: Seen): Heard[] => {
   const now = seen(world);
   let bounced = false;
   for (const event of world.events) {
-    if (event.kind === 'dot') say(BUG_RUN_SOUNDS.dot, dotPitch(world.dotsTaken));
+    if (event.kind === 'dot') say(BUG_RUN_SOUNDS.dot, stepPitch(world.dotsTaken - 1));
     else if (event.kind === 'squash') {
       say(BUG_RUN_SOUNDS.squash, chainPitch(world.runner.chain));
       bounced = true;

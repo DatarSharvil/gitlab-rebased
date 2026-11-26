@@ -2,7 +2,7 @@
 import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
-import { BOARDWALK_SOUNDS, plankPitch } from '../boardwalkSound';
+import { BOARDWALK_SOUNDS } from '../boardwalkSound';
 import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { bush } from '../foliage';
 import { contextOf } from '../kitDither';
@@ -11,6 +11,7 @@ import type { Frame, Plat } from '../level';
 import { SPLASH } from '../levelSound';
 import { flame, hazard, lantern, PLATE, padDraw, plating, rock, slab } from '../materials';
 import { type G2, rect } from '../paint';
+import { stepPitch } from '../runnerSound';
 import {
   cliff,
   drawFar,
@@ -201,7 +202,7 @@ export const boardwalk = (story: BoardwalkStory): Declared<BoardwalkLevel> => {
         if (!p.on && ch.x > p.x - RISE_AHEAD) {
           p.on = true;
           level.laid++;
-          sound(play, BOARDWALK_SOUNDS.plank, plankPitch(p.i));
+          sound(play, BOARDWALK_SOUNDS.plank, stepPitch(p.i));
           level.counted = Math.min(total, level.laid * per);
         }
         if (p.on && p.t < 1) {

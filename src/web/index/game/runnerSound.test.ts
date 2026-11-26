@@ -1,15 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
+import { peakOf } from '../../testing/sounds';
 import { STRIDE } from './engine';
 import {
   collectedPitch,
   note,
-  RUNNER_SOUND_NAMES,
+  progressPitch,
   RUNNER_SOUNDS,
-  type RunnerSound,
   renderSound,
   renderSoundSlowly,
   runnerSounds,
   soundSeconds,
+  stepPitch,
 } from './runnerSound';
 
 const RATE = 44100;
@@ -25,34 +26,21 @@ const halves = (samples: Float32Array) => {
   return [crossings(samples, 0, middle), crossings(samples, middle, samples.length)] as const;
 };
 
-const peakOf = (samples: Float32Array) => samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
-
-const looping = (name: (typeof RUNNER_SOUND_NAMES)[number]) => !!(RUNNER_SOUNDS[name] as RunnerSound).loop;
-
 describe('renderSound', () => {
-  it.each(RUNNER_SOUND_NAMES.filter((name) => !looping(name)))(
-    '%s is audible, never clips and ends in silence',
-    (name) => {
-      const sound = RUNNER_SOUNDS[name];
-      const samples = renderSound(sound, RATE);
+  it('starts a one-off at silence and ends it a sample past its length, and fits a loop to its length exactly', () => {
+    const jump = renderSound(RUNNER_SOUNDS.jump, RATE);
 
-      expect(samples.length).toBe(Math.ceil(soundSeconds(sound) * RATE) + 1);
-      expect(peakOf(samples)).toBeGreaterThan(0.3);
-      expect(peakOf(samples)).toBeLessThanOrEqual(1);
-      expect(samples[0]).toBe(0);
-      expect(Math.abs(samples.at(-1) ?? 1)).toBeLessThan(0.001);
-    },
-  );
+    expect(jump.length).toBe(Math.ceil(soundSeconds(RUNNER_SOUNDS.jump) * RATE) + 1);
+    expect(jump[0]).toBe(0);
+    expect(renderSound(RUNNER_SOUNDS.glide, RATE).length).toBe(Math.ceil(soundSeconds(RUNNER_SOUNDS.glide) * RATE));
+  });
 
-  it('holds a glide at one level from its first sample to its last, so the loop has no seam', () => {
+  it('holds a glide at one level from its first sample to its last', () => {
     const samples = renderSound(RUNNER_SOUNDS.glide, RATE);
     const quarter = Math.floor(samples.length / 4);
 
-    expect(samples.length).toBe(Math.ceil(soundSeconds(RUNNER_SOUNDS.glide) * RATE));
-    expect(peakOf(samples)).toBeLessThanOrEqual(1);
     expect(peakOf(samples.subarray(0, quarter))).toBeGreaterThan(0.15);
     expect(peakOf(samples.subarray(-quarter))).toBeGreaterThan(0.15);
-    expect(Math.abs((samples[0] ?? 0) - (samples.at(-1) ?? 1))).toBeLessThan(0.001);
   });
 
   it('fits a step inside one stride', () => {
@@ -77,6 +65,26 @@ describe('renderSound', () => {
     expect(note(0)).toBeCloseTo(293.66);
     expect(note(3) / note(0)).toBeCloseTo(1.5, 2);
     expect(note(5)).toBeCloseTo(note(0) * 2);
+  });
+
+  it('steps through the five scale steps from the home note and starts again at the sixth', () => {
+    const pitches = [0, 1, 2, 3, 4].map(stepPitch);
+
+    expect(pitches[0]).toBe(1);
+    expect(pitches.toSorted((a, b) => a - b)).toEqual(pitches);
+    expect(new Set(pitches).size).toBe(5);
+    expect(stepPitch(4)).toBeLessThan(2);
+    expect(stepPitch(5)).toBe(1);
+    expect(stepPitch(-1)).toBe(1);
+  });
+
+  it('raises progress through eight scale steps from none done to all, however many there are', () => {
+    expect(progressPitch(0, 40)).toBe(1);
+    expect(progressPitch(39, 40)).toBe(progressPitch(7, 8));
+    expect(progressPitch(40, 40)).toBe(progressPitch(7, 8));
+    expect(progressPitch(20, 40)).toBeGreaterThan(progressPitch(10, 40));
+    expect(progressPitch(-1, 40)).toBe(1);
+    expect(progressPitch(1, 0)).toBe(progressPitch(40, 3));
   });
 
   it('sounds each collectible a semitone above the last, and never clips on the way', () => {

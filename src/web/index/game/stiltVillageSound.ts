@@ -128,9 +128,6 @@ const warm = (from: number, at: number, length: number, gain: number): Voice => 
   curve: 1.5,
 });
 
-/** A house bumps on one of five scale steps, by where it stands along the village. */
-export const housePitch = (house: number) => note(Math.max(0, house) % 5) / note(0);
-
 export const STILT_VILLAGE_SOUNDS = {
   ambient: {
     label: 'Stilt village ambient',
