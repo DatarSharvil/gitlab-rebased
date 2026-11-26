@@ -21,8 +21,8 @@ describe('Glow water', () => {
       expect({
         lit: level.buds.filter((bud) => bud.on).length,
         counter: counterLine(story.copy.counter, level.counted ?? 0),
-        collected: level.geometry.collectible?.got,
-        done: level.done,
+        collected: play.level.geometry.collectible?.got,
+        done: play.level.done,
         beamedOut: play.beamedOut,
       }).toEqual({
         lit: story.place?.glow?.buds.length,
@@ -39,12 +39,12 @@ describe('Glow water', () => {
     const story = storyOf('glow-water', FIXTURES.maximum.figures);
     const level = glowWater(story);
     const play = createPlay(level);
-    driven(play, glowWaterRoute(), 60, (now) => now.runner.x > level.geometry.LW * 0.3);
+    driven(play, glowWaterRoute(), 60, (now) => now.runner.x > play.level.geometry.LW * 0.3);
 
     expect(level.counted).toBeGreaterThan(0);
     expect(level.counted).toBeLessThan(105);
     expect(level.counted).toBe(level.buds.filter((bud) => bud.on).length * 2);
-    expect(level.done).toBe(false);
+    expect(play.level.done).toBe(false);
   });
 
   it('burns the streak’s buds coral and every other bud mint', () => {
@@ -71,7 +71,7 @@ describe('Glow water', () => {
     expect(toasts(play)).toContain('Into the water');
     expect({ x: play.runner.x, y: play.runner.y, air: play.runner.air }).toEqual({
       x: (level.breaks[1]?.x ?? 0) - 10,
-      y: level.geometry.PY,
+      y: play.level.geometry.PY,
       air: 0,
     });
   });

@@ -4,11 +4,11 @@ import { MONTH_ABBREVIATIONS } from '../../../components/months';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, keyWash, mist, rays, shade, soft, stars } from '../atmosphere';
 import { BIG_CLIMB_SOUNDS, monthPitch } from '../bigClimbSound';
-import { glitch, inCone, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, inCone, type Level, type Play, sound, toast } from '../engine';
 import { bush, canopy, grass, monuments, treeSil, vineL } from '../foliage';
 import { contextOf, ditherV } from '../kitDither';
 import { AMB, B, clamp, DAWN, DAWN_V, eo, GROUND, lerp, MOSS, mixc, NIGHT_V, rgba, TERR, Vb } from '../kitPalette';
-import type { Frame, LevelGeometry, Plat, Tip } from '../level';
+import type { Frame, Plat, Tip } from '../level';
 import { hazard, jag, masonry, PLATE, padDraw, plating, rock, slab, wrapVine } from '../materials';
 import { type G2, rect } from '../paint';
 import { digits, digitsWidth } from '../pixelType';
@@ -89,18 +89,6 @@ const monthLabel = (G: G2, s: Stone, y: number, col: string) => {
 
 const changes = (count: number) => `${count} ${count === 1 ? 'change' : 'changes'}`;
 
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
-
 const stoneAt = (x: number, y: number): Stone => {
   const plat = { x, w: 0, y };
   return { x, y, w: 0, h: 0, i: 0, on: false, lit: 0, plat };
@@ -111,13 +99,13 @@ const standingOn = (play: Play, x: number, w: number, y: number) => {
   return !ch.air && Math.abs(ch.y - y) < 1 && ch.x > x - 6 && ch.x < x + w + 6;
 };
 
-export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): BigClimbLevel => {
+export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Declared<BigClimbLevel> => {
   const monthly = story.months ?? [];
   const most = Math.max(0, ...monthly);
   const peakIndex = monthly.indexOf(most);
   const scale = Math.min(1, TALLEST / Math.max(1, most));
   let backdrop: Backdrop | null = null;
-  const level: BigClimbLevel = {
+  const level: BigClimbLevel = declared({
     id: story.id,
     kitId: 9,
     name: story.name,
@@ -125,7 +113,6 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
     ambient: BIG_CLIMB_SOUNDS.ambient,
     layer: BIG_CLIMB_SOUNDS.thinAir,
     layerShare: 0,
-    geometry: empty,
     stones: [],
     peak: { ...stoneAt(0, 0), rest: 0, top: 0, cur: 0, lift: 0, ride: 0 },
     lift: { x: 0, w: 0, top: 0, cur: 0, wait: 0, state: 'idle', plat: { x: 0, w: 0, y: 0 } },
@@ -133,13 +120,6 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
     ledge: { x: 0, w: 0, y: 0 },
     flag: 0,
     counted: 0,
-    motes: [],
-    done: false,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     layout(H) {
       const LW = Math.max(760, Math.round(RW * 1.1));
       const LH = Math.max(Math.round(H * 2.45), 860);
@@ -203,7 +183,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
       level.lift = lift;
       level.flag = 0;
       level.counted = 0;
-      level.geometry = {
+      return {
         LW,
         LH,
         HOR: 0,
@@ -638,7 +618,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months'>): Big
       soft(frame, pad.x + pad.w / 2 - cx, pad.y - cy, W * 0.06, DAWN.b, 0.08);
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };
 

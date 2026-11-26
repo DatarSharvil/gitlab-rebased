@@ -2,12 +2,12 @@
 import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { beam, glowAt, mist, shade, soft, stars } from '../atmosphere';
-import { glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { FIRST_COMMIT_SOUNDS } from '../firstCommitSound';
 import { bush, grass } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, COLD, eo, GROUND, mixc, NIGHT_V, rgba, TRK_N, Vb } from '../kitPalette';
-import type { Frame, LevelGeometry } from '../level';
+import type { Frame } from '../level';
 import { FIRE_V, flame, PLATE, padDraw, plating, rock, slab, wrapVine } from '../materials';
 import { type G2, rect } from '../paint';
 import { digits, drawGlyph } from '../pixelType';
@@ -62,27 +62,14 @@ interface Backdrop {
 const SKY_N = ['#0d0e2c', '#1d2153', '#2c1f66', '#483698', '#6a54c0', '#7862c8'] as const;
 const HAZE = '#2a2e62';
 
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
-
-export const firstCommit = (story: Pick<StoryLevel, 'id' | 'name' | 'stone'>): FirstCommitLevel => {
+export const firstCommit = (story: Pick<StoryLevel, 'id' | 'name' | 'stone'>): Declared<FirstCommitLevel> => {
   let backdrop: Backdrop | null = null;
-  const level: FirstCommitLevel = {
+  const level: FirstCommitLevel = declared({
     id: story.id,
     kitId: 2,
     name: story.name,
     moteN: 0.4,
     ambient: FIRST_COMMIT_SOUNDS.ambient,
-    geometry: empty,
     stations: {
       outcrop: { x: 0, w: 0, h: 0 },
       ledge: { x: 0, w: 0, h: 0 },
@@ -94,13 +81,6 @@ export const firstCommit = (story: Pick<StoryLevel, 'id' | 'name' | 'stone'>): F
     date: story.stone ?? '',
     traced: false,
     lit: 0,
-    motes: [],
-    done: false,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     layout(H) {
       const LW = Math.round(RW * 1.85);
       const HOR = Math.round(H * 0.44);
@@ -120,7 +100,7 @@ export const firstCommit = (story: Pick<StoryLevel, 'id' | 'name' | 'stone'>): F
       };
       level.traced = false;
       level.lit = 0;
-      level.geometry = {
+      return {
         LW,
         LH: H,
         HOR,
@@ -330,6 +310,6 @@ export const firstCommit = (story: Pick<StoryLevel, 'id' | 'name' | 'stone'>): F
       soft(frame, pad.x + pad.w / 2 - cx, PY, W * 0.06, Vb[10], 0.08);
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };

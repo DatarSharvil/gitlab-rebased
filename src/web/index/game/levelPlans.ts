@@ -1,5 +1,5 @@
 import type { LevelId, StoryContext, StoryLevel } from '../storyLevels';
-import type { Level } from './engine';
+import type { Declared } from './engine';
 import { beacons } from './levels/beacons';
 import { bigClimb } from './levels/bigClimb';
 import { bigClimbRoute } from './levels/bigClimbRoute';
@@ -29,7 +29,7 @@ import { yourClassRoute } from './levels/yourClassRoute';
 import type { KeyScript } from './playLevel';
 
 interface LevelPlan {
-  build: (story: StoryLevel, context: StoryContext) => Level;
+  build: (story: StoryLevel, context: StoryContext) => Declared;
   route: () => KeyScript;
 }
 

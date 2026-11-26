@@ -3,11 +3,11 @@ import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, soft } from '../atmosphere';
 import { BOOT_SOUNDS } from '../bootSound';
-import { glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { bush } from '../foliage';
 import { bay, contextOf } from '../kitDither';
 import { AMB, B, COLD, GROUND, mixc, NIGHT_V, rgba, Vb } from '../kitPalette';
-import type { Frame, LevelGeometry, Tip } from '../level';
+import type { Frame, Tip } from '../level';
 import { SPLASH } from '../levelSound';
 import { hazard, PLATE, padDraw, plating, slab, termFill, terminal } from '../materials';
 import { type G2, rect } from '../paint';
@@ -103,26 +103,13 @@ const tipsOf = (level: BootLevel, PY: number, spawnX: number, pad: { x: number }
   ];
 };
 
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
-
-export const boot = (story: Pick<StoryLevel, 'id' | 'name'>): BootLevel => {
-  const level: BootLevel = {
+export const boot = (story: Pick<StoryLevel, 'id' | 'name'>): Declared<BootLevel> => {
+  const level: BootLevel = declared({
     id: story.id,
     kitId: 1,
     name: story.name,
     moteN: 0.25,
     ambient: BOOT_SOUNDS.ambient,
-    geometry: empty,
     stations: {
       pod: { x: 0 },
       outcrop: { x: 0, w: 0, h: 0 },
@@ -137,13 +124,6 @@ export const boot = (story: Pick<StoryLevel, 'id' | 'name'>): BootLevel => {
     boot: 0,
     djDone: false,
     glideDone: false,
-    motes: [],
-    done: false,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     layout(H) {
       const LW = Math.round(RW * 2.6);
       const PY = Math.round(H * 0.7);
@@ -168,7 +148,7 @@ export const boot = (story: Pick<StoryLevel, 'id' | 'name'>): BootLevel => {
       level.boot = 0;
       level.djDone = false;
       level.glideDone = false;
-      level.geometry = {
+      return {
         LW,
         LH: H,
         HOR: 0,
@@ -191,8 +171,8 @@ export const boot = (story: Pick<StoryLevel, 'id' | 'name'>): BootLevel => {
           { x: pt.x + pt.w / 2, y: PY + 10, r: pt.w / 2, rate: 1.2, c: B.b300 },
           { x: pad.x + 15, y: PY - 6, r: 12, rate: 1.1, c: Vb[10] },
         ],
+        tips: tipsOf(level, PY, spawn.x, pad) as Tip[],
       };
-      level.geometry.tips = tipsOf(level, PY, spawn.x, pad) as Tip[];
     },
     build(canvasOf, { H }) {
       const { LW, PY, pad } = level.geometry;
@@ -293,9 +273,7 @@ export const boot = (story: Pick<StoryLevel, 'id' | 'name'>): BootLevel => {
         level.done = true;
       }
       if (level.booted) level.boot = Math.min(1, level.boot + dt * 0.6);
-      const fell = level.fall;
-      waterFall(play, dt, level.geometry.PY + 10);
-      if (!fell && level.fall) sound(play, SPLASH);
+      waterFall(play, dt, level.geometry.PY + 10, { splash: SPLASH });
     },
     back(frame) {
       intBack(frame);
@@ -355,6 +333,6 @@ export const boot = (story: Pick<StoryLevel, 'id' | 'name'>): BootLevel => {
       soft(frame, pad.x + 15 - cx, PY, W * 0.06, Vb[10], 0.08);
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };

@@ -3,20 +3,23 @@ import { storyOf } from '../../../testing/storyOf';
 import { toasts } from '../../../testing/toasts';
 import { ACHIEVEMENT_CASES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
-import { createPlay, resizePlay } from '../engine';
+import { createPlay, type Play, resizePlay } from '../engine';
 import { driven, playLevel } from '../playLevel';
 import { walkRoute } from './walkRoute';
 import { type WorkshopLevel, workshop } from './workshop';
 
 const levelOf = (figures: StoryFigures) => workshop(storyOf('achievements', figures));
 
-const state = (level: WorkshopLevel) => ({
-  lit: level.loot.filter(({ on }) => on).length,
-  counted: level.counted,
-  charge: level.core?.charge ?? null,
-  named: level.core?.named ?? null,
-  done: level.done,
-});
+const state = (play: Play) => {
+  const level = play.level as WorkshopLevel;
+  return {
+    lit: level.loot.filter(({ on }) => on).length,
+    counted: level.counted,
+    charge: level.core?.charge ?? null,
+    named: level.core?.named ?? null,
+    done: level.done,
+  };
+};
 
 describe('The workshop', () => {
   it.each([
@@ -35,7 +38,7 @@ describe('The workshop', () => {
       const level = levelOf(figures);
       const play = playLevel(level, walkRoute(), 60);
 
-      expect({ reactors: level.loot.length, ...state(level), beamedOut: play.beamedOut }).toEqual({
+      expect({ reactors: level.loot.length, ...state(play), beamedOut: play.beamedOut }).toEqual({
         reactors,
         lit: reactors,
         counted: reactors,
@@ -124,7 +127,7 @@ describe('The workshop', () => {
     const level = levelOf(ACHIEVEMENT_CASES.carried);
     const play = playLevel(level, walkRoute(), 60);
 
-    expect({ tier: level.tier, held: level.held, ...state(level), beamedOut: play.beamedOut }).toEqual({
+    expect({ tier: level.tier, held: level.held, ...state(play), beamedOut: play.beamedOut }).toEqual({
       tier: null,
       held: 3,
       lit: 2,
@@ -139,9 +142,7 @@ describe('The workshop', () => {
 
   it('has the held level charged before the runner moves', () => {
     const level = levelOf(ACHIEVEMENT_CASES.carried);
-    createPlay(level);
-
-    expect(state(level)).toMatchObject({ lit: 0, charge: 3, named: true, done: false });
+    expect(state(createPlay(level))).toMatchObject({ lit: 0, charge: 3, named: true, done: false });
   });
 
   it('draws no contributor reactor off gitlab.com', () => {
@@ -164,11 +165,11 @@ describe('The workshop', () => {
     const level = levelOf(ACHIEVEMENT_CASES.journey);
     const play = createPlay(level);
     driven(play, walkRoute(), 60, (now) => now.level.done);
-    expect(state(level)).toMatchObject({ lit: 7, charge: 3, done: true });
+    expect(state(play)).toMatchObject({ lit: 7, charge: 3, done: true });
     driven(play, () => ({ restart: true }), 0.05);
 
-    expect({ x: play.runner.x, ...state(level) }).toEqual({
-      x: level.geometry.spawn.x,
+    expect({ x: play.runner.x, ...state(play) }).toEqual({
+      x: play.level.geometry.spawn.x,
       lit: 0,
       counted: 0,
       charge: 0,
@@ -182,6 +183,9 @@ describe('The workshop', () => {
     const play = createPlay(level, { view: { W: 480, H: 300 } });
     resizePlay(play, { W: 640, H: 360 });
 
-    expect({ reactors: level.loot.length, PY: level.geometry.PY }).toEqual({ reactors: 7, PY: Math.round(360 * 0.72) });
+    expect({ reactors: level.loot.length, PY: play.level.geometry.PY }).toEqual({
+      reactors: 7,
+      PY: Math.round(360 * 0.72),
+    });
   });
 });

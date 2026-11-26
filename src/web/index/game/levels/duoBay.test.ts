@@ -25,8 +25,8 @@ describe('Duo bay', () => {
         tape: level.tape.length,
         punched: level.punched,
         counted: level.counted,
-        done: level.done,
-        collectible: level.geometry.collectible,
+        done: play.level.done,
+        collectible: play.level.geometry.collectible,
         beamedOut: play.beamedOut,
       }).toEqual({ tape: letters, punched: letters, counted, done: true, collectible: null, beamedOut: true });
       expect(toasts(play)).toEqual(['Chorus read']);
@@ -60,7 +60,7 @@ describe('Duo bay', () => {
     expect(level.punched).toBeGreaterThan(10);
     expect(level.punched).toBeLessThan(20);
     expect(level.counted).toBe(level.punched * 5);
-    expect(level.done).toBe(false);
+    expect(play.level.done).toBe(false);
   });
 
   it('is never built for a reader Duo never reviewed for', () => {

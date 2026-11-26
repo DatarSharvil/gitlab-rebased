@@ -4,10 +4,10 @@ import { contributorLevelRarity, RARITIES, TOP_CONTRIBUTOR_LEVEL } from '../../.
 import type { AwardFrame } from '../../levelObjects';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, soft } from '../atmosphere';
-import { glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { contextOf, ditherV } from '../kitDither';
 import { AMB, B, eo, FAM, GRN, type Hex, mixc, NIGHT_V, rgba, Vb } from '../kitPalette';
-import type { Frame, LevelGeometry } from '../level';
+import type { Frame } from '../level';
 import { hazard, PLATE, padDraw, plating } from '../materials';
 import { type G2, rect } from '../paint';
 import { digits, duoDraw, glyph } from '../pixelType';
@@ -59,18 +59,6 @@ export interface WorkshopLevel extends Level {
   held: number | null;
   ceil: number;
 }
-
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
 
 const DARK = '#07081e';
 const GLASS = '#0b0c28';
@@ -344,7 +332,9 @@ const ringY = (PY: number, ceil: number, k: number) => {
 /** How much of the reactors' hum runs before any of them is lit. */
 const IDLE = 0.2;
 
-export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'copy' | 'place'>): WorkshopLevel => {
+export const workshop = (
+  story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'copy' | 'place'>,
+): Declared<WorkshopLevel> => {
   const rows = story.objects?.frames ?? [];
   const tier = story.place?.workshop?.tier ?? null;
   const total = story.copy.counter?.total ?? rows.length;
@@ -358,7 +348,7 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
   const charge = toneOf(shown === null ? null : contributorLevelRarity(shown));
   const bright = mixc(charge, '#ffffff', 0.4);
   const outShades = [0, 1, 2, 3, 4].map((k) => mixc(charge, '#ffffff', (k / 4) * 0.7));
-  const level: WorkshopLevel = {
+  const level: WorkshopLevel = declared({
     id: story.id,
     kitId: KIT,
     name: story.name,
@@ -366,7 +356,6 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
     ambient: WORKSHOP_SOUNDS.ambient,
     layer: WORKSHOP_SOUNDS.hum,
     layerShare: IDLE,
-    geometry: empty,
     loot: [],
     windows: [],
     core: null,
@@ -377,13 +366,6 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
     held: carried,
     ceil: 0,
     counted: 0,
-    motes: [],
-    done: false,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     layout(H) {
       const PY = Math.round(H * 0.72);
       const ceil = Math.round(H * 0.1);
@@ -441,7 +423,7 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
       });
       level.core = shown === null ? null : { x: coreX, charge: carried ?? 0, named: carried !== null };
       level.counted = 0;
-      level.geometry = {
+      return {
         LW,
         LH: H,
         HOR: 0,
@@ -745,6 +727,6 @@ export const workshop = (story: Pick<StoryLevel, 'id' | 'name' | 'objects' | 'co
       soft(frame, pad.x + 15 - cx, PY, W * 0.06, Vb[10], 0.08);
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };

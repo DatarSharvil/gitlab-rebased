@@ -10,7 +10,7 @@ import EndScreen from './EndScreen.vue';
 import './game/gameTokens.css';
 import { finishedRun } from './finishedRun';
 import { CARD_SOUNDS, cardPitch } from './game/cardSound';
-import type { Level } from './game/engine';
+import type { Declared } from './game/engine';
 import { type BeamedOut, drawFinale, type Finale, finaleOf } from './game/finale';
 import { frameLoop } from './game/frameLoop';
 import { drawGate, gateLogin } from './game/gate';
@@ -78,7 +78,7 @@ const {
 
 interface Playing {
   story: StoryLevel;
-  level: Level;
+  level: Declared;
   route: KeyScript;
   final: boolean;
 }
@@ -164,8 +164,7 @@ const arrivalAt = (index: number) => {
   const opening = levels[index];
   if (!opening) return undefined;
   const level = playingOf(opening);
-  level.level.layout(view.H);
-  const { spawn, LW, LH } = level.level.geometry;
+  const { spawn, LW, LH } = level.level.layout(view.H);
   const cx = clamp(spawn.x - view.W * 0.42, 0, Math.max(0, LW - view.W));
   const cy = clamp(spawn.y - view.H * 0.62, 0, Math.max(0, LH - view.H));
   point = { x: spawn.x - cx, y: spawn.y - cy - 6 };

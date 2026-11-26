@@ -1,13 +1,19 @@
 import { rng } from '~/shared/seededRandom';
-import { glitch, type Play, toast } from './engine';
+import { glitch, type Play, sound, toast } from './engine';
 import { tree } from './foliage';
 import { type Foliage, type Trunk, Vb } from './kitPalette';
-import type { Frame } from './level';
+import type { Frame, Plat } from './level';
 import { type G2, rect } from './paint';
+import type { RunnerSound } from './runnerSound';
 
 const RESPAWN_AFTER = 0.55;
 
-export const waterFall = (play: Play, dt: number, deep: number) => {
+export const waterFall = (
+  play: Play,
+  dt: number,
+  deep: number,
+  { splash, respawnOn }: { splash: RunnerSound; respawnOn?: (p: Plat) => boolean },
+) => {
   const level = play.level;
   const ch = play.runner;
   const { PY, plats, spawn } = level.geometry;
@@ -16,13 +22,14 @@ export const waterFall = (play: Play, dt: number, deep: number) => {
     level.fT = 0;
     glitch(play, 2);
     toast(play, 'Into the water');
+    sound(play, splash);
     level.splash = { x: ch.x, t: 0 };
   }
   if (level.fall) {
     level.fT += dt;
     if (level.fT > RESPAWN_AFTER) {
       const back = plats
-        .filter((p) => p.y <= PY + 0.5 && p.x + p.w < ch.x - 6 && !p.noRespawn)
+        .filter(respawnOn ?? ((p) => p.y <= PY + 0.5 && p.x + p.w < ch.x - 6 && !p.noRespawn))
         .sort((a, b) => b.x - a.x)[0];
       ch.x = back ? back.x + back.w - 10 : spawn.x;
       ch.y = back ? back.y : spawn.y;

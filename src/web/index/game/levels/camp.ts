@@ -3,11 +3,11 @@ import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, puff, shade, soft, stars } from '../atmosphere';
 import { blockPitch, CAMP_SOUNDS } from '../campSound';
-import { glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { bush, canopy, grass, vineL } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eo, GROUND, MOSS, mixc, NIGHT_V, SKY_N2, TERR, TRK_N, Vb } from '../kitPalette';
-import type { Frame, LevelGeometry } from '../level';
+import type { Frame } from '../level';
 import { FIRE_O, flame, jag, lantern, masonry, PLATE, padDraw, plating, rock, slab, wrapVine } from '../materials';
 import { type G2, rect } from '../paint';
 import { digits, digitsWidth } from '../pixelType';
@@ -73,24 +73,12 @@ const DOOR = 6;
 const STAGGER = 0.035;
 const SPREAD = 1.6;
 
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
-
 const blockAt = (hut: Hut, PY: number, { q, r }: Block): [number, number] => [
   hut.x + 5 + q * B7,
   PY - 6 - (r + 1) * B7,
 ];
 
-export const camp = (story: CampStory): CampLevel => {
+export const camp = (story: CampStory): Declared<CampLevel> => {
   const count = story.objects?.blocks?.count ?? 0;
   const lit = story.objects?.blocks?.lit ?? 0;
   const lines =
@@ -102,13 +90,12 @@ export const camp = (story: CampStory): CampLevel => {
   const stagger = Math.min(STAGGER, SPREAD / Math.max(1, lit));
   const per = story.objects?.blocks?.per ?? 1;
   const here = story.copy.counter?.total ?? lit * per;
-  const level: CampLevel = {
+  const level: CampLevel = declared({
     id: story.id,
     kitId: 7,
     name: story.name,
     moteN: 0.7,
     ambient: CAMP_SOUNDS.ambient,
-    geometry: empty,
     hut: { x: 0, w: 0, h: 0, roofY: 0 },
     fire: { x: 0, on: false, lit: 0 },
     tent: { x: 0 },
@@ -118,13 +105,6 @@ export const camp = (story: CampStory): CampLevel => {
     litN: 0,
     counted: 0,
     backdrop: null,
-    motes: [],
-    done: false,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     layout(H) {
       const LW = Math.round(RW * 1.7);
       const HOR = Math.round(H * 0.44);
@@ -148,7 +128,7 @@ export const camp = (story: CampStory): CampLevel => {
       });
       level.litN = 0;
       level.counted = 0;
-      level.geometry = {
+      return {
         LW,
         LH: H,
         HOR,
@@ -418,6 +398,6 @@ export const camp = (story: CampStory): CampLevel => {
       soft(frame, pad.x + pad.w / 2 - cx, PY, W * 0.06, Vb[10], 0.08);
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };

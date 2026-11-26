@@ -117,7 +117,18 @@ export interface LevelGeometry {
   padOff?: boolean;
 }
 
-export interface LevelPlay<P> {
+export interface LevelState {
+  geometry: LevelGeometry;
+  motes: Mote[];
+  done: boolean;
+  fall: number;
+  fT: number;
+  splash: Splash | null;
+  dimK: number;
+  built: Built | null;
+}
+
+export interface LevelPlay<P> extends LevelState {
   readonly id: LevelId;
   readonly kitId: number;
   readonly name: string;
@@ -130,19 +141,11 @@ export interface LevelPlay<P> {
   /** A second loop over the ambient one, and how much of its volume it plays at as the level goes on, from 0 to 1. */
   readonly layer?: RunnerSound;
   layerShare?: number;
-  geometry: LevelGeometry;
-  motes: Mote[];
-  done: boolean;
-  fall: number;
-  fT: number;
-  splash: Splash | null;
-  dimK: number;
-  built: Built | null;
   counted?: number;
   flare?: number;
   reveal?: string;
   captionHeld?: boolean;
-  layout: (H: number) => void;
+  layout: (H: number) => LevelGeometry;
   build: (canvasOf: CanvasOf, view: Pick<View, 'W' | 'H'>) => Built;
   step: (dt: number, play: P) => void;
   back: (frame: Frame<P>) => void;

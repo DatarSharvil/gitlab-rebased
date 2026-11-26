@@ -6,7 +6,7 @@ import type { StoryFigures } from '../../storyFigures';
 import { createPlay } from '../engine';
 import { atMoment, playLevel } from '../playLevel';
 import { viewOf } from '../view';
-import { bigClimb } from './bigClimb';
+import { type BigClimbLevel, bigClimb } from './bigClimb';
 import { bigClimbRoute, liftRoute } from './bigClimbRoute';
 
 const levelOf = (figures: StoryFigures) => bigClimb(storyOf('big-climb', figures));
@@ -21,7 +21,7 @@ describe('The big climb', () => {
     const level = levelOf(FIXTURES.guardian.figures);
     const play = playLevel(level, liftRoute(), 40);
 
-    expect({ done: level.done, counted: level.counted, beamedOut: play.beamedOut }).toEqual({
+    expect({ done: play.level.done, counted: level.counted, beamedOut: play.beamedOut }).toEqual({
       done: true,
       counted: 12,
       beamedOut: true,
@@ -42,9 +42,9 @@ describe('The big climb', () => {
     const play = playLevel(level, bigClimbRoute(), 60);
 
     expect({
-      collected: level.geometry.collectible?.got,
+      collected: play.level.geometry.collectible?.got,
       lifted: level.peak.lift,
-      done: level.done,
+      done: play.level.done,
       counted: level.counted,
       beamedOut: play.beamedOut,
       lift: level.lift.state,
@@ -60,14 +60,14 @@ describe('The big climb', () => {
     ['guardian', FIXTURES.guardian.figures, 18],
     ['maximum', FIXTURES.maximum.figures, 53],
   ] as const)('lifts the %s year’s peak stone %i pixels, a heavy year scaled to fit the gorge', (_, figures, rise) => {
-    const { peak } = createPlay(levelOf(figures)).level as ReturnType<typeof bigClimb>;
+    const { peak } = createPlay(levelOf(figures)).level as BigClimbLevel;
     expect(peak.rest - peak.top).toBe(rise);
   });
 
   it('leaves the stones unread and the peak down while the runner stands on the floor', () => {
     const level = levelOf(FIXTURES.guardian.figures);
-    playLevel(level, () => ({}), 5);
-    expect({ counted: level.counted, lifted: level.peak.lift, done: level.done }).toEqual({
+    const play = playLevel(level, () => ({}), 5);
+    expect({ counted: level.counted, lifted: level.peak.lift, done: play.level.done }).toEqual({
       counted: 0,
       lifted: 0,
       done: false,

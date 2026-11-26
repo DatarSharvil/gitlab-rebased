@@ -22,9 +22,9 @@ describe('Your class', () => {
 
     expect({
       printed: level.asm,
-      done: level.done,
+      done: play.level.done,
       open: level.gate.open > 0.6,
-      collectible: level.geometry.collectible,
+      collectible: play.level.geometry.collectible,
       beamedOut: play.beamedOut,
     }).toEqual({ printed: 1, done: true, open: true, collectible: null, beamedOut: true });
   });
@@ -132,7 +132,7 @@ describe('Your class', () => {
     const level = levelOf(FIXTURES.guardian.figures);
     const play = playLevel(level, () => ({ right: true }), 20);
 
-    expect({ printed: level.asm < 1, padOff: level.geometry.padOff, beamedOut: play.beamedOut }).toEqual({
+    expect({ printed: level.asm < 1, padOff: play.level.geometry.padOff, beamedOut: play.beamedOut }).toEqual({
       printed: true,
       padOff: true,
       beamedOut: false,

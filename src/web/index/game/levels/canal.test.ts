@@ -26,8 +26,8 @@ describe('The canal', () => {
         counted: level.counted,
         open: level.branches.every((branch) => branch.open === branch.changes > 0),
         rise: level.rise,
-        collected: level.geometry.collectible?.got,
-        done: level.done,
+        collected: play.level.geometry.collectible?.got,
+        done: play.level.done,
         beamedOut: play.beamedOut,
       }).toEqual({
         counted: figures.totalMergedMRs,
@@ -50,8 +50,8 @@ describe('The canal', () => {
 
     expect(level.branches.map((branch) => branch.open)).toEqual([true, true, false, false, false]);
     expect(level.surface(level.c0 + 20)).toBeLessThan(low);
-    expect({ counted: level.counted, done: level.done }).toEqual({ counted: 13, done: false });
-    expect(spoken(captionOf(story, level.done, level.counted).counter)).toBe('13 of 34 changes merged');
+    expect({ counted: level.counted, done: play.level.done }).toEqual({ counted: 13, done: false });
+    expect(spoken(captionOf(story, play.level.done, level.counted).counter)).toBe('13 of 34 changes merged');
     expect(toasts(play)).toEqual(['6 changes merged', '7 changes merged']);
   });
 
@@ -78,7 +78,7 @@ describe('The canal', () => {
     const story = storyOf('canal', FIXTURES.guardian.figures);
     const level = canal(story);
     const play = createPlay(level);
-    driven(play, route(), 60, () => level.done);
+    driven(play, route(), 60, () => play.level.done);
     const toasted = toasts(play).length;
     resizePlay(play, { W: 640, H: 360 });
     driven(play, () => ({}), 0.1);
@@ -95,7 +95,7 @@ describe('The canal', () => {
   it('starts every branch shut again on Restart', () => {
     const level = canal(storyOf('canal', FIXTURES.guardian.figures));
     const play = createPlay(level);
-    driven(play, route(), 60, () => level.done);
+    driven(play, route(), 60, () => play.level.done);
     driven(play, () => ({ restart: true }), 0.05);
 
     expect({ open: level.branches.some((branch) => branch.open), rise: level.rise, counted: level.counted }).toEqual({
@@ -172,7 +172,7 @@ describe('The canal', () => {
     const level = canal(storyOf('canal', FIXTURES.guardian.figures));
     const play = playLevel(level, route(), 60);
 
-    expect({ done: level.done, doubled: play.djumped, glided: play.glided }).toEqual({
+    expect({ done: play.level.done, doubled: play.djumped, glided: play.glided }).toEqual({
       done: true,
       doubled: true,
       glided: true,
@@ -203,6 +203,6 @@ describe('The canal', () => {
     );
 
     expect(toasts(play)).toContain('Into the water');
-    expect({ y: play.runner.y, air: play.runner.air }).toEqual({ y: level.geometry.PY, air: 0 });
+    expect({ y: play.runner.y, air: play.runner.air }).toEqual({ y: play.level.geometry.PY, air: 0 });
   });
 });

@@ -41,8 +41,8 @@ describe('Beacons', () => {
         pillars: level.beacons.length,
         lit: level.beacons.filter(({ on }) => on).length,
         counted: level.counted,
-        done: level.done,
-        collectible: level.geometry.collectible,
+        done: play.level.done,
+        collectible: play.level.geometry.collectible,
         beamedOut: play.beamedOut,
       }).toEqual({ pillars, lit: pillars, counted, done: true, collectible: null, beamedOut: true });
     },
@@ -63,7 +63,7 @@ describe('Beacons', () => {
 
   it('lights beacons as the runner walks the road, counting the projects they stand for', () => {
     const level = levelOf(FIXTURES.maximum.figures);
-    driven(
+    const play = driven(
       createPlay(level),
       () => ({ right: true }),
       20,
@@ -74,7 +74,7 @@ describe('Beacons', () => {
     expect(lit).toBeGreaterThan(3);
     expect(lit).toBeLessThan(12);
     expect(level.counted).toBe(lit * 5);
-    expect(level.done).toBe(false);
+    expect(play.level.done).toBe(false);
   });
 
   it.each(Object.entries(SHOWN))('raises the %s beacons in the order of the work, all under the sky', (_, figures) => {

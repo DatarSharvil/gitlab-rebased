@@ -4,10 +4,10 @@ import { CEILINGS } from '../../levelObjects';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, soft } from '../atmosphere';
 import { COMPLEX_SOUNDS, towerPitch } from '../complexSound';
-import { glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { contextOf } from '../kitDither';
 import { AMB, eo, mixc, NIGHT_V, Vb } from '../kitPalette';
-import type { Frame, LevelGeometry } from '../level';
+import type { Frame } from '../level';
 import { bead, concrete, dlink, hazard, padDraw, type Screen, termFill, terminal } from '../materials';
 import { type G2, rect } from '../paint';
 import { intBack, interior, washAll } from '../scenery';
@@ -44,18 +44,6 @@ export interface ComplexLevel extends Level {
   ceil: number;
 }
 
-const empty: LevelGeometry = {
-  LW: 0,
-  LH: 0,
-  HOR: 0,
-  PY: 0,
-  plats: [],
-  spawn: { x: 0, y: 0 },
-  pad: { x: 0, y: 0, w: 0 },
-  collectible: null,
-  emit: [],
-};
-
 const SPAWN_X = 60;
 const WIDEST = 28;
 
@@ -65,13 +53,13 @@ const shares = (others: number, n: number) =>
 /** How much of the network's hum runs before any tower is linked: the home tower alone. */
 const IDLE = 0.2;
 
-export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): ComplexLevel => {
+export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Declared<ComplexLevel> => {
   const others = Math.max(0, story.place?.network?.towers ?? 0);
   const collab = story.place?.network?.people ?? 0;
   const n = Math.min(others, CEILINGS.pillar);
   const projects = shares(others, n);
   const people = Math.min(CEILINGS.window, Math.max(1, Math.round(collab / Math.max(1, n))));
-  const level: ComplexLevel = {
+  const level: ComplexLevel = declared({
     id: story.id,
     kitId: 11,
     name: story.name,
@@ -79,19 +67,11 @@ export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Compl
     ambient: COMPLEX_SOUNDS.ambient,
     layer: COMPLEX_SOUNDS.hum,
     layerShare: IDLE,
-    geometry: empty,
     home: { x: 0, w: 0, h: 0 },
     towers: [],
     steps: [],
     term: { x: 0, y: 0, w: 0, h: 0 },
     ceil: 0,
-    motes: [],
-    done: false,
-    fall: 0,
-    fT: 0,
-    splash: null,
-    dimK: 0,
-    built: null,
     layout(H) {
       const LW = Math.round(RW * 2.3);
       const PY = Math.round(H * 0.72);
@@ -128,7 +108,7 @@ export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Compl
         { x: home.x - 36, w: 30, h: 44 },
       ];
       level.counted = undefined;
-      level.geometry = {
+      return {
         LW,
         LH: H,
         HOR: 0,
@@ -254,6 +234,6 @@ export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Compl
       soft(frame, pad.x + 15 - cx, PY, W * 0.06, Vb[10], 0.08);
       X.globalCompositeOperation = 'source-over';
     },
-  };
+  });
   return level;
 };

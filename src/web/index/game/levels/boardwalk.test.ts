@@ -3,7 +3,7 @@ import { drawnRun } from '../../../testing/drawnRun';
 import { toasts } from '../../../testing/toasts';
 import { createPlay } from '../engine';
 import { driven, playLevel } from '../playLevel';
-import { type BoardwalkStory, boardwalk } from './boardwalk';
+import { type BoardwalkLevel, type BoardwalkStory, boardwalk } from './boardwalk';
 import { boardwalkRoute } from './boardwalkRoute';
 
 const storyOf = (total: number, per: number, monthLines: number[]): BoardwalkStory => ({
@@ -30,8 +30,8 @@ describe('Boardwalk', () => {
       expect({
         laid: level.planks.filter((plank) => plank.t >= 1).length,
         counted: level.counted,
-        collected: level.geometry.collectible?.got,
-        done: level.done,
+        collected: play.level.geometry.collectible?.got,
+        done: play.level.done,
         beamedOut: play.beamedOut,
       }).toEqual({
         laid: story.objects?.planks?.count,
@@ -47,7 +47,7 @@ describe('Boardwalk', () => {
   it('raises each plank out of the water just ahead of the runner, and counts the changes as they rise', () => {
     const level = boardwalk(SHAPES['the maximum year']);
     const play = createPlay(level);
-    driven(play, boardwalkRoute(), 40, (now) => (now.level as typeof level).planks.filter((p) => p.on).length >= 10);
+    driven(play, boardwalkRoute(), 40, (now) => (now.level as BoardwalkLevel).planks.filter((p) => p.on).length >= 10);
 
     expect(level.planks.filter((plank) => plank.on)).toHaveLength(10);
     expect(level.planks.every((plank) => plank.on === plank.x - 46 < play.runner.x)).toBe(true);
@@ -81,7 +81,7 @@ describe('Boardwalk', () => {
     expect(toasts(play)).toContain('Into the water');
     expect({ x: play.runner.x, y: play.runner.y, air: play.runner.air }).toEqual({
       x: (second?.x ?? 0) + (second?.w ?? 0) - 10,
-      y: level.geometry.PY,
+      y: play.level.geometry.PY,
       air: 0,
     });
   });
@@ -93,7 +93,11 @@ describe('Boardwalk', () => {
     expect(level.counted).toBeGreaterThan(1);
     driven(play, () => ({ restart: true }), 0.05);
 
-    expect({ on: level.planks.filter((plank) => plank.on).length, counted: level.counted, done: level.done }).toEqual({
+    expect({
+      on: level.planks.filter((plank) => plank.on).length,
+      counted: level.counted,
+      done: play.level.done,
+    }).toEqual({
       on: 1,
       counted: 1,
       done: false,

@@ -20,7 +20,7 @@ describe('Stilt village', () => {
       houses: level.houses.map(({ v }) => v),
       lit: level.lit,
       counted: level.counted,
-      done: level.done,
+      done: play.level.done,
       beamedOut: play.beamedOut,
     }).toEqual({ houses: [13, 11, 8, 6, 5, 4, 3, 2, 1], lit: 53, counted: 244, done: true, beamedOut: true });
     expect(toasts(play)).toEqual(['@mkhalil · 64 exchanges', 'Village lit', 'Heart · 1 of 8']);
@@ -37,7 +37,7 @@ describe('Stilt village', () => {
     expect({
       houses: level.houses.length,
       counted: level.counted,
-      done: level.done,
+      done: play.level.done,
       beamedOut: play.beamedOut,
     }).toEqual({ houses: 15, counted: 465, done: true, beamedOut: true });
   });
@@ -69,13 +69,12 @@ describe('Stilt village', () => {
     expect(level.lit).toBeGreaterThan(20);
     expect(level.lit).toBeLessThan(53);
     expect(level.counted).toBe(level.lit * 5);
-    expect(level.done).toBe(false);
+    expect(play.level.done).toBe(false);
   });
 
   it('sets every house on a deck, a water gap after every third, rooflines varied', () => {
     const level = levelOf(FIXTURES.guardian.figures);
-    level.layout(300);
-    const decks = level.geometry.plats.filter((p) => p.g);
+    const decks = level.layout(300).plats.filter((p) => p.g);
     const onADeck = level.houses.every(({ x, w }) => decks.some((d) => x - 3 >= d.x && x + w + 3 <= d.x + d.w));
 
     expect({ decks: decks.length, onADeck }).toEqual({ decks: 4, onADeck: true });
@@ -92,14 +91,13 @@ describe('Stilt village', () => {
 
   it('puts a runner who falls into a water gap back on the deck before it', () => {
     const level = levelOf(FIXTURES.guardian.figures);
-    level.layout(300);
-    const first = level.geometry.plats.filter((p) => p.g)[1];
+    const first = level.layout(300).plats.filter((p) => p.g)[1];
     const play = playLevel(level, (now) => (now.level.fall || toasts(now).length > 1 ? {} : { right: true }), 12);
 
     expect(toasts(play)).toContain('Into the water');
     expect({ x: play.runner.x, y: play.runner.y }).toEqual({
       x: (first?.x ?? 0) + (first?.w ?? 0) - 10,
-      y: level.geometry.PY,
+      y: play.level.geometry.PY,
     });
   });
 });

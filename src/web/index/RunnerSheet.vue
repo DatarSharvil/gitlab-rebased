@@ -92,7 +92,6 @@ const stage = useTemplateRef<HTMLCanvasElement>('stage');
 const strip = useTemplateRef<HTMLCanvasElement>('strip');
 
 const level = boot({ id: 'boot', name: 'Boot' });
-if (level.geometry.collectible) level.geometry.collectible.got = true;
 const play: Play = createPlay(level);
 let T = 0;
 let walk = 0;
