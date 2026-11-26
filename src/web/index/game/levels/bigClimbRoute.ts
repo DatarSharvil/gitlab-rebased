@@ -12,9 +12,9 @@ interface Step {
 }
 
 export const liftRoute = (): KeyScript => (play: Play) => {
-  const { lift } = play.level as BigClimbLevel;
+  const { summit } = play.level as BigClimbLevel;
   const { pad } = play.level.geometry;
-  if (lift.state !== 'top') return { right: true };
+  if (play.runner.y > summit.y) return { right: true };
   return { left: play.runner.x > pad.x + pad.w / 2 + 8 };
 };
 

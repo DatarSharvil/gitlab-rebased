@@ -5,13 +5,23 @@ import { archetype } from '../../archetype';
 import { COLLABORATION_CASES, DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
 import { storyLevels } from '../../storyLevels';
-import { createPlay } from '../engine';
-import { atMoment, playLevel } from '../playLevel';
+import { createPlay, type Play } from '../engine';
+import { atMoment, driven, playLevel } from '../playLevel';
 import { viewOf } from '../view';
 import { type BigClimbLevel, bigClimb } from './bigClimb';
 import { bigClimbRoute, liftRoute } from './bigClimbRoute';
 
 const levelOf = (figures: StoryFigures) => bigClimb(storyOf('big-climb', figures));
+
+const onSummit = (play: Play) => {
+  const { summit, lift } = play.level as BigClimbLevel;
+  return !play.runner.air && play.runner.y === summit.y && play.runner.x < lift.x - 8;
+};
+
+const stand = () => ({});
+const walkLeft = () => ({ left: true });
+
+const onFloor = (play: Play) => !play.runner.air && play.runner.y === play.level.geometry.PY;
 
 const SHOWN = [
   ...Object.entries(FIXTURES).map(([name, { figures }]) => [name, figures] as const),
@@ -52,6 +62,54 @@ describe('The big climb', () => {
       lift: level.lift.state,
     }).toEqual({ collected: true, lifted: 1, done: true, counted: 12, beamedOut: true, lift: 'idle' });
     expect(toasts(play)).toContain('Summit flag · 1 of 8');
+  });
+
+  it('brings the service lift back down for a second ride, without repeating its toasts', () => {
+    const level = levelOf(FIXTURES.guardian.figures);
+    const play = createPlay(level);
+    const { lift } = level;
+    driven(play, liftRoute(), 30, onSummit);
+    driven(play, walkLeft, 10, onFloor);
+    driven(play, stand, 15, () => lift.state === 'idle');
+    expect(lift.cur).toBe(play.level.geometry.PY);
+    driven(play, liftRoute(), 40);
+
+    expect({ rides: lift.rides, done: play.level.done, beamedOut: play.beamedOut }).toEqual({
+      rides: 2,
+      done: true,
+      beamedOut: true,
+    });
+    expect(toasts(play).filter((text) => /Service lift|Summit$|your peak/.test(text))).toEqual([
+      'Service lift · rising',
+      'Mar · your peak',
+      'Summit',
+    ]);
+  });
+
+  it('rides the lift back to the summit after climbing from the floor to the Summit flag below a raised November peak', () => {
+    const story = storyOf('big-climb', FIXTURES.engine.figures);
+    const months = [14, 16, 19, 21, 22, 18, 20, 24, 27, 20, 34, 16];
+    const level = bigClimb({ ...story, months });
+    const play = createPlay(level);
+    driven(play, liftRoute(), 30, onSummit);
+    driven(play, walkLeft, 10, onFloor);
+    driven(play, bigClimbRoute(), 60, () => !!play.level.geometry.collectible?.got);
+    driven(play, walkLeft, 10, onFloor);
+    driven(play, liftRoute(), 40);
+
+    expect({
+      peak: level.peak.i,
+      lifted: level.peak.lift,
+      collected: play.level.geometry.collectible?.got,
+      done: play.level.done,
+      beamedOut: play.beamedOut,
+    }).toEqual({ peak: 10, lifted: 1, collected: true, done: true, beamedOut: true });
+  });
+
+  it('stops the runner at the gorge wall instead of walking it off the end of the floor', () => {
+    const level = levelOf(FIXTURES.guardian.figures);
+    const play = playLevel(level, walkLeft, 10);
+    expect(onFloor(play)).toBe(true);
   });
 
   it('is left out of the code route for a year with nothing merged', () => {
