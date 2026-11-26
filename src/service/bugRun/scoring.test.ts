@@ -207,11 +207,11 @@ describe('a round a signed-in viewer sends', () => {
 });
 
 describe('the emblem kept with a best', () => {
-  const engine = publicReport(
+  const artisan = publicReport(
     { ...publicCorpus, user_info: { ...publicCorpus.user_info, id: YOURS, username: A_USER.username } },
-    'an engine’s year',
+    'an artisan’s year',
   );
-  const noArchetype = { ...engine, run_capabilities: { ...engine.run_capabilities, diffStats: false } };
+  const noArchetype = { ...artisan, run_capabilities: { ...artisan.run_capabilities, diffStats: false } };
   const later = { ...GATHERED, gatheredAt: '2027-03-01T00:00:00.000Z' };
 
   const emblemAfter = async (...saved: Parameters<ReturnType<typeof reportsIn>['save']>[]) => {
@@ -223,13 +223,13 @@ describe('the emblem kept with a best', () => {
   };
 
   it('is the archetype of the newest year the account has revealed, whenever another was gathered', async () => {
-    const emblem = await emblemAfter([engine, YEAR, GATHERED], [noArchetype, String(CORPUS_YEAR - 1), later]);
+    const emblem = await emblemAfter([artisan, YEAR, GATHERED], [noArchetype, String(CORPUS_YEAR - 1), later]);
 
-    expect(emblem).toBe('engine');
+    expect(emblem).toBe('artisan');
   });
 
   it('is none for a year that reads as no archetype', async () => {
-    expect(await emblemAfter([noArchetype, YEAR, GATHERED], [engine, String(CORPUS_YEAR - 1), GATHERED])).toBeNull();
+    expect(await emblemAfter([noArchetype, YEAR, GATHERED], [artisan, String(CORPUS_YEAR - 1), GATHERED])).toBeNull();
   });
 
   it('is none without a report', async () => {
@@ -237,11 +237,11 @@ describe('the emblem kept with a best', () => {
   });
 
   it('is none when the only report is one its subject has not asked for', async () => {
-    expect(await emblemAfter([engine, YEAR, GATHERED, 'unrevealed'])).toBeNull();
+    expect(await emblemAfter([artisan, YEAR, GATHERED, 'unrevealed'])).toBeNull();
   });
 
   it('is none from a year another account holds under the username', async () => {
-    const theirs = { ...engine, user_info: { ...engine.user_info, id: 'gid://gitlab/User/7' } };
+    const theirs = { ...artisan, user_info: { ...artisan.user_info, id: 'gid://gitlab/User/7' } };
 
     expect(await emblemAfter([noArchetype, YEAR, GATHERED], [theirs, YEAR, later])).toBeNull();
   });
@@ -251,10 +251,10 @@ describe('the emblem kept with a best', () => {
     const session = await aSession();
 
     await keepARound(posting(sent(LOWER), session), deps);
-    await reports.save(engine, YEAR, GATHERED);
+    await reports.save(artisan, YEAR, GATHERED);
     await keepARound(posting(sent(HIGHER), session), deps);
 
-    expect((await store.bestOf(YOURS))?.archetype).toBe('engine');
+    expect((await store.bestOf(YOURS))?.archetype).toBe('artisan');
   });
 });
 

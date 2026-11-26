@@ -1,5 +1,5 @@
 {
-  "total": 141,
+  "total": 137,
   "files": [
     {
       "file": "run_capabilities",
@@ -828,7 +828,7 @@
     },
     {
       "file": "issues",
-      "requests": 58,
+      "requests": 56,
       "rows": [
         {
           "collection": "issues",
@@ -1231,7 +1231,7 @@
     },
     {
       "file": "assigned_merge_requests",
-      "requests": 20,
+      "requests": 18,
       "rows": [
         {
           "collection": "mergeRequests",
@@ -2893,7 +2893,7 @@
         "user_info"
       ],
       "fields": 47,
-      "requests": 120
+      "requests": 118
     },
     {
       "island": "ContributionHeatmap",
@@ -2908,7 +2908,7 @@
         "run_capabilities"
       ],
       "fields": 17,
-      "requests": 115
+      "requests": 113
     },
     {
       "island": "ProductivityStreak",
@@ -2922,7 +2922,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 9,
-      "requests": 113
+      "requests": 111
     },
     {
       "island": "TimePatterns",
@@ -2936,7 +2936,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 9,
-      "requests": 113
+      "requests": 111
     },
     {
       "island": "WeekdayHeatmap",
@@ -2950,7 +2950,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 9,
-      "requests": 113
+      "requests": 111
     },
     {
       "island": "MonthlyMomentum",
@@ -2964,7 +2964,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 9,
-      "requests": 113
+      "requests": 111
     },
     {
       "island": "MergeRequestStats",
@@ -2998,7 +2998,7 @@
         "run_capabilities"
       ],
       "fields": 29,
-      "requests": 69
+      "requests": 67
     },
     {
       "island": "GitLabCIStats",
@@ -3010,7 +3010,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 18,
-      "requests": 54
+      "requests": 52
     },
     {
       "island": "GitLabDiffAnalytics",
@@ -3023,7 +3023,7 @@
         "run_capabilities"
       ],
       "fields": 14,
-      "requests": 56
+      "requests": 54
     },
     {
       "island": "GitLabSocialNetwork",
@@ -3038,7 +3038,7 @@
         "user_info"
       ],
       "fields": 27,
-      "requests": 104
+      "requests": 102
     },
     {
       "island": "GitLabMRCollaborators",
@@ -3052,7 +3052,7 @@
         "user_info"
       ],
       "fields": 30,
-      "requests": 57
+      "requests": 55
     },
     {
       "island": "GitLabAchievements",
@@ -3090,7 +3090,7 @@
         "user_info"
       ],
       "fields": 137,
-      "requests": 140
+      "requests": 136
     },
     {
       "island": "PageShell",
@@ -3117,7 +3117,7 @@
         "user_info"
       ],
       "fields": 36,
-      "requests": 120
+      "requests": 118
     }
   ]
 }

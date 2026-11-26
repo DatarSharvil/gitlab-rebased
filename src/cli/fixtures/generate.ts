@@ -1,23 +1,18 @@
-import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Command } from 'commander';
-import type { z } from 'zod';
 import { type Capability, EVERY_CAPABILITY, INSTANCE_CAPABILITIES } from '~/shared/capabilities';
 import { parseYear } from '../command_line';
 import { INCLUDE_PRIVATE_OPTION } from '../config';
 import { saveToDotEnv } from '../dot_env';
 import { PUBLISHED_DATA_DIR } from '../published_data';
-import { PUBLISHED_SCHEMAS } from '../published_files';
 import { logger } from '../run/logger';
-import { buildFixtures, type FixtureBundle } from './builders';
+import { toDirectory } from '../run/sink';
+import { DEMO_SEED, DEMO_USERNAME, gatheredCorpus } from './gathered';
 import { markFixtures, whyNotOverwrite } from './overwrite';
-import { buildWorld, DEMO_SEED, DEMO_USERNAME } from './world';
-
-const SCHEMAS: { [Name in keyof FixtureBundle]: z.ZodType<FixtureBundle[Name]> } = PUBLISHED_SCHEMAS;
 
 const program = new Command()
   .name('generate-fixtures')
-  .description('Generate a schema-validated fixture dataset so the site can typecheck and build without a token')
+  .description('Gather a fixture dataset from the GitLab double so the site can typecheck and build without a token')
   .option('-u, --username <username>', 'Username the fixture user is generated for', DEMO_USERNAME)
   .option('-i, --instanceUrl <instance>', 'GitLab instance the fixture URLs point at', 'https://gitlab.com')
   .option(
@@ -29,7 +24,7 @@ const program = new Command()
   .option('-s, --seed <seed>', 'Seed for the generator, so a given seed always produces the same data', `${DEMO_SEED}`)
   .option(
     '-w, --without <capabilities>',
-    `Capabilities the fixture instance cannot answer for, comma separated (${INSTANCE_CAPABILITIES.join(', ')})`,
+    `Capabilities the fixture instance cannot answer for, comma separated (${INSTANCE_CAPABILITIES.join(', ')}); diffStats or assignedEpics turns off both and achievements, as a fine-grained token does`,
     '',
   )
   .option(`--${INCLUDE_PRIVATE_OPTION}`, 'Add private work, as `pnpm cli:run --includePrivate` does', false)
@@ -81,45 +76,19 @@ const capabilitiesWithout = (raw: string) => {
 };
 
 const year = options.year;
-const seed = numeric('seed', options.seed);
-const capabilities = capabilitiesWithout(options.without);
-
-const world = buildWorld({
+const corpus = await gatheredCorpus({
   year,
   username: options.username,
   instanceUrl: options.instanceUrl,
-  capabilities,
-  seed,
-});
-const fixtures = await buildFixtures(world);
-
-const REPORTED_ISSUES = 5;
-
-const validated = Object.entries(fixtures).map(([name, data]) => {
-  const result = SCHEMAS[name as keyof FixtureBundle].safeParse(data);
-  if (!result.success) {
-    const { issues } = result.error;
-    logger.error(
-      `${name}.json does not match its production schema — the generator is out of date (${issues.length}):`,
-    );
-    for (const issue of issues.slice(0, REPORTED_ISSUES)) {
-      logger.error(`  ${issue.path.join('.') || '<root>'}: ${issue.message}`);
-    }
-    if (issues.length > REPORTED_ISSUES) {
-      logger.error(`  ...and ${issues.length - REPORTED_ISSUES} more`);
-    }
-    process.exit(1);
-  }
-  return [name, result.data] as const;
+  seed: numeric('seed', options.seed),
+  capabilities: capabilitiesWithout(options.without),
 });
 
 const outputPath = path.resolve(PUBLISHED_DATA_DIR);
-await mkdir(outputPath, { recursive: true });
-for (const [name, data] of validated) {
-  await writeFile(path.join(outputPath, `${name}.json`), JSON.stringify(data, null, 2));
-}
+const sink = toDirectory(outputPath);
+for (const [name, data] of Object.entries(corpus)) await sink.write(name, data);
 
-logger.success(`Wrote ${validated.length} fixture files to ${outputPath} for ${world.username} ${year}`);
+logger.success(`Wrote ${Object.keys(corpus).length} fixture files to ${outputPath} for ${options.username} ${year}`);
 
 await saveToDotEnv({ instanceUrl: options.instanceUrl, year }, logger);
 await markFixtures(process.cwd());

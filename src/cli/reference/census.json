@@ -1,9 +1,9 @@
 {
-  "total": 141,
+  "total": 137,
   "byProcessor": {
     "assigned_merge_requests": {
       "GQL (AssignedMergeRequests)": 12,
-      "GQL (GetMRActivity)": 8
+      "GQL (GetMRActivity)": 6
     },
     "authored_merge_requests": {
       "GQL (AuthoredMergeRequests)": 12
@@ -29,7 +29,7 @@
       "GQL (IssuesAsAssignee)": 12,
       "GQL (IssuesAsAuthor)": 12,
       "GQL (projectDetailsGid)": 1,
-      "REST /groups/:group": 9,
+      "REST /groups/:group": 7,
       "REST /projects/:project": 12
     },
     "probed_capabilities": {

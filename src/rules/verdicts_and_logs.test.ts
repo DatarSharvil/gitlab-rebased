@@ -43,7 +43,7 @@ describe('the CLI source', () => {
 
   it('names a path, a title or an identity outside logger.ref only where the log is not the leak', () => {
     expect(tally(sourcesOf('cli'), ({ source }) => identifying(source).length)).toEqual({
-      'src/cli/fixtures/generate.ts': 3,
+      'src/cli/fixtures/generate.ts': 1,
       'src/cli/main.ts': 1,
       'src/cli/token.ts': 1,
     });

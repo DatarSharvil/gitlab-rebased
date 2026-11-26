@@ -10,6 +10,7 @@ import {
   type ValidationRule,
   validate,
 } from 'graphql';
+import type { Capability, RunCapabilities } from '~/shared/capabilities';
 import {
   type Answered,
   around,
@@ -35,6 +36,8 @@ import type {
 } from './world';
 import { WORLD } from './world';
 
+type Field = `${string}.${string}`;
+
 export interface DoubleOptions {
   unreachable?: readonly { readonly gid: string }[];
   ciUnreadable?: readonly { readonly gid: string }[];
@@ -42,7 +45,7 @@ export interface DoubleOptions {
   refusedRoutes?: readonly ('/groups/:group' | '/projects/:project')[];
   granularToken?: boolean;
   /** Rejected by the validator, as a Community Edition instance rejects an enterprise field. */
-  absentFields?: readonly `${string}.${string}`[];
+  absentFields?: readonly Field[];
   rateLimited?: {
     readonly every: number;
     readonly times: number;
@@ -89,7 +92,17 @@ const byRef = <T extends { readonly id: number; readonly gid: string; readonly f
   records: readonly T[],
 ) => new Map(records.flatMap((record) => [String(record.id), record.gid, record.fullPath].map((ref) => [ref, record])));
 
-export const THE_SUBJECT_ID = 'gid://gitlab/User/1';
+export const THE_SUBJECT_ID = WORLD.subjectId;
+
+const ABSENT_WITHOUT: Partial<Record<Capability, readonly Field[]>> = {
+  epics: ['Group.epic', 'Issue.epic'],
+  issueWeight: ['Issue.weight'],
+  issueBlocking: ['Issue.blockedByIssues'],
+  achievements: ['User.achievementCounts'],
+};
+
+const absentWithout = (capabilities: RunCapabilities): Field[] =>
+  Object.entries(ABSENT_WITHOUT).flatMap(([name, fields]) => (capabilities[name as Capability] ? [] : fields));
 
 export const gitlabDouble = (
   {
@@ -103,6 +116,7 @@ export const gitlabDouble = (
   }: DoubleOptions = {},
   world: World = WORLD,
 ): GitLabTransport => {
+  const { capabilities } = world;
   const withheld = new Set(unreachable.map(({ gid }) => gid));
   const ciHidden = new Set(ciUnreadable.map(({ gid }) => gid));
   const readable = <T extends { readonly gid: string }>(record: T | undefined): T | null =>
@@ -140,10 +154,12 @@ export const gitlabDouble = (
     );
 
   const profile = {
-    id: THE_SUBJECT_ID,
+    id: world.subjectId,
     username: world.username,
     name: 'A Test User',
-    avatarUrl: `${world.instanceUrl}/uploads/avatar.png`,
+    // GitLab answers a Gravatar for an account that uploaded no avatar, and no subject here uploaded one.
+    avatarUrl:
+      'https://secure.gravatar.com/avatar/0000000000000000000000000000000000000000000000000000000000000000?s=80&d=identicon',
     webUrl: `${world.instanceUrl}/${world.username}`,
     createdAt: `${world.year - 3}-01-01T00:00:00Z`,
     bio: '',
@@ -269,7 +285,7 @@ export const gitlabDouble = (
     return defaultFieldResolver(source, args, context, info);
   };
 
-  const rules = [...specifiedRules, absentFrom(absentFields)];
+  const rules = [...specifiedRules, absentFrom([...absentFields, ...absentWithout(capabilities)])];
   const gql = async <T>(source: string, variables: Record<string, unknown>): Promise<T> => {
     const document = parse(source);
     const invalid = validate(GITLAB_SCHEMA, document, rules);
@@ -300,7 +316,7 @@ export const gitlabDouble = (
   };
 
   const restProfile = {
-    id: Number(THE_SUBJECT_ID.split('/').pop()),
+    id: Number(world.subjectId.split('/').pop()),
     username: profile.username,
     name: profile.name,
     bio: profile.bio,
@@ -334,7 +350,9 @@ export const gitlabDouble = (
 
   const ROUTES: Readonly<Record<string, (ref: string) => unknown>> = {
     user: () => restProfile,
-    'personal_access_tokens/self': () => ({ granular: granularToken }),
+    'personal_access_tokens/self': () => ({
+      granular: granularToken || !capabilities.diffStats || !capabilities.assignedEpics,
+    }),
     'groups/:ref': (ref) => detailsOf(groups.get(ref), groupDetails),
     'projects/:ref': (ref) => detailsOf(projects.get(ref), projectDetails),
   };

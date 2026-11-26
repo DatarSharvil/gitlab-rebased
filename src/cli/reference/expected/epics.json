@@ -22,86 +22,14 @@
       "epicTypes": [
         "Assigned"
       ],
-      "id": "gid://gitlab/Epic/90000",
-      "groupId": "gid://gitlab/Group/2000",
-      "private": false,
-      "createdAt": "2026-12-25T03:37:00.000Z",
-      "closedAt": null,
-      "state": "opened",
-      "commentCount": 3,
-      "commentCounts": [
-        {
-          "author": "hugo-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-tran",
-          "numberOfComments": 1
-        }
-      ],
-      "confidential": false,
-      "title": "An ordinary epic title 90000",
-      "webUrl": "https://gitlab.example.com/groups/acme-platform-0/-/epics/90000",
-      "groupFullPath": "acme-platform-0",
-      "labels": []
-    },
-    {
-      "epicTypes": [
-        "Assigned"
-      ],
       "id": "gid://gitlab/Epic/90001",
       "groupId": "gid://gitlab/Group/2001",
       "private": false,
-      "createdAt": "2026-05-11T06:51:00.000Z",
+      "createdAt": "2026-10-17T23:28:00.000Z",
       "closedAt": null,
       "state": "opened",
-      "commentCount": 11,
-      "commentCounts": [
-        {
-          "author": "ada-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-ulloa",
-          "numberOfComments": 2
-        },
-        {
-          "author": "bo-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "hugo-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "bo-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "hugo-rios",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-rios",
-          "numberOfComments": 1
-        }
-      ],
+      "commentCount": 0,
+      "commentCounts": [],
       "confidential": false,
       "title": "An ordinary epic title 90001",
       "webUrl": "https://gitlab.example.com/groups/acme-frontend-1/-/epics/90001",
@@ -109,5 +37,18 @@
       "labels": []
     }
   ],
-  "privateEpics": []
+  "privateEpics": [
+    {
+      "epicTypes": [
+        "Assigned"
+      ],
+      "id": "gid://gitlab/Epic/90000",
+      "groupId": "gid://gitlab/Group/2000",
+      "private": true,
+      "createdAt": "2026-08-07T16:24:00.000Z",
+      "closedAt": null,
+      "state": "opened",
+      "commentCount": 7
+    }
+  ]
 }

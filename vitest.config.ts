@@ -20,8 +20,6 @@ export default defineConfig({
         'src/service/testing/**',
         'src/web/testing/**',
         'src/**/*_double.ts',
-        'src/cli/fixtures/builders.ts',
-        'src/cli/fixtures/world.ts',
         'src/**/*.stories.ts',
       ],
       thresholds: {
