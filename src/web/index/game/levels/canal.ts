@@ -5,7 +5,18 @@ import { nounOf } from '../../levelCopy';
 import { CANAL_BRANCHES, type StoryLevel } from '../../storyLevels';
 import { glowAt, mist, rays, soft } from '../atmosphere';
 import { CANAL_SOUNDS, pipePitch } from '../canalSound';
-import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
+import {
+  type Declared,
+  declared,
+  glitch,
+  type Landmark,
+  type Level,
+  landmark,
+  type Play,
+  pin,
+  sound,
+  toast,
+} from '../engine';
 import { contextOf, ditherV } from '../kitDither';
 import { B, COLD, clamp, HC, type Hex, lerp, mixc, NIGHT_V, rgba, STONE, Vb } from '../kitPalette';
 import type { Frame, Point } from '../level';
@@ -52,6 +63,7 @@ const GAPS = [34, 112, 60, 204, 124] as const;
 const WALKS = [84, 92, 120, 110, 84] as const;
 const LEVEL_WIDTH = 3.1;
 const REACH = 14;
+const MOUTH_CLEAR = 10;
 const POUR = 2.2;
 const RISE = 0.45;
 const DRIFT = 46;
@@ -588,25 +600,36 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Declare
       const ch = play.runner;
       const reached = (b: Branch) => b.changes > 0 && ch.x > b.x - b.w / 2 - REACH;
       const poured = () => level.branches.reduce((sum, b) => sum + (b.pour >= 1 ? b.changes : 0), 0);
+      const markOf = (b: Branch, i: number): Landmark => ({
+        id: `branch-${i}`,
+        text: `${formatFigure(b.changes)} ${nounOf(b.changes, toasts.each)}`,
+        x: b.x,
+        y: level.geometry.PY,
+        top: level.mouth - MOUTH_CLEAR,
+        reach: b.w / 2,
+      });
       if (level.relaid) {
         level.relaid = false;
-        for (const b of level.branches)
-          if (reached(b)) Object.assign(b, { open: true, at: level.drift - FLOATS * SPACING, pour: 1 });
+        level.branches.forEach((b, i) => {
+          if (!reached(b)) return;
+          Object.assign(b, { open: true, at: level.drift - FLOATS * SPACING, pour: 1 });
+          pin(play, markOf(b, i));
+        });
         level.rise = poured() / Math.max(1, total);
         level.flood = level.done ? 1 : 0;
         level.open = level.done ? 1 : 0;
         if (level.done) level.counted = total;
       }
-      for (const b of level.branches) {
+      level.branches.forEach((b, i) => {
         if (!b.open && reached(b)) {
           b.open = true;
           b.at = level.drift;
           glitch(play, 1);
-          toast(play, `${formatFigure(b.changes)} ${nounOf(b.changes, toasts.each)}`);
-          sound(play, CANAL_SOUNDS.pipe, pipePitch(level.branches.indexOf(b)));
+          landmark(play, markOf(b, i));
+          sound(play, CANAL_SOUNDS.pipe, pipePitch(i));
         }
         if (b.open) b.pour = Math.min(1, b.pour + dt * POUR);
-      }
+      });
       level.rise = Math.min(poured() / Math.max(1, total), level.rise + dt * RISE);
       const opened = level.branches.filter((b) => b.open).length;
       level.layerShare = TRICKLE + (1 - TRICKLE) * (opened / Math.max(1, level.branches.length));

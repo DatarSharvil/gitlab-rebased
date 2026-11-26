@@ -599,6 +599,7 @@ onUnmounted(() => {
 .gated > .story-game :deep(.caption),
 .gated > .story-game :deep(.pad),
 .gated > .story-game :deep(.tips),
+.gated > .story-game :deep(.labels),
 .gated > .story-game :deep(.invite-pill),
 .gated > .story-game :deep(.rotate),
 .opening > .story-game :deep(.rotate) {
@@ -608,6 +609,7 @@ onUnmounted(() => {
   visibility: hidden;
 }
 .wiping > .story-game :deep(.tips),
+.wiping > .story-game :deep(.labels),
 .wiping > .story-game :deep(.caption),
 .wiping > .story-game :deep(.invite-pill) {
   visibility: hidden;
