@@ -1,14 +1,16 @@
-import { attempt, type Remembering, SEEN_KEY } from './storage';
+import { kept, type Remembering } from '../../index/kept';
+
+export const SEEN_KEY = 'rebased:bug-run:seen-title';
 
 export type Context = 'play' | 'gather';
 
 export type Phase = 'title' | 'playing' | 'paused' | 'ending' | 'over' | 'still';
 
 export const opensOn = (context: Context, storage: () => Remembering): Extract<Phase, 'title' | 'playing'> =>
-  context === 'gather' && attempt(() => storage().getItem(SEEN_KEY), null) ? 'playing' : 'title';
+  context === 'gather' && kept(SEEN_KEY, storage).get() ? 'playing' : 'title';
 
 export const markSeen = (context: Context, storage: () => Remembering): void => {
-  if (context === 'gather') attempt(() => storage().setItem(SEEN_KEY, '1'), undefined);
+  if (context === 'gather') kept(SEEN_KEY, storage).set('1');
 };
 
 export type OpenedFrom = 'opening' | 'paused' | 'over';

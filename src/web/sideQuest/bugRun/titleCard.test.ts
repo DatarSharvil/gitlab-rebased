@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { Remembering } from '../../index/kept';
 import { memoryStorage } from '../../testing/memoryStorage';
-import type { Remembering } from './storage';
 import { markSeen, opensOn, wayOut } from './titleCard';
 
 describe('the phase a round of Bug run opens on', () => {
@@ -36,8 +36,8 @@ describe('the phase a round of Bug run opens on', () => {
 
   it.each([
     ['that throws on reaching it', () => thrown()],
-    ['that throws on reading it', () => ({ getItem: thrown, setItem: thrown })],
-    ['that reads but throws on writing', () => ({ getItem: () => null, setItem: thrown })],
+    ['that throws on reading it', () => ({ getItem: thrown, setItem: thrown, removeItem: thrown })],
+    ['that reads but throws on writing', () => ({ getItem: () => null, setItem: thrown, removeItem: thrown })],
   ])('is the title card on the loader of a browser whose storage is one %s', (_, storage: () => Remembering) => {
     markSeen('gather', storage);
 

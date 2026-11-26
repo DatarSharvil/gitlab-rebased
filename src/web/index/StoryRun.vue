@@ -174,8 +174,8 @@ const arrivalAt = (index: number) => {
 
 const reached = (level: StoryLevel | undefined, index: number) => {
   const kept = level && levelKept(level.id, index, invitation.value !== undefined);
-  if (kept) leftHere.value.keep(kept);
-  else leftHere.value.forget();
+  if (kept) leftHere.value.set(kept);
+  else leftHere.value.remove();
 };
 
 const handle = (events: RunEvent[]) => {
@@ -435,7 +435,7 @@ onMounted(() => {
       stories.value.map(({ id }) => id),
     );
   finished.value = finishedHere.value.has();
-  const leftId = leftHere.value.at();
+  const leftId = leftHere.value.get();
   const left = stories.value.findIndex(({ id }) => id === leftId);
   if (startScreen && left >= 0) leftAt.value = left;
   const spent = startScreen ? fromLoader(window.location) : undefined;
@@ -465,7 +465,7 @@ watch(phase, (now) => {
   if (now !== 'ended') return;
   finishedHere.value.mark();
   finished.value = true;
-  leftHere.value.forget();
+  leftHere.value.remove();
   leftAt.value = undefined;
   if (!skipped.value) measure('story_complete', { content_type: 'story' });
 });
