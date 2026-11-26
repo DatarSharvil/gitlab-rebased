@@ -3,8 +3,7 @@ import { action } from 'storybook/actions';
 import { computed, h } from 'vue';
 import { memoryStorage } from '../../testing/memoryStorage';
 import BugRun from './BugRun.vue';
-import { SEEN_KEY } from './storage';
-import type { Context } from './titleCard';
+import { type Context, SEEN_KEY } from './titleCard';
 import { TUNING, type Tuning } from './world';
 
 type TuningKey = keyof Tuning;

@@ -6,6 +6,7 @@ import RebasedButton from '../../components/rebased/RebasedButton.vue';
 import { frameLoop } from '../../index/game/frameLoop';
 import { controlFor, ownsKeys } from '../../index/game/input';
 import { RUNNER_SOUNDS, runnerSounds } from '../../index/game/runnerSound';
+import { kept, type Remembering } from '../../index/kept';
 import { soundSwitch } from '../../index/soundSwitch';
 import TouchPad from '../../index/TouchPad.vue';
 import '../../index/game/gameButtons.css';
@@ -15,7 +16,6 @@ import { BUG_RUN_SOUNDS, heard, type Seen, seen, swarmShare } from './bugRunSoun
 import { createEffects, drawIcon, drawWorld, type Effects, ICON, type Icon, react, stepEffects } from './draw';
 import PanelCard from './PanelCard.vue';
 import RoundOver from './RoundOver.vue';
-import { attempt, BEST_KEY, type Remembering } from './storage';
 import { type Context, markSeen, type OpenedFrom, opensOn, type Phase, wayOut } from './titleCard';
 import {
   advance,
@@ -65,7 +65,8 @@ const props = withDefaults(
 const emit = defineEmits<{ 'start-run': []; leave: [] }>();
 
 const storage = () => props.storage ?? localStorage;
-const best = ref(attempt(() => Number(storage().getItem(BEST_KEY)) || 0, 0));
+const bestKept = kept('rebased:bug-run:best', storage);
+const best = ref(Number(bestKept.get()) || 0);
 
 const mediaReduced = useReducedMotion();
 const reduced = computed(() => props.reducedMotion || mediaReduced.value);
@@ -181,7 +182,7 @@ const finish = () => {
   sounds.play(newBest.value ? BUG_RUN_SOUNDS.best : BUG_RUN_SOUNDS.over);
   if (newBest.value) {
     best.value = score.value;
-    attempt(() => storage().setItem(BEST_KEY, String(score.value)), undefined);
+    bestKept.set(String(score.value));
   }
   focusMain();
 };
