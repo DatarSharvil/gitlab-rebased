@@ -60,7 +60,8 @@ const flashed = computed(() => (headlineLands(story) ? landed.value : 0));
 <template>
   <div class="caption" :class="{ band, listed: moment.length > 0 }">
     <p class="eyebrow">
-      <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em v-if="story.code">{{ story.code }}</em>
+      <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><small>{{ story.about }}</small
+      ><em v-if="story.code">{{ story.code }}</em>
     </p>
     <h2 :key="`payoff-${flashed}`" :class="{ landed: flashed > 0 }"><CaptionPhrases :phrases="caption.headline" /></h2>
     <p v-if="caption.body.length" class="body"><CaptionPhrases :phrases="caption.body" /></p>
@@ -110,7 +111,20 @@ const flashed = computed(() => (headlineLands(story) ? landed.value : 0));
 .eyebrow span {
   color: var(--fg);
 }
+.eyebrow small {
+  min-width: 0;
+  margin-left: -6px;
+  overflow: hidden;
+  font-size: inherit;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.eyebrow small::before {
+  content: "· " / "";
+}
 .eyebrow em {
+  flex-shrink: 0;
   font-style: normal;
   font-size: 10px;
 }
@@ -239,6 +253,9 @@ p.counter.step :deep(b) {
   .eyebrow {
     margin-bottom: 8px;
   }
+  .eyebrow small {
+    display: none;
+  }
   h2 {
     font-size: clamp(26px, 7.6vw, 40px);
   }
@@ -268,6 +285,9 @@ p.counter.step :deep(b) {
   .eyebrow {
     margin-bottom: 6px;
     font-size: 9px;
+  }
+  .eyebrow small {
+    display: none;
   }
   h2 {
     font-size: clamp(20px, 7.2vh, 34px);

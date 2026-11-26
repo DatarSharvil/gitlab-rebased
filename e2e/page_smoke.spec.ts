@@ -497,6 +497,25 @@ test.describe('every published page', () => {
       expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
     });
 
+    test('says what the next level is about on its card, then beside its name, but on a phone only its name', async ({
+      page,
+    }) => {
+      await started(page);
+      await page.getByRole('button', { name: 'Skip level', exact: true }).click();
+      const onTheCard = page.locator('.card.on small');
+      await expect(onTheCard).not.toBeEmpty();
+      const about = (await onTheCard.textContent()) ?? '';
+
+      await expect(page.locator('.caption .eyebrow i')).toHaveText('02');
+      const besideTheName = page.locator('.caption .eyebrow small');
+      await expect(besideTheName).toHaveText(about);
+      await expect(besideTheName).toBeVisible();
+
+      await page.setViewportSize({ width: 375, height: 812 });
+      await expect(besideTheName).toBeHidden();
+      await expect(page.locator('.caption .eyebrow span')).toBeVisible();
+    });
+
     test('opens the reader’s profile from Boot’s caption in a new tab, then hands Space back to the runner', async ({
       page,
       context,
