@@ -5,7 +5,6 @@ import {
   type DisclosureItem,
   type DisclosurePlacement,
   disclosureItemClasses,
-  PLACEMENTS,
 } from './disclosureDropdown';
 import RebasedButton from './RebasedButton.vue';
 import RebasedIcon from './RebasedIcon.vue';
@@ -21,6 +20,11 @@ const {
   placement?: DisclosurePlacement;
   toggleClass?: string;
 }>();
+
+const PLACEMENTS: Record<DisclosurePlacement, string> = {
+  'bottom-start': 'gl-absolute gl-left-0 gl-top-full gl-mt-3 gl-z-4',
+  'bottom-end': 'gl-absolute gl-right-0 gl-top-full gl-mt-3 gl-z-4',
+};
 
 const id = useId();
 const open = ref(false);
