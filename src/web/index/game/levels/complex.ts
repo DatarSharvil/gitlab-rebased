@@ -3,13 +3,14 @@ import { rng } from '~/shared/seededRandom';
 import { CEILINGS } from '../../levelObjects';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, soft } from '../atmosphere';
-import { COMPLEX_SOUNDS, towerPitch } from '../complexSound';
+import { COMPLEX_SOUNDS } from '../complexSound';
 import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
 import { contextOf } from '../kitDither';
 import { AMB, eo, mixc, NIGHT_V, Vb } from '../kitPalette';
 import type { Frame } from '../level';
 import { bead, concrete, dlink, hazard, padDraw, type Screen, termFill, terminal } from '../materials';
 import { type G2, rect } from '../paint';
+import { stepPitch } from '../runnerSound';
 import { intBack, interior, washAll } from '../scenery';
 import { RW } from '../view';
 
@@ -162,7 +163,7 @@ export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Decla
       for (const t of level.towers) {
         if (!t.on && Math.abs(ch.x - t.x - t.w / 2) < 40) {
           t.on = true;
-          sound(play, COMPLEX_SOUNDS.tower, towerPitch(level.towers.indexOf(t)));
+          sound(play, COMPLEX_SOUNDS.tower, stepPitch(level.towers.indexOf(t)));
         }
         if (t.on) {
           t.lit = Math.min(1, t.lit + dt * 1.4);

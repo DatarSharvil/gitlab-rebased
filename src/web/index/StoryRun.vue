@@ -9,7 +9,7 @@ import { type DeepLink, deepLinkOf, fromLoader } from './deepLink';
 import EndScreen from './EndScreen.vue';
 import './game/gameTokens.css';
 import { finishedRun } from './finishedRun';
-import { CARD_SOUNDS, cardPitch } from './game/cardSound';
+import { CARD_SOUNDS } from './game/cardSound';
 import type { Declared } from './game/engine';
 import { type BeamedOut, drawFinale, type Finale, finaleOf } from './game/finale';
 import { frameLoop } from './game/frameLoop';
@@ -38,7 +38,7 @@ import {
   startRun,
   stepRun,
 } from './game/run';
-import { runnerSounds } from './game/runnerSound';
+import { progressPitch, runnerSounds } from './game/runnerSound';
 import { cssSize, fitView as fitted, sameView, type View } from './game/view';
 import {
   drawWipe,
@@ -192,7 +192,7 @@ const sync = () => {
   const shown = run.wipe?.card ?? false;
   if (card.value.shown === shown) return;
   card.value = { ...card.value, shown };
-  if (shown) sounds.play(CARD_SOUNDS.card, cardPitch(run.wipe?.to ?? run.index, levels.length));
+  if (shown) sounds.play(CARD_SOUNDS.card, progressPitch(run.wipe?.to ?? run.index, levels.length));
   else if (run.phase !== 'ended') sounds.play(CARD_SOUNDS.wipeOut);
 };
 

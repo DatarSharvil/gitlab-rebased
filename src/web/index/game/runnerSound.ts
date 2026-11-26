@@ -49,6 +49,11 @@ const D4 = 293.66;
 /** The runner's scale: the yo pentatonic on D, counted in scale steps up from D4. */
 export const note = (step: number) => D4 * 2 ** (Math.floor(step / YO.length) + (YO[step % YO.length] ?? 0) / 12);
 
+export const stepPitch = (step: number) => note(Math.max(0, step) % YO.length) / note(0);
+
+export const progressPitch = (done: number, of: number) =>
+  note(Math.min(7, Math.floor((8 * Math.max(0, done)) / Math.max(1, of)))) / note(0);
+
 /** How far up a collect sounds: a semitone for each collectible held, as the scarf lights. */
 export const collectedPitch = (got: number) => 2 ** ((Math.max(1, got) - 1) / 12);
 

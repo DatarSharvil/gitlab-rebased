@@ -87,9 +87,6 @@ const hands: Voice[] = [
   ),
 ];
 
-/** A block sounds higher the further the light has spread through the walls, eight steps in all. */
-export const blockPitch = (lit: number, of: number) => note(Math.floor((8 * lit) / Math.max(1, of))) / note(0);
-
 const TEMPO = 130;
 
 export const CAMP_SOUNDS = {

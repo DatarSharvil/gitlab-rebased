@@ -10,6 +10,7 @@ import { AMB, B, eo, mixc, NIGHT_V, Vb, WOOD } from '../kitPalette';
 import type { Frame, Plat } from '../level';
 import { padDraw, rock, type Screen, slab, termFill, terminal } from '../materials';
 import { type G2, rect } from '../paint';
+import { stepPitch } from '../runnerSound';
 import {
   cliff,
   drawFar,
@@ -23,7 +24,7 @@ import {
   waterC,
   wrapX,
 } from '../scenery';
-import { housePitch, STILT_VILLAGE_SOUNDS } from '../stiltVillageSound';
+import { STILT_VILLAGE_SOUNDS } from '../stiltVillageSound';
 import { RW } from '../view';
 import { drawSplash, waterFall } from '../water';
 
@@ -231,7 +232,7 @@ export const stiltVillage = (
           if (h.i === 0 && story.closest) {
             toast(play, `@${story.closest.username} · ${countOf(story.closest.exchanges, 'exchange')}`);
             sound(play, STILT_VILLAGE_SOUNDS.closest);
-          } else sound(play, STILT_VILLAGE_SOUNDS.house, housePitch(h.i));
+          } else sound(play, STILT_VILLAGE_SOUNDS.house, stepPitch(h.i));
         }
         if (h.on) {
           h.lit = Math.min(1, h.lit + dt * 0.9);

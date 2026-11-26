@@ -1,5 +1,5 @@
 import { A, B, D, E, synth } from '~/web/index/game/levelSound';
-import { note, type RunnerSound, scatter, type Voice } from '~/web/index/game/runnerSound';
+import { type RunnerSound, scatter, type Voice } from '~/web/index/game/runnerSound';
 import { GATE, GATE_BEAT } from '~/web/index/gateSound';
 import type { Gathering } from './runShown';
 
@@ -40,10 +40,6 @@ export const loadingShare = (gathering: Gathering): number => {
   if (gathering.until !== undefined) return 0.2;
   return Math.round((0.4 + 0.6 * (gathering.of === 0 ? 0 : gathering.done / gathering.of)) * 20) / 20;
 };
-
-/** A set fetched sounds higher the further the run has come, eight scale steps from none to all. */
-export const setPitch = (done: number, of: number) =>
-  note(Math.min(7, Math.floor((8 * done) / Math.max(1, of)))) / note(0);
 
 export const GATE_SOUNDS = {
   ambient: GATE.ambient,

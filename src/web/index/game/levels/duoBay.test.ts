@@ -3,8 +3,10 @@ import { STORY_CONTEXT, storyOf } from '../../../testing/storyOf';
 import { toasts } from '../../../testing/toasts';
 import { DUO_CASES, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
+import { DUO_BAY_SOUNDS } from '../duoBaySound';
 import { createPlay } from '../engine';
 import { driven, playLevel } from '../playLevel';
+import { stepPitch } from '../runnerSound';
 import { duoBay } from './duoBay';
 import { duoBayRoute } from './duoBayRoute';
 
@@ -32,6 +34,15 @@ describe('Duo bay', () => {
       expect(toasts(play)).toEqual(['Chorus read']);
     },
   );
+
+  it('sounds each printed letter on the scale step its five bits count to, five steps round', () => {
+    const play = playLevel(levelOf(DUO_CASES.reviewed), duoBayRoute(), 30);
+    const pitches = play.events.flatMap((event) =>
+      event.kind === 'sound' && event.sound === DUO_BAY_SOUNDS.letter ? [event.pitch] : [],
+    );
+
+    expect(pitches).toEqual([0, 1, 0, 2, 1, 0, 1, 3, 4, 1].map(stepPitch));
+  });
 
   it("spells Duo's line and the reader's handle along the tape, padded or cut to its letters", () => {
     expect(levelOf(DUO_CASES.reviewed).tape).toBe('REVIEWED BY ');
