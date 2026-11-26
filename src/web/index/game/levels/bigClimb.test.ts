@@ -86,6 +86,25 @@ describe('The big climb', () => {
     ]);
   });
 
+  it('names a month stone again when the runner leaves it and comes back, after a lift ride too', () => {
+    const level = levelOf(FIXTURES.guardian.figures);
+    const play = createPlay(level);
+    const [jan] = level.stones;
+    if (!jan) throw new Error('no January stone');
+    const standOn = (x: number, y: number) => {
+      Object.assign(play.runner, { x, y, vx: 0, vy: 0, air: 0 });
+      driven(play, stand, 0.5);
+    };
+    driven(play, liftRoute(), 30, onSummit);
+    driven(play, walkLeft, 10, onFloor);
+    for (let visit = 0; visit < 2; visit++) {
+      standOn(jan.x + jan.w / 2, jan.y);
+      standOn(jan.x + jan.w / 2 + 200, play.level.geometry.PY);
+    }
+
+    expect(toasts(play).filter((text) => text.startsWith('Jan ·'))).toEqual(['Jan · 2 changes', 'Jan · 2 changes']);
+  });
+
   it('rides the lift back to the summit after climbing from the floor to the Summit flag below a raised November peak', () => {
     const story = storyOf('big-climb', FIXTURES.engine.figures);
     const months = [14, 16, 19, 21, 22, 18, 20, 24, 27, 20, 34, 16];

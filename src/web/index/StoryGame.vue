@@ -261,7 +261,8 @@ const placeLabels = (now: Play) => {
       { width: shown.offsetWidth, height: shown.offsetHeight },
     ]),
   );
-  const toasting = toast.value && (reduced.value || performance.now() < toastUntil) ? toastMark : undefined;
+  const toastShown = !!toast.value && (reduced.value || performance.now() < toastUntil);
+  const toasting = toastShown ? toastMark : undefined;
   const { left, top } = worldOrigin(element);
   const seen = now.labels.flatMap((mark) => {
     const size = sizes.get(mark.id);
@@ -273,7 +274,7 @@ const placeLabels = (now: Play) => {
   const runner = runnerBox(now, element);
   const placed = pinnedLabels(
     seen,
-    [...captionLines(element), runner, ...boxOf(element, '.hud .toast.placed, .tips .tip')],
+    [...captionLines(element), runner, ...boxOf(element, toastShown ? '.hud .toast.placed, .tips .tip' : '.tips .tip')],
     toastFrame(element),
     (runner.left + runner.right) / 2,
   );
@@ -735,7 +736,7 @@ onUnmounted(() => {
   text-overflow: ellipsis;
 }
 .label.shown {
-  visibility: visible;
+  visibility: inherit;
   animation: label 0.4s steps(4) both;
 }
 @keyframes label {
