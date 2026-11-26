@@ -40,12 +40,8 @@ const flashed = computed(() => (headlineLands(story) ? landed.value : 0));
       <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em v-if="story.code">{{ story.code }}</em>
     </p>
     <h2 :key="`payoff-${flashed}`" :class="{ landed: flashed > 0 }"><CaptionPhrases :phrases="caption.headline" /></h2>
-    <p v-if="caption.body.length || caption.moment.length" :class="['body', { 'with-moment': caption.moment.length }]">
-      <span v-if="caption.body.length" class="said"><CaptionPhrases :phrases="caption.body" /></span>
-      <span v-if="caption.moment.length"
-        >{{ caption.body.length ? ' ' : '' }}<CaptionPhrases :phrases="caption.moment" /></span
-      >
-    </p>
+    <p v-if="caption.body.length" class="body"><CaptionPhrases :phrases="caption.body" /></p>
+    <p v-if="caption.moment.length" class="body moment"><CaptionPhrases :phrases="caption.moment" /></p>
     <p v-if="caption.counter.length" :key="`step-${steps}`" :class="['counter', { step: steps > 0 }]">
       <CaptionPhrases :phrases="caption.counter" />
     </p>
@@ -227,11 +223,10 @@ p.counter.step :deep(b) {
     top: calc(34px + var(--st));
   }
   .eyebrow,
-  p.body:not(.with-moment),
-  p.body .said {
+  p.body:not(.moment) {
     display: none;
   }
-  p.body.with-moment {
+  p.moment {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
