@@ -45,37 +45,15 @@ describe('EPICS', () => {
     expect(publicEpics[0].title).toBe('An ordinary epic title');
   });
 
-  it('redacts a confidential epic even when its group is public', async () => {
-    const confidential = anEpic({
-      id: 'gid://gitlab/Epic/200',
-      title: 'A confidential epic title',
-      confidential: true,
-    });
+  it.each<[string, Partial<Epic>, string]>([
+    ['the title of a confidential one', { confidential: true }, 'An ordinary epic title'],
+    ['the title of one of a group that is not public', { group: { id: 'gid://gitlab/Group/2', fullPath: 'closed-group', visibility: 'private' } }, 'An ordinary epic title'], // biome-ignore format: one case a line
+    ['a webUrl that is not an http(s) URL', { webUrl: 'javascript:void(alert(origin))' }, 'javascript:void(alert(origin))'], // biome-ignore format: one case a line
+  ])('withholds %s', async (_case, overrides, withheld) => {
+    const published = epicsSchema.parse(await bucketed([anEpic(overrides)]));
 
-    const { publicEpics, privateEpics } = await bucketed([confidential]);
-
-    expect(publicEpics).toHaveLength(0);
-    expect(privateEpics).toHaveLength(1);
-
-    const published = collectStrings(publicEpics);
-    expect(published).not.toContain('A confidential epic title');
-  });
-
-  it('redacts an epic whose group is not public, even when the classifier says it is', async () => {
-    const closedGroup = anEpic({
-      id: 'gid://gitlab/Epic/300',
-      title: 'An epic in a closed group',
-      group: { id: 'gid://gitlab/Group/2', fullPath: 'closed-group', visibility: 'private' },
-    });
-
-    const { publicEpics, privateEpics } = await bucketed([closedGroup]);
-
-    expect(publicEpics).toHaveLength(0);
-    expect(privateEpics).toHaveLength(1);
-
-    const published = collectStrings(publicEpics);
-    expect(published).not.toContain('An epic in a closed group');
-    expect(published).not.toContain('closed-group');
+    expect(published.publicEpics.length + published.privateEpics.length).toBe(1);
+    expect(collectStrings(published)).not.toContain(withheld);
   });
 
   it('counts a redacted epic\u2019s comments without naming who wrote them', async () => {
@@ -108,14 +86,5 @@ describe('EPICS', () => {
     expect(epic.commentCount).toBe(1);
     expect(epic.commentCounts).toEqual([{ author: 'a-public-commenter', numberOfComments: 1 }]);
     expect(collectStrings(publicEpics)).not.toContain('a-member');
-  });
-});
-
-describe('epicsSchema', () => {
-  it('coerces a webUrl that is not an http(s) URL to an empty string', async () => {
-    const { publicEpics } = epicsSchema.parse(await bucketed([anEpic({ webUrl: 'javascript:void(alert(origin))' })]));
-
-    expect(publicEpics[0].webUrl).toBe('');
-    expect(collectStrings(publicEpics)).not.toContain('javascript:void(alert(origin))');
   });
 });

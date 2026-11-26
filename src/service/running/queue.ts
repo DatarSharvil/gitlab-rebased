@@ -54,7 +54,7 @@ const SESSIONS_LAST_AT_MOST_MS = 86_400_000;
 
 const COOLDOWN_MS = 600_000;
 
-const RESUMES_EVERY_MS = 60_000;
+export const RESUMES_EVERY_MS = 60_000;
 
 const QUIET_FOR_MS = 3 * RESUMES_EVERY_MS;
 
@@ -408,14 +408,6 @@ export const theRunQueue = async (): Promise<RunQueue | undefined> => {
   if ('withheld' in account) return undefined;
   queue ??= aRunQueue(account.transport, theStore(), runsAtOnce(), Date.now, theMeters, account.pause);
   return queue;
-};
-
-/** Cloud Run starts a new revision's instance before it stops the old one, which records its runs as stopped then. */
-export const runsResumed = async (): Promise<void> => {
-  await theRunQueue()
-    .then((running) => running?.resume())
-    .catch((cause: unknown) => theStoreHealth.failed(cause));
-  setTimeout(runsResumed, RESUMES_EVERY_MS).unref();
 };
 
 export const runsStopped = async (): Promise<void> => {

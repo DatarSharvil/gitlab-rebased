@@ -292,7 +292,7 @@ instance that does not answer is a refusal.
 **Jar** — the one cookie a signed-in browser carries, in `src/service/session/jar.ts`: an opaque reference to a
 session, written `HttpOnly` by the server. The authorisation is held in the store against a digest of it, the token
 sealed under `REBASED_SESSION_KEY` by `src/service/session/sealing.ts`, for as long as token info says the token has
-left and at most a day, or until signing out. `sessionsLapsed` deletes a lapsed one within ten minutes. The
+left and at most a day, or until signing out. The service deletes a lapsed one within ten minutes. The
 reference names a session and never whose it is.
 
 **Rationing** — what the service lets itself ask the instance, in `src/service/serving/rationing.ts`,

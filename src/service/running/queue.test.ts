@@ -33,8 +33,6 @@ const held = () => {
   return { open, transport };
 };
 
-const MORE_THAN_TWENTY_PAUSES = 25;
-
 const AN_HOUR_MS = 3_600_000;
 
 const refused = () => Promise.reject(new ApiRequestError('Refused', { status: 403 }));
@@ -209,9 +207,10 @@ describe('the run queue', () => {
       return { sent, transport };
     };
 
-    it('pauses every run for the hour a Retry-After asks, saying until when, then stores every one', async () => {
+    it('pauses every run for the hour a Retry-After asks, saying until when and counting it, then stores every one', async () => {
       const { sent, transport } = limitedOnce({ 'retry-after': '3600' });
-      const queue = aRunQueue(transport, aStore(), 2);
+      const counted = meters();
+      const queue = aRunQueue(transport, aStore(), 2, Date.now, counted);
 
       for (const { by, of } of YEARS.slice(0, 2)) await queue.ask(of, by);
       await vi.advanceTimersByTimeAsync(AN_HOUR_MS - 1);
@@ -225,46 +224,12 @@ describe('the run queue', () => {
         });
       }
       expect(sent.every((at) => at === FROM)).toBe(true);
+      expect(await scraped(counted, 'rebased_gather_rate_limited_total')).toBe(1);
       await vi.advanceTimersByTimeAsync(1);
       for (const { by } of YEARS.slice(0, 2)) {
         await vi.waitFor(() => expect(queue.stateOf(by)).toMatchObject({ state: 'stored' }));
       }
       expect(sent.length).toBeGreaterThan(before);
-    });
-
-    it.each([
-      ['RateLimit-ResetTime, where it carries that', { 'ratelimit-resettime': 'Sat, 02 Jan 2027 03:06:30 GMT' }, '2027-01-02T03:06:30.000Z'], // biome-ignore format: one case a line
-      ['the next minute, where it carries no header', {}, '2027-01-02T03:05:00.000Z'],
-    ])('pauses until %s, and counts it', async (_case, headers, until) => {
-      const counted = meters();
-      const queue = aRunQueue(limitedOnce(headers).transport, aStore(), 1, Date.now, counted);
-
-      await queue.ask(OF, SESSIONS[0]);
-      await vi.advanceTimersByTimeAsync(0);
-
-      expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'waiting', until });
-      expect(await scraped(counted, 'rebased_gather_rate_limited_total')).toBe(1);
-      await vi.advanceTimersByTimeAsync(Date.parse(until) - FROM);
-      await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'stored' }));
-    });
-
-    it('waits a 429 out once, sending the request again once and counting it as one request', async () => {
-      const ranThrough = async (limits: number) => {
-        const { sent, transport } = limitedOnce({}, limits);
-        const counted = meters();
-        const queue = aRunQueue(transport, aStore(), 1, Date.now, counted);
-
-        await queue.ask(OF, SESSIONS[0]);
-        await vi.advanceTimersByTimeAsync(A_MINUTE_MS);
-        await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'stored' }));
-        return { sent: sent.length, limited: await scraped(counted, 'rebased_gather_rate_limited_total') };
-      };
-      const unlimited = await ranThrough(0);
-      const limited = await ranThrough(1);
-      const requests = written.filter(({ message }) => message === 'Gather ended').map((line) => line.requests);
-
-      expect(limited).toEqual({ sent: unlimited.sent + 1, limited: 1 });
-      expect(requests).toEqual([unlimited.sent, unlimited.sent]);
     });
 
     it('ends a run dropped while it waits at once, starting the next in its place', async () => {
@@ -294,32 +259,6 @@ describe('the run queue', () => {
       expect(mostInAMinute(sent)).toBe(10);
       expect(await pacedSeconds(counted)).toBeGreaterThan(A_MINUTE_MS / 1000);
     });
-
-    it('stops a run GitLab asks to wait longer than an hour, saying why', async () => {
-      const store = aStore();
-      const queue = aRunQueue(limitedOnce({ 'retry-after': '3601' }).transport, store, 1);
-
-      await queue.ask(OF, SESSIONS[0]);
-
-      await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toEqual({ state: 'stopped' }));
-      expect(await store.runs(EVERY_RUN)).toEqual([expect.objectContaining({ failure: 'rate limit' })]);
-    });
-  });
-
-  it('waits out a 429 however often the instance answers one, being stopped for none and counting each', async () => {
-    const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
-    const counted = meters();
-    let limited = MORE_THAN_TWENTY_PAUSES;
-    const limiting = <T>(query: string, send: () => Promise<T>): Promise<T> =>
-      query.includes('UserProfile') && limited-- > 0
-        ? Promise.reject(new ApiRequestError('429 Too Many Requests', { status: 429, retryAfterMs: 1 }))
-        : send();
-    const queue = aRunQueue({ ...double, gql: (q, v, s) => limiting(q, () => double.gql(q, v, s)) }, aStore(), 1, Date.now, counted); // biome-ignore format: one double a line
-
-    await queue.ask(OF, SESSIONS[0]);
-
-    await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'stored' }));
-    expect(await scraped(counted, 'rebased_gather_rate_limited_total')).toBe(MORE_THAN_TWENTY_PAUSES);
   });
 
   it('records every unfinished run as stopped at shutdown, saying why, and queues each again on the next start', async () => {

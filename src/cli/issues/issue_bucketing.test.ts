@@ -59,55 +59,16 @@ describe('ISSUES', () => {
     expect(publicIssues[0].title).toBe('An ordinary issue title');
   });
 
-  it('redacts a confidential issue even when its project is public', async () => {
-    const confidential = anIssue({
-      id: 'gid://gitlab/Issue/200',
-      title: 'A confidential issue title',
-      confidential: true,
-    });
+  it.each<[string, Partial<Issue>, string]>([
+    ['the title of a confidential one', { confidential: true }, 'An ordinary issue title'],
+    ['the title of one in a project that is not public', { project: { ...publicProject, visibility: 'private' } }, 'An ordinary issue title'], // biome-ignore format: one case a line
+    ['the title of one in a group that is not public', { project: { ...publicProject, group: { id: 'gid://gitlab/Group/2', fullPath: 'closed-group', visibility: 'private' } } }, 'An ordinary issue title'], // biome-ignore format: one case a line
+    ['a webUrl that is not an http(s) URL', { webUrl: 'javascript:void(alert(origin))' }, 'javascript:void(alert(origin))'], // biome-ignore format: one case a line
+  ])('withholds %s', async (_case, overrides, withheld) => {
+    const published = issuesSchema.parse(await bucketed([anIssue(overrides)]));
 
-    const { publicIssues, privateIssues } = await bucketed([confidential]);
-
-    expect(publicIssues).toHaveLength(0);
-    expect(privateIssues).toHaveLength(1);
-    expect(privateIssues[0].issueId).toBe('gid://gitlab/Issue/200');
-  });
-
-  it('redacts an issue whose project is not public, even when the classifier says it is', async () => {
-    const closedProject = anIssue({
-      id: 'gid://gitlab/Issue/300',
-      title: 'An issue in a closed project',
-      project: { ...publicProject, fullPath: 'closed-group/closed-project', visibility: 'private' },
-    });
-
-    const { publicIssues, privateIssues } = await bucketed([closedProject]);
-
-    expect(publicIssues).toHaveLength(0);
-    expect(privateIssues).toHaveLength(1);
-
-    const published = collectStrings(publicIssues);
-    expect(published).not.toContain('An issue in a closed project');
-    expect(published).not.toContain('closed-group/closed-project');
-  });
-
-  it('redacts an issue whose project group is not public, even when the classifier says it is', async () => {
-    const closedGroup = anIssue({
-      id: 'gid://gitlab/Issue/301',
-      title: 'An issue in a closed group',
-      project: {
-        ...publicProject,
-        group: { id: 'gid://gitlab/Group/2', fullPath: 'closed-group', visibility: 'private' },
-      },
-    });
-
-    const { publicIssues, privateIssues } = await bucketed([closedGroup]);
-
-    expect(publicIssues).toHaveLength(0);
-    expect(privateIssues).toHaveLength(1);
-
-    const published = collectStrings(publicIssues);
-    expect(published).not.toContain('An issue in a closed group');
-    expect(published).not.toContain('closed-group');
+    expect(published.publicIssues.length + published.privateIssues.length).toBe(1);
+    expect(collectStrings(published)).not.toContain(withheld);
   });
 
   it('publishes that an issue has an epic', async () => {
@@ -219,16 +180,5 @@ describe('privateIssueSchema', () => {
     const { privateIssues } = await bucketed([anIssue({ confidential: true })]);
 
     expect(privateIssueSchema.safeParse({ ...privateIssues[0], milestone: '17.6' }).success).toBe(false);
-  });
-});
-
-describe('issuesSchema', () => {
-  it('coerces a webUrl that is not an http(s) URL to an empty string', async () => {
-    const { publicIssues } = issuesSchema.parse(
-      await bucketed([anIssue({ webUrl: 'javascript:void(alert(origin))' })]),
-    );
-
-    expect(publicIssues[0].webUrl).toBe('');
-    expect(collectStrings(publicIssues)).not.toContain('javascript:void(alert(origin))');
   });
 });

@@ -3,14 +3,18 @@ import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROOT } from '~/rules/tree';
-import { runsForgotten } from '../running/forgetting';
-import { sessionsLapsed } from '../session/lapsing';
+import { theStore } from '../serving/store';
+import { EVERY_RUN } from '../testing/memoryStore';
 import { A_SERVICE_ACCOUNT_TOKEN, instanceHolding, THE_INSTANCE_URL } from '../testing/serviceAccountDouble';
 import { writtenLines } from '../testing/stdout';
-import { serviceStarted } from './lifecycle';
+import { repeating, serviceStarted } from './lifecycle';
 
-vi.mock('../session/lapsing', () => ({ sessionsLapsed: vi.fn(async () => undefined) }));
-vi.mock('../running/forgetting', () => ({ runsForgotten: vi.fn(async () => undefined) }));
+vi.mock('../serving/store', async (original) => {
+  const { aStore } = await import('../testing/memoryStore');
+  const store = aStore();
+
+  return { ...(await original<object>()), theStore: () => store };
+});
 
 const startedWith = (env: Record<string, string>): string => `
   const { serviceStarted } = await import('./src/service/logging/lifecycle.ts');
@@ -180,17 +184,26 @@ describe('a service starting with a service account', () => {
   });
 
   it('starts letting go of the sessions whose lifetime has passed', async () => {
-    vi.mocked(sessionsLapsed).mockClear();
+    const started = Date.now();
+    const lapsed = await theStore().open({ accessToken: 'a-token', expiresAt: started });
+
     await serviceStarted(DEPLOYED, instanceHolding().send);
 
-    expect(sessionsLapsed).toHaveBeenCalledOnce();
+    await vi.waitFor(async () => expect(await theStore().held(lapsed, started - 1)).toBeUndefined());
   });
 
-  it('starts forgetting the server runs past how long one is kept', async () => {
-    vi.mocked(runsForgotten).mockClear();
+  it('starts forgetting the server runs 30 days after they ended', async () => {
+    const ended = (id: string, ago: number) => {
+      const endedAt = Date.now() - ago;
+
+      return theStore().keep({ id, username: 'alice', year: '2026', instanceUrl: THE_INSTANCE_URL, startedAt: new Date(endedAt).toISOString(), sets: 0, endedAt: new Date(endedAt).toISOString() }); // biome-ignore format: one run a line
+    };
+
+    await ended('forgotten', 30 * DAY_MS + 1);
+    await ended('kept', 30 * DAY_MS - 1);
     await serviceStarted(DEPLOYED, instanceHolding().send);
 
-    expect(runsForgotten).toHaveBeenCalledOnce();
+    await vi.waitFor(async () => expect((await theStore().runs(EVERY_RUN)).map(({ id }) => id)).toEqual(['kept']));
   });
 
   it('does not warn of a token that never expires', async () => {
@@ -198,5 +211,49 @@ describe('a service starting with a service account', () => {
     vi.advanceTimersByTime(400 * DAY_MS);
 
     expect(expiring()).toEqual([]);
+  });
+});
+
+describe('a chore the service repeats', () => {
+  const EVERY_MS = 60_000;
+  let written: Record<string, unknown>[] = [];
+
+  beforeEach(() => {
+    written = writtenLines();
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
+  });
+
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('runs at once, and again each interval while the last has not answered', async () => {
+    const chore = vi.fn(() => new Promise(() => undefined));
+
+    void repeating(EVERY_MS, chore);
+    await vi.advanceTimersByTimeAsync(2 * EVERY_MS);
+
+    expect(chore).toHaveBeenCalledTimes(3);
+  });
+
+  it('runs again an interval after the store failed it, which is written once', async () => {
+    const chore = vi.fn(() => Promise.reject(new Error('the store went away')));
+
+    await repeating(EVERY_MS, chore);
+    await vi.advanceTimersByTimeAsync(EVERY_MS);
+
+    expect(chore).toHaveBeenCalledTimes(2);
+    expect(written.map(({ message }) => message)).toEqual(['Store stopped answering']);
+  });
+
+  it('runs on a timer that keeps no process alive', async () => {
+    const unref = vi.fn();
+    vi.spyOn(globalThis, 'setTimeout').mockReturnValue({ unref } as unknown as NodeJS.Timeout);
+
+    await repeating(EVERY_MS, async () => undefined);
+
+    expect(unref).toHaveBeenCalledOnce();
   });
 });
