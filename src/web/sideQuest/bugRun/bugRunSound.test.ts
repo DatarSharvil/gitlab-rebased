@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RUNNER_SOUNDS, type RunnerSound } from '../../index/game/runnerSound';
+import { RUNNER_SOUNDS, type RunnerSound, stepPitch } from '../../index/game/runnerSound';
 import { expectPlayable, expectSeamlessLoop } from '../../testing/sounds';
 import { BUG_RUN_SOUNDS, chainPitch, heard, seen, swarmShare } from './bugRunSound';
 import { createWorld, type Held, pressJump, STEP, stepWorld, TUNING } from './world';
@@ -55,6 +55,17 @@ describe('the sounds of Bug run', () => {
 
   it('hears a warning before the first bug arrives', () => {
     expect(listened(3, () => NOBODY)).toContain(BUG_RUN_SOUNDS.warning.label);
+  });
+
+  it('sounds the first dot on the home note, each after it a step higher, and the sixth on the home note again', () => {
+    const pitchOf = (taken: number) => {
+      const world = createWorld(7, TUNING);
+      world.dotsTaken = taken;
+      world.events.push({ kind: 'dot', x: 0, y: 0, points: TUNING.dotPoints });
+      return heard(world, seen(world)).find(({ sound }) => sound === BUG_RUN_SOUNDS.dot)?.pitch;
+    };
+
+    expect([1, 2, 6].map(pitchOf)).toEqual([1, stepPitch(1), 1]);
   });
 
   it('raises the squashes with the chain, six steps at most', () => {
