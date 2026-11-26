@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DUO_CASES, FIXTURE_YEAR, FIXTURES, MOMENT_CASES, ROUTE_CASES } from '../figureFixtures';
 import { linked, linkRuns, spoken } from '../phrases';
 import { runPlan } from '../runPlan';
-import { arrivalAnnouncement, captionOf } from './levelText';
+import { arrivalAnnouncement, captionOf, headlineLands } from './levelText';
 
 const bootOf = () => {
   const [first] = runPlan(FIXTURES.guardian.figures, {
@@ -132,6 +132,29 @@ describe('captionOf on a counted level', () => {
 
   it('swaps the count for the tally once the moment lands', () => {
     expect(spoken(captionOf(firstLight(), true, 24).counter)).toBe('10 to 13 lit · your time');
+  });
+});
+
+const guardianLevel = (id: string) => {
+  const found = runPlan(FIXTURES.guardian.figures, {
+    reader: FIXTURES.guardian.subject,
+    gitlabYear: FIXTURE_YEAR,
+  }).levels.find((level) => level.id === id);
+  if (!found) throw new Error(`the run has no ${id}`);
+  return found;
+};
+
+describe('captionOf on First commit', () => {
+  it('names the first merge once in the finished caption', () => {
+    const { headline, body, moment, counter } = captionOf(guardianLevel('first-commit'), true);
+    const said = [headline, body, moment, counter].map(spoken).join(' ');
+    expect(said.split('Ship the next piece of gitlab-rebased').length - 1).toBe(1);
+  });
+});
+
+describe('headlineLands', () => {
+  it('flashes the headline on landing only where the payoff changes it', () => {
+    expect(['first-commit', 'boardwalk'].map((id) => headlineLands(guardianLevel(id)))).toEqual([false, true]);
   });
 });
 

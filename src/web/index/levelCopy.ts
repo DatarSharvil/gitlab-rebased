@@ -140,7 +140,6 @@ export const firstCommitCopy = (
     tally: [
       ['Merge request'],
       ['day ', { figure: dayOfYear(firstMergedOn) }, ` of ${daysInYear(Number(firstMergedOn.slice(0, 4)))}`],
-      ['“', { figure: firstMergedTitle ?? undefined }, '”'],
     ],
   };
 };

@@ -203,7 +203,7 @@ describe('the level copy', () => {
       'Your first step was “Ship the next piece of gitlab-rebased”.',
       'Everything after traces back to it.',
     ]);
-    expect(tally(first)).toBe('Merge request · day 8 of 365 · “Ship the next piece of gitlab-rebased”');
+    expect(tally(first)).toBe('Merge request · day 8 of 365');
   });
 
   it('says the first merge was private rather than naming it', () => {
@@ -222,12 +222,6 @@ describe('the level copy', () => {
 
   it('hands The big climb the merges of each month, one stone each', () => {
     expect(levelOf(guardian, 'big-climb').months).toEqual([2, 3, 8, 4, 3, 2, 1, 3, 4, 2, 1, 1]);
-  });
-
-  it('drops the first merge’s title from the counter line when it was private', () => {
-    expect(tally(levelOf({ ...guardian, firstMergedTitle: null }, 'first-commit'))).toBe(
-      'Merge request · day 8 of 365',
-    );
   });
 
   it('lays the Boardwalk with one plank per merged change', () => {

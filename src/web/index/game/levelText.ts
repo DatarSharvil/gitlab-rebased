@@ -36,6 +36,10 @@ export const captionOf = ({ copy }: Pick<StoryLevel, 'copy'>, done: boolean, cou
   };
 };
 
+export const headlineLands = ({ copy }: Pick<StoryLevel, 'copy'>): boolean =>
+  copy.payoff !== undefined &&
+  JSON.stringify(shownCopy(copy.payoff).headline) !== JSON.stringify(shownCopy(copy.arrival).headline);
+
 export const arrivalAnnouncement = (story: Pick<StoryLevel, 'hud' | 'name' | 'copy'>) => {
   const { headline, body } = captionOf(story, false);
   const said = spoken(headline);
