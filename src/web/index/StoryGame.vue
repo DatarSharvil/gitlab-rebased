@@ -33,6 +33,7 @@ import { cssSize, fitView as fitted, sameView, type View } from './game/view';
 import { encodeName } from './game/wipe';
 import { type Invitation, pillOf } from './invitation';
 import LevelCaption from './LevelCaption.vue';
+import { pinnedLabels } from './labelPlacement';
 import PlayYourOwn from './PlayYourOwn.vue';
 import { soundSwitch } from './soundSwitch';
 import type { StoryLevel } from './storyLevels';
@@ -96,6 +97,7 @@ const toastAt = shallowRef<{ left: number; top: number } | null>(null);
 const spokenText = ref('');
 const tip = shallowRef<{ id: string; key: string; text: string; x: number; y: number; stem: number } | null>(null);
 const tipBox = ref<HTMLElement>();
+const labels = shallowRef<{ id: string; text: string; left: number; top: number; shown: boolean }[]>([]);
 const canvasSize = ref({ width: '0px', height: '0px' });
 
 let play: Play | undefined;
@@ -125,6 +127,7 @@ let view: View = { W: 480, H: 300, S: 1 };
 let toasts = 0;
 let toastAnchor: Box | undefined;
 let toastUntil = 0;
+let toastMark: string | undefined;
 let speaking = 0;
 let coarse: MediaQueryList | undefined;
 let portrait: MediaQueryList | undefined;
@@ -241,6 +244,60 @@ const placeTip = (now: Play) => {
   tip.value = { id: active.id, key: coarse?.matches ? active.touchKey : active.key, text: active.text, x, y, stem };
 };
 
+const boxOf = (element: HTMLElement, selector: string): Box[] => {
+  const frame = element.getBoundingClientRect();
+  return [...element.querySelectorAll(selector)]
+    .map((each) => each.getBoundingClientRect())
+    .filter(({ width, height }) => width > 0 && height > 0)
+    .map((rect) => within(frame, rect));
+};
+
+const placeLabels = (now: Play) => {
+  const element = root.value;
+  if (!element) return;
+  const sizes = new Map(
+    [...element.querySelectorAll<HTMLElement>('.labels .label')].map((shown) => [
+      shown.dataset.id,
+      { width: shown.offsetWidth, height: shown.offsetHeight },
+    ]),
+  );
+  const toastShown = !!toast.value && (reduced.value || performance.now() < toastUntil);
+  const toasting = toastShown ? toastMark : undefined;
+  const { left, top } = worldOrigin(element);
+  const seen = now.labels.flatMap((mark) => {
+    const size = sizes.get(mark.id);
+    if (!size || mark.id === toasting) return [];
+    const x = left + (mark.x - Math.round(now.cam)) * view.S;
+    const y = top + (mark.top - Math.round(now.camY)) * view.S;
+    return [{ id: mark.id, x, y, ...size }];
+  });
+  const runner = runnerBox(now, element);
+  const placed = pinnedLabels(
+    seen,
+    [...captionLines(element), runner, ...boxOf(element, toastShown ? '.hud .toast.placed, .tips .tip' : '.tips .tip')],
+    toastFrame(element),
+    (runner.left + runner.right) / 2,
+  );
+  const next = now.labels.map(({ id, text }) => {
+    const at = placed.get(id);
+    return { id, text, left: at?.left ?? 0, top: at?.top ?? 0, shown: !!at };
+  });
+  const same =
+    next.length === labels.value.length &&
+    next.every((label, i) => {
+      const was = labels.value[i];
+      return (
+        was?.id === label.id &&
+        was.text === label.text &&
+        was.left === label.left &&
+        was.top === label.top &&
+        was.shown === label.shown
+      );
+    });
+  if (!same) labels.value = next;
+  if (now.labels.some(({ id }) => !sizes.has(id))) void nextTick(() => play && placeLabels(play));
+};
+
 const runnerOnScreen = (now: Play) => ({
   x: Math.round(now.runner.x) - Math.round(now.cam),
   y: Math.round(now.runner.y) - Math.round(now.camY) - 6,
@@ -260,6 +317,7 @@ const sync = (now: Play, live: boolean) => {
       toastAt.value = null;
       toastAnchor = undefined;
       toastUntil = performance.now() + TOAST_SHOWN;
+      toastMark = event.mark;
       void nextTick(() => play && placeToast(play));
       if (live) speak(event.text);
     } else if (event.kind === 'entered') {
@@ -281,6 +339,7 @@ const sync = (now: Play, live: boolean) => {
   under('layer', live ? now.level.layer : undefined, now.level.layerShare);
   placeTip(now);
   placeToast(now);
+  placeLabels(now);
 };
 
 const paintGrain = () => {
@@ -518,6 +577,17 @@ onUnmounted(() => {
         <kbd v-if="tip.key">{{ tip.key }}</kbd><span>{{ tip.text }}</span><i></i>
       </div>
     </div>
+    <div class="labels" aria-hidden="true">
+      <div
+        v-for="label in labels"
+        :key="label.id"
+        :data-id="label.id"
+        :class="['label', { shown: label.shown }]"
+        :style="{ transform: `translate(${label.left}px, ${label.top}px)` }"
+      >
+        {{ label.text }}
+      </div>
+    </div>
     <LevelCaption
       :key="story.id"
       :class="{ dim: held }"
@@ -643,6 +713,38 @@ onUnmounted(() => {
 .tip.stemless::after {
   display: none;
 }
+.labels {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  max-width: 22ch;
+  padding: 3px 6px;
+  overflow: hidden;
+  background: rgba(11, 12, 34, 0.5);
+  color: var(--fg2);
+  font: 500 11px / 1.2 var(--f-mono);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.label.shown {
+  visibility: inherit;
+  animation: label 0.4s steps(4) both;
+}
+@keyframes label {
+  0% {
+    opacity: 0;
+    translate: 0 3px;
+  }
+}
 .dim {
   visibility: hidden;
   animation: none;
@@ -721,6 +823,9 @@ onUnmounted(() => {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .label.shown {
+    animation: none;
+  }
   .rotate i {
     animation: none;
     transform: rotate(90deg);
@@ -736,6 +841,11 @@ onUnmounted(() => {
   }
   .reveal b {
     font-size: clamp(32px, 15vh, 64px);
+  }
+}
+@media (max-width: 759px), (max-height: 520px) and (orientation: landscape) {
+  .label {
+    font-size: 10px;
   }
 }
 @media (max-height: 330px) and (orientation: landscape) {

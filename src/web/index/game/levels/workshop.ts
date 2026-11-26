@@ -4,7 +4,7 @@ import { contributorLevelRarity, RARITIES, TOP_CONTRIBUTOR_LEVEL } from '../../.
 import type { AwardFrame } from '../../levelObjects';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, soft } from '../atmosphere';
-import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, landmark, type Play, sound, toast } from '../engine';
 import { contextOf, ditherV } from '../kitDither';
 import { AMB, B, eo, FAM, GRN, type Hex, mixc, NIGHT_V, rgba, Vb } from '../kitPalette';
 import type { Frame } from '../level';
@@ -75,6 +75,7 @@ const BAY = { roomy: 96, tight: 72, most: 8 } as const;
 const PAIR = 2;
 const PLINTH = { w: 66, h: 24 } as const;
 const CASE = { w: 34, h: 40 } as const;
+const CASE_CAP = 16;
 const WINDOW = { inset: 18, top: 18, h: 34 } as const;
 const CORE = { w: 76, cap: 14, base: 24, glass: 40 } as const;
 const LETTERS = 15;
@@ -564,6 +565,7 @@ export const workshop = (
     },
     step(dt, play: Play) {
       const ch = play.runner;
+      const { PY } = level.geometry;
       let lit = 0;
       let fed = 0;
       for (const f of level.loot) {
@@ -572,7 +574,15 @@ export const workshop = (
           const legendary = f.rarity === LEGENDARY;
           if (legendary) f.flare = 1;
           glitch(play, legendary ? 3 : 1);
-          if (!full || (f.rarity ?? -1) >= TOASTED_WHEN_FULL) toast(play, f.label);
+          if (!full || (f.rarity ?? -1) >= TOASTED_WHEN_FULL)
+            landmark(play, {
+              id: `frame-${f.i}`,
+              text: f.label,
+              x: f.x,
+              y: PY,
+              top: PY - PLINTH.h - CASE.h - CASE_CAP,
+              reach: PLINTH.w / 2,
+            });
           sound(play, reactorOf(f.rarity, RARITIES.length), rarityPitch(f.rarity));
         }
         f.flare = Math.max(0, f.flare - dt * FLARE.fade);

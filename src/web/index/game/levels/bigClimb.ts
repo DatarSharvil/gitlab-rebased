@@ -5,7 +5,7 @@ import { CHANGES, nounOf } from '../../levelCopy';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, keyWash, mist, rays, shade, soft, stars } from '../atmosphere';
 import { BIG_CLIMB_SOUNDS, monthPitch } from '../bigClimbSound';
-import { type Declared, declared, glitch, inCone, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, inCone, type Level, landmark, type Play, sound, toast } from '../engine';
 import { bush, canopy, grass, monuments, treeSil, vineL } from '../foliage';
 import { contextOf, ditherV } from '../kitDither';
 import { AMB, B, clamp, DAWN, DAWN_V, eo, GROUND, lerp, MOSS, mixc, NIGHT_V, rgba, TERR, Vb } from '../kitPalette';
@@ -82,6 +82,7 @@ const COLD_SKY = ['#0d0e2c', '#1d2153', '#2c1f66', '#483698', '#5b46b8', '#36267
 const WALL = 90;
 const TALLEST = 24;
 const PINK = '#f08aa0';
+const STONE_CLEAR = 40;
 
 // Three-letter month under each stone, centred, matching the toasts.
 const monthLabel = (G: G2, s: Stone, y: number, col: string) => {
@@ -93,6 +94,15 @@ const stoneAt = (x: number, y: number): Stone => {
   const plat = { x, w: 0, y };
   return { x, y, w: 0, h: 0, i: 0, on: false, lit: 0, plat };
 };
+
+const markOf = (s: Stone, text: string) => ({
+  id: `month-${s.i}`,
+  text,
+  x: s.x + s.w / 2,
+  y: s.y,
+  top: s.y - STONE_CLEAR,
+  reach: s.w / 2,
+});
 
 const standingOn = (play: Play, x: number, w: number, y: number) => {
   const ch = play.runner;
@@ -420,7 +430,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
         if (pk.lift >= 1 && !pk.on) {
           pk.on = true;
           glitch(play, 3);
-          toast(play, `${MONTH_ABBREVIATIONS[pk.i]} · your peak`);
+          landmark(play, markOf(pk, `${MONTH_ABBREVIATIONS[pk.i]} · your peak`));
           sound(play, BIG_CLIMB_SOUNDS.peak);
           level.done = true;
         }
@@ -461,7 +471,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
         for (const s of level.stones)
           if (!s.on && s !== pk && s.y >= E.cur) {
             s.on = true;
-            toast(play, `${MONTH_ABBREVIATIONS[s.i]} · ${changes(monthly[s.i] ?? 0)}`);
+            landmark(play, markOf(s, `${MONTH_ABBREVIATIONS[s.i]} · ${changes(monthly[s.i] ?? 0)}`));
             sound(play, BIG_CLIMB_SOUNDS.stone, monthPitch(s.i));
           }
         if (pk.lift < 1 && pk.top >= E.cur - 10) pk.lift = 1;
@@ -477,7 +487,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
         if (s === pk) continue;
         if (!s.on && (standingOn(play, s.x, s.w, s.y) || inCone(play, s.x + s.w / 2, s.y - 4))) {
           s.on = true;
-          toast(play, `${MONTH_ABBREVIATIONS[s.i]} · ${changes(monthly[s.i] ?? 0)}`);
+          landmark(play, markOf(s, `${MONTH_ABBREVIATIONS[s.i]} · ${changes(monthly[s.i] ?? 0)}`));
           sound(play, BIG_CLIMB_SOUNDS.stone, monthPitch(s.i));
         }
         if (s.on) s.lit = Math.min(1, s.lit + dt * 1.6);

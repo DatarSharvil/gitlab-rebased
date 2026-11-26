@@ -5,7 +5,7 @@ import type { Beacon } from '../../levelObjects';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
 import { BEACONS_SOUNDS, beaconPitch } from '../beaconsSound';
-import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, landmark, type Play, sound } from '../engine';
 import { bush, canopy, grass } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eo, type Foliage, MOSS, mixc, NIGHT_V, rgba, SKY_N2, TAU, TERR, type Trunk, Vb } from '../kitPalette';
@@ -63,6 +63,7 @@ const FG_T: Trunk = { o: '#04040f', d: '#060612', m: '#080816' };
 const BASE = 26;
 const RISE = 9;
 const NUMBER_DROP = 5;
+const FLAME_TOP = 22;
 
 const labelOf = ({ name, merged, projects }: Beacon, i: number, noun: Noun) => {
   const named = name ?? `project ${i + 1}`;
@@ -180,11 +181,12 @@ export const beacons = (
       const ch = play.runner;
       let n = 0;
       let counted = 0;
+      const { PY } = level.geometry;
       for (const b of level.beacons) {
         if (!b.on && ch.x > b.x - 14) {
           b.on = true;
           glitch(play, 1);
-          toast(play, b.label);
+          landmark(play, { id: `beacon-${b.i}`, text: b.label, x: b.x, y: PY, top: PY - b.h - FLAME_TOP });
           const greatest = b.n >= Math.max(...level.beacons.map((other) => other.n));
           sound(play, greatest ? BEACONS_SOUNDS.greatBeacon : BEACONS_SOUNDS.beacon, beaconPitch(b.i));
         }

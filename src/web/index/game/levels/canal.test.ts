@@ -72,6 +72,7 @@ describe('The canal', () => {
     ]);
     expect({ rise: level.rise >= rise, counted: level.counted }).toEqual({ rise: true, counted: 13 });
     expect(toasts(play)).toEqual(['6 changes merged', '7 changes merged']);
+    expect(play.labels.map(({ text }) => text)).toEqual(['6 changes merged', '7 changes merged']);
   });
 
   it('stays merged to main through a resize once the lever is thrown', () => {

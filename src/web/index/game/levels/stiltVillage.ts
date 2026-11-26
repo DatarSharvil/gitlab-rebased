@@ -3,7 +3,7 @@ import { rng } from '~/shared/seededRandom';
 import { counted as countOf } from '../../phrases';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
-import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, landmark, type Play, sound, toast } from '../engine';
 import { bush } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eo, mixc, NIGHT_V, Vb, WOOD } from '../kitPalette';
@@ -57,6 +57,7 @@ const HAZE = '#8a5a70';
 const ROOFLINE = [0, 9, 4, 13, 2, 7] as const;
 const GAP = 30;
 const PER_DECK = 3;
+const ROOF = 18;
 
 const houseOf = (v: number, i: number): House => {
   const cols = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(v))));
@@ -225,12 +226,20 @@ export const stiltVillage = (
     },
     step(dt, play) {
       const ch = play.runner;
+      const { PY } = level.geometry;
       let lit = 0;
       for (const h of level.houses) {
         if (!h.on && ch.x > h.x - 30) {
           h.on = true;
           if (h.i === 0 && story.closest) {
-            toast(play, `@${story.closest.username} · ${countOf(story.closest.exchanges, 'exchange')}`);
+            landmark(play, {
+              id: `house-${h.i}`,
+              text: `@${story.closest.username} · ${countOf(story.closest.exchanges, 'exchange')}`,
+              x: h.x + h.w / 2,
+              y: PY,
+              top: PY - h.h - ROOF,
+              reach: h.w / 2,
+            });
             sound(play, STILT_VILLAGE_SOUNDS.closest);
           } else sound(play, STILT_VILLAGE_SOUNDS.house, stepPitch(h.i));
         }

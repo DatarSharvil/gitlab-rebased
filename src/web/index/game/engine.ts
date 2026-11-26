@@ -57,11 +57,25 @@ export interface Pickup {
 }
 
 export type GameEvent =
-  | { kind: 'toast'; text: string }
+  | { kind: 'toast'; text: string; mark?: string }
   | { kind: 'announce'; text: string }
   | { kind: 'entered' }
   | { kind: 'beamed-out' }
   | { kind: 'sound'; sound: RunnerSound; pitch: number };
+
+export interface Landmark {
+  id: string;
+  text: string;
+  x: number;
+  y: number;
+  top: number;
+  reach?: number;
+}
+
+export interface Pinned extends Landmark {
+  visited: boolean;
+  armed: boolean;
+}
 
 export const SW = RUNNER_BOX.w;
 export const SH = RUNNER_BOX.h;
@@ -84,6 +98,9 @@ const BEAM_OUT = 1;
 const FINAL_BEAM_OUT = 1.8;
 const PAYOFF_READ = 3;
 const WALL = 44;
+const LANDMARK_REACH = 16;
+const LANDMARK_RISE = 28;
+const LANDMARK_AWAY = 48;
 
 export interface Dust {
   x: number;
@@ -124,6 +141,7 @@ export interface Play {
   payoffAt: number | null;
   random: () => number;
   events: GameEvent[];
+  labels: Pinned[];
 }
 
 export type Level = LevelPlay<Play>;
@@ -172,6 +190,32 @@ export const glitch = (play: Play, frames: number) => {
 };
 
 export const toast = (play: Play, text: string) => play.events.push({ kind: 'toast', text });
+
+export const pin = (play: Play, mark: Landmark) => {
+  const pinned = { ...mark, visited: false, armed: false };
+  const at = play.labels.findIndex(({ id }) => id === mark.id);
+  if (at < 0) play.labels.push(pinned);
+  else play.labels[at] = pinned;
+};
+
+export const landmark = (play: Play, mark: Landmark) => {
+  pin(play, mark);
+  play.events.push({ kind: 'toast', text: mark.text, mark: mark.id });
+};
+
+const revisit = (play: Play) => {
+  const ch = play.runner;
+  if (inTransition(play) || ch.hidden) return;
+  for (const mark of play.labels) {
+    const reach = mark.reach ?? LANDMARK_REACH;
+    const dx = Math.abs(ch.x - mark.x);
+    const dy = Math.abs(ch.y - mark.y);
+    const near = dx < reach && dy < LANDMARK_RISE;
+    if (near && mark.armed) landmark(play, mark);
+    else if (near) mark.visited = true;
+    else if (mark.visited && Math.hypot(Math.max(0, dx - reach), dy) > LANDMARK_AWAY) mark.armed = true;
+  }
+};
 
 export const announce = (play: Play, text: string) => play.events.push({ kind: 'announce', text });
 
@@ -233,6 +277,7 @@ const arrive = (play: Play) => {
   play.dust = [];
   play.sparks = [];
   play.puffs = 0;
+  play.labels = [];
   play.cam = clamp(spawn.x - play.view.W * 0.42, 0, Math.max(0, LW - play.view.W));
   play.camY = clamp(spawn.y - play.view.H * 0.62, 0, Math.max(0, LH - play.view.H));
   glitch(play, 2);
@@ -279,6 +324,7 @@ export const createPlay = (
     payoffAt: null,
     random: rng(seed),
     events: [],
+    labels: [],
   };
   arrive(play);
   return play;
@@ -338,6 +384,7 @@ export const resizePlay = (play: Play, view: Pick<View, 'W' | 'H'>) => {
   play.view = view;
   level.geometry = level.layout(view.H);
   level.built = null;
+  play.labels = [];
   placeCollectible(level);
   const next = level.geometry;
   if (next.collectible) {
@@ -587,6 +634,7 @@ export const stepPlay = (play: Play, dt: number) => {
   stepCollectible(play, dt);
   level.step(dt, play);
   if (level.done) play.payoffAt ??= play.T;
+  revisit(play);
   stepMotes(play, dt);
   if (
     !inTransition(play) &&

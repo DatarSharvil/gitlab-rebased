@@ -5,6 +5,7 @@ import {
   collected,
   createPlay,
   enter,
+  landmark,
   type Play,
   type PlayOptions,
   padCharge,
@@ -169,6 +170,59 @@ describe('the collectibles found so far', () => {
 
     expect(play.events).toContainEqual({ kind: 'toast', text: 'Boot chip · 1 of 2' });
     expect(slotsFilled(play)).toEqual([true, false]);
+  });
+});
+
+describe('a landmark the runner has passed', () => {
+  const marked = () => {
+    const play = standing();
+    const { x, y } = play.runner;
+    landmark(play, { id: 'here', text: 'Here', x, y, top: y - 40 });
+    return play;
+  };
+  const toasted = (play: Play) => play.events.filter((event) => event.kind === 'toast' && event.mark === 'here').length;
+
+  it('toasts once while the runner stands at it', () => {
+    const play = marked();
+    driven(play, () => ({}), 5);
+
+    expect(toasted(play)).toBe(1);
+  });
+
+  it('toasts again each time the runner walks away and comes back', () => {
+    const play = marked();
+    for (let visit = 0; visit < 2; visit++) {
+      driven(play, () => ({ right: true }), 1);
+      driven(play, () => ({ left: true }), 1);
+    }
+
+    expect(toasted(play)).toBe(3);
+  });
+
+  it('toasts no more for a step or two to either side', () => {
+    const play = marked();
+    driven(play, () => ({ right: true }), 0.3);
+    driven(play, () => ({ left: true }), 0.3);
+
+    expect(toasted(play)).toBe(1);
+  });
+
+  it('toasts once when it was named from afar and the runner then walks up to it', () => {
+    const play = standing();
+    const { x, y } = play.runner;
+    landmark(play, { id: 'here', text: 'Here', x: x + 120, y, top: y - 40 });
+    driven(play, () => ({ right: true }), 1.5);
+
+    expect(toasted(play)).toBe(1);
+  });
+
+  it('stays pinned with its text and place until the level is entered again', () => {
+    const play = marked();
+    driven(play, () => ({ right: true }), 1);
+
+    expect(play.labels.map(({ id, text }) => ({ id, text }))).toEqual([{ id: 'here', text: 'Here' }]);
+    enter(play, play.level);
+    expect(play.labels).toEqual([]);
   });
 });
 

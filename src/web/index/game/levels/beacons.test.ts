@@ -54,6 +54,43 @@ describe('Beacons', () => {
     expect(toasts(play)).toEqual(['project 1 · 5 changes', 'gitlab · 4 changes', 'project 3 · 4 changes']);
   });
 
+  it('keeps each lit beacon’s name pinned above its flame', () => {
+    const level = levelOf(FIXTURES.sparse.figures);
+    const play = playLevel(level, walkRoute(), 30);
+
+    expect(play.labels.map(({ text, x }) => ({ text, x }))).toEqual(
+      level.beacons.map(({ label, x }) => ({ text: label, x })),
+    );
+    expect(play.labels.every(({ top }, i) => top < play.level.geometry.PY - (level.beacons[i]?.h ?? 0))).toBe(true);
+  });
+
+  it('names each beacon again as the runner walks back past it', () => {
+    const level = levelOf(FIXTURES.sparse.figures);
+    const play = createPlay(level);
+    const xs = () => level.beacons.map(({ x }) => x);
+    driven(
+      play,
+      () => ({ right: true }),
+      20,
+      (now) => now.runner.x > Math.max(...xs()) + 80,
+    );
+    driven(
+      play,
+      () => ({ left: true }),
+      20,
+      (now) => now.runner.x < Math.min(...xs()) - 80,
+    );
+
+    expect(toasts(play)).toEqual([
+      'project 1 · 5 changes',
+      'gitlab · 4 changes',
+      'project 3 · 4 changes',
+      'project 3 · 4 changes',
+      'gitlab · 4 changes',
+      'project 1 · 5 changes',
+    ]);
+  });
+
   it('names a bundled beacon for its busiest project and the others it stands for', () => {
     const said = toasts(playLevel(levelOf(FIXTURES.maximum.figures), walkRoute(), 30));
 
