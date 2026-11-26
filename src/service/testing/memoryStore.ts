@@ -1,21 +1,7 @@
 import { sameUsername, usernameKey } from '~/shared/usernames';
 import type { GatheredYear } from '~/shared/years';
 import type { Authorisation } from '../authorising/authorisation';
-import {
-  addressedAt,
-  anInstant,
-  aReference,
-  askedAt,
-  BOARD_PAGE,
-  boardPagesOf,
-  byAddress,
-  byGatheredAt,
-  byStartedAt,
-  byYearDescending,
-  heldAt,
-  rankedOn,
-  seasonOf,
-} from '../serving/holding';
+import { anInstant, aReference, BOARD_PAGE, boardPagesOf, heldAt, seasonOf } from '../serving/holding';
 import type {
   BoardRow,
   BoardScore,
@@ -24,6 +10,7 @@ import type {
   Moment,
   Pages,
   PagesOf,
+  RankedRow,
   ReportAddress,
   SavedSet,
   Season,
@@ -34,6 +21,34 @@ import type {
 export const EVERY_RUN = 1_000;
 
 export const NO_PAGES: Pages = { version: 'none', byPage: {} };
+
+const askedAt = (subject: string, year: string): string => `${usernameKey(subject)}\u0000${year}`;
+
+const addressedAt = ({ username, year }: ReportAddress): string => askedAt(username, year);
+
+const byGatheredAt = (one: StoredReport, other: StoredReport): number =>
+  other.provenance.gatheredAt.localeCompare(one.provenance.gatheredAt);
+
+const byAddress = (one: ReportAddress, other: ReportAddress): number =>
+  addressedAt(one).localeCompare(addressedAt(other));
+
+const byYearDescending = (one: string, other: string): number => other.localeCompare(one);
+
+const byStartedAt = (one: GatherRun, other: GatherRun): number => other.startedAt.localeCompare(one.startedAt);
+
+const byCodeUnits = (one: string, other: string): number => (one < other ? -1 : one > other ? 1 : 0);
+
+const byRank = (one: BoardScore, other: BoardScore): number =>
+  other.score - one.score || one.reachedAt - other.reachedAt || byCodeUnits(one.subjectId, other.subjectId);
+
+const rankedOn = (board: readonly BoardScore[]): RankedRow[] => {
+  const ordered = [...board].sort(byRank);
+
+  return ordered.map(({ reachedAt: _, ...row }) => ({
+    ...row,
+    rank: ordered.findIndex(({ score }) => score === row.score) + 1,
+  }));
+};
 
 const asTheColumnHoldsIt = (report: unknown): unknown => JSON.parse(JSON.stringify(report));
 
@@ -127,7 +142,8 @@ export const aStore = (...reports: StoredReport[]): Store => {
       .map((year) => ({ year, gatheredAt: (newestAt(subject, year) as StoredReport).provenance.gatheredAt }));
   };
 
-  return {
+  let closed = false;
+  const store: Store = {
     writeReport: async (stored, pages) => {
       put(stored);
       keepPages(asItStands(held.get(heldAt(stored)) as StoredReport), pages);
@@ -350,6 +366,16 @@ export const aStore = (...reports: StoredReport[]): Store => {
       resumable.clear();
       return wiped;
     },
-    close: async () => undefined,
+    close: async () => {
+      closed = true;
+    },
   };
+
+  return Object.fromEntries(
+    Object.entries(store).map(([name, call]: [string, (...args: unknown[]) => Promise<unknown>]) => [
+      name,
+      (...args: unknown[]) =>
+        closed ? Promise.reject(new Error(`The store was asked to ${name} once closed`)) : call(...args),
+    ]),
+  ) as unknown as Store;
 };
