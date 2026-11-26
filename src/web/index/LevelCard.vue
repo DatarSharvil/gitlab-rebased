@@ -7,6 +7,7 @@ defineProps<{
   number: string;
   name: string;
   objective: string;
+  about: string;
   shift: number;
   encoded: { width: number; height: number; gap: number };
 }>();
@@ -33,7 +34,7 @@ defineExpose({ titleBox, encodedTarget });
             height: `${encoded.height}px`,
             marginBottom: `${encoded.height ? encoded.gap : 0}px`,
           }"
-        /><b>{{ name }}</b><span v-if="objective">{{ objective }}</span>
+        /><b>{{ name }}</b><span v-if="objective">{{ objective }}</span><small v-if="about">{{ about }}</small>
       </p>
     </div>
   </div>
@@ -97,6 +98,13 @@ defineExpose({ titleBox, encodedTarget });
   font-size: max(12px, 2vh);
   letter-spacing: 0.06em;
 }
+.card small {
+  display: block;
+  margin-top: 8px;
+  font: 400 max(11px, 1.6vh) / 1.2 var(--f-mono);
+  letter-spacing: 0.02em;
+  opacity: 0.62;
+}
 .card.light div {
   color: var(--bg);
 }
@@ -120,6 +128,9 @@ defineExpose({ titleBox, encodedTarget });
   }
   .card span {
     margin-top: 10px;
+  }
+  .card small {
+    margin-top: 6px;
   }
 }
 @media (max-height: 330px) and (orientation: landscape) {

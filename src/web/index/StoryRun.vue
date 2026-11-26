@@ -96,6 +96,7 @@ const card = ref({
   number: '',
   name: '',
   objective: '',
+  about: '',
   shift: 0,
   encoded: { width: 0, height: 0, gap: 0 },
 });
@@ -320,6 +321,7 @@ const wipeTo = (index: number) => {
     number: story ? `${padded(story.hud.number)} / ${story.hud.total}` : '',
     name: story?.name ?? '',
     objective: story?.objective ?? '',
+    about: story?.about ?? '',
     shift: spreadShift() * view.S,
     encoded: card.value.encoded,
   };
