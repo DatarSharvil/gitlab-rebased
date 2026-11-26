@@ -4,11 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import astroConfig from '../../astro.config';
 import { privateEpicSchema, publicEpicSchema } from './epics/epics_bucketing';
-import { buildFixtures } from './fixtures/builders';
-import { buildWorld } from './fixtures/world';
 import { privateIssueSchema, publicIssueSchema } from './issues/issue_bucketing';
 import {
   privateMergeRequestSchema,
@@ -27,6 +24,7 @@ import {
   type PublishedSource,
   readPublishedData,
 } from './published_data';
+import { publishedCorpus as corpus } from './published_data_double';
 import {
   OPTIONAL_FILES,
   PUBLISHED_FILES,
@@ -34,16 +32,6 @@ import {
   type PublishedData,
   type PublishedFile,
 } from './published_files';
-
-const corpus = await buildFixtures(
-  buildWorld({
-    year: 2026,
-    username: 'rebased-demo',
-    instanceUrl: 'https://gitlab.com',
-    capabilities: EVERY_CAPABILITY,
-    seed: 20261201,
-  }),
-);
 
 let workDir = '';
 

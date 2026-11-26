@@ -1,3 +1,4 @@
+import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { rng } from '~/shared/seededRandom';
 import type { GitLabEvent } from '../contributions/contribution_fetch';
 import type { ProjectFeatureAccessLevel } from '../projects/project_info_fetch';
@@ -101,7 +102,9 @@ export type WorldEvent = Omit<GitLabEvent, 'id' | 'project_id'> & { readonly pro
 export interface World {
   readonly instanceUrl: string;
   readonly username: string;
+  readonly subjectId: string;
   readonly year: number;
+  readonly capabilities: RunCapabilities;
   readonly memberships: readonly WorldGroup[];
   readonly groups: readonly WorldGroup[];
   readonly projects: readonly WorldProject[];
@@ -120,6 +123,14 @@ export interface World {
   readonly openIssue: WorldIssue;
   readonly closedIssue: WorldIssue;
   readonly epic: WorldEpic;
+}
+
+export interface WorldSubject {
+  readonly instanceUrl: string;
+  readonly username: string;
+  readonly year: number;
+  readonly seed: number;
+  readonly capabilities: RunCapabilities;
 }
 
 interface WorldVolumes {
@@ -174,8 +185,8 @@ const MERGE_REQUESTS_PER_PROJECT = [140, 14, 7, 6, 5, 4, 4, 3, 2, 1];
 
 /** 216 of the 249 projects looked up were public, 31 private and 2 internal — the last two alike here. */
 const PROJECT_IS_PUBLIC = 216 / 249;
-/** 128 of the 132 groups looked up were public. */
-const GROUP_IS_PUBLIC = 128 / 132;
+/** 4 of the 132 groups looked up were private. */
+const GROUPS_PER_PRIVATE_GROUP = 132 / 4;
 /** 34 of the subject's 47 issues were closed, and 12 of them confidential. */
 const ISSUE_IS_CLOSED = 34 / 47;
 const ISSUE_IS_CONFIDENTIAL = 12 / 47;
@@ -240,9 +251,19 @@ const ACHIEVEMENT_NAMES = [
   'Team Member',
 ];
 
-const INSTANCE_URL = 'https://gitlab.example.com';
-const USERNAME = 'test-user';
-const YEAR = 2026;
+const TEST_SUBJECT: WorldSubject = {
+  instanceUrl: 'https://gitlab.example.com',
+  username: 'test-user',
+  year: 2026,
+  seed: 20261201,
+  capabilities: EVERY_CAPABILITY,
+};
+
+const userIdOf = (username: string): string => {
+  let id = 0;
+  for (const character of username) id = (id * 31 + (character.codePointAt(0) ?? 0)) % 1_000_003;
+  return `gid://gitlab/User/${id}`;
+};
 
 const times = <T>(count: number, build: (index: number) => T): T[] =>
   Array.from({ length: Math.max(0, Math.round(count)) }, (_, index) => build(index));
@@ -261,7 +282,11 @@ const idOf = ({ gid }: { readonly gid: string }): number => Number(gid.split('/'
 type Tracked = { readonly project: WorldProject; readonly gid: string };
 
 /** The recording measured no events, so these are dated off the records the subject took part in. */
-const eventsIn = (mergeRequests: readonly WorldMergeRequest[], issues: readonly WorldIssue[]): WorldEvent[] => {
+const eventsIn = (
+  username: string,
+  mergeRequests: readonly WorldMergeRequest[],
+  issues: readonly WorldIssue[],
+): WorldEvent[] => {
   const on = (record: Tracked, target_type: string, action_name: string, created_at: string): WorldEvent => ({
     project: record.project,
     action_name,
@@ -273,12 +298,12 @@ const eventsIn = (mergeRequests: readonly WorldMergeRequest[], issues: readonly 
     ...on(record, 'Note', 'commented on', created_at),
     note: { noteable_type, noteable_id: idOf(record), confidential: false, internal: false },
   });
-  const own = (authors: readonly string[]) => authors.filter((author) => author === USERNAME);
+  const own = (authors: readonly string[]) => authors.filter((author) => author === username);
   const unique = [...new Map(mergeRequests.map((mergeRequest) => [mergeRequest.gid, mergeRequest])).values()];
 
   return [
     ...unique.flatMap((mr) => [
-      ...(mr.author === USERNAME
+      ...(mr.author === username
         ? [on(mr, 'MergeRequest', 'opened', mr.createdAt), on(mr, 'MergeRequest', 'accepted', mr.mergedAt)]
         : []),
       ...(mergeRequests.some(({ gid, variant }) => gid === mr.gid && variant === 'Reviewed')
@@ -296,15 +321,16 @@ const eventsIn = (mergeRequests: readonly WorldMergeRequest[], issues: readonly 
       ),
     ]),
     ...issues.flatMap((issue) => [
-      ...(issue.author === USERNAME ? [on(issue, 'Issue', 'opened', issue.createdAt)] : []),
+      ...(issue.author === username ? [on(issue, 'Issue', 'opened', issue.createdAt)] : []),
       ...(issue.closedAt === null ? [] : [on(issue, 'Issue', 'closed', issue.closedAt)]),
       ...own(issue.noteAuthors).map(() => commented(issue, 'Issue', before(issue.createdAt, -1))),
     ]),
   ].sort((one, other) => (one.created_at < other.created_at ? 1 : -1));
 };
 
-const buildWorld = (volumes: WorldVolumes): World => {
-  const draw = rng(20261201);
+const buildWorld = (volumes: WorldVolumes, subject: WorldSubject = TEST_SUBJECT): World => {
+  const { instanceUrl, username, year, capabilities } = subject;
+  const draw = rng(subject.seed);
 
   const openGroup: WorldGroup = { id: 2, gid: 'gid://gitlab/Group/2', fullPath: 'open-group', visibility: 'public' };
   const closedGroup: WorldGroup = {
@@ -358,7 +384,7 @@ const buildWorld = (volumes: WorldVolumes): World => {
         id,
         gid: `gid://gitlab/Group/${id}`,
         fullPath: `${GROUP_NAMES[index % GROUP_NAMES.length]}-${index}`,
-        visibility: draw() < GROUP_IS_PUBLIC ? ('public' as const) : ('private' as const),
+        visibility: index % GROUPS_PER_PRIVATE_GROUP === 0 ? ('private' as const) : ('public' as const),
       };
     }),
   ];
@@ -388,7 +414,7 @@ const buildWorld = (volumes: WorldVolumes): World => {
     return `${given}-${family}`;
   });
 
-  const people = [USERNAME, ...collaborators];
+  const people = [username, ...collaborators];
   const someone = (): string => pick(people, draw());
 
   const labelsFrom = (measured: Measured, id: number): string[] =>
@@ -400,7 +426,7 @@ const buildWorld = (volumes: WorldVolumes): World => {
     project: WorldProject,
     kind: { confidential: number; notes: number },
   ): WorldIssue => {
-    const createdAt = during(YEAR, draw());
+    const opened = draw();
     const closed = draw() < ISSUE_IS_CLOSED;
 
     return {
@@ -409,11 +435,11 @@ const buildWorld = (volumes: WorldVolumes): World => {
       variant,
       project,
       title: `An ordinary issue title ${id}`,
-      createdAt,
-      closedAt: closed ? during(YEAR, draw()) : null,
+      createdAt: during(year, opened),
+      closedAt: closed ? during(year, opened + (1 - opened) * draw()) : null,
       state: closed ? 'closed' : 'opened',
       confidential: draw() < kind.confidential,
-      author: variant === 'Authored' ? USERNAME : someone(),
+      author: variant === 'Authored' ? username : someone(),
       weight: draw() < ISSUE_HAS_WEIGHT ? ISSUE_WEIGHT : null,
       labels: labelsFrom(LABELS_PER_ISSUE, id),
       milestone: draw() < ISSUE_HAS_MILESTONE ? pick(MILESTONES, draw()) : null,
@@ -428,11 +454,11 @@ const buildWorld = (volumes: WorldVolumes): World => {
     variant,
     project,
     title: 'An ordinary issue title',
-    createdAt: `${YEAR}-03-01T00:00:00Z`,
+    createdAt: `${year}-03-01T00:00:00Z`,
     closedAt: null,
     state: 'opened',
     confidential: false,
-    author: variant === 'Authored' ? USERNAME : 'someone-else',
+    author: variant === 'Authored' ? username : 'someone-else',
     weight: null,
     labels: [],
     milestone: null,
@@ -462,18 +488,18 @@ const buildWorld = (volumes: WorldVolumes): World => {
       variant: 'Authored',
       group: openGroup,
       title: 'An ordinary epic title',
-      createdAt: `${YEAR}-03-01T00:00:00Z`,
-      author: USERNAME,
+      createdAt: `${year}-03-01T00:00:00Z`,
+      author: username,
       noteAuthors: [],
     },
     ...times(volumes.epics - 1, (index): WorldEpic => {
       const id = GENERATED_EPIC + index;
-      const createdAt = during(YEAR, draw());
+      const createdAt = during(year, draw());
       const author = someone();
       return {
         gid: `gid://gitlab/Epic/${id}`,
         iid: String(id),
-        variant: author === USERNAME ? 'Authored' : 'Assigned',
+        variant: author === username ? 'Authored' : 'Assigned',
         group: hostGroups[index % hostGroups.length],
         title: `An ordinary epic title ${id}`,
         createdAt,
@@ -489,9 +515,9 @@ const buildWorld = (volumes: WorldVolumes): World => {
     variant: 'Authored',
     project: openProject,
     title: 'An ordinary merge request title',
-    createdAt: `${YEAR}-03-01T00:00:00Z`,
-    mergedAt: `${YEAR}-03-02T00:00:00Z`,
-    author: USERNAME,
+    createdAt: `${year}-03-01T00:00:00Z`,
+    mergedAt: `${year}-03-02T00:00:00Z`,
+    author: username,
     reviewers: [],
     diffStats: [{ additions: 4, deletions: 1, path: 'src/cli/client.ts' }],
     labels: [],
@@ -526,7 +552,7 @@ const buildWorld = (volumes: WorldVolumes): World => {
     closedMergeRequest,
     ...variants.map((variant, index) => {
       const id = GENERATED_MERGE_REQUEST + index;
-      const mergedAt = during(YEAR, draw());
+      const mergedAt = during(year, draw());
 
       return {
         gid: `gid://gitlab/MergeRequest/${id}`,
@@ -536,7 +562,7 @@ const buildWorld = (volumes: WorldVolumes): World => {
         title: `An ordinary merge request title ${id}`,
         createdAt: before(mergedAt, drawnFrom(HOURS_OPEN, draw())),
         mergedAt,
-        author: variant === 'Authored' ? USERNAME : someone(),
+        author: variant === 'Authored' ? username : someone(),
         reviewers: times(drawnFrom(REVIEWERS_PER_MERGE_REQUEST, draw()), () => someone()),
         diffStats: times(drawnFrom(DIFF_STAT_FILES_PER_MERGE_REQUEST, draw()), (file) => ({
           additions: drawnFrom(ADDITIONS_PER_FILE, draw()),
@@ -578,7 +604,7 @@ const buildWorld = (volumes: WorldVolumes): World => {
   const achievementOf = (id: number, name: string, group: WorldGroup | null): WorldAchievement => ({
     name,
     description: id % 2 === 0 ? null : `Awarded for ${name.toLowerCase()}`,
-    avatarUrl: `${INSTANCE_URL}/uploads/-/system/achievements/achievement/avatar/${id}/award.png`,
+    avatarUrl: `${instanceUrl}/uploads/-/system/achievements/achievement/avatar/${id}/award.png`,
     group,
   });
   const awarded = (achievement: WorldAchievement, createdAt: string, showOnProfile = true): WorldAward => ({
@@ -589,33 +615,35 @@ const buildWorld = (volumes: WorldVolumes): World => {
   const repeated = achievementOf(1, 'Recurring Recognition', awardingGroup);
 
   const awards: WorldAward[] = [
-    awarded(repeated, `${YEAR}-04-01T09:00:00Z`),
-    awarded(repeated, `${YEAR}-08-01T09:00:00Z`),
-    awarded(achievementOf(2, 'Private Recognition', closedAwardingGroup), `${YEAR}-05-01T09:00:00Z`),
-    awarded(achievementOf(3, 'Unreadable Recognition', null), `${YEAR}-06-01T09:00:00Z`),
-    awarded(achievementOf(4, 'Locked Recognition', lockedGroup), `${YEAR}-07-01T09:00:00Z`),
-    awarded(achievementOf(5, 'Hidden Recognition', awardingGroup), `${YEAR}-09-01T09:00:00Z`, false),
+    awarded(repeated, `${year}-04-01T09:00:00Z`),
+    awarded(repeated, `${year}-08-01T09:00:00Z`),
+    awarded(achievementOf(2, 'Private Recognition', closedAwardingGroup), `${year}-05-01T09:00:00Z`),
+    awarded(achievementOf(3, 'Unreadable Recognition', null), `${year}-06-01T09:00:00Z`),
+    awarded(achievementOf(4, 'Locked Recognition', lockedGroup), `${year}-07-01T09:00:00Z`),
+    awarded(achievementOf(5, 'Hidden Recognition', awardingGroup), `${year}-09-01T09:00:00Z`, false),
     ...volumes.awardsPerAchievement.flatMap((count, index) => {
       const achievement = achievementOf(
         GENERATED_ACHIEVEMENT + index,
         ACHIEVEMENT_NAMES[index % ACHIEVEMENT_NAMES.length],
         awardingGroup,
       );
-      return times(count, () => awarded(achievement, during(draw() < AWARD_IS_OF_THE_YEAR ? YEAR : YEAR - 1, draw())));
+      return times(count, () => awarded(achievement, during(draw() < AWARD_IS_OF_THE_YEAR ? year : year - 1, draw())));
     }),
   ];
 
   return {
-    instanceUrl: INSTANCE_URL,
-    username: USERNAME,
-    year: YEAR,
+    instanceUrl,
+    username,
+    subjectId: userIdOf(username),
+    year,
+    capabilities,
     memberships: groups.slice(0, Math.max(2, volumes.groupMemberships)),
     groups: [...groups, awardingGroup, closedAwardingGroup, lockedGroup],
     projects,
     mergeRequests: everyMergeRequest,
     issues,
     epics,
-    events: eventsIn(everyMergeRequest, issues),
+    events: eventsIn(username, everyMergeRequest, issues),
     awards,
     openGroup,
     openProject,
@@ -669,7 +697,27 @@ const MEASURED: WorldVolumes = {
   awardsPerAchievement: [6, 1, 1, 1, 1, 1, 1],
 };
 
+const DEMO: WorldVolumes = {
+  groups: 40,
+  groupMemberships: 12,
+  projects: 60,
+  mergeRequestProjects: 8,
+  authoredMergeRequests: 130,
+  reviewedMergeRequests: 90,
+  assignedMergeRequests: 45,
+  authoredAndAssignedMergeRequests: 40,
+  authoredAndReviewedMergeRequests: 1,
+  issueProjects: 8,
+  authoredIssues: 60,
+  assignedIssues: 40,
+  epics: 10,
+  collaborators: 24,
+  awardsPerAchievement: [3, 1, 1, 1],
+};
+
 export const WORLD = buildWorld(LANDMARKS_ONLY);
+
+export const demoWorld = (subject: WorldSubject): World => buildWorld(DEMO, subject);
 
 export const openProjects = (count: number, named: string): WorldProject[] =>
   Array.from({ length: count }, (_, index) => ({
