@@ -53,7 +53,7 @@ const {
   username,
   year,
   got = 0,
-  levels = 13,
+  levels,
   played = true,
   leaving = false,
   invitation = undefined,
@@ -64,7 +64,7 @@ const {
   username: string;
   year: string;
   got?: number;
-  levels?: number;
+  levels: number;
   played?: boolean;
   leaving?: boolean;
   invitation?: Invitation;
@@ -503,7 +503,7 @@ onUnmounted(() => {
           >Sound <span class="state" aria-hidden="true">{{ soundOn ? 'on' : 'off' }}</span>
           <kbd aria-hidden="true">M</kbd></RebasedButton
         >
-        <span v-if="played" class="fol" aria-hidden="true">{{ levels }}<i> / {{ levels }}</i> · run complete</span>
+        <span v-if="played" aria-hidden="true">{{ levels }}<i> / {{ levels }}</i> · run complete</span>
       </span>
     </div>
     <div class="ex">

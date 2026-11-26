@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PublishedData } from '~/cli/published_data';
 import { publishedCorpus } from '~/cli/published_data_double';
+import type { PublishedData } from '~/cli/published_files';
 import { dashboardData } from '../projections/dashboardSources';
 import { ACHIEVEMENT_YEAR, AWARDS, ON_GITLAB_COM, SELF_MANAGED } from './achievementFixtures';
 import { achievementCounts, achievementFigures, RARITIES } from './achievements';

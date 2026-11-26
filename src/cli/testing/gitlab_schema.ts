@@ -30,7 +30,6 @@ export const GITLAB_SCHEMA = buildSchema(`
 
   type Query {
     user(username: String!): User
-    users(usernames: [String!], ${PAGED}): UserConnection
     issues(
       authorUsername: String
       assigneeUsernames: [String!]
@@ -52,9 +51,6 @@ export const GITLAB_SCHEMA = buildSchema(`
     webUrl: String
     createdAt: Time
     bio: String
-    groupCount: Int
-    jobTitle: String
-    organization: String
     groupMemberships(${PAGED}): GroupMemberConnection
     authoredMergeRequests${MERGE_REQUESTS}
     reviewRequestedMergeRequests${MERGE_REQUESTS}
@@ -149,7 +145,6 @@ export const GITLAB_SCHEMA = buildSchema(`
     projectId: String
     milestone: Milestone
     author: User
-    assignees(${PAGED}): UserConnection
     weight: Int
     epic: Epic
     blockedByIssues(${PAGED}): IssueConnection

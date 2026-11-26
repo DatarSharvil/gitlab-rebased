@@ -23,7 +23,6 @@ export type RunEvent = { kind: 'entered'; index: number } | { kind: 'ended' };
 export interface Run {
   phase: RunPhase;
   still: boolean;
-  startScreen: boolean;
   levels: number;
   index: number;
   warp: number;
@@ -37,7 +36,6 @@ export interface Run {
 export interface RunOptions {
   levels: number;
   still?: boolean;
-  startScreen?: boolean;
   straightIn?: boolean;
 }
 
@@ -58,10 +56,9 @@ export const shut = (run: Pick<Run, 'warp'>) => Math.min(1, run.warp / CLOSE);
 
 export const wipeSeconds = (run: Pick<Run, 'still'>) => (run.still ? WIPE.short : WIPE.full);
 
-export const createRun = ({ levels, still = false, startScreen = false, straightIn = false }: RunOptions): Run => ({
-  phase: startScreen && !straightIn ? 'start' : 'opening',
+export const createRun = ({ levels, still = false, straightIn = false }: RunOptions): Run => ({
+  phase: straightIn ? 'opening' : 'start',
   still,
-  startScreen,
   levels,
   index: -1,
   warp: 0,
@@ -138,7 +135,7 @@ export const restartRun = (run: Run): RunEvent[] => {
 };
 
 export const openMenu = (run: Run): RunEvent[] => {
-  if (run.phase !== 'playing' || !run.startScreen) return [];
+  if (run.phase !== 'playing') return [];
   run.held = true;
   run.warp = 0;
   run.chrome = false;
@@ -161,7 +158,6 @@ export const resumeLevel = (run: Run): RunEvent[] => {
 
 export const backToStart = (run: Run): RunEvent[] => {
   if (run.phase !== 'ended') return [];
-  if (!run.startScreen) return restartRun(run);
   run.phase = run.still ? 'start' : 'collapsing';
   run.index = -1;
   run.warp = 0;

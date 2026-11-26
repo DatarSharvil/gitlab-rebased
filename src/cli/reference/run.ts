@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { asyncLocalScope } from '../async_scope';
 import { gather, type RunCost } from '../gather';
-import type { PublishedFile } from '../published_data';
+import type { PublishedFile } from '../published_files';
 import { ConsoleLogger, commandLineReader } from '../run/logger';
 import { toDirectory } from '../run/sink';
 import { type AskedFor, askedFor } from '../testing/asked_for';

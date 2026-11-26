@@ -5,7 +5,7 @@ import ArchetypeEmblem from '~/web/components/readerCard/ArchetypeEmblem.vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import { ARCHETYPE_TITLES } from '~/web/index/archetype';
 import type { Application } from '../authorising/authorisation';
-import { browser } from '../authorising/browser';
+import { tab } from '../authorising/browser';
 import { useViewer } from '../authorising/useViewer';
 import { GAME_PATH, LEADERBOARD_PATH } from '../serving/bugRunBoard';
 import StorySurface from '../surface/StorySurface.vue';
@@ -52,7 +52,7 @@ const turnPage = (): void => {
 };
 
 onMounted(() => {
-  back.value = backFrom(browser().tab, document.referrer, location.origin);
+  back.value = backFrom(tab(), document.referrer, location.origin);
   addEventListener('pageshow', (event) => {
     if (event.persisted) turning.value = false;
   });

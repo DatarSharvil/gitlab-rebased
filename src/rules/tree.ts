@@ -124,6 +124,32 @@ export const tally = (
 export const scripts = (): Readonly<Record<string, string>> =>
   JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts ?? {};
 
+/** Read by line: no YAML parser is a dependency. */
+export const blockOf = (yaml: string, key: string, indent = ''): string => {
+  const lines = yaml.split('\n');
+  const start = lines.indexOf(`${indent}${key}:`);
+  if (start < 0) return '';
+  const end = lines.findIndex((line, at) => at > start && line !== '' && !line.startsWith(`${indent} `));
+
+  return lines.slice(start + 1, end < 0 ? undefined : end).join('\n');
+};
+
+export const ciJob = (name: string): string => blockOf(readFileSync(join(ROOT, '.gitlab-ci.yml'), 'utf8'), name);
+
+let named: ReadonlyMap<string, SourceFile> | undefined;
+
+export const sourceOf = (name: string): string => {
+  named ??= new Map(filesOf('compiled').map((file) => [file.name, file]));
+  const found = named.get(name);
+
+  if (found === undefined) throw new Error(`${name} is not in the tree: what this rules on has moved`);
+  return found.source;
+};
+
+/** Which of the files name something, the ones a rule exempts left out. */
+export const naming = (pattern: RegExp, files: readonly SourceFile[], allowed: readonly string[] = []): string[] =>
+  files.filter(({ name, source }) => !allowed.includes(name) && pattern.test(source)).map(({ name }) => name);
+
 export interface Binding {
   readonly imported: string;
   readonly local: string;

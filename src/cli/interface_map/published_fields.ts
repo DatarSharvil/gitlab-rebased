@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PUBLISHED_SCHEMAS, type PublishedFile } from '../published_data';
+import { PUBLISHED_SCHEMAS, type PublishedFile } from '../published_files';
 
 export interface PublishedRecords {
   readonly file: PublishedFile;

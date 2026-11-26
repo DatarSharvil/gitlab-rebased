@@ -1,4 +1,4 @@
-import type { PublishedFile } from '../published_data';
+import type { PublishedFile } from '../published_files';
 
 export const COST_CLASSES = {
   free: 'Carried by a request the run makes anyway, or computed from one that was.',

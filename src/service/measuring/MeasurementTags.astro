@@ -85,11 +85,11 @@ const { measured } = Astro.props;
   gtag('js', new Date());
 </script>
 <script>
-  import { browser } from '../authorising/browser';
+  import { tab } from '../authorising/browser';
   import { MEASUREMENT_MARK, tagThePage } from './tagging';
 
   const { container, consentDomain } =
     document.querySelector<HTMLMetaElement>(`meta[name="${MEASUREMENT_MARK}"]`)?.dataset ?? {};
 
-  if (consentDomain) tagThePage(window, { container: container || undefined, consentDomain }, browser().tab);
+  if (consentDomain) tagThePage(window, { container: container || undefined, consentDomain }, tab());
 </script>

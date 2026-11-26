@@ -193,34 +193,33 @@ describe('askedByProject', () => {
 });
 
 describe('askedInBatches', () => {
-  const PROFILES: BatchQuery<string, { users: { nodes: { username: string }[] } }, { username: string }> = {
+  const PROJECTS: BatchQuery<string, { projects: { nodes: { id: string }[] } }, { id: string }> = {
     atOnce: 3,
-    ask: (usernames) => ({
-      query: 'query Users($usernames: [String!]!) { users(usernames: $usernames, first: 100) { nodes { username } } }',
-      variables: { usernames },
+    ask: (ids) => ({
+      query: 'query Projects($ids: [ID!]!) { projects(ids: $ids, first: 100) { nodes { id } } }',
+      variables: { ids },
     }),
-    read: ({ users }) => users.nodes,
+    read: ({ projects }) => projects.nodes,
   };
 
-  const profilesOf = async (usernames: readonly string[]) => {
-    const { transport, variables } = askedFor(gitlabDouble({}, WORLD));
+  const projects = openProjects(5, 'batched');
+
+  const projectsOf = async (ids: readonly string[]) => {
+    const { transport, variables } = askedFor(gitlabDouble({}, { ...WORLD, projects }));
     const logger = silentLogger();
     const client = new GitLabApiClient(logger, transport);
 
-    const nodes = await askedInBatches({ client, logger }, PROFILES, usernames);
+    const nodes = await askedInBatches({ client, logger }, PROJECTS, ids);
 
-    return { answered: nodes.map(({ username }) => username), asked: variables.map(({ usernames }) => usernames) };
+    return { answered: nodes.map(({ id }) => id), asked: variables.map(({ ids }) => ids) };
   };
 
-  const usernames = ['ada', 'grace', 'barbara', 'frances', 'radia'];
+  const ids = projects.map(({ gid }) => gid);
 
   it('asks for no more records at once than the query carries, and answers with every node', async () => {
-    const { answered, asked } = await profilesOf(usernames);
+    const { answered, asked } = await projectsOf(ids);
 
-    expect(answered).toEqual(usernames);
-    expect(asked).toEqual([
-      ['ada', 'grace', 'barbara'],
-      ['frances', 'radia'],
-    ]);
+    expect(answered).toEqual(ids);
+    expect(asked).toEqual([ids.slice(0, 3), ids.slice(3)]);
   });
 });

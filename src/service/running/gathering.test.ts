@@ -213,7 +213,7 @@ describe('what a server run writes when it ends', () => {
   });
 
   it('says a run that gathered every set stopped saving the report, and what the store said', async () => {
-    const refused = new Error('null value in column "token_owner" of relation "reports" violates not-null constraint');
+    const refused = new Error('Connection terminated unexpectedly');
     await ran(undefined, aHandle(undefined, { stored: () => Promise.reject(refused) }));
 
     expect(ended()).toEqual([

@@ -1,5 +1,4 @@
 // Usage: pnpm tsx scripts/runner_sheet.ts <folder holding idle.png, run.png, jump.png, double.png and glide.png>
-import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -278,5 +277,4 @@ const frames = Object.fromEntries(
 );
 
 writeFileSync(OUT, `${JSON.stringify({ palette: { ...PALETTE, ...EXTRA }, frames }, null, 1)}\n`);
-spawnSync('pnpm', ['exec', 'biome', 'format', '--write', OUT], { stdio: 'inherit' });
 console.log(`Wrote ${OUT}, the tallest idle frame ${TALL} rows`);

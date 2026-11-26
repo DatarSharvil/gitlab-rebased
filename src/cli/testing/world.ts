@@ -10,7 +10,6 @@ export interface WorldGroup {
   readonly gid: string;
   readonly fullPath: string;
   readonly visibility: Visibility;
-  readonly ipRestrictionRanges?: string;
   readonly shareWithGroupLock?: boolean;
 }
 
@@ -66,7 +65,6 @@ export interface WorldIssue {
   readonly state: 'opened' | 'closed';
   readonly confidential: boolean;
   readonly author: string;
-  readonly assignees: readonly string[];
   readonly weight: number | null;
   readonly labels: readonly string[];
   readonly milestone: string | null;
@@ -168,8 +166,6 @@ const DELETIONS_PER_FILE: Measured = [0, 0, 0, 1, 4, 11, 29, 144, 309];
 /** Over 47 issues, mean 3.45; and over the 145 merge requests the label query answered for, 3.16. */
 const LABELS_PER_ISSUE: Measured = [0, 1, 1, 3, 5, 7, 8, 9, 9];
 const LABELS_PER_MERGE_REQUEST: Measured = [0, 0, 1, 4, 4, 4, 5, 12, 13];
-/** Over 47 issues, mean 1.02. The subject is the first of them on an issue assigned to it. */
-const ASSIGNEES_PER_ISSUE: Measured = [0, 0, 0, 1, 1, 2, 3, 13, 13];
 /** 7 of the 12 awards on one gitlab.com profile were dated in the year of the recording. */
 const AWARD_IS_OF_THE_YEAR = 7 / 12;
 
@@ -418,10 +414,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
       state: closed ? 'closed' : 'opened',
       confidential: draw() < kind.confidential,
       author: variant === 'Authored' ? USERNAME : someone(),
-      assignees: [
-        ...(variant === 'Assigned' ? [USERNAME] : []),
-        ...times(drawnFrom(ASSIGNEES_PER_ISSUE, draw()) - (variant === 'Assigned' ? 1 : 0), () => someone()),
-      ],
       weight: draw() < ISSUE_HAS_WEIGHT ? ISSUE_WEIGHT : null,
       labels: labelsFrom(LABELS_PER_ISSUE, id),
       milestone: draw() < ISSUE_HAS_MILESTONE ? pick(MILESTONES, draw()) : null,
@@ -441,7 +433,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
     state: 'opened',
     confidential: false,
     author: variant === 'Authored' ? USERNAME : 'someone-else',
-    assignees: variant === 'Assigned' ? [USERNAME] : [],
     weight: null,
     labels: [],
     milestone: null,

@@ -1,9 +1,9 @@
 {
-  "total": 136,
+  "total": 141,
   "byProcessor": {
     "assigned_merge_requests": {
       "GQL (AssignedMergeRequests)": 12,
-      "GQL (GetMRActivity)": 3
+      "GQL (GetMRActivity)": 8
     },
     "authored_merge_requests": {
       "GQL (AuthoredMergeRequests)": 12

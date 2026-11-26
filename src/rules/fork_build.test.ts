@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { filesImportedBy, ROOT, reachedFrom, type SourceFile, scripts, sourcesOf } from './tree';
+import { ciJob, filesImportedBy, ROOT, reachedFrom, type SourceFile, scripts, sourcesOf } from './tree';
 
 const FORK = 'astro.config.ts';
 const SERVICE = 'astro.config.service.ts';
@@ -30,8 +30,7 @@ const routesIn = (part: 'pages' | 'routes'): SourceFile[] =>
 
 /** The step of the `pages` job, the only build a fork ever runs, that runs `pnpm <script>`. */
 const pagesJobStep = (script: string): string => {
-  const job = readFileSync(join(ROOT, '.gitlab-ci.yml'), 'utf8').split(/^pages:$/m)[1] ?? '';
-  const step = job
+  const step = ciJob('pages')
     .split('\n')
     .map((line) => line.replace(/^\s*-\s*/, '').trim())
     .find((line) => new RegExp(`^pnpm ${script}\\b`).test(line));

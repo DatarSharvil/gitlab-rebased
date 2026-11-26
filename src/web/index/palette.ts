@@ -21,10 +21,6 @@ export const css = (colour: Rgb, alpha = 1): string => {
 
 export const TANUKI_ORANGE: Rgb = [252, 109, 38];
 
-export const TANUKI_PINK: Rgb = [229, 60, 151];
-
-export const TANUKI_PURPLE: Rgb = [119, 89, 194];
-
 export const STORY_INKS = {
   '--ink': css(INK),
   '--orange': css(TANUKI_ORANGE),

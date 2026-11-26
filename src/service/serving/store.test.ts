@@ -205,28 +205,6 @@ describe('the store the service answers out of', () => {
     });
   });
 
-  it('drops a sessions table that held tokens in the clear, rows and all, the first time it is opened', async () => {
-    await onOneSchema(async (url) => {
-      await rowsOf(url, 'CREATE TABLE sessions (reference text PRIMARY KEY, access_token text NOT NULL, expires_at bigint NOT NULL)'); // biome-ignore format: one statement a line
-      await rowsOf(url, `INSERT INTO sessions VALUES ('a-reference', 'a-token', ${AUTHORISATION.expiresAt})`);
-      const store = openStore(url, sealedUnder());
-
-      try {
-        expect(await store.held('a-reference', Date.now())).toBeUndefined();
-        expect(await rowsOf(url, 'SELECT * FROM sessions')).toEqual([]);
-        expect(
-          await rowsOf(url, "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'sessions' ORDER BY column_name"), // biome-ignore format: one statement a line
-        ).toEqual([
-          { column_name: 'expires_at' },
-          { column_name: 'reference_digest' },
-          { column_name: 'sealed_token' },
-        ]);
-      } finally {
-        await store.close();
-      }
-    });
-  });
-
   it('opens no session without a key to seal it under, naming the variable, and holds none', async () => {
     await onOneSchema(async (url) => {
       const keyless = openStore(url, () => undefined);

@@ -1,4 +1,4 @@
-import type { PublishedData } from '~/cli/published_data';
+import type { PublishedData } from '~/cli/published_files';
 import { dayPartOf } from '../figures/activity';
 import { ARCHETYPE_READS, type Archetype, type ArchetypeKey, archetype } from './archetype';
 import {

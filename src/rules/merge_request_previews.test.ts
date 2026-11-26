@@ -1,17 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ROOT, scripts } from './tree';
-
-/** Read by line: no YAML parser is a dependency. */
-const jobOf = (name: string): string => {
-  const lines = readFileSync(join(ROOT, '.gitlab-ci.yml'), 'utf8').split('\n');
-  const start = lines.indexOf(`${name}:`);
-  if (start < 0) return '';
-  const end = lines.findIndex((line, at) => at > start && /^\S/.test(line));
-
-  return lines.slice(start + 1, end < 0 ? undefined : end).join('\n');
-};
+import { ciJob, scripts } from './tree';
 
 const artifactsOf = (job: string): string => /^ {2}artifacts:\n((?: {4,}.*\n?)*)/m.exec(job)?.[1] ?? '';
 
@@ -27,7 +15,7 @@ const HIDDEN_FROM_THE_MERGE_REQUEST = /\$|(?:^|\/)[^./]+$/;
 const storybookOutput = (): string => `${/\s-o\s+(\S+)/.exec(scripts()['storybook:build'])?.[1]}/`;
 
 describe('the previews a merge request links to', () => {
-  const artifacts = artifactsOf(jobOf('build'));
+  const artifacts = artifactsOf(ciJob('build'));
 
   it('keeps the Storybook and the sample-data site the build job makes', () => {
     expect(pathsOf(artifacts)).toEqual(expect.arrayContaining(['public/', storybookOutput()]));

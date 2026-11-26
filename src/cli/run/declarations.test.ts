@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PUBLISHED_FILES } from '../published_data';
+import { PUBLISHED_FILES } from '../published_files';
 import { permissiveDependencies } from '../testing/etl_harness';
 import { silentLogger } from '../testing/silent_logger';
 import { processorsFor } from './etl';
 import { inRunOrder } from './run_order';
 
 const theRun = () => {
-  const { logger: _logger, capabilities: _capabilities, ...dependencies } = permissiveDependencies();
+  const { logger: _logger, ...dependencies } = permissiveDependencies();
 
   return processorsFor(dependencies, silentLogger());
 };

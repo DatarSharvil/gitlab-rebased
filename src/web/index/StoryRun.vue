@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import { measure } from '../components/measure';
 import { pageHref } from '../components/sitePages';
@@ -37,7 +37,6 @@ import {
   skipToCard,
   startRun,
   stepRun,
-  wipeSeconds,
 } from './game/run';
 import { runnerSounds } from './game/runnerSound';
 import { cssSize, fitView as fitted, sameView, type View } from './game/view';
@@ -62,17 +61,13 @@ import type { StoryFigures } from './storyFigures';
 import type { StoryContext, StoryLevel } from './storyLevels';
 import { pageOn, seenBy, storyLevels } from './storyLevels';
 
-export type RunOpening = 'boot' | 'level-card';
-
 const {
   figures,
   context,
-  opens = 'boot',
   years = undefined,
 } = defineProps<{
   figures: StoryFigures;
   context: StoryContext;
-  opens?: RunOpening;
   years?: readonly YearAt[];
 }>();
 
@@ -82,9 +77,6 @@ interface Playing {
   route: KeyScript;
   final: boolean;
 }
-
-const CARD_AT = 0.45;
-const SETTLE = 10;
 
 let levels: StoryLevel[] = [];
 
@@ -186,7 +178,7 @@ const handle = (events: RunEvent[]) => {
       playing.value = opening ?? (each ? playingOf(each) : null);
       first = undefined;
       pending = undefined;
-      if (opens === 'boot') reached(each, event.index);
+      reached(each, event.index);
     } else if (event.kind === 'ended') playing.value = null;
   }
 };
@@ -404,13 +396,6 @@ const followLink = () => {
   else pick(to);
 };
 
-const opened = (run: Run) => {
-  start();
-  handle(stepRun(run, SETTLE));
-  toNext();
-  handle(stepRun(run, CARD_AT * wipeSeconds(run)));
-};
-
 const refit = () => {
   if (root.value && sameView(fitted(root.value), view)) return;
   fitView();
@@ -428,31 +413,22 @@ onMounted(() => {
   levels = storyLevels(figures, context);
   total.value = levels.length;
   stories.value = levels;
-  const startScreen = opens === 'boot';
-  if (startScreen)
-    linkedTo = deepLinkOf(
-      window.location.hash,
-      stories.value.map(({ id }) => id),
-    );
+  linkedTo = deepLinkOf(
+    window.location.hash,
+    stories.value.map(({ id }) => id),
+  );
   finished.value = finishedHere.value.has();
   const leftId = leftHere.value.at();
   const left = stories.value.findIndex(({ id }) => id === leftId);
-  if (startScreen && left >= 0) leftAt.value = left;
-  const spent = startScreen ? fromLoader(window.location) : undefined;
+  if (left >= 0) leftAt.value = left;
+  const spent = fromLoader(window.location);
   if (spent !== undefined) history.replaceState(history.state, '', spent);
   const straightIn = spent !== undefined;
-  const started = createRun({ levels: levels.length, still: reduced.value, startScreen, straightIn });
-  run = started;
+  run = createRun({ levels: levels.length, still: reduced.value, straightIn });
   fitView();
   window.addEventListener('keydown', keyDown);
   resizing = new ResizeObserver(refit);
   if (root.value) resizing.observe(root.value);
-  if (opens === 'level-card') {
-    opened(started);
-    sync();
-    void nextTick(draw);
-    return;
-  }
   start();
   loop.start();
 });
@@ -498,7 +474,7 @@ onUnmounted(() => {
       :atmosphere="atmosphere"
       :on-beamed-out="toNext"
       :on-restarted="again"
-      :on-menu="opens === 'boot' ? pauseAt : undefined"
+      :on-menu="pauseAt"
       :invitation="invitation"
       :paused="held || phase === 'start' || phase === 'closing' || phase === 'flying'"
     />

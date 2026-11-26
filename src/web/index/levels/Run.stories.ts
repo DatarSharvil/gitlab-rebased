@@ -3,38 +3,30 @@ import { h } from 'vue';
 import { FROM_LOADER } from '../deepLink';
 import { DUO_CASES, EDGE_CASES, FIXTURE_INSTANCE, FIXTURE_YEAR, FIXTURES, type StoryFixture } from '../figureFixtures';
 import { invite } from '../invitation';
-import StoryRun, { type RunOpening } from '../StoryRun.vue';
-
-interface RunArgs {
-  opens: RunOpening;
-}
+import StoryRun from '../StoryRun.vue';
 
 const meta = {
   title: 'Levels/Run',
   parameters: { layout: 'fullscreen' },
-  argTypes: { opens: { control: { type: 'inline-radio' }, options: ['boot', 'level-card'] } },
-  args: { opens: 'boot' },
-  render: (args, { parameters }) => {
+  render: (_args, { parameters }) => {
     const fixture: StoryFixture = parameters.fixture ?? FIXTURES.guardian;
     const context = { reader: fixture.subject, gitlabYear: FIXTURE_YEAR, instanceUrl: FIXTURE_INSTANCE };
-    return () => h(StoryRun, { key: args.opens, figures: fixture.figures, context, opens: args.opens });
+    return () => h(StoryRun, { figures: fixture.figures, context });
   },
-} satisfies Meta<RunArgs>;
+} satisfies Meta;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const opening = (opens: RunOpening, fixture: StoryFixture = FIXTURES.guardian): Story => ({
-  args: { opens },
+const opening = (fixture: StoryFixture = FIXTURES.guardian): Story => ({
   parameters: { fixture },
 });
 
-export const Run: Story = { ...opening('boot'), tags: ['live'] };
-export const LevelCard: Story = opening('level-card');
+export const Run: Story = { ...opening(), tags: ['live'] };
 
 export const FromTheLoader: Story = {
-  ...opening('boot'),
+  ...opening(),
   tags: ['live'],
   beforeEach: () => {
     history.replaceState(null, '', FROM_LOADER);
@@ -42,18 +34,18 @@ export const FromTheLoader: Story = {
   },
 };
 
-export const Minimum: Story = { ...opening('boot', FIXTURES.minimum), tags: ['live'] };
-export const Maximum: Story = { ...opening('boot', FIXTURES.maximum), tags: ['live'] };
+export const Minimum: Story = { ...opening(FIXTURES.minimum), tags: ['live'] };
+export const Maximum: Story = { ...opening(FIXTURES.maximum), tags: ['live'] };
 export const NothingMerged: Story = {
-  ...opening('boot', { ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged }),
+  ...opening({ ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged }),
   tags: ['live'],
 };
 export const DuoReviews: Story = {
-  ...opening('boot', { ...FIXTURES.guardian, figures: DUO_CASES.reviewed }),
+  ...opening({ ...FIXTURES.guardian, figures: DUO_CASES.reviewed }),
   tags: ['live'],
 };
 export const Visitor: Story = {
-  ...opening('boot', FIXTURES.maximum),
+  ...opening(FIXTURES.maximum),
   tags: ['live'],
   beforeEach: () => {
     invite({ href: '/' });

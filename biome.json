@@ -19,6 +19,8 @@
       "!doc/generated",
       "!src/cli/reference/expected",
       "!src/cli/reference/census.json",
+      "!scripts/runner_sheet.json",
+      "!src/web/index/game/runnerFrames.ts",
       "!pnpm-lock.yaml"
     ]
   },

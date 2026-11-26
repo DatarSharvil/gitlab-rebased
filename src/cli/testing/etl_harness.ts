@@ -37,7 +37,6 @@ export interface ETLDependencies {
   lookup: Lookup;
   enriched: Enriched;
   scope: CallScope;
-  capabilities: RunCapabilities;
 }
 
 export const ASKS_NOTHING: GitLabTransport = {
@@ -73,7 +72,6 @@ export const liveDependencies = (
     lookup: verdicts.lookup,
     enriched: new Map(),
     scope: UNSCOPED,
-    capabilities: EVERY_CAPABILITY,
   };
 };
 

@@ -6,7 +6,8 @@ import { type Capability, EVERY_CAPABILITY, INSTANCE_CAPABILITIES } from '~/shar
 import { parseYear } from '../command_line';
 import { INCLUDE_PRIVATE_OPTION } from '../config';
 import { saveToDotEnv } from '../dot_env';
-import { PUBLISHED_DATA_DIR, PUBLISHED_SCHEMAS } from '../published_data';
+import { PUBLISHED_DATA_DIR } from '../published_data';
+import { PUBLISHED_SCHEMAS } from '../published_files';
 import { logger } from '../run/logger';
 import { buildFixtures, type FixtureBundle } from './builders';
 import { markFixtures, whyNotOverwrite } from './overwrite';

@@ -1,5 +1,5 @@
 {
-  "total": 136,
+  "total": 141,
   "files": [
     {
       "file": "run_capabilities",
@@ -1231,7 +1231,7 @@
     },
     {
       "file": "assigned_merge_requests",
-      "requests": 15,
+      "requests": 20,
       "rows": [
         {
           "collection": "mergeRequests",
@@ -3010,7 +3010,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 18,
-      "requests": 49
+      "requests": 54
     },
     {
       "island": "GitLabDiffAnalytics",
@@ -3023,7 +3023,7 @@
         "run_capabilities"
       ],
       "fields": 14,
-      "requests": 51
+      "requests": 56
     },
     {
       "island": "GitLabSocialNetwork",
@@ -3052,7 +3052,7 @@
         "user_info"
       ],
       "fields": 30,
-      "requests": 52
+      "requests": 57
     },
     {
       "island": "GitLabAchievements",
@@ -3090,7 +3090,7 @@
         "user_info"
       ],
       "fields": 137,
-      "requests": 135
+      "requests": 140
     },
     {
       "island": "PageShell",

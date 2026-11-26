@@ -1,11 +1,7 @@
-import type { Browser, Tab } from '../authorising/browser';
+import type { Tab } from '../authorising/browser';
 
-interface HeldTab extends Tab {
+export interface HeldTab extends Tab {
   holding(): string[];
-}
-
-export interface HeldBrowser extends Browser {
-  readonly tab: HeldTab;
 }
 
 export const aTab = (): HeldTab => {
@@ -18,5 +14,3 @@ export const aTab = (): HeldTab => {
     holding: () => [...held.keys()].sort(),
   };
 };
-
-export const aBrowser = (): HeldBrowser => ({ tab: aTab() });

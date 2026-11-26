@@ -1,4 +1,4 @@
-import type { PublishedData } from '~/cli/published_data';
+import type { PublishedData } from '~/cli/published_files';
 import type { YearAt } from './yearMenu';
 
 export type Subject = PublishedData['user_info'];

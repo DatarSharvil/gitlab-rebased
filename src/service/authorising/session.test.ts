@@ -34,7 +34,7 @@ describe('a session opened with the service', () => {
   it('presents the credential as a bearer and nothing else, how long it lasts being the instance’s to say', async () => {
     const service = theService(() => Response.json(SEATED));
 
-    const seated = await openSession({ accessToken: 'an-access-token', scope: 'read_user' }, service.send);
+    const seated = await openSession({ accessToken: 'an-access-token' }, service.send);
     const [{ url, init }] = service.asked;
 
     expect(url).toBe(SESSION_PATH);
@@ -47,7 +47,7 @@ describe('a session opened with the service', () => {
   it('fails where the service refused it, rather than signing in as nobody', async () => {
     const service = theService(() => Response.json({ refused: 'no' }, { status: 401 }));
 
-    await expect(openSession({ accessToken: 'a-token', scope: 'read_user' }, service.send)).rejects.toThrow('401');
+    await expect(openSession({ accessToken: 'a-token' }, service.send)).rejects.toThrow('401');
   });
 });
 

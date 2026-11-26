@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT, type SourceFile, sourcesOf } from '~/rules/tree';
-import type { PublishedData, PublishedFile } from '../published_data';
+import type { PublishedData, PublishedFile } from '../published_files';
 import { type Bound, type ModuleSources, readPage } from './pages';
 import { fieldKey, publishedRecords } from './published_fields';
 

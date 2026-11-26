@@ -1,4 +1,4 @@
-import type { PublishedData } from '~/cli/published_data';
+import type { PublishedData } from '~/cli/published_files';
 
 type MergeRequestFile = 'assigned_merge_requests' | 'reviewed_merge_requests' | 'authored_merge_requests';
 

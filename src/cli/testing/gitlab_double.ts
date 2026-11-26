@@ -181,7 +181,6 @@ export const gitlabDouble = (
   } = {
     Query: {
       user: () => profile,
-      users: (_, args) => connection((args.usernames as string[]).map(named), args),
       issues: (_, args) =>
         connection(
           world.issues.filter(
@@ -201,7 +200,6 @@ export const gitlabDouble = (
     },
     User: {
       createdAt: () => profile.createdAt,
-      groupCount: () => 1,
       groupMemberships: (_, args) =>
         connection(
           world.memberships.flatMap((group) => (readable(group) ? [{ group }] : [])),
@@ -244,7 +242,6 @@ export const gitlabDouble = (
       ...tracked,
       webUrl: (issue) => `${world.instanceUrl}/${issue.project.fullPath}/-/issues/${issue.iid}`,
       projectId: (issue) => String(issue.project.id),
-      assignees: (issue, args) => connection(issue.assignees.map(named), args),
       blockedByIssues: (_, args) => connection([], args),
     },
     Achievement: {
@@ -318,7 +315,7 @@ export const gitlabDouble = (
     visibility: group.visibility,
     parent_id: null,
     share_with_group_lock: group.shareWithGroupLock ?? false,
-    ip_restriction_ranges: group.ipRestrictionRanges ?? null,
+    ip_restriction_ranges: null,
   });
 
   const projectDetails = (project: WorldProject) => ({
@@ -337,7 +334,6 @@ export const gitlabDouble = (
 
   const ROUTES: Readonly<Record<string, (ref: string) => unknown>> = {
     user: () => restProfile,
-    'users/:ref': (ref) => (ref === String(restProfile.id) ? restProfile : undefined),
     'personal_access_tokens/self': () => ({ granular: granularToken }),
     'groups/:ref': (ref) => detailsOf(groups.get(ref), groupDetails),
     'projects/:ref': (ref) => detailsOf(projects.get(ref), projectDetails),

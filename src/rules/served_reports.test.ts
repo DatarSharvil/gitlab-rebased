@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { importsOf, packageOf, reachedFrom, type SourceFile, sourcesOf } from './tree';
+import { importsOf, packageOf, reachedFrom, type SourceFile, sourceOf, sourcesOf } from './tree';
 
 const SERVICE = 'src/service';
 
@@ -60,15 +60,6 @@ const SERVES_A_REPORT = /\b(?:pageFor|answerFor)\s*\(/;
 
 /** Where the licence is decided, so the rules below name a module rather than a vacuous route. */
 const ANSWERS_FOR_A_SUBJECT = `${SERVICE}/report/answering.ts`;
-
-const COMPILED = new Map(sourcesOf('compiled').map(({ name, source }) => [name, source]));
-
-const sourceOf = (name: string): string => {
-  const source = COMPILED.get(name);
-
-  if (source === undefined) throw new Error(`${name} is not a compiled source file: what this rules on has moved`);
-  return source;
-};
 
 const routes = (): SourceFile[] => sourcesOf('routes').filter(({ name }) => name.endsWith('.astro'));
 

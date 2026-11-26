@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PublishedData } from '~/cli/published_data';
 import { publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/cli/published_data_double';
+import type { PublishedData } from '~/cli/published_files';
 import { ciTotals } from '../dashboard/code/ciStats';
 import { languageTally } from '../dashboard/code/languageTally';
 import { issueEpicHighlights, issueEpicTrend, itemTotals, topLabels } from '../dashboard/issues/issueEpicStats';

@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted, type Ref, ref } from 'vue';
 import { type Application, beginAuthorisation, failureIn, type Viewer } from './authorisation';
-import { browser, untilExpiry } from './browser';
+import { tab, untilExpiry } from './browser';
 import { endSession, sessionHeld } from './session';
 
 export interface SignedIn {
@@ -45,7 +45,7 @@ export const useViewer = (application: () => Application | undefined): SignedIn 
     try {
       const where = { origin: location.origin, returnTo: `${location.pathname}${location.search}` };
 
-      location.assign(await beginAuthorisation(registered, where, browser()));
+      location.assign(await beginAuthorisation(registered, where, tab()));
     } catch (cause) {
       failure.value = failureIn(cause);
     }

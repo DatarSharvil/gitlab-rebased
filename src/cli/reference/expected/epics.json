@@ -25,25 +25,21 @@
       "id": "gid://gitlab/Epic/90000",
       "groupId": "gid://gitlab/Group/2000",
       "private": false,
-      "createdAt": "2026-10-17T22:50:00.000Z",
+      "createdAt": "2026-12-25T03:37:00.000Z",
       "closedAt": null,
       "state": "opened",
-      "commentCount": 4,
+      "commentCount": 3,
       "commentCounts": [
         {
+          "author": "hugo-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-petrov",
+          "numberOfComments": 1
+        },
+        {
           "author": "dara-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-sato",
           "numberOfComments": 1
         }
       ],
@@ -60,17 +56,49 @@
       "id": "gid://gitlab/Epic/90001",
       "groupId": "gid://gitlab/Group/2001",
       "private": false,
-      "createdAt": "2026-05-25T10:39:00.000Z",
+      "createdAt": "2026-05-11T06:51:00.000Z",
       "closedAt": null,
       "state": "opened",
-      "commentCount": 2,
+      "commentCount": 11,
       "commentCounts": [
         {
-          "author": "cleo-tran",
+          "author": "ada-okoro",
           "numberOfComments": 1
         },
         {
-          "author": "ada-quinn",
+          "author": "dara-ulloa",
+          "numberOfComments": 2
+        },
+        {
+          "author": "bo-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-rios",
           "numberOfComments": 1
         }
       ],

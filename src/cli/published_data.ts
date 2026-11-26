@@ -7,19 +7,7 @@ import {
   PUBLISHED_SCHEMAS,
   type PublishedData,
   type PublishedFile,
-  reportFrom,
-  setsMissingFrom,
 } from './published_files';
-
-export {
-  OPTIONAL_FILES,
-  PUBLISHED_FILES,
-  PUBLISHED_SCHEMAS,
-  type PublishedData,
-  type PublishedFile,
-  reportFrom,
-  setsMissingFrom,
-};
 
 export interface PublishedDataFailure {
   file: string;

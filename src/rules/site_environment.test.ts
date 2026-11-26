@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type SourceFile, sourcesOf } from './tree';
+import { type SourceFile, sourceOf, sourcesOf } from './tree';
 
 /** The one module that writes the `.env` Astro inlines into the pages. */
 const WRITER = 'src/cli/dot_env.ts';
@@ -9,18 +9,11 @@ const WRITTEN = /^\s+(PUBLIC_[A-Z\d_]+):/gm;
 
 const READ = /(?:import\.meta|process)\.env\.(PUBLIC_[A-Z\d_]+)/g;
 
-const keysIn = (pattern: RegExp, files: readonly SourceFile[]): string[] =>
+const keysIn = (pattern: RegExp, files: readonly Pick<SourceFile, 'source'>[]): string[] =>
   [...new Set(files.flatMap(({ source }) => [...source.matchAll(pattern)].map(([, key]) => key)))].sort();
 
-const writer = (): SourceFile => {
-  const found = sourcesOf('cli').find(({ name }) => name === WRITER);
-
-  if (!found) throw new Error(`${WRITER} is not in the tree: the module that writes .env has moved`);
-  return found;
-};
-
 describe('the variables the CLI writes into .env', () => {
-  const writtenKeys = keysIn(WRITTEN, [writer()]);
+  const writtenKeys = keysIn(WRITTEN, [{ source: sourceOf(WRITER) }]);
   const readKeys = keysIn(READ, sourcesOf('compiled'));
 
   it('are read, so no run publishes a value for nobody', () => {

@@ -1,4 +1,4 @@
-import type { PublishedData } from '~/cli/published_data';
+import type { PublishedData } from '~/cli/published_files';
 import { GITLAB_COM } from '~/shared/gitlabCom';
 
 type Awards = NonNullable<PublishedData['awards']>;
