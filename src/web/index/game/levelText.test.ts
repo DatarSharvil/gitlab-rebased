@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DUO_CASES, FIXTURE_YEAR, FIXTURES, MOMENT_CASES, ROUTE_CASES } from '../figureFixtures';
 import { linked, linkRuns, spoken } from '../phrases';
 import { runPlan } from '../runPlan';
-import { arrivalAnnouncement, captionOf, headlineLands } from './levelText';
+import { arrivalAnnouncement, captionOf, headlineLands, listed } from './levelText';
 
 const bootOf = () => {
   const [first] = runPlan(FIXTURES.guardian.figures, {
@@ -177,5 +177,24 @@ describe('arrivalAnnouncement', () => {
     const [boot] = runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }, 'sample-collaboration').levels;
     if (!boot) throw new Error('the sample has no first level');
     expect(arrivalAnnouncement(boot)).toMatch(/^Level 1 of the sample collaboration year, Boot\. A sample /);
+  });
+});
+
+describe('the list of what a level said', () => {
+  const beacon = { id: 'beacon-0', text: 'gitlab · 4 changes' };
+
+  it('lists an object the first time its toast is shown', () => {
+    expect(listed([], beacon)).toEqual(beacon);
+  });
+
+  it('lists an object once, however often the runner comes back to it', () => {
+    expect(listed([beacon], { ...beacon, text: 'gitlab · 4 changes' })).toBeUndefined();
+  });
+
+  it('carries the object’s link where it has one, and none where it has not', () => {
+    const href = 'https://gitlab.com/gitlab-org/gitlab';
+
+    expect(listed([], { ...beacon, href })).toEqual({ ...beacon, href });
+    expect(listed([], { ...beacon, href: undefined })).not.toHaveProperty('href');
   });
 });

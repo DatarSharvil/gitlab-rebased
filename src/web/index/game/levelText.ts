@@ -9,6 +9,18 @@ export interface CaptionText {
   counter: ShownPhrase[];
 }
 
+export interface ReadLine {
+  id: string;
+  text: string;
+  href?: string;
+  from?: { left: number; top: number };
+}
+
+export const listed = (
+  read: readonly ReadLine[],
+  { id, text, href }: Pick<ReadLine, 'id' | 'text' | 'href'>,
+): ReadLine | undefined => (read.some((line) => line.id === id) ? undefined : { id, text, ...(href ? { href } : {}) });
+
 const clauseText = (phrases: readonly ShownPhrase[]) => spoken(phrases);
 
 const joined = (clauses: readonly ShownPhrase[][]): ShownPhrase[] =>

@@ -148,6 +148,7 @@ const gated = computed(
     phase.value === 'closing',
 );
 const held = ref(false);
+const swapped = ref(false);
 const inLevel = computed(() => ['playing', 'wiping', 'finale'].includes(phase.value));
 const dashboardHref = computed(() => pageHref(context.base ?? '', 'dashboard'));
 
@@ -192,6 +193,7 @@ const sync = () => {
   phase.value = run.phase;
   held.value = run.held;
   chrome.value = run.chrome;
+  swapped.value = run.wipe?.swapped ?? false;
   const fade = run.wipe ? wipeAtmosphere(run.wipe.t) : 1;
   if (atmosphere.value !== fade) atmosphere.value = fade;
   const shown = run.wipe?.card ?? false;
@@ -508,7 +510,14 @@ onUnmounted(() => {
     :class="[
       'story-run',
       'game-tokens',
-      { gated, 'in-level': inLevel, opening: phase === 'opening', spread: card.shown, wiping: phase === 'wiping' },
+      {
+        gated,
+        'in-level': inLevel,
+        opening: phase === 'opening',
+        spread: card.shown,
+        wiping: phase === 'wiping',
+        swapped,
+      },
     ]"
   >
     <StoryGame
@@ -610,9 +619,13 @@ onUnmounted(() => {
 }
 .wiping > .story-game :deep(.tips),
 .wiping > .story-game :deep(.labels),
-.wiping > .story-game :deep(.caption),
+.wiping.swapped > .story-game :deep(.caption),
 .wiping > .story-game :deep(.invite-pill) {
   visibility: hidden;
   animation: none;
+}
+.wiping.spread:not(.swapped) > .story-game :deep(.caption) {
+  opacity: 0.3;
+  transition: opacity 0.2s steps(2);
 }
 </style>
