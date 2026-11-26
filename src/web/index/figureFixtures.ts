@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { ContributionAction } from '~/cli/contributions/contribution_bucketing';
 import type { userInfoSchema } from '~/cli/user_info/user_schema';
 import { ON_GITLAB_COM } from '../figures/achievementFixtures';
 import { type StoryFigures, type StorySources, storyFigures } from './storyFigures';
@@ -183,6 +184,9 @@ const sourcesOf = (year: ReadersYear): Sources => {
       publicContributions: activeDays(year.streak, year.otherActiveDays).map((day) => ({
         createdAt: `${day}T12:00:00Z`,
         action: 'pushed',
+        projectId: Object.keys(year.merged)[0] ?? 'handbook',
+        projectName: Object.keys(year.merged)[0] ?? 'handbook',
+        projectFullPath: `gitlab-org/${Object.keys(year.merged)[0] ?? 'handbook'}`,
       })),
       privateContributions: repeated(year.commented ?? 0, {
         createdAt: `${year.streak.from}T15:00:00Z`,
@@ -668,3 +672,227 @@ export const ACHIEVEMENT_CASES = {
   ]),
   privateOnly: guardianAwarded([], 3),
 } satisfies Record<string, StoryFigures>;
+
+interface ContributedYear {
+  merged?: number;
+  reviewed?: string[];
+  actions?: Partial<Record<ContributionAction, number>>;
+  awards?: Sources['awards'];
+}
+
+const contributedSources = ({ merged = 0, reviewed = [], actions = {}, awards }: ContributedYear): Sources => {
+  const contributions = Object.entries(actions).flatMap(([action, count]) =>
+    repeated(count, action as ContributionAction),
+  );
+  return {
+    authoredMergeRequests: {
+      publicMergeRequests: Array.from({ length: merged }, (_, index) => ({
+        ...publicProject('handbook'),
+        ...NO_LINES,
+        ...FEW_PIPELINES,
+        createdAt: iso(noon(`${monthOf(index % 12)}-10`)),
+        mergedAt: iso(noon(`${monthOf(index % 12)}-11`)),
+      })),
+      privateMergeRequests: [],
+    },
+    reviewedMergeRequests: {
+      publicMergeRequests: reviewed.map((authorUsername, index) => ({
+        createdAt: iso(noon(`${monthOf(index % 12)}-14`)),
+        authorUsername,
+        commentCounts: [],
+      })),
+      privateMergeRequests: [],
+    },
+    issues: { publicIssues: [], privateIssues: [] },
+    epics: { publicEpics: [], privateEpics: [] },
+    contributions: {
+      publicContributions: contributions.map((action, index) => ({
+        createdAt: iso(noon(`${FIXTURE_YEAR}-01-01`) + (index % 300) * DAY_MS),
+        action,
+        projectId: 'handbook',
+        projectName: 'handbook',
+        projectFullPath: 'gitlab-org/handbook',
+      })),
+      privateContributions: [],
+    },
+    ...(awards && { awards, instanceUrl: ON_GITLAB_COM }),
+  };
+};
+
+const contributed = (subject: UserInfo, year: ContributedYear): StoryFixture =>
+  fixture(subject, contributedSources(year));
+
+export const ROUTE_CASES = {
+  designer: contributed(subject('110', 'mara.lindqvist', 'Mara Lindqvist', '2021-03-08T09:00:00Z'), {
+    merged: 2,
+    actions: { design: 60, commented: 220, approved: 40, issueOpened: 15, mergeRequestOpened: 2, pushed: 3 },
+  }),
+  productManager: contributed(subject('111', 'joel.amari', 'Joel Amari', '2019-09-23T09:00:00Z'), {
+    actions: { commented: 300, issueOpened: 110, issueClosed: 70, approved: 5 },
+  }),
+  commenter: contributed(subject('121', 'hugo.lambert', 'Hugo Lambert', '2016-10-03T09:00:00Z'), {
+    reviewed: Array.from({ length: 60 }, (_, index) => ['ana.costa', 'ben.okoye', 'chen.wei'][index % 3] as string),
+    actions: { commented: 700, approved: 60 },
+  }),
+  reviewer: contributed(subject('112', 'kofi.brandt', 'Kofi Brandt', '2015-02-16T09:00:00Z'), {
+    merged: 10,
+    actions: { mergeRequestOpened: 12, pushed: 40, approved: 160, mergeRequestMerged: 60, commented: 500 },
+  }),
+  halfAndHalf: contributed(subject('113', 'ravi.lund', 'Ravi Lund', '2020-06-01T09:00:00Z'), {
+    merged: 20,
+    actions: { mergeRequestOpened: 24, pushed: 76, commented: 100 },
+  }),
+  community: contributed(subject('114', 'eva.moretti', 'Eva Moretti', '2025-04-14T09:00:00Z'), {
+    merged: 3,
+    actions: { mergeRequestOpened: 4, pushed: 9, mergeRequestClosed: 1, commented: 14, issueOpened: 2 },
+  }),
+  newcomer: contributed(subject('120', 'sofia.brandao', 'Sofia Brandão', '2026-02-02T09:00:00Z'), {
+    merged: 1,
+    actions: { mergeRequestOpened: 1, pushed: 4, commented: 40, issueOpened: 1 },
+  }),
+  oneComment: contributed(subject('117', 'ida.varga', 'Ida Varga', '2023-05-22T09:00:00Z'), {
+    actions: { commented: 1 },
+  }),
+  private: contributed(subject('115', 'noor.haddad', 'Noor Haddad', '2024-11-04T09:00:00Z'), {}),
+  privateAwarded: contributed(subject('116', 'tomas.ek', 'Tomas Ek', '2018-01-15T09:00:00Z'), {
+    awards: { publicAwards: awarded('Docs hero', 8), privateAwards: [] },
+  }),
+} satisfies Record<string, StoryFixture>;
+
+type ProjectWork = Record<string, Partial<Record<ContributionAction, number>>>;
+
+interface CollaboratedYear {
+  projects: ProjectWork;
+  byMonth: number[];
+  people: string[];
+  issueTitles: string[];
+  awards?: Sources['awards'];
+}
+
+const spreadOut = <T>(groups: T[][]): T[] =>
+  groups
+    .flatMap((group) => group.map((item, index) => ({ item, at: (index + 0.5) / group.length })))
+    .sort((a, b) => a.at - b.at)
+    .map(({ item }) => item);
+
+const collaboratedSources = ({ projects, byMonth: weights, people, issueTitles, awards }: CollaboratedYear) => {
+  const work = spreadOut(
+    Object.entries(projects).flatMap(([project, actions]) =>
+      Object.entries(actions).map(([action, count]) =>
+        repeated(count, { project, action: action as ContributionAction }),
+      ),
+    ),
+  );
+  const all = weights.reduce((sum, weight) => sum + weight, 0);
+  const upTo = weights.map((_, month) => weights.slice(0, month + 1).reduce((sum, weight) => sum + weight, 0) / all);
+  const contributions = work.map(({ project, action }, index) => {
+    const month = upTo.findIndex((share) => share > (index + 0.5) / work.length);
+    const day = String(1 + ((index * 3) % 20)).padStart(2, '0');
+    const hour = String(9 + (index % 9)).padStart(2, '0');
+    return {
+      createdAt: `${monthOf(month)}-${day}T${hour}:00:00Z`,
+      action,
+      projectId: project,
+      projectName: project,
+      projectFullPath: `gitlab-org/${project}`,
+    };
+  });
+  const person = (index: number) => people[index % people.length] as string;
+  const ofAction = (wanted: ContributionAction) => contributions.filter(({ action }) => action === wanted);
+  return {
+    authoredMergeRequests: {
+      publicMergeRequests: ofAction('mergeRequestOpened').map(({ createdAt, projectId }, index) => ({
+        ...publicProject(projectId),
+        ...NO_LINES,
+        ...FEW_PIPELINES,
+        createdAt,
+        mergedAt: null,
+        reviewerUsernames: [person(index)],
+      })),
+      privateMergeRequests: [],
+    },
+    reviewedMergeRequests: {
+      publicMergeRequests: ofAction('approved').map(({ createdAt }, index) => ({
+        createdAt: iso(Date.parse(createdAt) - DAY_MS),
+        authorUsername: person(index),
+        commentCounts: [],
+      })),
+      privateMergeRequests: [],
+    },
+    issues: {
+      publicIssues: ofAction('issueOpened').map(({ createdAt, projectId }, index) => {
+        const commentCounts = [0, 1, 2].map((step) => ({
+          author: person(index * 3 + step),
+          numberOfComments: 1 + ((index + step) % 4),
+        }));
+        return {
+          createdAt,
+          closedAt: null,
+          state: 'opened',
+          title: issueTitles[index % issueTitles.length] as string,
+          webUrl: `${FIXTURE_INSTANCE}/gitlab-org/${projectId}/-/issues/${index + 1}`,
+          commentCount: commentCounts.reduce((sum, { numberOfComments }) => sum + numberOfComments, 0),
+          commentCounts,
+        };
+      }),
+      privateIssues: [],
+    },
+    epics: { publicEpics: [], privateEpics: [] },
+    contributions: { publicContributions: contributions, privateContributions: [] },
+    ...(awards && { awards, instanceUrl: ON_GITLAB_COM }),
+  } satisfies Sources;
+};
+
+const DESIGN_GUILD = 'design-guild/awards';
+
+const DESIGNER_YEAR: CollaboratedYear = {
+  projects: {
+    'lantern-ui': { commented: 150, approved: 34, issueOpened: 9, design: 22, mergeRequestOpened: 1, issueClosed: 4 },
+    'harbor-docs': { commented: 170, approved: 10, issueOpened: 3, design: 8, issueClosed: 1 },
+    orchard: { commented: 70, approved: 14, issueOpened: 4, design: 6, issueClosed: 1 },
+    'tidewater-api': { commented: 45, approved: 9, issueOpened: 3, design: 4, issueClosed: 1 },
+    'meadow-cli': { commented: 30, approved: 6, issueOpened: 3 },
+    quarry: { commented: 18, approved: 4, issueOpened: 2, issueClosed: 1 },
+    kiln: { commented: 10, approved: 2, issueOpened: 1 },
+    'signal-garden': { commented: 7, approved: 1 },
+  },
+  byMonth: [30, 38, 52, 44, 41, 36, 22, 28, 61, 55, 47, 46],
+  people: [
+    'tomas.ferreira',
+    'ada.mwangi',
+    'jun.park',
+    'elif.demir',
+    'oskar.berg',
+    'priyanka.nair',
+    'lucas.moreau',
+    'zara.ahmed',
+    'kofi.mensah',
+    'ines.vidal',
+    'mateo.ruiz',
+  ],
+  issueTitles: [
+    'Empty states for the pipeline editor',
+    'Spacing tokens drift between docs and components',
+    'Audit focus rings on dark backgrounds',
+    'Illustrations for the onboarding checklist',
+    'Settings page: group related toggles',
+  ],
+  awards: {
+    publicAwards: [...awarded('Great mentor', 4, 2, DESIGN_GUILD), ...awarded('Docs hero', 6, 1, DESIGN_GUILD)],
+    privateAwards: [],
+  },
+};
+
+const withoutDesigns = (projects: ProjectWork): ProjectWork =>
+  Object.fromEntries(Object.entries(projects).map(([project, { design: _, ...actions }]) => [project, actions]));
+
+const collaborated = (subject: UserInfo, year: CollaboratedYear): StoryFixture =>
+  fixture(subject, collaboratedSources(year));
+
+export const COLLABORATION_CASES = {
+  designer: collaborated(subject('118', 'mira.castellanos', 'Mira Castellanos', '2020-03-09T09:00:00Z'), DESIGNER_YEAR),
+  approver: collaborated(subject('119', 'linnea.sund', 'Linnea Sund', '2017-05-02T09:00:00Z'), {
+    ...DESIGNER_YEAR,
+    projects: withoutDesigns(DESIGNER_YEAR.projects),
+  }),
+} satisfies Record<string, StoryFixture>;

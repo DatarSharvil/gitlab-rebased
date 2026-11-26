@@ -10,9 +10,11 @@ import TimePatterns from './activity/TimePatterns.vue';
 import WeekdayHeatmap from './activity/WeekdayHeatmap.vue';
 import GitLabCIStats from './code/GitLabCIStats.vue';
 import GitLabDiffAnalytics from './code/GitLabDiffAnalytics.vue';
+import { dashboardLayout } from './dashboardLayout';
 import IssueEpicStats from './issues/IssueEpicStats.vue';
 import MergeRequestStats from './mergeRequests/MergeRequestStats.vue';
 import ReviewSpeedGauge from './mergeRequests/ReviewSpeedGauge.vue';
+import PrivateYearPanel from './PrivateYearPanel.vue';
 import GitLabAchievements from './people/GitLabAchievements.vue';
 import GitLabMRCollaborators from './people/GitLabMRCollaborators.vue';
 import GitLabSocialNetwork from './people/GitLabSocialNetwork.vue';
@@ -20,6 +22,8 @@ import GitLabSocialNetwork from './people/GitLabSocialNetwork.vue';
 type Props = PageView<typeof dashboardData>;
 
 const { data, year, years, instanceUrl, lastUpdated, base } = Astro.props;
+
+const { sections, yourYear } = dashboardLayout(data, year);
 ---
 
 <PageShell currentPage="dashboard" base={base} year={year} years={years} userInfo={data.userInfo}>
@@ -36,43 +40,77 @@ const { data, year, years, instanceUrl, lastUpdated, base } = Astro.props;
   </header>
 
   <div class="gl-flex gl-flex-col gl-gap-5">
-    <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />
+    {sections.map((section) => (
+      <Fragment>
+        {section === 'yourYear' && yourYear && (
+          <PrivateYearPanel userInfo={data.userInfo} yourYear={yourYear} gitlabYear={year} />
+        )}
 
-    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-      <ProductivityStreak client:only="vue" {...data.activity} gitlabYear={year} lastUpdated={lastUpdated} />
-      <TimePatterns client:only="vue" {...data.activity} gitlabYear={year} />
-      <WeekdayHeatmap client:only="vue" {...data.activity} gitlabYear={year} />
-      <MonthlyMomentum client:only="vue" {...data.activity} gitlabYear={year} />
-    </div>
+        {section === 'activity' && (
+          <Fragment>
+            <ContributionHeatmap
+              capabilities={data.capabilities}
+              client:only="vue"
+              {...data.activity}
+              gitlabYear={year}
+            />
 
-    <MergeRequestStats client:only="vue" {...data.mergeRequestStats} capabilities={data.capabilities} />
+            <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+              <ProductivityStreak client:only="vue" {...data.activity} gitlabYear={year} lastUpdated={lastUpdated} />
+              <TimePatterns client:only="vue" {...data.activity} gitlabYear={year} />
+              <WeekdayHeatmap client:only="vue" {...data.activity} gitlabYear={year} />
+              <MonthlyMomentum client:only="vue" {...data.activity} gitlabYear={year} />
+            </div>
+          </Fragment>
+        )}
 
-    <ReviewSpeedGauge client:only="vue" {...data.mergeSpeed} />
+        {section === 'mergeRequests' && (
+          <Fragment>
+            <MergeRequestStats client:only="vue" {...data.mergeRequestStats} capabilities={data.capabilities} />
 
-    <IssueEpicStats client:only="vue" {...data.issueEpicStats} capabilities={data.capabilities} />
+            <ReviewSpeedGauge client:only="vue" {...data.mergeSpeed} />
+          </Fragment>
+        )}
 
-    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-      <GitLabCIStats client:only="vue" {...data.ci} />
-      <GitLabDiffAnalytics client:only="vue" {...data.diffs} capabilities={data.capabilities} />
-    </div>
+        {section === 'issues' && (
+          <IssueEpicStats client:only="vue" {...data.issueEpicStats} capabilities={data.capabilities} />
+        )}
 
-    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-      <GitLabSocialNetwork
-        client:only="vue"
-        currentUser={data.userInfo.username}
-        instanceUrl={instanceUrl}
-        {...data.network}
-        capabilities={data.capabilities}
-      />
-      <GitLabMRCollaborators
-        client:only="vue"
-        currentUser={data.userInfo.username}
-        instanceUrl={instanceUrl}
-        {...data.collaborators}
-        capabilities={data.capabilities}
-      />
-    </div>
+        {section === 'code' && (
+          <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+            <GitLabCIStats client:only="vue" {...data.ci} />
+            <GitLabDiffAnalytics client:only="vue" {...data.diffs} capabilities={data.capabilities} />
+          </div>
+        )}
 
-    <GitLabAchievements client:only="vue" awards={data.achievements} gitlabYear={year} instanceUrl={instanceUrl} />
+        {section === 'people' && (
+          <Fragment>
+            <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+              <GitLabSocialNetwork
+                client:only="vue"
+                currentUser={data.userInfo.username}
+                instanceUrl={instanceUrl}
+                {...data.network}
+                capabilities={data.capabilities}
+              />
+              <GitLabMRCollaborators
+                client:only="vue"
+                currentUser={data.userInfo.username}
+                instanceUrl={instanceUrl}
+                {...data.collaborators}
+                capabilities={data.capabilities}
+              />
+            </div>
+
+            <GitLabAchievements
+              client:only="vue"
+              awards={data.achievements}
+              gitlabYear={year}
+              instanceUrl={instanceUrl}
+            />
+          </Fragment>
+        )}
+      </Fragment>
+    ))}
   </div>
 </PageShell>

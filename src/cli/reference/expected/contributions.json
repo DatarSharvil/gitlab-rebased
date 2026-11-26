@@ -2,923 +2,1613 @@
   "publicContributions": [
     {
       "createdAt": "2026-12-30T01:10:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-28T03:22:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-26T12:48:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-25T23:45:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-25T17:48:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-25T11:26:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3005",
+      "projectName": "auth-service-5",
+      "projectFullPath": "acme-frontend-5/auth-service-5"
     },
     {
       "createdAt": "2026-12-24T00:06:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-22T16:45:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-22T16:44:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-22T03:30:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-21T16:45:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/3001",
+      "projectName": "web-client-1",
+      "projectFullPath": "acme-frontend-1/web-client-1"
     },
     {
       "createdAt": "2026-12-21T16:45:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/3001",
+      "projectName": "web-client-1",
+      "projectFullPath": "acme-frontend-1/web-client-1"
     },
     {
       "createdAt": "2026-12-21T14:56:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/3003",
+      "projectName": "runner-images-3",
+      "projectFullPath": "open-tooling-3/runner-images-3"
     },
     {
       "createdAt": "2026-12-21T14:56:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/3003",
+      "projectName": "runner-images-3",
+      "projectFullPath": "open-tooling-3/runner-images-3"
     },
     {
       "createdAt": "2026-12-21T11:44:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-19T14:45:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3009",
+      "projectName": "runner-images-9",
+      "projectFullPath": "acme-frontend-9/runner-images-9"
     },
     {
       "createdAt": "2026-12-19T13:02:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3009",
+      "projectName": "runner-images-9",
+      "projectFullPath": "acme-frontend-9/runner-images-9"
     },
     {
       "createdAt": "2026-12-19T09:07:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-18T16:33:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-18T15:33:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-18T15:33:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-17T04:18:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-15T17:18:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-15T14:50:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3005",
+      "projectName": "auth-service-5",
+      "projectFullPath": "acme-frontend-5/auth-service-5"
     },
     {
       "createdAt": "2026-12-15T11:05:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-13T10:03:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-09T14:18:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/3005",
+      "projectName": "auth-service-5",
+      "projectFullPath": "acme-frontend-5/auth-service-5"
     },
     {
       "createdAt": "2026-12-09T00:20:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-08T23:20:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-08T08:15:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-08T00:14:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-07T23:14:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-07T05:52:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3001",
+      "projectName": "web-client-1",
+      "projectFullPath": "acme-frontend-1/web-client-1"
     },
     {
       "createdAt": "2026-12-06T21:43:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-05T16:19:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3009",
+      "projectName": "runner-images-9",
+      "projectFullPath": "acme-frontend-9/runner-images-9"
     },
     {
       "createdAt": "2026-12-05T12:28:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-05T09:28:00.000Z",
-      "action": "pushed"
+      "action": "pushed",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-05T07:28:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-04T02:08:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-03T04:11:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-03T04:10:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-01T22:11:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-12-01T01:08:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-11-30T20:20:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-11-29T22:07:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-11-27T23:28:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-11-27T17:12:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-11-26T14:03:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-11-26T02:52:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3001",
+      "projectName": "web-client-1",
+      "projectFullPath": "acme-frontend-1/web-client-1"
     },
     {
       "createdAt": "2026-11-25T02:28:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-11-24T04:25:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-11-22T13:57:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/3004",
+      "projectName": "docs-site-4",
+      "projectFullPath": "acme-platform-4/docs-site-4"
     },
     {
       "createdAt": "2026-11-22T01:57:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/3004",
+      "projectName": "docs-site-4",
+      "projectFullPath": "acme-platform-4/docs-site-4"
     },
     {
       "createdAt": "2026-11-22T01:43:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-11-20T13:32:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/3003",
+      "projectName": "runner-images-3",
+      "projectFullPath": "open-tooling-3/runner-images-3"
     },
     {
       "createdAt": "2026-11-19T12:32:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/3003",
+      "projectName": "runner-images-3",
+      "projectFullPath": "open-tooling-3/runner-images-3"
     },
     {
       "createdAt": "2026-11-09T22:46:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/3003",
+      "projectName": "runner-images-3",
+      "projectFullPath": "open-tooling-3/runner-images-3"
     },
     {
       "createdAt": "2026-11-05T14:42:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3008",
+      "projectName": "design-system-8",
+      "projectFullPath": "acme-platform-8/design-system-8"
     },
     {
       "createdAt": "2026-11-05T07:07:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3007",
+      "projectName": "web-client-7",
+      "projectFullPath": "open-tooling-7/web-client-7"
     },
     {
       "createdAt": "2026-11-02T18:21:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-11-02T17:21:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-11-02T17:21:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-10-30T20:37:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-10-28T18:35:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-10-24T14:38:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3003",
+      "projectName": "runner-images-3",
+      "projectFullPath": "open-tooling-3/runner-images-3"
     },
     {
       "createdAt": "2026-10-24T09:29:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3005",
+      "projectName": "auth-service-5",
+      "projectFullPath": "acme-frontend-5/auth-service-5"
     },
     {
       "createdAt": "2026-10-18T00:06:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-10-18T00:06:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-10-14T04:37:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-10-10T12:48:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-10-10T06:28:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-10-07T17:26:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-09-26T12:06:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3005",
+      "projectName": "auth-service-5",
+      "projectFullPath": "acme-frontend-5/auth-service-5"
     },
     {
       "createdAt": "2026-09-25T15:58:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-09-25T13:55:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3004",
+      "projectName": "docs-site-4",
+      "projectFullPath": "acme-platform-4/docs-site-4"
     },
     {
       "createdAt": "2026-09-25T09:43:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-09-24T06:04:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-09-24T04:43:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-09-23T00:06:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3007",
+      "projectName": "web-client-7",
+      "projectFullPath": "open-tooling-7/web-client-7"
     },
     {
       "createdAt": "2026-09-20T10:39:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3007",
+      "projectName": "web-client-7",
+      "projectFullPath": "open-tooling-7/web-client-7"
     },
     {
       "createdAt": "2026-09-17T12:51:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-09-17T09:51:00.000Z",
-      "action": "pushed"
+      "action": "pushed",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-09-17T06:51:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-09-17T03:45:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-09-17T02:45:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-09-13T12:26:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-09-07T21:38:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-09-04T12:11:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-09-04T06:46:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3003",
+      "projectName": "runner-images-3",
+      "projectFullPath": "open-tooling-3/runner-images-3"
     },
     {
       "createdAt": "2026-09-03T10:03:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-30T16:15:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-30T14:15:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-28T15:51:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3008",
+      "projectName": "design-system-8",
+      "projectFullPath": "acme-platform-8/design-system-8"
     },
     {
       "createdAt": "2026-08-25T18:18:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/3005",
+      "projectName": "auth-service-5",
+      "projectFullPath": "acme-frontend-5/auth-service-5"
     },
     {
       "createdAt": "2026-08-24T15:29:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-21T23:15:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-21T03:39:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-16T18:48:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-16T16:38:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-16T11:38:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-15T16:55:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-15T15:55:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-11T07:24:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-09T10:29:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-08T23:51:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/3004",
+      "projectName": "docs-site-4",
+      "projectFullPath": "acme-platform-4/docs-site-4"
     },
     {
       "createdAt": "2026-08-06T21:16:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-06T05:41:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-06T00:39:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-05T22:39:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-05T06:43:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3007",
+      "projectName": "web-client-7",
+      "projectFullPath": "open-tooling-7/web-client-7"
     },
     {
       "createdAt": "2026-08-04T08:58:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-04T08:58:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-08-03T16:18:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-07-30T22:25:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-07-22T14:51:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3008",
+      "projectName": "design-system-8",
+      "projectFullPath": "acme-platform-8/design-system-8"
     },
     {
       "createdAt": "2026-07-21T10:33:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/3002",
+      "projectName": "design-system-2",
+      "projectFullPath": "acme-infra-2/design-system-2"
     },
     {
       "createdAt": "2026-07-21T09:33:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/3002",
+      "projectName": "design-system-2",
+      "projectFullPath": "acme-infra-2/design-system-2"
     },
     {
       "createdAt": "2026-07-20T05:42:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-07-19T18:40:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-07-18T10:42:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-07-17T07:26:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-07-17T05:26:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-07-15T05:55:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-07-15T04:55:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-07-14T17:31:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/3001",
+      "projectName": "web-client-1",
+      "projectFullPath": "acme-frontend-1/web-client-1"
     },
     {
       "createdAt": "2026-07-14T16:08:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3009",
+      "projectName": "runner-images-9",
+      "projectFullPath": "acme-frontend-9/runner-images-9"
     },
     {
       "createdAt": "2026-07-10T12:32:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-07-07T11:34:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-07-07T10:34:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-07-05T15:20:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/3008",
+      "projectName": "design-system-8",
+      "projectFullPath": "acme-platform-8/design-system-8"
     },
     {
       "createdAt": "2026-07-01T10:41:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-07-01T09:41:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-06-30T20:34:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/3001",
+      "projectName": "web-client-1",
+      "projectFullPath": "acme-frontend-1/web-client-1"
     },
     {
       "createdAt": "2026-06-30T19:34:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3001",
+      "projectName": "web-client-1",
+      "projectFullPath": "acme-frontend-1/web-client-1"
     },
     {
       "createdAt": "2026-06-28T09:00:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-06-26T17:00:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-06-23T15:41:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3007",
+      "projectName": "web-client-7",
+      "projectFullPath": "open-tooling-7/web-client-7"
     },
     {
       "createdAt": "2026-06-16T13:38:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-06-10T02:05:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-06-07T08:56:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-06-05T10:20:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-06-05T07:14:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-06-03T12:49:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-06-03T02:49:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-29T03:05:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-26T03:40:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-22T17:50:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3005",
+      "projectName": "auth-service-5",
+      "projectFullPath": "acme-frontend-5/auth-service-5"
     },
     {
       "createdAt": "2026-05-22T16:19:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-21T23:49:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/3002",
+      "projectName": "design-system-2",
+      "projectFullPath": "acme-infra-2/design-system-2"
     },
     {
       "createdAt": "2026-05-17T10:32:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3001",
+      "projectName": "web-client-1",
+      "projectFullPath": "acme-frontend-1/web-client-1"
     },
     {
       "createdAt": "2026-05-15T18:42:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-13T02:19:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-12T03:34:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-11T02:36:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-11T00:36:00.000Z",
-      "action": "pushed"
+      "action": "pushed",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-09T23:11:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3003",
+      "projectName": "runner-images-3",
+      "projectFullPath": "open-tooling-3/runner-images-3"
     },
     {
       "createdAt": "2026-05-07T11:14:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/3007",
+      "projectName": "web-client-7",
+      "projectFullPath": "open-tooling-7/web-client-7"
     },
     {
       "createdAt": "2026-05-07T11:14:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/3007",
+      "projectName": "web-client-7",
+      "projectFullPath": "open-tooling-7/web-client-7"
     },
     {
       "createdAt": "2026-05-06T06:59:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-05T21:34:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-05T20:34:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-05T20:34:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-05T20:34:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-05-05T11:07:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-04-30T15:08:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-04-30T14:08:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-04-29T17:57:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-04-29T16:57:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-04-29T07:55:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-04-23T15:49:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-04-19T10:49:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-04-15T11:09:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-04-13T08:32:00.000Z",
-      "action": "issueClosed"
+      "action": "issueClosed",
+      "projectId": "gid://gitlab/Project/3004",
+      "projectName": "docs-site-4",
+      "projectFullPath": "acme-platform-4/docs-site-4"
     },
     {
       "createdAt": "2026-04-07T16:32:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-04-06T06:32:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-04-06T02:11:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-04-04T07:00:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-04-03T22:34:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/3001",
+      "projectName": "web-client-1",
+      "projectFullPath": "acme-frontend-1/web-client-1"
     },
     {
       "createdAt": "2026-03-31T17:24:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-30T02:51:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3001",
+      "projectName": "web-client-1",
+      "projectFullPath": "acme-frontend-1/web-client-1"
     },
     {
       "createdAt": "2026-03-29T17:50:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/3004",
+      "projectName": "docs-site-4",
+      "projectFullPath": "acme-platform-4/docs-site-4"
     },
     {
       "createdAt": "2026-03-22T15:38:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-22T15:38:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-15T15:10:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/3001",
+      "projectName": "web-client-1",
+      "projectFullPath": "acme-frontend-1/web-client-1"
     },
     {
       "createdAt": "2026-03-14T19:10:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/3001",
+      "projectName": "web-client-1",
+      "projectFullPath": "acme-frontend-1/web-client-1"
     },
     {
       "createdAt": "2026-03-14T16:27:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-14T14:27:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-13T22:25:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-13T16:27:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-09T15:01:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-05T00:54:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-04T12:47:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-04T10:47:00.000Z",
-      "action": "pushed"
+      "action": "pushed",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-03T14:06:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-02T10:19:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-02T00:00:00Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-01T23:00:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-01T00:00:00Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-03-01T00:00:00Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-02-27T15:04:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-02-17T15:01:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-02-12T16:00:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3004",
+      "projectName": "docs-site-4",
+      "projectFullPath": "acme-platform-4/docs-site-4"
     },
     {
       "createdAt": "2026-02-11T05:58:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-02-10T06:04:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/3004",
+      "projectName": "docs-site-4",
+      "projectFullPath": "acme-platform-4/docs-site-4"
     },
     {
       "createdAt": "2026-02-10T05:04:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3004",
+      "projectName": "docs-site-4",
+      "projectFullPath": "acme-platform-4/docs-site-4"
     },
     {
       "createdAt": "2026-02-04T20:55:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-02-04T19:55:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-02-04T19:55:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-02-01T23:28:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-28T15:21:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/3002",
+      "projectName": "design-system-2",
+      "projectFullPath": "acme-infra-2/design-system-2"
     },
     {
       "createdAt": "2026-01-25T23:33:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-25T22:33:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-23T11:12:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-21T19:11:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-18T12:42:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-18T11:42:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-15T23:23:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-15T20:23:00.000Z",
-      "action": "pushed"
+      "action": "pushed",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-15T03:23:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-13T09:16:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/3002",
+      "projectName": "design-system-2",
+      "projectFullPath": "acme-infra-2/design-system-2"
     },
     {
       "createdAt": "2026-01-13T08:16:00.000Z",
-      "action": "issueOpened"
+      "action": "issueOpened",
+      "projectId": "gid://gitlab/Project/3002",
+      "projectName": "design-system-2",
+      "projectFullPath": "acme-infra-2/design-system-2"
     },
     {
       "createdAt": "2026-01-09T01:11:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-07T16:06:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-07T14:06:00.000Z",
-      "action": "pushed"
+      "action": "pushed",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-05T00:19:00.000Z",
-      "action": "approved"
+      "action": "approved",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-04T18:23:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-03T23:38:00.000Z",
-      "action": "mergeRequestMerged"
+      "action": "mergeRequestMerged",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-03T21:38:00.000Z",
-      "action": "commented"
+      "action": "commented",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-03T17:38:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     },
     {
       "createdAt": "2026-01-02T03:23:00.000Z",
-      "action": "mergeRequestOpened"
+      "action": "mergeRequestOpened",
+      "projectId": "gid://gitlab/Project/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project"
     }
   ],
   "privateContributions": [

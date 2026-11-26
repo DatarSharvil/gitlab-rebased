@@ -135,5 +135,20 @@ export const awardFields = <
 export const awardsOf = ({ run_capabilities, awards }: PublishedData) =>
   run_capabilities.achievements ? awards : undefined;
 
-export const contributionsOf = ({ run_capabilities, contributions }: PublishedData) =>
-  run_capabilities.activityEvents ? contributions : undefined;
+type PublicContribution = NonNullable<PublishedData['contributions']>['publicContributions'][number];
+
+export const contributionsOf = <PublicOnly extends Exclude<keyof PublicContribution, 'createdAt' | 'action'> = never>(
+  { run_capabilities, contributions }: PublishedData,
+  publicOnly: readonly PublicOnly[] = [],
+) =>
+  run_capabilities.activityEvents && contributions
+    ? {
+        publicContributions: fields<PublicContribution, 'createdAt' | 'action' | PublicOnly>(
+          contributions.publicContributions,
+          'createdAt',
+          'action',
+          ...publicOnly,
+        ),
+        privateContributions: fields(contributions.privateContributions, 'createdAt', 'action'),
+      }
+    : undefined;

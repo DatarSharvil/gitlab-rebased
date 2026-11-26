@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { MEASURED, type Measured } from '~/web/components/measure';
+import { JOURNEY_NAMES } from '~/web/index/runPlan';
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -310,6 +311,10 @@ test.describe('every published page', () => {
 
     const menu = (page: Page) => page.getByRole('navigation', { name: 'Main menu' });
 
+    // The fixture year is on the code route, with a merge and a collaboration.
+    const OTHER_ROUTE = JOURNEY_NAMES.collaboration;
+    const journeysMenu = (page: Page) => page.getByRole('navigation', { name: 'Other journeys' });
+
     const started = async (page: Page) => {
       await page.goto('/index.html', { waitUntil: 'load' });
       await page.getByRole('button', { name: 'Start', exact: true }).press('Enter');
@@ -343,10 +348,29 @@ test.describe('every published page', () => {
       await page.goto('/index.html', { waitUntil: 'load' });
 
       await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeFocused();
-      await expect(menu(page).locator('[data-item]')).toHaveText(['Start', 'Dashboard']);
+      await expect(menu(page).locator('[data-item]')).toHaveText(['Start', 'Other journeys', 'Dashboard']);
       await expect(page.getByRole('button', { name: 'Skip level', exact: true })).toBeHidden();
       const { violations } = await new AxeBuilder({ page }).include('.start-screen').analyze();
       expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
+    });
+
+    test('switches to the other route through Other journeys, then offers the one it left', async ({ page }) => {
+      await page.goto('/index.html', { waitUntil: 'load' });
+      await menu(page).getByRole('button', { name: 'Other journeys', exact: true }).click();
+
+      await expect(journeysMenu(page).locator('[data-item]')).toHaveText(['Back', OTHER_ROUTE]);
+      await expect(journeysMenu(page).getByRole('button', { name: OTHER_ROUTE, exact: true })).toBeFocused();
+      const { violations } = await new AxeBuilder({ page }).include('.start-screen').analyze();
+      expect(violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`))).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(menu(page).getByRole('button', { name: 'Other journeys', exact: true })).toBeFocused();
+
+      await page.keyboard.press('Enter');
+      await journeysMenu(page).getByRole('button', { name: OTHER_ROUTE, exact: true }).click();
+      await expect(page.locator('.start-screen')).toContainText(`on the ${OTHER_ROUTE.toLowerCase()}`);
+      await expect(menu(page).getByRole('button', { name: 'Other journeys', exact: true })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(journeysMenu(page).locator('[data-item]')).toHaveText(['Back', JOURNEY_NAMES.code]);
     });
 
     test('pauses a level on Esc or Menu, Continue playing on where it was and Restart going back to Boot', async ({
@@ -431,6 +455,7 @@ test.describe('every published page', () => {
 
       await expect(menu(page).locator('[data-item]')).toHaveText([
         'Start',
+        'Other journeys',
         'Level select',
         'Show your card',
         'Bug run',
@@ -478,6 +503,7 @@ test.describe('every published page', () => {
       await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeFocused();
       await expect(menu(page).locator('[data-item]')).toHaveText([
         'Start',
+        'Other journeys',
         'Level select',
         'Show your card',
         'Bug run',

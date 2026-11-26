@@ -53,6 +53,7 @@ const {
   final = false,
   wiping = false,
   paused = false,
+  runKits = undefined,
 } = defineProps<{
   story: StoryLevel;
   level: Declared;
@@ -66,6 +67,7 @@ const {
   final?: boolean;
   wiping?: boolean;
   paused?: boolean;
+  runKits?: readonly number[];
 }>();
 
 const pill = computed(() => pillOf(invitation, 'level'));
@@ -351,6 +353,7 @@ const start = () => {
     view: { W: view.W, H: view.H },
     still: reduced.value,
     final,
+    runKits,
   });
   if (moment === 'playable') live();
   draw();

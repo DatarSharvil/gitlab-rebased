@@ -15,6 +15,9 @@ export const MONTHS = [
 
 export const MONTH_ABBREVIATIONS = MONTHS.map((month) => month.slice(0, 3));
 
+export const formatDay = (instant: string): string =>
+  new Date(instant).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
 export interface Peak {
   month: number;
   merged: number;

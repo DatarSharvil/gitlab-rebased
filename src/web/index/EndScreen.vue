@@ -7,8 +7,8 @@ import { formatFigure } from '../components/figureFormat';
 import { type MOMENTS, measure as measured } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
-import { ARCHETYPE_HOW, type ArchetypeKey } from './archetype';
-import { archetypeFigures } from './archetypeCopy';
+import type { ArchetypeFigures, ArchetypeKey } from './archetype';
+import { archetypePanel } from './archetypeCopy';
 import CaptionPhrases from './CaptionPhrases.vue';
 import { LOOKS } from './game/end/archetypeLooks';
 import { bento } from './game/end/bento';
@@ -16,7 +16,8 @@ import { ART_WINDOW, artChips, cardDrawing, cardLabel } from './game/end/cardDra
 import { buildAt, CARD_MOTION, cardMoves, frameDue } from './game/end/cardMotion';
 import type { Drawing } from './game/end/drawList';
 import { emblemArt } from './game/end/emblemArt';
-import { type EndCardSources, endCard, FIRST_PICKS, type StatKey, sampleCard, togglePick } from './game/end/endCard';
+import { type EndAction, endActionsOf } from './game/end/endActions';
+import { type EndCardSources, type StatKey, sampleCard, togglePick } from './game/end/endCard';
 import { paintEndField } from './game/end/endField';
 import { END_SOUNDS } from './game/end/endSound';
 import { type NextContributorLevelSources, nextContributorLevel } from './game/end/nextContributorLevel';
@@ -46,13 +47,18 @@ import { runnerSounds } from './game/runnerSound';
 import { screenRatio } from './game/view';
 import type { Invitation } from './invitation';
 import { linked, shownCopy } from './phrases';
+import { FORK_LINE } from './privateYear';
+import type { RunPlan } from './runPlan';
+import { SAMPLE_NAMES } from './sampleYears';
 import { soundSwitch } from './soundSwitch';
 
 const {
   figures,
+  plan,
   username,
   year,
   got = 0,
+  collectibles = COLLECTIBLES.length,
   levels,
   played = true,
   leaving = false,
@@ -60,10 +66,12 @@ const {
   dashboardHref = undefined,
   profileHref = undefined,
 } = defineProps<{
-  figures: EndCardSources & NextContributorLevelSources;
+  figures: EndCardSources & NextContributorLevelSources & ArchetypeFigures;
+  plan: Pick<RunPlan, 'route' | 'sample' | 'card' | 'picks' | 'archetype'>;
   username: string;
   year: string;
   got?: number;
+  collectibles?: number;
   levels: number;
   played?: boolean;
   leaving?: boolean;
@@ -72,7 +80,7 @@ const {
   profileHref?: string;
 }>();
 
-const emit = defineEmits<{ menu: [] }>();
+const emit = defineEmits<{ menu: []; own: [] }>();
 
 const COUNT = { from: 830, each: 60, for: 600 } as const;
 const FOCUS_AFTER = { full: 450, still: 50 } as const;
@@ -95,20 +103,30 @@ const collapsePoint = () => {
 defineExpose({ collapsePoint });
 const live = useTemplateRef<HTMLCanvasElement>('live');
 
-const card = computed(() => endCard(figures, username, year));
+const card = computed(() => plan.card);
 const nextContributorLevelLink = computed(() => nextContributorLevel(figures));
-const picks = ref<StatKey[]>([...FIRST_PICKS]);
+const picks = ref<StatKey[]>([]);
+watch(
+  () => plan.picks,
+  (first) => {
+    picks.value = [...first];
+  },
+  { immediate: true },
+);
 const viewing = ref<ArchetypeKey | null>(null);
 const shown = computed(() => (viewing.value ? sampleCard(card.value, viewing.value) : card.value));
-const yearFigures = computed(() => archetypeFigures(figures));
+const panel = computed(() => archetypePanel(figures, plan.archetype.readOn));
 const tiles = computed(() =>
   bento({
     card: card.value,
     duo: figures.duoReviewedMRs,
     got: played ? got : undefined,
-    collectibles: COLLECTIBLES.length,
+    collectibles,
   }),
 );
+const privateYear = computed(() => plan.route === 'private');
+const actions = computed(() => endActionsOf(plan, invitation !== undefined));
+const offers = (action: EndAction) => actions.value.includes(action);
 const archOpen = ref(false);
 const note = ref('');
 const busy = ref(false);
@@ -250,8 +268,16 @@ const paintThumbs = (t: number) =>
     if (look) paintDrawing(element, artDrawing(look.key, CARD_MOTION.thumbSize, t), canvasOf);
   });
 
-const copy = computed(() =>
-  shown.value.sample
+const sampleCopy = (sample: NonNullable<RunPlan['sample']>) => ({
+  eyebrow: played ? `${SAMPLE_NAMES[sample]} · run complete` : SAMPLE_NAMES[sample],
+  headline: 'The sample year’s card.',
+  body: [`An invented year, to show what a ${sample} year plays like. Nothing from it is kept as yours.`],
+  label: `The ${SAMPLE_NAMES[sample].toLowerCase()}’s card: ${cardLabel(shown.value, picks.value)}`,
+});
+
+const copy = computed(() => {
+  if (plan.sample) return sampleCopy(plan.sample);
+  return shown.value.sample
     ? {
         eyebrow: 'Sample imprint',
         headline: `A sample ${shown.value.role} card.`,
@@ -268,8 +294,8 @@ const copy = computed(() =>
             }).headline
           : ['This card is your year in one place. Share it with your team and show them what you grew.'],
         label: `${invitation ? `@${username}'s` : 'Your'} Rebased ${year} card: ${cardLabel(shown.value, picks.value)}`,
-      },
-);
+      };
+});
 
 const shownValue = (index: number, value: number | string | undefined) =>
   typeof value === 'number' ? formatFigure(Math.round(counted.value[index] ?? value)) : value;
@@ -506,7 +532,7 @@ onUnmounted(() => {
         <span v-if="played" aria-hidden="true">{{ levels }}<i> / {{ levels }}</i> · run complete</span>
       </span>
     </div>
-    <div class="ex">
+    <div :class="['ex', { forked: privateYear, sampled: plan.sample !== null }]">
       <div class="infocol">
         <p class="eyb">{{ copy.eyebrow }}</p>
         <h2 id="endh" ref="headline" tabindex="-1">{{ copy.headline }}</h2>
@@ -523,7 +549,17 @@ onUnmounted(() => {
             <RebasedIcon name="external-link" :size="12" />
           </RebasedButton>
         </p>
-        <fieldset class="bento" aria-label="Your year in numbers. Tap a tile to put it on the card.">
+        <dl v-if="privateYear" class="facts">
+          <div v-for="(fact, index) in card.facts" :key="fact.label" :style="{ '--i': index }">
+            <dt class="lb">{{ fact.label }}</dt>
+            <dd>{{ fact.value }}</dd>
+          </div>
+        </dl>
+        <fieldset
+          v-else
+          class="bento"
+          :aria-label="`${plan.sample ? 'The sample year' : 'Your year'} in numbers. Tap a tile to put it on the card.`"
+        >
           <template v-for="(tile, index) in tiles" :key="tile.label">
             <div v-if="tile.months" class="wide m" :style="{ '--i': index, '--heat': tile.heat }">
               <span class="lb">{{ tile.label }}</span>
@@ -579,10 +615,17 @@ onUnmounted(() => {
             <div class="foil" aria-hidden="true" :style="{ '--fx': foil.x, '--fy': foil.y }" />
           </div>
         </div>
+        <p v-if="privateYear" class="forknote">
+          {{ FORK_LINE.before }}<code>{{ FORK_LINE.setting }}</code>{{ FORK_LINE.after }}
+          <a :href="FORK_LINE.href" target="_blank" rel="noopener noreferrer">{{ FORK_LINE.link }}</a>
+        </p>
       </div>
       <div class="actbar">
+        <EnterBar v-if="offers('ownYear')" class="actmain" @click="emit('own')">
+          {{ invitation ? 'Back to their year' : 'Back to your year' }}
+        </EnterBar>
         <EnterBar
-          v-if="invitation"
+          v-else-if="invitation && offers('playYourOwn')"
           class="actmain"
           :href="invitation.href"
           @click="measured('create_own', { placement: 'end' })"
@@ -594,7 +637,7 @@ onUnmounted(() => {
         </EnterBar>
         <div class="actlinks">
           <RebasedButton
-            v-if="invitation"
+            v-if="offers('shareThis')"
             class="glink"
             category="tertiary"
             :disabled="busy"
@@ -604,6 +647,7 @@ onUnmounted(() => {
             Share this card
           </RebasedButton>
           <RebasedButton
+            v-if="offers('save')"
             class="glink"
             category="tertiary"
             title="PNG, 900 by 1240 at 2x"
@@ -612,7 +656,13 @@ onUnmounted(() => {
           >
             Save image
           </RebasedButton>
-          <RebasedButton class="glink" category="tertiary" :aria-expanded="archOpen" @click="toggleArchetypes">
+          <RebasedButton
+            v-if="offers('archetypes')"
+            class="glink"
+            category="tertiary"
+            :aria-expanded="archOpen"
+            @click="toggleArchetypes"
+          >
             All archetypes
           </RebasedButton>
           <RebasedButton class="glink" category="tertiary" @click="emit('menu')">Main menu</RebasedButton>
@@ -658,22 +708,14 @@ onUnmounted(() => {
               <RebasedButton :aria-pressed="look.key === shown.archetype" @click="view(look.key)">
                 <canvas :width="CARD_MOTION.thumbSize" :height="CARD_MOTION.thumbSize" aria-hidden="true" />
                 <span>{{ look.role }}{{ look.key === card.archetype ? ' (you)' : '' }}</span>
-                <small class="archhow">{{ ARCHETYPE_HOW[look.key] }}</small>
-                <small v-if="yearFigures?.[look.key]" class="archfig">{{ yearFigures[look.key] }}</small>
+                <small class="archhow">{{ panel.how[look.key] }}</small>
+                <small v-if="panel.figures[look.key]" class="archfig">{{ panel.figures[look.key] }}</small>
               </RebasedButton>
             </li>
           </ul>
           <details class="archwhy">
             <summary>How does this work?</summary>
-            <p>
-              We compare your year with a typical developer’s year. A typical developer reviews about one merge request
-              for every one they open, merges something about every other day they’re active, and adds about two lines
-              of code for every line they remove.
-            </p>
-            <p>
-              Whatever stands out most in your year picks your archetype. Review three times more than you open, and
-              you’re probably a Guardian.
-            </p>
+            <p v-for="working in panel.workings" :key="working">{{ working }}</p>
           </details>
         </div>
       </div>
@@ -912,6 +954,47 @@ h2 {
 .nextcontributorlevel {
   margin: -12px 0 28px;
 }
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px;
+}
+.facts > div {
+  background: #0c0b10;
+  box-shadow: 0 0 0 1px rgba(247, 247, 245, 0.14);
+  padding: 16px;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.facts dd {
+  margin: 14px 0 0;
+  font: 600 32px / 1.05 var(--f-sans);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.forknote {
+  margin: 20px 0 0;
+  font: 500 12px / 1.6 var(--f-mono);
+  letter-spacing: 0.02em;
+  color: var(--fg2);
+}
+.forknote code {
+  font: inherit;
+  padding: 2px 5px;
+  background: rgba(247, 247, 245, 0.1);
+  color: var(--fg);
+}
+.forknote a {
+  color: var(--fg);
+}
+.end.leaving .forknote {
+  opacity: 0;
+  transition: opacity calc(var(--collapse) / 2) linear;
+}
 .bento {
   min-width: 0;
   margin: 0;
@@ -957,6 +1040,9 @@ h2 {
 }
 .bento > .fill {
   grid-column: span 2;
+}
+.bento > .broad {
+  grid-column: span 4;
 }
 .bento > .full {
   grid-column: 1 / -1;
@@ -1193,7 +1279,8 @@ small {
 .end.arrive .nextcontributorlevel {
   animation: ecut 0.01s steps(1, end) 0.4s backwards;
 }
-.end.arrive .bento > * {
+.end.arrive .bento > *,
+.end.arrive .facts > * {
   animation: etile 0.28s steps(1, end) backwards;
   animation-delay: calc(0.62s + var(--i, 0) * 0.06s);
 }
@@ -1286,12 +1373,24 @@ small {
     grid-template-columns: 1fr minmax(300px, min(420px, calc((90vh - 120px) * 900 / 1240)));
     row-gap: 24px;
   }
+  .ex.forked {
+    grid-template-columns: 1fr minmax(300px, min(420px, calc((90vh - 220px) * 900 / 1240)));
+  }
   .body,
   .nextcontributorlevel {
     margin-bottom: 20px;
   }
   .actbar {
     padding-top: 20px;
+  }
+  .sampled .bento {
+    grid-auto-rows: minmax(72px, auto);
+  }
+  .sampled .bento > * {
+    padding: 8px 12px 6px;
+  }
+  .sampled .bento b {
+    margin: 8px 0 6px;
   }
 }
 @media (min-width: 861px) and (max-height: 780px) {
@@ -1322,9 +1421,13 @@ small {
     grid-template-areas: "info" "card" "acts";
     gap: 28px;
   }
-  .cardwrap {
+  .cardwrap,
+  .forknote {
     max-width: 340px;
-    margin: 0 auto;
+    margin-inline: auto;
+  }
+  .facts dd {
+    font-size: 22px;
   }
   .bento {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1334,6 +1437,9 @@ small {
   }
   .bento > .wide {
     grid-column: span 3;
+  }
+  .bento > .broad {
+    grid-column: 1 / -1;
   }
   .bento > .l b {
     font-size: 44px;

@@ -1,3 +1,4 @@
+import type { ContributionAction } from '~/cli/contributions/contribution_bucketing';
 import { withinTheYear } from '~/shared/years';
 import { type ExchangeSources, exchanges } from '../dashboard/people/interactions';
 import {
@@ -9,19 +10,14 @@ import {
   type JourneyTag,
   journeyTagOf,
 } from '../figures/achievements';
-import {
-  type ActivitySources,
-  activityDays,
-  monthlyFigures,
-  streakFigures,
-  timeOfDayFigures,
-} from '../figures/activity';
+import { activityDays, monthlyFigures, streakFigures, timeOfDayFigures } from '../figures/activity';
 import { durationsInHours, median } from '../figures/mergeRequestDurations';
 import { isCollaborator, isDuo } from '../figures/people';
 import { commentsOn, discussed, openFor, pick } from '../figures/rankers';
 import { sumBy } from '../figures/sums';
 import {
   type AwardBuckets,
+  type ContributionBuckets,
   type EpicBuckets,
   type IssueBuckets,
   itemised,
@@ -55,6 +51,13 @@ interface Issue extends Opened {
   commentCount: number;
 }
 
+interface Contributed {
+  createdAt: string;
+  action: ContributionAction;
+}
+
+type PubliclyContributed = Contributed & { projectId: string; projectName: string; projectFullPath: string };
+
 type Exchanged<Family extends keyof ExchangeSources> = ExchangeSources[Family][number];
 
 export interface StorySources {
@@ -75,7 +78,7 @@ export interface StorySources {
   >;
   issues: IssueBuckets<Issue & Exchanged<'publicIssueRecords'> & { title: string; webUrl: string }, Issue>;
   epics: EpicBuckets<Opened & Exchanged<'publicEpicRecords'>, Opened>;
-  contributions?: ActivitySources['contributions'];
+  contributions?: ContributionBuckets<PubliclyContributed, Contributed>;
   awards?: AwardBuckets<JourneyAward, { createdAt: string }>;
   username: string;
   joinedAt?: string;
@@ -95,6 +98,11 @@ export interface StoryFigures {
   firstMergedTitle: string | null;
   firstMergedUrl: string | null;
   contributions: number;
+  contributionsBy: Partial<Record<ContributionAction, number>>;
+  monthlyContributions: number[];
+  monthlyComments: number[];
+  firstContribution: FirstContribution | null;
+  projectContributions: ProjectContributions[];
   activeDays: number;
   dailyContributions: number[];
   hourly: number[];
@@ -116,6 +124,19 @@ export interface StoryFigures {
   pipelineMarathon: { title: string | null; url: string | null; pipelines: number; failedJobs: number } | null;
   mostDiscussed: { title: string; url: string; comments: number; others: number } | null;
   stillOpen: { title: string | null; url: string | null; comments: number } | null;
+}
+
+export interface FirstContribution {
+  on: string;
+  action: ContributionAction;
+  project: string | null;
+  path: string | null;
+}
+
+interface ProjectContributions {
+  name: string;
+  contributions: number;
+  path: string | null;
 }
 
 interface ProjectMerges {
@@ -165,6 +186,41 @@ const dailyOf = (days: Map<string, number>, year: number): number[] => {
     if (index >= 0 && index < daily.length) daily[index] = count;
   }
   return daily;
+};
+
+const contributionsByAction = (contributed: readonly Contributed[]): StoryFigures['contributionsBy'] => {
+  const counts: StoryFigures['contributionsBy'] = {};
+  for (const { action } of contributed) counts[action] = (counts[action] ?? 0) + 1;
+  return counts;
+};
+
+const monthlyOf = (days: Iterable<readonly [string, number]>): number[] => {
+  const months = Array.from({ length: 12 }, () => 0);
+  for (const [day, count] of days) months[Number(day.slice(5, 7)) - 1] += count;
+  return months;
+};
+
+const firstContributionOf = (contributed: readonly (Contributed | PubliclyContributed)[]): FirstContribution | null => {
+  const [first] = [...contributed].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  if (!first) return null;
+  return {
+    on: first.createdAt.slice(0, 10),
+    action: first.action,
+    project: 'projectName' in first ? first.projectName : null,
+    path: ('projectFullPath' in first && first.projectFullPath) || null,
+  };
+};
+
+const projectContributionsOf = (contributed: readonly PubliclyContributed[]): ProjectContributions[] => {
+  const projects = new Map(
+    contributed.map(({ projectId, projectName, projectFullPath }) => [projectId, { projectName, projectFullPath }]),
+  );
+  return [...sumBy(contributed, ({ projectId }) => projectId)]
+    .map(([projectId, contributions]) => {
+      const project = projects.get(projectId);
+      return { name: project?.projectName ?? projectId, contributions, path: project?.projectFullPath || null };
+    })
+    .sort((a, b) => b.contributions - a.contributions || a.name.localeCompare(b.name));
 };
 
 export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYear, timeZone = 'UTC'): StoryFigures => {
@@ -223,6 +279,8 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
   const levelHeld = contributorLevelHeld(awards?.publicAwards ?? [], year, instanceUrl);
 
   const timeOfDay = timeOfDayFigures(sources, year, timeZone);
+  const contributed = population(contributions).filter(ofTheYear);
+  const contributedPublicly = itemised(contributions).filter(ofTheYear);
   const figures: StoryFigures = {
     totalAuthoredMRs: authored.length,
     totalReviewedMRs: reviewed.length,
@@ -236,6 +294,13 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
     firstMergedTitle: (first && titleOf(first)) || null,
     firstMergedUrl: (first && urlOf(first)) || null,
     contributions: [...days.values()].reduce((sum, count) => sum + count, 0),
+    contributionsBy: contributionsByAction(contributed),
+    monthlyContributions: monthlyOf(days),
+    monthlyComments: monthlyOf(
+      contributed.flatMap(({ action, createdAt }) => (action === 'commented' ? [[createdAt, 1] as const] : [])),
+    ),
+    firstContribution: firstContributionOf(contributed),
+    projectContributions: projectContributionsOf(contributedPublicly),
     activeDays: days.size,
     dailyContributions: dailyOf(days, year),
     hourly: timeOfDay.hourly,

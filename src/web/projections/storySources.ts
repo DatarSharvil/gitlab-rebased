@@ -40,7 +40,7 @@ export const storySources = (data: PublishedData): Omit<StorySources, 'username'
     reviewedMergeRequests,
     issues,
     epics,
-    contributions: contributionsOf(data),
+    contributions: contributionsOf(data, ['projectId', 'projectName', 'projectFullPath']),
     awards: awards && awardFields(awards, { shared: ['createdAt'], publicOnly: ['name', 'groupFullPath'] }),
   };
 };

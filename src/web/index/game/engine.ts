@@ -7,6 +7,7 @@ import {
   type LevelPlay,
   type LevelState,
   type Mote,
+  runSlots,
   type Tip,
 } from './level';
 import { RUNNER_BOX, VISOR } from './runnerFrames';
@@ -100,6 +101,7 @@ export interface Play {
   camY: number;
   view: Pick<View, 'W' | 'H'>;
   got: boolean[];
+  slots: readonly number[];
   moved: boolean;
   jumped: boolean;
   djumped: boolean;
@@ -133,6 +135,7 @@ export interface PlayOptions {
   still?: boolean;
   seed?: number;
   final?: boolean;
+  runKits?: readonly number[];
 }
 
 const freshRunner = (): Runner => ({
@@ -157,10 +160,10 @@ export const collected = (play: Play) => play.got.filter(Boolean).length;
 
 export const slotsFilled = (play: Play) => {
   const landing = play.pb && !play.pb.slot ? play.pb.i : undefined;
-  return play.got.map((got, i) => got && i !== landing);
+  return play.slots.map((i) => !!play.got[i] && i !== landing);
 };
 
-export const poppedSlot = (play: Play) => (play.pb?.slot ? play.pb.i : undefined);
+export const poppedSlot = (play: Play) => (play.pb?.slot ? play.slots.indexOf(play.pb.i) : undefined);
 
 export const glitch = (play: Play, frames: number) => {
   if (!play.still) play.glitch = Math.max(play.glitch, frames);
@@ -236,7 +239,7 @@ export const enter = (play: Play, level: Declared) => {
 
 export const createPlay = (
   level: Declared,
-  { view = { W: 480, H: 300 }, still = false, seed = 1, final = false }: PlayOptions = {},
+  { view = { W: 480, H: 300 }, still = false, seed = 1, final = false, runKits }: PlayOptions = {},
 ) => {
   const play: Play = {
     T: 0,
@@ -246,6 +249,7 @@ export const createPlay = (
     camY: 0,
     view,
     got: COLLECTIBLES.map(() => false),
+    slots: runSlots(runKits),
     moved: false,
     jumped: false,
     djumped: false,
@@ -426,7 +430,7 @@ const stepCollectible = (play: Play, dt: number) => {
     pb.t += dt;
     if (pb.t > 0.5 && !pb.slot) {
       pb.slot = true;
-      toast(play, `${pb.name} · ${collected(play)} of ${COLLECTIBLES.length}`);
+      toast(play, `${pb.name} · ${collected(play)} of ${play.slots.length}`);
     }
     if (pb.t > 1.1) play.pb = null;
   }

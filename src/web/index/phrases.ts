@@ -36,6 +36,29 @@ export const inWords = (count: number): string => {
   return `${TENS[Math.floor(count / 10)]}${ones ? `-${ONES[ones]}` : ''}`;
 };
 
+const ORDINAL_ONES: Record<string, string> = {
+  one: 'first',
+  two: 'second',
+  three: 'third',
+  five: 'fifth',
+  eight: 'eighth',
+  nine: 'ninth',
+  twelve: 'twelfth',
+};
+
+const ordinalOf = (word: string): string =>
+  ORDINAL_ONES[word] ?? (word.endsWith('y') ? `${word.slice(0, -1)}ieth` : `${word}th`);
+
+export const ordinalInWords = (count: number): string => {
+  const words = inWords(count);
+  if (!/^[a-z-]+$/.test(words)) {
+    const teen = count % 100 >= 11 && count % 100 <= 13;
+    return `${words}${teen ? 'th' : (['th', 'st', 'nd', 'rd'][count % 10] ?? 'th')}`;
+  }
+  const at = words.lastIndexOf('-') + 1;
+  return `${words.slice(0, at)}${ordinalOf(words.slice(at))}`;
+};
+
 export type Figure = number | string | undefined;
 
 export type Phrase = string | { figure: Figure; key?: boolean; dim?: boolean; href?: string };

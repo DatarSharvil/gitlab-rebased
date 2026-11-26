@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
-import { FIXTURE_YEAR, FIXTURES, linesWithheld, READ_ON, type StoryFixture } from '../../index/figureFixtures';
+import {
+  FIXTURE_YEAR,
+  FIXTURES,
+  linesWithheld,
+  READ_ON,
+  ROUTE_CASES,
+  type StoryFixture,
+} from '../../index/figureFixtures';
 import { PAGE_CONTAINER } from '../pageContainer';
 import RebasedDashboardHero from './RebasedDashboardHero.vue';
 
@@ -41,3 +48,7 @@ export const Sparse: Story = { args: heroOf(FIXTURES.sparse) };
 export const Maximum: Story = { args: heroOf(FIXTURES.maximum) };
 
 export const ArchetypeWithheld: Story = { args: heroOf(linesWithheld(FIXTURES.guardian), false) };
+
+export const NothingMerged: Story = { args: heroOf(ROUTE_CASES.productManager) };
+
+export const PrivateYear: Story = { args: heroOf(ROUTE_CASES.private) };

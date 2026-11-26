@@ -4,8 +4,7 @@ import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../../
 import { renderCardImage, renderShareCard, shareCardAssets } from './renderShareCard';
 import { cardImageSvg, SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH, shareCardSvg } from './shareCard';
 
-const cardOf = ({ subject, figures }: StoryFixture): ShareCardFigures =>
-  shareCardOf(figures, subject.username, FIXTURE_YEAR);
+const cardOf = ({ subject, figures }: StoryFixture): ShareCardFigures => shareCardOf(figures, subject, FIXTURE_YEAR);
 
 const assets = await shareCardAssets();
 const GUARDIAN = cardOf(FIXTURES.guardian);
@@ -25,10 +24,10 @@ describe('shareCard', () => {
     expect(cardImageSvg(cardOf(FIXTURES.mentor), assets)).not.toBe(cardImageSvg(cardOf(FIXTURES.engine), assets));
   });
 
-  it('draws a year without an archetype too', () => {
+  it('draws the archetype of a run that withheld the line counts', () => {
     const withheld = cardOf(linesWithheld(FIXTURES.guardian));
 
-    expect(withheld.card.archetype).toBeNull();
+    expect(withheld.card.archetype).toBe('guardian');
     expect(shareCardSvg(withheld, assets)).toContain('<svg');
   });
 

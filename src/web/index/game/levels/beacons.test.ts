@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { storyOf } from '../../../testing/storyOf';
 import { toasts } from '../../../testing/toasts';
-import { BEACON_CASES, EDGE_CASES, FIXTURES } from '../../figureFixtures';
+import { BEACON_CASES, COLLABORATION_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
 import { createPlay } from '../engine';
 import { driven, playLevel } from '../playLevel';
@@ -101,5 +101,20 @@ describe('Beacons', () => {
   it('is left out of the run for a reader with one project, or none merged', () => {
     expect(() => storyOf('beacons', FIXTURES.minimum.figures)).toThrow('out of the run');
     expect(() => storyOf('beacons', EDGE_CASES.nothingMerged)).toThrow('out of the run');
+  });
+
+  it('labels each beacon of a collaboration year with the contributions made there', () => {
+    const { designer } = COLLABORATION_CASES;
+    const story = storyOf(
+      'beacons',
+      designer.figures,
+      { reader: designer.subject, gitlabYear: FIXTURE_YEAR },
+      'collaboration',
+    );
+    const play = playLevel(beacons(story), walkRoute(), 60);
+
+    expect(toasts(play)).toEqual(
+      expect.arrayContaining(['harbor-docs · 192 contributions', 'signal-garden · 8 contributions']),
+    );
   });
 });

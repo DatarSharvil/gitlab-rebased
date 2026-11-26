@@ -14,6 +14,7 @@ const ALLOWED = new Set([
 
 const ALLOWED_LINKS: Record<string, string> = {
   'src/web/index/game/end/nextContributorLevel.ts': "'https://contributors.gitlab.com'",
+  'src/web/index/privateYear.ts': "'https://gitlab.com/gitlab-org/gitlab-rebased/-/blob/main/doc/Fork.md'",
 };
 
 const withoutAllowedLink = (name: string, source: string) => {

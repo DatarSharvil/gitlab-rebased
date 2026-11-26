@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { storyOf } from '../../../testing/storyOf';
 import { toasts } from '../../../testing/toasts';
-import { FIXTURES } from '../../figureFixtures';
+import { COLLABORATION_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import { mergeSpan } from '../../levelCopy';
 import { spoken } from '../../phrases';
 import { createPlay, resizePlay } from '../engine';
@@ -16,7 +16,7 @@ const SHOWN = Object.entries(FIXTURES).map(([name, { figures }]) => [name, figur
 
 describe('The canal', () => {
   it.each(SHOWN)(
-    'opens every branch that carries changes on a %s year, takes the Main drop and beams out from the pad',
+    'opens every branch that carries changes on a %s year, takes the Canal drop and beams out from the pad',
     (_, figures) => {
       const story = storyOf('canal', figures);
       const level = canal(story);
@@ -37,7 +37,7 @@ describe('The canal', () => {
         done: true,
         beamedOut: true,
       });
-      expect(toasts(play)).toEqual(expect.arrayContaining(['Merged to main', 'Main drop · 1 of 8']));
+      expect(toasts(play)).toEqual(expect.arrayContaining(['Merged to main', 'Canal drop · 1 of 8']));
     },
   );
 
@@ -204,5 +204,25 @@ describe('The canal', () => {
 
     expect(toasts(play)).toContain('Into the water');
     expect({ y: play.runner.y, air: play.runner.air }).toEqual({ y: play.level.geometry.PY, air: 0 });
+  });
+
+  it('pours a collaboration year’s contributions through the pipes, every pipe open at the end', () => {
+    const { designer } = COLLABORATION_CASES;
+    const story = storyOf(
+      'canal',
+      designer.figures,
+      { reader: designer.subject, gitlabYear: FIXTURE_YEAR },
+      'collaboration',
+    );
+    const level = canal(story);
+    const play = playLevel(level, route(), 60);
+
+    expect({ counted: level.counted, done: play.level.done, beamedOut: play.beamedOut }).toEqual({
+      counted: 654,
+      done: true,
+      beamedOut: true,
+    });
+    expect(toasts(play)).toEqual(expect.arrayContaining(['131 contributions poured in', 'Every pipe open']));
+    expect(toasts(play).join(' ')).not.toMatch(/merge/i);
   });
 });

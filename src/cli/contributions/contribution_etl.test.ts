@@ -45,6 +45,25 @@ const gathered = async (
 };
 
 describe('a contribution in a public project', () => {
+  it('names its project where it is public, and none where it is private, at no request more', async () => {
+    const { publicContributions, privateContributions, requests } = await gathered([
+      commentedOn('MergeRequest', 10, false),
+      commentedOn('MergeRequest', 11, true),
+    ]);
+
+    expect(publicContributions).toEqual([
+      {
+        createdAt: `${WORLD.year}-06-01T09:00:00Z`,
+        action: 'commented',
+        projectId: 'gid://gitlab/Project/1',
+        projectName: 'Open Project',
+        projectFullPath: 'open-group/open-project',
+      },
+    ]);
+    expect(privateContributions).toEqual([{ createdAt: `${WORLD.year}-06-01T09:00:00Z`, action: 'commented' }]);
+    expect(requests).toBe(15);
+  });
+
   it('lands in the private bucket as a comment on an issue the run holds as confidential, or as an internal note', async () => {
     const { publicContributions, privateContributions } = await gathered(
       [

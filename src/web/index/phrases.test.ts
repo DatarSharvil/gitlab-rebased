@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { counted, inWords, linked, linkRuns, plural, shownCopy, spoken } from './phrases';
+import { counted, inWords, linked, linkRuns, ordinalInWords, plural, shownCopy, spoken } from './phrases';
 
 describe('what a frame copy shows', () => {
   it('drops a clause whose figure was withheld, keeping the rest of the body', () => {
@@ -105,5 +105,22 @@ describe('a count in words', () => {
     [1_204, '1,204'],
   ])('%i reads as %s: words below a hundred, digits from there', (count, words) => {
     expect(inWords(count)).toBe(words);
+  });
+});
+
+describe('a place in words', () => {
+  it.each([
+    [1, 'first'],
+    [2, 'second'],
+    [3, 'third'],
+    [9, 'ninth'],
+    [12, 'twelfth'],
+    [16, 'sixteenth'],
+    [20, 'twentieth'],
+    [21, 'twenty-first'],
+    [101, '101st'],
+    [111, '111th'],
+  ])('%i reads as %s', (count, words) => {
+    expect(ordinalInWords(count)).toBe(words);
   });
 });

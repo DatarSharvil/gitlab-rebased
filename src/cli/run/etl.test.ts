@@ -199,11 +199,11 @@ describe('the approvals a run reads onto the merge requests the reader reviewed'
     });
   });
 
-  it('publishes no contribution’s target', async () => {
+  it('publishes no contribution’s target, only its project', async () => {
     const { publicContributions } = await published('contributions.json');
 
     expect(new Set(publicContributions.map((contribution) => Object.keys(contribution).join()))).toEqual(
-      new Set(['createdAt,action']),
+      new Set(['createdAt,action,projectId,projectName,projectFullPath']),
     );
   });
 

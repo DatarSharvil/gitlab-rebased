@@ -82,6 +82,13 @@
     animation: none;
   }
 }
+@media (max-width: 575px) {
+  .gmenu-list .gmenu-item {
+    padding-inline: 8px;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+  }
+}
 @media (pointer: coarse) {
   .gmenu-item {
     min-height: 48px;

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import astroConfig from '../../astro.config';
+import { privateContributionSchema, publicContributionSchema } from './contributions/contribution_bucketing';
 import { privateEpicSchema, publicEpicSchema } from './epics/epics_bucketing';
 import { privateIssueSchema, publicIssueSchema } from './issues/issue_bucketing';
 import {
@@ -389,6 +390,7 @@ const RECORD_PAIRS: RecordPair[] = [
     open: publicReviewedMergeRequestSchema,
     redacted: privateReviewedMergeRequestSchema,
   },
+  { kind: 'contribution', open: publicContributionSchema, redacted: privateContributionSchema },
 ];
 
 const withheldFrom = ({ open, redacted }: RecordPair): string[] =>
@@ -424,6 +426,7 @@ describe('the published record surface', () => {
       'iid',
       'labels',
       'projectFullPath',
+      'projectId',
       'projectName',
       'projectVisibility',
       'reviewerUsernames',

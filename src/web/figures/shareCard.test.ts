@@ -47,6 +47,30 @@ const authored = (...publicMergeRequests: Authored[]) => ({
 });
 
 describe('shareCardFigures', () => {
+  it('puts a year of comments’ comments, approvals and contributions on its link preview, not the people it has none of', () => {
+    const contributed = (action: 'commented' | 'approved', count: number) =>
+      Array.from({ length: count }, (_, day) => ({
+        createdAt: `2026-03-${String(day + 1).padStart(2, '0')}T09:00:00Z`,
+        action,
+        projectId: 'p1',
+        projectName: 'public/project',
+        projectFullPath: 'public/project',
+      }));
+    const figures = shareCardFigures(
+      sources({
+        contributions: {
+          publicContributions: [...contributed('commented', 20), ...contributed('approved', 4)],
+          privateContributions: [],
+        },
+      }),
+      '2026',
+      SELF_MANAGED,
+    );
+
+    expect(figures.picks).toEqual(['comments', 'approvals', 'contrib']);
+    expect(figures.card.stats).toMatchObject({ comments: 20, approvals: 4 });
+  });
+
   it('names whose year it is and which year', () => {
     const figures = shareCardFigures(sources(), '2026', SELF_MANAGED);
 
@@ -88,11 +112,11 @@ describe('shareCardFigures', () => {
     );
   });
 
-  it('names the archetype, and names none, never a stand-in, when the run read no diff statistics', () => {
+  it('names the archetype, when the run read no diff statistics too', () => {
     const read = shareCardFigures(sources(), '2026', SELF_MANAGED);
     const withheld = shareCardFigures(sources({}, { diffStats: false }), '2026', SELF_MANAGED);
 
     expect(read.card).toMatchObject({ archetype: 'artisan', role: 'Artisan' });
-    expect(withheld.card).toMatchObject({ archetype: null, role: null });
+    expect(withheld.card).toMatchObject({ archetype: 'artisan', role: 'Artisan' });
   });
 });

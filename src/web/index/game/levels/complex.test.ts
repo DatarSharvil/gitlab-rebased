@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { storyOf } from '../../../testing/storyOf';
+import { STORY_CONTEXT, storyOf } from '../../../testing/storyOf';
 import { toasts } from '../../../testing/toasts';
+import { archetype } from '../../archetype';
 import { COMPLEX_CASES, EDGE_CASES, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
+import { storyLevels } from '../../storyLevels';
 import { createPlay } from '../engine';
 import { driven, playLevel } from '../playLevel';
 import { type ComplexLevel, complex } from './complex';
@@ -122,7 +124,9 @@ describe('The complex', () => {
     expect(laidOut(alone).towers.map(({ people }) => people)).toEqual(Array(8).fill(1));
   });
 
-  it('is left out of the run for a year with nothing merged', () => {
-    expect(() => storyOf('complex', EDGE_CASES.nothingMerged)).toThrow('out of the run');
+  it('is left out of the code route for a year with nothing merged', () => {
+    const figures = EDGE_CASES.nothingMerged;
+    const levels = storyLevels(figures, STORY_CONTEXT, archetype(figures, 'code'), 'code');
+    expect(levels.find(({ id }) => id === 'complex')).toBeUndefined();
   });
 });

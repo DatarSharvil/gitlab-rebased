@@ -725,7 +725,13 @@ describe('the issues and comments of the year', () => {
     commentCount: 0,
     commentCounts: [],
   });
-  const event = (createdAt: string, action: 'commented' | 'pushed') => ({ createdAt, action });
+  const event = (createdAt: string, action: 'commented' | 'pushed') => ({
+    createdAt,
+    action,
+    projectId: 'p1',
+    projectName: 'public/project',
+    projectFullPath: 'public/project',
+  });
 
   it('counts the year’s issues, private ones included, because a count is an aggregate not content', () => {
     const counted = figures({

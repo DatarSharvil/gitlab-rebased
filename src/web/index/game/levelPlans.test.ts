@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { drawnRun } from '../../testing/drawnRun';
 import { STORY_CONTEXT } from '../../testing/storyOf';
-import { ACHIEVEMENT_CASES, BEACON_CASES, COMPLEX_CASES, DUO_CASES, EDGE_CASES, FIXTURES } from '../figureFixtures';
-import { storyLevels } from '../storyLevels';
-import { createPlay } from './engine';
-import { LEVEL_PLANS } from './levelPlans';
+import {
+  ACHIEVEMENT_CASES,
+  BEACON_CASES,
+  COLLABORATION_CASES,
+  COMPLEX_CASES,
+  DUO_CASES,
+  EDGE_CASES,
+  FIXTURES,
+  ROUTE_CASES,
+} from '../figureFixtures';
+import { runPlan } from '../runPlan';
+import { createPlay, slotsFilled } from './engine';
+import { LEVEL_PLANS, runKitsOf } from './levelPlans';
 import { atMoment, playLevel } from './playLevel';
 
 const YEARS = {
@@ -14,18 +23,31 @@ const YEARS = {
   ...Object.fromEntries(Object.entries(BEACON_CASES).map(([name, figures]) => [`beacons ${name}`, figures])),
   ...Object.fromEntries(Object.entries(COMPLEX_CASES).map(([name, figures]) => [`complex ${name}`, figures])),
   ...Object.fromEntries(Object.entries(ACHIEVEMENT_CASES).map(([name, figures]) => [`achievements ${name}`, figures])),
+  private: ROUTE_CASES.private.figures,
+  'private awarded': ROUTE_CASES.privateAwarded.figures,
+  ...Object.fromEntries(Object.entries(ROUTE_CASES).map(([name, { figures }]) => [`route ${name}`, figures])),
+  ...Object.fromEntries(
+    Object.entries(COLLABORATION_CASES).map(([name, { figures }]) => [`collaboration ${name}`, figures]),
+  ),
 };
 
 const runs = Object.entries(YEARS).flatMap(([year, figures]) =>
-  storyLevels(figures, STORY_CONTEXT).map((story) => ({
-    name: `${story.name} on the ${year} year`,
-    plan: LEVEL_PLANS[story.id],
-    figures,
-    story,
-  })),
+  [undefined, ...runPlan(figures, STORY_CONTEXT).journeys].flatMap((journey) =>
+    runPlan(figures, STORY_CONTEXT, journey).levels.map((story) => ({
+      name: `${story.name} on the ${year} year${journey ? `, ${journey}` : ''}`,
+      plan: LEVEL_PLANS[story.id],
+      figures,
+      story,
+    })),
+  ),
 );
 
-const DRAWN_ON = [FIXTURES.maximum.figures, DUO_CASES.heavy, ACHIEVEMENT_CASES.journey];
+const DRAWN_ON = [
+  FIXTURES.maximum.figures,
+  DUO_CASES.heavy,
+  ACHIEVEMENT_CASES.journey,
+  COLLABORATION_CASES.designer.figures,
+];
 
 const drawn = Object.keys(LEVEL_PLANS).map((id) => {
   const run = runs.find(({ figures, story }) => story.id === id && DRAWN_ON.includes(figures));
@@ -69,4 +91,19 @@ describe('every level shown in a run', () => {
       expect(placed(900)).toEqual(placed(480));
     },
   );
+});
+
+describe('the collectibles of a run', () => {
+  it.each([
+    ['a private year', ROUTE_CASES.private.figures, 2],
+    ['a code year', FIXTURES.guardian.figures, 8],
+  ])('give the HUD one artifact slot for each level of %s holding one', (_, figures, slots) => {
+    const levels = runPlan(figures, STORY_CONTEXT).levels;
+    const [first] = levels;
+    if (!first) throw new Error('the run has no level');
+    const play = createPlay(LEVEL_PLANS[first.id].build(first, STORY_CONTEXT), {
+      runKits: runKitsOf(levels, STORY_CONTEXT),
+    });
+    expect(slotsFilled(play)).toHaveLength(slots);
+  });
 });

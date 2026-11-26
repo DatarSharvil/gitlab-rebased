@@ -13,7 +13,7 @@ describe('the story fixtures', () => {
     ['refactorer', 'The Refactorer'],
     ['artisan', 'The Artisan'],
   ] as const)('give the %s the archetype the rules pick for them: %s', (name, title) => {
-    expect(archetype(FIXTURES[name].figures)?.title).toBe(title);
+    expect(archetype(FIXTURES[name].figures, 'code')?.title).toBe(title);
   });
 
   it('start the minimum reader at one merged merge request in one project and month, with no reviews', () => {

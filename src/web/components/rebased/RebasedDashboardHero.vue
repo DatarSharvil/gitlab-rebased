@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { ShareCardSources } from '../../figures/shareCard';
-import { builderTypeCopy } from '../../index/archetypeCopy';
 import { shownCopy, spoken } from '../../index/phrases';
+import { runPlan } from '../../index/runPlan';
 import { storyFigures } from '../../index/storyFigures';
 import { storyYear } from '../../index/storyYear';
 import ArchetypeEmblem from '../readerCard/ArchetypeEmblem.vue';
-import { CARD, readerCard, TANUKI_PATH, TANUKI_VIEW } from '../readerCard/readerCard';
+import { readerCard, readerCopy } from '../readerCard/readerCard';
 
 const {
   userInfo,
@@ -21,27 +21,14 @@ const figures = computed(() =>
     storyYear({ ...story, username: userInfo.username, joinedAt: userInfo.joinedAt }, gitlabYear, capabilities, asOf),
   ),
 );
-const tanukiView = `${TANUKI_VIEW.x} ${TANUKI_VIEW.y} ${TANUKI_VIEW.width} ${TANUKI_VIEW.height}`;
-
-const card = computed(() => readerCard(figures.value, userInfo.username));
-const copy = computed(() => shownCopy(builderTypeCopy(figures.value)));
+const plan = computed(() => runPlan(figures.value, { reader: userInfo, gitlabYear }));
+const card = computed(() => readerCard(figures.value, plan.value.archetype, userInfo.username));
+const copy = computed(() => shownCopy(readerCopy(figures.value, plan.value)));
 </script>
 
 <template>
   <section class="gl-grid gl-grid-cols-1 gl-items-center gl-gap-7 gl-py-9 md:gl-grid-cols-2">
-    <ArchetypeEmblem
-      v-if="card.archetype"
-      :archetype="card.archetype"
-      class="gl-mx-auto gl-block gl-w-full gl-max-w-62"
-    />
-    <svg
-      v-else
-      aria-hidden="true"
-      :viewBox="tanukiView"
-      class="gl-mx-auto gl-block gl-w-1/2 gl-max-w-26 gl-text-strong"
-    >
-      <path fill="currentColor" :fill-opacity="CARD.art.faint" :d="TANUKI_PATH" />
-    </svg>
+    <ArchetypeEmblem :archetype="card.archetype" class="gl-mx-auto gl-block gl-w-full gl-max-w-62" />
     <div>
       <h1 class="archetype-headline gl-text-strong" :aria-label="spoken(copy.headline)">
         <template v-for="(phrase, index) in copy.headline" :key="index">

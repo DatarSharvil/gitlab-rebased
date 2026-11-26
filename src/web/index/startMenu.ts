@@ -1,9 +1,23 @@
-export type MenuChoice = 'resume' | 'play' | 'levels' | 'card' | 'bugRun' | 'dashboard' | 'startBugRun' | 'leaderboard';
+import { JOURNEY_NAMES, type Journey, type PlayedRoute } from './runPlan';
+
+export type MenuChoice =
+  | 'resume'
+  | 'play'
+  | 'journeys'
+  | 'journey'
+  | 'levels'
+  | 'card'
+  | 'bugRun'
+  | 'dashboard'
+  | 'startBugRun'
+  | 'leaderboard';
 
 export interface MenuItem {
   choice: MenuChoice;
   label: string;
+  heading?: string;
   submenu?: readonly MenuItem[];
+  journey?: Journey;
 }
 
 export interface MenuFor {
@@ -12,6 +26,8 @@ export interface MenuFor {
   fromLevel?: boolean;
   left?: boolean;
   board?: boolean;
+  journeys?: readonly Journey[];
+  sample?: boolean;
 }
 
 const MOVES: Record<string, (at: number, last: number) => number> = {
@@ -36,21 +52,55 @@ const BUG_RUN_WITH_A_BOARD: readonly MenuItem[] = [
   { choice: 'leaderboard', label: 'Leaderboard' },
 ];
 
-const leadOf = (resumes: boolean): MenuItem[] =>
-  resumes
-    ? [
-        { choice: 'resume', label: 'Continue' },
-        { choice: 'play', label: 'Restart' },
-      ]
-    : [{ choice: 'play', label: 'Start' }];
+const RESUMING: readonly MenuItem[] = [
+  { choice: 'resume', label: 'Continue' },
+  { choice: 'play', label: 'Restart' },
+];
 
-export const menuOf = ({ visitor, finished, fromLevel = false, left = false, board = false }: MenuFor): MenuItem[] => {
-  const lead = leadOf(fromLevel || (left && !visitor));
+const STARTING: readonly MenuItem[] = [{ choice: 'play', label: 'Start' }];
+
+const ROUTE_OF: Record<Exclude<Journey, 'private'>, PlayedRoute> = {
+  code: 'code',
+  collaboration: 'collaboration',
+  'sample-code': 'code',
+  'sample-collaboration': 'collaboration',
+};
+
+const journeyNamed = (journey: Journey, visitor: boolean): string =>
+  journey === 'private' ? (visitor ? 'Their year' : 'Your year') : JOURNEY_NAMES[ROUTE_OF[journey]];
+
+const otherJourneys = (journeys: readonly Journey[], visitor: boolean): MenuItem[] =>
+  journeys.length === 0
+    ? []
+    : [
+        {
+          choice: 'journeys',
+          label: 'Other journeys',
+          heading: journeys.every((journey) => journey === 'code' || journey === 'collaboration')
+            ? 'Other journeys'
+            : 'Sample years',
+          submenu: journeys.map((journey) => ({ choice: 'journey', label: journeyNamed(journey, visitor), journey })),
+        },
+      ];
+
+export const menuOf = ({
+  visitor,
+  finished,
+  fromLevel = false,
+  left = false,
+  board = false,
+  journeys = [],
+  sample = false,
+}: MenuFor): MenuItem[] => {
+  const lead = [
+    ...(fromLevel || (left && !visitor) ? RESUMING : STARTING),
+    ...otherJourneys(fromLevel && !sample ? [] : journeys, visitor),
+  ];
   return visitor || finished
     ? [
         ...lead,
         { choice: 'levels', label: 'Level select' },
-        { choice: 'card', label: visitor ? 'Show the card' : 'Show your card' },
+        ...(sample ? [] : [{ choice: 'card', label: visitor ? 'Show the card' : 'Show your card' } as const]),
         { choice: 'bugRun', label: 'Bug run', ...(board && { submenu: BUG_RUN_WITH_A_BOARD }) },
         DASHBOARD,
       ]

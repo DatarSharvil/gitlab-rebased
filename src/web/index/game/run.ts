@@ -156,6 +156,14 @@ export const resumeLevel = (run: Run): RunEvent[] => {
   return [];
 };
 
+export const leaveLevel = (run: Run): RunEvent[] => {
+  if (run.phase !== 'start' || !run.held) return [];
+  run.held = false;
+  run.index = -1;
+  run.warp = 0;
+  return [{ kind: 'ended' }];
+};
+
 export const backToStart = (run: Run): RunEvent[] => {
   if (run.phase !== 'ended') return [];
   run.phase = run.still ? 'start' : 'collapsing';

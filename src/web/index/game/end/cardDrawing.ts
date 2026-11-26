@@ -3,8 +3,8 @@ import { formatFigure } from '../../../components/figureFormat';
 import { mixc } from '../kitPalette';
 import type { ArchetypeLook } from './archetypeLooks';
 import { type CardFont, type Drawing, type Measure, type Op, type Raster, textWidth } from './drawList';
-import { emblemGround, emblemStill } from './emblemArt';
-import { type EndCard, pickedStats, STAT_LABELS, type StatKey, statPhrase } from './endCard';
+import { emblemStill } from './emblemArt';
+import { type CardFact, type EndCard, labelsOf, pickedStats, type StatKey, statPhrase } from './endCard';
 
 export const CARD_SIZE = { width: 900, height: 1240 } as const;
 export const BANNER_SIZE = { width: 1200, height: 630 } as const;
@@ -175,9 +175,7 @@ const glint = (x: number, y: number, s: number): Op[] => [
   { kind: 'fill', colour: 'rgba(255,255,255,.5)', x, y: y - s * 2, w: 1, h: s * 4 + 1 },
 ];
 
-/** The art panel: the archetype's still, or for a year with no archetype the dark ground alone. */
-export const artOf = (card: EndCard): Raster =>
-  card.archetype ? emblemStill(card.archetype) : emblemGround(card.look.key, 1024);
+export const artOf = (card: EndCard): Raster => emblemStill(card.archetype);
 
 /** The chips over the art: the "rebased" tag bottom left and the tanuki top right, in card pixels. */
 export const artChips = (card: EndCard, measure: Measure, ax: number, ay: number, aw: number): Op[] => {
@@ -198,14 +196,23 @@ export const artChips = (card: EndCard, measure: Measure, ax: number, ay: number
   ];
 };
 
-const typeLine = (card: EndCard) =>
-  (card.role
-    ? `ARCHETYPE ${card.look.roman} / VI  —  ${card.tag}`
-    : `REBASED ${card.year}  —  ${card.tag}`
-  ).toUpperCase();
+const statRow = (card: EndCard, picks: readonly StatKey[]): readonly CardFact[] =>
+  card.facts ??
+  pickedStats(card, picks).map(({ key, value }) => ({
+    value: formatFigure(value),
+    label: labelsOf(card)[key],
+    said: statPhrase(key, value, labelsOf(card)[key]),
+  }));
+
+const fitted = (measure: Measure, text: string, size: number, room: number): CardFont => {
+  let font = sans(500, size);
+  while (font.size > 18 && textWidth(measure, text, font, 0) > room) font = sans(500, font.size - 2);
+  return font;
+};
+
+const typeLine = (card: EndCard) => `ARCHETYPE ${card.look.roman} / VI  —  ${card.tag}`.toUpperCase();
 
 const metalName = (measure: Measure, card: EndCard, x: number, y: number): Op[] => {
-  if (!card.role) return [];
   const font = sans(500, 128);
   const spacing = -Math.round(128 * 0.04);
   const width = textWidth(measure, card.role, font, spacing);
@@ -261,18 +268,18 @@ export const cardDrawing = (card: EndCard, picks: readonly StatKey[], measure: M
     ...metalName(measure, card, ax - 4, ay + aw + 158),
     { kind: 'fill', colour: 'rgba(244,241,248,.16)', x: ax, y: 1090, w: aw, h: 1.5 },
   ];
-  pickedStats(card, picks).forEach(({ key, value }, i) => {
+  statRow(card, picks).forEach(({ value, label }, i) => {
     const x = ax + i * (aw / 3);
     ops.push({
       kind: 'text',
-      text: formatFigure(value),
+      text: value,
       x,
       y: 1152,
-      font: sans(500, 42),
+      font: fitted(measure, value, 42, aw / 3 - 20),
       colour: BONE,
       spacing: 0,
     });
-    ops.push(...monoText(measure, STAT_LABELS[key].toUpperCase(), x, 1178, 11, DIM, 0.1));
+    ops.push(...monoText(measure, label.toUpperCase(), x, 1178, 11, DIM, 0.1));
   });
   ops.push(...monoText(measure, card.handle, ax, H - 38, 12, DIM, 0.08));
   const serial = `NO. ${card.serial}`;
@@ -287,7 +294,6 @@ export const cardDrawing = (card: EndCard, picks: readonly StatKey[], measure: M
 
 export const bannerDrawing = (card: EndCard, picks: readonly StatKey[], measure: Measure): Drawing => {
   const look = card.look;
-  const [first, second] = card.role ? ['The', card.role] : ['Rebased', card.year];
   const ops: Op[] = [
     { kind: 'fill', colour: NIGHT, x: 0, y: 0, w: BANNER_SIZE.width, h: BANNER_SIZE.height },
     {
@@ -299,22 +305,22 @@ export const bannerDrawing = (card: EndCard, picks: readonly StatKey[], measure:
       ops: [{ kind: 'raster', raster: artOf(card), x: 620, y: 45, w: 540, h: 540, smooth: true }],
     },
     ...monoText(measure, `Rebased ${card.year} · ${card.handle}`, 64, 78, 15, DIM, 0.08),
-    { kind: 'text', text: first, x: 64, y: 220, font: sans(500, 110), colour: BONE, spacing: 0 },
-    { kind: 'text', text: second, x: 64, y: 330, font: sans(500, 110), colour: BONE, spacing: 0 },
+    { kind: 'text', text: 'The', x: 64, y: 220, font: sans(500, 110), colour: BONE, spacing: 0 },
+    { kind: 'text', text: card.role, x: 64, y: 330, font: sans(500, 110), colour: BONE, spacing: 0 },
     ...monoText(
       measure,
-      card.role ? `the ${card.role.toLowerCase()} · ★ ${card.tag.toLowerCase()}` : `★ ${card.tag.toLowerCase()}`,
+      `the ${card.role.toLowerCase()} · ★ ${card.tag.toLowerCase()}`,
       64,
       372,
       14,
       look.accent,
       0.08,
     ),
-    ...pickedStats(card, picks).flatMap(({ key, value }, i): Op[] => {
+    ...statRow(card, picks).flatMap(({ value, label }, i): Op[] => {
       const x = 64 + i * 180;
       return [
-        { kind: 'text', text: formatFigure(value), x, y: 470, font: sans(500, 44), colour: BONE, spacing: 0 },
-        { kind: 'text', text: STAT_LABELS[key], x, y: 496, font: sans(400, 15), colour: DIM, spacing: 0 },
+        { kind: 'text', text: value, x, y: 470, font: fitted(measure, value, 44, 170), colour: BONE, spacing: 0 },
+        { kind: 'text', text: label, x, y: 496, font: sans(400, 15), colour: DIM, spacing: 0 },
       ];
     }),
     ...monoText(measure, `no. ${card.serial}`, 64, 580, 13, 'rgba(244,241,248,.5)', 0.06),
@@ -324,9 +330,11 @@ export const bannerDrawing = (card: EndCard, picks: readonly StatKey[], measure:
 
 export const cardLabel = (card: EndCard, picks: readonly StatKey[]) =>
   [
-    [card.handle, ...(card.role ? [`the ${card.role}`] : []), card.tag.toLowerCase()].join(', '),
-    pickedStats(card, picks)
-      .map(({ key, value }) => statPhrase(key, value))
+    [card.handle, `the ${card.role}`, card.tag.toLowerCase()].join(', '),
+    statRow(card, picks)
+      .map(({ said }) => said)
       .join(', '),
     card.since,
-  ].join('. ');
+  ]
+    .filter(Boolean)
+    .join('. ');

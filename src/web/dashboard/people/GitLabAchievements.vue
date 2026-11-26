@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import CapabilityNotice from '../../components/CapabilityNotice.vue';
+import { formatDay } from '../../components/months';
 import RebasedAvatar from '../../components/rebased/RebasedAvatar.vue';
 import RebasedBadge from '../../components/rebased/RebasedBadge.vue';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
@@ -24,9 +25,6 @@ const privateLine = computed(() => {
   const howMany = figures.value?.achievements.length ? `${count} more` : pluralize(count, 'award');
   return `${howMany} from ${count === 1 ? 'a group that isn’t' : 'groups that aren’t'} public.`;
 });
-
-const dateOf = (instant: string) =>
-  new Date(instant).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 </script>
 
 <template>
@@ -42,7 +40,7 @@ const dateOf = (instant: string) =>
           >Level {{ figures.contributorLevel.level }} Contributor</span
         >
         <span class="gl-text-sm gl-text-subtle">
-          Contributor level held since {{ dateOf(figures.contributorLevel.awardedAt) }}
+          Contributor level held since {{ formatDay(figures.contributorLevel.awardedAt) }}
         </span>
       </div>
 
@@ -70,7 +68,7 @@ const dateOf = (instant: string) =>
               {{ achievement.description }}
             </p>
             <p class="gl-mt-1 gl-mb-0 gl-text-sm gl-leading-16 gl-text-subtle gl-wrap-break-word">
-              {{ achievement.count > 1 ? 'Last awarded' : 'Awarded' }} {{ dateOf(achievement.awardedAt) }} by
+              {{ achievement.count > 1 ? 'Last awarded' : 'Awarded' }} {{ formatDay(achievement.awardedAt) }} by
               <a
                 :href="`${instanceUrl}/${achievement.groupFullPath}`"
                 target="_blank"

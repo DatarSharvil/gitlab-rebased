@@ -82,6 +82,3 @@ export const LOOKS: readonly ArchetypeLook[] = [
 
 export const lookOf = (key: ArchetypeKey): ArchetypeLook =>
   LOOKS.find((look) => look.key === key) ?? (LOOKS[0] as ArchetypeLook);
-
-/** The ground a card stands on when its year reads as no archetype: the dark code field, its foil, no emblem. */
-export const NO_ARCHETYPE = 'refactorer' satisfies ArchetypeKey;

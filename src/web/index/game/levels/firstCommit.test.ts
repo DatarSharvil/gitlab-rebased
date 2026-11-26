@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { storyOf } from '../../../testing/storyOf';
+import { STORY_CONTEXT, storyOf } from '../../../testing/storyOf';
 import { toasts } from '../../../testing/toasts';
+import { archetype } from '../../archetype';
 import { EDGE_CASES, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
+import { storyLevels } from '../../storyLevels';
 import { createPlay } from '../engine';
 import { driven, playLevel } from '../playLevel';
 import { firstCommit } from './firstCommit';
@@ -53,7 +55,9 @@ describe('First commit', () => {
     });
   });
 
-  it('is left out of a year with nothing merged', () => {
-    expect(() => storyOf('first-commit', EDGE_CASES.nothingMerged)).toThrow('out of the run');
+  it('is left out of the code route for a year with nothing merged', () => {
+    const figures = EDGE_CASES.nothingMerged;
+    const levels = storyLevels(figures, STORY_CONTEXT, archetype(figures, 'code'), 'code');
+    expect(levels.find(({ id }) => id === 'first-commit')).toBeUndefined();
   });
 });
