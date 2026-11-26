@@ -1,10 +1,8 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { FIXTURES, MOMENT_CASES } from '../figureFixtures';
-import { boardwalk } from '../game/levels/boardwalk';
-import { boardwalkRoute } from '../game/levels/boardwalkRoute';
 import { levelMeta, levelStory, visitorStory } from '../levelStorybook';
 
-const meta = { title: 'Levels/Boardwalk', ...levelMeta({ id: 'boardwalk', build: boardwalk, route: boardwalkRoute }) };
+const meta = { title: 'Levels/Boardwalk', ...levelMeta('boardwalk') };
 
 export default meta;
 

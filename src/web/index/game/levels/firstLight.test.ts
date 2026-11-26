@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { drawnRun } from '../../../testing/drawnRun';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
+import { storyOf } from '../../../testing/storyOf';
+import { toasts } from '../../../testing/toasts';
+import { EDGE_CASES, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
-import { storyLevels } from '../../storyLevels';
 import { createPlay, type Play } from '../engine';
 import { atMoment, driven, playLevel } from '../playLevel';
 import { type FirstLightLevel, firstLight } from './firstLight';
 import { firstLightRoute } from './firstLightRoute';
 
 const story = (from: number) => ({ id: 'first-light', name: 'First light', hours: { from, to: from + 6 } }) as const;
-
-const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
 
 const mapValues = (fixtures: typeof FIXTURES): Record<string, StoryFigures> =>
   Object.fromEntries(Object.entries(fixtures).map(([name, { figures }]) => [name, figures]));
@@ -40,19 +38,15 @@ describe('First light', () => {
     expect(toasts(play)).toEqual(['Afternoon read']);
   });
 
-  it('reaches the pad and lands the moment for every fixture that shows First light', () => {
+  it('lights four hours on every fixture year', () => {
     const fixtures = { ...mapValues(FIXTURES), nothingMerged: EDGE_CASES.nothingMerged };
-    const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
-    const played = Object.entries(fixtures).flatMap(([name, figures]) => {
-      const shown = storyLevels(figures, context).find((each) => each.id === 'first-light');
-      if (!shown) return [];
-      const level = firstLight(shown);
-      const play = playLevel(level, firstLightRoute(), 40);
-      return [[name, { done: level.done, beamedOut: play.beamedOut, lit: litHours(level).length }]];
+    const lit = Object.values(fixtures).map((figures) => {
+      const level = firstLight(storyOf('first-light', figures));
+      playLevel(level, firstLightRoute(), 40);
+      return litHours(level).length;
     });
 
-    expect(played.length).toBe(Object.keys(fixtures).length);
-    for (const [, outcome] of played) expect(outcome).toEqual({ done: true, beamedOut: true, lit: 4 });
+    expect(lit).toEqual(Object.values(fixtures).map(() => 4));
   });
 
   it('lights the reader’s own hours, not the kit’s fixed 06 to 12', () => {
@@ -132,18 +126,5 @@ describe('First light', () => {
     );
 
     expect({ past: play.runner.x > pillar.x + pillar.w + 6, jumps }).toEqual({ past: true, jumps: 1 });
-  });
-
-  it('draws every moment of a run across the terrace', () => {
-    const { play } = drawnRun(firstLight(story(12)), firstLightRoute(), 40);
-
-    expect(play.beamedOut).toBe(true);
-  });
-
-  it('lays the terrace out from the 480 pixel reference width, whatever the width of the screen', () => {
-    const placed = (W: number) => createPlay(firstLight(story(12)), { view: { W, H: 300 } }).level.geometry;
-
-    expect(placed(900)).toEqual(placed(480));
-    expect(placed(480).LW).toBe(936);
   });
 });

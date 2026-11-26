@@ -1,10 +1,8 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { FIXTURES } from '../figureFixtures';
-import { canal } from '../game/levels/canal';
-import { canalRoute } from '../game/levels/canalRoute';
 import { levelMeta, levelStory } from '../levelStorybook';
 
-const meta = { title: 'Levels/The canal', ...levelMeta({ id: 'canal', build: canal, route: canalRoute() }) };
+const meta = { title: 'Levels/The canal', ...levelMeta('canal') };
 
 export default meta;
 

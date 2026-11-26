@@ -1,10 +1,8 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { COMPLEX_CASES, FIXTURES, MOMENT_CASES } from '../figureFixtures';
-import { complex } from '../game/levels/complex';
-import { complexRoute } from '../game/levels/complexRoute';
 import { levelMeta, levelStory } from '../levelStorybook';
 
-const meta = { title: 'Levels/The complex', ...levelMeta({ id: 'complex', build: complex, route: complexRoute }) };
+const meta = { title: 'Levels/The complex', ...levelMeta('complex') };
 
 export default meta;
 

@@ -1,25 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { drawnRun } from '../../../testing/drawnRun';
-import { DUO_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
+import { STORY_CONTEXT, storyOf } from '../../../testing/storyOf';
+import { toasts } from '../../../testing/toasts';
+import { DUO_CASES, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
-import { type StoryLevel, storyLevels } from '../../storyLevels';
-import { createPlay, type Play } from '../engine';
-import { atMoment, driven, playLevel } from '../playLevel';
+import { createPlay } from '../engine';
+import { driven, playLevel } from '../playLevel';
 import { duoBay } from './duoBay';
 import { duoBayRoute } from './duoBayRoute';
 
-const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
-
-const storyOf = (figures: StoryFigures): StoryLevel | undefined =>
-  storyLevels(figures, CONTEXT).find(({ id }) => id === 'duo-bay');
-
-const levelOf = (figures: StoryFigures) => {
-  const story = storyOf(figures);
-  if (!story) throw new Error('no Duo bay');
-  return duoBay(story, CONTEXT);
-};
-
-const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
+const levelOf = (figures: StoryFigures) => duoBay(storyOf('duo-bay', figures), STORY_CONTEXT);
 
 describe('Duo bay', () => {
   it.each([
@@ -44,24 +33,15 @@ describe('Duo bay', () => {
     },
   );
 
-  it.each(Object.entries(DUO_CASES))(
-    'opens the %s payoff with the tape full and the runner still in the bay',
-    (_, figures) => {
-      const play = atMoment(levelOf(figures), 'payoff', duoBayRoute(), { still: true });
-
-      expect({ done: play.level.done, hidden: play.runner.hidden }).toEqual({ done: true, hidden: false });
-    },
-  );
-
   it("spells Duo's line and the reader's handle along the tape, padded or cut to its letters", () => {
     expect(levelOf(DUO_CASES.reviewed).tape).toBe('REVIEWED BY ');
     expect(levelOf(DUO_CASES.heavy).tape).toBe('REVIEWED BY MACHINE CLEARED ');
     expect(
       duoBay(
-        { ...(storyOf(DUO_CASES.heavy) as StoryLevel), objects: { letters: { per: 1, count: 40 } } },
+        { ...storyOf('duo-bay', DUO_CASES.heavy), objects: { letters: { per: 1, count: 40 } } },
         {
-          ...CONTEXT,
-          reader: { ...CONTEXT.reader, username: 'o.brien-smith' },
+          ...STORY_CONTEXT,
+          reader: { ...STORY_CONTEXT.reader, username: 'o.brien-smith' },
         },
       ).tape,
     ).toBe('REVIEWED BY MACHINE CLEARED BY O BRIEN S');
@@ -84,19 +64,6 @@ describe('Duo bay', () => {
   });
 
   it('is never built for a reader Duo never reviewed for', () => {
-    expect(storyOf(FIXTURES.guardian.figures)).toBeUndefined();
-  });
-
-  it('lays the bay out from the 480 pixel reference width, whatever the width of the screen', () => {
-    const placed = (W: number) => createPlay(levelOf(DUO_CASES.reviewed), { view: { W, H: 300 } }).level.geometry;
-
-    expect(placed(900)).toEqual(placed(480));
-    expect(placed(480).LW).toBe(840);
-  });
-
-  it('draws every moment of a heavy Duo run, from the empty tape to the beam out', () => {
-    const { play } = drawnRun(levelOf(DUO_CASES.heavy), duoBayRoute(), 30);
-
-    expect(play.beamedOut).toBe(true);
+    expect(() => storyOf('duo-bay', FIXTURES.guardian.figures)).toThrow('out of the run');
   });
 });

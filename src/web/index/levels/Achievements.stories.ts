@@ -1,8 +1,7 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import { ACHIEVEMENT_CASES, FIXTURE_YEAR, FIXTURES } from '../figureFixtures';
-import { beaconsRoute } from '../game/levels/beaconsRoute';
-import { workshop } from '../game/levels/workshop';
+import { LEVEL_PLANS } from '../game/levelPlans';
 import type { Moment } from '../game/playLevel';
 import { achievementsCopy } from '../levelCopy';
 import { framesOf } from '../levelObjects';
@@ -12,7 +11,7 @@ import { storyLevels } from '../storyLevels';
 
 const meta = {
   title: 'Levels/Achievements',
-  ...levelMeta({ id: 'achievements', build: workshop, route: beaconsRoute }),
+  ...levelMeta('achievements'),
 };
 
 export default meta;
@@ -50,8 +49,9 @@ const uncapped = (moment: Moment): Story => ({
       copy: achievementsCopy(figures, Number.POSITIVE_INFINITY),
       objects: { frames: framesOf(figures.achievements, Number.POSITIVE_INFINITY) },
     };
+    const { build, route } = LEVEL_PLANS.achievements;
     return () =>
-      h(StoryGame, { key: args.moment, story, level: workshop(story), moment: args.moment, route: beaconsRoute() });
+      h(StoryGame, { key: args.moment, story, level: build(story, context), moment: args.moment, route: route() });
   },
 });
 

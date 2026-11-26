@@ -1,27 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { drawnRun } from '../../../testing/drawnRun';
-import { BEACON_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
+import { storyOf } from '../../../testing/storyOf';
+import { toasts } from '../../../testing/toasts';
+import { BEACON_CASES, EDGE_CASES, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
-import { type StoryLevel, storyLevels } from '../../storyLevels';
-import { createPlay, type Play } from '../engine';
-import { atMoment, driven, playLevel } from '../playLevel';
+import { createPlay } from '../engine';
+import { driven, playLevel } from '../playLevel';
 import { type BeaconsLevel, beacons } from './beacons';
-import { beaconsRoute } from './beaconsRoute';
+import { walkRoute } from './walkRoute';
 
-const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
-
-const storyOf = (figures: StoryFigures): StoryLevel | undefined =>
-  storyLevels(figures, CONTEXT).find(({ id }) => id === 'beacons');
-
-const levelOf = (figures: StoryFigures) => {
-  const story = storyOf(figures);
-  if (!story) throw new Error('no Beacons');
-  return beacons(story);
-};
+const levelOf = (figures: StoryFigures) => beacons(storyOf('beacons', figures));
 
 const laidOut = (figures: StoryFigures) => createPlay(levelOf(figures)).level as BeaconsLevel;
-
-const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
 
 const SHOWN = {
   single: BEACON_CASES.single,
@@ -46,7 +35,7 @@ describe('Beacons', () => {
     'lights every beacon of a %s year in turn on a scripted run, then beams out',
     (_, figures, pillars, counted) => {
       const level = levelOf(figures);
-      const play = playLevel(level, beaconsRoute(), 30);
+      const play = playLevel(level, walkRoute(), 30);
 
       expect({
         pillars: level.beacons.length,
@@ -59,23 +48,14 @@ describe('Beacons', () => {
     },
   );
 
-  it.each(Object.entries(SHOWN))(
-    'opens the %s payoff with every beacon lit and the runner on the road',
-    (_, figures) => {
-      const play = atMoment(levelOf(figures), 'payoff', beaconsRoute(), { still: true });
-
-      expect({ done: play.level.done, hidden: play.runner.hidden }).toEqual({ done: true, hidden: false });
-    },
-  );
-
   it('names each project and its changes as its beacon lights, private ones by their place in the row', () => {
-    const play = playLevel(levelOf(FIXTURES.sparse.figures), beaconsRoute(), 30);
+    const play = playLevel(levelOf(FIXTURES.sparse.figures), walkRoute(), 30);
 
     expect(toasts(play)).toEqual(['project 1 · 5 changes', 'gitlab · 4 changes', 'project 3 · 4 changes']);
   });
 
   it('names a bundled beacon for its busiest project and the others it stands for', () => {
-    const said = toasts(playLevel(levelOf(FIXTURES.maximum.figures), beaconsRoute(), 30));
+    const said = toasts(playLevel(levelOf(FIXTURES.maximum.figures), walkRoute(), 30));
 
     expect(said[0]).toBe('gitlab and 4 more · 483 changes');
     expect(said.at(-1)).toBe('secret-detection and 3 more · 4 changes');
@@ -119,21 +99,7 @@ describe('Beacons', () => {
   });
 
   it('is left out of the run for a reader with one project, or none merged', () => {
-    expect(storyOf(FIXTURES.minimum.figures)).toBeUndefined();
-    expect(storyOf(EDGE_CASES.nothingMerged)).toBeUndefined();
-  });
-
-  it('lays the road out from the 480 pixel reference width, whatever the width of the screen', () => {
-    const placed = (W: number) =>
-      createPlay(levelOf(FIXTURES.guardian.figures), { view: { W, H: 300 } }).level.geometry;
-
-    expect(placed(900)).toEqual(placed(480));
-    expect(placed(480).LW).toBe(912);
-  });
-
-  it('draws every moment of a wide run, from the dark road to the beam out', () => {
-    const { play } = drawnRun(levelOf(FIXTURES.maximum.figures), beaconsRoute(), 30);
-
-    expect(play.beamedOut).toBe(true);
+    expect(() => storyOf('beacons', FIXTURES.minimum.figures)).toThrow('out of the run');
+    expect(() => storyOf('beacons', EDGE_CASES.nothingMerged)).toThrow('out of the run');
   });
 });

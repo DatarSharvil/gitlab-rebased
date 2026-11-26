@@ -103,22 +103,6 @@ const { on: soundOn, toggle: onSound, sync: syncSound } = soundSwitch();
 syncSound();
 watch(soundOn, (now) => sounds.mute(!now), { immediate: true });
 
-const SOUNDED: readonly Level['id'][] = [
-  'boot',
-  'first-commit',
-  'boardwalk',
-  'glow-water',
-  'duo-bay',
-  'first-light',
-  'camp',
-  'beacons',
-  'big-climb',
-  'stilt-village',
-  'complex',
-  'canal',
-  'achievements',
-  'your-class',
-];
 const looping: { ambient?: RunnerSound; layer?: RunnerSound } = {};
 
 const under = (slot: keyof typeof looping, next: RunnerSound | undefined, share = 1) => {
@@ -280,9 +264,8 @@ const sync = (now: Play, live: boolean) => {
       toast.value = null;
       if (live) speak(arrivalAnnouncement(story));
     } else if (live && event.kind === 'announce') speak(event.text);
-    else if (event.kind === 'sound') {
-      if (live && SOUNDED.includes(now.level.id)) sounds.play(event.sound, event.pitch);
-    } else if (live && event.kind === 'beamed-out' && onBeamedOut)
+    else if (live && event.kind === 'sound') sounds.play(event.sound, event.pitch);
+    else if (live && event.kind === 'beamed-out' && onBeamedOut)
       onBeamedOut({
         got: collected(now),
         at: runnerOnScreen(now),
@@ -290,11 +273,10 @@ const sync = (now: Play, live: boolean) => {
       });
     else if (live && event.kind === 'beamed-out') window.setTimeout(() => enter(now, now.level), BEAT_AFTER_BEAM_OUT);
   }
-  const sounded = live && SOUNDED.includes(now.level.id);
-  if (sounded && now.runner.glide) sounds.play(RUNNER_SOUNDS.glide);
+  if (live && now.runner.glide) sounds.play(RUNNER_SOUNDS.glide);
   else sounds.stop(RUNNER_SOUNDS.glide);
-  under('ambient', sounded ? now.level.ambient : undefined, now.level.ambientShare);
-  under('layer', sounded ? now.level.layer : undefined, now.level.layerShare);
+  under('ambient', live ? now.level.ambient : undefined, now.level.ambientShare);
+  under('layer', live ? now.level.layer : undefined, now.level.layerShare);
   placeTip(now);
   placeToast(now);
 };

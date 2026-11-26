@@ -1,10 +1,8 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { DUO_CASES } from '../figureFixtures';
-import { duoBay } from '../game/levels/duoBay';
-import { duoBayRoute } from '../game/levels/duoBayRoute';
 import { levelMeta, levelStory } from '../levelStorybook';
 
-const meta = { title: 'Levels/Duo bay', ...levelMeta({ id: 'duo-bay', build: duoBay, route: duoBayRoute }) };
+const meta = { title: 'Levels/Duo bay', ...levelMeta('duo-bay') };
 
 export default meta;
 

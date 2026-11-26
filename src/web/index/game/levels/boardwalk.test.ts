@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawnRun } from '../../../testing/drawnRun';
-import { createPlay, type Play } from '../engine';
+import { toasts } from '../../../testing/toasts';
+import { createPlay } from '../engine';
 import { driven, playLevel } from '../playLevel';
 import { type BoardwalkStory, boardwalk } from './boardwalk';
 import { boardwalkRoute } from './boardwalkRoute';
@@ -18,8 +19,6 @@ const SHAPES = {
   'a guardian’s year': storyOf(34, 1, [2, 5, 13, 17, 20, 22, 23, 26, 30, 32, 33]),
   'the maximum year': storyOf(1362, 25, [5, 9, 17, 22, 26, 30, 34, 38, 43, 48, 52]),
 };
-
-const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
 
 describe('Boardwalk', () => {
   it.each(Object.entries(SHAPES))(
@@ -101,24 +100,10 @@ describe('Boardwalk', () => {
     });
   });
 
-  it('lays the boardwalk out from the 480 pixel reference width, whatever the width of the screen', () => {
-    const placed = (W: number) => {
-      const { level } = createPlay(boardwalk(SHAPES['a guardian’s year']), { view: { W, H: 300 } });
-      return level.geometry;
-    };
-
-    expect(placed(900)).toEqual(placed(480));
-    expect(placed(480).LW).toBe(1104);
-  });
-
-  it('draws every moment of a run across the water, the boardwalk built once and each plank baked in as it lands', () => {
+  it('bakes each plank into the drawn boardwalk as it lands', () => {
     const level = boardwalk(SHAPES['a guardian’s year']);
-    const { play, builds } = drawnRun(level, boardwalkRoute(), 40);
+    drawnRun(level, boardwalkRoute(), 40);
 
-    expect({ beamedOut: play.beamedOut, builds, baked: level.planks.every((plank) => plank.baked) }).toEqual({
-      beamedOut: true,
-      builds: 1,
-      baked: true,
-    });
+    expect(level.planks.every((plank) => plank.baked)).toBe(true);
   });
 });

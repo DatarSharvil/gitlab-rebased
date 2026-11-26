@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import { FIXTURE_YEAR, FIXTURES, type StoryFixture } from '../figureFixtures';
-import { runLevels } from '../game/levelPlans';
 import StartScreen from '../StartScreen.vue';
 import { storyLevels } from '../storyLevels';
 
@@ -11,7 +10,7 @@ const meta = {
   render: (_args, { parameters }) => {
     const fixture: StoryFixture = parameters.fixture ?? FIXTURES.guardian;
     const context = { reader: fixture.subject, gitlabYear: FIXTURE_YEAR };
-    const levels = runLevels(storyLevels(fixture.figures, context)).map(({ story }) => story);
+    const levels = storyLevels(fixture.figures, context);
     return () =>
       h('div', { style: 'position: relative; height: 100vh; background: #0f0e13' }, [
         h(StartScreen, {

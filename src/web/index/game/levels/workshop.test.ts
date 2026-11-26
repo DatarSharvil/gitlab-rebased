@@ -1,21 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENT_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
+import { storyOf } from '../../../testing/storyOf';
+import { toasts } from '../../../testing/toasts';
+import { ACHIEVEMENT_CASES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
-import { storyLevels } from '../../storyLevels';
-import { createPlay, type Play, resizePlay } from '../engine';
+import { createPlay, resizePlay } from '../engine';
 import { driven, playLevel } from '../playLevel';
-import { beaconsRoute } from './beaconsRoute';
+import { walkRoute } from './walkRoute';
 import { type WorkshopLevel, workshop } from './workshop';
 
-const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
-
-const levelOf = (figures: StoryFigures) => {
-  const story = storyLevels(figures, CONTEXT).find(({ id }) => id === 'achievements');
-  if (!story) throw new Error('no achievements level');
-  return workshop(story);
-};
-
-const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
+const levelOf = (figures: StoryFigures) => workshop(storyOf('achievements', figures));
 
 const state = (level: WorkshopLevel) => ({
   lit: level.loot.filter(({ on }) => on).length,
@@ -40,7 +33,7 @@ describe('The workshop', () => {
     'lights every reactor of the %s year on a scripted run, charges the contributor reactor and beams out',
     (_, figures, reactors, tier) => {
       const level = levelOf(figures);
-      const play = playLevel(level, beaconsRoute(), 60);
+      const play = playLevel(level, walkRoute(), 60);
 
       expect({ reactors: level.loot.length, ...state(level), beamedOut: play.beamedOut }).toEqual({
         reactors,
@@ -55,7 +48,7 @@ describe('The workshop', () => {
   );
 
   it('names each achievement as its reactor lights: the unranked with their count, then rising to the rarest', () => {
-    const play = playLevel(levelOf(ACHIEVEMENT_CASES.journey), beaconsRoute(), 60);
+    const play = playLevel(levelOf(ACHIEVEMENT_CASES.journey), walkRoute(), 60);
 
     expect(toasts(play)).toEqual([
       'Fast review! 37x',
@@ -106,7 +99,7 @@ describe('The workshop', () => {
     const level = levelOf(ACHIEVEMENT_CASES.journey);
     const play = createPlay(level);
     const flared = new Set<string>();
-    driven(play, beaconsRoute(), 60, (now) => {
+    driven(play, walkRoute(), 60, (now) => {
       for (const { label, flare } of level.loot) if (flare > 0) flared.add(label);
       return now.level.done;
     });
@@ -122,14 +115,14 @@ describe('The workshop', () => {
   });
 
   it('names no unranked achievement in a full room, where the toasts would pile up', () => {
-    const play = playLevel(levelOf(ACHIEVEMENT_CASES.many), beaconsRoute(), 60);
+    const play = playLevel(levelOf(ACHIEVEMENT_CASES.many), walkRoute(), 60);
 
     expect(toasts(play)).toEqual([]);
   });
 
   it('stands a level held from an earlier year as a reactor already charged, with no toast of its own', () => {
     const level = levelOf(ACHIEVEMENT_CASES.carried);
-    const play = playLevel(level, beaconsRoute(), 60);
+    const play = playLevel(level, walkRoute(), 60);
 
     expect({ tier: level.tier, held: level.held, ...state(level), beamedOut: play.beamedOut }).toEqual({
       tier: null,
@@ -170,7 +163,7 @@ describe('The workshop', () => {
   it('starts over on Restart, every reactor dark and the contributor reactor empty', () => {
     const level = levelOf(ACHIEVEMENT_CASES.journey);
     const play = createPlay(level);
-    driven(play, beaconsRoute(), 60, (now) => now.level.done);
+    driven(play, walkRoute(), 60, (now) => now.level.done);
     expect(state(level)).toMatchObject({ lit: 7, charge: 3, done: true });
     driven(play, () => ({ restart: true }), 0.05);
 

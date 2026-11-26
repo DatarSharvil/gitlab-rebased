@@ -18,7 +18,7 @@ import { cellsOf, type Point } from './game/gateField';
 import { controlFor } from './game/input';
 import { type CanvasOf, contextOf } from './game/kitDither';
 import { clamp } from './game/kitPalette';
-import { type RunLevel, runLevels } from './game/levelPlans';
+import { LEVEL_PLANS } from './game/levelPlans';
 import { padded } from './game/levelText';
 import { drawClosing, drawFlyIn, drawOpening, type OpeningField } from './game/opening';
 import type { KeyScript } from './game/playLevel';
@@ -77,7 +77,7 @@ const {
 }>();
 
 interface Playing {
-  story: RunLevel['story'];
+  story: StoryLevel;
   level: Level;
   route: KeyScript;
   final: boolean;
@@ -86,7 +86,7 @@ interface Playing {
 const CARD_AT = 0.45;
 const SETTLE = 10;
 
-let levels: RunLevel[] = [];
+let levels: StoryLevel[] = [];
 
 const root = useTemplateRef<HTMLElement>('root');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
@@ -154,10 +154,10 @@ const held = ref(false);
 const inLevel = computed(() => ['playing', 'wiping', 'finale'].includes(phase.value));
 const dashboardHref = computed(() => pageHref(context.base ?? '', 'dashboard'));
 
-const playingOf = (runLevel: RunLevel): Playing => {
-  const { plan } = runLevel;
-  const story = seenBy(runLevel.story, invitation.value !== undefined);
-  return { story, level: plan.build(story, context), route: plan.route(), final: runLevel === levels.at(-1) };
+const playingOf = (shown: StoryLevel): Playing => {
+  const { build, route } = LEVEL_PLANS[shown.id];
+  const story = seenBy(shown, invitation.value !== undefined);
+  return { story, level: build(story, context), route: route(), final: shown === levels.at(-1) };
 };
 
 const arrivalAt = (index: number) => {
@@ -172,8 +172,8 @@ const arrivalAt = (index: number) => {
   return level;
 };
 
-const reached = (level: RunLevel | undefined, index: number) => {
-  const kept = level && levelKept(level.story.id, index, invitation.value !== undefined);
+const reached = (level: StoryLevel | undefined, index: number) => {
+  const kept = level && levelKept(level.id, index, invitation.value !== undefined);
   if (kept) leftHere.value.keep(kept);
   else leftHere.value.forget();
 };
@@ -425,9 +425,9 @@ const keyDown = (event: KeyboardEvent) => {
 };
 
 onMounted(() => {
-  levels = runLevels(storyLevels(figures, context));
+  levels = storyLevels(figures, context);
   total.value = levels.length;
-  stories.value = levels.map(({ story }) => story);
+  stories.value = levels;
   const startScreen = opens === 'boot';
   if (startScreen)
     linkedTo = deepLinkOf(

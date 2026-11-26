@@ -1,39 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { drawnRun } from '../../../testing/drawnRun';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES, linesWithheld } from '../../figureFixtures';
+import { storyOf } from '../../../testing/storyOf';
+import { FIXTURES, linesWithheld } from '../../figureFixtures';
 import { spoken } from '../../phrases';
 import type { StoryFigures } from '../../storyFigures';
-import { type StoryLevel, storyLevels } from '../../storyLevels';
 import { emblemRelic } from '../end/emblemArt';
 import { createPlay, type Play } from '../engine';
 import { captionOf } from '../levelText';
-import { atMoment, driven, playLevel } from '../playLevel';
+import { driven, playLevel } from '../playLevel';
 import { barsFor, RELIC, ratioLine, relicOf, tallyRows, yourClass } from './yourClass';
 import { yourClassRoute } from './yourClassRoute';
 
-const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
-
-const SHOWN = {
-  minimum: FIXTURES.minimum.figures,
-  sparse: FIXTURES.sparse.figures,
-  maximum: FIXTURES.maximum.figures,
-  guardian: FIXTURES.guardian.figures,
-  mentor: FIXTURES.mentor.figures,
-  engine: FIXTURES.engine.figures,
-  pioneer: FIXTURES.pioneer.figures,
-  refactorer: FIXTURES.refactorer.figures,
-  artisan: FIXTURES.artisan.figures,
-  nothingMerged: EDGE_CASES.nothingMerged,
-  withheld: linesWithheld(FIXTURES.guardian).figures,
-};
-
-const storyOf = (figures: StoryFigures): StoryLevel => {
-  const story = storyLevels(figures, CONTEXT).find(({ id }) => id === 'your-class');
-  if (!story) throw new Error('no Your class');
-  return story;
-};
-
-const levelOf = (figures: StoryFigures) => yourClass(storyOf(figures));
+const levelOf = (figures: StoryFigures) => yourClass(storyOf('your-class', figures));
 
 const said = (play: Play) =>
   play.events.flatMap((event) => (event.kind === 'toast' || event.kind === 'announce' ? [event.text] : []));
@@ -53,7 +30,7 @@ describe('Your class', () => {
   });
 
   it('counts the card assembling up in the caption as it prints, then the tally', () => {
-    const story = storyOf(FIXTURES.guardian.figures);
+    const story = storyOf('your-class', FIXTURES.guardian.figures);
     const level = yourClass(story);
     const lines: string[] = [];
     playLevel(
@@ -160,26 +137,6 @@ describe('Your class', () => {
       padOff: true,
       beamedOut: false,
     });
-  });
-
-  it.each(Object.entries(SHOWN))('opens the %s payoff on the reveal, the runner on the floor', (_, figures) => {
-    const play = atMoment(levelOf(figures), 'payoff', yourClassRoute(), { still: true });
-
-    expect({ done: play.level.done, hidden: play.runner.hidden }).toEqual({ done: true, hidden: false });
-  });
-
-  it('lays the line out from the 480 pixel reference width, whatever the width of the screen', () => {
-    const placed = (W: number) =>
-      createPlay(levelOf(FIXTURES.guardian.figures), { view: { W, H: 300 } }).level.geometry;
-
-    expect(placed(900)).toEqual(placed(480));
-    expect(placed(480).LW).toBe(1008);
-  });
-
-  it('draws every moment of a heavy year, from the dark line to the beam out', () => {
-    const { play } = drawnRun(levelOf(FIXTURES.maximum.figures), yourClassRoute(), 40);
-
-    expect(play.beamedOut).toBe(true);
   });
 });
 

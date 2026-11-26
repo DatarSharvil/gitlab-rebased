@@ -1,12 +1,10 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { FIXTURES, MOMENT_CASES } from '../figureFixtures';
-import { bigClimb } from '../game/levels/bigClimb';
-import { bigClimbRoute } from '../game/levels/bigClimbRoute';
 import { levelMeta, levelStory } from '../levelStorybook';
 
 const meta = {
   title: 'Levels/The big climb',
-  ...levelMeta({ id: 'big-climb', build: bigClimb, route: bigClimbRoute }),
+  ...levelMeta('big-climb'),
 };
 
 export default meta;
