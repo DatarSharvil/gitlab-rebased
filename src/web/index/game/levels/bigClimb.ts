@@ -42,7 +42,8 @@ export interface ServiceLift {
   top: number;
   cur: number;
   wait: number;
-  state: 'idle' | 'up' | 'top';
+  rides: number;
+  state: 'idle' | 'up' | 'top' | 'down';
   plat: Plat;
 }
 
@@ -115,7 +116,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
     layerShare: 0,
     stones: [],
     peak: { ...stoneAt(0, 0), rest: 0, top: 0, cur: 0, lift: 0, ride: 0 },
-    lift: { x: 0, w: 0, top: 0, cur: 0, wait: 0, state: 'idle', plat: { x: 0, w: 0, y: 0 } },
+    lift: { x: 0, w: 0, top: 0, cur: 0, wait: 0, rides: 0, state: 'idle', plat: { x: 0, w: 0, y: 0 } },
     summit: { x: 0, w: 0, y: 0 },
     ledge: { x: 0, w: 0, y: 0 },
     flag: 0,
@@ -124,7 +125,10 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
       const LW = Math.max(760, Math.round(RW * 1.1));
       const LH = Math.max(Math.round(H * 2.45), 860);
       const PY = LH - Math.round(H * 0.12);
-      const plats: Plat[] = [{ x: WALL, w: LW - WALL * 2, y: PY, g: true }];
+      const plats: Plat[] = [
+        { x: WALL, w: LW - WALL * 2, y: PY, g: true },
+        { x: 0, w: WALL, y: 0, solid: true },
+      ];
       const stones: Stone[] = [];
       const LIFT = Math.round(most * scale * 2.2);
       let x = Math.round(LW * 0.3);
@@ -162,6 +166,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
         top: summit.y,
         cur: PY,
         wait: 0,
+        rides: 0,
         state: 'idle',
         plat: { x: ex, w: 38, y: PY, g: true },
       };
@@ -174,7 +179,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
           key: '',
           touchKey: '',
           text: 'Service lift · the quick way up',
-          done: () => level.lift.state !== 'idle',
+          done: () => level.lift.rides > 0,
         },
       ];
       level.stones = stones;
@@ -422,18 +427,34 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
       }
       const E = level.lift;
       const inCage = ch.x > E.x + 4 && ch.x < E.x + E.w - 4;
-      const onFloor = !ch.air && Math.abs(ch.y - E.cur) < 1;
-      if (E.state === 'idle') {
-        if (inCage && onFloor) {
+      const aboard = inCage && !ch.air && Math.abs(ch.y - E.cur) < 1;
+      if (E.state === 'idle' || E.state === 'down') {
+        if (aboard) {
           E.wait += dt;
           if (E.wait > 0.5) {
             E.state = 'up';
-            glitch(play, 1);
-            toast(play, 'Service lift · rising');
+            E.wait = 0;
+            E.rides++;
+            if (E.rides === 1) {
+              glitch(play, 1);
+              toast(play, 'Service lift · rising');
+            }
             sound(play, BIG_CLIMB_SOUNDS.lift);
           }
         } else E.wait = 0;
-      } else if (E.state === 'up') {
+        if (E.state === 'down') {
+          E.cur = Math.min(level.geometry.PY, E.cur + dt * 40);
+          E.plat.y = E.cur;
+          if (aboard) ch.y = E.cur;
+          if (E.cur >= level.geometry.PY) E.state = 'idle';
+        }
+      } else if (E.state === 'top') {
+        E.wait = aboard ? 0 : E.wait + dt;
+        if (E.wait > 1) {
+          E.state = 'down';
+          E.wait = 0;
+        }
+      } else {
         E.cur = Math.max(E.top, E.cur - dt * 64);
         E.plat.y = E.cur;
         if (inCage && !ch.air) ch.y = E.cur;
@@ -446,8 +467,10 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
         if (pk.lift < 1 && pk.top >= E.cur - 10) pk.lift = 1;
         if (E.cur <= E.top) {
           E.state = 'top';
-          toast(play, 'Summit');
-          sound(play, BIG_CLIMB_SOUNDS.summit);
+          if (E.rides === 1) {
+            toast(play, 'Summit');
+            sound(play, BIG_CLIMB_SOUNDS.summit);
+          }
         }
       }
       for (const s of level.stones) {
@@ -496,7 +519,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
       {
         const E = level.lift;
         const y = E.cur;
-        const run = E.state === 'up';
+        const run = E.state === 'up' || E.state === 'down';
         slab(G, E.x, y, E.w, 6, 2, 0.1, AMB, GROUND);
         rect(G, E.x, y, E.w, 1, run ? B.gold : Vb[8]);
         for (const fx of [E.x, E.x + E.w - 3]) {
@@ -567,7 +590,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
       if (pk.lift > 0 && pk.lift < 1)
         glowAt(frame, pk.x + pk.w / 2 - cx, pk.cur - cy + pk.h, Math.round(W * 0.05), B.o400, 0.35);
       const E = level.lift;
-      const run = E.state === 'up';
+      const run = E.state === 'up' || E.state === 'down';
       glowAt(
         frame,
         E.x + E.w / 2 - cx,
