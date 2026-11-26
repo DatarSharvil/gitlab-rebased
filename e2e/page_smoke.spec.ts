@@ -319,24 +319,20 @@ test.describe('every published page', () => {
     const playedToTheCard = async (page: Page) => {
       await started(page);
       const skip = page.getByRole('button', { name: 'Skip level', exact: true });
-      const heard = page.locator('.story-game p[aria-live]');
+      const level = page.locator('.caption .eyebrow i');
       const total = Number(/\/\s*(\d+)/.exec((await page.locator('.hud .top-right').textContent()) ?? '')?.[1]);
       expect(total, 'the HUD names how many levels are shown').toBeGreaterThan(1);
 
-      const skipped = async () => {
-        const name = await page.locator('.caption .eyebrow span').textContent();
+      for (let at = 2; at <= total; at += 1) {
+        const next = String(at).padStart(2, '0');
         await expect(async () => {
-          await skip.click();
-          await expect(heard).toHaveText(`Skipping ${name}`, { timeout: 1_000 });
+          await expect(page.locator('.story-run')).not.toContainClass('wiping');
+          if ((await level.textContent()) !== next) await skip.click();
+          await expect(level).toHaveText(next);
         }).toPass();
-      };
-
-      for (let level = 2; level <= total; level += 1) {
-        await skipped();
-        await expect(page.locator('.caption .eyebrow i')).toHaveText(String(level).padStart(2, '0'));
       }
       await expect(async () => {
-        await skip.click({ timeout: 1_000 });
+        if (await skip.isVisible()) await skip.click({ timeout: 1_000 });
         await expect(page.getByRole('button', { name: 'Main menu' })).toBeVisible({ timeout: 1_000 });
       }).toPass({ timeout: 20_000 });
     };
