@@ -487,7 +487,7 @@ const mostDiscussedLine = ({ title, url, comments }: NonNullable<StoryFigures['m
   ...titled(title, url),
   ', drew ',
   { figure: comments },
-  ' comments before it merged.',
+  ' comments.',
 ];
 
 export const stiltVillageCopy = (

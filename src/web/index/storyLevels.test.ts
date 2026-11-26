@@ -501,7 +501,7 @@ describe('the moments', () => {
     expect(payoffOf({ ...guardian, mostDiscussed }, 'stilt-village')).toEqual([
       '244 exchanges, every window lit',
       'The brightest house is @mkhalil’s.',
-      'Your most-discussed change, “Rework the merge train”, drew 17 comments before it merged.',
+      'Your most-discussed change, “Rework the merge train”, drew 17 comments.',
     ]);
   });
 
