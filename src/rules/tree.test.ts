@@ -107,10 +107,7 @@ describe('what a file reaches', () => {
   });
 
   it('is none of what it imports for types alone, which the compiler erases', () => {
-    expect(names(['src/service/serving/holding.ts'])).toEqual([
-      'src/service/serving/holding.ts',
-      'src/shared/usernames.ts',
-    ]);
+    expect(names(['src/service/serving/holding.ts'])).toEqual(['src/service/serving/holding.ts']);
   });
 
   it('starts from a source file, or names the one it could not', () => {

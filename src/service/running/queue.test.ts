@@ -820,7 +820,7 @@ describe('a gather the command line asked for', () => {
   it('records a run whose report it stored as stored, even where the store would not let go of its saved sets', async () => {
     const store = aStore();
     const holding: Store = { ...store, dropSets: () => Promise.reject(new Error('The store did not answer')) };
-    const { run } = await gatherAsAsked(AS_ASKED, THE_SERVICE_ACCOUNT, () => holding);
+    const { run } = await gatherAsAsked(AS_ASKED, THE_SERVICE_ACCOUNT, opening(holding).open);
 
     expect(run.failure).toBeUndefined();
     expect(await storedAt(store, WORLD.username, YEAR)).toBe(true);
