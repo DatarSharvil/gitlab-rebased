@@ -3,6 +3,7 @@ import { type ArchetypeKey, archetype } from './archetype';
 import {
   ACHIEVEMENT_CASES,
   COLLABORATION_CASES,
+  DUO_CASES,
   EDGE_CASES,
   FIXTURE_INSTANCE,
   FIXTURE_YEAR,
@@ -17,7 +18,7 @@ import { LEVEL_PLANS, runKitsOf } from './game/levelPlans';
 import { playLevel } from './game/playLevel';
 import { counterLine } from './levelCopy';
 import { type LevelCopyText, linkRuns, type Phrase, shownCopy, spoken } from './phrases';
-import { onRoute, runPlan } from './runPlan';
+import { onRoute, routePlans, runPlan } from './runPlan';
 import { type StoryFigures, storyFigures } from './storyFigures';
 import { type LevelId, type StoryLevel, seenBy, storyLevels } from './storyLevels';
 import { storyYear } from './storyYear';
@@ -1172,5 +1173,48 @@ describe('the links of a run', () => {
     const spokenCopy = (copy: LevelCopyText | undefined) =>
       copy ? [...shownCopy(copy).body, shownCopy(copy).headline].map(spoken) : [];
     expect(read(linkedRun(guardian))).toEqual(read(levelsOf(guardian)));
+  });
+});
+
+describe('what a level is about', () => {
+  const EVERY_LEVEL: Record<LevelId, true> = {
+    boot: true,
+    'first-commit': true,
+    boardwalk: true,
+    'glow-water': true,
+    'duo-bay': true,
+    'first-light': true,
+    camp: true,
+    beacons: true,
+    'big-climb': true,
+    'stilt-village': true,
+    complex: true,
+    canal: true,
+    achievements: true,
+    studio: true,
+    'your-class': true,
+  };
+  const years: StoryFixture[] = [
+    ...[FIXTURES, ROUTE_CASES, COLLABORATION_CASES].flatMap(Object.values),
+    ...[DUO_CASES, ACHIEVEMENT_CASES].flatMap(Object.values).map((figures) => ({ ...FIXTURES.guardian, figures })),
+  ];
+  const played = years.flatMap(({ subject, figures }) =>
+    routePlans(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }).flatMap(({ levels }) => levels),
+  );
+
+  it('says what every level is about, on both routes and in a private year', () => {
+    expect(new Set(played.map(({ id }) => id))).toEqual(new Set(Object.keys(EVERY_LEVEL)));
+    expect(played.filter(({ about }) => about.trim() === '').map(({ name }) => name)).toEqual([]);
+  });
+
+  it('keeps the line short enough for one line on a phone, in the second person and with no figure', () => {
+    const lines = [...new Set(played.map(({ about }) => about))];
+    expect(lines.filter((about) => about.length > 30)).toEqual([]);
+    expect(lines.filter((about) => !/\byour?\b/.test(about))).toEqual([]);
+    expect(lines.filter((about) => /\d/.test(about))).toEqual([]);
+  });
+
+  it('says the same about a level to its owner and to a visitor', () => {
+    expect(played.map((level) => seenBy(level, true).about)).toEqual(played.map(({ about }) => about));
   });
 });

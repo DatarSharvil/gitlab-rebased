@@ -42,6 +42,12 @@ export const Minimum: Story = { parameters: { fixture: FIXTURES.minimum, finishe
 export const Maximum: Story = { parameters: { fixture: FIXTURES.maximum, invitation: { href: '/' } } };
 export const Paused: Story = { parameters: { fixture: FIXTURES.guardian, finished: true, fromLevel: true } };
 export const LeftMidway: Story = { parameters: { fixture: FIXTURES.guardian, left: true } };
+export const LevelSelect: Story = {
+  parameters: { fixture: FIXTURES.guardian, finished: true },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Level select' }));
+  },
+};
 
 const A_BOARD = { leaderboard: '/bug-run/leaderboard', send: undefined };
 

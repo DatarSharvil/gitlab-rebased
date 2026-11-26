@@ -464,6 +464,28 @@ test.describe('every published page', () => {
       expect(await finished(), 'a link to the card plays nothing to finish').toEqual([]);
     });
 
+    test('names what a level is about in its row in level select, the line under the selected row', async ({
+      page,
+    }) => {
+      await page.goto('/index.html#card', { waitUntil: 'load' });
+      await page.getByRole('button', { name: 'Main menu' }).click();
+      await menu(page).getByRole('button', { name: 'Level select' }).click();
+      const levelSelect = page.getByRole('navigation', { name: 'Level select' });
+
+      const row = (number: string) => levelSelect.getByRole('button', { name: new RegExp(`^${number}`) });
+      const lineHeight = async (number: string) => (await row(number).locator('.about').boundingBox())?.height ?? 0;
+
+      for (const number of ['01', '02']) {
+        await expect(row(number)).toBeFocused();
+        const about = (await row(number).locator('.about').textContent()) ?? '';
+        expect(about).not.toBe('');
+        await expect(row(number)).toHaveAccessibleName(new RegExp(`${about.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+        expect(await lineHeight(number), 'the selected row shows its line').toBeGreaterThan(1);
+        await page.keyboard.press('ArrowDown');
+      }
+      expect(await lineHeight('01'), 'a row no longer selected hides its line').toBeLessThanOrEqual(1);
+    });
+
     test('plays on into Boot, announced, with no loader', async ({ page }) => {
       await started(page);
 

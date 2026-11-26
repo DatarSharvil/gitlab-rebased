@@ -162,6 +162,7 @@ interface Row {
   key: string;
   label: string;
   number?: string;
+  about?: string;
   href?: string;
   chosen: () => void;
 }
@@ -172,6 +173,7 @@ const submenu = computed((): { title: string; from: MenuChoice; rows: Row[] } | 
       key: level.id,
       label: level.name,
       number: padded(level.hud.number),
+      about: level.about,
       chosen: () => pick(index),
     }));
     return { title: 'Level select', from: 'levels', rows };
@@ -301,7 +303,7 @@ onUnmounted(() => sound.leave());
                 <RebasedButton
                   data-item
                   category="tertiary"
-                  :class="['gmenu-item', { 'gmenu-row': row.number, on: index + 1 === at }]"
+                  :class="['gmenu-item', { 'gmenu-row': row.number, told: row.about, on: index + 1 === at }]"
                   :href="row.href"
                   :tabindex="index + 1 === at ? 0 : -1"
                   @focus="at = index + 1"
@@ -309,6 +311,7 @@ onUnmounted(() => sound.leave());
                   @click="row.chosen"
                 >
                   <span v-if="row.number" class="n">{{ row.number }}</span>{{ row.label }}
+                  <span v-if="row.about" :class="['about', { 'gl-sr-only': index + 1 !== at }]">{{ row.about }}</span>
                 </RebasedButton>
               </li>
             </ol>
@@ -481,6 +484,20 @@ onUnmounted(() => sound.leave());
 }
 .gmenu-row.on .n {
   color: var(--fg2);
+}
+.told {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-content: center;
+  gap: 0 14px;
+  text-align: start;
+}
+.about {
+  grid-column: 3;
+  margin-top: 6px;
+  color: var(--fg2);
+  font: 400 11px / 1.2 var(--f-mono);
+  letter-spacing: 0;
 }
 .pill {
   margin-top: 20px;

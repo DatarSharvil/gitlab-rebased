@@ -71,6 +71,7 @@ interface LevelBase {
   name: string;
   code?: string;
   objective: string;
+  about: string;
   hud: { number: number; total: number; sample?: string };
   copy: LevelCopy;
   visitorCopy?: LevelCopy;
@@ -142,6 +143,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   id: Exclude<LevelId, 'your-class'>;
   name: string;
   objective: string;
+  about: string;
   reads: readonly K[];
   shown?: (figures: Pick<StoryFigures, K>) => boolean;
   code?: (figures: Pick<StoryFigures, K>) => string;
@@ -201,6 +203,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       id: spec.id,
       name: spec.name,
       objective: spec.objective,
+      about: spec.about,
       ...(spec.code && { code: spec.code(own) }),
       copy: counted ? bundled(copy, counted) : copy,
       ...(spec.visitorCopy && { visitorCopy: spec.visitorCopy(own, copy) }),
@@ -276,6 +279,8 @@ const talliesOf = (figures: ArchetypeFigures, { key, readOn }: Archetype): reado
   ];
 };
 
+const CLASS_ABOUT = 'your type of contributor';
+
 const yourClass: LevelBuilder = {
   shown: () => true,
   build: (figures, { archetype }) => {
@@ -285,6 +290,7 @@ const yourClass: LevelBuilder = {
       id: 'your-class',
       name: 'Your class',
       objective: 'Receive your reading',
+      about: CLASS_ABOUT,
       code: `CLS/${CLASS_CODES[archetype.key]}`,
       copy: yourClassCopy(own, archetype, tallies, archetype.readOn === 'collaboration' && SHARES.has(archetype.key)),
       archetype,
@@ -297,6 +303,7 @@ const boot = level({
   id: 'boot',
   name: 'Boot',
   objective: 'Boot the runner',
+  about: 'your year on GitLab, in levels',
   reads: [],
   code: () => 'SYS/BOOT',
   copy: (_, { context, total, route }) =>
@@ -317,6 +324,7 @@ const dayOne = (facts: PrivateYearFacts): LevelBuilder => ({
     id: 'first-commit',
     name: 'Day one',
     objective: 'Find where you started',
+    about: 'the day you joined GitLab',
     code: 'USR/JOIN',
     stone: facts.joined.year,
     copy: dayOneCopy(facts, context.gitlabYear),
@@ -329,6 +337,7 @@ const privateClass: LevelBuilder = {
     id: 'your-class',
     name: 'Your class',
     objective: 'Receive your reading',
+    about: CLASS_ABOUT,
     code: `CLS/${CLASS_CODES[archetype.key]}`,
     copy: privateClassCopy(archetype),
     archetype,
@@ -339,6 +348,7 @@ const firstCommit = level({
   id: 'first-commit',
   name: 'First commit',
   objective: 'Trace the first signal',
+  about: 'the first change you merged',
   reads: ['firstMergedOn', 'firstMergedTitle', 'firstMergedUrl', 'totalMergedMRs'],
   shown: ({ firstMergedOn, totalMergedMRs }) => firstMergedOn !== null && totalMergedMRs > 0,
   code: ({ firstMergedOn }) => `EVT/DAY-${padded(firstMergedOn ? dayOfYear(firstMergedOn) : 0)}`,
@@ -351,6 +361,7 @@ const firstContribution = level({
   id: 'first-commit',
   name: 'First contribution',
   objective: 'Trace the first signal',
+  about: 'your first contribution',
   reads: ['firstContribution'],
   shown: ({ firstContribution }) => firstContribution !== null,
   code: ({ firstContribution }) => `EVT/DAY-${padded(firstContribution ? dayOfYear(firstContribution.on) : 0)}`,
@@ -369,6 +380,7 @@ const boardwalk = level({
   id: 'boardwalk',
   name: 'Boardwalk',
   objective: 'Lay the boardwalk',
+  about: 'the changes you merged',
   reads: ['totalMergedMRs', 'monthlyMerges', 'longestRoad'],
   shown: ({ totalMergedMRs }) => totalMergedMRs > 0,
   code: ({ totalMergedMRs }) => `MR/${padded(totalMergedMRs)}`,
@@ -389,6 +401,7 @@ const commentWalk = level({
   id: 'boardwalk',
   name: 'Boardwalk',
   objective: 'Lay the boardwalk',
+  about: 'the comments you left',
   reads: ['contributionsBy', 'monthlyComments'],
   shown: (figures) => commentsOf(figures) > 0,
   code: (figures) => `CMT/${padded(commentsOf(figures))}`,
@@ -408,6 +421,7 @@ const studio = level({
   id: 'studio',
   name: 'The studio',
   objective: 'Sign it off',
+  about: 'your approvals and designs',
   reads: ['contributionsBy'],
   shown: ({ contributionsBy: { approved = 0, design = 0 } }) => approved > 0 || design > 0,
   code: ({ contributionsBy: { approved = 0, design = 0 } }) =>
@@ -428,6 +442,7 @@ const glowWater = level({
   id: 'glow-water',
   name: 'Glow water',
   objective: 'Light the glow water',
+  about: 'the days you were active',
   reads: ['contributions', 'activeDays', 'longestStreak', 'dailyContributions'],
   shown: ({ contributions, activeDays }) => contributions > 0 && activeDays > 0,
   code: ({ contributions }) => `CTB/${padded(contributions)}`,
@@ -443,6 +458,7 @@ const duoBay = level({
   id: 'duo-bay',
   name: 'Duo bay',
   objective: 'Watch Duo work',
+  about: 'your changes reviewed with Duo',
   reads: ['duoReviewedMRs'],
   shown: ({ duoReviewedMRs }) => duoReviewedMRs >= 1,
   code: ({ duoReviewedMRs }) => `DUO/${padded(duoReviewedMRs)}`,
@@ -457,6 +473,7 @@ const firstLight = level({
   id: 'first-light',
   name: 'First light',
   objective: 'Read the clock',
+  about: 'the hours you were busiest',
   reads: ['hourly'],
   shown: ({ hourly }) => busiestSpanOf(hourly) !== undefined,
   code: ({ hourly }) => `CLK/${(busiestSpanOf(hourly)?.from ?? 0) + BUSIEST_SPAN / 2 < 12 ? 'AM' : 'PM'}`,
@@ -477,6 +494,7 @@ const camp = level({
   id: 'camp',
   name: 'Camp',
   objective: 'Make camp',
+  about: 'where you merged the most',
   reads: ['projectMerges', 'totalMergedMRs'],
   shown: ({ projectMerges, totalMergedMRs }) => (projectMerges[0]?.merged ?? 0) > 0 && totalMergedMRs > 0,
   code: ({ projectMerges }) => `BASE/${padded(projectMerges[0]?.merged ?? 0)}`,
@@ -497,6 +515,7 @@ const contributionCamp = level({
   id: 'camp',
   name: 'Camp',
   objective: 'Make camp',
+  about: 'where you worked the most',
   reads: ['projectContributions'],
   shown: ({ projectContributions }) => projectContributions.length > 0,
   code: ({ projectContributions }) => `BASE/${padded(projectContributions[0]?.contributions ?? 0)}`,
@@ -521,6 +540,7 @@ const beacons = level({
   id: 'beacons',
   name: 'Beacons',
   objective: 'Light the beacons',
+  about: 'other projects you merged into',
   reads: ['projectMerges'],
   shown: ({ projectMerges }) => projectMerges.length > 1,
   code: ({ projectMerges }) => `PRJ/${padded(projectMerges.length - 1)}`,
@@ -544,6 +564,7 @@ const contributionBeacons = level({
   id: 'beacons',
   name: 'Beacons',
   objective: 'Light the beacons',
+  about: 'other projects you worked on',
   reads: ['projectContributions'],
   shown: ({ projectContributions }) => projectContributions.length > 1,
   code: ({ projectContributions }) => `PRJ/${padded(projectContributions.length - 1)}`,
@@ -577,6 +598,7 @@ const bigClimb = level({
   id: 'big-climb',
   name: 'The big climb',
   objective: 'Find the peak month',
+  about: 'your busiest month',
   reads: ['monthlyMerges', 'pipelineMarathon'],
   shown: ({ monthlyMerges }) => monthlyMerges.some((merged) => merged > 0),
   code: ({ monthlyMerges }) => `PK/${padded(monthlyMerges.indexOf(Math.max(...monthlyMerges)) + 1, 2)}`,
@@ -588,6 +610,7 @@ const contributionClimb = level({
   id: 'big-climb',
   name: 'The big climb',
   objective: 'Find the peak month',
+  about: 'your busiest month',
   reads: ['monthlyContributions'],
   shown: ({ monthlyContributions }) => monthlyContributions.some((count) => count > 0),
   code: ({ monthlyContributions }) =>
@@ -601,6 +624,7 @@ const stiltVillage = level({
   id: 'stilt-village',
   name: 'Stilt village',
   objective: 'Light the village',
+  about: 'who you worked with most',
   reads: ['uniqueCollaborators', 'topCollaborators', 'mostDiscussed'],
   shown: ({ uniqueCollaborators, topCollaborators }) => uniqueCollaborators > 0 && totalExchanges(topCollaborators) > 0,
   code: ({ topCollaborators }) => `RV/${padded(totalExchanges(topCollaborators))}`,
@@ -627,6 +651,7 @@ const complex = level({
   id: 'complex',
   name: 'The complex',
   objective: 'Light the network',
+  about: 'your projects and people',
   reads: ['projectMerges', 'uniqueCollaborators', 'issueCount', 'commentCount', 'stillOpen'],
   shown: ({ projectMerges }) => projectMerges.length > 0,
   code: ({ projectMerges, uniqueCollaborators }) => `NET/${padded(projectMerges.length + uniqueCollaborators)}`,
@@ -640,6 +665,7 @@ const contributionComplex = level({
   id: 'complex',
   name: 'The complex',
   objective: 'Light the network',
+  about: 'your projects and people',
   reads: ['projectContributions', 'uniqueCollaborators', 'contributionsBy', 'stillOpen'],
   shown: ({ projectContributions }) => projectContributions.length > 0,
   code: ({ projectContributions, uniqueCollaborators }) =>
@@ -666,6 +692,7 @@ const canal = level({
   id: 'canal',
   name: 'The canal',
   objective: 'Open the pipes',
+  about: 'how fast your changes merged',
   reads: ['monthlyMerges', 'medianMergeHours', 'totalMergedMRs'],
   shown: ({ monthlyMerges }) => monthlyMerges.some((merged) => merged > 0),
   code: () => 'MAIN/HEAD',
@@ -682,6 +709,7 @@ const contributionCanal = level({
   id: 'canal',
   name: 'The canal',
   objective: 'Open the pipes',
+  about: 'the months you were active',
   reads: ['monthlyContributions'],
   shown: ({ monthlyContributions }) => monthlyContributions.some((count) => count > 0),
   code: ({ monthlyContributions }) => `FLOW/${padded(monthlyContributions.filter((count) => count > 0).length, 2)}`,
@@ -698,6 +726,7 @@ const workshop = level({
   id: 'achievements',
   name: 'The workshop',
   objective: 'Light the reactors',
+  about: 'the awards you earned',
   reads: [
     'achievements',
     'privateAwards',
