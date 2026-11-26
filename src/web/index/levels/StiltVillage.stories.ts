@@ -1,12 +1,10 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { DUO_CASES, EDGE_CASES, FIXTURES, MOMENT_CASES } from '../figureFixtures';
-import { stiltVillage } from '../game/levels/stiltVillage';
-import { stiltVillageRoute } from '../game/levels/stiltVillageRoute';
 import { levelMeta, levelStory } from '../levelStorybook';
 
 const meta = {
   title: 'Levels/Stilt village',
-  ...levelMeta({ id: 'stilt-village', build: stiltVillage, route: stiltVillageRoute }),
+  ...levelMeta('stilt-village'),
 };
 
 export default meta;

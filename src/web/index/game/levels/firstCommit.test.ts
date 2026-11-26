@@ -1,26 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { drawnRun } from '../../../testing/drawnRun';
-import { EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
+import { storyOf } from '../../../testing/storyOf';
+import { toasts } from '../../../testing/toasts';
+import { EDGE_CASES, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
-import { storyLevels } from '../../storyLevels';
-import { createPlay, type Play } from '../engine';
+import { createPlay } from '../engine';
 import { driven, playLevel } from '../playLevel';
 import { firstCommit } from './firstCommit';
 import { firstCommitRoute } from './firstCommitRoute';
 
-const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
-
-const storyOf = (figures: StoryFigures) => storyLevels(figures, context).find(({ id }) => id === 'first-commit');
-
-const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
+const levelOf = (figures: StoryFigures) => firstCommit(storyOf('first-commit', figures));
 
 const SHOWN = Object.entries(FIXTURES).map(([name, { figures }]) => [name, figures] as const);
 
 describe('First commit', () => {
   it.each(SHOWN)('traces the signal, lights the stone and beams out for the %s year', (_, figures) => {
-    const story = storyOf(figures);
-    if (!story) throw new Error('First commit is not in the run');
-    const level = firstCommit(story);
+    const level = levelOf(figures);
     const play = playLevel(level, firstCommitRoute(), 30);
 
     expect({
@@ -34,15 +28,11 @@ describe('First commit', () => {
   });
 
   it('cuts the first merge’s date into the stone', () => {
-    const story = storyOf(FIXTURES.minimum.figures);
-    if (!story) throw new Error('First commit is not in the run');
-    expect(firstCommit(story).date).toBe('10/02');
+    expect(levelOf(FIXTURES.minimum.figures).date).toBe('10/02');
   });
 
   it('lights the stone ahead of the runner, past the signal beam', () => {
-    const story = storyOf(FIXTURES.guardian.figures);
-    if (!story) throw new Error('First commit is not in the run');
-    const level = firstCommit(story);
+    const level = levelOf(FIXTURES.guardian.figures);
     const play = createPlay(level);
     driven(play, firstCommitRoute(), 30, (now) => now.level.done);
 
@@ -52,9 +42,7 @@ describe('First commit', () => {
   });
 
   it('leaves the stone dark until the runner reaches the cairn', () => {
-    const story = storyOf(FIXTURES.guardian.figures);
-    if (!story) throw new Error('First commit is not in the run');
-    const level = firstCommit(story);
+    const level = levelOf(FIXTURES.guardian.figures);
     const play = playLevel(level, () => ({}), 5);
 
     expect({ traced: level.traced, lit: level.lit, done: level.done, beamedOut: play.beamedOut }).toEqual({
@@ -65,24 +53,7 @@ describe('First commit', () => {
     });
   });
 
-  it('draws every moment of the run, the shore built once', () => {
-    const story = storyOf(FIXTURES.guardian.figures);
-    if (!story) throw new Error('First commit is not in the run');
-    const { play, builds } = drawnRun(firstCommit(story), firstCommitRoute(), 30);
-
-    expect({ beamedOut: play.beamedOut, builds }).toEqual({ beamedOut: true, builds: 1 });
-  });
-
   it('is left out of a year with nothing merged', () => {
-    expect(storyOf(EDGE_CASES.nothingMerged)).toBeUndefined();
-  });
-
-  it('lays the shore out from the 480 pixel reference width, whatever the width of the screen', () => {
-    const story = storyOf(FIXTURES.guardian.figures);
-    if (!story) throw new Error('First commit is not in the run');
-    const placed = (W: number) => createPlay(firstCommit(story), { view: { W, H: 300 } }).level.geometry;
-
-    expect(placed(900)).toEqual(placed(480));
-    expect(placed(480).LW).toBe(888);
+    expect(() => storyOf('first-commit', EDGE_CASES.nothingMerged)).toThrow('out of the run');
   });
 });

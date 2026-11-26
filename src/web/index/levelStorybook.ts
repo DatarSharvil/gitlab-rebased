@@ -1,20 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import { FIXTURE_INSTANCE, FIXTURE_YEAR, FIXTURES } from './figureFixtures';
-import type { LevelPlan } from './game/levelPlans';
+import { LEVEL_PLANS } from './game/levelPlans';
 import { MOMENTS, type Moment } from './game/playLevel';
 import StoryGame from './StoryGame.vue';
 import type { StoryFigures } from './storyFigures';
-import type { StoryContext } from './storyLevels';
+import type { LevelId, StoryContext } from './storyLevels';
 import { seenBy, storyLevels } from './storyLevels';
-
-export type { LevelPlan };
 
 export interface LevelArgs {
   moment: Moment;
 }
 
-export const levelMeta = (plan: LevelPlan): Meta<LevelArgs> => ({
+export const levelMeta = (id: LevelId): Meta<LevelArgs> => ({
   parameters: { layout: 'fullscreen' },
   argTypes: { moment: { control: { type: 'inline-radio' }, options: [...MOMENTS] } },
   args: { moment: 'payoff' },
@@ -25,16 +23,17 @@ export const levelMeta = (plan: LevelPlan): Meta<LevelArgs> => ({
       gitlabYear: FIXTURE_YEAR,
       instanceUrl: FIXTURE_INSTANCE,
     };
-    const found = storyLevels(figures, context).find((each) => each.id === plan.id);
-    if (!found) throw new Error(`these figures leave the ${plan.id} level out of the run`);
+    const found = storyLevels(figures, context).find((each) => each.id === id);
+    if (!found) throw new Error(`these figures leave the ${id} level out of the run`);
     const story = seenBy(found, parameters.invitation !== undefined);
+    const { build, route } = LEVEL_PLANS[id];
     return () =>
       h(StoryGame, {
         key: args.moment,
         story,
-        level: plan.build(story, context),
+        level: build(story, context),
         moment: args.moment,
-        route: plan.route(),
+        route: route(),
         invitation: parameters.invitation,
       });
   },

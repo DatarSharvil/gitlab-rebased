@@ -1,12 +1,10 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { FIXTURES } from '../figureFixtures';
-import { firstCommit } from '../game/levels/firstCommit';
-import { firstCommitRoute } from '../game/levels/firstCommitRoute';
 import { levelMeta, levelStory } from '../levelStorybook';
 
 const meta = {
   title: 'Levels/First commit',
-  ...levelMeta({ id: 'first-commit', build: firstCommit, route: firstCommitRoute }),
+  ...levelMeta('first-commit'),
 };
 
 export default meta;

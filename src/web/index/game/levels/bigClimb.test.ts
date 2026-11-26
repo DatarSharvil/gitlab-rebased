@@ -1,31 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { drawnRun } from '../../../testing/drawnRun';
-import { DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
+import { storyOf } from '../../../testing/storyOf';
+import { toasts } from '../../../testing/toasts';
+import { DUO_CASES, EDGE_CASES, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
-import { type StoryLevel, storyLevels } from '../../storyLevels';
-import { createPlay, type Play } from '../engine';
+import { createPlay } from '../engine';
 import { atMoment, playLevel } from '../playLevel';
 import { viewOf } from '../view';
 import { bigClimb } from './bigClimb';
 import { bigClimbRoute, liftRoute } from './bigClimbRoute';
 
-const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
-
-const storyOf = (figures: StoryFigures): StoryLevel | undefined =>
-  storyLevels(figures, CONTEXT).find(({ id }) => id === 'big-climb');
-
-const levelOf = (figures: StoryFigures) => {
-  const story = storyOf(figures);
-  if (!story) throw new Error('The big climb is not in the run');
-  return bigClimb(story);
-};
+const levelOf = (figures: StoryFigures) => bigClimb(storyOf('big-climb', figures));
 
 const SHOWN = [
   ...Object.entries(FIXTURES).map(([name, { figures }]) => [name, figures] as const),
   ['heavy Duo', DUO_CASES.heavy] as const,
 ];
-
-const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
 
 describe('The big climb', () => {
   it('rides the service lift past every month to the summit, lifting March as the peak', () => {
@@ -64,7 +53,7 @@ describe('The big climb', () => {
   });
 
   it('is left out of a year with nothing merged', () => {
-    expect(storyOf(EDGE_CASES.nothingMerged)).toBeUndefined();
+    expect(() => storyOf('big-climb', EDGE_CASES.nothingMerged)).toThrow('out of the run');
   });
 
   it.each([
@@ -101,21 +90,5 @@ describe('The big climb', () => {
     expect(lift.x + lift.w).toBeGreaterThan(play.cam);
     expect(lift.cur).toBeGreaterThan(play.camY);
     expect(lift.cur).toBeLessThan(play.camY + H);
-  });
-
-  it('draws every moment of the climb, the gorge built once', () => {
-    const { play, builds } = drawnRun(levelOf(FIXTURES.guardian.figures), bigClimbRoute(), 60);
-
-    expect({ beamedOut: play.beamedOut, builds }).toEqual({ beamedOut: true, builds: 1 });
-  });
-
-  it('lays the gorge out from the 480 pixel reference width, whatever the width of the screen', () => {
-    const placed = (W: number) => {
-      const { tips, ...geometry } = createPlay(levelOf(FIXTURES.guardian.figures), { view: { W, H: 300 } }).level
-        .geometry;
-      return { ...geometry, tips: tips?.map(({ done, ...tip }) => tip) };
-    };
-    expect(placed(900)).toEqual(placed(480));
-    expect(placed(480).LW).toBe(760);
   });
 });

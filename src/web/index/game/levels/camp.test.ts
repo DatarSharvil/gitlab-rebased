@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawnRun } from '../../../testing/drawnRun';
-import { createPlay, type Play } from '../engine';
+import { toasts } from '../../../testing/toasts';
 import { playLevel } from '../playLevel';
 import { type CampStory, camp } from './camp';
 import { campRoute } from './campRoute';
@@ -26,8 +25,6 @@ const SHAPES = {
   privateCamp: story(34, 34, 34, 1, ''),
   atTheCeiling: story(48, 48, 48),
 };
-
-const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
 
 describe('Camp', () => {
   it.each(Object.entries(SHAPES))(
@@ -103,19 +100,5 @@ describe('Camp', () => {
     playLevel(level, campRoute(), 40);
 
     expect(level.blocks.filter((block) => block.on).map(({ i }) => i)).toEqual([...Array(18).keys()]);
-  });
-
-  it('lays the camp out from the 480 pixel reference width, whatever the width of the screen', () => {
-    const placed = (W: number) => createPlay(camp(SHAPES.guardian), { view: { W, H: 300 } }).level.geometry;
-    const narrow = placed(480);
-
-    expect(placed(900)).toEqual(narrow);
-    expect(narrow.LW).toBe(816);
-  });
-
-  it('draws every moment of a run, the camp built once', () => {
-    const { play, builds } = drawnRun(camp(SHAPES.guardian), campRoute(), 40);
-
-    expect({ beamedOut: play.beamedOut, builds }).toEqual({ beamedOut: true, builds: 1 });
   });
 });

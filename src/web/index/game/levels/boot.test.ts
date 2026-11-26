@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { activeTip, createPlay, type Play } from '../engine';
+import { toasts } from '../../../testing/toasts';
+import { activeTip, createPlay } from '../engine';
 import { driven, type KeyScript, playLevel } from '../playLevel';
 import { type BootLevel, boot } from './boot';
 import { bootRoute } from './bootRoute';
 
 const STORY = { id: 'boot', name: 'Boot' } as const;
-
-const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
 
 const tipsSeen = (level: BootLevel, keys: KeyScript, seconds: number) => {
   const play = createPlay(level);
@@ -132,16 +131,5 @@ describe('Boot', () => {
       done: level.done,
       booted: level.booted,
     }).toEqual({ x: level.geometry.spawn.x, got: false, collectible: false, done: false, booted: false });
-  });
-
-  it('lays the level out from the 480 pixel reference width, whatever the width of the screen', () => {
-    const placed = (W: number) => {
-      const { tips, ...geometry } = createPlay(boot(STORY), { view: { W, H: 300 } }).level.geometry;
-      return { ...geometry, tips: tips?.map(({ id, x, y }) => ({ id, x, y })) };
-    };
-    const narrow = placed(480);
-
-    expect(placed(900)).toEqual(narrow);
-    expect(narrow.LW).toBe(1248);
   });
 });

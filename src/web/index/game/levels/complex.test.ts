@@ -1,27 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { drawnRun } from '../../../testing/drawnRun';
-import { COMPLEX_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
+import { storyOf } from '../../../testing/storyOf';
+import { toasts } from '../../../testing/toasts';
+import { COMPLEX_CASES, EDGE_CASES, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
-import { type StoryLevel, storyLevels } from '../../storyLevels';
-import { createPlay, type Play } from '../engine';
-import { atMoment, driven, playLevel } from '../playLevel';
+import { createPlay } from '../engine';
+import { driven, playLevel } from '../playLevel';
 import { type ComplexLevel, complex } from './complex';
-import { complexRoute } from './complexRoute';
+import { walkRoute } from './walkRoute';
 
-const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
-
-const storyOf = (figures: StoryFigures): StoryLevel | undefined =>
-  storyLevels(figures, CONTEXT).find(({ id }) => id === 'complex');
-
-const levelOf = (figures: StoryFigures) => {
-  const story = storyOf(figures);
-  if (!story) throw new Error('no Complex');
-  return complex(story);
-};
+const levelOf = (figures: StoryFigures) => complex(storyOf('complex', figures));
 
 const laidOut = (figures: StoryFigures) => createPlay(levelOf(figures)).level as ComplexLevel;
-
-const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
 
 const SHOWN = {
   minimum: FIXTURES.minimum.figures,
@@ -45,7 +34,7 @@ describe('The complex', () => {
     'links every tower of a %s year to home on a scripted run, then beams out',
     (_, figures, towers, counted) => {
       const level = levelOf(figures);
-      const play = playLevel(level, complexRoute(), 40);
+      const play = playLevel(level, walkRoute(), 40);
 
       expect({
         towers: level.towers.length,
@@ -69,7 +58,7 @@ describe('The complex', () => {
 
   it('lights the network at once for a reader with one project: no towers, nothing to count', () => {
     const level = levelOf(FIXTURES.minimum.figures);
-    const play = playLevel(level, complexRoute(), 40);
+    const play = playLevel(level, walkRoute(), 40);
 
     expect({
       towers: level.towers.length,
@@ -79,15 +68,6 @@ describe('The complex', () => {
       toasts: toasts(play),
     }).toEqual({ towers: 0, counted: undefined, done: true, beamedOut: true, toasts: ['Network lit'] });
   });
-
-  it.each(Object.entries(SHOWN))(
-    'opens the %s payoff with the network lit and the runner in the hall',
-    (_, figures) => {
-      const play = atMoment(levelOf(figures), 'payoff', complexRoute(), { still: true });
-
-      expect({ done: play.level.done, hidden: play.runner.hidden }).toEqual({ done: true, hidden: false });
-    },
-  );
 
   it('links towers as the runner walks the hall, counting the projects they stand for', () => {
     const level = levelOf(FIXTURES.maximum.figures);
@@ -143,20 +123,6 @@ describe('The complex', () => {
   });
 
   it('is left out of the run for a year with nothing merged', () => {
-    expect(storyOf(EDGE_CASES.nothingMerged)).toBeUndefined();
-  });
-
-  it('lays the hall out from the 480 pixel reference width, whatever the width of the screen', () => {
-    const placed = (W: number) =>
-      createPlay(levelOf(FIXTURES.guardian.figures), { view: { W, H: 300 } }).level.geometry;
-
-    expect(placed(900)).toEqual(placed(480));
-    expect(placed(480).LW).toBe(1104);
-  });
-
-  it('draws every moment of a wide run, from the dark hall to the beam out', () => {
-    const { play } = drawnRun(levelOf(FIXTURES.maximum.figures), complexRoute(), 40);
-
-    expect(play.beamedOut).toBe(true);
+    expect(() => storyOf('complex', EDGE_CASES.nothingMerged)).toThrow('out of the run');
   });
 });

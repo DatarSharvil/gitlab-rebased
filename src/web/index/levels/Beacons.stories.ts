@@ -1,10 +1,8 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { BEACON_CASES, FIXTURES } from '../figureFixtures';
-import { beacons } from '../game/levels/beacons';
-import { beaconsRoute } from '../game/levels/beaconsRoute';
 import { levelMeta, levelStory } from '../levelStorybook';
 
-const meta = { title: 'Levels/Beacons', ...levelMeta({ id: 'beacons', build: beacons, route: beaconsRoute }) };
+const meta = { title: 'Levels/Beacons', ...levelMeta('beacons') };
 
 export default meta;
 

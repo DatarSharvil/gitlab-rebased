@@ -1,71 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ACHIEVEMENT_CASES,
-  BEACON_CASES,
-  COMPLEX_CASES,
-  DUO_CASES,
-  EDGE_CASES,
-  FIXTURE_YEAR,
-  FIXTURES,
-} from '../figureFixtures';
+import { drawnRun } from '../../testing/drawnRun';
+import { STORY_CONTEXT } from '../../testing/storyOf';
+import { ACHIEVEMENT_CASES, BEACON_CASES, COMPLEX_CASES, DUO_CASES, EDGE_CASES, FIXTURES } from '../figureFixtures';
 import { storyLevels } from '../storyLevels';
-import { LEVEL_PLANS, runLevels } from './levelPlans';
-import { playLevel } from './playLevel';
-
-const stories = () =>
-  storyLevels(FIXTURES.guardian.figures, { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR });
-
-describe('LEVEL_PLANS', () => {
-  it('registers every landed level in kit order', () => {
-    expect(LEVEL_PLANS.map(({ id }) => id)).toEqual([
-      'boot',
-      'first-commit',
-      'boardwalk',
-      'glow-water',
-      'duo-bay',
-      'first-light',
-      'camp',
-      'beacons',
-      'big-climb',
-      'stilt-village',
-      'complex',
-      'canal',
-      'achievements',
-      'your-class',
-    ]);
-  });
-});
-
-describe('runLevels', () => {
-  it('plays the built levels in run order, opening on Boot', () => {
-    const run = runLevels(stories());
-    expect(run[0]?.story.id).toBe('boot');
-    const order = stories().map(({ id }) => id);
-    const ids = run.map(({ story }) => story.id);
-    expect(ids).toEqual(order.filter((id) => ids.includes(id)));
-  });
-
-  it('plays only the levels built so far', () => {
-    expect(runLevels(stories()).length).toBe(
-      stories().filter(({ id }) => LEVEL_PLANS.some((plan) => plan.id === id)).length,
-    );
-  });
-
-  it('plays Duo bay straight after First light in a year Duo reviewed', () => {
-    const context = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
-    const ids = runLevels(storyLevels(DUO_CASES.reviewed, context)).map(({ story }) => story.id);
-    expect(ids.indexOf('duo-bay')).toBe(ids.indexOf('first-light') + 1);
-  });
-
-  it('numbers the HUD across the levels it plays, so the count is honest', () => {
-    const run = runLevels(stories());
-    expect(run.map(({ story }) => story.hud)).toEqual(
-      run.map((_, index) => ({ number: index + 1, total: run.length })),
-    );
-  });
-});
-
-const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
+import { createPlay } from './engine';
+import { LEVEL_PLANS } from './levelPlans';
+import { atMoment, playLevel } from './playLevel';
 
 const YEARS = {
   ...Object.fromEntries(Object.entries(FIXTURES).map(([name, { figures }]) => [name, figures])),
@@ -76,16 +16,26 @@ const YEARS = {
   ...Object.fromEntries(Object.entries(ACHIEVEMENT_CASES).map(([name, figures]) => [`achievements ${name}`, figures])),
 };
 
-const runs = LEVEL_PLANS.flatMap((plan) =>
-  Object.entries(YEARS).flatMap(([year, figures]) => {
-    const story = storyLevels(figures, CONTEXT).find((level) => level.id === plan.id);
-    return story ? [{ name: `${story.name} on the ${year} year`, plan, story }] : [];
-  }),
+const runs = Object.entries(YEARS).flatMap(([year, figures]) =>
+  storyLevels(figures, STORY_CONTEXT).map((story) => ({
+    name: `${story.name} on the ${year} year`,
+    plan: LEVEL_PLANS[story.id],
+    figures,
+    story,
+  })),
 );
+
+const DRAWN_ON = [FIXTURES.maximum.figures, DUO_CASES.heavy, ACHIEVEMENT_CASES.journey];
+
+const drawn = Object.keys(LEVEL_PLANS).map((id) => {
+  const run = runs.find(({ figures, story }) => story.id === id && DRAWN_ON.includes(figures));
+  if (!run) throw new Error(`no year in DRAWN_ON shows ${id}`);
+  return run;
+});
 
 describe('every level shown in a run', () => {
   it.each(runs)('$name lands its moment, gives up its collectible and beams out from the pad', ({ plan, story }) => {
-    const level = plan.build(story, CONTEXT);
+    const level = plan.build(story, STORY_CONTEXT);
     const play = playLevel(level, plan.route(), 60);
 
     expect({
@@ -94,4 +44,29 @@ describe('every level shown in a run', () => {
       beamedOut: play.beamedOut,
     }).toEqual({ done: true, collected: true, beamedOut: true });
   });
+
+  it.each(drawn)('$name draws every moment to the beam out, its scene built once', ({ plan, story }) => {
+    const { play, builds } = drawnRun(plan.build(story, STORY_CONTEXT), plan.route(), 60);
+
+    expect({ beamedOut: play.beamedOut, builds }).toEqual({ beamedOut: true, builds: 1 });
+  });
+
+  it.each(runs)('$name opens its payoff with the moment landed and the runner shown', ({ plan, story }) => {
+    const play = atMoment(plan.build(story, STORY_CONTEXT), 'payoff', plan.route(), { still: true });
+
+    expect({ done: play.level.done, hidden: play.runner.hidden }).toEqual({ done: true, hidden: false });
+  });
+
+  it.each(runs)(
+    '$name is laid out from the 480 pixel reference width, whatever the width of the screen',
+    ({ plan, story }) => {
+      const placed = (W: number) => {
+        const { tips, ...geometry } = createPlay(plan.build(story, STORY_CONTEXT), { view: { W, H: 300 } }).level
+          .geometry;
+        return { ...geometry, tips: tips?.map(({ id, x, y }) => ({ id, x, y })) };
+      };
+
+      expect(placed(900)).toEqual(placed(480));
+    },
+  );
 });

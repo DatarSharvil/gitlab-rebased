@@ -1,14 +1,12 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import type { DayPart } from '../../figures/activity';
 import { EDGE_CASES, FIXTURES } from '../figureFixtures';
-import { firstLight } from '../game/levels/firstLight';
-import { firstLightRoute } from '../game/levels/firstLightRoute';
 import { levelMeta, levelStory, visitorStory } from '../levelStorybook';
 import type { StoryFigures } from '../storyFigures';
 
 const meta = {
   title: 'Levels/First light',
-  ...levelMeta({ id: 'first-light', build: firstLight, route: firstLightRoute }),
+  ...levelMeta('first-light'),
 };
 
 export default meta;

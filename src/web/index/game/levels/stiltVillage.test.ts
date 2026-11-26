@@ -1,25 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { drawnRun } from '../../../testing/drawnRun';
-import { DUO_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
+import { STORY_CONTEXT, storyOf } from '../../../testing/storyOf';
+import { toasts } from '../../../testing/toasts';
+import { DUO_CASES, EDGE_CASES, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
-import { type StoryLevel, storyLevels } from '../../storyLevels';
-import { collected, createPlay, type Play } from '../engine';
-import { atMoment, driven, playLevel } from '../playLevel';
+import { storyLevels } from '../../storyLevels';
+import { collected, createPlay } from '../engine';
+import { driven, playLevel } from '../playLevel';
 import { stiltVillage } from './stiltVillage';
 import { stiltVillageRoute } from './stiltVillageRoute';
 
-const CONTEXT = { reader: FIXTURES.guardian.subject, gitlabYear: FIXTURE_YEAR };
-
-const storyOf = (figures: StoryFigures): StoryLevel | undefined =>
-  storyLevels(figures, CONTEXT).find(({ id }) => id === 'stilt-village');
-
-const levelOf = (figures: StoryFigures) => {
-  const story = storyOf(figures);
-  if (!story) throw new Error('no Stilt village');
-  return stiltVillage(story);
-};
-
-const toasts = (play: Play) => play.events.flatMap((event) => (event.kind === 'toast' ? [event.text] : []));
+const levelOf = (figures: StoryFigures) => stiltVillage(storyOf('stilt-village', figures));
 
 describe('Stilt village', () => {
   it('lights every window house by house on a scripted run, then beams out from the pad', () => {
@@ -52,35 +42,23 @@ describe('Stilt village', () => {
     }).toEqual({ houses: 15, counted: 465, done: true, beamedOut: true });
   });
 
-  it('reaches the pad and lands the moment for every fixture that shows Stilt village', () => {
+  it('counts every exchange of each fixture that shows Stilt village', () => {
     const fixtures: Record<string, StoryFigures> = {
       ...Object.fromEntries(Object.entries(FIXTURES).map(([name, { figures }]) => [name, figures])),
       nothingMerged: EDGE_CASES.nothingMerged,
       ...DUO_CASES,
     };
     const played = Object.entries(fixtures).flatMap(([name, figures]) => {
-      const story = storyOf(figures);
+      const story = storyLevels(figures, STORY_CONTEXT).find(({ id }) => id === 'stilt-village');
       if (!story) return [];
       const level = stiltVillage(story);
-      const play = playLevel(level, stiltVillageRoute(), 40);
-      const payoff = atMoment(stiltVillage(story), 'payoff', stiltVillageRoute(), { still: true });
-      return [
-        [
-          name,
-          {
-            done: level.done,
-            beamedOut: play.beamedOut,
-            counted: level.counted === story.copy.counter?.total,
-            payoff: payoff.level.done && !payoff.runner.hidden,
-          },
-        ],
-      ];
+      playLevel(level, stiltVillageRoute(), 40);
+      return [[name, level.counted === story.copy.counter?.total] as const];
     });
 
     expect(played.map(([name]) => name)).not.toContain('sparse');
     expect(played.length).toBeGreaterThan(8);
-    for (const [, outcome] of played)
-      expect(outcome).toEqual({ done: true, beamedOut: true, counted: true, payoff: true });
+    for (const [, counted] of played) expect(counted).toBe(true);
   });
 
   it('counts the exchanges the lit windows stand for, five to a window, as the village lights', () => {
@@ -123,19 +101,5 @@ describe('Stilt village', () => {
       x: (first?.x ?? 0) + (first?.w ?? 0) - 10,
       y: level.geometry.PY,
     });
-  });
-
-  it('lays the village out from the 480 pixel reference width, whatever the width of the screen', () => {
-    const placed = (W: number) =>
-      createPlay(levelOf(FIXTURES.guardian.figures), { view: { W, H: 300 } }).level.geometry;
-
-    expect(placed(900)).toEqual(placed(480));
-    expect(placed(480).LW).toBe(1296);
-  });
-
-  it('draws every moment of a run through the village', () => {
-    const { play } = drawnRun(levelOf(FIXTURES.maximum.figures), stiltVillageRoute(), 40);
-
-    expect(play.beamedOut).toBe(true);
   });
 });

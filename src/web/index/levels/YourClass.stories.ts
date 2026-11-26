@@ -1,12 +1,10 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { DUO_CASES, EDGE_CASES, FIXTURES, linesWithheld } from '../figureFixtures';
-import { yourClass } from '../game/levels/yourClass';
-import { yourClassRoute } from '../game/levels/yourClassRoute';
 import { levelMeta, levelStory } from '../levelStorybook';
 
 const meta = {
   title: 'Levels/Your class',
-  ...levelMeta({ id: 'your-class', build: yourClass, route: yourClassRoute }),
+  ...levelMeta('your-class'),
 };
 
 export default meta;
