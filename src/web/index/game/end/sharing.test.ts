@@ -128,9 +128,9 @@ describe('postText', () => {
         '1,471 merge requests · 382 reviews · 50 people I built with',
         '',
         'My whole year: rebased.example/reader/2026',
-        'Find out yours at rebased.example',
+        'Play through your year and find out what kind of builder you are: rebased.example',
         '',
-        '@GitLab #Rebased2026 #GitLab #GitLabRebased #DevOps',
+        '@GitLab #Rebased2026',
       ].join('\n'),
     );
   });
@@ -140,7 +140,9 @@ describe('postText', () => {
 
     expect(text).toMatch(/^reader’s 2026 on GitLab, rebased: The Engine\.\n\n/);
     expect(text).toContain('50 people they built with');
-    expect(text).toContain('Their whole year: rebased.example/reader/2026\nFind out yours at rebased.example');
+    expect(text).toContain(
+      'Their whole year: rebased.example/reader/2026\nPlay through your year and find out what kind of builder you are: rebased.example',
+    );
     expect(text).not.toContain('@reader');
   });
 
@@ -177,7 +179,7 @@ describe('postAddress', () => {
     expect(new URL(address).searchParams.get('text')).toBe(postText({ ...shared, visitor: false }));
   });
 
-  it('opens X’s composer with the campaign link and its two hashtags', () => {
+  it('opens X’s composer with the campaign link and the campaign hashtag', () => {
     const address = postAddress('x', { ...shared, visitor: false });
 
     expect(address).toMatch(/^https:\/\/x\.com\/intent\/post\?text=My%202026/);
@@ -187,11 +189,18 @@ describe('postAddress', () => {
         '',
         '1,471 merge requests · 382 reviews · 50 people I built with',
         '',
-        'Find out yours: https://rebased.example/reader/2026?utm_source=x&utm_medium=social&utm_campaign=rebased-2026&utm_content=share-button',
+        'Play through your year and find out what kind of builder you are: https://rebased.example/reader/2026?utm_source=x&utm_medium=social&utm_campaign=rebased-2026&utm_content=share-button',
         '',
-        '@GitLab #Rebased2026 #GitLab',
+        '@GitLab #Rebased2026',
       ].join('\n'),
     );
+  });
+
+  it('fits X’s 280 characters, which count a link as 23', () => {
+    const longest = { ...shared, card: { ...card, role: 'Refactorer' }, visitor: false };
+    const text = new URL(postAddress('x', longest)).searchParams.get('text') ?? '';
+
+    expect(text.replace(/https:\/\/\S+/, 'x'.repeat(23)).length).toBeLessThanOrEqual(280);
   });
 });
 
