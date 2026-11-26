@@ -8,7 +8,7 @@ const STORYBOOK = /from '@storybook\//;
 const A_STORY_FILE = /\.stories\.ts$/;
 const SETS_TAGS = /\btags\b/;
 const AN_EXPORT = /^export const (\w+)\b[^=]*=([\s\S]*?);$/gm;
-const PLAYS_LIVE = /'playable'|opening\('boot'/;
+const PLAYS_LIVE = /'playable'|opening\(/;
 
 const META = "const meta = { title: 'Levels/Boot' };\nexport default meta;\n";
 
@@ -46,7 +46,7 @@ describe('a level story that plays live', () => {
     expect(stories.filter(({ live }) => live).length).toBeGreaterThan(10);
     expect(
       mistagged(stories),
-      `visual:compare skips only what Storybook's index tags '${LIVE}', and a live story never holds still: write tags: ['${LIVE}'] on each story that plays a level or opens a run on Boot, on the story itself, and on no other. A tag spread in from a helper never reaches the index.`,
+      `visual:compare skips only what Storybook's index tags '${LIVE}', and a live story never holds still: write tags: ['${LIVE}'] on each story that plays a level or opens a run, on the story itself, and on no other. A tag spread in from a helper never reaches the index.`,
     ).toEqual([]);
   });
 
@@ -62,11 +62,11 @@ describe('a level story that plays live', () => {
 
   it.each([
     ['a playable story tagged on itself', `${META}export const Playable = { ...levelStory(F, 'playable'), tags: ['live'] };`, []], // biome-ignore format: one case a line
-    ['a run opening on Boot tagged on itself', `${META}export const Run = { ...opening('boot'), tags: ['live'] };`, []], // biome-ignore format: one case a line
+    ['a run tagged on itself', `${META}export const Run = { ...opening(), tags: ['live'] };`, []], // biome-ignore format: one case a line
     ['a story that holds still, untagged', `${META}export const Arrival = levelStory(F, 'arrival');`, []],
     ['a playable story tagged by a spread', `${META}export const Playable = { ...levelStory(F, 'playable'), ...{ tags: ['live'] } };`, ['Boot.stories.ts Playable']], // biome-ignore format: one case a line
     ['a playable story left untagged', `${META}export const Playable = levelStory(F, 'playable');`, ['Boot.stories.ts Playable']], // biome-ignore format: one case a line
-    ['a still story tagged live', `${META}export const LevelCard = { ...opening('card'), tags: ['live'] };`, ['Boot.stories.ts LevelCard']], // biome-ignore format: one case a line
+    ['a still story tagged live', `${META}export const Arrival = { ...levelStory(F, 'arrival'), tags: ['live'] };`, ['Boot.stories.ts Arrival']], // biome-ignore format: one case a line
   ])('reads %s', (_case, source, expected) => {
     expect(mistagged(indexed('Boot.stories.ts', source))).toEqual(expected);
   });

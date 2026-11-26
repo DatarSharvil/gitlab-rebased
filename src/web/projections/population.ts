@@ -1,4 +1,4 @@
-import type { PublishedData } from '~/cli/published_data';
+import type { PublishedData } from '~/cli/published_files';
 import { fields } from './fields';
 
 export type MergeRequestBuckets<Public, Private = Public> = {

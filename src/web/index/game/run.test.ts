@@ -20,7 +20,7 @@ const advance = (run: Run, seconds: number, step = 1 / 60) => {
   return events;
 };
 
-const created = (levels = 3, still = false) => createRun({ levels, still });
+const created = (levels = 3, still = false) => createRun({ levels, still, straightIn: true });
 
 describe('the way in', () => {
   it('opens the field straight onto the first level, with nothing to wait for', () => {
@@ -55,7 +55,7 @@ describe('the way in', () => {
 
 describe('the start screen', () => {
   const waiting = (levels = 4, still = false) => {
-    const run = createRun({ levels, still, startScreen: true });
+    const run = createRun({ levels, still });
     startRun(run);
     return run;
   };
@@ -114,16 +114,8 @@ describe('the start screen', () => {
 });
 
 describe('the way in from the loader', () => {
-  it('skips the start screen and opens straight onto the first level', () => {
-    const run = createRun({ levels: 4, startScreen: true, straightIn: true });
-    expect(startRun(run)).toEqual([{ kind: 'entered', index: 0 }]);
-    expect(run.phase).toBe('opening');
-    advance(run, 1.6);
-    expect(run.phase).toBe('playing');
-  });
-
   it('still goes back to the start screen from the card', () => {
-    const run = createRun({ levels: 1, still: true, startScreen: true, straightIn: true });
+    const run = createRun({ levels: 1, still: true, straightIn: true });
     startRun(run);
     beamedOut(run);
     backToStart(run);
@@ -133,7 +125,7 @@ describe('the way in from the loader', () => {
 
 describe('the menu inside a level', () => {
   const playing = (still = false) => {
-    const run = createRun({ levels: 4, still, startScreen: true });
+    const run = createRun({ levels: 4, still });
     pickLevel(run, 1);
     advance(run, 3);
     return run;
@@ -157,16 +149,13 @@ describe('the menu inside a level', () => {
     expect({ phase: run.phase, index: run.index }).toEqual({ phase: 'start', index: 1 });
   });
 
-  it('opens only from a level being played, and only where the run has a start screen', () => {
+  it('opens only from a level being played', () => {
     const wiping = playing();
     beamedOut(wiping);
-    const opening = createRun({ levels: 4, startScreen: true, straightIn: true });
+    const opening = createRun({ levels: 4, straightIn: true });
     startRun(opening);
-    const without = createRun({ levels: 4 });
-    startRun(without);
-    advance(without, 3);
-    expect([openMenu(wiping), openMenu(opening), openMenu(without)]).toEqual([[], [], []]);
-    expect([wiping.phase, opening.phase, without.phase]).toEqual(['wiping', 'opening', 'playing']);
+    expect([openMenu(wiping), openMenu(opening)]).toEqual([[], []]);
+    expect([wiping.phase, opening.phase]).toEqual(['wiping', 'opening']);
   });
 
   it('flies back into the paused level on Continue, entering nothing, and plays on where it was', () => {
@@ -203,7 +192,7 @@ describe('the menu inside a level', () => {
   });
 
   it('has nothing to continue on a start screen no level was paused under', () => {
-    const run = createRun({ levels: 4, startScreen: true });
+    const run = createRun({ levels: 4 });
     expect(resumeLevel(run)).toEqual([]);
     expect(run.phase).toBe('start');
   });
@@ -222,7 +211,7 @@ describe('the menu inside a level', () => {
 
 describe('the way back from the card', () => {
   it('collapses the card, streams back to the start screen, and Start flies into the first level again', () => {
-    const run = createRun({ levels: 4, startScreen: true });
+    const run = createRun({ levels: 4 });
     skipToCard(run);
     advance(run, 1.5);
     expect(backToStart(run)).toEqual([]);
@@ -236,14 +225,14 @@ describe('the way back from the card', () => {
   });
 
   it('is at the start screen at once under reduced motion', () => {
-    const run = createRun({ levels: 4, still: true, startScreen: true });
+    const run = createRun({ levels: 4, still: true });
     skipToCard(run);
     backToStart(run);
     expect(run.phase).toBe('start');
   });
 
   it('goes back from a card the run played to as well', () => {
-    const run = createRun({ levels: 1, startScreen: true });
+    const run = createRun({ levels: 1 });
     pickLevel(run, 0);
     advance(run, 3);
     beamedOut(run);
@@ -251,16 +240,6 @@ describe('the way back from the card', () => {
     backToStart(run);
     advance(run, COLLAPSE + 0.9);
     expect({ phase: run.phase, index: run.index }).toEqual({ phase: 'start', index: -1 });
-  });
-
-  it('runs again from the first level where the run has no start screen', () => {
-    const run = createRun({ levels: 1 });
-    startRun(run);
-    advance(run, 3);
-    beamedOut(run);
-    advance(run, 1.5);
-    expect(backToStart(run)).toEqual([{ kind: 'entered', index: 0 }]);
-    expect(run.phase).toBe('playing');
   });
 });
 

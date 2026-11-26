@@ -12,7 +12,7 @@ import {
   tokenInfoAsked,
   userAsked,
 } from '../testing/authorisationDouble';
-import { aBrowser, type HeldBrowser } from '../testing/browserDouble';
+import { aTab, type HeldTab } from '../testing/browserDouble';
 import {
   aPathHere,
   beginAuthorisation,
@@ -31,8 +31,8 @@ const AUTHORISED_AT = Date.parse('2027-01-02T03:04:05.000Z');
 
 const PENDING = 'rebased.authorising';
 
-const asking = async (browser: HeldBrowser, returnTo = REPORT): Promise<URL> =>
-  new URL(await beginAuthorisation(THE_INSTANCE, { origin: ORIGIN, returnTo }, browser));
+const asking = async (tab: HeldTab, returnTo = REPORT): Promise<URL> =>
+  new URL(await beginAuthorisation(THE_INSTANCE, { origin: ORIGIN, returnTo }, tab));
 
 const returned = (request: URL, over: Record<string, string> = {}): URL => {
   const back = new URL(RETURN_PATH, ORIGIN);
@@ -55,19 +55,19 @@ const digestOf = async (verifier: string): Promise<string> =>
     .replaceAll('/', '_')
     .replaceAll('=', '');
 
-const everythingIn = (browser: HeldBrowser): string =>
-  browser.tab
+const everythingIn = (tab: HeldTab): string =>
+  tab
     .holding()
-    .map((key) => browser.tab.getItem(key))
+    .map((key) => tab.getItem(key))
     .join();
 
-const pendingIn = (browser: HeldBrowser) => JSON.parse(browser.tab.getItem(PENDING) ?? '{}');
+const pendingIn = (tab: HeldTab) => JSON.parse(tab.getItem(PENDING) ?? '{}');
 
-const verifierIn = (browser: HeldBrowser): string => pendingIn(browser).verifier;
+const verifierIn = (tab: HeldTab): string => pendingIn(tab).verifier;
 
 describe('the authorisation a browser asks for', () => {
   it('is an authorisation code, proved by a challenge the instance cannot reverse', async () => {
-    const request = await asking(aBrowser());
+    const request = await asking(aTab());
 
     expect(request.origin + request.pathname).toBe(`${THE_INSTANCE.instanceUrl}/oauth/authorize`);
     expect(request.searchParams.get('response_type')).toBe('code');
@@ -78,15 +78,15 @@ describe('the authorisation a browser asks for', () => {
   });
 
   it('proves it with the digest of the verifier it kept, which is the one it will send back', async () => {
-    const browser = aBrowser();
-    const request = await asking(browser);
+    const tab = aTab();
+    const request = await asking(tab);
 
-    expect(verifierIn(browser)).toHaveLength(43);
-    expect(request.searchParams.get('code_challenge')).toBe(await digestOf(verifierIn(browser)));
+    expect(verifierIn(tab)).toHaveLength(43);
+    expect(request.searchParams.get('code_challenge')).toBe(await digestOf(verifierIn(tab)));
   });
 
   it('asks for `read_user` alone to sign in, and for no access while nobody is present', async () => {
-    const request = await asking(aBrowser());
+    const request = await asking(aTab());
 
     expect(request.searchParams.get('scope')).toBe('read_user');
     expect(request.searchParams.get('access_type')).toBeNull();
@@ -94,14 +94,14 @@ describe('the authorisation a browser asks for', () => {
 
   it('goes to the instance where it is served from, path and all', async () => {
     const under = { ...THE_INSTANCE, instanceUrl: 'https://example.com/gitlab' };
-    const request = new URL(await beginAuthorisation(under, { origin: ORIGIN, returnTo: REPORT }, aBrowser()));
+    const request = new URL(await beginAuthorisation(under, { origin: ORIGIN, returnTo: REPORT }, aTab()));
 
     expect(request.pathname).toBe('/gitlab/oauth/authorize');
   });
 
   it('is a fresh verifier and a fresh state each time, so neither can be replayed', async () => {
-    const one = await asking(aBrowser());
-    const other = await asking(aBrowser());
+    const one = await asking(aTab());
+    const other = await asking(aTab());
 
     expect(one.searchParams.get('state')).not.toBe(other.searchParams.get('state'));
     expect(one.searchParams.get('code_challenge')).not.toBe(other.searchParams.get('code_challenge'));
@@ -110,12 +110,12 @@ describe('the authorisation a browser asks for', () => {
 
 describe('the authorisation a browser comes back with', () => {
   it('is exchanged for a token with the verifier, and for nobody without one', async () => {
-    const browser = aBrowser();
-    const request = await asking(browser);
+    const tab = aTab();
+    const request = await asking(tab);
     const instance = anInstance();
-    const verifier = verifierIn(browser);
+    const verifier = verifierIn(tab);
 
-    await completeAuthorisation(THE_INSTANCE, returned(request), browser, instance.send);
+    await completeAuthorisation(THE_INSTANCE, returned(request), tab, instance.send);
     const exchange = tokenAsked(instance);
     const form = formIn(exchange?.body ?? '');
 
@@ -128,29 +128,29 @@ describe('the authorisation a browser comes back with', () => {
   });
 
   it('keeps a sign-in token out of the tab, handing it back to open the session with', async () => {
-    const browser = aBrowser();
-    const request = await asking(browser);
+    const tab = aTab();
+    const request = await asking(tab);
 
-    const { signInGrant } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send); // biome-ignore format: one call a line
+    const { signInGrant } = await completeAuthorisation(THE_INSTANCE, returned(request), tab, anInstance().send); // biome-ignore format: one call a line
 
-    expect(signInGrant).toEqual({ accessToken: 'an-access-token', scope: SIGN_IN_SCOPE });
-    expect(everythingIn(browser)).not.toContain('an-access-token');
+    expect(signInGrant).toEqual({ accessToken: 'an-access-token' });
+    expect(everythingIn(tab)).not.toContain('an-access-token');
   });
 
   it('keeps no refresh token, so nothing here can renew an authorisation', async () => {
-    const browser = aBrowser();
-    const request = await asking(browser);
+    const tab = aTab();
+    const request = await asking(tab);
 
-    await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send);
+    await completeAuthorisation(THE_INSTANCE, returned(request), tab, anInstance().send);
 
-    expect(everythingIn(browser)).not.toContain('refresh');
+    expect(everythingIn(tab)).not.toContain('refresh');
   });
 
   it('comes back to the page it was asked from', async () => {
-    const browser = aBrowser();
-    const request = await asking(browser);
+    const tab = aTab();
+    const request = await asking(tab);
 
-    const { returnTo } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send);
+    const { returnTo } = await completeAuthorisation(THE_INSTANCE, returned(request), tab, anInstance().send);
 
     expect(returnTo).toBe(REPORT);
   });
@@ -159,84 +159,76 @@ describe('the authorisation a browser comes back with', () => {
     ['an absolute address', 'https://phishing.example.net/rebased-reviewer/2026'],
     ['one no reader can resolve', 'https://'],
   ])('comes back to this origin and no other, where the tab held %s', async (_case, poisoned) => {
-    const browser = aBrowser();
-    const request = await asking(browser, poisoned);
+    const tab = aTab();
+    const request = await asking(tab, poisoned);
 
-    const { returnTo } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send);
+    const { returnTo } = await completeAuthorisation(THE_INSTANCE, returned(request), tab, anInstance().send);
 
     expect(returnTo).toBe('/');
   });
 
   it('is refused where the state is not the one that was sent, that being another tab’s dance', async () => {
-    const browser = aBrowser();
-    const request = await asking(browser);
+    const tab = aTab();
+    const request = await asking(tab);
 
     await expect(
-      completeAuthorisation(THE_INSTANCE, returned(request, { state: 'another' }), browser, anInstance().send),
+      completeAuthorisation(THE_INSTANCE, returned(request, { state: 'another' }), tab, anInstance().send),
     ).rejects.toThrow(/state/i);
   });
 
-  it.each([['nothing at all, a code arriving at a tab that sent none', undefined]])(
-    'is refused where this tab holds %s',
-    async (_case, pending) => {
-      const browser = aBrowser();
-      const back = new URL(`${RETURN_PATH}?code=an-authorisation-code&state=whatever`, ORIGIN);
-      if (pending !== undefined) browser.tab.setItem(PENDING, pending);
+  it('is refused where this tab holds nothing at all, a code arriving at a tab that sent none', async () => {
+    const back = new URL(`${RETURN_PATH}?code=an-authorisation-code&state=whatever`, ORIGIN);
 
-      await expect(completeAuthorisation(THE_INSTANCE, back, browser, anInstance().send)).rejects.toThrow();
-    },
-  );
+    await expect(completeAuthorisation(THE_INSTANCE, back, aTab(), anInstance().send)).rejects.toThrow();
+  });
 
   it('reports a refusal the person made, naming what the instance said', async () => {
-    const browser = aBrowser();
-    const request = await asking(browser);
+    const tab = aTab();
+    const request = await asking(tab);
     const declined = returned(request, { error: 'access_denied' });
     declined.searchParams.delete('code');
 
-    await expect(completeAuthorisation(THE_INSTANCE, declined, browser, anInstance().send)).rejects.toThrow(
+    await expect(completeAuthorisation(THE_INSTANCE, declined, tab, anInstance().send)).rejects.toThrow(
       /access_denied/,
     );
   });
 
-  it.each([['one it refused', { state: 'another' }]])(
-    'leaves no pending request behind, after %s',
-    async (_case, over) => {
-      const browser = aBrowser();
-      const request = await asking(browser);
+  it('leaves no pending request behind, after one it refused', async () => {
+    const tab = aTab();
+    const request = await asking(tab);
 
-      await completeAuthorisation(THE_INSTANCE, returned(request, over), browser, anInstance().send).catch(
-        () => undefined,
-      );
+    await completeAuthorisation(THE_INSTANCE, returned(request, { state: 'another' }), tab, anInstance().send).catch(
+      () => undefined,
+    );
 
-      expect(browser.tab.holding()).not.toContain(PENDING);
-    },
-  );
+    expect(tab.holding()).not.toContain(PENDING);
+  });
 
   it('fails when the instance refuses the exchange, saying what it answered', async () => {
-    const browser = aBrowser();
-    const request = await asking(browser);
+    const tab = aTab();
+    const request = await asking(tab);
 
     await expect(
-      completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance({ token: { status: 401 } }).send),
+      completeAuthorisation(THE_INSTANCE, returned(request), tab, anInstance({ token: { status: 401 } }).send),
     ).rejects.toThrow('401');
   });
 
   it('quotes what the instance refused it for, that being the failure nothing else reports', async () => {
-    const browser = aBrowser();
-    const request = await asking(browser);
+    const tab = aTab();
+    const request = await asking(tab);
     const refused = { status: 401, body: { error: 'invalid_client', error_description: 'Client failed' } };
 
     await expect(
-      completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance({ token: refused }).send),
+      completeAuthorisation(THE_INSTANCE, returned(request), tab, anInstance({ token: refused }).send),
     ).rejects.toThrow(/invalid_client.*Client failed/);
   });
 
   it('says so without quoting the code or the token, when the exchange is refused', async () => {
-    const browser = aBrowser();
-    const request = await asking(browser);
+    const tab = aTab();
+    const request = await asking(tab);
     const instance = anInstance({ token: { status: 401 } });
 
-    const failure = await completeAuthorisation(THE_INSTANCE, returned(request), browser, instance.send).then(
+    const failure = await completeAuthorisation(THE_INSTANCE, returned(request), tab, instance.send).then(
       () => '',
       String,
     );
@@ -246,11 +238,11 @@ describe('the authorisation a browser comes back with', () => {
   });
 
   it('fails on a token answer with no token in it, rather than signing in as nobody', async () => {
-    const browser = aBrowser();
-    const request = await asking(browser);
+    const tab = aTab();
+    const request = await asking(tab);
     const answering = anInstance({ token: { body: { expires_in: LIFETIME_SECONDS } } });
 
-    await expect(completeAuthorisation(THE_INSTANCE, returned(request), browser, answering.send)).rejects.toThrow();
+    await expect(completeAuthorisation(THE_INSTANCE, returned(request), tab, answering.send)).rejects.toThrow();
   });
 });
 
@@ -364,12 +356,11 @@ describe('an authorisation given back', () => {
     expect(userAsked(instance)?.keepalive).toBe(false);
   });
 
-  it.each([['cannot be reached at all', { send: (() => Promise.reject(new Error('offline'))) as typeof fetch }]])(
-    'is given back without failing where the instance %s',
-    async (_case, instance) => {
-      await expect(revokeAuthorisation(THE_INSTANCE, AUTHORISED, instance.send)).resolves.toBeUndefined();
-    },
-  );
+  it('is given back without failing where the instance cannot be reached at all', async () => {
+    const offline = (() => Promise.reject(new Error('offline'))) as typeof fetch;
+
+    await expect(revokeAuthorisation(THE_INSTANCE, AUTHORISED, offline)).resolves.toBeUndefined();
+  });
 });
 
 describe('a credential a request presents', () => {
@@ -387,12 +378,9 @@ describe('a credential a request presents', () => {
 });
 
 describe('a failure of the dance', () => {
-  it.each([['whatever was thrown, where it was not one', 'no instance', 'no instance']])(
-    'is shown to a person as %s',
-    (_case, cause, expected) => {
-      expect(failureIn(cause)).toBe(expected);
-    },
-  );
+  it('is shown to a person as whatever was thrown, where it was not one', () => {
+    expect(failureIn('no instance')).toBe('no instance');
+  });
 });
 
 describe('a path a redirect names', () => {
@@ -413,10 +401,7 @@ describe('a path a redirect names', () => {
     expect(back(given)).toBe('/');
   });
 
-  it.each([['a dot segment', '/.//example.com']])(
-    'confines a return path that normalises to another origin, behind %s',
-    (_case, given) => {
-      expect(back(given)).toBe('/');
-    },
-  );
+  it('confines a return path that normalises to another origin, behind a dot segment', () => {
+    expect(back('/.//example.com')).toBe('/');
+  });
 });

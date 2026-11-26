@@ -1,5 +1,4 @@
 // Usage: pnpm tsx scripts/runner_frames.ts
-import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -186,5 +185,4 @@ ${Object.entries(sets)
 `;
 
 writeFileSync(OUT, source);
-spawnSync('pnpm', ['exec', 'biome', 'format', '--write', OUT], { stdio: 'inherit' });
 console.log(`Wrote ${OUT}: box ${SW}x${SH}, visor at ${visor.x},${visor.y}`);

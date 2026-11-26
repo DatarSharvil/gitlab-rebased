@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PUBLISHED_DATA_DIR, PUBLISHED_FILES } from '~/cli/published_data';
+import { PUBLISHED_DATA_DIR } from '~/cli/published_data';
+import { PUBLISHED_FILES } from '~/cli/published_files';
 import { importsOf, sourcesOf, tally } from './tree';
 
 const isPublished = (specifier: string): boolean => {

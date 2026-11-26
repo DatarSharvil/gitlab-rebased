@@ -1,5 +1,5 @@
 import { publishedRecords } from '~/cli/interface_map/published_fields';
-import type { PublishedData, PublishedFile } from '~/cli/published_data';
+import type { PublishedData, PublishedFile } from '~/cli/published_files';
 import type { StoryCardSources } from '../figures/storyCard';
 import { mergeRequestFields } from './population';
 import { storySources } from './storySources';

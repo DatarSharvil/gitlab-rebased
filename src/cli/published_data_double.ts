@@ -1,7 +1,7 @@
 import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { buildFixtures } from './fixtures/builders';
 import { buildWorld, DEMO_SEED, DEMO_USERNAME } from './fixtures/world';
-import type { PublishedData } from './published_data';
+import type { PublishedData } from './published_files';
 
 export const CORPUS_YEAR = 2026;
 

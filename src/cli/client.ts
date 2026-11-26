@@ -371,15 +371,6 @@ export class GitLabApiClient {
     }
   }
 
-  walkConnection<TResponse, TNode>(
-    graphqlQuery: string,
-    variables: Record<string, unknown>,
-    selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
-    pageSize?: number,
-  ): AsyncGenerator<TNode> {
-    return this.#walk(null, graphqlQuery, variables, selectConnection, pageSize);
-  }
-
   async #pageAt<TResponse>(
     graphqlQuery: string,
     variables: Record<string, unknown>,
@@ -451,7 +442,7 @@ export class GitLabApiClient {
       if (connection?.count !== undefined) budget?.bound(connection.count);
       return connection;
     };
-    const walk = this.walkConnection<TResponse, TNode>(graphqlQuery, variables, counted, pageSize);
+    const walk = this.#walk<TResponse, TNode>(null, graphqlQuery, variables, counted, pageSize);
     for await (const node of walk) {
       nodes.push(node);
       if (await budget?.hold(node)) break;

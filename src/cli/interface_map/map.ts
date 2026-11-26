@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { basename, dirname } from 'node:path/posix';
 import { ROOT, type SourceFile, sourcesOf, views } from '~/rules/tree';
-import type { PublishedFile } from '../published_data';
+import type { PublishedFile } from '../published_files';
 import { capturedRequests, type RequestCounts } from '../reference/run';
 import { consumption, fieldsOf } from './consumers';
 import { type CostClass, sourceOf } from './fetching';

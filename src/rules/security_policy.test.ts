@@ -35,7 +35,7 @@ const SIGN_IN_RETURN = 'src/service/pages/authorised.astro';
 const STORY = 'src/web/index/';
 
 /** Stories and the fixtures only they import, none of which the service serves. */
-const STORYBOOK_ONLY = /\.stories\.ts$|\/(?:figureFixtures|frameStorybook)\.ts$/;
+const STORYBOOK_ONLY = /\.stories\.ts$|\/figureFixtures\.ts$/;
 
 /** A `data:` image, as a URL a page loads or a CSS `url()`. */
 const DATA_IMAGE = /data:image\//;

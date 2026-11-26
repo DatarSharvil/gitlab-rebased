@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '~/cli/merge_request/merge_request_bucketing';
-import type { PublishedData } from '~/cli/published_data';
+import type { PublishedData } from '~/cli/published_files';
 import type { InteractionSources } from '../dashboard/people/interactions';
 import type { AwardSources } from '../figures/achievements';
 import type { ActivitySources } from '../figures/activity';

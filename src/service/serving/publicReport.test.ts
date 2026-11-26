@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PublishedData } from '~/cli/published_data';
 import { publicCorpus, publishedCorpus } from '~/cli/published_data_double';
+import type { PublishedData } from '~/cli/published_files';
 import { isPublic, publicReport } from './publicReport';
 
 const CARRYING_PRIVATE_WORK_ADDED_LATER: [string, PublishedData][] = [

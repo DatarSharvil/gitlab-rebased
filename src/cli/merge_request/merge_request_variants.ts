@@ -1,4 +1,4 @@
-import type { PublishedFile } from '../published_data';
+import type { PublishedFile } from '../published_files';
 
 type MergeRequestFile = Extract<PublishedFile, `${string}_merge_requests`>;
 

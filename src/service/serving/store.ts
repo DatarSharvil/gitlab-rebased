@@ -219,7 +219,6 @@ const SCHEMA = `
     report       text NOT NULL,
     PRIMARY KEY (subject_id, year)
   );
-  ALTER TABLE reports DROP COLUMN IF EXISTS token_owner;
   ALTER TABLE reports ADD COLUMN IF NOT EXISTS revealed boolean NOT NULL DEFAULT true;
   CREATE INDEX IF NOT EXISTS reports_by_address ON reports (username_key, year);
   CREATE TABLE IF NOT EXISTS pages (
@@ -254,13 +253,6 @@ const SCHEMA = `
     until        bigint NOT NULL,
     PRIMARY KEY (username_key, year, set_name)
   );
-  DO $$ BEGIN
-    IF EXISTS (
-      SELECT 1 FROM information_schema.columns
-      WHERE table_schema = current_schema() AND table_name = 'sessions' AND column_name = 'access_token'
-    ) THEN DROP TABLE sessions;
-    END IF;
-  END $$;
   CREATE TABLE IF NOT EXISTS sessions (
     reference_digest text NOT NULL PRIMARY KEY,
     sealed_token     text NOT NULL,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filesImportedBy, type SourceFile, sourcesOf } from './tree';
+import { filesImportedBy, naming, type SourceFile, sourceOf, sourcesOf } from './tree';
 
 const SERVICE = 'src/service';
 
@@ -11,8 +11,6 @@ const AUTHORISATION = `${SERVICE}/authorising/authorisation.ts`;
 
 /** The page an instance sends a browser back to. */
 const RETURNED_TO = `${SERVICE}/authorised/AuthorisingViewer.vue`;
-
-const SESSION_CLIENT = `${SERVICE}/authorising/session.ts`;
 
 /** Being signed in, for whatever renders it: the one thing that signs a viewer in or out. */
 const SIGNED_IN = `${SERVICE}/authorising/useViewer.ts`;
@@ -87,7 +85,6 @@ const BEARER = /\bBearer\b/;
 const THE_SIGN_IN_SCOPE = /\bread_user\b/;
 
 const OPENS_A_SESSION = /\bopenSession\s*\(|\bsessions\s*\.\s*open\s*\(/;
-const TAKES_A_SIGN_IN_GRANT = /\bopenSession = async \(\s*\w+: SignInGrant\b/;
 
 /** An environment, which a server has and a browser does not. */
 const READS_THE_ENVIRONMENT = /\bprocess\s*\.\s*env\b/;
@@ -112,80 +109,65 @@ const THE_VERIFIER = /\b(?:code_)?verifier\b/;
 const serviceSources = (): readonly SourceFile[] =>
   sourcesOf('browser').filter(({ name }) => name.startsWith(`${SERVICE}/`));
 
-const sourceOf = (name: string): string => {
-  const found = serviceSources().find((file) => file.name === name);
-
-  if (found === undefined) throw new Error(`${name} is not in the service: what this rules on has moved`);
-  return found.source;
-};
-
-/** Which files in the service name something, the ones a rule exempts left out. */
-const naming = (pattern: RegExp, allowed: readonly string[] = []): string[] =>
-  serviceSources()
-    .filter(({ name, source }) => !allowed.includes(name) && pattern.test(source))
-    .map(({ name }) => name)
-    .sort();
-
 describe('the authorisation a viewer gives the service', () => {
   it('outlives no browser: nothing here keeps it in storage a closed one comes back to', () => {
-    expect(naming(OUTLIVES_THE_BROWSER)).toEqual([]);
+    expect(naming(OUTLIVES_THE_BROWSER, serviceSources())).toEqual([]);
   });
 
   it('travels in no cookie a script can reach, the one it is referred to by being written by the server', () => {
     expect(serviceSources().length).toBeGreaterThan(10);
-    expect(naming(REACHES_A_COOKIE)).toEqual([]);
-    expect(naming(READS_A_SENT_COOKIE)).toEqual([GATE, JAR].sort());
-    expect(naming(THE_TAB), `Only ${BROWSER} reaches the tab: take the tab from browser() instead.`).toEqual([BROWSER]);
+    expect(naming(REACHES_A_COOKIE, serviceSources())).toEqual([]);
+    expect(naming(READS_A_SENT_COOKIE, serviceSources())).toEqual([GATE, JAR].sort());
+    expect(
+      naming(THE_TAB, serviceSources()),
+      `Only ${BROWSER} reaches the tab: take the tab from tab() instead.`,
+    ).toEqual([BROWSER]);
   });
 
   it('names a session and never whose it is, the browser having no standing to assert that', () => {
     expect(sourceOf(BROWSER)).not.toMatch(A_PERSON);
     expect(sourceOf(JAR)).not.toMatch(A_PERSON);
-    expect(naming(ASKS_THE_INSTANCE)).toEqual([VIEWING]);
+    expect(naming(ASKS_THE_INSTANCE, serviceSources())).toEqual([VIEWING]);
   });
 
   it('is proved by a verifier that never leaves the tab that made it', () => {
-    expect(naming(THE_VERIFIER)).toEqual([AUTHORISATION]);
+    expect(naming(THE_VERIFIER, serviceSources())).toEqual([AUTHORISATION]);
     expect(sourceOf(AUTHORISATION)).not.toMatch(/\bSESSION_PATH\b|['"]\/session['"]/);
   });
 
   it('cannot be renewed, nothing here asking for offline access or keeping what would renew one', () => {
-    expect(naming(RENEWABLE, [A_DOUBLE])).toEqual([]);
+    expect(naming(RENEWABLE, serviceSources(), [A_DOUBLE])).toEqual([]);
   });
 
   it('is given back to the instance by whatever ends a session, which signing out asks the service to do', () => {
-    const ending = naming(ENDS_A_SESSION).filter((name) => !GIVES_IT_BACK.test(sourceOf(name)));
+    const ending = naming(ENDS_A_SESSION, serviceSources()).filter((name) => !GIVES_IT_BACK.test(sourceOf(name)));
 
     expect(ending, 'a session ended and not revoked is a token the instance still answers for.').toEqual([]);
-    expect(naming(ENDS_IT)).toEqual([SIGNED_IN]);
-    expect(naming(ENDS_A_SESSION)).toEqual([SIGNING]);
+    expect(naming(ENDS_IT, serviceSources())).toEqual([SIGNED_IN]);
+    expect(naming(ENDS_A_SESSION, serviceSources())).toEqual([SIGNING]);
   });
 
   it('is held by the three modules that answer for it, and named in no template a page publishes', () => {
-    expect(naming(THE_TOKEN, [A_DOUBLE, STORE_CONTRACT, SEASON_REPORT])).toEqual(
+    expect(naming(THE_TOKEN, serviceSources(), [A_DOUBLE, STORE_CONTRACT, SEASON_REPORT])).toEqual(
       [AUTHORISATION, STORE, VIEWING].sort(),
     );
   });
 
   it('is sent as a bearer token by the one module that builds a request to an instance, the stats route reading another', () => {
-    expect(naming(BEARER, [A_DOUBLE, SEASON_REPORT])).toEqual([AUTHORISATION, STATS]);
+    expect(naming(BEARER, serviceSources(), [A_DOUBLE, SEASON_REPORT])).toEqual([AUTHORISATION, STATS]);
   });
 
   it('is for one grant, named once, and spelled out in no template', () => {
-    expect(naming(THE_SIGN_IN_SCOPE, [A_DOUBLE])).toEqual([AUTHORISATION]);
+    expect(naming(THE_SIGN_IN_SCOPE, serviceSources(), [A_DOUBLE])).toEqual([AUTHORISATION]);
   });
 
-  it('opens a session with a sign-in grant, on the page the instance sends a browser back to', () => {
-    expect(naming(OPENS_A_SESSION)).toEqual([RETURNED_TO, SIGNING].sort());
-    expect(
-      sourceOf(SESSION_CLIENT),
-      'openSession takes a SignInGrant, which completeAuthorisation hands back.',
-    ).toMatch(TAKES_A_SIGN_IN_GRANT);
+  it('opens a session on the page the instance sends a browser back to', () => {
+    expect(naming(OPENS_A_SESSION, serviceSources())).toEqual([RETURNED_TO, SIGNING].sort());
   });
 
   it('is read off an environment by the modules only a server runs, and taken by a route not an island', () => {
     expect(
-      naming(READS_THE_ENVIRONMENT),
+      naming(READS_THE_ENVIRONMENT, serviceSources()),
       'A module reads the environment and is not listed here. One only a server runs is added to the list; one a browser loads is handed the value by its route.',
     ).toEqual(
       [

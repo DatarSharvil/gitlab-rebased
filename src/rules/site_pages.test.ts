@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_PAGES } from '~/web/components/sitePages';
-import { sourcesOf, views } from './tree';
+import { sourceOf, sourcesOf, views } from './tree';
 
 const ROUTE = 'src/service/pages/[subject]/[...year].astro';
 
@@ -10,13 +10,6 @@ const PATHS = Object.keys(SITE_PAGES);
 const ITS_PAGE = /\bcurrentPage="([^"]*)"/;
 
 const forkPages = () => sourcesOf('pages').filter(({ name }) => name.endsWith('.astro'));
-
-const sourceOf = (name: string): string => {
-  const found = sourcesOf('browser').find((file) => file.name === name);
-
-  if (found === undefined) throw new Error(`${name} is not in the tree: what this rules on has moved`);
-  return found.source;
-};
 
 /** A view named in a template, which is how either half of the project renders one. */
 const renders = (source: string, view: string): boolean => new RegExp(`<${view}\\b`).test(source);

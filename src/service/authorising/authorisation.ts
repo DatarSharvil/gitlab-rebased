@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
-import { type Browser, heldIn } from './browser';
+import { heldIn, type Tab } from './browser';
 
 export interface Application {
   readonly instanceUrl: string;
@@ -69,12 +69,8 @@ const userSchema = z.object({
 /** GitLab answers a public client left confidential — the registration default — with `invalid_client`. */
 const refusalSchema = z.object({ error: z.string(), error_description: z.string().optional() });
 
-export interface SignInGrant extends Credential {
-  readonly scope: typeof SIGN_IN_SCOPE;
-}
-
 export interface Authorised {
-  readonly signInGrant: SignInGrant;
+  readonly signInGrant: Credential;
   readonly returnTo: string;
 }
 
@@ -104,13 +100,13 @@ export const aPathHere = (returnTo: string, origin: string): string => {
 export const beginAuthorisation = async (
   application: Application,
   from: { readonly origin: string; readonly returnTo: string },
-  browser: Browser,
+  tab: Tab,
 ): Promise<string> => {
   const pending = { verifier: secret(), state: secret(), returnTo: from.returnTo };
   // A GitLab instance can be served from under a path, which resolving an absolute endpoint would drop.
   const request = new URL(`${application.instanceUrl}${AUTHORIZE}`);
 
-  browser.tab.setItem(PENDING, JSON.stringify(pending));
+  tab.setItem(PENDING, JSON.stringify(pending));
   request.search = new URLSearchParams({
     client_id: application.clientId,
     redirect_uri: new URL(RETURN_PATH, from.origin).href,
@@ -145,11 +141,11 @@ const form = (fields: Record<string, string>): RequestInit => ({
 export const completeAuthorisation = async (
   application: Application,
   returned: URL,
-  browser: Browser,
+  tab: Tab,
   send: typeof fetch = fetch,
 ): Promise<Authorised> => {
-  const pending = pendingSchema.safeParse(heldIn(browser.tab, PENDING));
-  browser.tab.removeItem(PENDING);
+  const pending = pendingSchema.safeParse(heldIn(tab, PENDING));
+  tab.removeItem(PENDING);
 
   const refused = returned.searchParams.get('error');
   if (refused !== null) throw new Error(`GitLab did not authorise this session: ${refused}`);
@@ -177,7 +173,7 @@ export const completeAuthorisation = async (
   );
 
   return {
-    signInGrant: { accessToken: token.access_token, scope: SIGN_IN_SCOPE },
+    signInGrant: { accessToken: token.access_token },
     returnTo: aPathHere(pending.data.returnTo, returned.origin),
   };
 };

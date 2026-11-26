@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { filesOf, importsOf, resolve, type SourceFile, sourcesOf } from './tree';
+import { importsOf, resolve, type SourceFile, sourceOf, sourcesOf } from './tree';
 
 const webAndService = (): readonly SourceFile[] => [...sourcesOf('web'), ...sourcesOf('service')];
 
@@ -131,8 +131,6 @@ describe('the markup the web app and the service write', () => {
   });
 
   it.each(Object.entries(ESCAPING))('finds %s exported from %s, and tested beside it', (helper, module) => {
-    const sourceOf = (wanted: string): string => filesOf('web').find(({ name }) => name === wanted)?.source ?? '';
-
     expect(sourceOf(module)).toMatch(new RegExp(`export const ${helper}\\b`));
     expect(sourceOf(module.replace(/\.ts$/, '.test.ts'))).toMatch(new RegExp(`\\b${helper}\\b`));
   });

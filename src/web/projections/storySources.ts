@@ -1,4 +1,4 @@
-import type { PublishedData } from '~/cli/published_data';
+import type { PublishedData } from '~/cli/published_files';
 import type { StorySources } from '../index/storyFigures';
 import type { StoryCapabilities } from '../index/storyYear';
 import { awardFields, awardsOf, contributionsOf, epicFields, issueFields, mergeRequestFields } from './population';

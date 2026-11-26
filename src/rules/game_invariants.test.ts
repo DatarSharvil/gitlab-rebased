@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sourcesOf } from './tree';
+import { naming, sourcesOf } from './tree';
 
 const GAME = 'src/web/index/game/';
 const LEVELS = `${GAME}levels/`;
@@ -18,21 +18,18 @@ const CHROME = [
 const game = web.filter(({ name }) => name.startsWith(GAME) || CHROME.includes(name));
 const levels = web.filter(({ name }) => name.startsWith(LEVELS) && !name.endsWith('Route.ts'));
 
-const naming = (pattern: RegExp, files = game) =>
-  files.filter(({ source }) => pattern.test(source)).map(({ name }) => name);
-
 describe('the game', () => {
   it('names brand orange once, in kitPalette.ts, and hands it out only where the kit draws it', () => {
     expect(
-      naming(/#fb8017/i),
+      naming(/#fb8017/i, game),
       'Name the orange once in kitPalette.ts, and the HUD marker’s --acc once in gameTokens.css.',
     ).toEqual([`${GAME}gameTokens.css`, `${GAME}kitPalette.ts`]);
-    expect(naming(/\bORANGE\b/), 'The runner draws in ORANGE; the world reads the kit’s B.o500 or its fires.').toEqual([
-      `${GAME}kitPalette.ts`,
-      `${GAME}runner.ts`,
-    ]);
     expect(
-      naming(/\bB\.o500\b|\bBR\.orange\b|\bFIRE(?:_O)?\b/),
+      naming(/\bORANGE\b/, game),
+      'The runner draws in ORANGE; the world reads the kit’s B.o500 or its fires.',
+    ).toEqual([`${GAME}kitPalette.ts`, `${GAME}runner.ts`]);
+    expect(
+      naming(/\bB\.o500\b|\bBR\.orange\b|\bFIRE(?:_O)?\b/, game),
       'Use the orange only where kit/game.js does: Camp, The big climb’s peak, Your class’s gate and the fires.',
     ).toEqual([
       `${GAME}kitPalette.ts`,
@@ -99,7 +96,7 @@ describe('the game', () => {
   });
 
   it('reads the device pixel ratio only where the scale rule is applied', () => {
-    expect(naming(/devicePixelRatio/), 'Size a canvas through fitView in view.ts.').toEqual([`${GAME}view.ts`]);
+    expect(naming(/devicePixelRatio/, game), 'Size a canvas through fitView in view.ts.').toEqual([`${GAME}view.ts`]);
   });
 
   it('hands each level only its own slice of the run, never the figures', () => {

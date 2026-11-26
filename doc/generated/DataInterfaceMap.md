@@ -107,7 +107,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `labels` | public | The issues connection on the user, walked a month at a time as author and as assignee | free | `issueEpicStatSources`, `publishedFileExamples` | `DataTables`, `IssueEpicStats` |
 | `issueId` | private | The issues connection on the user, walked a month at a time as author and as assignee | free | — | — |
 
-### `assigned_merge_requests` — 15 API requests
+### `assigned_merge_requests` — 20 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
@@ -250,17 +250,17 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `MergeRequestStats` | dashboard | browser | `mergeRequestStatSources`, handed whole | `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 27 | 36 |
 | `ReviewSpeedGauge` | dashboard | browser | `mergeSpeedSources` | `authored_merge_requests` | 2 | 12 |
 | `IssueEpicStats` | dashboard | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 29 | 69 |
-| `GitLabCIStats` | dashboard | browser | `ciSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 18 | 49 |
-| `GitLabDiffAnalytics` | dashboard | browser | `diffSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 14 | 51 |
+| `GitLabCIStats` | dashboard | browser | `ciSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 18 | 54 |
+| `GitLabDiffAnalytics` | dashboard | browser | `diffSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 14 | 56 |
 | `GitLabSocialNetwork` | dashboard | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 27 | 104 |
-| `GitLabMRCollaborators` | dashboard | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 30 | 52 |
+| `GitLabMRCollaborators` | dashboard | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 30 | 57 |
 | `GitLabAchievements` | dashboard | browser | `achievementSources` | `awards` | 5 | 4 |
 | `PageShell` | data | server | handed whole | `user_info` | 7 | 1 |
-| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 137 | 135 |
+| `DataTables` | data | server | `storyCardSources`, `publishedFileExamples` | `assigned_merge_requests`, `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 137 | 140 |
 | `PageShell` | index | server | handed whole | `user_info` | 7 | 1 |
 | `HomepageStory` | index | browser | `storySources`, `storyCapabilities`, `storyReader` | `authored_merge_requests`, `awards`, `contributions`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 36 | 120 |
 
-The reference run made 136 API requests in all.
+The reference run made 141 API requests in all.
 
 ## Fields nothing reads
 

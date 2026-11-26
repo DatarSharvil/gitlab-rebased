@@ -130,15 +130,7 @@ const page = (ids: number[], hasNextPage: boolean, endCursor: string | null = 'c
 
 const range = (from: number, count: number) => Array.from({ length: count }, (_, index) => from + index);
 
-const collect = async <T>(walk: AsyncGenerator<T>): Promise<T[]> => {
-  const collected: T[] = [];
-  for await (const node of walk) {
-    collected.push(node);
-  }
-  return collected;
-};
-
-describe('walkConnection', () => {
+describe('drainConnection', () => {
   it('walks every page and stops on hasNextPage: false', async () => {
     const pages = [page(range(1, 100), true), page(range(101, 100), true), page(range(201, 97), false)];
     const seen: unknown[] = [];
@@ -148,7 +140,7 @@ describe('walkConnection', () => {
       return Promise.resolve({ things: pages[seen.length - 1] } as T);
     });
 
-    const nodes = await collect(client.walkConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things));
+    const nodes = await client.drainConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things);
 
     expect(nodes.map((node) => node.id)).toEqual(range(1, 297));
     expect(seen).toEqual([null, 'cursor', 'cursor']);
@@ -157,9 +149,9 @@ describe('walkConnection', () => {
   it('throws on a response with no pageInfo, rather than passing page one off as the whole connection', async () => {
     const client = clientWith(<T>(): Promise<T> => Promise.resolve({ things: { nodes: [{ id: 1 }] } } as T));
 
-    await expect(
-      collect(client.walkConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things)),
-    ).rejects.toThrow(/The connection is not walkable/);
+    await expect(client.drainConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things)).rejects.toThrow(
+      /The connection is not walkable/,
+    );
   });
 
   it('throws rather than looping when the server never stops saying hasNextPage', async () => {
@@ -169,17 +161,19 @@ describe('walkConnection', () => {
       return Promise.resolve({ things: page([requests], true, `cursor-${requests}`) } as T);
     });
 
-    await expect(
-      collect(client.walkConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things)),
-    ).rejects.toThrow(/exceeded \d+ pages/);
+    await expect(client.drainConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things)).rejects.toThrow(
+      /exceeded \d+ pages/,
+    );
     expect(requests).toBe(GitLabApiClient.MAX_PAGES);
   });
 
   it('yields nothing when the connection is absent on the first page, which the schema allows', async () => {
     const client = clientWith(<T>(): Promise<T> => Promise.resolve({ things: null } as T));
 
-    const nodes = await collect(
-      client.walkConnection<{ things: Connection<Numbered> | null }, Numbered>('query {}', {}, (r) => r.things),
+    const nodes = await client.drainConnection<{ things: Connection<Numbered> | null }, Numbered>(
+      'query {}',
+      {},
+      (r) => r.things,
     );
 
     expect(nodes).toEqual([]);
@@ -193,18 +187,16 @@ describe('walkConnection', () => {
     });
 
     await expect(
-      collect(
-        client.walkConnection<{ things: Connection<Numbered> | null }, Numbered>('query {}', {}, (r) => r.things),
-      ),
+      client.drainConnection<{ things: Connection<Numbered> | null }, Numbered>('query {}', {}, (r) => r.things),
     ).rejects.toThrow(/vanished on page 2/);
   });
 
   it('throws when a page promises more but gives no cursor to follow, rather than refetching page one', async () => {
     const client = clientWith(<T>(): Promise<T> => Promise.resolve({ things: page([1], true, null) } as T));
 
-    await expect(
-      collect(client.walkConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things)),
-    ).rejects.toThrow(/cannot advance/);
+    await expect(client.drainConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things)).rejects.toThrow(
+      /cannot advance/,
+    );
   });
 
   const timingOutOver = (largest: number, total: number) => {
@@ -228,8 +220,11 @@ describe('walkConnection', () => {
   it('asks again at half the page where GitLab times out, and walks on at the page it was answered at', async () => {
     const { client, asked } = timingOutOver(30, 70);
 
-    const nodes = await collect(
-      client.walkConnection<NumberedResponse, Numbered>('query MRPipelines { x }', {}, (r) => r.things, 100),
+    const nodes = await client.drainConnection<NumberedResponse, Numbered>(
+      'query MRPipelines { x }',
+      {},
+      (r) => r.things,
+      100,
     );
 
     expect(nodes.map((node) => node.id)).toEqual(range(1, 70));
@@ -245,9 +240,9 @@ describe('walkConnection', () => {
   it('stops, naming the query, where GitLab times out on a page of one', async () => {
     const { client, asked } = timingOutOver(0, 70);
 
-    const thrown: unknown = await collect(
-      client.walkConnection<NumberedResponse, Numbered>('query MRPipelines { x }', {}, (r) => r.things, 4),
-    ).catch((error) => error);
+    const thrown: unknown = await client
+      .drainConnection<NumberedResponse, Numbered>('query MRPipelines { x }', {}, (r) => r.things, 4)
+      .catch((error) => error);
 
     expect(asked.map(({ first }) => first)).toEqual([4, 2, 1]);
     expect(timedOut(thrown)).toBe(true);

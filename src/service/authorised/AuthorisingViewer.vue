@@ -7,7 +7,7 @@ import {
   failureIn,
   LANDING_PATH,
 } from '../authorising/authorisation';
-import { browser } from '../authorising/browser';
+import { tab } from '../authorising/browser';
 import { openSession } from '../authorising/session';
 import { yourYears } from '../serving/yourYears';
 
@@ -22,7 +22,7 @@ const failure = ref<string>();
 onMounted(async () => {
   try {
     const returned = new URL(location.href);
-    const { returnTo, signInGrant } = await completeAuthorisation(props.application, returned, browser());
+    const { returnTo, signInGrant } = await completeAuthorisation(props.application, returned, tab());
     await openSession(signInGrant);
     const onward = returnTo === LANDING_PATH ? ((await yourYears())[0]?.at ?? returnTo) : returnTo;
 

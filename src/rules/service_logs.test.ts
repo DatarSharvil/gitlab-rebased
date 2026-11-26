@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { importsOf, ROOT, resolve, type SourceFile, sourcesOf } from './tree';
+import { importsOf, naming, ROOT, resolve, type SourceFile, sourcesOf } from './tree';
 
 const THE_LOG = 'src/service/logging/serviceLog.ts';
 const THE_CATALOGUE = 'src/service/logging/events.ts';
@@ -32,10 +32,7 @@ const takesTheTerminalLogger = ({ name, source }: Pick<SourceFile, 'name' | 'sou
 const A_FIELD = /\breadonly\s+([a-z][a-z_]*)\??:/g;
 const NAMING_A_SUBJECT = new Set(['user', 'username', 'name', 'path', 'title', 'url', 'subject', 'email', 'query']);
 
-const naming = (pattern: RegExp): string[] =>
-  sourcesOf('service')
-    .filter(({ name, source }: SourceFile) => !name.startsWith(DOUBLES) && pattern.test(source))
-    .map(({ name }) => name);
+const served = (): SourceFile[] => sourcesOf('service').filter(({ name }) => !name.startsWith(DOUBLES));
 
 const fieldsIn = (source: string): string[] => [...source.matchAll(A_FIELD)].map(([, field]) => field);
 
@@ -44,10 +41,12 @@ const namingASubject = (field: string): boolean => field.split('_').some((word) 
 describe('what the service writes to its log', () => {
   it('is written through the service log, which is what writes one line of JSON a call', () => {
     expect(
-      naming(A_STREAM),
+      naming(A_STREAM, served()),
       `Cloud Run reads a line of JSON as fields and anything else as an opaque string. ${CONTRACT}`,
     ).toEqual([THE_LOG]);
-    expect(naming(CONSOLE), `A console line on the server is a line nothing can query. ${CONTRACT}`).toEqual([]);
+    expect(naming(CONSOLE, served()), `A console line on the server is a line nothing can query. ${CONTRACT}`).toEqual(
+      [],
+    );
   });
 
   it("is never the command line's logger, which draws for a terminal and says what a server withholds", () => {

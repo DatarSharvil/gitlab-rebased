@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { asyncLocalScope } from './async_scope';
 import { around, GitLabApiClient } from './client';
 import { describeRun, gather, type RunCost } from './gather';
-import { PUBLISHED_FILES } from './published_data';
+import { PUBLISHED_FILES } from './published_files';
 import { aPause, aPauseSaying } from './rate_limit';
 import { ConsoleLogger } from './run/logger';
 import { toDirectory, toMemory } from './run/sink';
