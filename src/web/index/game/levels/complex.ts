@@ -1,10 +1,11 @@
 // Ported from kit 2026-11-08: level 11, The complex (game.js 845-867).
 import { rng } from '~/shared/seededRandom';
+import { CHANGES } from '../../levelCopy';
 import { CEILINGS } from '../../levelObjects';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, soft } from '../atmosphere';
 import { COMPLEX_SOUNDS } from '../complexSound';
-import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, landmark, type Play, sound, toast } from '../engine';
 import { contextOf } from '../kitDither';
 import { AMB, eo, mixc, NIGHT_V, Vb } from '../kitPalette';
 import type { Frame } from '../level';
@@ -13,6 +14,7 @@ import { type G2, rect } from '../paint';
 import { stepPitch } from '../runnerSound';
 import { intBack, interior, washAll } from '../scenery';
 import { RW } from '../view';
+import { beaconLabel } from './beacons';
 
 export interface Tower {
   x: number;
@@ -21,6 +23,8 @@ export interface Tower {
   i: number;
   projects: number;
   people: number;
+  label: string;
+  href?: string;
   on: boolean;
   lit: number;
 }
@@ -53,12 +57,15 @@ const shares = (others: number, n: number) =>
 
 /** How much of the network's hum runs before any tower is linked: the home tower alone. */
 const IDLE = 0.2;
+const ROOF = 12;
 
-export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Declared<ComplexLevel> => {
+export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place' | 'noun'>): Declared<ComplexLevel> => {
   const others = Math.max(0, story.place?.network?.towers ?? 0);
   const collab = story.place?.network?.people ?? 0;
-  const n = Math.min(others, CEILINGS.pillar);
-  const projects = shares(others, n);
+  const named = story.place?.network?.named;
+  const n = named?.length ?? Math.min(others, CEILINGS.pillar);
+  const projects = named?.map((row) => row.projects) ?? shares(others, n);
+  const labels = named?.map((row, i) => beaconLabel(row, i, story.noun ?? CHANGES)) ?? [];
   const people = Math.min(CEILINGS.window, Math.max(1, Math.round(collab / Math.max(1, n))));
   const level: ComplexLevel = declared({
     id: story.id,
@@ -100,6 +107,8 @@ export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Decla
           i,
           projects: count,
           people,
+          label: labels[i] ?? '',
+          ...(named?.[i]?.href && { href: named[i].href }),
           on: false,
           lit: 0,
         };
@@ -164,6 +173,17 @@ export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Decla
         if (!t.on && Math.abs(ch.x - t.x - t.w / 2) < 40) {
           t.on = true;
           sound(play, COMPLEX_SOUNDS.tower, stepPitch(level.towers.indexOf(t)));
+          const { PY } = level.geometry;
+          if (t.label)
+            landmark(play, {
+              id: `tower-${t.i}`,
+              text: t.label,
+              x: t.x + t.w / 2,
+              y: PY,
+              top: PY - t.h - ROOF,
+              reach: t.w / 2 + 4,
+              ...(t.href && { href: t.href }),
+            });
         }
         if (t.on) {
           t.lit = Math.min(1, t.lit + dt * 1.4);

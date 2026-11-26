@@ -31,9 +31,29 @@ describe('Glow water', () => {
         done: true,
         beamedOut: true,
       });
-      expect(toasts(play).sort()).toEqual(['Glow lily · 1 of 8', 'Glow water lit']);
+      const streak = story.place?.glow?.streak;
+      expect(toasts(play).sort()).toEqual([...(streak ? [streak] : []), 'Glow lily · 1 of 8', 'Glow water lit'].sort());
     },
   );
+
+  it('names the streak’s dates as its coral buds light, and keeps the label pinned over them', () => {
+    const level = glowWater(storyOf('glow-water', FIXTURES.guardian.figures));
+    const play = playLevel(level, glowWaterRoute(), 60);
+    const coral = level.buds.filter(({ strk }) => strk).map(({ x }) => x);
+
+    expect(toasts(play)).toContain('Mar 2 – Mar 15 · 14 days');
+    expect(play.labels.map(({ id, text }) => ({ id, text }))).toEqual([
+      { id: 'streak', text: 'Mar 2 – Mar 15 · 14 days' },
+    ]);
+    expect(play.labels[0]?.x).toBe((Math.min(...coral) + Math.max(...coral)) / 2);
+  });
+
+  it('names no streak too short for the copy to name', () => {
+    const figures = { ...FIXTURES.guardian.figures, longestStreak: { days: 2, from: '2026-03-02', to: '2026-03-03' } };
+    const play = playLevel(glowWater(storyOf('glow-water', figures)), glowWaterRoute(), 60);
+
+    expect(play.labels).toEqual([]);
+  });
 
   it('counts the days lit as the visor finds the buds, a bundle at a time', () => {
     const story = storyOf('glow-water', FIXTURES.maximum.figures);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STORY_CONTEXT, storyOf } from '../../../testing/storyOf';
 import { toasts } from '../../../testing/toasts';
-import { DUO_CASES, EDGE_CASES, FIXTURES } from '../../figureFixtures';
+import { DUO_CASES, EDGE_CASES, FIXTURE_INSTANCE, FIXTURES } from '../../figureFixtures';
 import { runPlan } from '../../runPlan';
 import type { StoryFigures } from '../../storyFigures';
 import { collected, createPlay } from '../engine';
@@ -23,7 +23,37 @@ describe('Stilt village', () => {
       done: play.level.done,
       beamedOut: play.beamedOut,
     }).toEqual({ houses: [13, 11, 8, 6, 5, 4, 3, 2, 1], lit: 53, counted: 244, done: true, beamedOut: true });
-    expect(toasts(play)).toEqual(['@mkhalil · 64 exchanges', 'Village lit', 'Heart · 1 of 8']);
+    expect(toasts(play)).toEqual([
+      '@mkhalil · 64 exchanges',
+      '@jbrennan · 51 exchanges',
+      '@lena.hoffmann · 38 exchanges',
+      '@samuel.adeyemi · 27 exchanges',
+      '@hana.sato · 22 exchanges',
+      '@rpatel · 17 exchanges',
+      '@ezhang · 12 exchanges',
+      '@fdubois · 8 exchanges',
+      '@olarsen · 5 exchanges',
+      'Village lit',
+      'Heart · 1 of 8',
+    ]);
+  });
+
+  it('links each house to its teammate’s profile, and a bundled house to no one', () => {
+    const hrefs = (figures: StoryFigures) =>
+      playLevel(
+        stiltVillage(storyOf('stilt-village', figures, { ...STORY_CONTEXT, instanceUrl: FIXTURE_INSTANCE })),
+        stiltVillageRoute(),
+        40,
+      ).labels.map(({ href }) => href);
+    const crowd = Array.from({ length: 30 }, (_, index) => ({ username: `p${index}`, exchanges: 30 - index }));
+
+    expect(hrefs(FIXTURES.guardian.figures).slice(0, 2)).toEqual([
+      'https://gitlab.example/mkhalil',
+      'https://gitlab.example/jbrennan',
+    ]);
+    expect(
+      hrefs({ ...FIXTURES.guardian.figures, uniqueCollaborators: 30, topCollaborators: crowd }).filter(Boolean),
+    ).toEqual([]);
   });
 
   it('lights a bundled village of more than twenty-four teammates to its whole count', () => {
@@ -92,7 +122,11 @@ describe('Stilt village', () => {
   it('puts a runner who falls into a water gap back on the deck before it', () => {
     const level = levelOf(FIXTURES.guardian.figures);
     const first = level.layout(300).plats.filter((p) => p.g)[1];
-    const play = playLevel(level, (now) => (now.level.fall || toasts(now).length > 1 ? {} : { right: true }), 12);
+    const play = playLevel(
+      level,
+      (now) => (now.level.fall || toasts(now).includes('Into the water') ? {} : { right: true }),
+      12,
+    );
 
     expect(toasts(play)).toContain('Into the water');
     expect({ x: play.runner.x, y: play.runner.y }).toEqual({
