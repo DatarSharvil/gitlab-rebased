@@ -2,7 +2,7 @@
 import { rng } from '~/shared/seededRandom';
 import type { GlowBud, StoryLevel } from '../../storyLevels';
 import { glowAt, mist, type Star, shade, soft, stars } from '../atmosphere';
-import { type Declared, declared, glitch, inCone, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, inCone, type Level, landmark, type Play, sound, toast } from '../engine';
 import { bush, vineL } from '../foliage';
 import { budPitch, GLOW_WATER_SOUNDS } from '../glowWaterSound';
 import { bay, ditherV } from '../kitDither';
@@ -64,6 +64,7 @@ interface Marsh {
 }
 
 const YEAR_DAYS = 365;
+const STREAK_CLEAR = 14;
 const DRIFTS = 12;
 const SKY = ['#121640', '#1d2153', '#1f3a86', '#27599f', '#2566b5', '#3f8edd'];
 const V: Foliage = { o: '#07091c', d: '#0e1a34', m: '#152a48', l: '#224a5a', t: '#3f8a7c' };
@@ -233,6 +234,20 @@ export const glowWater = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Dec
           level.counted = (level.counted ?? 0) + L.units;
         }
         if (L.on) L.lit = Math.min(1, L.lit + dt * 1.8);
+      }
+      const streak = story.place?.glow?.streak;
+      const coral = level.buds.filter((L) => L.strk);
+      if (streak && coral.some((L) => L.on) && !play.labels.some(({ id }) => id === 'streak')) {
+        const xs = coral.map((L) => L.x);
+        const [left, right] = [Math.min(...xs), Math.max(...xs)];
+        landmark(play, {
+          id: 'streak',
+          text: streak,
+          x: (left + right) / 2,
+          y: level.geometry.PY,
+          top: Math.min(...coral.map((L) => L.y)) - STREAK_CLEAR,
+          reach: Math.max(16, (right - left) / 2),
+        });
       }
       if (!level.done && level.litN >= level.buds.length) {
         level.done = true;

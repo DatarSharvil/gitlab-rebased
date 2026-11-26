@@ -3,7 +3,7 @@ import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, puff, shade, soft, stars } from '../atmosphere';
 import { CAMP_SOUNDS } from '../campSound';
-import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, landmark, type Play, sound, toast } from '../engine';
 import { bush, canopy, grass, vineL } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eo, GROUND, MOSS, mixc, NIGHT_V, SKY_N2, TERR, TRK_N, Vb } from '../kitPalette';
@@ -27,7 +27,7 @@ import {
 } from '../scenery';
 import { RW } from '../view';
 
-export type CampStory = Pick<StoryLevel, 'id' | 'name' | 'objects' | 'sign' | 'copy'>;
+export type CampStory = Pick<StoryLevel, 'id' | 'name' | 'objects' | 'sign' | 'signHref' | 'copy'>;
 
 export interface Block {
   i: number;
@@ -62,6 +62,7 @@ export interface CampLevel extends Level {
   tent: { x: number };
   ledges: Ledge[];
   board: { x: number; y: number; w: number; h: number; lines: string[] };
+  signRead: boolean;
   blocks: Block[];
   litN: number;
   counted: number;
@@ -73,6 +74,7 @@ const PER_ROW = 12;
 const DOOR = 6;
 const STAGGER = 0.035;
 const SPREAD = 1.6;
+const SIGN_CLEAR = 6;
 
 const blockAt = (hut: Hut, PY: number, { q, r }: Block): [number, number] => [
   hut.x + 5 + q * B7,
@@ -102,6 +104,7 @@ export const camp = (story: CampStory): Declared<CampLevel> => {
     tent: { x: 0 },
     ledges: [],
     board: { x: 0, y: 0, w: 0, h: 0, lines },
+    signRead: false,
     blocks: [],
     litN: 0,
     counted: 0,
@@ -123,6 +126,7 @@ export const camp = (story: CampStory): Declared<CampLevel> => {
       const w = Math.max(36, ...lines.map((line) => digitsWidth(line) + 5));
       const h = 4 + 6 * Math.max(1, lines.length);
       level.board = { x: hut.x - 50 - w, y: PY - 26 - h, w, h, lines };
+      level.signRead = false;
       level.blocks = Array.from({ length: count }, (_, i) => {
         const c = i % PER_ROW;
         return { i, q: c < DOOR ? c : c + 1, r: Math.floor(i / PER_ROW), lit: 0, on: false };
@@ -282,6 +286,19 @@ export const camp = (story: CampStory): Declared<CampLevel> => {
     },
     step(dt, play) {
       const ch = play.runner;
+      const board = level.board;
+      if (!level.signRead && story.sign && ch.x > board.x) {
+        level.signRead = true;
+        landmark(play, {
+          id: 'sign',
+          text: story.sign,
+          x: board.x + board.w / 2,
+          y: level.geometry.PY,
+          top: board.y - SIGN_CLEAR,
+          reach: board.w / 2,
+          ...(story.signHref && { href: story.signHref }),
+        });
+      }
       const F = level.fire;
       if (!F.on && Math.abs(ch.x - F.x) < 16 && !ch.air) {
         F.on = true;

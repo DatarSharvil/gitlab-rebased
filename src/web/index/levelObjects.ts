@@ -32,6 +32,14 @@ export interface Beacon {
   name: string | null;
   merged: number;
   projects: number;
+  href?: string;
+}
+
+export interface Teammate {
+  username: string;
+  exchanges: number;
+  others: number;
+  href?: string;
 }
 
 export interface AwardFrame {
@@ -41,13 +49,14 @@ export interface AwardFrame {
 }
 
 export interface LevelObjects {
-  planks?: Bundle & { monthLines: number[] };
+  planks?: Bundle & { monthLines: number[]; monthLabels?: string[] };
   lights?: Bundle;
   letters?: Bundle;
   blocks?: Bundle & { lit: number };
   pillars?: Bundle;
   beacons?: Beacon[];
   houses?: Bundle;
+  teammates?: Teammate[];
   windows?: { per: number; counts: number[] };
   frames?: AwardFrame[];
   stamps?: Bundle;
@@ -56,13 +65,33 @@ export interface LevelObjects {
 
 export const objectsOf = (kind: ObjectKind, units: number): Bundle => bundleOf(units, CEILINGS[kind]);
 
-export const beaconsOf = (others: readonly { name: string | null; merged: number }[], per: number): Beacon[] =>
+export const beaconsOf = (
+  others: readonly { name: string | null; merged: number; href?: string }[],
+  per: number,
+): Beacon[] =>
   Array.from({ length: Math.ceil(others.length / per) }, (_, i) => {
     const bundle = others.slice(i * per, i * per + per);
+    const href = per === 1 ? bundle[0]?.href : undefined;
     return {
       name: bundle[0]?.name ?? null,
       merged: bundle.reduce((sum, { merged }) => sum + merged, 0),
       projects: bundle.length,
+      ...(href && { href }),
+    };
+  });
+
+export const teammatesOf = (
+  people: readonly { username: string; exchanges: number; href?: string }[],
+  per: number,
+): Teammate[] =>
+  Array.from({ length: Math.ceil(people.length / per) }, (_, i) => {
+    const bundle = people.slice(i * per, i * per + per);
+    const href = per === 1 ? bundle[0]?.href : undefined;
+    return {
+      username: bundle[0]?.username ?? '',
+      exchanges: bundle.reduce((sum, { exchanges }) => sum + exchanges, 0),
+      others: bundle.length - 1,
+      ...(href && { href }),
     };
   });
 

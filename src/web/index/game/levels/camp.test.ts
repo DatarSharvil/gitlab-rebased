@@ -40,9 +40,20 @@ describe('Camp', () => {
         done: play.level.done,
         beamedOut: play.beamedOut,
       }).toEqual({ fire: true, lit: shape.objects?.blocks?.lit, collected: true, done: true, beamedOut: true });
-      expect(toasts(play)).toEqual(['Camp made', 'Camp key · 1 of 8']);
+      expect(toasts(play)).toEqual([...(shape.sign ? [shape.sign] : []), 'Camp made', 'Camp key · 1 of 8']);
     },
   );
+
+  it('names the sign’s project as the runner reaches it, with its link where it has one', () => {
+    const href = 'https://gitlab.example/gitlab-org/gitlab-rebased/-/merge_requests?state=merged';
+    const play = playLevel(camp({ ...SHAPES.guardian, signHref: href }), campRoute(), 40);
+
+    expect(play.labels.map(({ text, href }) => ({ text, href }))).toEqual([{ text: 'gitlab-rebased', href }]);
+  });
+
+  it('pins nothing for a sign left blank for a private project', () => {
+    expect(playLevel(camp(SHAPES.privateCamp), campRoute(), 40).labels).toEqual([]);
+  });
 
   it('counts the top project’s changes up as its blocks light, from none before the fire', () => {
     const level = camp(SHAPES.mentor);

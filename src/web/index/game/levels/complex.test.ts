@@ -31,7 +31,7 @@ describe('The complex', () => {
   it.each([
     ['sparse', FIXTURES.sparse.figures, 3, 3],
     ['guardian', FIXTURES.guardian.figures, 8, 8],
-    ['maximum', FIXTURES.maximum.figures, 14, 59],
+    ['maximum', FIXTURES.maximum.figures, 12, 59],
   ] as const)(
     'links every tower of a %s year to home on a scripted run, then beams out',
     (_, figures, towers, counted) => {
@@ -45,7 +45,7 @@ describe('The complex', () => {
         done: play.level.done,
         collectible: play.level.geometry.collectible,
         beamedOut: play.beamedOut,
-        toasts: toasts(play),
+        toasts: toasts(play).at(-1),
       }).toEqual({
         towers,
         linked: towers,
@@ -53,10 +53,20 @@ describe('The complex', () => {
         done: true,
         collectible: null,
         beamedOut: true,
-        toasts: ['Network lit'],
+        toasts: 'Network lit',
       });
     },
   );
+
+  it('names each tower for its project as it is linked, bundled as the beacons are', () => {
+    const play = playLevel(levelOf(FIXTURES.maximum.figures), walkRoute(), 40);
+
+    expect(play.labels.map(({ text }) => text).sort()).toEqual(
+      storyOf('beacons', FIXTURES.maximum.figures)
+        .objects?.beacons?.map(({ name, merged, projects }) => `${name} and ${projects - 1} more · ${merged} changes`)
+        .sort(),
+    );
+  });
 
   it('lights the network at once for a reader with one project: no towers, nothing to count', () => {
     const level = levelOf(FIXTURES.minimum.figures);

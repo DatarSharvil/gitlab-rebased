@@ -65,7 +65,7 @@ const RISE = 9;
 const NUMBER_DROP = 5;
 const FLAME_TOP = 22;
 
-const labelOf = ({ name, merged, projects }: Beacon, i: number, noun: Noun) => {
+export const beaconLabel = ({ name, merged, projects }: Beacon, i: number, noun: Noun) => {
   const named = name ?? `project ${i + 1}`;
   return `${projects > 1 ? `${named} and ${projects - 1} more` : named} · ${merged} ${nounOf(merged, noun)}`;
 };
@@ -108,7 +108,7 @@ export const beacons = (
           n: row.merged,
           heat: (h - BASE) / RISE,
           i,
-          label: labelOf(row, i, story.noun ?? CHANGES),
+          label: beaconLabel(row, i, story.noun ?? CHANGES),
           on: false,
           lit: 0,
         };
@@ -186,7 +186,15 @@ export const beacons = (
         if (!b.on && ch.x > b.x - 14) {
           b.on = true;
           glitch(play, 1);
-          landmark(play, { id: `beacon-${b.i}`, text: b.label, x: b.x, y: PY, top: PY - b.h - FLAME_TOP });
+          const href = rows[b.i]?.href;
+          landmark(play, {
+            id: `beacon-${b.i}`,
+            text: b.label,
+            x: b.x,
+            y: PY,
+            top: PY - b.h - FLAME_TOP,
+            ...(href && { href }),
+          });
           const greatest = b.n >= Math.max(...level.beacons.map((other) => other.n));
           sound(play, greatest ? BEACONS_SOUNDS.greatBeacon : BEACONS_SOUNDS.beacon, beaconPitch(b.i));
         }

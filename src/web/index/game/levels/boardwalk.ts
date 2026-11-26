@@ -3,7 +3,7 @@ import { rng } from '~/shared/seededRandom';
 import type { StoryLevel } from '../../storyLevels';
 import { glowAt, mist, shade, soft, stars } from '../atmosphere';
 import { BOARDWALK_SOUNDS } from '../boardwalkSound';
-import { type Declared, declared, glitch, type Level, type Play, sound, toast } from '../engine';
+import { type Declared, declared, glitch, type Level, landmark, type Play, sound, toast } from '../engine';
 import { bush } from '../foliage';
 import { contextOf } from '../kitDither';
 import { AMB, B, eback, eo, GROUND, lerp, mixc, NIGHT_V, rgba, SKY_N2, TRK_N, Vb, WOOD } from '../kitPalette';
@@ -58,6 +58,7 @@ const GAP = 34;
 const LEDGE_AT = 18;
 const LEDGE_WIDEST = 22;
 const RISE_AHEAD = 46;
+const LAMP_TOP = 30;
 
 const UNDER = { o: '#090a20', d: '#111538', m: '#1a2350', l: '#263466', t: '#324478' };
 const STACK_LEAVES = { o: '#07081c', d: '#10142e', m: '#1a2242', l: '#273456', t: '#273456' };
@@ -77,6 +78,8 @@ export const boardwalk = (story: BoardwalkStory): Declared<BoardwalkLevel> => {
   const count = story.objects?.planks?.count ?? 0;
   const per = story.objects?.planks?.per ?? 1;
   const lines = story.objects?.planks?.monthLines ?? [];
+  const monthLabels = story.objects?.planks?.monthLabels ?? [];
+  const lampLabels = new Map<number, string>();
   const total = story.copy.counter?.total ?? count;
   let backdrop: { sky: Sky; far: Far; bank: HTMLCanvasElement } | null = null;
   const level: BoardwalkLevel = declared({
@@ -106,6 +109,11 @@ export const boardwalk = (story: BoardwalkStory): Declared<BoardwalkLevel> => {
       }
       level.planks = planks;
       level.lamps = lines.flatMap((line) => planks[line - 1] ?? []);
+      lampLabels.clear();
+      lines.forEach((line, k) => {
+        const label = monthLabels[k];
+        if (label) lampLabels.set(line - 1, label);
+      });
       level.laid = 0;
       level.counted = undefined;
       const pad = { x: LW - 60 - 50, w: 30, y: PY };
@@ -204,6 +212,8 @@ export const boardwalk = (story: BoardwalkStory): Declared<BoardwalkLevel> => {
           level.laid++;
           sound(play, BOARDWALK_SOUNDS.plank, stepPitch(p.i));
           level.counted = Math.min(total, level.laid * per);
+          const month = lampLabels.get(p.i);
+          if (month) landmark(play, { id: `month-${p.i}`, text: month, x: p.x + p.w - 3, y: PY, top: PY - LAMP_TOP });
         }
         if (p.on && p.t < 1) {
           p.t = Math.min(1, p.t + dt * 2.6);

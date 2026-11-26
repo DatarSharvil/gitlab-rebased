@@ -54,6 +54,19 @@ describe('Boardwalk', () => {
     expect(level.counted).toBe(250);
   });
 
+  it('names the month that ends at each lamp as the runner lays it, and keeps the name pinned there', () => {
+    const lines = [1, 3, 4, 6, 11, 14, 15, 17, 18, 20];
+    const monthLabels = lines.map((line) => `Month ${line} · ${line} changes`);
+    const story = storyOf(21, 1, lines);
+    const level = boardwalk({ ...story, objects: { planks: { per: 1, count: 21, monthLines: lines, monthLabels } } });
+    const play = playLevel(level, boardwalkRoute(), 40);
+
+    expect(toasts(play).filter((said) => said.startsWith('Month'))).toEqual(monthLabels);
+    expect(play.labels.map(({ id, text }) => ({ id, text }))).toEqual(
+      lines.map((line, k) => ({ id: `month-${line - 1}`, text: monthLabels[k] })),
+    );
+  });
+
   it('hangs a lamp at each month line and leaves a gap there to jump', () => {
     const story = SHAPES['a guardian’s year'];
     const level = boardwalk(story);

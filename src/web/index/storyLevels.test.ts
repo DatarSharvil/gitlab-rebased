@@ -424,9 +424,15 @@ describe('the level copy', () => {
     expect(levelOf(FIXTURES.minimum.figures, 'complex').copy.counter).toBeUndefined();
   });
 
-  it('hands The complex its towers and its people, and nothing else of the figures', () => {
-    expect(levelOf(guardian, 'complex').place).toEqual({ network: { towers: 8, people: 22 } });
-    expect(levelOf(FIXTURES.minimum.figures, 'complex').place).toEqual({ network: { towers: 0, people: 1 } });
+  it('hands The complex its towers, named and bundled as the beacons are, and its people', () => {
+    const { network } = levelOf(guardian, 'complex').place ?? {};
+    expect(network).toMatchObject({ towers: 8, people: 22 });
+    expect(network?.named).toEqual(levelOf(guardian, 'beacons').objects?.beacons);
+    expect(levelOf(FIXTURES.minimum.figures, 'complex').place).toEqual({
+      network: { towers: 0, people: 1, named: [] },
+    });
+    const maximum = FIXTURES.maximum.figures;
+    expect(levelOf(maximum, 'complex').place?.network?.named).toEqual(levelOf(maximum, 'beacons').objects?.beacons);
   });
 
   it('says The canal’s merge time on arrival and again on main, and counts no branches', () => {
@@ -590,14 +596,31 @@ describe('the objects a counting level draws', () => {
   it('lays one plank per change up to the ceiling, and its counter names no bundle', () => {
     const boardwalk = levelOf(guardian, 'boardwalk');
     expect(boardwalk.objects).toEqual({
-      planks: { per: 1, count: 34, monthLines: [2, 5, 13, 17, 20, 22, 23, 26, 30, 32, 33] },
+      planks: {
+        per: 1,
+        count: 34,
+        monthLines: [2, 5, 13, 17, 20, 22, 23, 26, 30, 32, 33],
+        monthLabels: [
+          'Jan · 2 changes',
+          'Feb · 3 changes',
+          'Mar · 8 changes',
+          'Apr · 4 changes',
+          'May · 3 changes',
+          'Jun · 2 changes',
+          'Jul · 1 change',
+          'Aug · 3 changes',
+          'Sep · 4 changes',
+          'Oct · 2 changes',
+          'Nov · 1 change',
+        ],
+      },
     });
     expect(spoken(counterLine(boardwalk.copy.counter, 20))).toBe('20 of 34 planks laid');
   });
 
   it('draws no month line where a year’s merges all fall in one month', () => {
     expect(levelOf(FIXTURES.minimum.figures, 'boardwalk').objects).toEqual({
-      planks: { per: 1, count: 1, monthLines: [] },
+      planks: { per: 1, count: 1, monthLines: [], monthLabels: [] },
     });
   });
 
@@ -612,7 +635,9 @@ describe('the objects a counting level draws', () => {
       levelsOf(maximum).flatMap(({ id, objects }) => (objects ? [[id, objects]] : [])),
     );
     expect(objects).toEqual({
-      boardwalk: { planks: { per: 25, count: 55, monthLines: [5, 9, 17, 22, 26, 30, 34, 38, 43, 48, 52] } },
+      boardwalk: {
+        planks: expect.objectContaining({ per: 25, count: 55, monthLines: [5, 9, 17, 22, 26, 30, 34, 38, 43, 48, 52] }),
+      },
       'glow-water': { lights: { per: 2, count: 53 } },
       'duo-bay': { letters: { per: 5, count: 60 } },
       camp: { blocks: { per: 50, count: 28, lit: 12 } },
@@ -643,7 +668,7 @@ describe('the objects a counting level draws', () => {
       { username: 'kai', exchanges: 3 },
     ];
     const village = levelOf({ ...guardian, topCollaborators }, 'stilt-village');
-    expect(village.objects).toEqual({ houses: { per: 1, count: 3 }, windows: { per: 5, counts: [8, 4, 1] } });
+    expect(village.objects).toMatchObject({ houses: { per: 1, count: 3 }, windows: { per: 5, counts: [8, 4, 1] } });
     expect(spoken(counterLine(village.copy.counter, 9))).toBe('9 of 59 exchanges lit, five per window');
   });
 
@@ -653,7 +678,7 @@ describe('the objects a counting level draws', () => {
       exchanges: 30 - index,
     }));
     const village = levelOf({ ...guardian, uniqueCollaborators: 30, topCollaborators }, 'stilt-village');
-    expect(village.objects).toEqual({
+    expect(village.objects).toMatchObject({
       houses: { per: 2, count: 15 },
       windows: { per: 5, counts: [12, 11, 11, 10, 9, 8, 7, 7, 6, 5, 4, 3, 3, 2, 1] },
     });
@@ -661,6 +686,23 @@ describe('the objects a counting level draws', () => {
     expect(spoken(counterLine(village.copy.counter, 0))).toBe(
       '0 of 465 exchanges lit, five per window, two teammates per house',
     );
+  });
+
+  it('names each house for its teammate, a bundled house for the first and how many more', () => {
+    const topCollaborators = Array.from({ length: 30 }, (_, index) => ({
+      username: `p${index}`,
+      exchanges: 30 - index,
+    }));
+    const village = levelOf({ ...guardian, uniqueCollaborators: 30, topCollaborators }, 'stilt-village');
+    expect(village.objects?.teammates?.slice(0, 2)).toEqual([
+      { username: 'p0', exchanges: 59, others: 1 },
+      { username: 'p2', exchanges: 55, others: 1 },
+    ]);
+  });
+
+  it('labels each month line of the Boardwalk for the month that ends there, on a bundled year too', () => {
+    const planks = levelOf({ ...guardian, totalMergedMRs: 390 }, 'boardwalk').objects?.planks;
+    expect(planks?.monthLabels).toHaveLength(planks?.monthLines.length ?? -1);
   });
 
   it('names the closest teammate for the brightest house in Stilt village', () => {
@@ -673,7 +715,7 @@ describe('the objects a counting level draws', () => {
       { username: 'lin', exchanges: 2 },
     ];
     const village = levelOf({ ...guardian, topCollaborators }, 'stilt-village');
-    expect(village.objects).toEqual({ houses: { per: 1, count: 2 }, windows: { per: 1, counts: [16, 2] } });
+    expect(village.objects).toMatchObject({ houses: { per: 1, count: 2 }, windows: { per: 1, counts: [16, 2] } });
     expect(spoken(counterLine(village.copy.counter, 18))).toBe('18 of 18 exchanges lit');
   });
 
@@ -873,7 +915,7 @@ describe('the collaboration route', () => {
       'Behind you, the way is lit.',
     ]);
     expect(boardwalk.objects).toEqual({
-      planks: { per: 10, count: 50, monthLines: [4, 7, 13, 17, 21, 25, 26, 29, 36, 41, 46] },
+      planks: expect.objectContaining({ per: 10, count: 50, monthLines: [4, 7, 13, 17, 21, 25, 26, 29, 36, 41, 46] }),
     });
     expect(spoken(counterLine(boardwalk.copy.counter, 120))).toBe('120 of 500 comments, ten per plank');
   });
@@ -958,7 +1000,7 @@ describe('the collaboration route', () => {
       '8 projects. 11 people.',
       'All of it linked by the conversations you were in: 25 issues, 80 approvals along the way.',
     ]);
-    expect(complex.place).toEqual({ network: { towers: 7, people: 11 } });
+    expect(complex.place?.network).toMatchObject({ towers: 7, people: 11 });
   });
 
   it('ends The complex on the issue still open, and Boardwalk and The big climb on no merge request', () => {
@@ -1133,6 +1175,73 @@ describe('the links of a run', () => {
       linkedRun(FIXTURES.maximum.figures).find(({ id }) => id === 'beacons')?.objects?.pillars?.per,
     ).toBeGreaterThan(1);
     expect(links(FIXTURES.maximum.figures).beacons).toBeUndefined();
+  });
+
+  const MERGED = 'state=merged&author_username=priya.raman&merged_after=2026-01-01&merged_before=2027-01-01';
+  const along = (levels: readonly StoryLevel[]) =>
+    Object.fromEntries(
+      levels
+        .map(({ id, signHref, objects, place }) => {
+          const rows = [
+            ...(objects?.beacons ?? []),
+            ...(objects?.teammates ?? []),
+            ...(place?.network?.named ?? []),
+            ...(signHref ? [{ href: signHref }] : []),
+          ];
+          return [id, rows.flatMap(({ href }) => (href ? [href] : []))] as const;
+        })
+        .filter(([, found]) => found.length > 0),
+    );
+
+  it('links each public project the run names along the way to the reader’s merged changes in it that year', () => {
+    const found = along(linkedRun(guardian));
+    expect(found.camp).toEqual([`https://gitlab.example/gitlab-org/gitlab-rebased/-/merge_requests?${MERGED}`]);
+    expect(found.beacons?.[0]).toBe(`https://gitlab.example/gitlab-org/gitlab/-/merge_requests?${MERGED}`);
+    expect(found.beacons).toHaveLength(8);
+    expect(found.complex).toEqual(found.beacons);
+    expect(found['stilt-village']?.slice(0, 2)).toEqual([
+      'https://gitlab.example/mkhalil',
+      'https://gitlab.example/jbrennan',
+    ]);
+  });
+
+  it('links no private project along the way, and no project or teammate an object bundles with others', () => {
+    expect(along(linkedRun(named)).camp).toBeUndefined();
+    const privateBeacon = {
+      ...guardian,
+      projectMerges: [
+        guardian.projectMerges[0],
+        { name: null, merged: 6, path: null },
+        ...guardian.projectMerges.slice(1),
+      ],
+    } as StoryFigures;
+    const run = linkedRun(privateBeacon);
+    const beacons = run.find(({ id }) => id === 'beacons')?.objects?.beacons;
+    expect(beacons?.[0]).toEqual({ name: null, merged: 6, projects: 1 });
+    expect(along(run).beacons).toHaveLength(8);
+    expect(run.find(({ id }) => id === 'complex')?.place?.network?.named?.[0]).toEqual(beacons?.[0]);
+
+    const crowd = Array.from({ length: 30 }, (_, index) => ({ username: `p${index}`, exchanges: 30 - index }));
+    const bundled = along(linkedRun({ ...FIXTURES.maximum.figures, topCollaborators: crowd }));
+    expect([bundled.beacons, bundled.complex, bundled['stilt-village']]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('links nothing along the way without an instance to link to', () => {
+    expect(along(runPlan(guardian, context).levels)).toEqual({});
+  });
+
+  it('links the projects the collaboration route names along the way to their pages', () => {
+    const { designer } = COLLABORATION_CASES;
+    const found = along(
+      runPlan(
+        designer.figures,
+        { reader: designer.subject, gitlabYear: FIXTURE_YEAR, instanceUrl: FIXTURE_INSTANCE },
+        'collaboration',
+      ).levels,
+    );
+    expect(found.camp).toEqual(['https://gitlab.example/gitlab-org/lantern-ui']);
+    expect(found.beacons?.[0]).toBe('https://gitlab.example/gitlab-org/harbor-docs');
+    expect(found.complex).toEqual(found.beacons);
   });
 
   it('links each public moment’s title to its merge request or issue', () => {

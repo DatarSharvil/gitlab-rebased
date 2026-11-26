@@ -74,6 +74,9 @@ const houseOf = (v: number, i: number): House => {
   };
 };
 
+const closestLabel = ({ username, exchanges }: { username: string; exchanges: number }) =>
+  `@${username} · ${countOf(exchanges, 'exchange')}`;
+
 const litOf = (house: House) => Math.round(eo(house.lit) * house.v);
 
 export const stiltVillage = (
@@ -82,6 +85,13 @@ export const stiltVillage = (
   const windows = story.objects?.windows ?? { per: 1, counts: [story.copy.counter?.total ?? 1] };
   const total = story.copy.counter?.total ?? windows.counts.reduce((sum, v) => sum + v, 0) * windows.per;
   const panes = windows.counts.reduce((sum, v) => sum + v, 0);
+  const teammates = story.objects?.teammates ?? [];
+  const residentOf = (i: number) => {
+    const teammate = teammates[i];
+    if (!teammate) return i === 0 && story.closest ? closestLabel(story.closest) : undefined;
+    const who = teammate.others ? `@${teammate.username} and ${teammate.others} more` : `@${teammate.username}`;
+    return `${who} · ${countOf(teammate.exchanges, 'exchange')}`;
+  };
   let backdrop: Backdrop | null = null;
   const level: StiltVillageLevel = declared({
     id: story.id,
@@ -231,17 +241,19 @@ export const stiltVillage = (
       for (const h of level.houses) {
         if (!h.on && ch.x > h.x - 30) {
           h.on = true;
-          if (h.i === 0 && story.closest) {
+          const text = residentOf(h.i);
+          if (text)
             landmark(play, {
               id: `house-${h.i}`,
-              text: `@${story.closest.username} · ${countOf(story.closest.exchanges, 'exchange')}`,
+              text,
               x: h.x + h.w / 2,
               y: PY,
               top: PY - h.h - ROOF,
               reach: h.w / 2,
+              ...(teammates[h.i]?.href && { href: teammates[h.i]?.href }),
             });
-            sound(play, STILT_VILLAGE_SOUNDS.closest);
-          } else sound(play, STILT_VILLAGE_SOUNDS.house, stepPitch(h.i));
+          if (h.i === 0 && story.closest) sound(play, STILT_VILLAGE_SOUNDS.closest);
+          else sound(play, STILT_VILLAGE_SOUNDS.house, stepPitch(h.i));
         }
         if (h.on) {
           h.lit = Math.min(1, h.lit + dt * 0.9);
