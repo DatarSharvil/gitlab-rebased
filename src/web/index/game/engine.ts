@@ -70,6 +70,7 @@ export interface Landmark {
   y: number;
   top: number;
   reach?: number;
+  href?: string;
 }
 
 export interface Pinned extends Landmark {

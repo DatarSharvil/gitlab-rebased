@@ -1,17 +1,40 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import CaptionPhrases from './CaptionPhrases.vue';
-import { captionOf, headlineLands, padded } from './game/levelText';
+import { captionOf, headlineLands, padded, type ReadLine, unflown } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
 
 const {
   story,
   done,
   counted = undefined,
+  read = [],
   band = false,
-} = defineProps<{ story: StoryLevel; done: boolean; counted?: number; band?: boolean }>();
+} = defineProps<{ story: StoryLevel; done: boolean; counted?: number; read?: readonly ReadLine[]; band?: boolean }>();
+
+const FLIGHT = { duration: 600, easing: 'steps(10, end)' } as const;
+const MANY = 6;
 
 const caption = computed(() => captionOf(story, done, counted));
+const moment = computed(() => (done ? caption.value.moment : []));
+
+const list = useTemplateRef<HTMLUListElement>('list');
+const flown = new Set<string>();
+watch(
+  () => read,
+  (lines) => {
+    for (const { id, from } of unflown(flown, lines)) {
+      const line = list.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+      if (!from || !line || typeof line.animate !== 'function') continue;
+      const to = line.getBoundingClientRect();
+      line.animate(
+        [{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: 'none' }],
+        FLIGHT,
+      );
+    }
+  },
+  { flush: 'post' },
+);
 
 const landed = ref(0);
 const steps = ref(0);
@@ -35,7 +58,7 @@ const flashed = computed(() => (headlineLands(story) ? landed.value : 0));
 </script>
 
 <template>
-  <div class="caption" :class="{ band }">
+  <div class="caption" :class="{ band, listed: moment.length > 0 }">
     <p class="eyebrow">
       <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><em v-if="story.code">{{ story.code }}</em>
     </p>
@@ -45,6 +68,14 @@ const flashed = computed(() => (headlineLands(story) ? landed.value : 0));
     <p v-if="caption.counter.length" :key="`step-${steps}`" :class="['counter', { step: steps > 0 }]">
       <CaptionPhrases :phrases="caption.counter" />
     </p>
+    <ul v-if="read.length || moment.length" ref="list" :class="['read', { many: read.length + 1 > MANY }]">
+      <li v-for="line in read" :key="line.id" :data-id="line.id">
+        <CaptionPhrases
+          :phrases="[line.href ? { text: line.text, key: false, dim: false, href: line.href } : line.text]"
+        />
+      </li>
+      <li v-if="moment.length" class="moment"><CaptionPhrases :phrases="moment" /></li>
+    </ul>
   </div>
 </template>
 
@@ -118,6 +149,40 @@ p.counter {
   margin-top: 10px;
   color: var(--fg2);
 }
+.read {
+  margin: 12px 0 0;
+  padding: 0;
+  max-width: 44ch;
+  list-style: none;
+  font: 500 13px / 1.5 var(--f-mono);
+  letter-spacing: 0.02em;
+  color: var(--fg2);
+  text-shadow:
+    0 1px 0 rgba(11, 12, 34, 0.6),
+    0 0 10px rgba(11, 12, 34, 0.6);
+}
+.read.many {
+  max-width: none;
+  columns: 2;
+  column-gap: 24px;
+}
+.read li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  break-inside: avoid;
+}
+.read li.moment {
+  column-span: all;
+  margin-top: 6px;
+  white-space: normal;
+  color: var(--fg);
+}
+@media (min-width: 760px) and ((min-height: 521px) or (orientation: portrait)) {
+  .listed p.moment {
+    display: none;
+  }
+}
 p.counter :deep(b) {
   color: var(--fg);
   font-weight: 600;
@@ -181,7 +246,8 @@ p.counter.step :deep(b) {
     margin-top: 8px;
     font-size: 11px;
   }
-  p.counter {
+  p.counter,
+  .read {
     display: none;
   }
 }
@@ -216,6 +282,9 @@ p.counter.step :deep(b) {
   p.counter {
     display: block;
     margin-top: 4px;
+  }
+  .read {
+    display: none;
   }
 }
 @media (max-height: 330px) and (orientation: landscape) {

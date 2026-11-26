@@ -26,7 +26,7 @@ import { frameLoop } from './game/frameLoop';
 import type { Point } from './game/gateField';
 import { COARSE, controlFor, controlOf, PHONE_SIDEWAYS, PORTRAIT_TOUCH } from './game/input';
 import { Vb } from './game/kitPalette';
-import { arrivalAnnouncement } from './game/levelText';
+import { arrivalAnnouncement, listed, type ReadLine } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
 import { RUNNER_SOUNDS, type RunnerSound, runnerSounds } from './game/runnerSound';
 import { cssSize, fitView as fitted, sameView, type View } from './game/view';
@@ -78,6 +78,7 @@ const GRAIN_TILE = 220;
 const TOAST_SHOWN = 2600;
 const TOAST_EDGE = 18;
 const TOAST_TOP = 64;
+const FLIGHT_LEAD = 400;
 
 const root = useTemplateRef<HTMLElement>('root');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
@@ -97,6 +98,7 @@ const toastAt = shallowRef<{ left: number; top: number } | null>(null);
 const spokenText = ref('');
 const tip = shallowRef<{ id: string; key: string; text: string; x: number; y: number; stem: number } | null>(null);
 const tipBox = ref<HTMLElement>();
+const read = shallowRef<ReadLine[]>([]);
 const labels = shallowRef<{ id: string; text: string; left: number; top: number; shown: boolean }[]>([]);
 const canvasSize = ref({ width: '0px', height: '0px' });
 
@@ -128,6 +130,7 @@ let toasts = 0;
 let toastAnchor: Box | undefined;
 let toastUntil = 0;
 let toastMark: string | undefined;
+let flying: ReadLine | undefined;
 let speaking = 0;
 let coarse: MediaQueryList | undefined;
 let portrait: MediaQueryList | undefined;
@@ -298,6 +301,21 @@ const placeLabels = (now: Play) => {
   if (now.labels.some(({ id }) => !sizes.has(id))) void nextTick(() => play && placeLabels(play));
 };
 
+const land = () => {
+  if (!flying) return;
+  const shown = root.value?.querySelector('.hud .toast.placed')?.getBoundingClientRect();
+  read.value = [...read.value, { ...flying, from: shown && { left: shown.left, top: shown.top } }];
+  flying = undefined;
+};
+
+const uncover = (now: Play, id: string, live: boolean) => {
+  const mark = now.labels.find((each) => each.id === id);
+  const line = mark && listed(read.value, mark);
+  if (!line) return;
+  if (live && !reduced.value) flying = line;
+  else read.value = [...read.value, line];
+};
+
 const runnerOnScreen = (now: Play) => ({
   x: Math.round(now.runner.x) - Math.round(now.cam),
   y: Math.round(now.runner.y) - Math.round(now.camY) - 6,
@@ -313,15 +331,19 @@ const sync = (now: Play, live: boolean) => {
   popped.value = poppedSlot(now);
   for (const event of paused ? [] : now.events.splice(0)) {
     if (event.kind === 'toast') {
+      land();
       toast.value = { text: event.text, key: ++toasts };
       toastAt.value = null;
       toastAnchor = undefined;
       toastUntil = performance.now() + TOAST_SHOWN;
       toastMark = event.mark;
+      if (event.mark) uncover(now, event.mark, live);
       void nextTick(() => play && placeToast(play));
       if (live) speak(event.text);
     } else if (event.kind === 'entered') {
       toast.value = null;
+      flying = undefined;
+      read.value = [];
       if (live) speak(arrivalAnnouncement(story));
     } else if (live && event.kind === 'announce') speak(event.text);
     else if (live && event.kind === 'sound') sounds.play(event.sound, event.pitch);
@@ -340,6 +362,7 @@ const sync = (now: Play, live: boolean) => {
   placeTip(now);
   placeToast(now);
   placeLabels(now);
+  if (flying && performance.now() > toastUntil - FLIGHT_LEAD) land();
 };
 
 const paintGrain = () => {
@@ -594,6 +617,7 @@ onUnmounted(() => {
       :story="story"
       :done="done"
       :counted="counted"
+      :read="read"
       :band="level.captionBand"
     />
     <div class="reveal" :class="{ on: revealing }" aria-hidden="true">
