@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import CaptionPhrases from './CaptionPhrases.vue';
-import { captionOf, headlineLands, padded, type ReadLine } from './game/levelText';
+import { captionOf, headlineLands, padded, type ReadLine, unflown } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
 
 const {
@@ -23,9 +23,7 @@ const flown = new Set<string>();
 watch(
   () => read,
   (lines) => {
-    for (const { id, from } of lines) {
-      if (flown.has(id)) continue;
-      flown.add(id);
+    for (const { id, from } of unflown(flown, lines)) {
       const line = list.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
       if (!from || !line || typeof line.animate !== 'function') continue;
       const to = line.getBoundingClientRect();

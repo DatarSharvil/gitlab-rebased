@@ -625,6 +625,7 @@ onUnmounted(() => {
   animation: none;
 }
 .wiping.spread:not(.swapped) > .story-game :deep(.caption) {
+  animation: none;
   opacity: 0.3;
   transition: opacity 0.2s steps(2);
 }
