@@ -1,6 +1,6 @@
 import { rng } from '~/shared/seededRandom';
 import { beam, glowAt, moteAlpha, soft } from './atmosphere';
-import { collected, glitch, type Play, RANGE, type Runner, SH, SPRINT, SW, visorStage } from './engine';
+import { collected, glitch, type Play, padCharge, RANGE, type Runner, SH, SPRINT, SW, visorStage } from './engine';
 import { bay } from './kitDither';
 import { clamp, DAWN, eo, HC, heatAt, lerp, mixc, ORANGE, rgba, TAU, Vb } from './kitPalette';
 import type { Frame } from './level';
@@ -370,6 +370,8 @@ export const padLights = (g: G2, play: Play) => {
   }
   const k = 0.6 + 0.4 * Math.sin(T * 1.6);
   rect(g, pad.x + 2, pad.y + 1, pad.w - 4, 1, mixc(Vb[4], col, k));
+  const charge = padCharge(play);
+  if (charge > 0) rect(g, pad.x + 2, pad.y + 1, Math.round((pad.w - 4) * charge), 1, Vb[11]);
   for (let q = 0; q < 4; q++) rect(g, pad.x + 2 + q * Math.round((pad.w - 4) / 3), pad.y + 1, 1, 1, HC(q * 4, T));
 };
 
@@ -380,7 +382,7 @@ export const padGlow = (frame: Frame<Play>) => {
   const x = pad.x + pad.w / 2 - cx;
   const y = pad.y - cy;
   const col = HC(6, T * 0.5);
-  const k = 0.75 + 0.25 * Math.sin(T * 1.6);
+  const k = (0.75 + 0.25 * Math.sin(T * 1.6)) * (1 + padCharge(play));
   X.save();
   X.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 4; i++) {

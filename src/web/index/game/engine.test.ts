@@ -7,6 +7,7 @@ import {
   enter,
   type Play,
   type PlayOptions,
+  padCharge,
   poppedSlot,
   pressJump,
   resizePlay,
@@ -236,7 +237,7 @@ describe('beaming out', () => {
     driven(
       play,
       () => ({}),
-      0.5,
+      3.5,
       (now) => !!now.tp,
     );
     return play.tp;
@@ -271,6 +272,53 @@ describe('beaming out', () => {
     const beam = { dur: 0.05, rev: true, final: true };
     expect(onPad(ready({ final: true, still: true }))).toMatchObject(beam);
     expect(skipped(ready({ final: true, still: true }))).toMatchObject(beam);
+  });
+});
+
+describe('the pad, once the payoff is up', () => {
+  const paidOff = (options: PlayOptions = {}) =>
+    driven(createPlay(boot({ id: 'boot', name: 'Boot' }), options), bootRoute(), 40, (now) => now.level.done);
+
+  const toPad = (play: Play) => {
+    const { pad } = play.level.geometry;
+    Object.assign(play.runner, { x: pad.x + pad.w / 2, y: pad.y, air: 0, vx: 0, vy: 0 });
+    return play;
+  };
+
+  const beamsOutAfter = (play: Play) => {
+    const from = play.T;
+    driven(
+      play,
+      () => ({}),
+      6,
+      (now) => !!now.tp,
+    );
+    return play.tp ? play.T - from : Number.POSITIVE_INFINITY;
+  };
+
+  it.each([
+    ['', {}],
+    [' under reduced motion', { still: true }],
+  ])('waits until the payoff has been up three seconds before beaming out%s', (_, options) => {
+    expect(beamsOutAfter(toPad(paidOff(options)))).toBeCloseTo(3, 1);
+  });
+
+  it('charges while the runner waits on it', () => {
+    const play = toPad(paidOff());
+    driven(play, () => ({}), 1.5);
+    expect(padCharge(play)).toBeCloseTo(0.5, 1);
+  });
+
+  it('beams out a runner who arrives later than that after the usual hold', () => {
+    const play = paidOff();
+    driven(play, () => ({}), 3);
+    expect(beamsOutAfter(toPad(play))).toBeCloseTo(0.45, 1);
+  });
+
+  it('lets Skip beam out at once', () => {
+    const play = toPad(paidOff());
+    skip(play);
+    expect(play.tp).toMatchObject({ t: 0, dur: 1, rev: true });
   });
 });
 
@@ -371,7 +419,7 @@ describe('the sounds a play asks for', () => {
       return driven(
         play,
         () => ({}),
-        0.5,
+        3.5,
         (now) => !!now.tp,
       );
     };
