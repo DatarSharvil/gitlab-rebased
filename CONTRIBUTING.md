@@ -120,12 +120,7 @@ needs `pnpm astro:build && pnpm service:build` first. It serves on 4321, so stop
 with `docker compose stop rebased`, and it needs its browser once: `pnpm exec playwright install chromium`.
 
 To see a change to how a page looks, `pnpm storybook` shows each level of the homepage run, the
-run whole, and each Rebased and service component in its states, light and dark, and
-`pnpm service:gallery` shows each service page in every state it can be in, light and dark:
-signed out and in, each step of a run, the unlock and operator pages' outcomes, a missing report.
-It answers the pages' own requests, so it needs only the store and `pnpm service:build`, and leaves
-port 4321 free. Open `tmp/service-gallery/index.html` to look through them, and run it on main as
-well to compare.
+run whole, and each Rebased and service component in its states, light and dark.
 
 ## Working on data handling
 

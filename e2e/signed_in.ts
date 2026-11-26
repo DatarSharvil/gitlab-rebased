@@ -41,11 +41,8 @@ const AN_HOUR_MS = 3_600_000;
 
 export const anOperatorsSession = () => aSession(AN_OPERATOR, AN_HOUR_MS);
 
-export const asAnOperator = (context: BrowserContext, baseURL: string) =>
-  signedIn(context, baseURL, AN_OPERATOR, AN_HOUR_MS);
-
 export const unlocked = async (page: Page, baseURL: string) => {
-  await asAnOperator(page.context(), baseURL);
+  await signedIn(page.context(), baseURL, AN_OPERATOR, AN_HOUR_MS);
   await page.goto(`${baseURL}/operator`, { waitUntil: 'load' });
   await page.getByLabel('Password').fill(GATE_PASSWORD);
   await page.getByRole('button', { name: 'Unlock' }).click();

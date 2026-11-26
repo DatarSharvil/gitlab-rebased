@@ -12,3 +12,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const RefusedByGitLab: Story = {
+  beforeEach: () => {
+    const before = location.href;
+    const refused = new URL(before);
+
+    refused.searchParams.set('error', 'access_denied');
+    history.replaceState(history.state, '', refused);
+    return () => history.replaceState(history.state, '', before);
+  },
+};
