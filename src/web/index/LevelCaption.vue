@@ -9,13 +9,15 @@ const {
   done,
   counted = undefined,
   read = [],
-} = defineProps<{ story: StoryLevel; done: boolean; counted?: number; read?: readonly ReadLine[] }>();
+  shown = Number.POSITIVE_INFINITY,
+} = defineProps<{ story: StoryLevel; done: boolean; counted?: number; read?: readonly ReadLine[]; shown?: number }>();
 
 const FLIGHT = { duration: 600, easing: 'steps(10, end)' } as const;
 const MANY = 6;
 
 const caption = computed(() => captionOf(story, done, counted));
 const moment = computed(() => (done ? caption.value.moment : []));
+const momentListed = computed(() => moment.value.length > 0 && shown > read.length);
 
 const list = useTemplateRef<HTMLUListElement>('list');
 const flown = new Set<string>();
@@ -57,7 +59,7 @@ const flashed = computed(() => (headlineLands(story) ? landed.value : 0));
 </script>
 
 <template>
-  <div class="caption" :class="{ listed: moment.length > 0 }">
+  <div class="caption" :class="{ listed: momentListed }">
     <p class="eyebrow">
       <i>{{ padded(story.hud.number) }}</i><span>{{ captionTitle(story) }}</span><small>{{ story.about }}</small
       ><em v-if="story.code">{{ story.code }}</em>
@@ -69,10 +71,10 @@ const flashed = computed(() => (headlineLands(story) ? landed.value : 0));
       <CaptionPhrases :phrases="caption.counter" />
     </p>
     <ul v-if="read.length || moment.length" ref="list" :class="['read', { many: read.length + 1 > MANY }]">
-      <li v-for="line in read" :key="line.id" :data-id="line.id">
+      <li v-for="(line, index) in read" :key="line.id" :data-id="line.id" :class="{ cut: index >= shown }">
         <CaptionPhrases :phrases="[{ text: line.text, key: !!line.key, dim: false, href: line.href }]" />
       </li>
-      <li v-if="moment.length" class="moment"><CaptionPhrases :phrases="moment" /></li>
+      <li v-if="moment.length" :class="['moment', { cut: !momentListed }]"><CaptionPhrases :phrases="moment" /></li>
     </ul>
   </div>
 </template>
@@ -83,14 +85,10 @@ const flashed = computed(() => (headlineLands(story) ? landed.value : 0));
   z-index: 4;
   left: max(28px, 5vw);
   top: calc(15vh + var(--st));
-  width: fit-content;
-  max-width: min(44vw, 640px);
+  width: min(44vw, 640px);
   pointer-events: none;
   color: var(--fg);
   animation: caption-in 0.32s steps(4) both;
-  margin: -12px 0 0 -14px;
-  padding: 12px 14px 14px;
-  background: rgba(11, 12, 34, 0.8);
 }
 .eyebrow {
   display: flex;
@@ -166,9 +164,6 @@ p.counter {
   list-style: none;
   font: 500 13px / 1.5 var(--f-mono);
   letter-spacing: 0.02em;
-  text-shadow:
-    0 1px 0 rgba(11, 12, 34, 0.6),
-    0 0 10px rgba(11, 12, 34, 0.6);
 }
 .read.many {
   max-width: none;
@@ -176,10 +171,19 @@ p.counter {
   column-gap: 24px;
 }
 .read li {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: calc(100% + 6px);
+  margin-left: -6px;
+  padding: 0 6px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   break-inside: avoid;
+  background: rgba(11, 12, 34, 0.8);
+}
+.read li.cut {
+  visibility: hidden;
 }
 .read li.moment {
   column-span: all;
@@ -246,7 +250,7 @@ p.counter.step :deep(b) {
   .caption {
     left: 20px;
     right: 20px;
-    max-width: none;
+    width: auto;
     top: calc(84px + var(--st));
   }
   .eyebrow {
@@ -279,7 +283,7 @@ p.counter.step :deep(b) {
     left: max(18px, var(--sl));
     right: auto;
     top: calc(42px + var(--st));
-    max-width: min(48vw, 420px);
+    width: min(48vw, 420px);
   }
   .eyebrow {
     margin-bottom: 6px;

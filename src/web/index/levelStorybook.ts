@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
+import { KEPT_CLEAR } from '../testing/visualShots';
 import { FIXTURE_INSTANCE, FIXTURE_YEAR, FIXTURES, type StoryFixture } from './figureFixtures';
 import { LEVEL_PLANS } from './game/levelPlans';
 import { MOMENTS, type Moment } from './game/playLevel';
@@ -12,6 +13,10 @@ import { seenBy } from './storyLevels';
 export interface LevelArgs {
   moment: Moment;
 }
+
+export const keptClearOf = (game: unknown) => {
+  if (game) Reflect.set(window, KEPT_CLEAR, () => (game as { keptClear: () => unknown }).keptClear());
+};
 
 export const levelMeta = (id: LevelId): Meta<LevelArgs> => ({
   parameters: { layout: 'fullscreen' },
@@ -31,6 +36,7 @@ export const levelMeta = (id: LevelId): Meta<LevelArgs> => ({
     const { build, route } = LEVEL_PLANS[id];
     return () =>
       h(StoryGame, {
+        ref: keptClearOf,
         key: args.moment,
         story,
         level: build(story, plan.context),
