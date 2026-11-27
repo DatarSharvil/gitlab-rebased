@@ -107,6 +107,7 @@ export interface StoryFigures {
   dailyContributions: number[];
   hourly: number[];
   projectMerges: ProjectMerges[];
+  groupMerges: GroupMerges[];
   medianMergeHours: number | null;
   monthlyMerges: number[];
   longestStreak: { days: number; from: string; to: string } | null;
@@ -144,6 +145,29 @@ interface ProjectMerges {
   merged: number;
   path: string | null;
 }
+
+interface GroupMerges {
+  group: string;
+  merged: number;
+  monthly: number[];
+}
+
+const groupMergesOf = (
+  merged: readonly { projectFullPath: string; mergedAt?: string | null }[],
+  username: string,
+): GroupMerges[] => {
+  const groups = new Map<string, number[]>();
+  for (const { projectFullPath, mergedAt } of merged) {
+    const [group] = (projectFullPath || '').split('/');
+    if (!group || !mergedAt || group === username) continue;
+    const monthly = groups.get(group) ?? Array.from({ length: 12 }, () => 0);
+    monthly[Number(mergedAt.slice(5, 7)) - 1] += 1;
+    groups.set(group, monthly);
+  }
+  return [...groups]
+    .map(([group, monthly]) => ({ group, merged: monthly.reduce((sum, count) => sum + count, 0), monthly }))
+    .sort((a, b) => b.merged - a.merged || a.group.localeCompare(b.group));
+};
 
 const byMergesThenName = (a: ProjectMerges, b: ProjectMerges): number =>
   b.merged - a.merged ||
@@ -310,6 +334,7 @@ export const storyFigures = ({ sources, year, asOf, merged, withheld }: StoryYea
         return { name, merged: count, path };
       })
       .sort(byMergesThenName),
+    groupMerges: groupMergesOf(publicMerged, username),
     medianMergeHours: mergeHoursThisYear.length > 0 ? median(mergeHoursThisYear) : null,
     monthlyMerges: monthly.mergeRequestsMerged,
     longestStreak: streak.longest.days > 0 ? streak.longest : null,

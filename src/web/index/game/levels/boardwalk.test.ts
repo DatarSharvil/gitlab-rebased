@@ -67,6 +67,22 @@ describe('Boardwalk', () => {
     );
   });
 
+  it('links each month it names to the list the story gives it, and leaves a month with none unlinked', () => {
+    const lines = [1, 3, 4];
+    const monthLabels = ['Jan · 1 change', 'Feb · 2 changes', 'Mar · 1 change'];
+    const monthHrefs = ['https://gitlab.example/groups/a/-/merge_requests?jan', null, 'https://gitlab.example/mar'];
+    const story = storyOf(5, 1, lines);
+    const level = boardwalk({
+      ...story,
+      objects: { planks: { per: 1, count: 5, monthLines: lines, monthLabels, monthHrefs } },
+    });
+    const play = playLevel(level, boardwalkRoute(), 40);
+
+    expect(play.labels.map(({ text, href }) => [text, href ?? null])).toEqual(
+      monthLabels.map((label, k) => [label, monthHrefs[k]]),
+    );
+  });
+
   it('hangs a lamp at each month line and leaves a gap there to jump', () => {
     const story = SHAPES['a guardian’s year'];
     const level = boardwalk(story);
