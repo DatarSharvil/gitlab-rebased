@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { issueEpicHighlights, itemTotals, type StatsEpic, type StatsIssue, topLabels } from './issueEpicStats';
+import {
+  issueEpicHighlights,
+  itemTotals,
+  openedAndClosed,
+  type StatsEpic,
+  type StatsIssue,
+  topLabels,
+} from './issueEpicStats';
 
 const countedIssue = {
   issueTypes: ['Authored' as const],
@@ -57,6 +64,43 @@ describe('itemTotals', () => {
       assigned: 1,
       places: 2,
     });
+  });
+});
+
+describe('openedAndClosed', () => {
+  it('counts each record once in the month it was opened, split by whether it is closed now', () => {
+    const records = [
+      listedIssue({ issueTypes: ['Authored', 'Assigned'], state: 'closed' }),
+      redactedIssue({ issueTypes: ['Assigned'] }),
+      listedIssue({ createdAt: '2024-11-02T00:00:00Z', state: 'closed' }),
+    ];
+
+    const figure = openedAndClosed(records, 'monthly');
+
+    expect(figure?.categories).toHaveLength(12);
+    expect(figure?.data).toStrictEqual({
+      closed: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0],
+      open: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    });
+  });
+
+  it('counts each record in its milestone, and leaves one without a milestone out', () => {
+    const records = [
+      listedIssue({ milestone: '17.10', state: 'closed' }),
+      listedIssue({ milestone: '17.2' }),
+      listedIssue({ milestone: '17.2', state: 'closed' }),
+      listedIssue({ milestone: null }),
+    ];
+
+    expect(openedAndClosed(records, 'milestone')).toStrictEqual({
+      categories: ['17.2', '17.10'],
+      data: { closed: [1, 1], open: [1, 0] },
+    });
+  });
+
+  it('has nothing to plot when no record falls in a period', () => {
+    expect(openedAndClosed([], 'monthly')).toBeUndefined();
+    expect(openedAndClosed([listedIssue({ milestone: null })], 'milestone')).toBeUndefined();
   });
 });
 

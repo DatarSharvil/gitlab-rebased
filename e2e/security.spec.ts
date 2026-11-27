@@ -154,6 +154,111 @@ test.describe('the images a page loads', () => {
   });
 });
 
+const AN_OWNER = { account: 8_100_022, username: 'rebased-backdrop-owner' };
+
+const AN_OWNER_HERE = { account: 8_100_024, username: 'rebased-backdrop-owner-here' };
+
+const backdropLoads = () => {
+  const backdrop = document.getElementById('gate-backdrop');
+  const url = /^url\("(blob:[^"]+)"\)$/.exec(backdrop ? getComputedStyle(backdrop).backgroundImage : '')?.[1];
+  if (!url) return Promise.resolve('no still drawn');
+
+  return new Promise<string>((done) => {
+    const image = new Image();
+    image.onload = () => done('loaded');
+    image.onerror = () => done('refused');
+    image.src = url;
+  });
+};
+
+test.describe('the still of the gate field the dashboard stands on', () => {
+  let at = '';
+  let here = '';
+
+  test.beforeAll(async () => {
+    const seeded = await theLastLoaded();
+
+    await storedAs(seeded, { ...AN_OWNER, years: [seeded.year] });
+    await storedAs(seeded, {
+      ...AN_OWNER_HERE,
+      years: [seeded.year],
+      provenance: { ...seeded.provenance, instanceUrl: instanceUrl() },
+    });
+    at = `/${AN_OWNER.username}/${seeded.year}`;
+    here = `/${AN_OWNER_HERE.username}/${seeded.year}`;
+  });
+
+  test('loads on a dashboard opened at its address', async ({ page }) => {
+    const problems = await watching(page);
+
+    await page.goto(pageHref(at, 'dashboard'), { waitUntil: 'load' });
+
+    await expect.poll(() => page.evaluate(backdropLoads)).toBe('loaded');
+    expect(problems).toEqual([]);
+  });
+
+  test('loads on a dashboard of a year from this instance, the router keeping the home page’s policy', async ({
+    page,
+    baseURL,
+  }) => {
+    await signedIn(page.context(), baseURL ?? '', AN_OWNER_HERE, HOUR_MS);
+    const problems = await watching(page);
+
+    await page.goto('/', { waitUntil: 'load' });
+    await page.evaluate(() => Reflect.set(window, 'notReloaded', true));
+    await page.getByRole('link', { name: /^Open / }).click();
+    await page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Dashboard' }).click();
+    await expect(page).toHaveURL(new RegExp(`${pageHref(here, 'dashboard')}$`));
+
+    expect(await page.evaluate(() => Reflect.get(window, 'notReloaded')), 'a page the router swapped in').toBe(true);
+    await expect.poll(() => page.evaluate(backdropLoads)).toBe('loaded');
+    expect(
+      problems.filter((problem) => /refused blob:|image 'blob:/.test(problem)),
+      'the fixture’s other images name gitlab.com, whatever instance the year is stored under',
+    ).toEqual([]);
+  });
+});
+
+const AN_OWNER_ELSEWHERE = { account: 8_100_023, username: 'rebased-owner-elsewhere' };
+
+test.describe('a year gathered on another instance than the service’s', () => {
+  let at = '';
+  let elsewhere = '';
+
+  test.beforeAll(async () => {
+    const seeded = await theLastLoaded();
+    const report = seeded.report as { user_info: object };
+
+    elsewhere = new URL(seeded.provenance.instanceUrl).origin;
+    await storedAs(
+      { ...seeded, report: { ...report, user_info: { ...report.user_info, avatarUrl: `${elsewhere}/subject.png` } } },
+      { ...AN_OWNER_ELSEWHERE, years: [seeded.year] },
+    );
+    at = `/${AN_OWNER_ELSEWHERE.username}/${seeded.year}`;
+  });
+
+  test('loads every image of the dashboard reached from the home page through the year', async ({ page, baseURL }) => {
+    expect(elsewhere, 'the seeded year is from the service’s own instance').not.toBe(new URL(instanceUrl()).origin);
+    await signedIn(page.context(), baseURL ?? '', AN_OWNER_ELSEWHERE, HOUR_MS);
+    const fetched: string[] = [];
+    await page.route(`${elsewhere}/**`, (route) => {
+      fetched.push(route.request().url());
+      return route.fulfill({ status: 404 });
+    });
+    const problems = await watching(page);
+
+    await page.goto('/', { waitUntil: 'load' });
+    await page.getByRole('link', { name: /^Open / }).click();
+    await page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Dashboard' }).click();
+    await expect(page).toHaveURL(new RegExp(`${pageHref(at, 'dashboard')}$`));
+    await expect.poll(() => page.evaluate(paintedIslands), { timeout: 20_000 }).toBeGreaterThan(0);
+
+    await expect.poll(() => fetched.length, 'an image from the year’s instance, asked for').toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(backdropLoads)).toBe('loaded');
+    expect(problems).toEqual([]);
+  });
+});
+
 test.describe('what every response carries', () => {
   test('answers every response, endpoints and errors included, with the security headers', async ({ request }) => {
     const at = await subject();

@@ -32,9 +32,11 @@ const privateLine = computed(() => {
     <CapabilityNotice v-if="!figures" capability="achievements" />
 
     <template v-else>
-      <div
+      <RebasedCard
         v-if="figures.contributorLevel"
-        class="gl-mb-5 gl-flex gl-flex-wrap gl-items-baseline gl-gap-x-3 gl-gap-y-1 gl-rounded-base gl-bg-subtle gl-p-4"
+        variant="subtle"
+        padding="compact"
+        class="gl-mb-5 gl-flex gl-flex-wrap gl-items-baseline gl-gap-x-3 gl-gap-y-1"
       >
         <span class="gl-text-lg gl-leading-24 gl-font-bold gl-text-strong"
           >Level {{ figures.contributorLevel.level }} Contributor</span
@@ -42,7 +44,7 @@ const privateLine = computed(() => {
         <span class="gl-text-sm gl-text-subtle">
           Contributor level held since {{ formatDay(figures.contributorLevel.awardedAt) }}
         </span>
-      </div>
+      </RebasedCard>
 
       <ul v-if="figures.achievements.length" class="gl-grid gl-grid-cols-1 md:gl-grid-cols-2 gl-gap-5">
         <li
@@ -73,7 +75,7 @@ const privateLine = computed(() => {
                 :href="`${instanceUrl}/${achievement.groupFullPath}`"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="gl-text-link hover:gl-underline"
+                class="kit-link"
                 >{{
                   achievement.groupFullPath
                 }}</a

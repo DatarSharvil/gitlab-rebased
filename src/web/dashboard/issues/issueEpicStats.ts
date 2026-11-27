@@ -49,16 +49,27 @@ export const itemTotals = (items: StatsItem[]) => ({
   blocking: count(items, (item) => isIssue(item) && item.hasBlockingIssues),
 });
 
+const periodOf = (view: TrendView) => ({
+  view,
+  dateOf: (item: StatsItem) => item.createdAt,
+  milestoneOf: (item: StatsItem) => (isIssue(item) ? item.milestone : null),
+});
+
 export const issueEpicTrend = (items: StatsItem[], view: TrendView, withAssigned: boolean) => {
   const authored = items.filter(inRole('Authored'));
-  const reading = {
-    view,
-    dateOf: (item: StatsItem) => item.createdAt,
-    milestoneOf: (item: StatsItem) => (isIssue(item) ? item.milestone : null),
-  };
+  const reading = periodOf(view);
   return withAssigned
     ? trendSeries({ authored, assigned: items.filter(inRole('Assigned')) }, reading)
     : trendSeries({ authored }, reading);
+};
+
+export const openedAndClosed = (items: StatsItem[], view: TrendView) => {
+  const closed = (item: StatsItem) => item.state === 'closed';
+  const figure = trendSeries(
+    { closed: items.filter(closed), open: items.filter((item) => !closed(item)) },
+    periodOf(view),
+  );
+  return [...figure.data.closed, ...figure.data.open].some(Boolean) ? figure : undefined;
 };
 
 export const topLabels = (items: StatsItem[]): [string, number][] => {

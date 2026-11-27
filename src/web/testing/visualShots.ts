@@ -7,7 +7,17 @@ export interface StorybookIndex {
   >;
 }
 
-const SHOT = ['Levels/', 'Service/surface/StorySurface'];
+const SHOT = ['Levels/', 'Service/surface/StorySurface', 'Dashboard'];
+
+const SHOT_PAGES = [
+  'service-index-signincard--signed-in-years-held',
+  'service-authorised-authorisingviewer--default',
+  'service-bugrun-playbugrun--signed-out',
+  'service-bugrun-leaderboardpage--many-pages',
+  'service-report-noreportmessage--default',
+  'service-operator-operatorforms--default',
+  'service-operator-unlockform--default',
+];
 
 export const LIVE = 'live';
 
@@ -17,8 +27,10 @@ export const visualShots = (...indices: readonly StorybookIndex[]): string[] =>
       indices.flatMap((index) =>
         Object.values(index.entries)
           .filter(
-            ({ type, title, tags = [] }) =>
-              type === 'story' && SHOT.some((prefix) => title.startsWith(prefix)) && !tags.includes(LIVE),
+            ({ type, id, title, tags = [] }) =>
+              type === 'story' &&
+              (SHOT.some((prefix) => title.startsWith(prefix)) || SHOT_PAGES.includes(id)) &&
+              !tags.includes(LIVE),
           )
           .map(({ id }) => id),
       ),

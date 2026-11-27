@@ -43,14 +43,6 @@ export const Padding: Story = {
     ]),
 };
 
-export const Radius: Story = {
-  render: (args) =>
-    grid([
-      { ...args, radius: 'xl', default: 'Extra large radius, the default variant’s' },
-      { ...args, radius: 'lg', default: 'Large radius, every other variant’s' },
-    ]),
-};
-
 export const Header: Story = {
   render: ({ default: text, ...args }) => ({
     setup: () => () =>

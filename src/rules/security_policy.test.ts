@@ -40,6 +40,18 @@ const STORYBOOK_ONLY = /\.stories\.ts$|\/figureFixtures\.ts$/;
 /** A `data:` image, as a URL a page loads or a CSS `url()`. */
 const DATA_IMAGE = /data:image\//;
 
+const DRAWN_IMAGES = 'src/service/securing/drawnImages.ts';
+
+const ROUTED = /\bimport Layout from '~\/web\/layouts\/Layout\.astro'/;
+
+const ALLOWS_DRAWN_IMAGES = /\ballowImagesDrawnHere\s*\(/;
+
+const PAGE_POLICY = 'src/service/securing/pagePolicy.ts';
+
+const RECORDS_ITS_POLICY = /\brecorded\s*\(\s*Astro\.csp\s*\)/g;
+
+const HANDS_LAYOUT_ITS_POLICY = /<Layout\b[^>]*\spolicy=\{/;
+
 const MEASURED_ENV = {
   REBASED_GTM_CONTAINER_ID: 'GTM-NJXWQL',
   REBASED_ONETRUST_DOMAIN_ID: '7f944245-c5cd-4eed-a90e-dd955adfdd08',
@@ -61,7 +73,7 @@ const directives = (): readonly string[] => csp()?.directives ?? [];
 
 const widenedBy = (pattern: RegExp): string[] =>
   sourcesOf('service')
-    .filter(({ name, source }) => name !== MEASUREMENT && pattern.test(source))
+    .filter(({ name, source }) => name !== MEASUREMENT && name !== PAGE_POLICY && pattern.test(source))
     .map(({ name }) => name);
 
 const aMeasuredPage = (env: Record<string, string> = MEASURED_ENV) => {
@@ -156,6 +168,36 @@ describe('the policy the service answers with', () => {
         .filter(({ source }) => DATA_IMAGE.test(source))
         .map(({ name }) => name),
       "The service's img-src names no data:, so the browser refuses these images. Draw them as inline SVG or on a canvas.",
+    ).toEqual([]);
+  });
+
+  it('tells Layout every policy a routed page inserts, so the router loads a page whose policy differs in full', () => {
+    const routed = sourcesOf('routes').filter(({ source }) => ROUTED.test(source));
+
+    expect(routed.length, 'No route renders through Layout.').toBeGreaterThan(0);
+    expect(
+      routed
+        .filter(
+          ({ source }) =>
+            !HANDS_LAYOUT_ITS_POLICY.test(source) || source.replace(RECORDS_ITS_POLICY, '').includes('Astro.csp'),
+        )
+        .map(({ name }) => name),
+      `A browser holds a page to the policy it loaded with, and the router swaps the next page in under it. Insert into a route's policy only through recorded(Astro.csp) from ${PAGE_POLICY}, and hand Layout its record as policy, which the router compares.`,
+    ).toEqual([]);
+  });
+
+  it('lets every page the router hops between show the image the dashboard draws, so it hops rather than loads', () => {
+    const routes = sourcesOf('routes');
+
+    expect(
+      routes.filter(({ source }) => ROUTED.test(source) !== ALLOWS_DRAWN_IMAGES.test(source)).map(({ name }) => name),
+      `A route rendering through Layout without blob: in its img-src differs in policy from the dashboard, which the router then loads in full rather than carrying the gate field across: call allowImagesDrawnHere from ${DRAWN_IMAGES} in every such route, and in no other.`,
+    ).toEqual([]);
+    expect(
+      sourcesOf('service')
+        .filter(({ name, source }) => name !== DRAWN_IMAGES && /\bblob:/.test(source))
+        .map(({ name }) => name),
+      `These widen a policy to blob: beside ${DRAWN_IMAGES}.`,
     ).toEqual([]);
   });
 

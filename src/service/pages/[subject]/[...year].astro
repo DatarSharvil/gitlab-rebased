@@ -14,6 +14,8 @@ import { renderedPages } from '../../middleware';
 import { answerFor } from '../../report/answering';
 import NoReport from '../../report/NoReport.astro';
 import ViewerMenu from '../../report/ViewerMenu.vue';
+import { allowImagesDrawnHere } from '../../securing/drawnImages';
+import { recorded } from '../../securing/pagePolicy';
 
 const VIEWS = {
   '': StoryView,
@@ -40,14 +42,16 @@ for (const [name, value] of answer.headers) {
   Astro.response.headers.set(name, value);
 }
 
-const measurement = measured(Astro.csp);
+const policy = recorded(Astro.csp);
+const measurement = measured(policy);
 
 if (answer.kind === 'nothing') {
   Astro.response.status = 404;
 }
 
 if (answer.kind === 'page') {
-  allowAvatarsFrom(Astro.csp, application?.instanceUrl, answer.served.provenance.instanceUrl);
+  allowAvatarsFrom(policy, application?.instanceUrl, answer.served.provenance.instanceUrl);
+  allowImagesDrawnHere(policy);
   renderedPages.set(Astro.request, answer.page);
 }
 
@@ -67,6 +71,7 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
     instanceUrl={answer.served.provenance.instanceUrl}
     previewImage={answer.previewImage}
     edgeToEdge={View === StoryView}
+    policy={policy.record}
   >
     {measurement && <MeasurementTags slot="head" measured={measurement} />}
     {measurement && <CookiePreferences slot="foot" />}

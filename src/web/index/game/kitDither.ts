@@ -8,7 +8,9 @@ export const contextOf = (canvas: HTMLCanvasElement) => canvas.getContext('2d') 
 
 const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;
 
-export const bay = (x: number, y: number) => ((B4[(y & 3) * 4 + (x & 3)] ?? 0) + 0.5) / 16;
+export const bayerRank = (x: number, y: number): number => B4[(y & 3) * 4 + (x & 3)] ?? 0;
+
+export const bay = (x: number, y: number) => (bayerRank(x, y) + 0.5) / 16;
 
 export const B8: readonly (readonly number[])[] = Array.from({ length: 8 }, (_, y) =>
   Array.from({ length: 8 }, (_, x) => {

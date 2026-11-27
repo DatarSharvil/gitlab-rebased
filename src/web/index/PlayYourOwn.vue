@@ -33,6 +33,7 @@ const { pill } = defineProps<{
   background: var(--fg);
   color: #18171d;
   font: 500 14px / 1.3 var(--f-sans);
+  letter-spacing: normal;
   text-decoration: none;
 }
 .invite-pill:hover {

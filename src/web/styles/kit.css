@@ -1,0 +1,42 @@
+/* Light values are steps of https://builder-brand-b951d9.gitlab.io/chart-gallery/ ramps; dark ones are the run's. */
+:root {
+  --kit-scheme: light;
+  --kit-fg: #28272d;
+  --kit-fg2: #646163;
+  --kit-fg3: #a5a3a3;
+  --kit-line: #8a8888;
+  --kit-line-strong: #4d4b4e;
+  --kit-wash: rgba(24, 23, 29, 0.06);
+  --kit-ground: #ffffff;
+  --kit-panel: #ffffff;
+  --kit-acc: #c74816;
+  --kit-acc-hover: #9e3811;
+  --kit-on-acc: #ffffff;
+  --kit-danger: #de1d4b;
+  --kit-danger-hover: #ac203a;
+  --kit-info: #1f73ca;
+  --kit-success: #0d8070;
+  --kit-tier: #7862c8;
+}
+
+:root.gl-dark,
+.gl-dark-scope,
+.game-tokens {
+  --kit-scheme: dark;
+  --kit-fg: #f7f7f5;
+  --kit-fg2: rgba(247, 247, 245, 0.62);
+  --kit-fg3: rgba(247, 247, 245, 0.22);
+  --kit-line: rgba(247, 247, 245, 0.22);
+  --kit-line-strong: rgba(247, 247, 245, 0.62);
+  --kit-wash: rgba(247, 247, 245, 0.08);
+  --kit-ground: rgba(15, 14, 19, 0.8);
+  --kit-panel: #050408;
+  --kit-acc: #fb8017;
+  --kit-acc-hover: #f7b951;
+  --kit-on-acc: #18171d;
+  --kit-danger: #fc7988;
+  --kit-danger-hover: #ffafb8;
+  --kit-info: #64a7e9;
+  --kit-success: #35b597;
+  --kit-tier: #a997e1;
+}

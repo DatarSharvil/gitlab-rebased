@@ -7,9 +7,11 @@ defineProps<{ label: string; options: readonly FormSelectOption<Choice>[]; disab
 const selected = defineModel<Choice>({ required: true });
 
 const FORM_SELECT = [
-  'gl-appearance-none gl-w-full gl-h-7 gl-pl-4 gl-pr-8 gl-text-base gl-leading-20 gl-text-default gl-truncate gl-cursor-pointer',
-  'peer gl-border-1 gl-border-control gl-rounded-lg gl-bg-control-default focus-visible:gl-focus',
-  'disabled:gl-bg-control-disabled disabled:gl-text-disabled disabled:gl-cursor-not-allowed',
+  'gl-appearance-none gl-w-full gl-h-7 gl-pl-4 gl-pr-8 gl-truncate gl-cursor-pointer [color-scheme:var(--kit-scheme)]',
+  'gl-font-monospace gl-font-[500] text-[12px] leading-none tracking-[0.08em] text-(--kit-fg)',
+  'peer gl-border-1 rounded-none border-(--kit-line) bg-(--kit-ground) hover:border-(--kit-line-strong)',
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--kit-acc)',
+  'disabled:bg-transparent disabled:text-(--kit-fg3) disabled:border-(--kit-line) disabled:gl-cursor-not-allowed',
   'gl-transition-colors gl-duration-medium gl-ease',
 ].join(' ');
 </script>
@@ -22,7 +24,7 @@ const FORM_SELECT = [
     </select>
     <RebasedIcon
       name="chevron-down"
-      class="gl-absolute gl-right-3 gl-pointer-events-none gl-text-subtle peer-disabled:gl-text-disabled"
+      class="gl-absolute gl-right-3 gl-pointer-events-none text-(--kit-fg2) peer-disabled:text-(--kit-fg3)"
     />
   </label>
 </template>

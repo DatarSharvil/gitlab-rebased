@@ -7,9 +7,11 @@ import { formatFigure } from '../components/figureFormat';
 import { type MOMENTS, measure as measured } from '../components/measure';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
+import { ARCHETYPE_EMBLEM } from '../layouts/sharedElements';
 import type { ArchetypeFigures, ArchetypeKey } from './archetype';
 import { archetypePanel } from './archetypeCopy';
 import CaptionPhrases from './CaptionPhrases.vue';
+import { handOffLanding } from './cardLanding';
 import { LOOKS } from './game/end/archetypeLooks';
 import { bento } from './game/end/bento';
 import { ART_WINDOW, artChips, cardDrawing, cardLabel } from './game/end/cardDrawing';
@@ -37,7 +39,6 @@ import {
   sharedLink,
 } from './game/end/sharing';
 import GameLockup from './game/GameLockup.vue';
-import './game/gameButtons.css';
 import './game/gameTokens.css';
 import { controlFor } from './game/input';
 import { eo } from './game/kitPalette';
@@ -491,6 +492,7 @@ onMounted(async () => {
   );
   requestAnimationFrame(() => {
     on.value = true;
+    handOffLanding();
     if (!reduced.value) sounds.play(END_SOUNDS.tally);
   });
 });
@@ -539,7 +541,6 @@ onUnmounted(() => {
         <p class="body"><CaptionPhrases :phrases="copy.body" /></p>
         <p v-if="nextContributorLevelLink" class="nextcontributorlevel">
           <RebasedButton
-            class="glink"
             category="tertiary"
             :href="nextContributorLevelLink.href"
             target="_blank"
@@ -610,7 +611,7 @@ onUnmounted(() => {
               :height="CARD_MOTION.liveSize"
               aria-hidden="true"
               :hidden="!liveOn"
-              :style="CARD_MOTION.livePosition"
+              :style="[CARD_MOTION.livePosition, { viewTransitionName: ARCHETYPE_EMBLEM }]"
             />
             <div class="foil" aria-hidden="true" :style="{ '--fx': foil.x, '--fy': foil.y }" />
           </div>
@@ -638,7 +639,6 @@ onUnmounted(() => {
         <div class="actlinks">
           <RebasedButton
             v-if="offers('shareThis')"
-            class="glink"
             category="tertiary"
             :disabled="busy"
             :aria-expanded="sharingOpen"
@@ -648,7 +648,6 @@ onUnmounted(() => {
           </RebasedButton>
           <RebasedButton
             v-if="offers('save')"
-            class="glink"
             category="tertiary"
             title="PNG, 900 by 1240 at 2x"
             :disabled="busy"
@@ -658,17 +657,15 @@ onUnmounted(() => {
           </RebasedButton>
           <RebasedButton
             v-if="offers('archetypes')"
-            class="glink"
             category="tertiary"
             :aria-expanded="archOpen"
             @click="toggleArchetypes"
           >
             All archetypes
           </RebasedButton>
-          <RebasedButton class="glink" category="tertiary" @click="emit('menu')">Main menu</RebasedButton>
+          <RebasedButton category="tertiary" @click="emit('menu')">Main menu</RebasedButton>
           <RebasedButton
             v-if="dashboardHref"
-            class="glink"
             category="tertiary"
             :href="dashboardHref"
             @click="measured('dashboard_open', { content_type: 'dashboard' })"
@@ -681,7 +678,6 @@ onUnmounted(() => {
           <RebasedButton
             v-for="post in posts"
             :key="post.key"
-            class="glink"
             category="tertiary"
             :href="post.href"
             target="_blank"
@@ -690,17 +686,13 @@ onUnmounted(() => {
           >
             {{ post.label }}
           </RebasedButton>
-          <RebasedButton class="glink" category="tertiary" :disabled="busy" @click="copyTheLink"
-            >Copy link</RebasedButton
-          >
+          <RebasedButton category="tertiary" :disabled="busy" @click="copyTheLink">Copy link</RebasedButton>
           <small>To tag GitLab on LinkedIn, type @GitLab and pick it from the list.</small>
         </fieldset>
         <div v-if="archOpen" class="archpanel">
           <div class="archhead">
             <b>All six archetypes</b><span>{{ shown.sample ? 'previewing a sample card' : 'your card' }}</span>
-            <RebasedButton v-if="shown.sample" class="glink" category="tertiary" @click="view(null)">
-              Back to mine
-            </RebasedButton>
+            <RebasedButton v-if="shown.sample" category="tertiary" @click="view(null)"> Back to mine </RebasedButton>
           </div>
           <p class="archnote">Each year gets the archetype it stands out on most.</p>
           <ul class="archrow">
@@ -773,21 +765,9 @@ onUnmounted(() => {
   z-index: 2;
   min-height: 0;
   padding: 4px 6px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--fg2);
-  font: 500 10px / 1 var(--f-mono);
+  font-size: 10px;
   letter-spacing: 0.08em;
-}
-.endsound:hover {
-  background: transparent;
-  color: var(--fg);
-}
-.endsound:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 2px;
-  box-shadow: none;
+  text-decoration: none;
 }
 .endsound .state {
   display: inline-block;
@@ -1025,6 +1005,7 @@ h2 {
   border: 0;
   border-radius: 0;
   font: inherit;
+  letter-spacing: inherit;
   margin: 0;
 }
 .bento > .l {

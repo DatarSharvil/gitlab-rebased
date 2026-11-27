@@ -52,7 +52,7 @@ import {
   wipeField,
   wipeSurface,
 } from './game/wipe';
-import { useInvitation } from './invitation';
+import { useInvitation, useOwning } from './invitation';
 import LevelCard from './LevelCard.vue';
 import { levelKept, resumedAcross } from './leftLevel';
 import { runMemory } from './runMemory';
@@ -118,6 +118,7 @@ const sounds = runnerSounds();
 const { on: soundOn } = soundSwitch();
 watch(soundOn, (now) => sounds.mute(!now), { immediate: true });
 const invitation = useInvitation();
+const owning = useOwning();
 const board = useBoard();
 const memory = computed(() => runMemory(context.reader.username, context.gitlabYear)(yearPlan.value));
 const leftAt = ref<number>();
@@ -548,6 +549,7 @@ onUnmounted(() => {
       :username="context.reader.username"
       :finished="finished"
       :invitation="invitation"
+      :owned="owning"
       :from-level="held"
       :left="leftAt !== undefined && !yearPlan.sample"
       :years="years"

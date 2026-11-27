@@ -131,3 +131,9 @@ export const drawGate = (X: G2, gate: GateLogin, { T, still }: GateMoment) => {
   if (still ? gate.painted !== 'still' : !(gate.frames++ & 1) || gate.painted !== 'moving') paintBeam(gate, T, still);
   X.drawImage(gate.beam, 0, 0);
 };
+
+export const gateStill = (canvasOf: CanvasOf, W: number, H: number): HTMLCanvasElement => {
+  const frame = canvasOf(W, H);
+  drawGate(contextOf(frame), gateLogin(canvasOf, W, H), { T: 0, still: true });
+  return frame;
+};

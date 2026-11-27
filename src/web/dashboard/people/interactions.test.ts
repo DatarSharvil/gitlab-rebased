@@ -4,6 +4,7 @@ import {
   type InteractionSources,
   interactionPaths,
   interactions,
+  reciprocity,
   together,
 } from './interactions';
 
@@ -240,5 +241,46 @@ describe('together', () => {
       reviewsGiven: 0,
       conversations: 0,
     });
+  });
+});
+
+describe('reciprocity', () => {
+  it('sets the reviews the reader gave each collaborator against those they received, most traded first', () => {
+    const sources = interactionSources({
+      publicAuthoredMergeRequests: [
+        authored('one', [], ['ada', 'bob']),
+        authored('two', [], ['ada']),
+        authored('three', [], ['ada'], 'acme/docs'),
+      ],
+      publicReviewedMergeRequests: [
+        reviewed('theirs', [], 'ada'),
+        reviewed('cyd', [], 'cyd'),
+        reviewed('cyd2', [], 'cyd'),
+      ],
+    });
+
+    expect(reciprocity(sources, 'reader')).toEqual([
+      { username: 'ada', given: 1, received: 3 },
+      { username: 'cyd', given: 2, received: 0 },
+      { username: 'bob', given: 0, received: 1 },
+    ]);
+  });
+
+  it('leaves out the reader and bots, either way round', () => {
+    const sources = interactionSources({
+      publicAuthoredMergeRequests: [authored('mine', [], ['reader', 'gitlab-bot', 'project_7_bot', 'GitLabDuo'])],
+      publicReviewedMergeRequests: [reviewed('own', [], 'reader'), reviewed('bot', [], 'gitlab-dependency-update-bot')],
+    });
+
+    expect(reciprocity(sources, 'reader')).toEqual([]);
+  });
+
+  it('orders collaborators who traded as many reviews by name', () => {
+    const sources = interactionSources({
+      publicAuthoredMergeRequests: [authored('one', [], ['zed'])],
+      publicReviewedMergeRequests: [reviewed('theirs', [], 'amy')],
+    });
+
+    expect(reciprocity(sources, 'reader').map(({ username }) => username)).toEqual(['amy', 'zed']);
   });
 });

@@ -1,17 +1,16 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { invitationFor, invite, pillOf, useInvitation } from './invitation';
+import { meet, pillOf, readerOf, useInvitation, useOwning } from './invitation';
 
-describe('who a page invites to play their own', () => {
-  it('invites a signed-out reader to the service home', () => {
-    expect(invitationFor('alice', undefined)).toEqual({ href: '/' });
+describe('who reads a page', () => {
+  it.each([
+    ['nobody signed in', undefined],
+    ['somebody else signed in', { username: 'bob' }],
+  ])('is a visitor with %s', (_case, viewer) => {
+    expect(readerOf('alice', viewer)).toBe('visitor');
   });
 
-  it('invites a signed-in reader whose page it is not', () => {
-    expect(invitationFor('alice', { username: 'bob' })).toEqual({ href: '/' });
-  });
-
-  it('invites no one to their own page, however they spell their name', () => {
-    expect(invitationFor('alice', { username: 'Alice' })).toBeUndefined();
+  it('is its owner when they are signed in, however they spell their name', () => {
+    expect(readerOf('alice', { username: 'Alice' })).toBe('owner');
   });
 });
 
@@ -25,18 +24,31 @@ describe('the pill a page draws', () => {
   });
 });
 
-describe('the invitation one island hands another', () => {
-  afterEach(() => invite(undefined));
+describe('the reader one island hands another', () => {
+  afterEach(() => meet(undefined));
 
-  it('is none until an island has asked who is reading, as on a fork where none does', () => {
+  it('invites no one and owns nothing until an island has asked who is reading, as on a fork where none does', () => {
     expect(useInvitation().value).toBeUndefined();
+    expect(useOwning().value).toBe(false);
   });
 
-  it('reaches a reader that started reading before it was written', () => {
-    const read = useInvitation();
+  it('invites a visitor to the home page, reaching a reader that started reading before it was written', () => {
+    const invitation = useInvitation();
+    const owning = useOwning();
 
-    invite({ href: '/' });
+    meet('visitor');
 
-    expect(read.value).toEqual({ href: '/' });
+    expect(invitation.value).toEqual({ href: '/' });
+    expect(owning.value).toBe(false);
+  });
+
+  it('marks the page owned for its owner, and invites them nowhere', () => {
+    const invitation = useInvitation();
+    const owning = useOwning();
+
+    meet('owner');
+
+    expect(invitation.value).toBeUndefined();
+    expect(owning.value).toBe(true);
   });
 });

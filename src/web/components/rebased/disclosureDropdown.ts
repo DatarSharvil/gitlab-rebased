@@ -7,18 +7,17 @@ export interface DisclosureItem {
 export type DisclosurePlacement = 'bottom-start' | 'bottom-end';
 
 export const DISCLOSURE_PANEL = [
-  'gl-min-w-15 gl-m-0 gl-p-2 gl-list-none gl-font-regular gl-font-normal gl-tracking-normal gl-text-left',
-  'gl-bg-dropdown gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-dropdown',
+  'gl-min-w-15 gl-m-0 gl-py-2 gl-px-0 gl-list-none gl-text-left',
+  'bg-(--kit-panel) gl-border-1 border-(--kit-line) rounded-none',
 ].join(' ');
 
 const DISCLOSURE_ITEM = [
-  'gl-flex gl-items-center gl-px-4 gl-py-3 gl-rounded-lg gl-whitespace-nowrap gl-no-underline',
-  'gl-text-base gl-leading-20 text-(--gl-dropdown-option-text-color-default)',
-  'hover:bg-(--gl-dropdown-option-background-color-unselected-hover) focus-visible:gl-focus gl-transition-colors',
+  'gl-flex gl-items-center gl-gap-3 gl-px-4 gl-py-3 gl-whitespace-nowrap gl-no-underline',
+  'gl-font-monospace gl-font-[500] text-[12px] leading-none tracking-[0.08em]',
+  "before:content-['▶'_/_''] before:text-[10px] before:text-(--kit-acc)",
+  'hover:bg-(--kit-wash) hover:text-(--kit-fg)',
+  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--kit-acc) gl-transition-colors',
 ].join(' ');
 
-const CURRENT =
-  'gl-font-bold bg-(--gl-dropdown-option-background-color-selected-default) hover:bg-(--gl-dropdown-option-background-color-selected-hover)';
-
 export const disclosureItemClasses = (current: boolean): string =>
-  current ? `${DISCLOSURE_ITEM} ${CURRENT}` : DISCLOSURE_ITEM;
+  `${DISCLOSURE_ITEM} ${current ? 'text-(--kit-fg)' : 'text-(--kit-fg2) before:invisible'}`;

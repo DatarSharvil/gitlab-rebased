@@ -32,11 +32,9 @@ const UNIT = 'gl-ml-2 gl-text-base gl-leading-20 gl-font-normal gl-text-subtle';
 </script>
 
 <template>
-  <RebasedCard variant="subtle" class="gl-text-center">
-    <p v-if="title" class="gl-mb-3 gl-text-base gl-leading-20 gl-text-subtle">{{ title }}</p>
-    <div
-      class="gl-flex gl-justify-center gl-items-baseline gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong"
-    >
+  <RebasedCard variant="subtle">
+    <p v-if="title" class="tile-label gl-mb-4 gl-text-subtle">{{ title }}</p>
+    <div class="tile-figure gl-flex gl-flex-wrap gl-items-baseline gl-text-strong">
       <CountUp v-if="counting" :end-val="value" :duration="2" :decimal-places="decimalPlaces" />
       <span v-else :class="{ 'gl-text-subtle': typeof value === 'string' }">{{ figure }}</span>
       <template v-if="unit">
@@ -45,7 +43,7 @@ const UNIT = 'gl-ml-2 gl-text-base gl-leading-20 gl-font-normal gl-text-subtle';
       </template>
       <span v-if="$slots.unit" :class="UNIT"><slot name="unit" /></span>
     </div>
-    <div v-if="description || $slots.description" class="gl-text-base gl-leading-20 gl-text-subtle">
+    <div v-if="description || $slots.description" class="gl-mt-3 gl-text-sm gl-text-subtle">
       <slot name="description">{{ description }}</slot>
     </div>
     <slot />

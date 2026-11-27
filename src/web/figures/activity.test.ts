@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type ActivitySources,
   activityDays,
+  contributionMix,
   dayPartOf,
   monthlyFigures,
   streakFigures,
@@ -104,16 +105,16 @@ describe('activityDays', () => {
   });
 });
 
-describe('activityDays, where the run read contributions', () => {
-  const contributed = (rows: [string, string][], items: ActivitySources = sources()) =>
-    sources({
-      ...items,
-      contributions: {
-        publicContributions: rows.map(([action, createdAt]) => ({ action, createdAt })),
-        privateContributions: [],
-      },
-    });
+const contributed = (rows: [string, string][], items: ActivitySources = sources()) =>
+  sources({
+    ...items,
+    contributions: {
+      publicContributions: rows.map(([action, createdAt]) => ({ action, createdAt })),
+      privateContributions: [],
+    },
+  });
 
+describe('activityDays, where the run read contributions', () => {
   it('counts a day with only a comment, or only a push, as active, and each action as one', () => {
     const actions = ['mergeRequestMerged', 'mergeRequestOpened', 'issueClosed', 'issueOpened', 'approved', 'commented', 'pushed', 'design']; // biome-ignore format: one action each
     const days = activityDays(contributed(actions.map((action, day) => [action, `2026-02-0${day + 1}T09:00:00Z`])), 2026); // biome-ignore format: one day each
@@ -385,5 +386,55 @@ describe('monthlyFigures', () => {
     const read = () => monthlyFigures(overTheYear, 2026);
 
     expect(under('UTC', read)).toEqual(under(WEST, read));
+  });
+});
+
+describe('contributionMix', () => {
+  it('counts pushes, comments, approvals and merges, and folds every other action into the rest', () => {
+    const year = contributed([
+      ['pushed', '2026-01-01T09:00:00Z'],
+      ['pushed', '2026-01-02T09:00:00Z'],
+      ['pushed', '2026-01-03T09:00:00Z'],
+      ['commented', '2026-02-01T09:00:00Z'],
+      ['commented', '2026-02-02T09:00:00Z'],
+      ['approved', '2026-03-01T09:00:00Z'],
+      ['mergeRequestMerged', '2026-04-01T09:00:00Z'],
+      ['mergeRequestOpened', '2026-04-01T08:00:00Z'],
+      ['issueOpened', '2026-05-01T09:00:00Z'],
+      ['design', '2026-06-01T09:00:00Z'],
+    ]);
+
+    expect(contributionMix(year, 2026)).toEqual([
+      { slice: 'pushed', contributions: 3 },
+      { slice: 'commented', contributions: 2 },
+      { slice: 'approved', contributions: 1 },
+      { slice: 'mergeRequestMerged', contributions: 1 },
+      { slice: 'rest', contributions: 3 },
+    ]);
+  });
+
+  it('counts private work and only the reported year', () => {
+    const year = sources({
+      contributions: {
+        publicContributions: [
+          { action: 'pushed', createdAt: '2025-12-31T23:00:00Z' },
+          { action: 'pushed', createdAt: '2026-01-01T00:00:00Z' },
+        ],
+        privateContributions: [{ action: 'pushed', createdAt: '2026-07-01T09:00:00Z' }],
+      },
+    });
+
+    expect(contributionMix(year, 2026)?.[0]).toEqual({ slice: 'pushed', contributions: 2 });
+  });
+
+  it('has no slice for an action the year lacks, and so nothing at all for an empty year', () => {
+    const commentsOnly = contributed([['commented', '2026-02-01T09:00:00Z']]);
+
+    expect(contributionMix(commentsOnly, 2026)).toEqual([{ slice: 'commented', contributions: 1 }]);
+    expect(contributionMix(contributed([['pushed', '2025-06-01T09:00:00Z']]), 2026)).toEqual([]);
+  });
+
+  it('has no mix where the run read no contributions, rather than an empty one', () => {
+    expect(contributionMix(everyEvent, 2026)).toBeNull();
   });
 });

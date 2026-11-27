@@ -137,18 +137,21 @@ describe('a report the service serves', () => {
     ).toEqual([OPERATING, QUEUE]);
   });
 
-  it('is what the layout names its subject, its year and its instance from', () => {
+  it('is what the layout names its subject, its year and its instance from, on a route serving one', () => {
     expect(sourceOf(LAYOUT)).not.toMatch(THE_RUNS_SUBJECT);
     const withheld = routes().flatMap(({ name, source }) => {
       const opening = RENDERS_THE_LAYOUT.exec(source)?.[0];
-      if (opening === undefined) return [];
+      if (opening === undefined || !SERVES_A_REPORT.test(source)) return [];
 
       return HANDED_OVER.filter((prop) => !new RegExp(`\\b${prop}=\\{`).test(opening)).map(
         (prop) => `${name}: ${prop}`,
       );
     });
 
-    expect(withheld).toEqual([]);
+    expect(
+      withheld,
+      'a route serving a report hands <Layout> what it served; only a page with no subject, like /, hands it none',
+    ).toEqual([]);
   });
 
   it('is rendered under that layout by every route that comes by one, or the route comes by none', () => {

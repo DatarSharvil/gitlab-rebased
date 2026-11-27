@@ -2,7 +2,9 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import EnterBar from '~/web/components/EnterBar.vue';
 import ArchetypeEmblem from '~/web/components/readerCard/ArchetypeEmblem.vue';
+import RebasedBadge from '~/web/components/rebased/RebasedBadge.vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
+import RebasedTextField from '~/web/components/rebased/RebasedTextField.vue';
 import { ARCHETYPE_TITLES } from '~/web/index/archetype';
 import type { Application } from '../authorising/authorisation';
 import { tab } from '../authorising/browser';
@@ -65,7 +67,7 @@ onMounted(() => {
 
     <form class="search" method="get" :action="LEADERBOARD_PATH" aria-label="Search the board" @submit="turnPage">
       <label class="gl-sr-only" for="board-search">Search usernames</label>
-      <input
+      <RebasedTextField
         id="board-search"
         v-model="search"
         class="field"
@@ -77,7 +79,7 @@ onMounted(() => {
         autocapitalize="off"
         spellcheck="false"
       />
-      <RebasedButton class="find" type="submit">Search</RebasedButton>
+      <RebasedButton type="submit">Search</RebasedButton>
     </form>
 
     <p v-if="board.kind === 'loading'" class="state" role="status">
@@ -91,15 +93,10 @@ onMounted(() => {
 
     <template v-else-if="board.kind === 'board'">
       <p v-if="place" class="place">
-        <RebasedButton
-          v-if="place.kind === 'placed'"
-          class="glink"
-          category="tertiary"
-          :href="place.at"
-          @click="turnPage"
+        <RebasedButton v-if="place.kind === 'placed'" category="tertiary" :href="place.at" @click="turnPage"
           >You’re #{{ place.rank }} with {{ SCORE.format(place.score) }}</RebasedButton
         >
-        <RebasedButton v-else class="glink" category="tertiary" :href="GAME_PATH"
+        <RebasedButton v-else category="tertiary" :href="GAME_PATH"
           >You’re not on the board yet. Play a round</RebasedButton
         >
       </p>
@@ -107,13 +104,11 @@ onMounted(() => {
       <p v-if="board.rows.length === 0" class="state">
         <template v-if="board.search">
           Nobody on the board matches “{{ board.search }}”.
-          <RebasedButton class="glink" category="tertiary" :href="LEADERBOARD_PATH" @click="turnPage"
-            >Show everyone</RebasedButton
-          >
+          <RebasedButton category="tertiary" :href="LEADERBOARD_PATH" @click="turnPage">Show everyone</RebasedButton>
         </template>
         <template v-else-if="board.place?.kind === 'unplaced'">
           Nobody is on the board yet.
-          <RebasedButton class="glink" category="tertiary" :href="GAME_PATH">Play a round to be first</RebasedButton>
+          <RebasedButton category="tertiary" :href="GAME_PATH">Play a round to be first</RebasedButton>
         </template>
         <template v-else>Nobody is on the board yet. A signed-in round puts you first.</template>
       </p>
@@ -143,7 +138,8 @@ onMounted(() => {
             </td>
             <th class="name" scope="row">
               <a v-if="row.profile" class="who" :href="row.profile">{{ row.username }}</a
-              ><template v-else>{{ row.username }}</template> <span v-if="row.yours" class="you">you</span>
+              ><template v-else>{{ row.username }}</template>
+              <RebasedBadge v-if="row.yours" variant="accent" class="you">you</RebasedBadge>
             </th>
             <td class="score">{{ SCORE.format(row.score) }}</td>
           </tr>
@@ -151,28 +147,16 @@ onMounted(() => {
       </table>
 
       <nav v-if="board.pages > 1" class="pager" aria-label="Pages of the board">
-        <RebasedButton
-          class="turn"
-          category="tertiary"
-          :href="board.previous"
-          :disabled="!board.previous"
-          @click="board.previous && turnPage()"
+        <RebasedButton :href="board.previous" :disabled="!board.previous" @click="board.previous && turnPage()"
           >Previous</RebasedButton
         >
         <span class="at">{{ twoDigits(board.page) }} / {{ twoDigits(board.pages) }}</span>
-        <RebasedButton
-          class="turn"
-          category="tertiary"
-          :href="board.next"
-          :disabled="!board.next"
-          @click="board.next && turnPage()"
-          >Next</RebasedButton
-        >
+        <RebasedButton :href="board.next" :disabled="!board.next" @click="board.next && turnPage()">Next</RebasedButton>
       </nav>
     </template>
 
     <p class="foot">
-      <RebasedButton class="glink" category="tertiary" :href="back">Back</RebasedButton>
+      <RebasedButton category="tertiary" :href="back">Back</RebasedButton>
     </p>
 
     <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
@@ -197,46 +181,6 @@ onMounted(() => {
 }
 .field {
   flex: 1 1 0;
-  min-width: 0;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--fg3);
-  border-radius: 0;
-  background: rgba(24, 23, 29, 0.9);
-  color: var(--fg);
-  font: 500 14px / 1 var(--f-mono);
-  letter-spacing: 0.04em;
-  appearance: none;
-}
-.field::placeholder {
-  color: var(--fg2);
-}
-.field:hover {
-  border-color: var(--fg2);
-}
-.field:focus-visible {
-  outline: 2px solid var(--gate-focus);
-  outline-offset: 2px;
-}
-.find {
-  height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 0;
-  background: var(--fg);
-  color: #18171d;
-  font: 500 14px / 1 var(--f-sans);
-}
-.find:hover {
-  background: #fff;
-  color: #18171d;
-}
-.find:focus-visible,
-.turn:focus-visible,
-.glink:focus-visible {
-  outline: 2px solid var(--gate-focus);
-  outline-offset: 2px;
-  box-shadow: none;
 }
 .state {
   display: flex;
@@ -334,11 +278,6 @@ onMounted(() => {
 }
 .you {
   margin-left: 10px;
-  padding: 2px 6px;
-  border: 1px solid var(--acc);
-  color: var(--acc);
-  font-size: 11px;
-  letter-spacing: 0.16em;
 }
 .place {
   margin: 0 0 14px;
@@ -350,26 +289,6 @@ onMounted(() => {
   gap: 12px;
   margin-top: 16px;
 }
-.turn {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--fg3);
-  border-radius: 0;
-  background: rgba(15, 14, 19, 0.8);
-  color: var(--fg);
-  font: 500 12px / 1 var(--f-mono);
-  letter-spacing: 0.08em;
-}
-.turn:hover {
-  border-color: var(--fg2);
-  background: rgba(15, 14, 19, 0.8);
-  color: var(--fg);
-}
-.turn[disabled] {
-  border-color: rgba(247, 247, 245, 0.08);
-  background: none;
-  color: var(--fg3);
-}
 .at {
   color: var(--fg2);
   font: 500 12px / 1 var(--f-mono);
@@ -379,22 +298,6 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   margin: 20px 0 0;
-}
-.glink {
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--fg2);
-  font: 500 12px / 1 var(--f-mono);
-  letter-spacing: 0.04em;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.glink:hover {
-  background: none;
-  color: var(--fg);
 }
 .failure {
   margin: 12px 0 0;
@@ -427,11 +330,6 @@ onMounted(() => {
   }
   25% {
     opacity: 0;
-  }
-}
-@media (pointer: coarse) {
-  .glink {
-    min-height: 44px;
   }
 }
 @media (max-width: 759px) {

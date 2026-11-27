@@ -45,29 +45,29 @@ export const Sizes: Story = {
       { ...args, default: 'Small', size: 'small' },
       { ...args, default: '', icon: 'filter', size: 'medium' },
       { ...args, default: '', icon: 'filter', size: 'small' },
+      { ...args, default: 'Medium tertiary', size: 'medium', category: 'tertiary' },
+      { ...args, default: 'Small tertiary', size: 'small', category: 'tertiary' },
     ]),
 };
 
-const CIRCLES = [
+const ACTIONS = [
   { icon: 'home', label: 'Rebased story' },
   { icon: 'dashboard', label: 'Dashboard' },
   { icon: 'moon', label: 'Switch to dark mode' },
 ] as const;
 
-export const Circle: Story = {
+export const IconsInTheActionBar: Story = {
   render: () => ({
     setup: () => () =>
       h(
         'div',
         { class: 'gl-flex gl-items-center gl-gap-3' },
-        CIRCLES.map(({ icon, label }) =>
-          h(RebasedButton, { size: 'circle', category: 'tertiary', icon, 'aria-label': label }),
-        ),
+        ACTIONS.map(({ icon, label }) => h(RebasedButton, { category: 'tertiary', icon, 'aria-label': label })),
       ),
   }),
 };
 
-export const CircleHoldingAnAvatar: Story = {
+export const HoldingAnAvatar: Story = {
   render: () => ({
     setup: () => () =>
       h(
@@ -76,7 +76,7 @@ export const CircleHoldingAnAvatar: Story = {
         ['ada.lovelace', 'grace_hopper'].map((entityName) =>
           h(
             RebasedButton,
-            { size: 'circle', category: 'tertiary', href: '#', 'aria-label': `${entityName} on GitLab` },
+            { category: 'tertiary', href: '#', 'aria-label': `${entityName} on GitLab` },
             { icon: () => h(RebasedAvatar, { entityName, size: 32 }) },
           ),
         ),

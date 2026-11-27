@@ -128,15 +128,15 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
 
     <p v-if="contributing && !asking && !loading" class="gl-mt-6 gl-text-sm gl-leading-20 text-(--mute)">
       {{ contributing.lead }}
-      <a
+      <RebasedButton
+        category="tertiary"
         :href="contributing.href"
         target="_blank"
         rel="noopener noreferrer"
-        class="gl-font-bold gl-text-link"
         @click="followContributing"
         >{{
           contributing.link
-        }}</a
+        }}</RebasedButton
       >
     </p>
 

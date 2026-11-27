@@ -1,21 +1,30 @@
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { computed, shallowRef, watch } from 'vue';
-import { type ChartColors, chartColors, chartTheme } from '../charts';
+import { computed } from 'vue';
+import { chartTheme, inkedCells, type Tile, tileWidth } from '../charts';
 import { useDarkMode } from './useDarkMode';
 
-const read = (): ChartColors =>
-  chartColors(
-    typeof document === 'undefined' ? { getPropertyValue: () => '' } : getComputedStyle(document.documentElement),
-  );
+const tiles = new Map<string, HTMLCanvasElement>();
 
-/** Canvas cannot read custom properties. */
+const paint = (tile: Tile): HTMLCanvasElement => {
+  const key = `${tile.preset}|${tile.color}|${tile.density}|${tile.cell}`;
+  const drawn = tiles.get(key);
+  if (drawn) return drawn;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = tileWidth(tile);
+  const context = canvas.getContext('2d');
+  if (context) {
+    context.fillStyle = tile.color;
+    for (const [x, y] of inkedCells(tile)) context.fillRect(x * tile.cell, y * tile.cell, tile.cell, tile.cell);
+  }
+  tiles.set(key, canvas);
+  return canvas;
+};
+
 export const useChart = (components: Parameters<typeof use>[0]) => {
   use(CanvasRenderer);
   use(components);
-  const colors = shallowRef(read());
-  watch(useDarkMode(), () => {
-    colors.value = read();
-  });
-  return { colors, theme: computed(() => chartTheme(colors.value)) };
+  const dark = useDarkMode();
+  const chart = computed(() => chartTheme(dark.value ? 'dark' : 'light', paint));
+  return { chart, theme: computed(() => chart.value.echarts) };
 };

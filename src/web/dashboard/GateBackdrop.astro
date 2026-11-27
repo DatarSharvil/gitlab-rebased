@@ -1,0 +1,16 @@
+---
+import './gateBackdrop.css';
+import { GATE_FIELD } from '../layouts/sharedElements';
+import { GATE_BACKDROP } from './gateBackdrop';
+---
+
+<div id={GATE_BACKDROP} style={`view-transition-name: ${GATE_FIELD}`} aria-hidden="true"></div>
+
+<script>
+  import { GATE_BACKDROP, paintGateBackdrop } from './gateBackdrop';
+
+  const paint = () => paintGateBackdrop(document.getElementById(GATE_BACKDROP));
+
+  paint();
+  document.addEventListener('astro:page-load', paint);
+</script>

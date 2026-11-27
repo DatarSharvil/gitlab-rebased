@@ -9,6 +9,8 @@ import { itemised } from '../projections/population';
 
 export type DashboardSection = 'activity' | 'mergeRequests' | 'issues' | 'code' | 'people' | 'yourYear';
 
+export const DASHBOARD_HEADLINE = 'view-title gl-text-strong';
+
 const SECTIONS: readonly DashboardSection[] = ['activity', 'mergeRequests', 'issues', 'code', 'people'];
 
 export interface YourYear {

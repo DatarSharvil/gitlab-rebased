@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedCard from '~/web/components/rebased/RebasedCard.vue';
+import RebasedLabel from '~/web/components/rebased/RebasedLabel.vue';
+import RebasedTextField from '~/web/components/rebased/RebasedTextField.vue';
 
 interface Props {
   passwordField: string;
@@ -12,23 +14,22 @@ const { passwordField, refused = false } = defineProps<Props>();
 
 <template>
   <RebasedCard class="gl-w-full gl-text-left">
-    <h1 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong">GitLab Rebased</h1>
+    <h1 class="gl-font-semibold text-[24px] leading-[1.15] tracking-[-0.03em] gl-text-strong">GitLab Rebased</h1>
 
     <form method="POST" class="gl-mt-5">
-      <label class="gl-block gl-text-base gl-leading-20 gl-font-semibold gl-text-default" :for="passwordField">
-        Password
-      </label>
-      <input
+      <RebasedLabel :for="passwordField" text="Password" />
+      <RebasedTextField
         :id="passwordField"
         :name="passwordField"
         type="password"
         autocomplete="current-password"
         required
-        class="gl-mt-3 gl-w-full gl-rounded-lg gl-border-1 gl-border-control-default gl-bg-control gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-text-strong focus-visible:gl-focus"
       />
       <RebasedButton type="submit" variant="confirm" class="gl-mt-5">Unlock</RebasedButton>
     </form>
 
-    <p v-if="refused" class="gl-mt-5 gl-text-sm gl-leading-16 gl-text-danger">That is not the password.</p>
+    <p v-if="refused" class="gl-mt-5 gl-font-monospace gl-font-[500] text-[12px] leading-[1.6] gl-text-danger">
+      That is not the password.
+    </p>
   </RebasedCard>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { HeatmapChart } from 'echarts/charts';
-import { GridComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
+import { GridComponent, TooltipComponent } from 'echarts/components';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import { useChart } from '../../components/composables/useChart';
@@ -10,7 +10,7 @@ import { type ActivitySources, weekdayFigures } from '../../figures/activity';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
-const { colors, theme } = useChart([HeatmapChart, TooltipComponent, GridComponent, VisualMapComponent]);
+const { chart, theme } = useChart([HeatmapChart, TooltipComponent, GridComponent]);
 
 type HeatmapCellParams = { value: [number, number, number] };
 
@@ -21,12 +21,13 @@ const figures = computed(() => weekdayFigures(props, props.gitlabYear));
 
 const maxValue = computed(() => Math.max(figures.value.peakCell, 1));
 
-const heatmapData = computed(() =>
-  figures.value.cells.map((cell) => ({
+const heatmapData = computed(() => {
+  const ramp = chart.value.ramp(7);
+  return figures.value.cells.map((cell) => ({
     value: [cell.slot, cell.weekday, cell.contributions],
-    label: { color: cell.contributions / maxValue.value < 0.5 ? colors.value.text : colors.value.surface },
-  })),
-);
+    itemStyle: chart.value.valueFill(cell.contributions / maxValue.value, ramp, { markPx: 22 }),
+  }));
+});
 
 const busiestDay = computed(() => days[figures.value.busiestWeekday.weekday]);
 
@@ -59,14 +60,6 @@ const chartOption = computed(() => ({
     axisLine: { show: false },
     axisTick: { show: false },
   },
-  visualMap: {
-    min: 0,
-    max: maxValue.value,
-    show: false,
-    inRange: {
-      color: colors.value.contribution,
-    },
-  },
   series: [
     {
       type: 'heatmap',
@@ -75,18 +68,12 @@ const chartOption = computed(() => ({
         show: true,
         formatter: (params: HeatmapCellParams) => (params.value[2] > 0 ? params.value[2] : ''),
         fontSize: 10,
+        color: chart.value.tokens.text,
       },
       emphasis: {
-        itemStyle: {
-          shadowBlur: 10,
-          shadowColor: colors.value.axisPointer,
-        },
+        itemStyle: { borderColor: chart.value.tokens.text, borderWidth: 1.5 },
       },
-      itemStyle: {
-        borderRadius: 4,
-        borderWidth: 2,
-        borderColor: colors.value.surface,
-      },
+      itemStyle: { borderColor: chart.value.tokens.card, borderWidth: 1 },
       animationDuration: 1500,
       animationEasing: 'elasticOut',
     },

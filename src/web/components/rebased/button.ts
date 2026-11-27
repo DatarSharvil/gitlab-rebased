@@ -1,34 +1,43 @@
 /** Confirm and danger come only as primary, the one way the app uses them. */
 export type ButtonVariant = 'default' | 'confirm' | 'danger';
 export type ButtonCategory = 'primary' | 'tertiary';
-export type ButtonSize = 'small' | 'medium' | 'circle';
+export type ButtonSize = 'small' | 'medium';
 
-const BASE =
-  'gl-inline-flex gl-items-center gl-justify-center gl-gap-2 gl-shrink-0 gl-border-1 gl-text-base gl-leading-16 gl-whitespace-nowrap gl-cursor-pointer focus-visible:gl-focus gl-transition-colors gl-duration-medium gl-ease';
+const BASE = [
+  'gl-inline-flex gl-items-center gl-justify-center gl-gap-2 gl-shrink-0 rounded-none',
+  'gl-font-monospace gl-font-[500] leading-none gl-whitespace-nowrap gl-cursor-pointer',
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--kit-acc)',
+  'gl-transition-colors gl-duration-medium gl-ease',
+].join(' ');
 
-const DISABLED =
-  'disabled:bg-(--gl-button-disabled-background-color) disabled:border-(--gl-button-disabled-border-color) disabled:text-(--gl-button-disabled-foreground-color) disabled:gl-cursor-not-allowed';
+const DISABLED = 'disabled:bg-transparent disabled:text-(--kit-fg3) disabled:gl-cursor-not-allowed';
 
 const SIZES = {
-  medium: { text: 'gl-rounded-lg gl-min-h-7 gl-min-w-7 gl-px-4', icon: 'gl-rounded-lg gl-h-7 gl-w-7' },
-  small: { text: 'gl-rounded-lg gl-min-h-6 gl-min-w-6 gl-px-3', icon: 'gl-rounded-lg gl-h-6 gl-w-6' },
-  circle: {
-    text: 'gl-rounded-full gl-h-7 gl-w-7 gl-overflow-hidden',
-    icon: 'gl-rounded-full gl-h-7 gl-w-7 gl-overflow-hidden',
+  medium: {
+    text: 'gl-border-1 gl-min-h-7 gl-px-4 text-[12px] tracking-[0.08em]',
+    icon: 'gl-border-1 gl-h-7 gl-w-7 gl-overflow-hidden',
+  },
+  small: {
+    text: 'gl-border-1 gl-min-h-6 gl-px-3 text-[11px] tracking-[0.08em]',
+    icon: 'gl-border-1 gl-h-6 gl-w-6 gl-overflow-hidden',
   },
 } as const;
 
+const LINK = {
+  medium: 'text-[12px] tracking-[0.04em] underline underline-offset-3 pointer-coarse:min-h-[44px]',
+  small: 'text-[11px] tracking-[0.04em] underline underline-offset-3 pointer-coarse:min-h-[44px]',
+} as const;
+
 const LOOKS = {
-  'default-primary':
-    'bg-(--gl-button-default-primary-background-color-default) border-(--gl-button-default-primary-border-color-default) text-(--gl-button-default-primary-foreground-color-default) hover:bg-(--gl-button-default-primary-background-color-hover) hover:border-(--gl-button-default-primary-border-color-hover) hover:text-(--gl-button-default-primary-foreground-color-hover) active:bg-(--gl-button-default-primary-background-color-active) active:border-(--gl-button-default-primary-border-color-active) active:text-(--gl-button-default-primary-foreground-color-active)',
-  'default-tertiary':
-    'bg-(--gl-button-default-tertiary-background-color-default) border-(--gl-button-default-tertiary-border-color-default) text-(--gl-button-default-tertiary-foreground-color-default) hover:bg-(--gl-button-default-tertiary-background-color-hover) hover:border-(--gl-button-default-tertiary-border-color-hover) hover:text-(--gl-button-default-tertiary-foreground-color-hover) active:bg-(--gl-button-default-tertiary-background-color-active) active:border-(--gl-button-default-tertiary-border-color-active) active:text-(--gl-button-default-tertiary-foreground-color-active)',
-  'confirm-primary':
-    'bg-(--gl-button-confirm-primary-background-color-default) border-(--gl-button-confirm-primary-border-color-default) text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) hover:border-(--gl-button-confirm-primary-border-color-hover) hover:text-(--gl-button-confirm-primary-foreground-color-hover) active:bg-(--gl-button-confirm-primary-background-color-active) active:border-(--gl-button-confirm-primary-border-color-active) active:text-(--gl-button-confirm-primary-foreground-color-active)',
-  'danger-primary':
-    'bg-(--gl-button-danger-primary-background-color-default) border-(--gl-button-danger-primary-border-color-default) text-(--gl-button-danger-primary-foreground-color-default) hover:bg-(--gl-button-danger-primary-background-color-hover) hover:border-(--gl-button-danger-primary-border-color-hover) hover:text-(--gl-button-danger-primary-foreground-color-hover) active:bg-(--gl-button-danger-primary-background-color-active) active:border-(--gl-button-danger-primary-border-color-active) active:text-(--gl-button-danger-primary-foreground-color-active)',
-  selected:
-    'bg-(--gl-button-selected-background-color-default) border-(--gl-button-selected-border-color-default) text-(--gl-button-selected-foreground-color-default) hover:bg-(--gl-button-selected-background-color-hover) hover:border-(--gl-button-selected-border-color-hover) hover:text-(--gl-button-selected-foreground-color-hover) active:bg-(--gl-button-selected-background-color-active) active:border-(--gl-button-selected-border-color-active) active:text-(--gl-button-selected-foreground-color-active)',
+  primary:
+    'border-(--kit-line) bg-(--kit-ground) text-(--kit-fg2) hover:border-(--kit-line-strong) hover:text-(--kit-fg) aria-expanded:border-(--kit-line-strong) aria-expanded:text-(--kit-fg) disabled:border-(--kit-line)',
+  tertiary: 'border-transparent bg-transparent text-(--kit-fg2) hover:bg-(--kit-wash) hover:text-(--kit-fg)',
+  link: 'bg-transparent text-(--kit-fg2) hover:text-(--kit-fg)',
+  confirm:
+    'border-(--kit-acc) bg-(--kit-acc) text-(--kit-on-acc) hover:border-(--kit-acc-hover) hover:bg-(--kit-acc-hover) disabled:border-(--kit-line)',
+  danger:
+    'border-(--kit-danger) bg-(--kit-danger) text-(--kit-on-acc) hover:border-(--kit-danger-hover) hover:bg-(--kit-danger-hover) disabled:border-(--kit-line)',
+  selected: 'border-(--kit-acc) bg-(--kit-ground) text-(--kit-fg) hover:text-(--kit-fg)',
 } as const;
 
 export const buttonClasses = ({
@@ -43,12 +52,10 @@ export const buttonClasses = ({
   size: ButtonSize;
   selected: boolean;
   iconOnly: boolean;
-}): string =>
-  [
-    BASE,
-    iconOnly ? SIZES[size].icon : SIZES[size].text,
-    LOOKS[
-      selected ? 'selected' : variant === 'default' ? (`default-${category}` as const) : (`${variant}-primary` as const)
-    ],
-    DISABLED,
-  ].join(' ');
+}): string => {
+  const quiet = variant === 'default' && category === 'tertiary';
+  const link = quiet && !iconOnly && !selected;
+  const look = selected ? 'selected' : variant !== 'default' ? variant : link ? 'link' : category;
+
+  return [BASE, iconOnly ? SIZES[size].icon : link ? LINK[size] : SIZES[size].text, LOOKS[look], DISABLED].join(' ');
+};

@@ -11,7 +11,7 @@ import { formatHour, hourBars } from './hourBars';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
-const { colors, theme } = useChart([BarChart, TooltipComponent, GridComponent]);
+const { chart, theme } = useChart([BarChart, TooltipComponent, GridComponent]);
 
 type AxisTooltipParams = { dataIndex: number; value: number }[];
 
@@ -66,11 +66,11 @@ const chartOption = computed(() => ({
   },
   series: [
     {
-      data: hourBars(figures.value.hourly, figures.value.busiestHour, colors.value),
+      data: hourBars(figures.value.hourly, figures.value.busiestHour, chart.value),
       type: 'bar',
       barWidth: '60%',
       itemStyle: {
-        borderRadius: [4, 4, 0, 0],
+        borderRadius: [2, 2, 0, 0],
       },
       animationDuration: 1500,
       animationEasing: 'elasticOut',
@@ -85,7 +85,7 @@ const chartOption = computed(() => ({
     description="When you're most productive, in your local time"
     class="gl-h-full gl-flex gl-flex-col"
   >
-    <RebasedCard variant="warning" radius="xl" class="gl-flex gl-items-center gl-gap-5 gl-mb-5">
+    <RebasedCard variant="warning" class="gl-flex gl-items-center gl-gap-5 gl-mb-5">
       <template v-if="busiest">
         <div class="gl-text-size-h1-xl gl-leading-42">{{ busiest.part.icon }}</div>
         <div>
@@ -110,10 +110,10 @@ const chartOption = computed(() => ({
       </div>
 
       <div class="gl-grid gl-grid-cols-4 gl-gap-3 gl-mt-5">
-        <div v-for="part in parts" :key="part.name" class="gl-text-center gl-p-3 gl-rounded-lg gl-bg-strong">
+        <RebasedCard v-for="part in parts" :key="part.name" variant="subtle" padding="compact" class="gl-text-center">
           <div class="gl-text-500-fixed gl-leading-28 gl-mb-2">{{ part.icon }}</div>
           <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">{{ part.contributions }}</div>
-        </div>
+        </RebasedCard>
       </div>
     </template>
   </RebasedCard>

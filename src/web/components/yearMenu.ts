@@ -1,3 +1,4 @@
+import { HOME_PAGE } from '../index/invitation';
 import type { DisclosureItem } from './rebased/disclosureDropdown';
 
 export interface YearAt {
@@ -8,5 +9,13 @@ export interface YearAt {
 export const yearItems = (years: readonly YearAt[], current?: string): DisclosureItem[] =>
   years.map(({ year, at }) => ({ text: year, href: at, current: year === current }));
 
-export const yearMenuOf = (years: readonly YearAt[], current: string): DisclosureItem[] | undefined =>
-  years.length > 1 ? yearItems(years, current) : undefined;
+const GATHER_ANOTHER: DisclosureItem = { text: 'Gather another year…', href: HOME_PAGE, current: false };
+
+export const yearMenuOf = (
+  years: readonly YearAt[],
+  current: string,
+  { gatherAnother }: { gatherAnother: boolean },
+): DisclosureItem[] | undefined => {
+  if (gatherAnother) return [...yearItems(years, current), GATHER_ANOTHER];
+  return years.length > 1 ? yearItems(years, current) : undefined;
+};

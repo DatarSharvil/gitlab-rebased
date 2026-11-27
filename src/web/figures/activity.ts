@@ -281,6 +281,33 @@ export const streakFigures = (sources: ActivitySources, year: string | number, a
   };
 };
 
+const MIX = ['pushed', 'commented', 'approved', 'mergeRequestMerged'] as const;
+
+export const MIX_SLICES = [...MIX, 'rest'] as const;
+
+export type MixSlice = (typeof MIX_SLICES)[number];
+
+const named = (action: ContributionAction): action is (typeof MIX)[number] => MIX.some((slice) => slice === action);
+
+export const contributionMix = (
+  sources: ActivitySources,
+  year: string | number,
+): { slice: MixSlice; contributions: number }[] | null => {
+  if (sources.contributions === undefined) {
+    return null;
+  }
+  const prefix = `${Number(year)}-`;
+  const slices = counted(
+    population(sources.contributions)
+      .filter(({ createdAt }) => createdAt.startsWith(prefix))
+      .map(({ action }): MixSlice => (named(action) ? action : 'rest')),
+  );
+  return MIX_SLICES.flatMap((slice) => {
+    const contributions = slices.get(slice) ?? 0;
+    return contributions > 0 ? [{ slice, contributions }] : [];
+  });
+};
+
 export interface MonthlyFigures {
   mergeRequestsMerged: number[];
   issuesClosed: number[];

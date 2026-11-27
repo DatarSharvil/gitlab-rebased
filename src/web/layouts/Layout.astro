@@ -2,17 +2,24 @@
 import { ClientRouter } from 'astro:transitions';
 import ThemeClass from '../components/ThemeClass.astro';
 
-interface Props {
+interface AYear {
   username: string;
   year: string;
   instanceUrl: string;
-  previewImage?: string;
-  edgeToEdge?: boolean;
 }
 
-const { username, year, instanceUrl, previewImage, edgeToEdge = false } = Astro.props;
-const title = `GitLab Rebased ${year} - @${username}`;
-const description = `Check out @${username}'s GitLab year in review for ${year}! See their impact, collaboration stats, and more.`;
+type Props = (AYear | { [Each in keyof AYear]?: undefined }) & {
+  previewImage?: string;
+  edgeToEdge?: boolean;
+  policy?: string;
+};
+
+const { username, year, instanceUrl, previewImage, edgeToEdge = false, policy } = Astro.props;
+const title = username === undefined ? 'GitLab Rebased' : `GitLab Rebased ${year} - @${username}`;
+const description =
+  username === undefined
+    ? 'Your year at GitLab, rebased.'
+    : `Check out @${username}'s GitLab year in review for ${year}! See their impact, collaboration stats, and more.`;
 ---
 
 <!doctype html>
@@ -28,9 +35,10 @@ const description = `Check out @${username}'s GitLab year in review for ${year}!
     <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png" />
 
-    <link rel="dns-prefetch" href={instanceUrl} />
+    {instanceUrl && <link rel="dns-prefetch" href={instanceUrl} />}
 
     <meta name="generator" content={Astro.generator} />
+    {policy && <meta name="rebased-policy" content={policy} />}
 
     <title>{title}</title>
 
@@ -62,7 +70,16 @@ const description = `Check out @${username}'s GitLab year in review for ${year}!
         if (window.__transitionsInitialized) return;
         window.__transitionsInitialized = true;
 
-        document.addEventListener('astro:before-preparation', () => {
+        const policyOf = (page) => page.querySelector('meta[name="rebased-policy"]')?.content;
+
+        document.addEventListener('astro:before-preparation', (event) => {
+          const load = event.loader;
+          event.loader = async () => {
+            await load();
+            // A browser holds a page to the policy it was loaded with, whatever the router swaps in.
+            if (policyOf(event.newDocument) !== policyOf(document)) event.preventDefault();
+          };
+
           const bar = document.getElementById('page-loading-bar');
           if (bar) {
             bar.classList.remove('complete');
@@ -126,12 +143,27 @@ const description = `Check out @${username}'s GitLab year in review for ${year}!
       opacity 0.2s ease 0.15s;
   }
 
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+
   ::view-transition-old(root) {
     animation: 150ms cubic-bezier(0.4, 0, 1, 1) both fade-out;
   }
 
   ::view-transition-new(root) {
     animation: 200ms cubic-bezier(0, 0, 0.2, 1) 100ms both fade-in;
+  }
+
+  html[data-astro-transition-fallback="old"] body {
+    animation: 150ms cubic-bezier(0.4, 0, 1, 1) both fade-out;
+  }
+
+  html[data-astro-transition-fallback="new"] body {
+    animation: 200ms cubic-bezier(0, 0, 0.2, 1) both fade-in;
   }
 
   @keyframes fade-out {
@@ -147,8 +179,10 @@ const description = `Check out @${username}'s GitLab year in review for ${year}!
   }
 
   @media (prefers-reduced-motion: reduce) {
-    ::view-transition-old(root),
-    ::view-transition-new(root) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*),
+    html[data-astro-transition-fallback] body {
       /* biome-ignore lint/complexity/noImportantStyles: Astro's ClientRouter injects its own transition animation, in a stylesheet this cannot be ordered after. */
       animation: none !important;
     }

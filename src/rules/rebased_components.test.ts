@@ -10,8 +10,11 @@ const ARTWORK = new Set([
   'src/web/components/EnterBar.vue',
   'src/web/components/Tanuki.astro',
   'src/web/components/readerCard/ArchetypeEmblem.vue',
+  'src/web/dashboard/activity/ContributionHeatmap.vue',
   'src/web/index/game/GameLockup.vue',
 ]);
+
+const THIRD_PARTY = new Set(['src/service/measuring/CookiePreferences.astro']);
 
 const classLists = (source: string) => [...source.matchAll(/\bclass="([^"]*)"/g)].map(([, list]) => list);
 
@@ -34,6 +37,18 @@ const card = (list: string) =>
 const track = (list: string) =>
   /\bgl-bg-strong\b/.test(list) && /\bgl-rounded-full\b/.test(list) && /\bgl-h-[1-4]\b/.test(list);
 
+const CONTROL =
+  /^src\/web\/components\/rebased\/(?:Rebased(?:Button|FormSelect|DisclosureDropdown|Toggle|SegmentedControl|Badge|TextField)\.vue|button\.ts|disclosureDropdown\.ts)$/;
+
+const controls = sourcesOf('web').filter(({ name }) => CONTROL.test(name));
+
+const PAJAMAS_LOOK =
+  /--gl-(?:button|badge|toggle-switch|dropdown|control)-|\bgl-(?:bg|border)-(?:control|dropdown)\b|\bgl-rounded-(?!none\b)/;
+
+const REDEFINED = /(?:^|[\s{;'"[])--gl-[\w-]+['"]?\s*:/m;
+
+const storybook = ({ name }: { name: string }) => name.startsWith('.storybook/');
+
 const COMPONENTS: readonly {
   component: string;
   drawn: string;
@@ -51,13 +66,18 @@ const COMPONENTS: readonly {
   },
   {
     component: 'RebasedButton',
+    drawn: 'a control on a service page',
+    handBuilt: (source, name) => name.startsWith('src/service/') && !THIRD_PARTY.has(name) && /<button\b/.test(source),
+  },
+  {
+    component: 'RebasedButton',
     drawn: 'GitLab’s button tokens',
     handBuilt: (source) => source.includes('--gl-button-'),
   },
   {
     component: 'RebasedCard',
-    drawn: 'a filled, bordered, rounded box padded like a card, a popover’s shadow aside',
-    handBuilt: (source) => classLists(source).some(card),
+    drawn: 'a box on the tile surface, or a filled, bordered, rounded one padded like a card, a popover’s shadow aside',
+    handBuilt: (source) => classLists(source).some((list) => /\bbg-tile(?:-raised)?\b/.test(list) || card(list)),
   },
   { component: 'RebasedFormSelect', drawn: 'a native <select>', handBuilt: (source) => /<select\b/.test(source) },
   {
@@ -72,8 +92,15 @@ const COMPONENTS: readonly {
   },
   {
     component: 'RebasedStat',
-    drawn: 'a subtle card holding a 700-size figure',
-    handBuilt: (source) => subtleCards(source).some((body) => /\bgl-text-700-fixed\b/.test(body)),
+    drawn: 'a tile’s figure, or a subtle card holding a 700-size one',
+    handBuilt: (source) =>
+      classLists(source).some((list) => /\btile-figure\b/.test(list)) ||
+      subtleCards(source).some((body) => /\bgl-text-700-fixed\b/.test(body)),
+  },
+  {
+    component: 'RebasedTextField',
+    drawn: 'a field to type in',
+    handBuilt: (source) => /<textarea\b/.test(source) || /<input\b(?![^>]*\btype="hidden")/.test(source),
   },
   {
     component: 'RebasedToggle',
@@ -87,6 +114,31 @@ describe('the Rebased components', () => {
     expect(
       markup.filter(({ name, source }) => handBuilt(source, name)).map(({ name }) => name),
       `These build ${drawn} by hand. Use <${component}>.`,
+    ).toEqual([]);
+  });
+
+  it('leave a link’s look to the kit, not to Pajamas’ link colour', () => {
+    expect(
+      markup
+        .filter(({ name, source }) => !THIRD_PARTY.has(name) && /\bgl-text-link\b/.test(source))
+        .map(({ name }) => name),
+      'These draw a link in Pajamas’ look. Use a tertiary <RebasedButton> with href, or the kit-link class for a link in running text.',
+    ).toEqual([]);
+  });
+
+  it('draw every control in the kit’s style, from none of Pajamas’ component tokens and with no rounded corner', () => {
+    expect(
+      controls.filter(({ source }) => PAJAMAS_LOOK.test(source)).map(({ name }) => name),
+      'These draw a control in Pajamas’ look. Draw it from the --kit-* values in src/web/styles/kit.css, square.',
+    ).toEqual([]);
+  });
+
+  it('redefine no GitLab token, the look coming from our own classes and values', () => {
+    expect(
+      [...sourcesOf('web'), ...sourcesOf('service'), ...sourcesOf('written').filter(storybook)]
+        .filter(({ source }) => REDEFINED.test(source))
+        .map(({ name }) => name),
+      'These set a --gl-* custom property. Set a --kit-* one in src/web/styles/kit.css instead.',
     ).toEqual([]);
   });
 

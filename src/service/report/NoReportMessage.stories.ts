@@ -11,9 +11,7 @@ const meta = {
       { year: '2025', at: '/rebased-demo/2025' },
     ],
   },
-  decorators: [
-    () => ({ template: '<div class="gl-text-center gl-text-base gl-leading-20 gl-text-default"><story /></div>' }),
-  ],
+  decorators: [() => ({ template: '<div class="gl-text-center gl-text-default"><story /></div>' })],
 } satisfies Meta<typeof NoReportMessage>;
 
 export default meta;

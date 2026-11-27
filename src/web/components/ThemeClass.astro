@@ -2,9 +2,7 @@
   // Runs inline in the head so the class is set before first paint.
   (() => {
     function preferred() {
-      const theme = localStorage.getItem('theme');
-
-      return theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      return localStorage.getItem('theme') !== 'light';
     }
 
     function applyTheme() {

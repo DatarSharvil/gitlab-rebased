@@ -6,6 +6,7 @@ import { frameLoop } from '~/web/index/game/frameLoop';
 import { drawLoader, type LoaderField, loaderField } from '~/web/index/game/gateLoader';
 import { type CanvasOf, contextOf } from '~/web/index/game/kitDither';
 import { cssSize, fitView } from '~/web/index/game/view';
+import { GATE_FIELD } from '~/web/layouts/sharedElements';
 import { type Gathering, loaderMark, loaderOf } from './runShown';
 
 const {
@@ -88,7 +89,7 @@ onUnmounted(() => {
 
 <template>
   <div ref="root" :class="['gather-loader game-tokens', { leaving }]">
-    <canvas ref="canvas" :style="size" aria-hidden="true" />
+    <canvas ref="canvas" :style="[size, { viewTransitionName: GATE_FIELD }]" aria-hidden="true" />
     <div class="gword" aria-hidden="true">
       <b :class="{ ready: gathering.kind === 'whole' }"
         ><i class="gchip"><span></span><span></span></i><span>{{ shown.word }}</span></b

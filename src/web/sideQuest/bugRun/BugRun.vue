@@ -9,7 +9,6 @@ import { RUNNER_SOUNDS, runnerSounds } from '../../index/game/runnerSound';
 import { kept, type Remembering } from '../../index/kept';
 import { soundSwitch } from '../../index/soundSwitch';
 import TouchPad from '../../index/TouchPad.vue';
-import '../../index/game/gameButtons.css';
 import '../../index/game/gameTokens.css';
 import { sendRound, useBoard } from './board';
 import { BUG_RUN_SOUNDS, heard, type Seen, seen, swarmShare } from './bugRunSound';
@@ -463,7 +462,7 @@ const paintIcon = (icon: Icon) => (element: unknown) => {
     <div v-else-if="phase === 'paused'" class="panel">
       <PanelCard title="Paused">
         <EnterBar @click="resume">Resume</EnterBar>
-        <RebasedButton class="glink" category="tertiary" @click="howToPlay('paused')">How to play</RebasedButton>
+        <RebasedButton category="tertiary" @click="howToPlay('paused')">How to play</RebasedButton>
       </PanelCard>
     </div>
 
@@ -516,22 +515,11 @@ canvas {
   z-index: 2;
   min-height: 0;
   padding: 4px 6px;
-  border: 0;
-  border-radius: 0;
   background: rgba(15, 14, 19, 0.6);
-  color: var(--fg2);
-  font: 500 10px / 1 var(--f-mono);
+  font-size: 10px;
   letter-spacing: 0.08em;
+  text-decoration: none;
   transform: translateX(-50%);
-}
-.sound:hover {
-  background: rgba(15, 14, 19, 0.6);
-  color: var(--fg);
-}
-.sound:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 2px;
-  box-shadow: none;
 }
 .sound .state {
   display: inline-block;

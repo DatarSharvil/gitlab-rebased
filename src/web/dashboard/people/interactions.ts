@@ -145,6 +145,29 @@ export const together = (
   };
 };
 
+export interface Reciprocity {
+  username: string;
+  given: number;
+  received: number;
+}
+
+export const reciprocity = (sources: ExchangeSources, reader: string): Reciprocity[] => {
+  const people = new Map<string, Reciprocity>();
+  const tally = (activity: InteractionActivity, side: 'given' | 'received') => {
+    for (const { username, count } of credits(sources, activity, EVERYTHING, reader)) {
+      const person = people.get(username) ?? { username, given: 0, received: 0 };
+      person[side] += count;
+      people.set(username, person);
+    }
+  };
+  tally('reviews_given', 'given');
+  tally('reviews_received', 'received');
+
+  return [...people.values()].sort(
+    (a, b) => b.given + b.received - (a.given + a.received) || a.username.localeCompare(b.username),
+  );
+};
+
 export const exchanges = (sources: ExchangeSources, reader: string): { username: string; exchanges: number }[] =>
   [
     ...sumBy(

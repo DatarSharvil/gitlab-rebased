@@ -1,12 +1,19 @@
 ---
 import PageShell from '../components/PageShell.astro';
 import type { PageView } from '../components/pageView';
+import ArchetypeEmblem from '../components/readerCard/ArchetypeEmblem.vue';
+import { shareCardFigures } from '../figures/shareCard';
+import { ARCHETYPE_EMBLEM, GATE_FIELD } from '../layouts/sharedElements';
 import type { storyData } from '../projections/storySources';
+import { CARD_MOTION } from './game/end/cardMotion';
 import HomepageStory from './HomepageStory.vue';
 
 type Props = PageView<typeof storyData>;
 
 const { data, year, years, instanceUrl, base } = Astro.props;
+
+const { card } = shareCardFigures(data, year, instanceUrl);
+const { left, top, width } = CARD_MOTION.livePosition;
 ---
 
 <PageShell currentPage="" base={base} year={year} userInfo={data.userInfo} bleed footer={false} actionBar={false}>
@@ -22,14 +29,89 @@ const { data, year, years, instanceUrl, base } = Astro.props;
     base={base}
     years={years}
   >
-    <div slot="fallback" class="story-unmounted"></div>
+    <div slot="fallback" class="story-unmounted" style={`view-transition-name: ${GATE_FIELD}`}></div>
   </HomepageStory>
+
+  <div class="card-landing" data-card-landing hidden aria-hidden="true">
+    <div class="spread">
+      <div class="card">
+        <ArchetypeEmblem
+          archetype={card.archetype}
+          style={`left: ${left}; top: ${top}; width: ${width}; view-transition-name: ${ARCHETYPE_EMBLEM}`}
+        />
+      </div>
+    </div>
+  </div>
 </PageShell>
+
+<script>
+  import { landOnCard } from './cardLanding';
+
+  document.addEventListener('astro:before-swap', landOnCard);
+</script>
 
 <style>
   .story-unmounted {
     height: 100dvh;
     background: #0f0e13;
+  }
+
+  .card-landing {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    padding: 5vh 24px;
+    pointer-events: none;
+  }
+
+  .card-landing[hidden] {
+    display: none;
+  }
+
+  .spread {
+    width: min(94vw, 1120px);
+    margin-top: 48px;
+    display: grid;
+    grid-template-columns: 1fr minmax(300px, 420px);
+    column-gap: 56px;
+  }
+
+  .card {
+    grid-column: 2;
+    position: relative;
+    aspect-ratio: 900 / 1240;
+  }
+
+  .card :global(svg) {
+    position: absolute;
+  }
+
+  @media (min-width: 861px) and (max-height: 860px) {
+    .spread {
+      margin-top: 24px;
+      grid-template-columns: 1fr minmax(300px, min(420px, calc((90vh - 120px) * 900 / 1240)));
+    }
+  }
+
+  @media (max-width: 860px) {
+    .card-landing {
+      padding-inline: 16px;
+    }
+
+    .spread {
+      width: 100%;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .card {
+      grid-column: 1;
+      width: 100%;
+      max-width: 340px;
+      margin-inline: auto;
+    }
   }
 
   :global(#container:has(.story-run.in-level) .bleed-controls) {

@@ -1,7 +1,7 @@
 import { pluralize } from '../../components/utils';
 import { discussed, openFor, pick } from '../../figures/rankers';
 import { sum } from '../../figures/sums';
-import { type Highlight, highlightOf, type Titled, type Untitled } from '../highlights';
+import { type Highlight, highlightOf, PRIVATELY, type Titled, type Untitled } from '../highlights';
 import { type TrendView, trendSeries } from '../trendSeries';
 
 type Counted = {
@@ -48,6 +48,23 @@ export const mergeRequestTrend = (
       weightOf: metric === 'lines' ? linesChanged : undefined,
     },
   );
+
+export type SizePoint = { size: number; hours: number; commits: number; caption: string };
+
+export const sizeAgainstTime = (authored: AuthoredMergeRequest[], diffStats: boolean): SizePoint[] =>
+  authored.flatMap((mr) => {
+    const seconds = openFor(mr);
+    return seconds === null
+      ? []
+      : [
+          {
+            size: diffStats ? linesChanged(mr) : mr.commitCount,
+            hours: seconds / 3600,
+            commits: mr.commitCount,
+            caption: mr.private ? PRIVATELY : mr.title,
+          },
+        ];
+  });
 
 export const formatDuration = (hours: number): string => {
   if (hours < 1) return `${Math.round(hours * 60)}m`;

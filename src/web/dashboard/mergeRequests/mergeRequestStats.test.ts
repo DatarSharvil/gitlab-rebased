@@ -7,6 +7,7 @@ import {
   mergeRequestTotals,
   mergeRequestTrend,
   type ReviewedMergeRequest,
+  sizeAgainstTime,
 } from './mergeRequestStats';
 
 const HOUR = 3_600_000;
@@ -60,6 +61,28 @@ describe('mergeRequestTrend', () => {
       );
 
     expect([total('monthly'), total('milestone')]).toEqual([1, 1]);
+  });
+});
+
+describe('sizeAgainstTime', () => {
+  it('plots each merged merge request at its lines changed against its hours to merge, sized by its commits', () => {
+    expect(sizeAgainstTime([{ ...authored({ lines: 40, hours: 6, title: 'Big' }), commitCount: 3 }], true)).toEqual([
+      { size: 40, hours: 6, commits: 3, caption: 'Big' },
+    ]);
+  });
+
+  it('sizes by commits when the report has no diff statistics', () => {
+    expect(sizeAgainstTime([{ ...authored({ lines: 0, hours: 2 }), commitCount: 4 }], false)).toMatchObject([
+      { size: 4, hours: 2, commits: 4 },
+    ]);
+  });
+
+  it('names a private merge request by where it is', () => {
+    expect(sizeAgainstTime([privately()], true)).toMatchObject([{ caption: 'In a private project' }]);
+  });
+
+  it('leaves out a merge request that is not merged', () => {
+    expect(sizeAgainstTime([{ ...authored(), mergedAt: null }], true)).toEqual([]);
   });
 });
 
