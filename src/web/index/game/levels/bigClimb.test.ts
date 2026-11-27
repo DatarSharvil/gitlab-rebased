@@ -131,10 +131,10 @@ describe('The big climb', () => {
     expect(onFloor(play)).toBe(true);
   });
 
-  it('is left out of the code route for a year with nothing merged', () => {
+  it('raises the stones by contributions in a year with nothing merged', () => {
     const figures = EDGE_CASES.nothingMerged;
     const levels = storyLevels(figures, STORY_CONTEXT, archetype(figures, 'code'), 'code');
-    expect(levels.find(({ id }) => id === 'big-climb')).toBeUndefined();
+    expect(levels.find(({ id }) => id === 'big-climb')?.months).toEqual(figures.monthlyContributions);
   });
 
   it.each([

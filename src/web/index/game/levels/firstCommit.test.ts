@@ -55,9 +55,9 @@ describe('First commit', () => {
     });
   });
 
-  it('is left out of the code route for a year with nothing merged', () => {
+  it('traces the first contribution of a year with nothing merged', () => {
     const figures = EDGE_CASES.nothingMerged;
     const levels = storyLevels(figures, STORY_CONTEXT, archetype(figures, 'code'), 'code');
-    expect(levels.find(({ id }) => id === 'first-commit')).toBeUndefined();
+    expect(levels.find(({ id }) => id === 'first-commit')?.name).toBe('First contribution');
   });
 });

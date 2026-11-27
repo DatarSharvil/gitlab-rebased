@@ -109,13 +109,24 @@ describe('a short run', () => {
   const onTheCodeRoute = (figures: StoryFigures) => storyLevels(figures, context, archetype(figures, 'code'), 'code');
   const run = onTheCodeRoute(EDGE_CASES.nothingMerged);
 
-  it('leaves out every level about merges when nothing was merged, Boot and Your class standing', () => {
-    expect(run.map(({ id }) => id)).toEqual(['boot', 'glow-water', 'first-light', 'stilt-village', 'your-class']);
+  it('leaves out a place the year has nothing for even after falling back from merges', () => {
+    expect(run.map(({ id }) => id)).toEqual([
+      'boot',
+      'first-commit',
+      'glow-water',
+      'first-light',
+      'stilt-village',
+      'camp',
+      'big-climb',
+      'complex',
+      'canal',
+      'your-class',
+    ]);
   });
 
   it('counts only the levels shown, in the HUD and in Boot’s copy', () => {
-    expect(run.map(({ hud }) => `${hud.number} / ${hud.total}`)).toEqual(['1 / 5', '2 / 5', '3 / 5', '4 / 5', '5 / 5']);
-    expect(read(run[0]?.copy.arrival)[1]).toMatch(/, in five levels\.$/);
+    expect(run.map(({ hud }) => hud.total)).toEqual(Array(10).fill(10));
+    expect(read(run[0]?.copy.arrival)[1]).toMatch(/, in ten levels\.$/);
   });
 
   it('never tells a zero in Your class’s counter line', () => {
@@ -796,15 +807,23 @@ describe('Glow water’s buds', () => {
   });
 });
 
-describe('the collaboration route', () => {
+describe('a year with no merge', () => {
   const { designer, approver } = COLLABORATION_CASES;
 
   const planOf = ({ subject, figures }: StoryFixture) =>
-    runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }, 'collaboration');
+    runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR });
 
   const placeOf = (year: StoryFixture, id: LevelId): StoryLevel => {
     const found = planOf(year).levels.find((level) => level.id === id);
     if (!found) throw new Error(`${id} is not in the run`);
+    return found;
+  };
+
+  const studioOf = ({ subject, figures }: StoryFixture): StoryLevel => {
+    const found = runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }, 'collaboration').levels.find(
+      (level) => level.id === 'studio',
+    );
+    if (!found) throw new Error('studio is not in the run');
     return found;
   };
 
@@ -832,14 +851,13 @@ describe('the collaboration route', () => {
     level.copy.counter ? spoken(counterLine(level.copy.counter, 0)) : '',
   ];
 
-  it('plays a designer’s year with no merge through the code route’s two nights, The studio in the day between', () => {
+  it('plays a designer’s year with no merge through main’s two nights, on the work the year has', () => {
     expect(planOf(designer).levels.map(({ name }) => name)).toEqual([
       'Boot',
       'First contribution',
       'Boardwalk',
       'Glow water',
       'First light',
-      'The studio',
       'Stilt village',
       'Camp',
       'Beacons',
@@ -853,7 +871,11 @@ describe('the collaboration route', () => {
 
   it('keeps Duo bay straight after First light, The studio after it, in a collaboration year Duo reviewed', () => {
     const reviewed = { ...designer, figures: { ...designer.figures, duoReviewedMRs: 3 } };
-    const ids = planOf(reviewed).levels.map(({ id }) => id);
+    const ids = runPlan(
+      reviewed.figures,
+      { reader: reviewed.subject, gitlabYear: FIXTURE_YEAR },
+      'collaboration',
+    ).levels.map(({ id }) => id);
     expect(ids.slice(ids.indexOf('first-light'), ids.indexOf('first-light') + 4)).toEqual([
       'first-light',
       'duo-bay',
@@ -891,7 +913,7 @@ describe('the collaboration route', () => {
   it('boots a collaborator, not a builder', () => {
     expect(read(placeOf(designer, 'boot').copy.arrival)).toEqual([
       'Rebased 2026',
-      '@mira.castellanos, this is your year on GitLab, in fourteen levels.',
+      '@mira.castellanos, this is your year on GitLab, in thirteen levels.',
       'Reach the end to see what kind of collaborator you are.',
     ]);
   });
@@ -921,7 +943,7 @@ describe('the collaboration route', () => {
   });
 
   it('leads The studio with designs where there are any, the approvals stamped beside them', () => {
-    const studio = placeOf(designer, 'studio');
+    const studio = studioOf(designer);
     expect(studio.code).toBe('DSN/040');
     expect(read(studio.copy.arrival)).toEqual([
       '40 designs, 80 approvals',
@@ -938,7 +960,7 @@ describe('the collaboration route', () => {
   });
 
   it('leads The studio with approvals in a year with no design', () => {
-    const studio = placeOf(approver, 'studio');
+    const studio = studioOf(approver);
     expect(studio.code).toBe('APR/080');
     expect(read(studio.copy.arrival)).toEqual(['80 approvals', 'A stamp on the sheet for every approval you gave.']);
     expect(read(studio.copy.payoff)).toEqual(['80 sign-offs', 'Every one of them carries your yes.']);
@@ -946,7 +968,7 @@ describe('the collaboration route', () => {
   });
 
   it('leaves The studio out of a year with neither approvals nor designs', () => {
-    expect(planOf(ROUTE_CASES.oneComment).levels.map(({ id }) => id)).not.toContain('studio');
+    expect(() => studioOf(ROUTE_CASES.oneComment)).toThrow();
   });
 
   it('makes camp in the project with the most contributions', () => {
@@ -1147,13 +1169,13 @@ describe('the links of a run', () => {
     expect(links(privateFirst).beacons).toBeUndefined();
   });
 
-  it('links the projects the collaboration route names by contributions to their pages', () => {
+  it('links the projects a year with no merge names by contributions to their pages', () => {
     const { designer } = COLLABORATION_CASES;
-    const levels = runPlan(
-      designer.figures,
-      { reader: designer.subject, gitlabYear: FIXTURE_YEAR, instanceUrl: FIXTURE_INSTANCE },
-      'collaboration',
-    ).levels;
+    const levels = runPlan(designer.figures, {
+      reader: designer.subject,
+      gitlabYear: FIXTURE_YEAR,
+      instanceUrl: FIXTURE_INSTANCE,
+    }).levels;
     const found = Object.fromEntries(
       levels
         .filter(({ id }) => ['first-commit', 'camp', 'beacons', 'complex'].includes(id))
@@ -1230,14 +1252,11 @@ describe('the links of a run', () => {
     expect(along(runPlan(guardian, context).levels)).toEqual({});
   });
 
-  it('links the projects the collaboration route names along the way to their pages', () => {
+  it('links the projects a year with no merge names along the way to their pages', () => {
     const { designer } = COLLABORATION_CASES;
     const found = along(
-      runPlan(
-        designer.figures,
-        { reader: designer.subject, gitlabYear: FIXTURE_YEAR, instanceUrl: FIXTURE_INSTANCE },
-        'collaboration',
-      ).levels,
+      runPlan(designer.figures, { reader: designer.subject, gitlabYear: FIXTURE_YEAR, instanceUrl: FIXTURE_INSTANCE })
+        .levels,
     );
     expect(found.camp).toEqual(['https://gitlab.example/gitlab-org/lantern-ui']);
     expect(found.beacons?.[0]).toBe('https://gitlab.example/gitlab-org/harbor-docs');

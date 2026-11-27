@@ -19,7 +19,7 @@ import {
   type ShownPhrase,
 } from './phrases';
 import type { PrivateYearFacts } from './privateYear';
-import type { PlayedRoute, Route } from './runPlan';
+import type { PlayedRoute } from './runPlan';
 import type { FirstContribution, StoryFigures } from './storyFigures';
 
 export interface LevelCounter {
@@ -72,10 +72,12 @@ export const CHANGES: Measure = { one: 'change', many: 'changes', made: 'you mer
 
 export const CONTRIBUTIONS: Measure = { one: 'contribution', many: 'contributions', made: 'you made' };
 
-const BOOT_CLOSE: Record<Route, string> = {
-  code: 'Reach the end to see what kind of builder you are.',
-  collaboration: 'Reach the end to see what kind of collaborator you are.',
-  private: 'Reach the end to see your class.',
+export type BootClose = 'builder' | 'collaborator' | 'class';
+
+const BOOT_CLOSE: Record<BootClose, string> = {
+  builder: 'Reach the end to see what kind of builder you are.',
+  collaborator: 'Reach the end to see what kind of collaborator you are.',
+  class: 'Reach the end to see your class.',
 };
 
 const bootTally = (gitlabYear: string): NonNullable<LevelCopy['tally']> => [
@@ -92,14 +94,14 @@ export const bootCopy = (
   username: string,
   gitlabYear: string,
   levels: number,
-  route: Route,
+  close: BootClose,
   profile?: string,
 ): LevelCopy => ({
   arrival: {
     headline: ['Rebased ', { figure: gitlabYear, key: true }],
     body: [
       [...linked(profile, `@${username}`), `, this is your year on GitLab, in ${inWords(levels)} levels.`],
-      [BOOT_CLOSE[route]],
+      [BOOT_CLOSE[close]],
     ],
   },
   tally: bootTally(gitlabYear),

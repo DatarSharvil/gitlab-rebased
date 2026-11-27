@@ -57,7 +57,7 @@ describe('the place a run resumes at', () => {
 
   it('is nowhere for a level its route does not show, or a route the year is not offered', () => {
     const routes = routesOf(COLLABORATION_CASES.designer).slice(0, 1);
-    expect(resumedAcross({ route: 'code', id: 'camp' }, routes)).toBeUndefined();
+    expect(resumedAcross({ route: 'code', id: 'studio' }, routes)).toBeUndefined();
     expect(resumedAcross({ route: 'collaboration', id: 'duo-bay' }, routes)).toBeUndefined();
     expect(resumedAcross(undefined, routes)).toBeUndefined();
   });

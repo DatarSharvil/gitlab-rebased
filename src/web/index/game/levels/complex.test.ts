@@ -134,9 +134,9 @@ describe('The complex', () => {
     expect(laidOut(alone).towers.map(({ people }) => people)).toEqual(Array(8).fill(1));
   });
 
-  it('is left out of the code route for a year with nothing merged', () => {
+  it('links the projects of a year with nothing merged by its contributions', () => {
     const figures = EDGE_CASES.nothingMerged;
     const levels = storyLevels(figures, STORY_CONTEXT, archetype(figures, 'code'), 'code');
-    expect(levels.find(({ id }) => id === 'complex')).toBeUndefined();
+    expect(levels.find(({ id }) => id === 'complex')?.noun).toEqual(expect.objectContaining({ one: 'contribution' }));
   });
 });

@@ -80,6 +80,58 @@ describe('the route a year takes', () => {
   });
 });
 
+describe('what each place of main’s journey counts', () => {
+  const placesOf = (year: StoryFixture) => planOf(year).levels.map(({ name, about }) => `${name}: ${about}`);
+
+  it('reads merges in a code year', () => {
+    expect(placesOf(FIXTURES.guardian)).toEqual([
+      'Boot: your year on GitLab, in levels',
+      'First commit: the first change you merged',
+      'Boardwalk: the changes you merged',
+      'Glow water: the days you were active',
+      'First light: the hours you were busiest',
+      'Stilt village: who you worked with most',
+      'Camp: where you merged the most',
+      'Beacons: other projects you merged into',
+      'The big climb: your busiest month',
+      'The complex: your projects and people',
+      'The canal: how fast your changes merged',
+      'Your class: your type of contributor',
+    ]);
+  });
+
+  it.each([
+    ['a product manager with no merge', ROUTE_CASES.productManager],
+    ['a designer with no merge', COLLABORATION_CASES.designer],
+  ])('falls back to the work %s has: first contribution, comments, projects and months', (_, year) => {
+    expect(placesOf(year)).toEqual(
+      expect.arrayContaining([
+        'First contribution: your first contribution',
+        'Boardwalk: the comments you left',
+        'Camp: where you worked the most',
+        'The big climb: your busiest month',
+        'The complex: your projects and people',
+        'The canal: the months you were active',
+      ]),
+    );
+  });
+
+  it('lays the Boardwalk of a year with one public comment with that comment', () => {
+    const boardwalk = planOf(ROUTE_CASES.oneComment).levels.find(({ id }) => id === 'boardwalk');
+    expect(read(boardwalk?.copy.arrival)).toEqual([
+      'You left 1 comment',
+      'It moved a conversation forward.',
+      'One plank, and the way across.',
+    ]);
+  });
+
+  it('names the projects of a year with no merge by its public contributions', () => {
+    const { levels } = planOf(COLLABORATION_CASES.designer);
+    expect(levels.find(({ id }) => id === 'camp')?.sign).toBe('lantern-ui');
+    expect(levels.find(({ id }) => id === 'beacons')?.objects?.beacons?.[0]?.name).toBe('harbor-docs');
+  });
+});
+
 describe('the archetype a year reads as', () => {
   it.each([
     ['a year with one public comment', ROUTE_CASES.oneComment],
@@ -236,7 +288,6 @@ describe('the two routes of the same year', () => {
   it('plays the collaboration route on its own places', () => {
     const plan = planOf(ROUTE_CASES.designer, 'collaboration');
 
-    expect(plan.levels.map(({ name }) => name)).toContain('First contribution');
     expect(plan.levels.map(({ id }) => id)).toContain('studio');
   });
 });
