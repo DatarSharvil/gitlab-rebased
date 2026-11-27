@@ -36,7 +36,7 @@ for (const { name, use } of VIEWPORTS) {
     test.use({ ...use, reducedMotion: 'reduce' });
 
     for (const id of stories) {
-      test(`${id} keeps the caption's list off the runner, its collectible, toast, tips and shown labels`, async ({
+      test(`${id} keeps the caption's band and list off the runner, collectible, toast, tips and labels`, async ({
         page,
       }) => {
         await page.goto(`/after/storybook/iframe.html?id=${id}&viewMode=story`);
@@ -58,7 +58,7 @@ for (const { name, use } of VIEWPORTS) {
               }));
           const kept: () => Box[] = Reflect.get(window, key);
           return {
-            plates: boxes('.caption:not(.dim) .read li:not(.cut)'),
+            plates: boxes('.caption:not(.dim) .band, .caption:not(.dim) .read li:not(.cut)'),
             clear: [...kept(), ...boxes('.hud .toast, .tips .tip')],
             labels: boxes('.labels .label.shown'),
           };
@@ -66,10 +66,11 @@ for (const { name, use } of VIEWPORTS) {
 
         const under = (boxes: Box[]) =>
           plates.flatMap((plate) => boxes.filter((box) => meets(plate, box)).map((box) => ({ plate, box })));
-        expect(under(clear), 'a line of the list sits over the runner, its collectible, the toast or a tip').toEqual(
-          [],
-        );
-        expect(under(labels), 'a label shows under a line of the list instead of moving or hiding').toEqual([]);
+        expect(
+          under(clear),
+          'the band or a list line sits over the runner, its collectible, the toast or a tip',
+        ).toEqual([]);
+        expect(under(labels), 'a label shows under the band or a list line instead of moving or hiding').toEqual([]);
       });
     }
   });

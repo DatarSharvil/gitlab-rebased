@@ -34,7 +34,7 @@ import { encodeName } from './game/wipe';
 import { type Invitation, pillOf } from './invitation';
 import LevelCaption from './LevelCaption.vue';
 import { pinnedLabels } from './labelPlacement';
-import { shownLines } from './listCut';
+import { bandHeight, shownLines } from './listCut';
 import PlayYourOwn from './PlayYourOwn.vue';
 import { soundSwitch } from './soundSwitch';
 import type { StoryLevel } from './storyLevels';
@@ -101,6 +101,8 @@ const tip = shallowRef<{ id: string; key: string; text: string; x: number; y: nu
 const tipBox = ref<HTMLElement>();
 const read = shallowRef<ReadLine[]>([]);
 const shown = ref(Number.POSITIVE_INFINITY);
+const band = ref<number>();
+const onBand = shallowRef<boolean[]>([]);
 const labels = shallowRef<{ id: string; text: string; left: number; top: number; shown: boolean }[]>([]);
 const canvasSize = ref({ width: '0px', height: '0px' });
 
@@ -180,7 +182,9 @@ const captionLines = (element: HTMLElement): Box[] => {
     range.selectNodeContents(line);
     const rects = line.classList.contains('read')
       ? [...line.querySelectorAll('li:not(.cut)')].map((item) => item.getBoundingClientRect())
-      : [...range.getClientRects()];
+      : line.classList.contains('band')
+        ? [line.getBoundingClientRect()]
+        : [...range.getClientRects()];
     return rects.filter(({ width, height }) => width > 0 && height > 0).map((rect) => within(frame, rect));
   });
 };
@@ -259,11 +263,20 @@ const placeList = (now: Play) => {
   const element = root.value;
   if (!element) return;
   const lines = listLines(element);
+  const clear = keptClear(now, element);
   const moment = read.value.length;
-  let fits = shownLines(lines, keptClear(now, element));
+  let fits = shownLines(lines, clear);
   if (lines.length > moment && fits <= moment) momentInBody = true;
   if (momentInBody) fits = Math.min(fits, moment);
   if (fits !== shown.value) shown.value = fits;
+  const caption = captionBox(element);
+  if (!caption) return;
+  const height = bandHeight(caption, clear);
+  if (height !== band.value) band.value = height;
+  const bottom = caption.top + (height ?? caption.bottom - caption.top);
+  const banded = lines.map((line) => line.bottom <= bottom);
+  if (banded.some((each, i) => each !== onBand.value[i]) || banded.length !== onBand.value.length)
+    onBand.value = banded;
 };
 
 const placeTip = (now: Play) => {
@@ -461,7 +474,7 @@ const placeAroundCaption = () => {
   placeLabels(play);
 };
 
-watch([read, shown], () => nextTick(placeAroundCaption));
+watch([read, shown, band, onBand], () => nextTick(placeAroundCaption));
 
 const draw = () => {
   if (!play || !surface) return;
@@ -679,6 +692,8 @@ onUnmounted(() => {
       :counted="counted"
       :read="read"
       :shown="shown"
+      :band="band"
+      :on-band="onBand"
     />
     <div class="reveal" :class="{ on: revealing }" aria-hidden="true">
       <p :style="{ '--lift': `${encoded.height ? encoded.height + encoded.gap : 0}px` }">
