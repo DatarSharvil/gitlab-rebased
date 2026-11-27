@@ -71,9 +71,7 @@ const flashed = computed(() => (headlineLands(story) ? landed.value : 0));
     </p>
     <ul v-if="read.length || moment.length" ref="list" :class="['read', { many: read.length + 1 > MANY }]">
       <li v-for="line in read" :key="line.id" :data-id="line.id">
-        <CaptionPhrases
-          :phrases="[line.href ? { text: line.text, key: false, dim: false, href: line.href } : line.text]"
-        />
+        <CaptionPhrases :phrases="[{ text: line.text, key: !!line.key, dim: false, href: line.href }]" />
       </li>
       <li v-if="moment.length" class="moment"><CaptionPhrases :phrases="moment" /></li>
     </ul>
@@ -191,6 +189,10 @@ p.counter {
   margin-top: 6px;
   white-space: normal;
   color: var(--fg);
+}
+.read :deep(b) {
+  color: var(--fg);
+  font-weight: 600;
 }
 @media (min-width: 760px) and ((min-height: 521px) or (orientation: portrait)) {
   .listed p.moment {

@@ -58,6 +58,7 @@ const ROOFLINE = [0, 9, 4, 13, 2, 7] as const;
 const GAP = 30;
 const PER_DECK = 3;
 const ROOF = 18;
+const READ_LIST = 5;
 
 const houseOf = (v: number, i: number): House => {
   const cols = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(v))));
@@ -74,7 +75,7 @@ const houseOf = (v: number, i: number): House => {
   };
 };
 
-const closestLabel = ({ username, exchanges }: { username: string; exchanges: number }) =>
+const residentLabel = ({ username, exchanges }: { username: string; exchanges: number }) =>
   `@${username} · ${countOf(exchanges, 'exchange')}`;
 
 const litOf = (house: House) => Math.round(eo(house.lit) * house.v);
@@ -87,10 +88,8 @@ export const stiltVillage = (
   const panes = windows.counts.reduce((sum, v) => sum + v, 0);
   const teammates = story.objects?.teammates ?? [];
   const residentOf = (i: number) => {
-    const teammate = teammates[i];
-    if (!teammate) return i === 0 && story.closest ? closestLabel(story.closest) : undefined;
-    const who = teammate.others ? `@${teammate.username} and ${teammate.others} more` : `@${teammate.username}`;
-    return `${who} · ${countOf(teammate.exchanges, 'exchange')}`;
+    const resident = teammates[i] ?? (i === 0 ? story.closest : undefined);
+    return resident && residentLabel(resident);
   };
   let backdrop: Backdrop | null = null;
   const level: StiltVillageLevel = declared({
@@ -99,6 +98,7 @@ export const stiltVillage = (
     name: story.name,
     moteN: 0.5,
     ambient: STILT_VILLAGE_SOUNDS.ambient,
+    captionBand: true,
     houses: [],
     term: { x: 0, y: 0, w: 0, h: 0 },
     lit: 0,
@@ -251,6 +251,8 @@ export const stiltVillage = (
               top: PY - h.h - ROOF,
               reach: h.w / 2,
               ...(teammates[h.i]?.href && { href: teammates[h.i]?.href }),
+              ...(h.i === 0 && story.closest && { key: true }),
+              ...(h.i >= READ_LIST && { unlisted: true }),
             });
           if (h.i === 0 && story.closest) sound(play, STILT_VILLAGE_SOUNDS.closest);
           else sound(play, STILT_VILLAGE_SOUNDS.house, stepPitch(h.i));

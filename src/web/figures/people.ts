@@ -1,6 +1,10 @@
 const NOT_A_PERSON = new Set(['gitlab-bot', 'ghost1', 'unknown']);
 
-const PROJECT_BOT = /project_\d+_bot/;
+/** The bots GitLab makes for project and group access tokens, `project_<id>_bot…` and `group_<id>_bot…`. */
+const TOKEN_BOT = /(?:project|group)_\d+_bot/;
+
+/** GitLab's default service account usernames, `service_account_…` and `service_account_group_<id>_…`. */
+const SERVICE_ACCOUNT = /^service_account_/;
 
 /** GitLab's own bots, such as `gitlab-dependency-update-bot`, in any case as GitLab matches names. */
 const GITLAB_BOT = /-bot$/i;
@@ -11,7 +15,11 @@ const DUO = /^gitlabduo$/i;
 export const isDuo = (username: string): boolean => DUO.test(username);
 
 export const isPerson = (username: string): boolean =>
-  !NOT_A_PERSON.has(username) && !PROJECT_BOT.test(username) && !GITLAB_BOT.test(username) && !isDuo(username);
+  !NOT_A_PERSON.has(username) &&
+  !TOKEN_BOT.test(username) &&
+  !SERVICE_ACCOUNT.test(username) &&
+  !GITLAB_BOT.test(username) &&
+  !isDuo(username);
 
 export const isCollaborator = (username: string, reader: string): boolean => username !== reader && isPerson(username);
 

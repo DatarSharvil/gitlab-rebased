@@ -54,10 +54,10 @@ import {
   CEILINGS,
   distinctlyNamed,
   framesOf,
+  housedOf,
   type LevelObjects,
   objectsOf,
   objectsWithin,
-  teammatesOf,
 } from './levelObjects';
 import { inWords, type LevelCopyText, type Phrase, plural } from './phrases';
 import type { PrivateYearFacts } from './privateYear';
@@ -206,7 +206,6 @@ interface LevelSpec<K extends keyof StoryFigures> {
 interface Bundling {
   per: number;
   object: string;
-  each?: string;
 }
 
 interface Counted {
@@ -215,8 +214,7 @@ interface Counted {
   unit?: string;
 }
 
-const bundleNamed = ({ per, object, each }: Bundling): string =>
-  `${inWords(per)}${each ? ` ${plural(per, each)}` : ''} per ${object}`;
+const bundleNamed = ({ per, object }: Bundling): string => `${inWords(per)} per ${object}`;
 
 const bundled = (copy: LevelCopy, { bundles, unit }: Counted): LevelCopy => {
   const named = bundles.filter(({ per }) => per > 1).map(bundleNamed);
@@ -712,7 +710,6 @@ const stiltVillage = level({
   copy: (figures, { context }) =>
     stiltVillageCopy(figures, pageOn(context.instanceUrl, figures.topCollaborators[0]?.username)),
   objects: (figures, { context }) => {
-    const { topCollaborators } = figures;
     if (!villaged(figures)) {
       const houses = { per: 1, count: UNCOUNTED.houses };
       return {
@@ -720,25 +717,18 @@ const stiltVillage = level({
         bundles: [],
       };
     }
-    const houses = objectsOf('house', topCollaborators.length);
-    const lit = Array.from({ length: houses.count }, (_, i) =>
-      totalExchanges(topCollaborators.slice(i * houses.per, (i + 1) * houses.per)),
-    );
-    const { per } = objectsOf('window', Math.max(0, ...lit));
-    const people = topCollaborators.map((person) => {
-      const href = pageOn(context.instanceUrl, person.username);
-      return { ...person, ...(href && { href }) };
-    });
+    const housed = housedOf(figures.topCollaborators);
+    const { per } = objectsOf('window', Math.max(0, ...housed.map(({ exchanges }) => exchanges)));
     return {
       objects: {
-        houses,
-        teammates: teammatesOf(people, houses.per),
-        windows: { per, counts: lit.map((exchanges) => Math.ceil(exchanges / per)) },
+        houses: { per: 1, count: housed.length },
+        teammates: housed.map(({ username, exchanges }) => {
+          const href = pageOn(context.instanceUrl, username);
+          return { username, exchanges, ...(href && { href }) };
+        }),
+        windows: { per, counts: housed.map(({ exchanges }) => Math.ceil(exchanges / per)) },
       },
-      bundles: [
-        { per, object: 'window' },
-        { per: houses.per, object: 'house', each: 'teammate' },
-      ],
+      bundles: [{ per, object: 'window' }],
     };
   },
   closest: ({ topCollaborators: [top] }) => top && { username: top.username, exchanges: top.exchanges },

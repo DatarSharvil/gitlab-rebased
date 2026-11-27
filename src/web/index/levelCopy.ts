@@ -7,7 +7,7 @@ import type { DayPart } from '../figures/activity';
 import type { Archetype, ArchetypeFigures } from './archetype';
 import { builderTypeCopy, PRIVATE_YEAR_WHY } from './archetypeCopy';
 import { CONTRIBUTOR_PLATFORM } from './game/end/nextContributorLevel';
-import { CEILINGS, inTheRow } from './levelObjects';
+import { CEILINGS, housedOf, inTheRow } from './levelObjects';
 import {
   counted,
   type Figure,
@@ -471,22 +471,37 @@ export const stiltVillageCopy = (
   profile?: string,
 ): LevelCopy => {
   const exchanges = totalExchanges(topCollaborators);
+  const housed = housedOf(topCollaborators);
+  const unhoused = housed.length < topCollaborators.length;
   const closest = topCollaborators[0];
   const brightest = closest && `@${closest.username}`;
+  const exchangesOf = ` ${plural(exchanges, 'exchange')}`;
   return {
     arrival: {
       headline: ['You worked with ', { figure: counted(people, 'teammate'), key: true }],
       body: [
-        [{ figure: present(exchanges) }, ` ${plural(exchanges, 'exchange')}, each one a light in a window.`],
+        unhoused
+          ? [
+              { figure: present(exchanges) },
+              `${exchangesOf}, the `,
+              { figure: housed.length },
+              ' you worked with most each in a house.',
+            ]
+          : [{ figure: present(exchanges) }, `${exchangesOf}, each one a light in a window.`],
         [...linked(profile, { figure: brightest }), ' got ', { figure: closest?.exchanges }, ' of them.'],
       ],
     },
     payoff: {
-      headline: [{ figure: exchanges, key: true }, ` ${plural(exchanges, 'exchange')}, every window lit`],
+      headline: [
+        { figure: exchanges, key: true },
+        unhoused ? `${exchangesOf}, your ${housed.length} closest lit` : `${exchangesOf}, every window lit`,
+      ],
       body: [['The brightest house is ', ...linked(profile, { figure: brightest }), '’s.']],
       ...(mostDiscussed && { moment: mostDiscussedLine(mostDiscussed) }),
     },
-    counter: { total: exchanges, unit: 'exchanges lit' },
+    counter: unhoused
+      ? { total: totalExchanges(housed), unit: `exchanges with your ${housed.length} closest lit` }
+      : { total: exchanges, unit: 'exchanges lit' },
   };
 };
 

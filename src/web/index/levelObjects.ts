@@ -36,7 +36,6 @@ export interface Beacon {
 export interface Teammate {
   username: string;
   exchanges: number;
-  others: number;
   href?: string;
 }
 
@@ -95,20 +94,7 @@ export const distinctlyNamed = <Row extends { name: string | null; path: string 
   );
 };
 
-export const teammatesOf = (
-  people: readonly { username: string; exchanges: number; href?: string }[],
-  per: number,
-): Teammate[] =>
-  Array.from({ length: Math.ceil(people.length / per) }, (_, i) => {
-    const bundle = people.slice(i * per, i * per + per);
-    const href = per === 1 ? bundle[0]?.href : undefined;
-    return {
-      username: bundle[0]?.username ?? '',
-      exchanges: bundle.reduce((sum, { exchanges }) => sum + exchanges, 0),
-      others: bundle.length - 1,
-      ...(href && { href }),
-    };
-  });
+export const housedOf = <Person>(people: readonly Person[]): Person[] => people.slice(0, CEILINGS.house);
 
 interface Awarded {
   name: string;

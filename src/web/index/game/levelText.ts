@@ -13,14 +13,17 @@ export interface ReadLine {
   id: string;
   text: string;
   href?: string;
+  key?: boolean;
   from?: { left: number; top: number };
 }
 
 export const listed = (
   read: readonly ReadLine[],
-  { id, text, href, unlisted }: Pick<ReadLine, 'id' | 'text' | 'href'> & { unlisted?: boolean },
+  { id, text, href, key, unlisted }: Pick<ReadLine, 'id' | 'text' | 'href' | 'key'> & { unlisted?: boolean },
 ): ReadLine | undefined =>
-  unlisted || read.some((line) => line.id === id) ? undefined : { id, text, ...(href ? { href } : {}) };
+  unlisted || read.some((line) => line.id === id)
+    ? undefined
+    : { id, text, ...(href ? { href } : {}), ...(key ? { key } : {}) };
 
 export const unflown = (flown: Set<string>, lines: readonly ReadLine[]): ReadLine[] => {
   if (lines.length === 0) flown.clear();

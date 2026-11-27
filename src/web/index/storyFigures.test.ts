@@ -456,6 +456,15 @@ describe('the top collaborators', () => {
     expect(counted.topCollaborators[29]).toEqual({ username: 'person0', exchanges: 1 });
   });
 
+  it('leaves group bots and service accounts out of a year of forty teammates, by the usernames GitLab gives them', () => {
+    const people = Array.from({ length: 40 }, (_, index) => `teammate${index}`);
+    const machines = ['group_4242_bot_7f3a9c', 'service_account_group_4242_b81d2e', 'service_account_5c0ffee'];
+    const counted = figures(authored(people.map((person) => publicMR({ reviewerUsernames: [person, ...machines] }))));
+
+    expect(counted.uniqueCollaborators).toBe(40);
+    expect(counted.topCollaborators.map(({ username }) => username)).toEqual(people);
+  });
+
   it('names nobody from private work', () => {
     expect(figures(authored([], [privateMR(), privateMR()])).topCollaborators).toEqual([]);
   });
