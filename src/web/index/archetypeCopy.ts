@@ -5,10 +5,10 @@ import {
   type Archetype,
   type ArchetypeFigures,
   type ArchetypeKey,
+  type ReadOn,
   signalsOf,
 } from './archetype';
 import { type LevelCopyText, type Phrase, plural } from './phrases';
-import type { PlayedRoute } from './runPlan';
 
 const share = (ratio: number): string =>
   ratio >= 0.8 ? 'Around 4 in 5' : ratio >= 0.7 ? 'Nearly 3 in 4' : ratio >= 0.6 ? 'About 3 in 5' : 'More than half';
@@ -50,7 +50,7 @@ const collaborationFigures = (figures: ArchetypeFigures): Partial<Record<Archety
   return Object.fromEntries(ARCHETYPE_KEYS.flatMap((key) => (lines[key] ? [[key, lines[key]]] : [])));
 };
 
-export const archetypeFigures = (figures: ArchetypeFigures, on: PlayedRoute): Partial<Record<ArchetypeKey, string>> => {
+export const archetypeFigures = (figures: ArchetypeFigures, on: ReadOn): Partial<Record<ArchetypeKey, string>> => {
   if (on === 'collaboration') return collaborationFigures(figures);
   const signals = signalsOf(figures, 'code');
   const people = figures.uniqueCollaborators;
@@ -128,7 +128,7 @@ const CODE_WHY: Record<ArchetypeKey, string> = {
 
 export const PRIVATE_YEAR_WHY = 'An Artisan does careful work, much of it out of sight.';
 
-const WHY: Record<PlayedRoute, Record<ArchetypeKey, string>> = {
+const WHY: Record<ReadOn, Record<ArchetypeKey, string>> = {
   code: CODE_WHY,
   collaboration: { ...CODE_WHY, artisan: 'An Artisan gives every piece a purpose.' },
 };
@@ -138,7 +138,7 @@ export const builderTypeCopy = (figures: ArchetypeFigures, { key, title, readOn 
   return { headline: ['You’re ', { figure: title, key: true }, '.'], body: [line, [WHY[readOn][key]]] };
 };
 
-const WORKINGS: Record<PlayedRoute, readonly string[]> = {
+const WORKINGS: Record<ReadOn, readonly string[]> = {
   code: [
     'We compare your year with a typical developer’s year. A typical developer reviews about one merge request for every one they open, merges something about every other day they’re active, and adds about two lines of code for every line they remove.',
     'Whatever stands out most in your year picks your archetype. Review three times more than you open, and you’re probably a Guardian.',
@@ -149,7 +149,7 @@ const WORKINGS: Record<PlayedRoute, readonly string[]> = {
   ],
 };
 
-export const archetypePanel = (figures: ArchetypeFigures, on: PlayedRoute) => ({
+export const archetypePanel = (figures: ArchetypeFigures, on: ReadOn) => ({
   how: ARCHETYPE_HOW[on],
   figures: archetypeFigures(figures, on),
   workings: WORKINGS[on],

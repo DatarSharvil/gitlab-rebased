@@ -753,6 +753,9 @@ export const ROUTE_CASES = {
   oneComment: contributed(subject('117', 'ida.varga', 'Ida Varga', '2023-05-22T09:00:00Z'), {
     actions: { commented: 1 },
   }),
+  prolific: contributed(subject('122', 'aiko.tanaka', 'Aiko Tanaka', '2014-09-01T09:00:00Z'), {
+    actions: { commented: 4800, approved: 1200, issueOpened: 200 },
+  }),
   private: contributed(subject('115', 'noor.haddad', 'Noor Haddad', '2024-11-04T09:00:00Z'), {}),
   privateAwarded: contributed(subject('116', 'tomas.ek', 'Tomas Ek', '2018-01-15T09:00:00Z'), {
     awards: { publicAwards: awarded('Docs hero', 8), privateAwards: [] },

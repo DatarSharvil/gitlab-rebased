@@ -135,19 +135,14 @@ describe('Beacons', () => {
     expect(only?.x).toBeLessThan(level.geometry.pad.x);
   });
 
-  it('is left out of the run for a reader with one project, or none merged', () => {
-    expect(() => storyOf('beacons', FIXTURES.minimum.figures)).toThrow('out of the run');
-    expect(() => storyOf('beacons', EDGE_CASES.nothingMerged)).toThrow('out of the run');
+  it('raises no beacon for a reader with one project, merged or worked on', () => {
+    expect(storyOf('beacons', FIXTURES.minimum.figures).objects?.beacons).toEqual([]);
+    expect(storyOf('beacons', EDGE_CASES.nothingMerged).objects?.beacons).toEqual([]);
   });
 
-  it('labels each beacon of a collaboration year with the contributions made there', () => {
+  it('labels each beacon of a year with no merge with the contributions made there', () => {
     const { designer } = COLLABORATION_CASES;
-    const story = storyOf(
-      'beacons',
-      designer.figures,
-      { reader: designer.subject, gitlabYear: FIXTURE_YEAR },
-      'collaboration',
-    );
+    const story = storyOf('beacons', designer.figures, { reader: designer.subject, gitlabYear: FIXTURE_YEAR });
     const play = playLevel(beacons(story), walkRoute(), 60);
 
     expect(toasts(play)).toEqual(

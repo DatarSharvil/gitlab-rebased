@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import CaptionPhrases from './CaptionPhrases.vue';
-import { captionOf, headlineLands, padded, type ReadLine, unflown } from './game/levelText';
+import { captionOf, captionTitle, headlineLands, padded, type ReadLine, unflown } from './game/levelText';
 import type { StoryLevel } from './storyLevels';
 
 const {
@@ -60,7 +60,7 @@ const flashed = computed(() => (headlineLands(story) ? landed.value : 0));
 <template>
   <div class="caption" :class="{ band, listed: moment.length > 0 }">
     <p class="eyebrow">
-      <i>{{ padded(story.hud.number) }}</i><span>{{ story.name }}</span><small>{{ story.about }}</small
+      <i>{{ padded(story.hud.number) }}</i><span>{{ captionTitle(story) }}</span><small>{{ story.about }}</small
       ><em v-if="story.code">{{ story.code }}</em>
     </p>
     <h2 :key="`payoff-${flashed}`" :class="{ landed: flashed > 0 }"><CaptionPhrases :phrases="caption.headline" /></h2>

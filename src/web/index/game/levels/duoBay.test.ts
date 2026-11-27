@@ -74,7 +74,14 @@ describe('Duo bay', () => {
     expect(play.level.done).toBe(false);
   });
 
-  it('is never built for a reader Duo never reviewed for', () => {
-    expect(() => storyOf('duo-bay', FIXTURES.guardian.figures)).toThrow('out of the run');
+  it('plays the bay with nothing on its tape for a reader Duo never reviewed for', () => {
+    const level = duoBay(storyOf('duo-bay', FIXTURES.guardian.figures), STORY_CONTEXT);
+    const play = playLevel(level, duoBayRoute(), 40);
+
+    expect({ tape: level.tape, done: play.level.done, beamedOut: play.beamedOut }).toEqual({
+      tape: '',
+      done: true,
+      beamedOut: true,
+    });
   });
 });

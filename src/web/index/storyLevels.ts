@@ -10,6 +10,7 @@ import {
 } from './archetype';
 import {
   achievementsCopy,
+  type BootClose,
   BUSIEST_SPAN,
   beaconsCopy,
   bigClimbCopy,
@@ -33,16 +34,17 @@ import {
   flowCopy,
   glowWaterCopy,
   type LevelCopy,
+  type Measure,
   type Noun,
   nounOf,
+  privateBootCopy,
   privateClassCopy,
   STREAK_NAMED,
-  sampleBootCopy,
   stiltVillageCopy,
-  studioCopy,
   type Tallied,
   type TallyNouns,
   totalExchanges,
+  uncountedCopy,
   yourClassCopy,
 } from './levelCopy';
 import {
@@ -52,12 +54,13 @@ import {
   framesOf,
   type LevelObjects,
   objectsOf,
+  objectsWithin,
   teammatesOf,
 } from './levelObjects';
 import { inWords, type LevelCopyText, type Phrase, plural } from './phrases';
 import type { PrivateYearFacts } from './privateYear';
-import type { PlayedRoute, Route } from './runPlan';
-import { SAMPLE_NAMES } from './sampleYears';
+import { inTheSampleVoice } from './sampleVoice';
+import { SAMPLE_YEAR, type SampleYear } from './sampleYears';
 import type { StoryFigures } from './storyFigures';
 
 export type LevelId =
@@ -74,7 +77,6 @@ export type LevelId =
   | 'complex'
   | 'canal'
   | 'achievements'
-  | 'studio'
   | 'your-class';
 
 interface LevelBase {
@@ -126,7 +128,6 @@ export interface StoryContext {
   gitlabYear: string;
   base?: string;
   instanceUrl?: string;
-  sample?: PlayedRoute;
 }
 
 export const pageOn = (instanceUrl: string | undefined, path: string | null | undefined): string | undefined =>
@@ -162,18 +163,21 @@ export type StoryLevel = LevelBase &
 interface RunInfo {
   context: StoryContext;
   archetype: Archetype;
-  route: Route;
+  privateYear: boolean;
   total: number;
 }
 
+type Said<K extends keyof StoryFigures> = string | ((figures: Pick<StoryFigures, K>) => string);
+
 interface LevelSpec<K extends keyof StoryFigures> {
   id: Exclude<LevelId, 'your-class'>;
-  name: string;
+  name: Said<K>;
   objective: string;
-  about: string;
+  about: Said<K>;
   reads: readonly K[];
-  shown?: (figures: Pick<StoryFigures, K>) => boolean;
+  has?: (figures: Pick<StoryFigures, K>) => boolean;
   code?: (figures: Pick<StoryFigures, K>) => string;
+  idle?: string;
   copy: (figures: Pick<StoryFigures, K>, run: RunInfo) => LevelCopy;
   visitorCopy?: (figures: Pick<StoryFigures, K>, copy: LevelCopy) => LevelCopy;
   objects?: (figures: Pick<StoryFigures, K>, run: RunInfo) => Counted;
@@ -184,7 +188,7 @@ interface LevelSpec<K extends keyof StoryFigures> {
   signHref?: (figures: Pick<StoryFigures, K>, run: RunInfo) => string | undefined;
   place?: (figures: Pick<StoryFigures, K>, objects: LevelObjects | undefined, run: RunInfo) => LevelPlace;
   closest?: (figures: Pick<StoryFigures, K>) => Closest | undefined;
-  noun?: Noun;
+  noun?: (figures: Pick<StoryFigures, K>) => Noun | undefined;
 }
 
 interface Bundling {
@@ -210,7 +214,6 @@ const bundled = (copy: LevelCopy, { bundles, unit }: Counted): LevelCopy => {
 };
 
 interface LevelBuilder {
-  shown: (figures: StoryFigures) => boolean;
   build: (figures: StoryFigures, run: RunInfo) => Omit<StoryLevel, 'hud'>;
 }
 
@@ -220,22 +223,27 @@ export const seenBy = ({ visitorCopy, ...story }: StoryLevel, visitor: boolean):
 const read = <K extends keyof StoryFigures>(figures: StoryFigures, reads: readonly K[]): Pick<StoryFigures, K> =>
   Object.fromEntries(reads.map((key) => [key, figures[key]])) as Pick<StoryFigures, K>;
 
+const said = <K extends keyof StoryFigures>(line: Said<K>, figures: Pick<StoryFigures, K>): string =>
+  typeof line === 'string' ? line : line(figures);
+
 const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder => ({
-  shown: (figures) => spec.shown?.(read(figures, spec.reads)) ?? true,
   build: (figures, run) => {
     const own = read(figures, spec.reads);
+    const has = spec.has?.(own) ?? true;
     const counted = spec.objects?.(own, run);
     const signHref = spec.signHref?.(own, run);
-    const copy = spec.copy(own, run);
+    const copy = has || spec.id === 'boot' ? spec.copy(own, run) : uncountedCopy(spec.id);
+    const code = has ? spec.code?.(own) : spec.idle;
     const place = spec.place?.(own, counted?.objects, run);
+    const noun = spec.noun?.(own);
     return {
       id: spec.id,
-      name: spec.name,
+      name: said(spec.name, own),
       objective: spec.objective,
-      about: spec.about,
-      ...(spec.code && { code: spec.code(own) }),
+      about: said(spec.about, own),
+      ...(code && { code }),
       copy: counted ? bundled(copy, counted) : copy,
-      ...(spec.visitorCopy && { visitorCopy: spec.visitorCopy(own, copy) }),
+      ...(has && spec.visitorCopy && { visitorCopy: spec.visitorCopy(own, copy) }),
       ...(counted && { objects: counted.objects }),
       ...(spec.hours && { hours: spec.hours(own) }),
       ...(spec.stone && { stone: spec.stone(own) }),
@@ -244,7 +252,7 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       ...(signHref && { signHref }),
       ...(place && { place }),
       ...(spec.closest?.(own) && { closest: spec.closest(own) }),
-      ...(spec.noun && { noun: spec.noun }),
+      ...(noun && { noun }),
     };
   },
 });
@@ -326,7 +334,6 @@ const talliesOf = (figures: ArchetypeFigures, { key, readOn }: Archetype): reado
 const CLASS_ABOUT = 'your type of contributor';
 
 const yourClass: LevelBuilder = {
-  shown: () => true,
   build: (figures, { archetype }) => {
     const own = read(figures, ARCHETYPE_READS);
     const tallies = talliesOf(own, archetype);
@@ -343,27 +350,28 @@ const yourClass: LevelBuilder = {
   },
 };
 
+const merging = ({ totalMergedMRs }: Pick<StoryFigures, 'totalMergedMRs'>): boolean => totalMergedMRs > 0;
+
+const bootClose = (figures: Pick<StoryFigures, 'totalMergedMRs'>, { archetype }: RunInfo): BootClose =>
+  merging(figures) && archetype.readOn === 'code' ? 'builder' : 'collaborator';
+
 const boot = level({
   id: 'boot',
   name: 'Boot',
   objective: 'Boot the runner',
   about: 'your year on GitLab, in levels',
-  reads: [],
+  reads: ['totalMergedMRs'],
   code: () => 'SYS/BOOT',
-  copy: (_, { context, total, route }) =>
-    context.sample
-      ? sampleBootCopy(context.gitlabYear, total, context.sample)
-      : bootCopy(
-          context.reader.username,
-          context.gitlabYear,
-          total,
-          route,
-          pageOn(context.instanceUrl, context.reader.username),
-        ),
+  copy: (figures, run) => {
+    const { context, total } = run;
+    const profile = pageOn(context.instanceUrl, context.reader.username);
+    return run.privateYear
+      ? privateBootCopy(context.reader.username, context.gitlabYear, total, profile)
+      : bootCopy(context.reader.username, context.gitlabYear, total, bootClose(figures, run), profile);
+  },
 });
 
 const dayOne = (facts: PrivateYearFacts): LevelBuilder => ({
-  shown: () => true,
   build: (_, { context }) => ({
     id: 'first-commit',
     name: 'Day one',
@@ -376,7 +384,6 @@ const dayOne = (facts: PrivateYearFacts): LevelBuilder => ({
 });
 
 const privateClass: LevelBuilder = {
-  shown: () => true,
   build: (_, { archetype }) => ({
     id: 'your-class',
     name: 'Your class',
@@ -388,96 +395,71 @@ const privateClass: LevelBuilder = {
   }),
 };
 
+type FirstSignal = Pick<StoryFigures, 'firstMergedOn' | 'totalMergedMRs' | 'firstContribution'>;
+
+const firstSignalOn = (figures: FirstSignal): string | null =>
+  merging(figures) ? figures.firstMergedOn : (figures.firstContribution?.on ?? null);
+
 const firstCommit = level({
   id: 'first-commit',
-  name: 'First commit',
+  name: (figures) => (merging(figures) ? 'First commit' : 'First contribution'),
   objective: 'Trace the first signal',
-  about: 'the first change you merged',
-  reads: ['firstMergedOn', 'firstMergedTitle', 'firstMergedUrl', 'totalMergedMRs'],
-  shown: ({ firstMergedOn, totalMergedMRs }) => firstMergedOn !== null && totalMergedMRs > 0,
-  code: ({ firstMergedOn }) => `EVT/DAY-${padded(firstMergedOn ? dayOfYear(firstMergedOn) : 0)}`,
-  copy: ({ firstMergedOn, firstMergedTitle, firstMergedUrl }) =>
-    firstCommitCopy(firstMergedOn ?? '', firstMergedTitle, firstMergedUrl ?? undefined),
-  stone: ({ firstMergedOn }) => (firstMergedOn ?? '').slice(5).replace('-', '/'),
+  about: (figures) => {
+    if (merging(figures)) return 'the first change you merged';
+    return figures.firstContribution ? 'your first contribution' : 'where your year began';
+  },
+  reads: ['firstMergedOn', 'firstMergedTitle', 'firstMergedUrl', 'totalMergedMRs', 'firstContribution'],
+  has: (figures) => firstSignalOn(figures) !== null,
+  idle: 'EVT/START',
+  code: (figures) => `EVT/DAY-${padded(dayOfYear(firstSignalOn(figures) ?? ''))}`,
+  copy: (figures, { context }) => {
+    const { firstMergedOn, firstMergedTitle, firstMergedUrl, firstContribution } = figures;
+    if (merging(figures)) return firstCommitCopy(firstMergedOn ?? '', firstMergedTitle, firstMergedUrl ?? undefined);
+    const first = firstContribution ?? { on: '', action: 'commented', project: null, path: null };
+    return firstContributionCopy(first, projectPage(context, { name: first.project, path: first.path }));
+  },
+  stone: (figures) => (firstSignalOn(figures) ?? '').slice(5).replace('-', '/'),
 });
 
-const firstContribution = level({
-  id: 'first-commit',
-  name: 'First contribution',
-  objective: 'Trace the first signal',
-  about: 'your first contribution',
-  reads: ['firstContribution'],
-  shown: ({ firstContribution }) => firstContribution !== null,
-  code: ({ firstContribution }) => `EVT/DAY-${padded(firstContribution ? dayOfYear(firstContribution.on) : 0)}`,
-  copy: ({ firstContribution }, { context }) =>
-    firstContributionCopy(
-      firstContribution ?? { on: '', action: 'commented', project: null, path: null },
-      projectPage(
-        context,
-        firstContribution ? { name: firstContribution.project, path: firstContribution.path } : undefined,
-      ),
-    ),
-  stone: ({ firstContribution }) => (firstContribution?.on ?? '').slice(5).replace('-', '/'),
-});
+const commentsOf = ({ contributionsBy }: Pick<StoryFigures, 'contributionsBy'>) => contributionsBy.commented ?? 0;
+
+type Planked = Pick<
+  StoryFigures,
+  'totalMergedMRs' | 'monthlyMerges' | 'longestRoad' | 'contributionsBy' | 'monthlyComments'
+>;
+
+const planksOf = (figures: Planked): { count: number; monthly: readonly number[]; each: Noun } =>
+  merging(figures)
+    ? { count: figures.totalMergedMRs, monthly: figures.monthlyMerges, each: CHANGES }
+    : { count: commentsOf(figures), monthly: figures.monthlyComments, each: noun('comment') };
+
+const UNCOUNTED = { planks: 12, houses: 5 } as const;
 
 const boardwalk = level({
   id: 'boardwalk',
   name: 'Boardwalk',
   objective: 'Lay the boardwalk',
-  about: 'the changes you merged',
-  reads: ['totalMergedMRs', 'monthlyMerges', 'longestRoad'],
-  shown: ({ totalMergedMRs }) => totalMergedMRs > 0,
-  code: ({ totalMergedMRs }) => `MR/${padded(totalMergedMRs)}`,
-  copy: ({ totalMergedMRs, longestRoad }) => boardwalkCopy(totalMergedMRs, longestRoad),
-  objects: ({ totalMergedMRs, monthlyMerges }) => {
-    const planks = objectsOf('plank', totalMergedMRs);
-    return {
-      objects: { planks: { ...planks, ...monthLinesOf(monthlyMerges, planks, CHANGES) } },
-      bundles: [{ per: planks.per, object: 'plank' }],
-      unit: plural(totalMergedMRs, 'change'),
-    };
+  about: (figures) => {
+    if (merging(figures)) return 'the changes you merged';
+    return commentsOf(figures) > 0 ? 'the comments you left' : 'your way across the water';
   },
-});
-
-const commentsOf = ({ contributionsBy }: Pick<StoryFigures, 'contributionsBy'>) => contributionsBy.commented ?? 0;
-
-const commentWalk = level({
-  id: 'boardwalk',
-  name: 'Boardwalk',
-  objective: 'Lay the boardwalk',
-  about: 'the comments you left',
-  reads: ['contributionsBy', 'monthlyComments'],
-  shown: (figures) => commentsOf(figures) > 0,
-  code: (figures) => `CMT/${padded(commentsOf(figures))}`,
-  copy: (figures) => commentsCopy(commentsOf(figures)),
+  reads: ['totalMergedMRs', 'monthlyMerges', 'longestRoad', 'contributionsBy', 'monthlyComments'],
+  has: (figures) => planksOf(figures).count > 0,
+  idle: 'WALK/OPEN',
+  code: (figures) => `${merging(figures) ? 'MR' : 'CMT'}/${padded(planksOf(figures).count)}`,
+  copy: (figures) =>
+    merging(figures)
+      ? boardwalkCopy(figures.totalMergedMRs, figures.longestRoad)
+      : commentsCopy(planksOf(figures).count),
   objects: (figures) => {
-    const comments = commentsOf(figures);
-    const planks = objectsOf('plank', comments);
+    const { count, monthly, each } = planksOf(figures);
+    if (count === 0)
+      return { objects: { planks: { per: 1, count: UNCOUNTED.planks, monthLines: [], monthLabels: [] } }, bundles: [] };
+    const planks = objectsWithin('plank', count);
     return {
-      objects: { planks: { ...planks, ...monthLinesOf(figures.monthlyComments, planks, noun('comment')) } },
+      objects: { planks: { ...planks, ...monthLinesOf(monthly, planks, each) } },
       bundles: [{ per: planks.per, object: 'plank' }],
-      unit: plural(comments, 'comment'),
-    };
-  },
-});
-
-const studio = level({
-  id: 'studio',
-  name: 'The studio',
-  objective: 'Sign it off',
-  about: 'your approvals and designs',
-  reads: ['contributionsBy'],
-  shown: ({ contributionsBy: { approved = 0, design = 0 } }) => approved > 0 || design > 0,
-  code: ({ contributionsBy: { approved = 0, design = 0 } }) =>
-    design > 0 ? `DSN/${padded(design)}` : `APR/${padded(approved)}`,
-  copy: ({ contributionsBy: { approved = 0, design = 0 } }) => studioCopy(approved, design),
-  objects: ({ contributionsBy: { approved = 0, design = 0 } }) => {
-    const stamps = objectsOf('stamp', approved);
-    const easels = objectsOf('easel', design);
-    return {
-      objects: { stamps, easels },
-      bundles: [design > 0 ? { per: easels.per, object: 'easel' } : { per: stamps.per, object: 'stamp' }],
-      unit: design > 0 ? plural(design, 'design') : plural(approved, 'approval'),
+      unit: nounOf(count, each),
     };
   },
 });
@@ -488,7 +470,8 @@ const glowWater = level({
   objective: 'Light the glow water',
   about: 'the days you were active',
   reads: ['contributions', 'activeDays', 'longestStreak', 'dailyContributions'],
-  shown: ({ contributions, activeDays }) => contributions > 0 && activeDays > 0,
+  has: ({ contributions, activeDays }) => contributions > 0 && activeDays > 0,
+  idle: 'CTB/WAIT',
   code: ({ contributions }) => `CTB/${padded(contributions)}`,
   copy: (figures) => glowWaterCopy(figures, objectsOf('light', figures.activeDays).per),
   objects: ({ activeDays }) => {
@@ -507,9 +490,11 @@ const duoBay = level({
   id: 'duo-bay',
   name: 'Duo bay',
   objective: 'Watch Duo work',
-  about: 'your changes reviewed with Duo',
+  about: ({ duoReviewedMRs }) =>
+    duoReviewedMRs > 0 ? 'your changes reviewed with Duo' : 'Duo reading your work first',
   reads: ['duoReviewedMRs'],
-  shown: ({ duoReviewedMRs }) => duoReviewedMRs >= 1,
+  has: ({ duoReviewedMRs }) => duoReviewedMRs >= 1,
+  idle: 'DUO/READY',
   code: ({ duoReviewedMRs }) => `DUO/${padded(duoReviewedMRs)}`,
   copy: ({ duoReviewedMRs }) => duoBayCopy(duoReviewedMRs),
   objects: ({ duoReviewedMRs }) => {
@@ -524,7 +509,8 @@ const firstLight = level({
   objective: 'Read the clock',
   about: 'the hours you were busiest',
   reads: ['hourly'],
-  shown: ({ hourly }) => busiestSpanOf(hourly) !== undefined,
+  has: ({ hourly }) => busiestSpanOf(hourly) !== undefined,
+  idle: 'CLK/DAWN',
   code: ({ hourly }) => `CLK/${(busiestSpanOf(hourly)?.from ?? 0) + BUSIEST_SPAN / 2 < 12 ? 'AM' : 'PM'}`,
   copy: ({ hourly }) => {
     const span = busiestSpanOf(hourly) ?? { from: 6, to: 6 + BUSIEST_SPAN };
@@ -539,149 +525,138 @@ const firstLight = level({
   hours: ({ hourly }) => busiestSpanOf(hourly) ?? { from: 6, to: 6 + BUSIEST_SPAN },
 });
 
+interface Worked {
+  name: string | null;
+  count: number;
+  path: string | null;
+}
+
+interface ProjectsWorked {
+  rows: Worked[];
+  all: number;
+  measure: Measure;
+  linked: (context: StoryContext, project: Worked | undefined) => string | undefined;
+}
+
+type Projects = Pick<StoryFigures, 'totalMergedMRs' | 'projectMerges' | 'projectContributions'>;
+
+const projectsOf = (figures: Projects): ProjectsWorked => {
+  if (merging(figures))
+    return {
+      rows: figures.projectMerges.map(({ name, merged, path }) => ({ name, count: merged, path })),
+      all: figures.totalMergedMRs,
+      measure: CHANGES,
+      linked: mergedIn,
+    };
+  const rows = figures.projectContributions.map(({ name, contributions, path }) => ({
+    name,
+    count: contributions,
+    path,
+  }));
+  return { rows, all: rows.reduce((sum, { count }) => sum + count, 0), measure: CONTRIBUTIONS, linked: projectPage };
+};
+
+const PROJECTS: readonly (keyof Projects)[] = ['totalMergedMRs', 'projectMerges', 'projectContributions'];
+
+const measuredIn = (figures: Projects): Noun | undefined => (merging(figures) ? undefined : CONTRIBUTIONS);
+
+const linkedRows = (context: StoryContext, { rows, linked }: ProjectsWorked, from: number) =>
+  rows.slice(from).map((project) => {
+    const href = linked(context, project);
+    return { name: project.name, merged: project.count, ...(href && { href }) };
+  });
+
+const towersOf = (rows: ReturnType<typeof linkedRows>): Beacon[] =>
+  beaconsOf(rows, objectsOf('pillar', rows.length).per);
+
 const camp = level({
   id: 'camp',
   name: 'Camp',
   objective: 'Make camp',
-  about: 'where you merged the most',
-  reads: ['projectMerges', 'totalMergedMRs'],
-  shown: ({ projectMerges, totalMergedMRs }) => (projectMerges[0]?.merged ?? 0) > 0 && totalMergedMRs > 0,
-  code: ({ projectMerges }) => `BASE/${padded(projectMerges[0]?.merged ?? 0)}`,
-  copy: ({ projectMerges: [top], totalMergedMRs }, { context }) =>
-    campCopy({ name: top?.name ?? null, count: top?.merged ?? 0 }, totalMergedMRs, CHANGES, projectPage(context, top)),
-  objects: ({ projectMerges, totalMergedMRs }) => {
-    const blocks = objectsOf('block', totalMergedMRs);
-    const lit = Math.ceil((projectMerges[0]?.merged ?? 0) / blocks.per);
-    return { objects: { blocks: { ...blocks, lit } }, bundles: [{ per: blocks.per, object: 'block' }] };
-  },
-  sign: ({ projectMerges }) => projectMerges[0]?.name ?? '',
-  signHref: ({ projectMerges }, { context }) => mergedIn(context, projectMerges[0]),
-});
-
-const allPublicly = ({ projectContributions }: Pick<StoryFigures, 'projectContributions'>) =>
-  projectContributions.reduce((sum, { contributions }) => sum + contributions, 0);
-
-const contributionCamp = level({
-  id: 'camp',
-  name: 'Camp',
-  objective: 'Make camp',
-  about: 'where you worked the most',
-  reads: ['projectContributions'],
-  shown: ({ projectContributions }) => projectContributions.length > 0,
-  code: ({ projectContributions }) => `BASE/${padded(projectContributions[0]?.contributions ?? 0)}`,
+  about: (figures) => (merging(figures) ? 'where you merged the most' : 'where you worked the most'),
+  reads: PROJECTS,
+  has: (figures) => (projectsOf(figures).rows[0]?.count ?? 0) > 0,
+  idle: 'BASE/OPEN',
+  code: (figures) => `BASE/${padded(projectsOf(figures).rows[0]?.count ?? 0)}`,
   copy: (figures, { context }) => {
-    const [top] = figures.projectContributions;
-    return campCopy(
-      { name: top?.name ?? null, count: top?.contributions ?? 0 },
-      allPublicly(figures),
-      CONTRIBUTIONS,
-      projectPage(context, top),
-    );
+    const { rows, all, measure } = projectsOf(figures);
+    const [top] = rows;
+    return campCopy({ name: top?.name ?? null, count: top?.count ?? 0 }, all, measure, projectPage(context, top));
   },
   objects: (figures) => {
-    const blocks = objectsOf('block', allPublicly(figures));
-    const lit = Math.ceil((figures.projectContributions[0]?.contributions ?? 0) / blocks.per);
+    const { rows, all } = projectsOf(figures);
+    const blocks = objectsWithin('block', all);
+    const lit = Math.ceil((rows[0]?.count ?? 0) / blocks.per);
     return { objects: { blocks: { ...blocks, lit } }, bundles: [{ per: blocks.per, object: 'block' }] };
   },
-  sign: ({ projectContributions }) => projectContributions[0]?.name ?? '',
-  signHref: ({ projectContributions }, { context }) => projectPage(context, projectContributions[0]),
+  sign: (figures) => projectsOf(figures).rows[0]?.name ?? '',
+  signHref: (figures, { context }) => {
+    const worked = projectsOf(figures);
+    return worked.linked(context, worked.rows[0]);
+  },
 });
-
-const mergedRows = (context: StoryContext, projects: StoryFigures['projectMerges']) =>
-  projects.map((project) => {
-    const href = mergedIn(context, project);
-    return { name: project.name, merged: project.merged, ...(href && { href }) };
-  });
-
-const contributedRows = (context: StoryContext, projects: StoryFigures['projectContributions']) =>
-  projects.map((project) => {
-    const href = projectPage(context, project);
-    return { name: project.name, merged: project.contributions, ...(href && { href }) };
-  });
-
-const towersOf = (rows: ReturnType<typeof mergedRows>): Beacon[] =>
-  beaconsOf(rows, objectsOf('pillar', rows.length).per);
 
 const beacons = level({
   id: 'beacons',
   name: 'Beacons',
   objective: 'Light the beacons',
-  about: 'other projects you merged into',
-  reads: ['projectMerges'],
-  shown: ({ projectMerges }) => projectMerges.length > 1,
-  code: ({ projectMerges }) => `PRJ/${padded(projectMerges.length - 1)}`,
-  copy: ({ projectMerges }, { context }) =>
-    beaconsCopy(
-      projectMerges.slice(1).map(({ name, merged }) => ({ name, count: merged })),
-      CHANGES,
-      objectsOf('pillar', projectMerges.length - 1).per > 1 ? undefined : projectPage(context, projectMerges[1]),
-    ),
-  objects: ({ projectMerges }, { context }) => {
-    const pillars = objectsOf('pillar', projectMerges.length - 1);
+  about: (figures) => (merging(figures) ? 'other projects you merged into' : 'other projects you worked on'),
+  reads: PROJECTS,
+  has: (figures) => projectsOf(figures).rows.length > 1,
+  idle: 'PRJ/READY',
+  code: (figures) => `PRJ/${padded(projectsOf(figures).rows.length - 1)}`,
+  copy: (figures, { context }) => {
+    const { rows, measure } = projectsOf(figures);
+    const others = rows.slice(1);
+    return beaconsCopy(
+      others.map(({ name, count }) => ({ name, count })),
+      measure,
+      objectsOf('pillar', others.length).per > 1 ? undefined : projectPage(context, others[0]),
+    );
+  },
+  objects: (figures, { context }) => {
+    const worked = projectsOf(figures);
+    const others = Math.max(0, worked.rows.length - 1);
+    const pillars = objectsOf('pillar', others);
     return {
-      objects: { pillars, beacons: beaconsOf(mergedRows(context, projectMerges.slice(1)), pillars.per) },
+      objects: { pillars, beacons: beaconsOf(linkedRows(context, worked, 1), pillars.per) },
       bundles: [{ per: pillars.per, object: 'beacon' }],
-      unit: plural(projectMerges.length - 1, 'project'),
+      unit: plural(others, 'project'),
     };
   },
+  noun: measuredIn,
 });
 
-const contributionBeacons = level({
-  id: 'beacons',
-  name: 'Beacons',
-  objective: 'Light the beacons',
-  about: 'other projects you worked on',
-  reads: ['projectContributions'],
-  shown: ({ projectContributions }) => projectContributions.length > 1,
-  code: ({ projectContributions }) => `PRJ/${padded(projectContributions.length - 1)}`,
-  copy: ({ projectContributions }, { context }) =>
-    beaconsCopy(
-      projectContributions.slice(1).map(({ name, contributions }) => ({ name, count: contributions })),
-      CONTRIBUTIONS,
-      objectsOf('pillar', projectContributions.length - 1).per > 1
-        ? undefined
-        : projectPage(context, projectContributions[1]),
-    ),
-  objects: ({ projectContributions }, { context }) => {
-    const others = projectContributions.slice(1);
-    const pillars = objectsOf('pillar', others.length);
-    return {
-      objects: {
-        pillars,
-        beacons: beaconsOf(contributedRows(context, others), pillars.per),
-      },
-      bundles: [{ per: pillars.per, object: 'beacon' }],
-      unit: plural(others.length, 'project'),
-    };
-  },
-  noun: CONTRIBUTIONS,
-});
+type Monthly = Pick<StoryFigures, 'totalMergedMRs' | 'monthlyMerges' | 'monthlyContributions'>;
+
+const monthsOf = (figures: Monthly): readonly number[] =>
+  merging(figures) ? figures.monthlyMerges : figures.monthlyContributions;
 
 const bigClimb = level({
   id: 'big-climb',
   name: 'The big climb',
   objective: 'Find the peak month',
   about: 'your busiest month',
-  reads: ['monthlyMerges', 'pipelineMarathon'],
-  shown: ({ monthlyMerges }) => monthlyMerges.some((merged) => merged > 0),
-  code: ({ monthlyMerges }) => `PK/${padded(monthlyMerges.indexOf(Math.max(...monthlyMerges)) + 1, 2)}`,
-  copy: ({ monthlyMerges, pipelineMarathon }) => bigClimbCopy(monthlyMerges, CHANGES, pipelineMarathon),
-  months: ({ monthlyMerges }) => monthlyMerges,
+  reads: ['totalMergedMRs', 'monthlyMerges', 'monthlyContributions', 'pipelineMarathon'],
+  has: (figures) => monthsOf(figures).some((count) => count > 0),
+  idle: 'PK/OPEN',
+  code: (figures) => {
+    const months = monthsOf(figures);
+    return `PK/${padded(months.indexOf(Math.max(...months)) + 1, 2)}`;
+  },
+  copy: (figures) =>
+    merging(figures)
+      ? bigClimbCopy(figures.monthlyMerges, CHANGES, figures.pipelineMarathon)
+      : bigClimbCopy(figures.monthlyContributions, CONTRIBUTIONS),
+  months: monthsOf,
+  noun: (figures) => (merging(figures) ? undefined : CONTRIBUTIONS),
 });
 
-const contributionClimb = level({
-  id: 'big-climb',
-  name: 'The big climb',
-  objective: 'Find the peak month',
-  about: 'your busiest month',
-  reads: ['monthlyContributions'],
-  shown: ({ monthlyContributions }) => monthlyContributions.some((count) => count > 0),
-  code: ({ monthlyContributions }) =>
-    `PK/${padded(monthlyContributions.indexOf(Math.max(...monthlyContributions)) + 1, 2)}`,
-  copy: ({ monthlyContributions }) => bigClimbCopy(monthlyContributions, CONTRIBUTIONS),
-  months: ({ monthlyContributions }) => monthlyContributions,
-  noun: CONTRIBUTIONS,
-});
+const villaged = ({
+  uniqueCollaborators,
+  topCollaborators,
+}: Pick<StoryFigures, 'uniqueCollaborators' | 'topCollaborators'>): boolean =>
+  uniqueCollaborators > 0 && totalExchanges(topCollaborators) > 0;
 
 const stiltVillage = level({
   id: 'stilt-village',
@@ -689,11 +664,20 @@ const stiltVillage = level({
   objective: 'Light the village',
   about: 'who you worked with most',
   reads: ['uniqueCollaborators', 'topCollaborators', 'mostDiscussed'],
-  shown: ({ uniqueCollaborators, topCollaborators }) => uniqueCollaborators > 0 && totalExchanges(topCollaborators) > 0,
+  has: villaged,
+  idle: 'RV/OPEN',
   code: ({ topCollaborators }) => `RV/${padded(totalExchanges(topCollaborators))}`,
   copy: (figures, { context }) =>
     stiltVillageCopy(figures, pageOn(context.instanceUrl, figures.topCollaborators[0]?.username)),
-  objects: ({ topCollaborators }, { context }) => {
+  objects: (figures, { context }) => {
+    const { topCollaborators } = figures;
+    if (!villaged(figures)) {
+      const houses = { per: 1, count: UNCOUNTED.houses };
+      return {
+        objects: { houses, teammates: [], windows: { per: 1, counts: Array(houses.count).fill(0) } },
+        bundles: [],
+      };
+    }
     const houses = objectsOf('house', topCollaborators.length);
     const lit = Array.from({ length: houses.count }, (_, i) =>
       totalExchanges(topCollaborators.slice(i * houses.per, (i + 1) * houses.per)),
@@ -723,43 +707,28 @@ const complex = level({
   name: 'The complex',
   objective: 'Light the network',
   about: 'your projects and people',
-  reads: ['projectMerges', 'uniqueCollaborators', 'issueCount', 'commentCount', 'stillOpen'],
-  shown: ({ projectMerges }) => projectMerges.length > 0,
-  code: ({ projectMerges, uniqueCollaborators }) => `NET/${padded(projectMerges.length + uniqueCollaborators)}`,
-  copy: (figures, { context }) => complexCopy(figures, projectPage(context, figures.projectMerges[0])),
-  place: ({ projectMerges, uniqueCollaborators }, _, { context }) => ({
-    network: {
-      towers: projectMerges.length - 1,
-      people: uniqueCollaborators,
-      named: towersOf(mergedRows(context, projectMerges.slice(1))),
-    },
-  }),
-});
-
-const contributionComplex = level({
-  id: 'complex',
-  name: 'The complex',
-  objective: 'Light the network',
-  about: 'your projects and people',
-  reads: ['projectContributions', 'uniqueCollaborators', 'contributionsBy', 'stillOpen'],
-  shown: ({ projectContributions }) => projectContributions.length > 0,
-  code: ({ projectContributions, uniqueCollaborators }) =>
-    `NET/${padded(projectContributions.length + uniqueCollaborators)}`,
-  copy: (figures, { context }) =>
-    collaborationComplexCopy(
-      figures.projectContributions.length,
-      figures.projectContributions[0]?.name ?? null,
-      figures,
-      projectPage(context, figures.projectContributions[0]),
-    ),
-  place: ({ projectContributions, uniqueCollaborators }, _, { context }) => ({
-    network: {
-      towers: projectContributions.length - 1,
-      people: uniqueCollaborators,
-      named: towersOf(contributedRows(context, projectContributions.slice(1))),
-    },
-  }),
-  noun: CONTRIBUTIONS,
+  reads: [...PROJECTS, 'uniqueCollaborators', 'issueCount', 'commentCount', 'contributionsBy', 'stillOpen'],
+  has: (figures) => projectsOf(figures).rows.length > 0,
+  idle: 'NET/OPEN',
+  code: (figures) => `NET/${padded(projectsOf(figures).rows.length + figures.uniqueCollaborators)}`,
+  copy: (figures, { context }) => {
+    const { rows } = projectsOf(figures);
+    const page = projectPage(context, rows[0]);
+    return merging(figures)
+      ? complexCopy(figures, page)
+      : collaborationComplexCopy(rows.length, rows[0]?.name ?? null, figures, page);
+  },
+  place: (figures, _, { context }) => {
+    const worked = projectsOf(figures);
+    return {
+      network: {
+        towers: Math.max(0, worked.rows.length - 1),
+        people: figures.uniqueCollaborators,
+        named: towersOf(linkedRows(context, worked, 1)),
+      },
+    };
+  },
+  noun: measuredIn,
 });
 
 const branchesOf = (total: number): number[] =>
@@ -772,34 +741,29 @@ const canal = level({
   id: 'canal',
   name: 'The canal',
   objective: 'Open the pipes',
-  about: 'how fast your changes merged',
-  reads: ['monthlyMerges', 'medianMergeHours', 'totalMergedMRs'],
-  shown: ({ monthlyMerges }) => monthlyMerges.some((merged) => merged > 0),
-  code: () => 'MAIN/HEAD',
-  copy: canalCopy,
-  place: ({ totalMergedMRs }) => ({
-    canal: {
-      branches: branchesOf(totalMergedMRs),
-      toasts: { each: noun('change merged', 'changes merged'), done: 'Merged to main' },
-    },
-  }),
-});
-
-const contributionCanal = level({
-  id: 'canal',
-  name: 'The canal',
-  objective: 'Open the pipes',
-  about: 'the months you were active',
-  reads: ['monthlyContributions'],
-  shown: ({ monthlyContributions }) => monthlyContributions.some((count) => count > 0),
-  code: ({ monthlyContributions }) => `FLOW/${padded(monthlyContributions.filter((count) => count > 0).length, 2)}`,
-  copy: ({ monthlyContributions }) => flowCopy(monthlyContributions),
-  place: ({ monthlyContributions }) => ({
-    canal: {
-      branches: branchesOf(monthlyContributions.reduce((sum, count) => sum + count, 0)),
-      toasts: { each: noun('contribution poured in', 'contributions poured in'), done: 'Every pipe open' },
-    },
-  }),
+  about: (figures) => (merging(figures) ? 'how fast your changes merged' : 'the months you were active'),
+  reads: ['totalMergedMRs', 'monthlyMerges', 'medianMergeHours', 'monthlyContributions'],
+  has: (figures) => monthsOf(figures).some((count) => count > 0),
+  idle: 'FLOW/OPEN',
+  code: (figures) =>
+    merging(figures)
+      ? 'MAIN/HEAD'
+      : `FLOW/${padded(figures.monthlyContributions.filter((count) => count > 0).length, 2)}`,
+  copy: (figures) => (merging(figures) ? canalCopy(figures) : flowCopy(figures.monthlyContributions)),
+  place: (figures) =>
+    merging(figures)
+      ? {
+          canal: {
+            branches: branchesOf(figures.totalMergedMRs),
+            toasts: { each: noun('change merged', 'changes merged'), done: 'Merged to main' },
+          },
+        }
+      : {
+          canal: {
+            branches: branchesOf(figures.monthlyContributions.reduce((sum, count) => sum + count, 0)),
+            toasts: { each: noun('contribution poured in', 'contributions poured in'), done: 'Every pipe open' },
+          },
+        },
 });
 
 const workshop = level({
@@ -816,7 +780,7 @@ const workshop = level({
     'contributorLevelHeld',
     'contributorLevelHeldSince',
   ],
-  shown: ({ achievements }) => achievements.length > 0,
+  has: ({ achievements }) => achievements.length > 0,
   copy: (figures) => achievementsCopy(figures),
   objects: ({ achievements }) => ({ objects: { frames: framesOf(achievements) }, bundles: [] }),
   place: ({ contributorLevelAwarded, contributorLevelHeld }) => ({
@@ -827,41 +791,20 @@ const workshop = level({
   }),
 });
 
-const ROUTES: Record<PlayedRoute, readonly LevelBuilder[]> = {
-  code: [
-    boot,
-    firstCommit,
-    boardwalk,
-    glowWater,
-    firstLight,
-    duoBay,
-    stiltVillage,
-    camp,
-    beacons,
-    bigClimb,
-    complex,
-    canal,
-    workshop,
-    yourClass,
-  ],
-  collaboration: [
-    boot,
-    firstContribution,
-    commentWalk,
-    glowWater,
-    firstLight,
-    duoBay,
-    studio,
-    stiltVillage,
-    contributionCamp,
-    contributionBeacons,
-    contributionClimb,
-    contributionComplex,
-    contributionCanal,
-    workshop,
-    yourClass,
-  ],
-};
+const PLACES: readonly LevelBuilder[] = [
+  boardwalk,
+  glowWater,
+  firstLight,
+  duoBay,
+  stiltVillage,
+  camp,
+  beacons,
+  bigClimb,
+  complex,
+  canal,
+];
+
+const ROUTE: readonly LevelBuilder[] = [boot, firstCommit, ...PLACES, workshop, yourClass];
 
 const shownClause = (clause: readonly Phrase[]): boolean =>
   clause.every((phrase) => typeof phrase === 'string' || phrase.figure !== undefined);
@@ -879,33 +822,28 @@ const levelCopyShown = ({ arrival, payoff, tally, ...rest }: LevelCopy): LevelCo
   ...(tally && { tally: tally.filter(shownClause) }),
 });
 
-const numbered = (
-  builders: readonly LevelBuilder[],
-  figures: StoryFigures,
-  context: StoryContext,
-  archetype: Archetype,
-  route: Route,
-): StoryLevel[] => {
-  const total = builders.length;
-  return builders.map((builder, index) => {
-    const built = builder.build(figures, { context, archetype, route, total });
-    const hud = { number: index + 1, total, ...(context.sample && { sample: SAMPLE_NAMES[context.sample] }) };
+interface Placed {
+  builder: LevelBuilder;
+  figures: StoryFigures;
+  context: StoryContext;
+  sample?: true;
+}
+
+const numbered = (placed: readonly Placed[], archetype: Archetype, privateYear: boolean): StoryLevel[] => {
+  const total = placed.length;
+  return placed.map(({ builder, figures, context, sample }, index) => {
+    const own = builder.build(figures, { context, archetype, privateYear, total });
+    const built = sample ? inTheSampleVoice(own) : own;
+    const hud = { number: index + 1, total, ...(sample && { sample: SAMPLE_YEAR }) };
     return { ...built, copy: levelCopyShown(built.copy), hud } as StoryLevel;
   });
 };
 
-export const storyLevels = (
-  figures: StoryFigures,
-  context: StoryContext,
-  archetype: Archetype,
-  route: PlayedRoute,
-): StoryLevel[] =>
+export const storyLevels = (figures: StoryFigures, context: StoryContext, archetype: Archetype): StoryLevel[] =>
   numbered(
-    ROUTES[route].filter((builder) => builder.shown(figures)),
-    figures,
-    context,
+    ROUTE.map((builder) => ({ builder, figures, context })),
     archetype,
-    route,
+    false,
   );
 
 export const privateYearLevels = (
@@ -913,4 +851,18 @@ export const privateYearLevels = (
   context: StoryContext,
   archetype: Archetype,
   facts: PrivateYearFacts,
-): StoryLevel[] => numbered([boot, dayOne(facts), privateClass], figures, context, archetype, 'private');
+  sample: SampleYear,
+): StoryLevel[] =>
+  numbered(
+    [
+      { builder: boot, figures, context },
+      { builder: dayOne(facts), figures, context },
+      ...PLACES.map((builder) => ({ builder, ...sample, sample: true as const })),
+      figures.achievements.length > 0
+        ? { builder: workshop, figures, context }
+        : { builder: workshop, ...sample, sample: true as const },
+      { builder: privateClass, figures, context },
+    ],
+    archetype,
+    true,
+  );

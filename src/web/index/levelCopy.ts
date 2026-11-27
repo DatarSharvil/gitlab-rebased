@@ -19,8 +19,8 @@ import {
   type ShownPhrase,
 } from './phrases';
 import type { PrivateYearFacts } from './privateYear';
-import type { PlayedRoute, Route } from './runPlan';
 import type { FirstContribution, StoryFigures } from './storyFigures';
+import type { LevelId } from './storyLevels';
 
 export interface LevelCounter {
   total: number;
@@ -72,10 +72,11 @@ export const CHANGES: Measure = { one: 'change', many: 'changes', made: 'you mer
 
 export const CONTRIBUTIONS: Measure = { one: 'contribution', many: 'contributions', made: 'you made' };
 
-const BOOT_CLOSE: Record<Route, string> = {
-  code: 'Reach the end to see what kind of builder you are.',
-  collaboration: 'Reach the end to see what kind of collaborator you are.',
-  private: 'Reach the end to see your class.',
+export type BootClose = 'builder' | 'collaborator';
+
+const BOOT_CLOSE: Record<BootClose, string> = {
+  builder: 'Reach the end to see what kind of builder you are.',
+  collaborator: 'Reach the end to see what kind of collaborator you are.',
 };
 
 const bootTally = (gitlabYear: string): NonNullable<LevelCopy['tally']> => [
@@ -92,25 +93,28 @@ export const bootCopy = (
   username: string,
   gitlabYear: string,
   levels: number,
-  route: Route,
+  close: BootClose,
   profile?: string,
 ): LevelCopy => ({
   arrival: {
     headline: ['Rebased ', { figure: gitlabYear, key: true }],
     body: [
       [...linked(profile, `@${username}`), `, this is your year on GitLab, in ${inWords(levels)} levels.`],
-      [BOOT_CLOSE[route]],
+      [BOOT_CLOSE[close]],
     ],
   },
   tally: bootTally(gitlabYear),
 });
 
-export const sampleBootCopy = (gitlabYear: string, levels: number, route: PlayedRoute): LevelCopy => ({
+export const privateBootCopy = (username: string, gitlabYear: string, levels: number, profile?: string): LevelCopy => ({
   arrival: {
-    headline: ['A ', { figure: 'sample', key: true }, ` ${route} year`],
+    headline: ['Rebased ', { figure: gitlabYear, key: true }],
     body: [
-      [`An invented year, to show what a ${route} year plays like, in ${inWords(levels)} levels.`],
-      ['Reach the end to see its card. Your own card stays yours.'],
+      [
+        ...linked(profile, `@${username}`),
+        `, Rebased can’t see your work, so this is a sample year, in ${inWords(levels)} levels.`,
+      ],
+      ['Day one, your class and your card are yours.'],
     ],
   },
   tally: bootTally(gitlabYear),
@@ -225,38 +229,6 @@ export const commentsCopy = (comments: number): LevelCopy => ({
   },
   counter: { total: comments, unit: 'planks laid' },
 });
-
-const STAMPS = 'A stamp on the sheet for every approval you gave.';
-
-const EASELS = 'An easel for every design you put up.';
-
-export const studioCopy = (approvals: number, designs: number): LevelCopy => {
-  const approved = { figure: counted(approvals, 'approval') };
-  const designed = { figure: counted(designs, 'design') };
-  if (designs === 0)
-    return {
-      arrival: { headline: [{ ...approved, key: true }], body: [[STAMPS]] },
-      payoff: {
-        headline: [{ figure: approvals, key: true }, ` ${plural(approvals, 'sign-off')}`],
-        body: [[approvals === 1 ? 'It carries your yes.' : 'Every one of them carries your yes.']],
-      },
-      counter: { total: approvals, unit: 'stamped' },
-    };
-  return {
-    arrival: {
-      headline: [{ ...designed, key: true }, ...(approvals > 0 ? [', ', approved] : [])],
-      body: [[EASELS], ...(approvals > 0 ? [[STAMPS]] : [])],
-    },
-    payoff: {
-      headline: [{ figure: designs, key: true }, ` ${plural(designs, 'design')}, all hung`],
-      body: [
-        [designs === 1 ? 'Out where people could see it.' : 'Every one of them out where people could see it.'],
-        ...(approvals > 0 ? [[approved, ' stamped beside them.']] : []),
-      ],
-    },
-    counter: { total: designs, unit: 'hung' },
-  };
-};
 
 export const STREAK_NAMED = 3;
 
@@ -772,6 +744,82 @@ export const flowCopy = (monthly: readonly number[]): LevelCopy => {
     ],
   };
 };
+
+type UncountedPlace = Exclude<LevelId, 'boot' | 'your-class'>;
+
+const placed = (arrival: string, about: string, payoff: string, after: string): LevelCopy => ({
+  arrival: { headline: [arrival], body: [[about]] },
+  payoff: { headline: [payoff], body: [[after]] },
+});
+
+const UNCOUNTED: Record<UncountedPlace, LevelCopy> = {
+  'first-commit': {
+    arrival: { headline: ['Your year began here'], body: [['Every road through it starts with a first step.']] },
+  },
+  boardwalk: placed(
+    'A boardwalk across the water',
+    'Walk it end to end.',
+    'Across the water',
+    'Behind you, the way is lit.',
+  ),
+  'glow-water': placed(
+    'The glow water',
+    'It lights for the days you work in the open.',
+    'The water glows',
+    'Every light here keeps a day for you.',
+  ),
+  'first-light': placed(
+    'The clock at first light',
+    'Its stones light for the hours you work in the open.',
+    'First light',
+    'The day is yours to fill.',
+  ),
+  'duo-bay': placed(
+    'Duo works the bay',
+    'Duo can read your work first. You still have the final say.',
+    'Duo stands ready',
+    'Ask for its review, and it reads first.',
+  ),
+  'stilt-village': placed(
+    'A village on stilts',
+    'Its windows light for the people you work with in the open.',
+    'The village by the water',
+    'Every house here stands ready for a teammate.',
+  ),
+  camp: placed('You made camp', 'Light the fire and rest a while.', 'Camp is made', 'The fire is yours.'),
+  beacons: placed(
+    'Beacons on the ridge',
+    'They light for each project you work on beyond your camp.',
+    'The ridge',
+    'Every beacon here stands ready for the next project.',
+  ),
+  'big-climb': placed(
+    'The big climb',
+    'Twelve stones, one for each month of the year.',
+    'The top of the climb',
+    'You climbed it all the same.',
+  ),
+  complex: placed(
+    'The complex',
+    'Its lines link the projects and people you work with in the open.',
+    'One network',
+    'Every line here waits to be drawn.',
+  ),
+  canal: placed(
+    'The canal',
+    'Its pipes fill with the work you do in the open.',
+    'Every pipe open',
+    'The water runs the same way.',
+  ),
+  achievements: placed(
+    'The workshop',
+    'Its reactors light for the awards you earn.',
+    'The workshop is ready',
+    'The reactors stand ready for the next award.',
+  ),
+};
+
+export const uncountedCopy = (place: UncountedPlace): LevelCopy => UNCOUNTED[place];
 
 export const privateClassCopy = (type: Archetype): LevelCopy => ({
   arrival: { headline: [], body: [] },

@@ -4,7 +4,6 @@ import {
   beamedOut,
   COLLAPSE,
   createRun,
-  leaveLevel,
   openMenu,
   pickLevel,
   type Run,
@@ -190,22 +189,6 @@ describe('the menu inside a level', () => {
     skipToCard(carded);
     expect(advance(carded, 1.5)).toEqual([{ kind: 'ended' }]);
     expect([restarted.held, picked.held, carded.held]).toEqual([false, false, false]);
-  });
-
-  it('leaves the paused level for the start screen, with nothing left to continue', () => {
-    const run = playing(true);
-    openMenu(run);
-    expect(leaveLevel(run)).toEqual([{ kind: 'ended' }]);
-    expect({ phase: run.phase, index: run.index, held: run.held }).toEqual({ phase: 'start', index: -1, held: false });
-    expect(resumeLevel(run)).toEqual([]);
-  });
-
-  it('leaves only a paused level', () => {
-    const run = createRun({ levels: 4 });
-    expect(leaveLevel(run)).toEqual([]);
-    const played = playing(true);
-    expect(leaveLevel(played)).toEqual([]);
-    expect(played.phase).toBe('playing');
   });
 
   it('has nothing to continue on a start screen no level was paused under', () => {

@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { DUO_CASES } from '../figureFixtures';
+import { DUO_CASES, FIXTURES } from '../figureFixtures';
 import { levelMeta, levelStory } from '../levelStorybook';
 
 const meta = { title: 'Levels/Duo bay', ...levelMeta('duo-bay') };
@@ -14,3 +14,4 @@ export const Playable: Story = { ...levelStory(DUO_CASES.reviewed, 'playable'), 
 export const Minimum: Story = levelStory(DUO_CASES.once);
 export const Duo: Story = levelStory(DUO_CASES.reviewed);
 export const HeavyDuo: Story = levelStory(DUO_CASES.heavy);
+export const NothingToCount: Story = levelStory(FIXTURES.guardian.figures);

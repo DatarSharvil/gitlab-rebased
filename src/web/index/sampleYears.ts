@@ -1,14 +1,9 @@
 import type { ContributionAction } from '~/cli/contributions/contribution_bucketing';
-import type { EndCard } from './game/end/endCard';
-import type { PlayedRoute } from './runPlan';
 import { type StoryFigures, type StorySources, storyFigures } from './storyFigures';
 import type { StoryContext } from './storyLevels';
 import { storyYear } from './storyYear';
 
-export const SAMPLE_NAMES: Record<PlayedRoute, string> = {
-  code: 'Sample code year',
-  collaboration: 'Sample collaboration year',
-};
+export const SAMPLE_YEAR = 'Sample year';
 
 interface Merge {
   project: string;
@@ -19,6 +14,7 @@ interface Merge {
   openDays: number;
   pipelines?: number;
   comments?: number;
+  duo?: true;
 }
 
 interface InventedYear {
@@ -28,7 +24,7 @@ interface InventedYear {
   work: Record<string, Partial<Record<ContributionAction, number>>>;
   workByMonth: readonly number[];
   people: readonly string[];
-  issueTitles: readonly string[];
+  awards: readonly { name: string; on: string }[];
 }
 
 const merged = (
@@ -37,57 +33,42 @@ const merged = (
   title: string,
   [added, deleted]: [number, number],
   openDays: number,
-  more: Pick<Merge, 'pipelines' | 'comments'> = {},
+  more: Pick<Merge, 'pipelines' | 'comments' | 'duo'> = {},
 ): Merge => ({ project, on, title, added, deleted, openDays, ...more });
+
+const DUO = 'gitlabduo';
 
 const PEOPLE = ['ada.sample', 'jun.sample', 'elif.sample', 'oskar.sample', 'priya.sample', 'mateo.sample'];
 
-const YEARS: Record<PlayedRoute, InventedYear> = {
-  code: {
-    joined: { yearsBefore: 3, on: '03-14' },
-    merges: [
-      merged('lantern-ui', '01-20', 'Add a size option to the button', [46, 12], 2),
-      merged('lantern-ui', '02-11', 'Fix the focus ring on dark backgrounds', [18, 9], 1),
-      merged('harbor-docs', '03-04', 'Explain how to rotate a token', [120, 4], 3),
-      merged('lantern-ui', '03-25', 'Remove the old dropdown', [15, 340], 6),
-      merged('orchard', '04-15', 'Retry a failed sync once', [64, 20], 4, { pipelines: 14 }),
-      merged('lantern-ui', '05-27', 'Keyboard shortcuts for the editor', [210, 35], 9, { comments: 6 }),
-      merged('orchard', '06-17', 'Say why a sync stopped', [38, 6], 1),
-      merged('harbor-docs', '07-08', 'Fix broken links in the setup guide', [12, 12], 1),
-      merged('lantern-ui', '09-02', 'Load the settings page faster', [95, 60], 5),
-      merged('lantern-ui', '09-23', 'An empty state for the pipeline list', [72, 8], 2),
-      merged('orchard', '10-14', 'Split the importer into steps', [260, 180], 41),
-      merged('lantern-ui', '11-18', 'Dark mode for charts', [130, 22], 3),
-    ],
-    reviewsByMonth: [2, 2, 3, 2, 2, 1, 2, 2, 3, 2, 2, 1],
-    work: {
-      'lantern-ui': { pushed: 30, mergeRequestOpened: 7, commented: 24, approved: 9 },
-      orchard: { pushed: 18, mergeRequestOpened: 3, commented: 12, approved: 4 },
-      'harbor-docs': { pushed: 8, mergeRequestOpened: 2, commented: 6, approved: 2 },
-    },
-    workByMonth: [8, 9, 12, 10, 9, 7, 6, 5, 12, 11, 10, 6],
-    people: PEOPLE,
-    issueTitles: [],
+const INVENTED: InventedYear = {
+  joined: { yearsBefore: 3, on: '03-14' },
+  merges: [
+    merged('lantern-ui', '01-20', 'Add a size option to the button', [46, 12], 2),
+    merged('lantern-ui', '02-11', 'Fix the focus ring on dark backgrounds', [18, 9], 1),
+    merged('harbor-docs', '03-04', 'Explain how to rotate a token', [120, 4], 3, { duo: true }),
+    merged('lantern-ui', '03-25', 'Remove the old dropdown', [15, 340], 6),
+    merged('orchard', '04-15', 'Retry a failed sync once', [64, 20], 4, { pipelines: 14 }),
+    merged('lantern-ui', '05-27', 'Keyboard shortcuts for the editor', [210, 35], 9, { comments: 6 }),
+    merged('orchard', '06-17', 'Say why a sync stopped', [38, 6], 1, { duo: true }),
+    merged('harbor-docs', '07-08', 'Fix broken links in the setup guide', [12, 12], 1),
+    merged('lantern-ui', '09-02', 'Load the settings page faster', [95, 60], 5),
+    merged('lantern-ui', '09-23', 'An empty state for the pipeline list', [72, 8], 2, { duo: true }),
+    merged('orchard', '10-14', 'Split the importer into steps', [260, 180], 41),
+    merged('lantern-ui', '11-18', 'Dark mode for charts', [130, 22], 3),
+  ],
+  reviewsByMonth: [2, 2, 3, 2, 2, 1, 2, 2, 3, 2, 2, 1],
+  work: {
+    'lantern-ui': { pushed: 30, mergeRequestOpened: 7, commented: 24, approved: 9 },
+    orchard: { pushed: 18, mergeRequestOpened: 3, commented: 12, approved: 4 },
+    'harbor-docs': { pushed: 8, mergeRequestOpened: 2, commented: 6, approved: 2 },
   },
-  collaboration: {
-    joined: { yearsBefore: 5, on: '09-01' },
-    merges: [],
-    reviewsByMonth: [2, 2, 3, 3, 2, 2, 1, 2, 3, 3, 2, 2],
-    work: {
-      'lantern-ui': { commented: 70, approved: 14, design: 14, issueOpened: 5, issueClosed: 2 },
-      'harbor-docs': { commented: 30, approved: 6, design: 4, issueOpened: 2, issueClosed: 1 },
-      orchard: { commented: 20, approved: 5, design: 3, issueOpened: 2 },
-      'meadow-cli': { commented: 8, approved: 2, issueOpened: 1 },
-    },
-    workByMonth: [10, 12, 18, 15, 14, 12, 7, 9, 20, 18, 16, 15],
-    people: PEOPLE,
-    issueTitles: [
-      'Empty states for the pipeline editor',
-      'Spacing drifts between the docs and the components',
-      'Illustrations for the onboarding checklist',
-      'Group the settings page’s related toggles',
-    ],
-  },
+  workByMonth: [8, 9, 12, 10, 9, 7, 6, 5, 12, 11, 10, 6],
+  people: PEOPLE,
+  awards: [
+    { name: 'Docs hero', on: '07-20' },
+    { name: 'Fast review!', on: '03-02' },
+    { name: 'Fast review!', on: '09-14' },
+  ],
 };
 
 const repeated = <T>(count: number, value: T): T[] => Array.from({ length: count }, () => value);
@@ -139,7 +120,7 @@ const sourcesOf = (invented: InventedYear, year: number): Omit<StorySources, 'us
       totalLinesDeleted: merge.deleted,
       pipelineCount: merge.pipelines ?? 2,
       failedJobCount: merge.pipelines ? 3 : 0,
-      reviewerUsernames: [person(index)],
+      reviewerUsernames: merge.duo ? [person(index), DUO] : [person(index)],
       commitCounts: [],
       commentCounts: [
         { author: person(index + 1), numberOfComments: merge.comments ?? 2 },
@@ -154,29 +135,20 @@ const sourcesOf = (invented: InventedYear, year: number): Omit<StorySources, 'us
       commentCounts: [],
     })),
   );
-  const issues = contributions
-    .filter(({ action }) => action === 'issueOpened')
-    .map(({ createdAt }, index) => {
-      const commentCounts = [0, 1, 2].map((step) => ({
-        author: person(index + step),
-        numberOfComments: index === 0 ? 4 : 1 + step,
-      }));
-      return {
-        createdAt,
-        closedAt: null,
-        state: 'opened',
-        title: invented.issueTitles[index % invented.issueTitles.length] as string,
-        webUrl: '',
-        commentCount: commentCounts.reduce((sum, { numberOfComments }) => sum + numberOfComments, 0),
-        commentCounts,
-      };
-    });
   return {
     authoredMergeRequests: { publicMergeRequests: merges, privateMergeRequests: [] },
     reviewedMergeRequests: { publicMergeRequests: reviewed, privateMergeRequests: [] },
-    issues: { publicIssues: issues, privateIssues: [] },
+    issues: { publicIssues: [], privateIssues: [] },
     epics: { publicEpics: [], privateEpics: [] },
     contributions: { publicContributions: contributions, privateContributions: [] },
+    awards: {
+      publicAwards: invented.awards.map(({ name, on }) => ({
+        name,
+        groupFullPath: 'sample-group',
+        createdAt: at(year, on),
+      })),
+      privateAwards: [],
+    },
   };
 };
 
@@ -185,19 +157,12 @@ export interface SampleYear {
   context: StoryContext;
 }
 
-export const sampleYear = (sample: PlayedRoute, { gitlabYear, base }: StoryContext): SampleYear => {
-  const invented = YEARS[sample];
+export const sampleYear = ({ gitlabYear, base }: Pick<StoryContext, 'gitlabYear' | 'base'>): SampleYear => {
   const year = Number(gitlabYear);
-  const reader = { username: 'sample', joinedAt: at(year - invented.joined.yearsBefore, invented.joined.on) };
-  const sources = { ...sourcesOf(invented, year), ...reader };
+  const reader = { username: 'sample', joinedAt: at(year - INVENTED.joined.yearsBefore, INVENTED.joined.on) };
+  const sources = { ...sourcesOf(INVENTED, year), ...reader };
   return {
     figures: storyFigures(storyYear(sources, year, { diffStats: true }, new Date(Date.UTC(year + 1, 0, 1)))),
-    context: { reader, gitlabYear, base, sample },
+    context: { reader, gitlabYear, ...(base !== undefined && { base }) },
   };
 };
-
-export const sampleYearCard = (card: EndCard, sample: PlayedRoute): EndCard => ({
-  ...card,
-  handle: SAMPLE_NAMES[sample],
-  tag: 'Sample year',
-});

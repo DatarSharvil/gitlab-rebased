@@ -25,17 +25,17 @@ const meta = {
   args: { got: 5 },
   render: (args, { parameters }) => {
     const fixture: StoryFixture = parameters.fixture ?? FIXTURES.guardian;
-    const plan = runPlan(fixture.figures, { reader: fixture.subject, gitlabYear: FIXTURE_YEAR }, parameters.journey);
+    const plan = runPlan(fixture.figures, { reader: fixture.subject, gitlabYear: FIXTURE_YEAR });
     return () =>
       h('div', { style: 'position: relative; height: 100vh' }, [
         h(EndScreen, {
-          figures: plan.figures,
+          figures: fixture.figures,
           plan,
           username: fixture.subject.username,
           year: FIXTURE_YEAR,
           got: args.got,
           collectibles: parameters.collectibles,
-          levels: parameters.levels ?? 13,
+          levels: parameters.levels ?? 14,
           played: parameters.played,
           invitation: parameters.invitation,
           profileHref: fixture.subject.webUrl,
@@ -59,10 +59,8 @@ export const Artisan: Story = ending(FIXTURES.artisan);
 export const Minimum: Story = ending(FIXTURES.minimum);
 export const Maximum: Story = ending(FIXTURES.maximum);
 export const ArchetypeWithheld: Story = ending(linesWithheld(FIXTURES.maximum));
-export const CollaborationDesigner: Story = { parameters: { fixture: ROUTE_CASES.designer, journey: 'collaboration' } };
-export const CollaborationNoMerge: Story = {
-  parameters: { fixture: COLLABORATION_CASES.designer, journey: 'collaboration' },
-};
+export const Designer: Story = ending(ROUTE_CASES.designer);
+export const DesignerNoMerge: Story = ending(COLLABORATION_CASES.designer);
 export const NothingMerged: Story = ending({ ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged });
 export const Visitor: Story = { parameters: { fixture: FIXTURES.guardian, invitation: { href: '/' } } };
 export const SkippedToTheCard: Story = { parameters: { fixture: FIXTURES.guardian, played: false } };
@@ -74,17 +72,5 @@ export const TopContributorLevel: Story = ending(
 export const ContributorJourneySelfManaged: Story = ending(
   withAwards(FIXTURES.guardian, AWARDS.contributor, SELF_MANAGED),
 );
-export const PrivateYear: Story = {
-  args: { got: 2 },
-  parameters: { fixture: ROUTE_CASES.private, levels: 3, collectibles: 2 },
-};
-export const PrivateYearAwarded: Story = {
-  args: { got: 2 },
-  parameters: { fixture: ROUTE_CASES.privateAwarded, levels: 3, collectibles: 2 },
-};
-export const SampleCodeYear: Story = {
-  parameters: { fixture: ROUTE_CASES.private, journey: 'sample-code', levels: 12 },
-};
-export const SampleCollaborationYearVisitor: Story = {
-  parameters: { fixture: ROUTE_CASES.private, journey: 'sample-collaboration', levels: 13, invitation: { href: '/' } },
-};
+export const PrivateYear: Story = { parameters: { fixture: ROUTE_CASES.private, levels: 14 } };
+export const PrivateYearAwarded: Story = { parameters: { fixture: ROUTE_CASES.privateAwarded, levels: 14 } };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { drawnRun } from '../../testing/drawnRun';
-import { STORY_CONTEXT } from '../../testing/storyOf';
+import { STORY_CONTEXT, storyOf } from '../../testing/storyOf';
 import {
   ACHIEVEMENT_CASES,
   BEACON_CASES,
@@ -31,16 +31,16 @@ const YEARS = {
   ),
 };
 
-const runs = Object.entries(YEARS).flatMap(([year, figures]) =>
-  [undefined, ...runPlan(figures, STORY_CONTEXT).journeys].flatMap((journey) =>
-    runPlan(figures, STORY_CONTEXT, journey).levels.map((story) => ({
-      name: `${story.name} on the ${year} year${journey ? `, ${journey}` : ''}`,
-      plan: LEVEL_PLANS[story.id],
-      figures,
-      story,
-    })),
-  ),
-);
+const runs = Object.entries(YEARS).flatMap(([year, figures]) => {
+  const { levels, context } = runPlan(figures, STORY_CONTEXT);
+  return levels.map((story) => ({
+    name: `${story.name} on the ${year} year`,
+    plan: LEVEL_PLANS[story.id],
+    figures,
+    story,
+    context,
+  }));
+});
 
 const DRAWN_ON = [
   FIXTURES.maximum.figures,
@@ -56,35 +56,37 @@ const drawn = Object.keys(LEVEL_PLANS).map((id) => {
 });
 
 describe('every level shown in a run', () => {
-  it.each(runs)('$name lands its moment, gives up its collectible and beams out from the pad', ({ plan, story }) => {
-    const level = plan.build(story, STORY_CONTEXT);
-    const play = playLevel(level, plan.route(), 60);
+  it.each(runs)(
+    '$name lands its moment, gives up its collectible and beams out from the pad',
+    ({ plan, story, context }) => {
+      const level = plan.build(story, context);
+      const play = playLevel(level, plan.route(), 60);
 
-    expect({
-      done: play.level.done,
-      collected: play.level.geometry.collectible?.got ?? true,
-      beamedOut: play.beamedOut,
-    }).toEqual({ done: true, collected: true, beamedOut: true });
-  });
+      expect({
+        done: play.level.done,
+        collected: play.level.geometry.collectible?.got ?? true,
+        beamedOut: play.beamedOut,
+      }).toEqual({ done: true, collected: true, beamedOut: true });
+    },
+  );
 
-  it.each(drawn)('$name draws every moment to the beam out, its scene built once', ({ plan, story }) => {
-    const { play, builds } = drawnRun(plan.build(story, STORY_CONTEXT), plan.route(), 60);
+  it.each(drawn)('$name draws every moment to the beam out, its scene built once', ({ plan, story, context }) => {
+    const { play, builds } = drawnRun(plan.build(story, context), plan.route(), 60);
 
     expect({ beamedOut: play.beamedOut, builds }).toEqual({ beamedOut: true, builds: 1 });
   });
 
-  it.each(runs)('$name opens its payoff with the moment landed and the runner shown', ({ plan, story }) => {
-    const play = atMoment(plan.build(story, STORY_CONTEXT), 'payoff', plan.route(), { still: true });
+  it.each(runs)('$name opens its payoff with the moment landed and the runner shown', ({ plan, story, context }) => {
+    const play = atMoment(plan.build(story, context), 'payoff', plan.route(), { still: true });
 
     expect({ done: play.level.done, hidden: play.runner.hidden }).toEqual({ done: true, hidden: false });
   });
 
   it.each(runs)(
     '$name is laid out from the 480 pixel reference width, whatever the width of the screen',
-    ({ plan, story }) => {
+    ({ plan, story, context }) => {
       const placed = (W: number) => {
-        const { tips, ...geometry } = createPlay(plan.build(story, STORY_CONTEXT), { view: { W, H: 300 } }).level
-          .geometry;
+        const { tips, ...geometry } = createPlay(plan.build(story, context), { view: { W, H: 300 } }).level.geometry;
         return { ...geometry, tips: tips?.map(({ id, x, y }) => ({ id, x, y })) };
       };
 
@@ -93,9 +95,20 @@ describe('every level shown in a run', () => {
   );
 });
 
+describe('Camp', () => {
+  it('keeps its artifact within a double jump in a year of over 2,400 contributions', () => {
+    const { figures } = ROUTE_CASES.prolific;
+    const { build, route } = LEVEL_PLANS.camp;
+    const play = playLevel(build(storyOf('camp', figures), STORY_CONTEXT), route(), 60);
+
+    expect(figures.contributions).toBeGreaterThan(2400);
+    expect(play.level.geometry.collectible?.got).toBe(true);
+  });
+});
+
 describe('the collectibles of a run', () => {
   it.each([
-    ['a private year', ROUTE_CASES.private.figures, 2],
+    ['a private year', ROUTE_CASES.private.figures, 8],
     ['a code year', FIXTURES.guardian.figures, 8],
   ])('give the HUD one artifact slot for each level of %s holding one', (_, figures, slots) => {
     const levels = runPlan(figures, STORY_CONTEXT).levels;

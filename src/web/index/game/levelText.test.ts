@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DUO_CASES, FIXTURE_YEAR, FIXTURES, MOMENT_CASES, ROUTE_CASES } from '../figureFixtures';
 import { linked, linkRuns, spoken } from '../phrases';
 import { runPlan } from '../runPlan';
-import { arrivalAnnouncement, captionOf, headlineLands, listed, unflown } from './levelText';
+import { arrivalAnnouncement, captionOf, captionTitle, headlineLands, listed, unflown } from './levelText';
 
 const bootOf = () => {
   const [first] = runPlan(FIXTURES.guardian.figures, {
@@ -158,6 +158,19 @@ describe('headlineLands', () => {
   });
 });
 
+describe('captionTitle', () => {
+  it('heads a sample place’s caption with the sample year, before the level’s name', () => {
+    const { subject, figures } = ROUTE_CASES.private;
+    const titles = runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }).levels.map(captionTitle);
+    expect(titles.slice(0, 3)).toEqual(['Boot', 'Day one', 'Sample year · Boardwalk']);
+    expect(titles.at(-1)).toBe('Your class');
+  });
+
+  it('heads a level of the reader’s own year with its name alone', () => {
+    expect(captionTitle(bootOf())).toBe('Boot');
+  });
+});
+
 describe('arrivalAnnouncement', () => {
   it('announces the level number, name and copy', () => {
     expect(arrivalAnnouncement(bootOf())).toMatch(/^Level 1, Boot\. Rebased \d{4}\. @.+, this is your year/);
@@ -174,9 +187,13 @@ describe('arrivalAnnouncement', () => {
 
   it('says a level is the sample’s, the HUD saying so only to the eye', () => {
     const { subject, figures } = ROUTE_CASES.private;
-    const [boot] = runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }, 'sample-collaboration').levels;
-    if (!boot) throw new Error('the sample has no first level');
-    expect(arrivalAnnouncement(boot)).toMatch(/^Level 1 of the sample collaboration year, Boot\. A sample /);
+    const boardwalk = runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }).levels.find(
+      ({ id }) => id === 'boardwalk',
+    );
+    if (!boardwalk) throw new Error('the sample has no Boardwalk');
+    expect(arrivalAnnouncement(boardwalk)).toMatch(
+      /^Level 3 of the sample year, Boardwalk\. This sample year shipped /,
+    );
   });
 });
 

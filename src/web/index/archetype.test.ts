@@ -9,8 +9,7 @@ import {
   TYPICAL_COLLABORATION_TEAM,
   TYPICAL_TEAM,
 } from '../testing/readerPopulation';
-import { ARCHETYPE_HOW, ARCHETYPE_KEYS, type ArchetypeFigures, archetype, signalsOf } from './archetype';
-import type { PlayedRoute } from './runPlan';
+import { ARCHETYPE_HOW, ARCHETYPE_KEYS, type ArchetypeFigures, archetype, type ReadOn, signalsOf } from './archetype';
 
 const typical = (overrides: Partial<ArchetypeFigures> = {}): ArchetypeFigures => ({
   totalAuthoredMRs: 100,
@@ -135,7 +134,7 @@ describe('archetype', () => {
 });
 
 describe('how each archetype is achieved', () => {
-  it.each(['code', 'collaboration'] as const)('names a signal on the %s route for every archetype', (on) => {
+  it.each(['code', 'collaboration'] as const)('names a signal on %s signals for every archetype', (on) => {
     expect(Object.keys(ARCHETYPE_HOW[on])).toEqual([...ARCHETYPE_KEYS]);
     expect(Object.values(ARCHETYPE_HOW[on]).every((how) => how.length > 0)).toBe(true);
   });
@@ -247,7 +246,7 @@ describe('the archetype of people one might meet', () => {
   });
 });
 
-const sharesAmong = (people: readonly ArchetypeFigures[], on: PlayedRoute = 'code') => {
+const sharesAmong = (people: readonly ArchetypeFigures[], on: ReadOn = 'code') => {
   const counts = new Map(ARCHETYPE_KEYS.map((key) => [key, 0]));
   for (const figures of people) {
     const key = archetype(figures, on).key;

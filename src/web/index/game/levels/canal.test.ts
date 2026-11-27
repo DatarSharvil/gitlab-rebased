@@ -225,14 +225,9 @@ describe('The canal', () => {
     expect({ y: play.runner.y, air: play.runner.air }).toEqual({ y: play.level.geometry.PY, air: 0 });
   });
 
-  it('pours a collaboration year’s contributions through the pipes, every pipe open at the end', () => {
+  it('pours a year with no merge’s contributions through the pipes, every pipe open at the end', () => {
     const { designer } = COLLABORATION_CASES;
-    const story = storyOf(
-      'canal',
-      designer.figures,
-      { reader: designer.subject, gitlabYear: FIXTURE_YEAR },
-      'collaboration',
-    );
+    const story = storyOf('canal', designer.figures, { reader: designer.subject, gitlabYear: FIXTURE_YEAR });
     const level = canal(story);
     const play = playLevel(level, route(), 60);
 

@@ -1,6 +1,6 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { COLLABORATION_CASES, DUO_CASES, EDGE_CASES, FIXTURES, linesWithheld, ROUTE_CASES } from '../figureFixtures';
-import { collaborationStory, levelMeta, levelStory, readerStory } from '../levelStorybook';
+import { levelMeta, levelStory, readerStory } from '../levelStorybook';
 
 const meta = {
   title: 'Levels/Your class',
@@ -29,4 +29,4 @@ export const NothingMerged: Story = levelStory(EDGE_CASES.nothingMerged);
 export const Duo: Story = levelStory(DUO_CASES.reviewed);
 export const PrivateYear: Story = readerStory(ROUTE_CASES.private);
 
-export const Collaboration: Story = collaborationStory(COLLABORATION_CASES.designer.figures);
+export const NoMerge: Story = levelStory(COLLABORATION_CASES.designer.figures);

@@ -109,9 +109,16 @@ const standingOn = (play: Play, x: number, w: number, y: number) => {
   return !ch.air && Math.abs(ch.y - y) < 1 && ch.x > x - 6 && ch.x < x + w + 6;
 };
 
-export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'noun'>): Declared<BigClimbLevel> => {
+export const bigClimb = (
+  story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'noun'> & Partial<Pick<StoryLevel, 'hud'>>,
+): Declared<BigClimbLevel> => {
   const monthly = story.months ?? [];
   const changes = (count: number) => `${count} ${nounOf(count, story.noun ?? CHANGES)}`;
+  const monthSaid = (i: number, said: (count: number) => string) => {
+    const count = monthly[i] ?? 0;
+    const month = MONTH_ABBREVIATIONS[i] ?? '';
+    return count > 0 ? `${month} · ${said(count)}` : month;
+  };
   const most = Math.max(0, ...monthly);
   const peakIndex = monthly.indexOf(most);
   const scale = Math.min(1, TALLEST / Math.max(1, most));
@@ -430,7 +437,13 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
         if (pk.lift >= 1 && !pk.on) {
           pk.on = true;
           glitch(play, 3);
-          landmark(play, markOf(pk, `${MONTH_ABBREVIATIONS[pk.i]} · your peak`));
+          landmark(
+            play,
+            markOf(
+              pk,
+              monthSaid(pk.i, () => (story.hud?.sample ? 'its peak' : 'your peak')),
+            ),
+          );
           sound(play, BIG_CLIMB_SOUNDS.peak);
           level.done = true;
         }
@@ -471,7 +484,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
         for (const s of level.stones)
           if (!s.on && s !== pk && s.y >= E.cur) {
             s.on = true;
-            landmark(play, markOf(s, `${MONTH_ABBREVIATIONS[s.i]} · ${changes(monthly[s.i] ?? 0)}`));
+            landmark(play, markOf(s, monthSaid(s.i, changes)));
             sound(play, BIG_CLIMB_SOUNDS.stone, monthPitch(s.i));
           }
         if (pk.lift < 1 && pk.top >= E.cur - 10) pk.lift = 1;
@@ -487,7 +500,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
         if (s === pk) continue;
         if (!s.on && (standingOn(play, s.x, s.w, s.y) || inCone(play, s.x + s.w / 2, s.y - 4))) {
           s.on = true;
-          landmark(play, markOf(s, `${MONTH_ABBREVIATIONS[s.i]} · ${changes(monthly[s.i] ?? 0)}`));
+          landmark(play, markOf(s, monthSaid(s.i, changes)));
           sound(play, BIG_CLIMB_SOUNDS.stone, monthPitch(s.i));
         }
         if (s.on) s.lit = Math.min(1, s.lit + dt * 1.6);

@@ -65,9 +65,9 @@ const readerCardStats = ({
 
 export const readerCopy = (
   figures: ArchetypeFigures,
-  { route, archetype }: Pick<RunPlan, 'route' | 'archetype'>,
+  { privateYear, archetype }: Pick<RunPlan, 'privateYear' | 'archetype'>,
 ): LevelCopyText =>
-  route === 'private'
+  privateYear
     ? { headline: ['You’re ', { figure: archetype.title, key: true }, '.'], body: [[PRIVATE_YEAR_WHY]] }
     : builderTypeCopy(figures, archetype);
 

@@ -1,13 +1,10 @@
 import type { RunPlan } from '../../runPlan';
 
-export type EndAction = 'shareYours' | 'playYourOwn' | 'shareThis' | 'save' | 'archetypes' | 'ownYear' | 'menu';
+export type EndAction = 'shareYours' | 'playYourOwn' | 'shareThis' | 'save' | 'archetypes' | 'menu';
 
-export const endActionsOf = ({ route, sample }: Pick<RunPlan, 'route' | 'sample'>, visitor: boolean): EndAction[] => {
-  if (sample) return ['ownYear', 'menu'];
-  return [
-    ...(visitor ? (['playYourOwn', 'shareThis'] as const) : (['shareYours'] as const)),
-    'save',
-    ...(route === 'private' ? [] : (['archetypes'] as const)),
-    'menu',
-  ];
-};
+export const endActionsOf = ({ privateYear }: Pick<RunPlan, 'privateYear'>, visitor: boolean): EndAction[] => [
+  ...(visitor ? (['playYourOwn', 'shareThis'] as const) : (['shareYours'] as const)),
+  'save',
+  ...(privateYear ? [] : (['archetypes'] as const)),
+  'menu',
+];
