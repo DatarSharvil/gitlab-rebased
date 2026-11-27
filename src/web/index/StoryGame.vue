@@ -4,6 +4,7 @@ import { useReducedMotion } from '../components/composables/useReducedMotion';
 import GameHud from './GameHud.vue';
 import './game/gameTokens.css';
 import { rng } from '~/shared/seededRandom';
+import { type Band, bandOf } from './game/captionBand';
 import { drawPlay, type Surface, surfaceFor } from './game/draw';
 import {
   activeTip,
@@ -34,7 +35,6 @@ import { encodeName } from './game/wipe';
 import { type Invitation, pillOf } from './invitation';
 import LevelCaption from './LevelCaption.vue';
 import { pinnedLabels } from './labelPlacement';
-import { bandHeight, shownLines } from './listCut';
 import PlayYourOwn from './PlayYourOwn.vue';
 import { soundSwitch } from './soundSwitch';
 import type { StoryLevel } from './storyLevels';
@@ -54,6 +54,7 @@ const {
   invitation = undefined,
   final = false,
   wiping = false,
+  gated = false,
   paused = false,
   runKits = undefined,
 } = defineProps<{
@@ -68,6 +69,7 @@ const {
   invitation?: Invitation;
   final?: boolean;
   wiping?: boolean;
+  gated?: boolean;
   paused?: boolean;
   runKits?: readonly number[];
 }>();
@@ -100,9 +102,6 @@ const spokenText = ref('');
 const tip = shallowRef<{ id: string; key: string; text: string; x: number; y: number; stem: number } | null>(null);
 const tipBox = ref<HTMLElement>();
 const read = shallowRef<ReadLine[]>([]);
-const shown = ref(Number.POSITIVE_INFINITY);
-const band = ref<number>();
-const onBand = shallowRef<boolean[]>([]);
 const labels = shallowRef<{ id: string; text: string; left: number; top: number; shown: boolean }[]>([]);
 const canvasSize = ref({ width: '0px', height: '0px' });
 
@@ -135,7 +134,7 @@ let toastAnchor: Box | undefined;
 let toastUntil = 0;
 let toastMark: string | undefined;
 let flying: ReadLine | undefined;
-let momentInBody = false;
+let laidOutBand: Band | null = null;
 let speaking = 0;
 let coarse: MediaQueryList | undefined;
 let portrait: MediaQueryList | undefined;
@@ -180,20 +179,10 @@ const captionLines = (element: HTMLElement): Box[] => {
   const range = document.createRange();
   return [...caption.children].flatMap((line) => {
     range.selectNodeContents(line);
-    const rects = line.classList.contains('read')
-      ? [...line.querySelectorAll('li:not(.cut)')].map((item) => item.getBoundingClientRect())
-      : line.classList.contains('band')
-        ? [line.getBoundingClientRect()]
-        : [...range.getClientRects()];
-    return rects.filter(({ width, height }) => width > 0 && height > 0).map((rect) => within(frame, rect));
+    return [...range.getClientRects()]
+      .filter(({ width, height }) => width > 0 && height > 0)
+      .map((rect) => within(frame, rect));
   });
-};
-
-const listLines = (element: HTMLElement): Box[] => {
-  const frame = element.getBoundingClientRect();
-  return [...(shownCaption(element)?.querySelectorAll('.read li') ?? [])].map((item) =>
-    within(frame, item.getBoundingClientRect()),
-  );
 };
 
 const toastFrame = (element: HTMLElement): Box => {
@@ -239,44 +228,39 @@ const placeToast = (now: Play) => {
   if (toastAt.value?.left !== placed.left || toastAt.value?.top !== placed.top) toastAt.value = placed;
 };
 
-const toastSpot = (now: Play, element: HTMLElement): Box[] => {
-  const shown = element.querySelector<HTMLElement>('.hud .toast');
-  if (!shown || (!reduced.value && performance.now() > toastUntil)) return [];
-  const size = { width: shown.offsetWidth, height: shown.offsetHeight };
-  const anchor = toastAnchor ?? runnerBox(now, element);
-  const { left, top } = nearRunner(size, anchor, [], toastFrame(element), sideways?.matches ?? false);
-  return [{ left, top, right: left + size.width, bottom: top + size.height }];
-};
+let captionResized: ResizeObserver | undefined;
+let sized: Element | null = null;
 
-const keptClear = (now: Play, element: HTMLElement): Box[] => {
-  const origin = worldOrigin(element);
-  const x = (world: number) => origin.left + (world - Math.round(now.cam)) * view.S;
-  const y = (world: number) => origin.top + (world - Math.round(now.camY)) * view.S;
-  const art = now.level.geometry.collectible;
-  const collectible =
-    art && !art.got ? [{ left: x(art.x - 8), right: x(art.x + 8), top: y(art.y - 10), bottom: y(art.ledgeY) }] : [];
-  const runner = now.runner.hidden ? [] : [runnerBox(now, element)];
-  return [...runner, ...collectible, ...toastSpot(now, element)];
-};
-
-const placeList = (now: Play) => {
+const measureBand = () => {
   const element = root.value;
-  if (!element) return;
-  const lines = listLines(element);
-  const clear = keptClear(now, element);
-  const moment = read.value.length;
-  let fits = shownLines(lines, clear);
-  if (lines.length > moment && fits <= moment) momentInBody = true;
-  if (momentInBody) fits = Math.min(fits, moment);
-  if (fits !== shown.value) shown.value = fits;
-  const caption = captionBox(element);
-  if (!caption) return;
-  const height = bandHeight(caption, clear);
-  if (height !== band.value) band.value = height;
-  const bottom = caption.top + (height ?? caption.bottom - caption.top);
-  const banded = lines.map((line) => line.bottom <= bottom);
-  if (banded.some((each, i) => each !== onBand.value[i]) || banded.length !== onBand.value.length)
-    onBand.value = banded;
+  const caption = element?.querySelector<HTMLElement>('.caption') ?? null;
+  if (caption !== sized) {
+    if (sized) captionResized?.unobserve(sized);
+    if (caption) captionResized?.observe(caption);
+    sized = caption;
+  }
+  laidOutBand =
+    element && caption
+      ? bandOf(
+          {
+            left: caption.offsetLeft,
+            top: caption.offsetTop,
+            width: caption.offsetWidth,
+            height: caption.offsetHeight,
+          },
+          worldOrigin(element),
+          view.S,
+        )
+      : null;
+};
+
+const captionShown = computed(() => !gated && !wiping && !held.value);
+
+const shownBand = (element: HTMLElement): Band | null => {
+  const caption = element.querySelector<HTMLElement>('.caption');
+  if (!laidOutBand || !caption || !captionShown.value) return null;
+  const alpha = Number(getComputedStyle(caption).opacity);
+  return alpha > 0 ? { ...laidOutBand, alpha } : null;
 };
 
 const placeTip = (now: Play) => {
@@ -395,26 +379,26 @@ const sync = (now: Play, live: boolean) => {
       void nextTick(() => play && placeToast(play));
       if (live) speak(event.text);
     } else if (event.kind === 'entered') {
+      void nextTick(placeAroundCaption);
       toast.value = null;
       flying = undefined;
       read.value = [];
-      momentInBody = false;
       if (live) speak(arrivalAnnouncement(story));
     } else if (live && event.kind === 'announce') speak(event.text);
     else if (live && event.kind === 'sound') sounds.play(event.sound, event.pitch);
-    else if (live && event.kind === 'beamed-out' && onBeamedOut)
+    else if (live && event.kind === 'beamed-out' && onBeamedOut) {
+      bandless();
       onBeamedOut({
         got: collected(now),
         at: runnerOnScreen(now),
         frame: canvas.value,
       });
-    else if (live && event.kind === 'beamed-out') window.setTimeout(() => enter(now, now.level), BEAT_AFTER_BEAM_OUT);
+    } else if (live && event.kind === 'beamed-out') window.setTimeout(() => enter(now, now.level), BEAT_AFTER_BEAM_OUT);
   }
   if (live && now.runner.glide) sounds.play(RUNNER_SOUNDS.glide);
   else sounds.stop(RUNNER_SOUNDS.glide);
   under('ambient', live ? now.level.ambient : undefined, now.level.ambientShare);
   under('layer', live ? now.level.layer : undefined, now.level.layerShare);
-  placeList(now);
   placeTip(now);
   placeToast(now);
   placeLabels(now);
@@ -453,6 +437,7 @@ const fitView = () => {
   surface = surfaceFor(target, canvasOf, view.W, view.H);
   canvasSize.value = cssSize(view);
   toastAnchor = undefined;
+  void nextTick(placeAroundCaption);
   paintGrain();
   encodeReveal();
 };
@@ -467,17 +452,31 @@ const encodeReveal = () => {
 
 watch(reveal, () => nextTick(encodeReveal));
 
-const placeAroundCaption = () => {
-  if (!play) return;
-  placeList(play);
-  placeToast(play);
-  placeLabels(play);
+const bandless = () => {
+  if (!play || !surface) return;
+  play.band = null;
+  drawPlay(surface, play, atmosphere);
 };
 
-watch([read, shown, band, onBand], () => nextTick(placeAroundCaption));
+const redraw = () => {
+  if (!play || !surface || !root.value) return;
+  play.band = shownBand(root.value);
+  drawPlay(surface, play, atmosphere);
+};
+
+const placeAroundCaption = () => {
+  measureBand();
+  if (!play) return;
+  placeToast(play);
+  placeLabels(play);
+  redraw();
+};
+
+watch(captionShown, () => redraw());
 
 const draw = () => {
   if (!play || !surface) return;
+  play.band = root.value ? shownBand(root.value) : null;
   drawPlay(surface, play, atmosphere);
   sync(play, loop.running);
 };
@@ -611,7 +610,35 @@ watch(
 
 const orientationChanged = () => window.setTimeout(refit, 350);
 
-defineExpose({ keptClear: () => (play && root.value ? keptClear(play, root.value) : []) });
+defineExpose({
+  band: () => play?.band ?? null,
+  runner: () => (play && root.value && !play.runner.hidden ? runnerBox(play, root.value) : null),
+  collectible: () => {
+    const now = play;
+    const art = now?.level.geometry.collectible;
+    if (!now || !root.value || !art || art.got) return null;
+    const { left, top } = worldOrigin(root.value);
+    const x = (world: number) => left + (world - Math.round(now.cam)) * view.S;
+    const y = (world: number) => top + (world - Math.round(now.camY)) * view.S;
+    return { left: x(art.x - 8), right: x(art.x + 8), top: y(art.y - 10), bottom: y(art.ledgeY) };
+  },
+  redrawn: ({ band = true, runner = true, collectible = true, objects = true, bandAlpha = 1 }) => {
+    if (!play || !surface) return;
+    const { level } = play;
+    const art = level.geometry.collectible;
+    const kept = { band: play.band, hidden: play.runner.hidden, got: art?.got ?? false, live: level.live };
+    if (!band) play.band = null;
+    else if (play.band) play.band = { ...play.band, alpha: play.band.alpha * bandAlpha };
+    if (!runner) play.runner.hidden = true;
+    if (!collectible && art) art.got = true;
+    if (!objects) level.live = () => undefined;
+    drawPlay(surface, play, atmosphere);
+    play.band = kept.band;
+    play.runner.hidden = kept.hidden;
+    if (art) art.got = kept.got;
+    level.live = kept.live;
+  },
+});
 
 onMounted(() => {
   coarse = window.matchMedia(COARSE);
@@ -624,6 +651,8 @@ onMounted(() => {
   window.addEventListener('resize', refit);
   window.addEventListener('orientationchange', orientationChanged);
   document.fonts?.addEventListener('loadingdone', placeAroundCaption);
+  captionResized = new ResizeObserver(placeAroundCaption);
+  measureBand();
 });
 
 onUnmounted(() => {
@@ -636,6 +665,7 @@ onUnmounted(() => {
   window.removeEventListener('resize', refit);
   window.removeEventListener('orientationchange', orientationChanged);
   document.fonts?.removeEventListener('loadingdone', placeAroundCaption);
+  captionResized?.disconnect();
 });
 </script>
 
@@ -684,17 +714,7 @@ onUnmounted(() => {
         {{ label.text }}
       </div>
     </div>
-    <LevelCaption
-      :key="story.id"
-      :class="{ dim: held }"
-      :story="story"
-      :done="done"
-      :counted="counted"
-      :read="read"
-      :shown="shown"
-      :band="band"
-      :on-band="onBand"
-    />
+    <LevelCaption :key="story.id" :class="{ dim: held }" :story="story" :done="done" :counted="counted" :read="read" />
     <div class="reveal" :class="{ on: revealing }" aria-hidden="true">
       <p :style="{ '--lift': `${encoded.height ? encoded.height + encoded.gap : 0}px` }">
         <canvas

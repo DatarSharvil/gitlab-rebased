@@ -1,4 +1,5 @@
 import { drawGlitch, drawMotes } from './atmosphere';
+import type { Band } from './captionBand';
 import type { Play } from './engine';
 import { type CanvasOf, contextOf } from './kitDither';
 import { clamp, rgba, Vb } from './kitPalette';
@@ -65,4 +66,29 @@ export const drawPlay = (surface: Surface, play: Play, atmosphere = 1) => {
   padGlow(frame);
   atmTeleport(frame);
   X.globalAlpha = 1;
+  if (play.band) drawOverBand(surface, frame, play.band);
+};
+
+const drawOverBand = (surface: Surface, frame: Frame<Play>, band: Band) => {
+  const { X, H, cx, cy, play } = frame;
+  const LX = contextOf(surface.live);
+  X.save();
+  X.beginPath();
+  X.rect(band.x, band.y, band.w, band.h);
+  X.clip();
+  X.fillStyle = rgba(Vb[0], 0.8 * band.alpha);
+  X.fillRect(band.x, band.y, band.w, band.h);
+  LX.clearRect(0, 0, frame.W, H);
+  LX.setTransform(1, 0, 0, 1, -cx, -cy);
+  drawArt(LX, play);
+  drawChar(LX, play, H);
+  drawPickup(LX, play);
+  LX.setTransform(1, 0, 0, 1, 0, 0);
+  X.drawImage(surface.live, 0, 0);
+  if (!play.runner.hidden) {
+    X.globalCompositeOperation = 'lighter';
+    visorLight(frame);
+    X.globalCompositeOperation = 'source-over';
+  }
+  X.restore();
 };

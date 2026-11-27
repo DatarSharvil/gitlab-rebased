@@ -86,6 +86,9 @@ const root = useTemplateRef<HTMLElement>('root');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 const endScreen = useTemplateRef<InstanceType<typeof EndScreen>>('endScreen');
 const levelCard = useTemplateRef<InstanceType<typeof LevelCard>>('levelCard');
+const game = useTemplateRef<InstanceType<typeof StoryGame>>('game');
+
+defineExpose({ game });
 
 const phase = ref<Run['phase']>('opening');
 const chrome = ref(false);
@@ -481,6 +484,7 @@ onUnmounted(() => {
   >
     <StoryGame
       v-if="playing"
+      ref="game"
       :story="playing.story"
       :level="playing.level"
       moment="playable"
@@ -488,6 +492,7 @@ onUnmounted(() => {
       :final="playing.final"
       :run-kits="runKits"
       :wiping="phase === 'wiping'"
+      :gated="gated"
       :atmosphere="atmosphere"
       :on-beamed-out="toNext"
       :on-restarted="again"
