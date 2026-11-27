@@ -15,7 +15,7 @@ import { padded } from './game/levelText';
 import { type Invitation, pillOf } from './invitation';
 import PlayYourOwn from './PlayYourOwn.vue';
 import { pageSound } from './pageSound';
-import { cursorAfter, focusAfter, type MenuChoice, menuOf } from './startMenu';
+import { acrossAfter, cursorAfter, focusAfter, LEVEL_ROWS, lineUnder, type MenuChoice, menuOf } from './startMenu';
 import type { StoryLevel } from './storyLevels';
 
 const {
@@ -163,6 +163,8 @@ const submenu = computed((): { title: string; from: MenuChoice; rows: Row[] } | 
   return undefined;
 });
 
+const levelSelect = computed(() => view.value === 'levels');
+
 const back = () => {
   if (!submenu.value && !fromLevel) return;
   sound.play(GATE.shut);
@@ -176,8 +178,18 @@ const escaped = (event: KeyboardEvent) => {
   back();
 };
 
+const drawnRows = (rows: readonly HTMLElement[]) =>
+  rows.filter(({ offsetLeft }) => offsetLeft === rows[0]?.offsetLeft).length;
+
+const across = (key: string) => {
+  if (!levelSelect.value || at.value === 0) return undefined;
+  const [, ...rows] = items();
+  const to = acrossAfter(key, at.value - 1, rows.length, drawnRows(rows));
+  return to === undefined ? undefined : to + 1;
+};
+
 const moved = (event: KeyboardEvent) => {
-  const to = cursorAfter(event.key, at.value, items().length);
+  const to = across(event.key) ?? cursorAfter(event.key, at.value, items().length);
   if (to === undefined) return;
   event.preventDefault();
   if (to !== at.value) sound.play(GATE.moved);
@@ -226,14 +238,19 @@ onUnmounted(() => sound.leave());
         </span>
       </div>
 
-      <div class="stage">
+      <div :class="['stage', { 'level-select': levelSelect }]">
         <p class="tags" aria-hidden="true">
           <span>RB{{ year.slice(-2) }} · {{ levels.length }} levels</span><span>@{{ username }}</span>
         </p>
         <h1 id="starth" class="word"><i class="chip" aria-hidden="true"></i>Rebased</h1>
         <p class="gl-sr-only">@{{ username }}'s {{ year }}, {{ levels.length }} levels</p>
 
-        <nav ref="nav" class="gmenu" :aria-label="submenu?.title ?? 'Main menu'" @keydown="moved">
+        <nav
+          ref="nav"
+          :class="['gmenu', { 'gmenu-wide': levelSelect }]"
+          :aria-label="submenu?.title ?? 'Main menu'"
+          @keydown="moved"
+        >
           <template v-if="!submenu">
             <RebasedButton
               v-for="(item, index) in menu"
@@ -263,12 +280,15 @@ onUnmounted(() => sound.leave());
               @click="back"
               >Back</RebasedButton
             >
-            <ol class="gmenu-list">
+            <ol
+              :class="['gmenu-list', { 'gmenu-levels': levelSelect }]"
+              :style="levelSelect && { '--rows': Math.min(submenu.rows.length, LEVEL_ROWS) }"
+            >
               <li v-for="(row, index) in submenu.rows" :key="row.key">
                 <RebasedButton
                   data-item
                   category="tertiary"
-                  :class="['gmenu-item', { 'gmenu-row': row.number, told: row.about, on: index + 1 === at }]"
+                  :class="['gmenu-item', { 'gmenu-row': row.number, on: index + 1 === at }]"
                   :href="row.href"
                   :tabindex="index + 1 === at ? 0 : -1"
                   @focus="at = index + 1"
@@ -276,10 +296,11 @@ onUnmounted(() => sound.leave());
                   @click="row.chosen"
                 >
                   <span v-if="row.number" class="n">{{ row.number }}</span>{{ row.label }}
-                  <span v-if="row.about" :class="['about', { 'gl-sr-only': index + 1 !== at }]">{{ row.about }}</span>
+                  <span v-if="row.about" class="gl-sr-only">{{ row.about }}</span>
                 </RebasedButton>
               </li>
             </ol>
+            <p v-if="levelSelect" class="gmenu-about" aria-hidden="true">{{ lineUnder(submenu.rows, at) }}</p>
           </template>
         </nav>
 
@@ -436,20 +457,6 @@ onUnmounted(() => sound.leave());
 .gmenu-row.on .n {
   color: var(--fg2);
 }
-.told {
-  display: grid;
-  grid-template-columns: auto auto 1fr;
-  align-content: center;
-  gap: 0 14px;
-  text-align: start;
-}
-.about {
-  grid-column: 3;
-  margin-top: 6px;
-  color: var(--fg2);
-  font: 400 11px / 1.2 var(--f-mono);
-  letter-spacing: 0;
-}
 .pill {
   margin-top: 20px;
 }
@@ -518,6 +525,24 @@ kbd + kbd {
   }
   .keys {
     display: none;
+  }
+}
+@media (max-height: 500px), (max-width: 575px) and (max-height: 840px) {
+  .level-select {
+    padding-block: calc(56px + var(--st)) calc(52px + var(--sb));
+  }
+  .level-select .tags {
+    display: none;
+  }
+  .level-select .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .level-select .back {
+    min-height: 32px;
   }
 }
 </style>

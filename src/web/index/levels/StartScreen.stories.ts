@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
-import { FIXTURE_YEAR, FIXTURES, ROUTE_CASES, type StoryFixture } from '../figureFixtures';
+import {
+  ACHIEVEMENT_CASES,
+  DUO_CASES,
+  FIXTURE_YEAR,
+  FIXTURES,
+  ROUTE_CASES,
+  type StoryFixture,
+} from '../figureFixtures';
 import { runPlan } from '../runPlan';
 import StartScreen from '../StartScreen.vue';
 
@@ -10,7 +17,7 @@ const meta = {
   render: (_args, { parameters }) => {
     const fixture: StoryFixture = parameters.fixture ?? FIXTURES.guardian;
     const context = { reader: fixture.subject, gitlabYear: FIXTURE_YEAR };
-    const plan = runPlan(fixture.figures, context);
+    const plan = runPlan(parameters.figures ?? fixture.figures, context);
     return () =>
       h('div', { style: 'position: relative; height: 100vh; background: #0f0e13' }, [
         h(StartScreen, {
@@ -40,10 +47,19 @@ export const Minimum: Story = { parameters: { fixture: FIXTURES.minimum, finishe
 export const Maximum: Story = { parameters: { fixture: FIXTURES.maximum, invitation: { href: '/' } } };
 export const Paused: Story = { parameters: { fixture: FIXTURES.guardian, finished: true, fromLevel: true } };
 export const LeftMidway: Story = { parameters: { fixture: FIXTURES.guardian, left: true } };
-export const LevelSelect: Story = {
-  parameters: { fixture: FIXTURES.guardian, finished: true },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'Level select' }));
+const openLevelSelect: Story['play'] = async ({ canvas, userEvent }) => {
+  await userEvent.click(await canvas.findByRole('button', { name: 'Level select' }));
+};
+
+export const LevelSelect: Story = { parameters: { fixture: FIXTURES.guardian, finished: true }, play: openLevelSelect };
+
+const EVERY_LEVEL = { ...ACHIEVEMENT_CASES.journey, duoReviewedMRs: DUO_CASES.reviewed.duoReviewedMRs };
+
+export const LevelSelectEveryLevel: Story = {
+  parameters: { fixture: FIXTURES.guardian, figures: EVERY_LEVEL, finished: true },
+  play: async (context) => {
+    await openLevelSelect(context);
+    await context.userEvent.keyboard('{ArrowRight}{ArrowDown}');
   },
 };
 

@@ -24,6 +24,19 @@ const MOVES: Record<string, (at: number, last: number) => number> = {
 export const cursorAfter = (key: string, at: number, count: number): number | undefined =>
   Object.hasOwn(MOVES, key) ? MOVES[key]?.(at, count - 1) : undefined;
 
+export const LEVEL_ROWS = 7;
+
+const ACROSS: Record<string, (at: number, last: number, rows: number) => number> = {
+  ArrowRight: (at, last, rows) => (Math.floor(at / rows) < Math.floor(last / rows) ? Math.min(at + rows, last) : at),
+  ArrowLeft: (at, _, rows) => (at >= rows ? at - rows : at),
+};
+
+export const acrossAfter = (key: string, at: number, count: number, rows: number): number | undefined =>
+  Object.hasOwn(ACROSS, key) ? ACROSS[key]?.(at, count - 1, rows) : undefined;
+
+export const lineUnder = (levels: readonly { about?: string }[], at: number): string =>
+  (at > 0 && levels[at - 1]?.about) || '';
+
 export const focusAfter = (before: readonly MenuItem[], after: readonly MenuItem[], at: number): number => {
   const kept = after.findIndex(({ choice }) => choice === before[at]?.choice);
   return kept >= 0 ? kept : Math.max(0, Math.min(at, after.length - 1));
