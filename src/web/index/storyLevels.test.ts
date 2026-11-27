@@ -20,7 +20,7 @@ import { playLevel } from './game/playLevel';
 import { counterLine } from './levelCopy';
 import { type LevelCopyText, linkRuns, type Phrase, shownCopy, spoken } from './phrases';
 import { runPlan } from './runPlan';
-import { type StoryFigures, storyFigures } from './storyFigures';
+import { type StoryFigures, type StorySources, storyFigures } from './storyFigures';
 import { type LevelId, type StoryLevel, seenBy, storyLevels } from './storyLevels';
 import { storyYear } from './storyYear';
 
@@ -1234,6 +1234,81 @@ describe('the links of a run', () => {
     expect(found.camp).toEqual(['https://gitlab.example/gitlab-org/lantern-ui']);
     expect(found.beacons?.[0]).toBe('https://gitlab.example/gitlab-org/harbor-docs');
     expect(found.complex).toEqual(found.beacons);
+  });
+
+  const monthsOn = (figures: StoryFigures, instanceUrl?: string) => {
+    const planks = runPlan(figures, { ...context, instanceUrl }).levels.find(({ id }) => id === 'boardwalk')?.objects
+      ?.planks;
+    return (planks?.monthLabels ?? []).map((label, k) => [label, planks?.monthHrefs?.[k] ?? null]);
+  };
+  const mergedOn = (path: string | null, day: string, count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      projectId: path ?? 'private',
+      totalLinesAdded: 0,
+      totalLinesDeleted: 0,
+      createdAt: `${day}T08:00:00Z`,
+      mergedAt: `${day}T12:00:00Z`,
+      pipelineCount: null,
+      failedJobCount: null,
+      ...(path && {
+        projectName: path.split('/').at(-1) ?? path,
+        projectFullPath: path,
+        title: `Merge ${index} into ${path}`,
+        webUrl: `${FIXTURE_INSTANCE}/${path}/-/merge_requests/${index + 1}`,
+        reviewerUsernames: [],
+        commitCounts: [],
+        commentCounts: [],
+      }),
+    }));
+  const spreadOver = (merges: ReturnType<typeof mergedOn>[]): StoryFigures => {
+    const all = merges.flat();
+    const year = {
+      authoredMergeRequests: {
+        publicMergeRequests: all.filter(
+          (mr) => 'projectFullPath' in mr,
+        ) as StorySources['authoredMergeRequests']['publicMergeRequests'],
+        privateMergeRequests: all.filter((mr) => !('projectFullPath' in mr)),
+      },
+      reviewedMergeRequests: { publicMergeRequests: [], privateMergeRequests: [] },
+      issues: { publicIssues: [], privateIssues: [] },
+      epics: { publicEpics: [], privateEpics: [] },
+      username: context.reader.username,
+      joinedAt: context.reader.joinedAt,
+    };
+    return storyFigures(storyYear(year, FIXTURE_YEAR, { diffStats: true }, READ_ON));
+  };
+  const MONTH_OF = (from: string, to: string) =>
+    `https://gitlab.example/groups/gitlab-org/-/merge_requests?state=merged&author_username=priya.raman&merged_after=${from}&merged_before=${to}`;
+
+  it('links each month line to the reader’s merged changes that month in the group they merged most into', () => {
+    const spread = spreadOver([
+      mergedOn('gitlab-org/gitlab', '2026-01-12', 3),
+      mergedOn(null, '2026-02-10', 1),
+      mergedOn('gitlab-org/gitlab-ui', '2026-03-04', 2),
+      mergedOn('gitlab-com/www', '2026-03-20', 1),
+      mergedOn('gitlab-com/www', '2026-05-07', 2),
+      mergedOn('priya.raman/dotfiles', '2026-06-15', 7),
+      mergedOn('gitlab-org/gitlab', '2026-07-01', 1),
+    ]);
+    expect(monthsOn(spread, FIXTURE_INSTANCE)).toEqual([
+      ['Jan · 3 changes', MONTH_OF('2026-01-01', '2026-02-01')],
+      ['Feb · 1 change', null],
+      ['Mar · 3 changes · 2 in gitlab-org', MONTH_OF('2026-03-01', '2026-04-01')],
+      ['May · 2 changes', null],
+      ['Jun · 7 changes', null],
+    ]);
+  });
+
+  it('links no month without an instance to link to, nor in a year read on its comments', () => {
+    const { designer } = COLLABORATION_CASES;
+    expect(monthsOn(guardian).every(([, href]) => href === null)).toBe(true);
+    expect(
+      runPlan(designer.figures, {
+        reader: designer.subject,
+        gitlabYear: FIXTURE_YEAR,
+        instanceUrl: FIXTURE_INSTANCE,
+      }).levels.find(({ id }) => id === 'boardwalk')?.objects?.planks,
+    ).not.toHaveProperty('monthHrefs');
   });
 
   it('links each public moment’s title to its merge request or issue', () => {

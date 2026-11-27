@@ -47,7 +47,7 @@ export interface AwardFrame {
 }
 
 export interface LevelObjects {
-  planks?: Bundle & { monthLines: number[]; monthLabels?: string[] };
+  planks?: Bundle & { monthLines: number[]; monthLabels?: string[]; monthHrefs?: (string | null)[] };
   lights?: Bundle;
   letters?: Bundle;
   blocks?: Bundle & { lit: number };

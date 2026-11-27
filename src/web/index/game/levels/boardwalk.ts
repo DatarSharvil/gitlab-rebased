@@ -79,7 +79,8 @@ export const boardwalk = (story: BoardwalkStory): Declared<BoardwalkLevel> => {
   const per = story.objects?.planks?.per ?? 1;
   const lines = story.objects?.planks?.monthLines ?? [];
   const monthLabels = story.objects?.planks?.monthLabels ?? [];
-  const lampLabels = new Map<number, string>();
+  const monthHrefs = story.objects?.planks?.monthHrefs ?? [];
+  const lampLabels = new Map<number, { text: string; href?: string }>();
   const total = story.copy.counter?.total ?? count;
   let backdrop: { sky: Sky; far: Far; bank: HTMLCanvasElement } | null = null;
   const level: BoardwalkLevel = declared({
@@ -111,8 +112,9 @@ export const boardwalk = (story: BoardwalkStory): Declared<BoardwalkLevel> => {
       level.lamps = lines.flatMap((line) => planks[line - 1] ?? []);
       lampLabels.clear();
       lines.forEach((line, k) => {
-        const label = monthLabels[k];
-        if (label) lampLabels.set(line - 1, label);
+        const text = monthLabels[k];
+        const href = monthHrefs[k];
+        if (text) lampLabels.set(line - 1, { text, ...(href && { href }) });
       });
       level.laid = 0;
       level.counted = undefined;
@@ -213,7 +215,7 @@ export const boardwalk = (story: BoardwalkStory): Declared<BoardwalkLevel> => {
           sound(play, BOARDWALK_SOUNDS.plank, stepPitch(p.i));
           level.counted = Math.min(total, level.laid * per);
           const month = lampLabels.get(p.i);
-          if (month) landmark(play, { id: `month-${p.i}`, text: month, x: p.x + p.w - 3, y: PY, top: PY - LAMP_TOP });
+          if (month) landmark(play, { id: `month-${p.i}`, ...month, x: p.x + p.w - 3, y: PY, top: PY - LAMP_TOP });
         }
         if (p.on && p.t < 1) {
           p.t = Math.min(1, p.t + dt * 2.6);

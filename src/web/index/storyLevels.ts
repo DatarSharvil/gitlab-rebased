@@ -140,20 +140,30 @@ const projectPage = (
   project: { name: string | null; path: string | null } | undefined,
 ): string | undefined => (project?.name ? pageOn(instanceUrl, project.path) : undefined);
 
+const mergedBetween = (
+  page: string | undefined,
+  { reader }: StoryContext,
+  after: string,
+  before: string,
+): string | undefined => {
+  // GitLab 18.6 added merged_after and merged_before to the merge request list; older versions ignore them.
+  const query = new URLSearchParams({
+    state: 'merged',
+    author_username: reader.username,
+    merged_after: after,
+    merged_before: before,
+  });
+  return page && `${page}/-/merge_requests?${query}`;
+};
+
+const firstOfMonth = (year: number, month: number) => new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+
 const mergedIn = (
   context: StoryContext,
   project: { name: string | null; path: string | null } | undefined,
 ): string | undefined => {
-  const page = projectPage(context, project);
   const year = Number(context.gitlabYear);
-  // GitLab 18.6 added merged_after and merged_before to the merge request list; older versions ignore them.
-  const query = new URLSearchParams({
-    state: 'merged',
-    author_username: context.reader.username,
-    merged_after: `${year}-01-01`,
-    merged_before: `${year + 1}-01-01`,
-  });
-  return page && `${page}/-/merge_requests?${query}`;
+  return mergedBetween(projectPage(context, project), context, firstOfMonth(year, 0), firstOfMonth(year + 1, 0));
 };
 
 export type StoryLevel = LevelBase &
@@ -259,20 +269,50 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
   },
 });
 
+interface MonthLine {
+  label: string;
+  href?: string | null;
+}
+
+type MonthLinked = (month: number, count: number, label: string) => MonthLine;
+
 const monthLinesOf = (
   monthly: readonly number[],
   { per, count }: Bundle,
   each: Noun,
-): { monthLines: number[]; monthLabels: string[] } => {
+  linked?: MonthLinked,
+): { monthLines: number[]; monthLabels: string[]; monthHrefs?: (string | null)[] } => {
   let merged = 0;
-  const lines = new Map<number, string>();
+  const lines = new Map<number, MonthLine>();
   monthly.forEach((month, i) => {
     merged += month;
     const line = Math.ceil(merged / per);
-    if (line > 0 && line < count && !lines.has(line))
-      lines.set(line, `${MONTH_ABBREVIATIONS[i]} · ${month} ${nounOf(month, each)}`);
+    const label = `${MONTH_ABBREVIATIONS[i]} · ${month} ${nounOf(month, each)}`;
+    if (line > 0 && line < count && !lines.has(line)) lines.set(line, linked?.(i, month, label) ?? { label });
   });
-  return { monthLines: [...lines.keys()], monthLabels: [...lines.values()] };
+  const found = [...lines.values()];
+  return {
+    monthLines: [...lines.keys()],
+    monthLabels: found.map(({ label }) => label),
+    ...(linked && { monthHrefs: found.map(({ href }) => href ?? null) }),
+  };
+};
+
+const topGroupMonths = (
+  { groupMerges: [top] }: Pick<StoryFigures, 'groupMerges'>,
+  context: StoryContext,
+): MonthLinked | undefined => {
+  const page = top && pageOn(context.instanceUrl, `groups/${top.group}`);
+  if (!top || !page) return undefined;
+  const year = Number(context.gitlabYear);
+  return (month, count, label) => {
+    const inTop = top.monthly[month] ?? 0;
+    if (inTop === 0) return { label };
+    return {
+      label: inTop < count ? `${label} · ${inTop} in ${top.group}` : label,
+      href: mergedBetween(page, context, firstOfMonth(year, month), firstOfMonth(year, month + 1)),
+    };
+  };
 };
 
 const shortDate = (day: string) => `${MONTH_ABBREVIATIONS[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
@@ -427,7 +467,7 @@ const commentsOf = ({ contributionsBy }: Pick<StoryFigures, 'contributionsBy'>) 
 
 type Planked = Pick<
   StoryFigures,
-  'totalMergedMRs' | 'monthlyMerges' | 'longestRoad' | 'contributionsBy' | 'monthlyComments'
+  'totalMergedMRs' | 'monthlyMerges' | 'longestRoad' | 'contributionsBy' | 'monthlyComments' | 'groupMerges'
 >;
 
 const planksOf = (figures: Planked): { count: number; monthly: readonly number[]; each: Noun } =>
@@ -445,7 +485,7 @@ const boardwalk = level({
     if (merging(figures)) return 'the changes you merged';
     return commentsOf(figures) > 0 ? 'the comments you left' : 'your way across the water';
   },
-  reads: ['totalMergedMRs', 'monthlyMerges', 'longestRoad', 'contributionsBy', 'monthlyComments'],
+  reads: ['totalMergedMRs', 'monthlyMerges', 'longestRoad', 'contributionsBy', 'monthlyComments', 'groupMerges'],
   has: (figures) => planksOf(figures).count > 0,
   idle: 'WALK/OPEN',
   code: (figures) => `${merging(figures) ? 'MR' : 'CMT'}/${padded(planksOf(figures).count)}`,
@@ -453,13 +493,13 @@ const boardwalk = level({
     merging(figures)
       ? boardwalkCopy(figures.totalMergedMRs, figures.longestRoad)
       : commentsCopy(planksOf(figures).count),
-  objects: (figures) => {
+  objects: (figures, { context }) => {
     const { count, monthly, each } = planksOf(figures);
     if (count === 0)
       return { objects: { planks: { per: 1, count: UNCOUNTED.planks, monthLines: [], monthLabels: [] } }, bundles: [] };
     const planks = objectsWithin('plank', count);
     return {
-      objects: { planks: { ...planks, ...monthLinesOf(monthly, planks, each) } },
+      objects: { planks: { ...planks, ...monthLinesOf(monthly, planks, each, topGroupMonths(figures, context)) } },
       bundles: [{ per: planks.per, object: 'plank' }],
       unit: nounOf(count, each),
     };
