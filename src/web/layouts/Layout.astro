@@ -23,7 +23,7 @@ const description =
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class:list={{ 'edge-to-edge': edgeToEdge }}>
   <head>
     <ClientRouter fallback="animate" />
     <meta charset="UTF-8" />
@@ -64,7 +64,7 @@ const description =
   <body class="gl-bg-application-chrome gl-text-default gl-antialiased">
     <div id="page-loading-bar" transition:persist></div>
     <slot />
-    <slot name="foot" />
+    <div id="page-foot"><slot name="foot" /></div>
     <script is:inline>
       (() => {
         if (window.__transitionsInitialized) return;
@@ -108,6 +108,22 @@ const description =
   html,
   body {
     @apply gl-m-0 gl-p-0 gl-w-full gl-h-full gl-min-h-screen gl-overflow-x-hidden;
+  }
+
+  html.edge-to-edge {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  html.edge-to-edge body {
+    overflow: clip;
+  }
+
+  html.edge-to-edge #page-foot {
+    position: fixed;
+    left: max(24px, env(safe-area-inset-left, 0px));
+    bottom: env(safe-area-inset-bottom, 0px);
+    z-index: 14;
   }
 
   :focus-visible {

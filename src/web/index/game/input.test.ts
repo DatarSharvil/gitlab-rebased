@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { controlFor, controlOf, letGoOfPointer, ownsKeys } from './input';
+import { controlFor, controlOf, letGoOfPointer, ownsKeys, scrollsThePage } from './input';
 
 describe('controlOf', () => {
   it.each([
@@ -71,6 +71,44 @@ describe('controlFor', () => {
 
   it.each(['BODY', 'CANVAS', 'BUTTON'])('turns the sound on or off on M while a %s has focus', (tagName) => {
     expect(press('m', {}, tagName)).toBe('sound');
+  });
+});
+
+describe('scrollsThePage', () => {
+  const press = (
+    key: string,
+    held: Partial<Record<'ctrlKey' | 'metaKey' | 'altKey', boolean>> = {},
+    tagName = 'BODY',
+  ) =>
+    scrollsThePage({
+      key,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      target: { tagName } as unknown as EventTarget,
+      ...held,
+    });
+
+  it.each(['ArrowDown', 'PageDown', 'PageUp', 'Home', 'End'])('reads %s as a key the browser scrolls with', (key) => {
+    expect(press(key)).toBe(true);
+  });
+
+  it('leaves the game’s own keys and every other key alone', () => {
+    expect([press('ArrowUp'), press(' '), press('ArrowLeft'), press('Enter'), press('Tab')]).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it.each(['ctrlKey', 'metaKey', 'altKey'] as const)('leaves a key held with %s to the browser', (modifier) => {
+    expect(press('ArrowDown', { [modifier]: true })).toBe(false);
+  });
+
+  it.each(['INPUT', 'TEXTAREA', 'SELECT'])('leaves the keys to a focused %s', (tagName) => {
+    expect([press('ArrowDown', {}, tagName), press('End', {}, tagName)]).toEqual([false, false]);
   });
 });
 

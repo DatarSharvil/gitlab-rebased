@@ -24,7 +24,7 @@ import {
 import type { BeamedOut } from './game/finale';
 import { frameLoop } from './game/frameLoop';
 import type { Point } from './game/gateField';
-import { COARSE, controlFor, controlOf, PHONE_SIDEWAYS, PORTRAIT_TOUCH } from './game/input';
+import { COARSE, controlFor, controlOf, PHONE_SIDEWAYS, PORTRAIT_TOUCH, scrollsThePage } from './game/input';
 import { Vb } from './game/kitPalette';
 import { arrivalAnnouncement, listed, type ReadLine } from './game/levelText';
 import { atMoment, type KeyScript, type Moment } from './game/playLevel';
@@ -462,8 +462,12 @@ const keyDown = (event: KeyboardEvent) => {
     if (!event.repeat) askForMenu();
     return;
   }
+  if (!play || paused) return;
   const control = controlFor(event);
-  if (!control || !play || paused) return;
+  if (!control) {
+    if (scrollsThePage(event)) event.preventDefault();
+    return;
+  }
   event.preventDefault();
   sounds.wake();
   live();
