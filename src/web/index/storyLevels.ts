@@ -52,6 +52,7 @@ import {
   framesOf,
   type LevelObjects,
   objectsOf,
+  objectsWithin,
   teammatesOf,
 } from './levelObjects';
 import { inWords, type LevelCopyText, type Phrase, plural } from './phrases';
@@ -430,7 +431,7 @@ const boardwalk = level({
   code: ({ totalMergedMRs }) => `MR/${padded(totalMergedMRs)}`,
   copy: ({ totalMergedMRs, longestRoad }) => boardwalkCopy(totalMergedMRs, longestRoad),
   objects: ({ totalMergedMRs, monthlyMerges }) => {
-    const planks = objectsOf('plank', totalMergedMRs);
+    const planks = objectsWithin('plank', totalMergedMRs);
     return {
       objects: { planks: { ...planks, ...monthLinesOf(monthlyMerges, planks, CHANGES) } },
       bundles: [{ per: planks.per, object: 'plank' }],
@@ -452,7 +453,7 @@ const commentWalk = level({
   copy: (figures) => commentsCopy(commentsOf(figures)),
   objects: (figures) => {
     const comments = commentsOf(figures);
-    const planks = objectsOf('plank', comments);
+    const planks = objectsWithin('plank', comments);
     return {
       objects: { planks: { ...planks, ...monthLinesOf(figures.monthlyComments, planks, noun('comment')) } },
       bundles: [{ per: planks.per, object: 'plank' }],
@@ -550,7 +551,7 @@ const camp = level({
   copy: ({ projectMerges: [top], totalMergedMRs }, { context }) =>
     campCopy({ name: top?.name ?? null, count: top?.merged ?? 0 }, totalMergedMRs, CHANGES, projectPage(context, top)),
   objects: ({ projectMerges, totalMergedMRs }) => {
-    const blocks = objectsOf('block', totalMergedMRs);
+    const blocks = objectsWithin('block', totalMergedMRs);
     const lit = Math.ceil((projectMerges[0]?.merged ?? 0) / blocks.per);
     return { objects: { blocks: { ...blocks, lit } }, bundles: [{ per: blocks.per, object: 'block' }] };
   },
@@ -579,7 +580,7 @@ const contributionCamp = level({
     );
   },
   objects: (figures) => {
-    const blocks = objectsOf('block', allPublicly(figures));
+    const blocks = objectsWithin('block', allPublicly(figures));
     const lit = Math.ceil((figures.projectContributions[0]?.contributions ?? 0) / blocks.per);
     return { objects: { blocks: { ...blocks, lit } }, bundles: [{ per: blocks.per, object: 'block' }] };
   },

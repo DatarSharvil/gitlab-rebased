@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { drawnRun } from '../../testing/drawnRun';
-import { STORY_CONTEXT } from '../../testing/storyOf';
+import { STORY_CONTEXT, storyOf } from '../../testing/storyOf';
 import {
   ACHIEVEMENT_CASES,
   BEACON_CASES,
@@ -91,6 +91,17 @@ describe('every level shown in a run', () => {
       expect(placed(900)).toEqual(placed(480));
     },
   );
+});
+
+describe('Camp', () => {
+  it('keeps its artifact within a double jump in a year of over 2,400 contributions', () => {
+    const { figures } = ROUTE_CASES.prolific;
+    const { build, route } = LEVEL_PLANS.camp;
+    const play = playLevel(build(storyOf('camp', figures, STORY_CONTEXT, 'collaboration'), STORY_CONTEXT), route(), 60);
+
+    expect(figures.contributions).toBeGreaterThan(2400);
+    expect(play.level.geometry.collectible?.got).toBe(true);
+  });
 });
 
 describe('the collectibles of a run', () => {

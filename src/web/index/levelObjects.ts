@@ -65,6 +65,14 @@ export interface LevelObjects {
 
 export const objectsOf = (kind: ObjectKind, units: number): Bundle => bundleOf(units, CEILINGS[kind]);
 
+export const objectsWithin = (kind: ObjectKind, units: number): Bundle => {
+  const ceiling = CEILINGS[kind];
+  const bundle = bundleOf(units, ceiling);
+  if (bundle.count <= ceiling) return bundle;
+  const per = LARGEST * Math.ceil(units / (LARGEST * ceiling));
+  return { per, count: Math.ceil(units / per) };
+};
+
 export const beaconsOf = (
   others: readonly { name: string | null; merged: number; href?: string }[],
   per: number,

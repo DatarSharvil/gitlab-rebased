@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bundleOf, CEILINGS, framesOf } from './levelObjects';
+import { bundleOf, CEILINGS, framesOf, objectsOf, objectsWithin } from './levelObjects';
 
 describe('the count-to-objects rule', () => {
   it('holds the kit’s ceilings', () => {
@@ -61,6 +61,21 @@ describe('the count-to-objects rule', () => {
 
   it('draws nothing for nothing', () => {
     expect(bundleOf(0, CEILINGS.plank)).toEqual({ per: 1, count: 0 });
+  });
+});
+
+describe('the objects the runner climbs', () => {
+  it.each([
+    [2400, 'block', { per: 50, count: 48 }],
+    [2401, 'block', { per: 100, count: 25 }],
+    [6200, 'block', { per: 150, count: 42 }],
+    [4800, 'plank', { per: 100, count: 48 }],
+  ] as const)('bundle %i units in fifties until the %ss fit under the ceiling', (units, kind, bundle) => {
+    expect(objectsWithin(kind, units)).toEqual(bundle);
+  });
+
+  it('bundle as every other object does under the ceiling', () => {
+    expect(objectsWithin('block', 49)).toEqual(objectsOf('block', 49));
   });
 });
 
