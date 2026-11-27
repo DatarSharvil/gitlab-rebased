@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useSlots } from 'vue';
-import { type CardPadding, type CardVariant, cardClasses, nextFiltersId } from './card';
+import { type CardPadding, type CardVariant, cardClasses, cardHeading, nextFiltersId } from './card';
 import RebasedButton from './RebasedButton.vue';
 
 const {
@@ -8,17 +8,21 @@ const {
   padding = 'default',
   title = undefined,
   description = undefined,
+  headingLevel = 3,
 } = defineProps<{
   variant?: CardVariant;
   padding?: CardPadding;
   title?: string;
   description?: string;
+  headingLevel?: 2 | 3 | 4;
 }>();
 
 const slots = useSlots();
 
 const filtersId = nextFiltersId();
 const filtersShown = ref(false);
+
+const heading = computed(() => cardHeading(variant));
 
 const hasHeader = computed(() =>
   Boolean(title || description || slots.header || slots.title || slots.actions || slots.filters),
@@ -30,10 +34,10 @@ const hasHeader = computed(() =>
     <div v-if="hasHeader" class="gl-flex gl-flex-wrap gl-items-center gl-justify-between gl-gap-5 gl-mb-5">
       <slot name="header">
         <div>
-          <h2 class="tile-label gl-m-0 gl-text-strong">
+          <component :is="`h${headingLevel}`" :class="heading.title">
             <slot name="title">{{ title }}</slot>
-          </h2>
-          <p v-if="description" class="gl-mt-2 gl-mb-0 gl-text-sm gl-text-subtle">{{ description }}</p>
+          </component>
+          <p v-if="description" :class="heading.description">{{ description }}</p>
         </div>
         <div v-if="slots.actions || slots.filters" class="gl-flex gl-flex-wrap gl-items-center gl-gap-3">
           <slot name="actions" />

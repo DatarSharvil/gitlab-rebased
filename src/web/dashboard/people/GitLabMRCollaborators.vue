@@ -127,7 +127,7 @@ const barChartOption = computed<EChartsOption>(() => {
 </script>
 
 <template>
-  <RebasedCard title="Merge request collaborators">
+  <RebasedCard variant="unboxed" title="Merge request collaborators">
     <template #filters>
       <RebasedSegmentedControl
         v-model="role"
@@ -162,7 +162,7 @@ const barChartOption = computed<EChartsOption>(() => {
       ]"
     >
       <li v-for="mr in person.mergeRequests" :key="mr.webUrl">
-        <RebasedCard variant="subtle" padding="compact">
+        <RebasedCard padding="compact">
           <a
             :href="mr.webUrl"
             target="_blank"

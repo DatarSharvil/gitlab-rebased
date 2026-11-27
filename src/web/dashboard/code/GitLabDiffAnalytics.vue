@@ -39,7 +39,7 @@ const mostFiles = computed(() => languages.value[0]?.files ?? 0);
 </script>
 
 <template>
-  <RebasedCard title="Merge request diff stats">
+  <RebasedCard variant="unboxed" title="Merge request diff stats">
     <template v-if="capabilities.diffStats" #filters>
       <RoleProjectFilter
         v-model:role="role"
@@ -51,6 +51,7 @@ const mostFiles = computed(() => languages.value[0]?.files ?? 0);
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
       <RebasedStat
+        variant="hairline"
         :value="languages.length"
         :unit="languages.length === 1 ? 'language' : 'languages'"
         :description="`across ${formatFigure(tally.files)} changed ${tally.files === 1 ? 'file' : 'files'}`"

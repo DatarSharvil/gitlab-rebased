@@ -17,7 +17,12 @@ const formatDate = (day: string) =>
 </script>
 
 <template>
-  <RebasedCard title="Productivity streak" description="Your longest consecutive contribution days" class="gl-h-full">
+  <RebasedCard
+    variant="unboxed"
+    title="Productivity streak"
+    description="Your longest consecutive contribution days"
+    class="gl-h-full"
+  >
     <div class="gl-flex gl-flex-col gl-items-center gl-justify-center gl-py-5">
       <div class="gl-relative gl-mb-5">
         <div class="gl-text-[3.75rem] gl-leading-52 motion-safe:animate-bounce-slow">🔥</div>

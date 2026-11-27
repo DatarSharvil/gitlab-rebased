@@ -54,8 +54,8 @@ const option = computed(() => {
 <template>
   <RebasedCard
     v-if="points.length"
-    variant="subtle"
     title="Size against time to merge"
+    :heading-level="4"
     description="Each bubble is a merge request, sized by its commits"
     class="gl-mt-5"
   >

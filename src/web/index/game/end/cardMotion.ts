@@ -16,6 +16,10 @@ export const CARD_MOTION = {
   /** The live layer's square, a multiple of 128 so the art's grain stays on whole pixels. */
   liveSize: 640,
   thumbSize: 256,
+  /** WCAG 2.2.2: what moves on its own beside other content stops within five seconds. */
+  moving: 5000,
+  /** The moment a still frame shows. */
+  stillAt: 1,
   /** The live layer's place on the card: the art window, 52 and 796 of 900 across, 52 of 1240 down. */
   livePosition: { left: '5.7778%', top: '4.1935%', width: '88.4444%' },
 } as const;

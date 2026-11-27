@@ -68,6 +68,7 @@ const chartOption = computed(() => {
 <template>
   <RebasedCard
     v-if="mix === null || mix.length > 0"
+    variant="unboxed"
     title="Contribution mix"
     :description="`What your ${gitlabYear} contributions were made of`"
     class="gl-h-full gl-flex gl-flex-col"

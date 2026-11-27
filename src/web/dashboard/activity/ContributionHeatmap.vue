@@ -43,6 +43,7 @@ onMounted(() => {
 
 <template>
   <RebasedCard
+    variant="unboxed"
     title="Contribution activity"
     :description="`Your GitLab contributions throughout ${gitlabYear} (in UTC)`"
   >

@@ -43,3 +43,15 @@ export const Grid: Story = {
       ]),
   }),
 };
+
+export const HairlineGrid: Story = {
+  render: () => ({
+    setup: () => () =>
+      h('div', { class: statGridClasses(4, 'hairline') }, [
+        h(RebasedStat, { title: 'Total authored', value: 94, variant: 'hairline' }),
+        h(RebasedStat, { title: 'Time to merge', value: 188.8, unit: 'hrs', decimalPlaces: 1, variant: 'hairline' }),
+        h(RebasedStat, { title: 'Total commits', value: 1102, variant: 'hairline' }),
+        h(RebasedStat, { title: 'Projects', value: 'N/A', variant: 'hairline' }),
+      ]),
+  }),
+};

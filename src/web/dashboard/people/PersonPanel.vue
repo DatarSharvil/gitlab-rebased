@@ -21,7 +21,7 @@ defineExpose({ focus: () => panel.value?.focus() });
     :aria-label="`Work with @${username}`"
     class="gl-mt-5 gl-grid gl-grid-cols-1 md:gl-grid-cols-[16rem_1fr] gl-gap-5 focus-visible:gl-focus"
   >
-    <RebasedCard variant="subtle" class="gl-flex gl-flex-col gl-items-center gl-gap-3 gl-text-center">
+    <RebasedCard class="gl-flex gl-flex-col gl-items-center gl-gap-3 gl-text-center">
       <RebasedAvatar :entity-name="username" :size="64" />
       <span class="gl-heading-4 gl-m-0">
         <a :href="`${instanceUrl}/${username}`" target="_blank" rel="noopener noreferrer" class="kit-link">

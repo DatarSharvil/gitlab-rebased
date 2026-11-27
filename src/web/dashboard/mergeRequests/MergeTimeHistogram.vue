@@ -61,6 +61,7 @@ const option = computed(() => ({
 <template>
   <RebasedCard
     v-if="bins.length > 0"
+    variant="unboxed"
     title="Merge-time distribution"
     description="How many merge requests merged within each speed tier"
     class="gl-h-full gl-flex gl-flex-col"

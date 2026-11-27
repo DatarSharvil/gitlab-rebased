@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { type CardVariant, cardClasses } from './card';
+import { type CardVariant, cardClasses, cardHeading } from './card';
 
-const VARIANTS: CardVariant[] = ['default', 'subtle', 'success', 'warning', 'brand'];
+const VARIANTS: CardVariant[] = ['default', 'success', 'warning', 'brand'];
 
 describe('cardClasses', () => {
   it.each(VARIANTS)('draws a %s card square, edged with a hairline, as the end screen draws a tile', (variant) => {
@@ -10,9 +10,9 @@ describe('cardClasses', () => {
     expect(classes).toContain('border');
   });
 
-  it('stands a card on the tile surface, and a card inside one on the tile’s raised surface', () => {
+  it('stands a card on the tile surface, a card inside another one too', () => {
     expect(cardClasses({ variant: 'default', padding: 'default' })).toContain('bg-tile border-tile-edge');
-    expect(cardClasses({ variant: 'subtle', padding: 'compact' })).toContain('bg-tile-raised border-tile-edge');
+    expect(cardClasses({ variant: 'default', padding: 'compact' })).toContain('bg-tile border-tile-edge');
   });
 
   it.each(VARIANTS)('draws a %s card from the tile and the kit, with none of Pajamas’ surfaces', (variant) => {
@@ -27,5 +27,22 @@ describe('cardClasses', () => {
     ['brand', '--kit-tier'],
   ] as const)('marks a %s card by its leading edge, in %s', (variant, colour) => {
     expect(cardClasses({ variant, padding: 'default' })).toContain(`border-l-(${colour})`);
+  });
+});
+
+describe('the unboxed card', () => {
+  it('keeps only a hairline across its top, with no tile surface, side edges or padding round it', () => {
+    expect(cardClasses({ variant: 'unboxed', padding: 'default' })).toBe('border-t border-tile-edge gl-pt-5');
+  });
+
+  it('titles itself in the game’s type, its description a mono lede', () => {
+    expect(cardHeading('unboxed')).toEqual({
+      title: expect.stringContaining('game-title'),
+      description: expect.stringContaining('game-lede'),
+    });
+  });
+
+  it('leaves every boxed card’s title a tile label', () => {
+    expect(cardHeading('default').title).toContain('tile-label');
   });
 });

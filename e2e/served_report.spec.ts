@@ -35,7 +35,7 @@ const servedPage = async (): Promise<string> => `/${await subject()}/${year()}`;
 
 const PAGE_READS: Record<PagePath, string> = {
   '': 'HomepageStory',
-  dashboard: 'at a glance',
+  dashboard: '01 · ',
   data: 'Story figures',
 };
 

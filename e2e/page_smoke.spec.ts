@@ -274,16 +274,37 @@ test.describe('every published page', () => {
           expect(await glDark(page), `gl-dark on a machine asking for ${colorScheme}`).toBe(true);
         });
 
-        test('paints no canvas behind the title, only the charts’ own', async ({ page }) => {
+        test('paints no canvas behind the title, only the charts’ and the emblems’ own', async ({ page }) => {
           await page.goto('/dashboard.html', { waitUntil: 'load' });
           await expect
             .poll(async () => unsettled(await page.evaluate(surveyIslands)).length, { timeout: 20_000 })
             .toBe(0);
 
-          expect(await page.locator('canvas:not([_echarts_instance_] canvas)').count()).toBe(0);
+          expect(
+            await page.locator('canvas:not([_echarts_instance_] canvas, .emblem canvas, .tiles canvas)').count(),
+          ).toBe(0);
+          await expect(page.locator('.emblem canvas, .tiles canvas')).toHaveCount(7);
         });
       });
     }
+  });
+
+  test('builds the reader’s emblem in the dashboard hero, then holds it still within five seconds', async ({
+    page,
+  }) => {
+    await page.goto('/dashboard.html', { waitUntil: 'load' });
+    const emblem = page.locator('.emblem canvas');
+    const frame = () => emblem.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+
+    await expect(page.locator('.emblem .sweep')).toHaveCount(1);
+    const building = await frame();
+    await page.waitForTimeout(400);
+    expect(await frame(), 'the emblem drew no frame while it built').not.toBe(building);
+
+    await page.waitForTimeout(6_000);
+    const held = await frame();
+    await page.waitForTimeout(400);
+    expect(await frame(), 'the emblem was still moving after five seconds').toBe(held);
   });
 
   test('names the subject it published in the action bar, linking their GitLab profile', async ({ page }) => {

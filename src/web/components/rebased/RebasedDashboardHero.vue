@@ -28,14 +28,15 @@ const copy = computed(() => shownCopy(readerCopy(figures.value, plan.value)));
 </script>
 
 <template>
-  <section class="gl-grid gl-grid-cols-1 gl-items-center gl-gap-7 gl-py-9 md:gl-grid-cols-2">
-    <ArchetypeEmblem
-      :archetype="card.archetype"
-      class="gl-mx-auto gl-block gl-w-full gl-max-w-62"
-      :style="{ viewTransitionName: ARCHETYPE_EMBLEM }"
-    />
-    <div>
-      <h1 class="archetype-headline gl-text-strong" :aria-label="spoken(copy.headline)">
+  <section class="gl-grid gl-grid-cols-1 gl-items-center gl-gap-7 gl-py-9 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div class="gl-mx-auto gl-w-full gl-max-w-62" :style="{ viewTransitionName: ARCHETYPE_EMBLEM }">
+      <slot name="emblem">
+        <ArchetypeEmblem :archetype="card.archetype" class="gl-block gl-w-full" />
+      </slot>
+    </div>
+    <div class="gl-min-w-0">
+      <p class="game-eyebrow gl-mb-4 gl-text-subtle">{{ card.handle }} · {{ gitlabYear }}</p>
+      <h1 class="game-display gl-mb-5 gl-text-strong" :aria-label="spoken(copy.headline)">
         <template v-for="(phrase, index) in copy.headline" :key="index">
           <template v-if="typeof phrase === 'string'">{{ phrase }}</template>
           <span v-else :class="{ 'gl-text-brand-orange-02p': phrase.key }">{{ phrase.text }}</span>
@@ -44,14 +45,18 @@ const copy = computed(() => shownCopy(readerCopy(figures.value, plan.value)));
       <p
         v-for="(clause, index) in copy.body"
         :key="index"
-        :class="['archetype-body gl-mb-4 max-w-[36ch]', index ? 'gl-text-strong' : 'gl-text-subtle']"
+        :class="['game-lede gl-mb-3 max-w-[60ch]', index ? 'gl-text-strong' : 'gl-text-subtle']"
       >
         {{ spoken(clause) }}
       </p>
-      <dl v-if="card.stats.length" class="gl-mt-6 gl-mb-0 gl-grid gl-grid-cols-2 gl-gap-5 sm:gl-grid-cols-3">
-        <div v-for="stat in card.stats" :key="stat.label" class="gl-flex gl-flex-col-reverse">
-          <dt class="tile-label gl-mt-3 gl-text-subtle">{{ stat.label }}</dt>
-          <dd class="tile-figure gl-m-0 gl-text-strong">
+      <dl v-if="card.stats.length" class="hairline-grid gl-mt-6 gl-mb-0 gl-grid gl-grid-cols-2 sm:gl-grid-cols-3">
+        <div
+          v-for="stat in card.stats"
+          :key="stat.label"
+          class="hairline-cell gl-flex gl-min-w-0 gl-flex-col-reverse gl-p-5"
+        >
+          <dt class="game-eyebrow gl-text-subtle">{{ stat.label }}</dt>
+          <dd class="game-figure gl-m-0 gl-mb-3 gl-text-size-h-display gl-leading-36 gl-text-strong">
             {{ stat.value }}
           </dd>
         </div>

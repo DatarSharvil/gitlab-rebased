@@ -33,32 +33,6 @@
   }
 }
 
-@utility archetype-headline {
-  @apply gl-font-semibold gl-text-balance;
-  margin-bottom: 0.5em;
-  margin-left: -0.03em;
-  font-size: clamp(32px, 9.4vw, 44px);
-  line-height: 0.98;
-  letter-spacing: -0.04em;
-  text-shadow:
-    0 0 0.04em rgb(244 241 248 / 0.22),
-    0 0 0.14em rgb(244 241 248 / 0.1),
-    -0.008em 0 rgb(252 109 38 / 0.16),
-    0.008em 0 rgb(119 89 194 / 0.24);
-  @variant md {
-    font-size: clamp(34px, 5vw, 76px);
-  }
-}
-
-@utility archetype-body {
-  font-size: 16px;
-  line-height: 1.5;
-  text-shadow: 0 0 0.6em rgb(244 241 248 / 0.2);
-  @variant md {
-    font-size: clamp(16px, 1.3vw, 20px);
-  }
-}
-
 @utility tile-label {
   font: 500 11px / 1.3 var(--default-mono-font-family);
   letter-spacing: 0.06em;
@@ -81,6 +55,44 @@
   font: 600 28px / 1 var(--default-font-family);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+}
+
+@utility game-eyebrow {
+  font: 500 11px / 1.3 var(--default-mono-font-family);
+  letter-spacing: 0.08em;
+}
+
+@utility game-display {
+  @apply gl-text-balance;
+  font: 600 clamp(40px, 5.2vw, 84px) / 0.94 var(--default-font-family);
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+@utility game-lede {
+  font: 500 13px / 1.6 var(--default-mono-font-family);
+  letter-spacing: 0.02em;
+}
+
+@utility game-title {
+  font: 600 22px / 1.15 var(--default-font-family);
+  letter-spacing: -0.02em;
+}
+
+@utility game-figure {
+  font-family: var(--default-font-family);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility hairline-grid {
+  gap: 1px;
+  padding: 1px;
+}
+
+@utility hairline-cell {
+  box-shadow: 0 0 0 1px var(--color-tile-edge);
 }
 
 .gl-dark {

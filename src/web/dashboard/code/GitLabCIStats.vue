@@ -72,7 +72,7 @@ const statusVariant = (status: string): ProgressBarVariant => STATUS_VARIANTS[st
 </script>
 
 <template>
-  <RebasedCard title="CI/CD impact">
+  <RebasedCard variant="unboxed" title="CI/CD impact">
     <template #filters>
       <RoleProjectFilter
         v-model:role="role"
@@ -88,20 +88,23 @@ const statusVariant = (status: string): ProgressBarVariant => STATUS_VARIANTS[st
       Not counted: the pipelines of {{ pluralize(ciStats.unread, 'merge request') }} this report could not read.
     </p>
 
-    <div :class="[statGridClasses(3), 'gl-mb-7']">
+    <div :class="[statGridClasses(3, 'hairline'), 'gl-mb-7']">
       <RebasedStat
+        variant="hairline"
         title="Total pipelines"
         :value="ciStats.totalPipelines"
         :description="`Average duration: ${formatDuration(ciStats.averagePipelineDuration)}`"
         count-up
       />
       <RebasedStat
+        variant="hairline"
         title="Total jobs"
         :value="ciStats.totalJobs"
         :description="`${formatFigure(ciStats.totalFailedJobs, { decimalPlaces: 0 })} failed`"
         count-up
       />
       <RebasedStat
+        variant="hairline"
         title="Success rate"
         :value="ciStats.successRate"
         :decimal-places="1"
@@ -112,7 +115,7 @@ const statusVariant = (status: string): ProgressBarVariant => STATUS_VARIANTS[st
     </div>
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5 gl-mb-7">
-      <RebasedCard variant="subtle">
+      <RebasedCard>
         <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Pipeline status distribution</p>
         <div :class="[PROGRESS_ROWS, 'gl-gap-y-3']" :style="PROGRESS_ROWS_STYLE">
           <div v-for="(count, status) in ciStats.pipelineStatusCounts" :key="status" :class="PROGRESS_ROW">
@@ -131,7 +134,7 @@ const statusVariant = (status: string): ProgressBarVariant => STATUS_VARIANTS[st
         </div>
       </RebasedCard>
 
-      <RebasedCard variant="subtle">
+      <RebasedCard>
         <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Total pipeline duration</p>
         <div class="gl-text-center">
           <div

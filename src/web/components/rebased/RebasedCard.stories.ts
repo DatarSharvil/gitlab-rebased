@@ -17,7 +17,7 @@ const grid = (cards: Props[]) => ({
     ),
 });
 
-const VARIANTS: CardVariant[] = ['default', 'subtle', 'success', 'warning', 'brand'];
+const VARIANTS: CardVariant[] = ['default', 'success', 'warning', 'brand'];
 
 const meta = {
   component: RebasedCard,
@@ -58,4 +58,12 @@ export const Header: Story = {
         ),
       ]),
   }),
+};
+
+export const Unboxed: Story = {
+  args: {
+    variant: 'unboxed',
+    title: 'Contribution activity',
+    description: 'Your GitLab contributions throughout 2026 (in UTC)',
+  },
 };

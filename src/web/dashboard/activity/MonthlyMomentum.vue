@@ -46,6 +46,7 @@ onMounted(() => {
 
 <template>
   <RebasedCard
+    variant="unboxed"
     title="Monthly momentum"
     description="Your delivery pace throughout the year"
     class="gl-h-full gl-flex gl-flex-col"

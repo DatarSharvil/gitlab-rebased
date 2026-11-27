@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
+import { h } from 'vue';
+import LiveEmblem from '../../dashboard/LiveEmblem.vue';
 import {
   FIXTURE_YEAR,
   FIXTURES,
@@ -52,3 +54,9 @@ export const ArchetypeWithheld: Story = { args: heroOf(linesWithheld(FIXTURES.gu
 export const NothingMerged: Story = { args: heroOf(ROUTE_CASES.productManager) };
 
 export const PrivateYear: Story = { args: heroOf(ROUTE_CASES.private) };
+
+export const WithTheLiveEmblem: Story = {
+  render: (args) => ({
+    setup: () => () => h(RebasedDashboardHero, args, { emblem: () => h(LiveEmblem, { archetype: 'guardian' }) }),
+  }),
+};

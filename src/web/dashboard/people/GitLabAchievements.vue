@@ -28,13 +28,12 @@ const privateLine = computed(() => {
 </script>
 
 <template>
-  <RebasedCard title="Achievements" :description="description">
+  <RebasedCard variant="unboxed" title="Achievements" :description="description">
     <CapabilityNotice v-if="!figures" capability="achievements" />
 
     <template v-else>
       <RebasedCard
         v-if="figures.contributorLevel"
-        variant="subtle"
         padding="compact"
         class="gl-mb-5 gl-flex gl-flex-wrap gl-items-baseline gl-gap-x-3 gl-gap-y-1"
       >

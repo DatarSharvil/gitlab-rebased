@@ -54,8 +54,8 @@ const option = computed((): EChartsOption => {
 
 <template>
   <RebasedCard
-    variant="subtle"
     :title="`${noun === 'issues' ? 'Issues' : 'Epics'} opened and closed`"
+    :heading-level="4"
     :description="`Opened each ${view === 'monthly' ? 'month' : 'milestone'}, and how many of those are closed now`"
   >
     <div class="gl-h-48">

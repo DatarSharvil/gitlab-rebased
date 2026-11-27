@@ -149,8 +149,13 @@ const breakdownOption = computed(() => ({
 </script>
 
 <template>
-  <div class="gl-grid gl-grid-cols-1 gl-gap-5" :class="{ 'xl:gl-grid-cols-2': mergeTimes.length > 0 }">
-    <RebasedCard title="Merge speed" description="How fast your merge requests get merged" class="gl-h-full">
+  <div class="gl-grid gl-grid-cols-1 gl-gap-x-7 gl-gap-y-9" :class="{ 'xl:gl-grid-cols-2': mergeTimes.length > 0 }">
+    <RebasedCard
+      variant="unboxed"
+      title="Merge speed"
+      description="How fast your merge requests get merged"
+      class="gl-h-full"
+    >
       <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
         <div class="gl-flex gl-flex-col gl-items-center">
           <div class="gl-w-full gl-h-20">

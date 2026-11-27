@@ -18,9 +18,6 @@ const THIRD_PARTY = new Set(['src/service/measuring/CookiePreferences.astro']);
 
 const classLists = (source: string) => [...source.matchAll(/\bclass="([^"]*)"/g)].map(([, list]) => list);
 
-const subtleCards = (source: string) =>
-  [...source.matchAll(/<RebasedCard\b[^>]*\bvariant="subtle"[^>]*>([\s\S]*?)<\/RebasedCard>/g)].map(([, body]) => body);
-
 const pill = (list: string) =>
   /\bgl-rounded-(?:full|base)\b/.test(list) &&
   /\bgl-px-\d/.test(list) &&
@@ -92,10 +89,8 @@ const COMPONENTS: readonly {
   },
   {
     component: 'RebasedStat',
-    drawn: 'a tile’s figure, or a subtle card holding a 700-size one',
-    handBuilt: (source) =>
-      classLists(source).some((list) => /\btile-figure\b/.test(list)) ||
-      subtleCards(source).some((body) => /\bgl-text-700-fixed\b/.test(body)),
+    drawn: 'a tile’s figure',
+    handBuilt: (source) => classLists(source).some((list) => /\btile-figure\b/.test(list)),
   },
   {
     component: 'RebasedTextField',
@@ -139,6 +134,19 @@ describe('the Rebased components', () => {
         .filter(({ source }) => REDEFINED.test(source))
         .map(({ name }) => name),
       'These set a --gl-* custom property. Set a --kit-* one in src/web/styles/kit.css instead.',
+    ).toEqual([]);
+  });
+
+  it('unbox a card or set a stat on hairlines only on the dashboard', () => {
+    expect(
+      markup
+        .filter(
+          ({ name, source }) =>
+            !name.startsWith('src/web/dashboard/') &&
+            /\bvariant="'?(?:unboxed|hairline)'?"|'(?:unboxed|hairline)'\)|\bhairline-(?:grid|cell)\b/.test(source),
+        )
+        .map(({ name }) => name),
+      'These draw a card unboxed or a stat on hairlines off the dashboard. Leave the card and stat their tile.',
     ).toEqual([]);
   });
 

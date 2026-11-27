@@ -81,6 +81,7 @@ const chartOption = computed(() => ({
 
 <template>
   <RebasedCard
+    variant="unboxed"
     title="Peak hours"
     description="When you're most productive, in your local time"
     class="gl-h-full gl-flex gl-flex-col"
@@ -110,7 +111,7 @@ const chartOption = computed(() => ({
       </div>
 
       <div class="gl-grid gl-grid-cols-4 gl-gap-3 gl-mt-5">
-        <RebasedCard v-for="part in parts" :key="part.name" variant="subtle" padding="compact" class="gl-text-center">
+        <RebasedCard v-for="part in parts" :key="part.name" padding="compact" class="gl-text-center">
           <div class="gl-text-500-fixed gl-leading-28 gl-mb-2">{{ part.icon }}</div>
           <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">{{ part.contributions }}</div>
         </RebasedCard>

@@ -74,7 +74,7 @@ const highlights = computed(() =>
 </script>
 
 <template>
-  <RebasedCard title="Merge requests">
+  <RebasedCard variant="unboxed" title="Merge requests">
     <template #filters>
       <RebasedSegmentedControl v-model="view" :options="TREND_VIEWS" />
       <RebasedSegmentedControl v-model="metric" :options="metrics" />

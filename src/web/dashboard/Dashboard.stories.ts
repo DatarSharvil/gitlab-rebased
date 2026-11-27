@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h, onMounted, type VNode } from 'vue';
 import { PAGE_CONTAINER } from '../components/pageContainer';
+import ArchetypeTiles from '../components/readerCard/ArchetypeTiles.vue';
 import RebasedDashboardHero from '../components/rebased/RebasedDashboardHero.vue';
 import { ACHIEVEMENT_YEAR, AWARDS, ON_GITLAB_COM } from '../figures/achievementFixtures';
 import type { AwardSources } from '../figures/achievements';
@@ -14,8 +15,9 @@ import TimePatterns from './activity/TimePatterns.vue';
 import WeekdayHeatmap from './activity/WeekdayHeatmap.vue';
 import GitLabCIStats from './code/GitLabCIStats.vue';
 import GitLabDiffAnalytics from './code/GitLabDiffAnalytics.vue';
-import { DASHBOARD_HEADLINE, type DashboardSection, dashboardLayout } from './dashboardLayout';
+import { type DashboardSection, dashboardLayout, PANEL_PAIR } from './dashboardLayout';
 import { GATE_BACKDROP, paintGateBackdrop } from './gateBackdrop';
+import LiveEmblem from './LiveEmblem.vue';
 import './gateBackdrop.css';
 import IssueEpicStats from './issues/IssueEpicStats.vue';
 import MergeRequestStats from './mergeRequests/MergeRequestStats.vue';
@@ -24,6 +26,7 @@ import PrivateYearPanel from './PrivateYearPanel.vue';
 import GitLabAchievements from './people/GitLabAchievements.vue';
 import GitLabMRCollaborators from './people/GitLabMRCollaborators.vue';
 import GitLabSocialNetwork from './people/GitLabSocialNetwork.vue';
+import SectionShell from './SectionShell.vue';
 
 const meta = {
   title: 'Dashboard',
@@ -48,13 +51,13 @@ export const AchievementsNotAvailable: Story = { render: theAchievementsCard(und
 
 type DashboardData = ReturnType<typeof dashboardData>;
 
-const grid = (children: VNode[]) => h('div', { class: 'gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5' }, children);
+const grid = (children: VNode[]) => h('div', { class: PANEL_PAIR }, children);
 
 const dashboardOf = (data: DashboardData, gitlabYear: string) => () => ({
   setup: () => {
     const { userInfo, capabilities, story, achievements } = data;
     const owner = { currentUser: userInfo.username, instanceUrl: ON_GITLAB_COM, capabilities };
-    const { sections: order, yourYear } = dashboardLayout(data, gitlabYear);
+    const { sections: order, yourYear, archetypes } = dashboardLayout(data, gitlabYear);
     const sections: Record<DashboardSection, () => VNode[]> = {
       yourYear: () => (yourYear ? [h(PrivateYearPanel, { userInfo, yourYear, gitlabYear })] : []),
       activity: () => [
@@ -79,24 +82,19 @@ const dashboardOf = (data: DashboardData, gitlabYear: string) => () => ({
         ]),
         h(GitLabAchievements, { awards: achievements, gitlabYear, instanceUrl: ON_GITLAB_COM }),
       ],
+      archetypes: () => [h(ArchetypeTiles, archetypes)],
     };
     onMounted(() => paintGateBackdrop(document.getElementById(GATE_BACKDROP)));
     return () =>
       h('div', { class: 'gl-relative gl-isolate bg-page' }, [
         h('div', { id: GATE_BACKDROP, 'aria-hidden': 'true' }),
         h('div', { class: `gl-min-h-screen gl-pb-11 ${PAGE_CONTAINER}` }, [
-          h(RebasedDashboardHero, { userInfo, capabilities, story, gitlabYear, asOf: READ_ON }),
-          h('header', null, [
-            h('h2', { class: DASHBOARD_HEADLINE }, [
-              'Your year ',
-              h('span', { class: 'gl-text-brand-orange-02p' }, 'at a glance'),
-            ]),
-          ]),
           h(
-            'div',
-            { class: 'gl-flex gl-flex-col gl-gap-5' },
-            order.flatMap((section) => sections[section]()),
+            RebasedDashboardHero,
+            { userInfo, capabilities, story, gitlabYear, asOf: READ_ON },
+            { emblem: () => h(LiveEmblem, { archetype: archetypes.yours }) },
           ),
+          ...order.map((section, index) => h(SectionShell, { section, index }, () => sections[section]())),
         ]),
       ]);
   },
@@ -139,5 +137,10 @@ const privateYearOf = (fixture: StoryFixture) =>
   );
 
 export const PrivateYear: Story = { render: privateYearOf(ROUTE_CASES.private) };
+
+export const PrivateYearInLightMode: Story = {
+  globals: { theme: 'light' },
+  render: privateYearOf(ROUTE_CASES.private),
+};
 
 export const PrivateYearAwarded: Story = { render: privateYearOf(ROUTE_CASES.privateAwarded) };
