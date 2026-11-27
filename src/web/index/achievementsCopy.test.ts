@@ -24,8 +24,10 @@ describe('the achievements level', () => {
   it.each([
     ['no awards', FIXTURES.guardian.figures],
     ['only private awards', ACHIEVEMENT_CASES.privateOnly],
-  ])('is left out of a year with %s', (_, figures) => {
-    expect(levelOf(figures)).toBeUndefined();
+  ])('stands with no reactor lit and no figure in a year with %s', (_, figures) => {
+    const level = levelOf(figures);
+    expect(level?.objects?.frames).toEqual([]);
+    expect(read(level?.copy.arrival)).toEqual(['The workshop', 'Its reactors light for the awards you earn.']);
   });
 
   it('names the place, carries no code and hands the level its reactors and contributor level', () => {

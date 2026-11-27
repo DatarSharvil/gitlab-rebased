@@ -21,6 +21,7 @@ import {
 import type { PrivateYearFacts } from './privateYear';
 import type { PlayedRoute } from './runPlan';
 import type { FirstContribution, StoryFigures } from './storyFigures';
+import type { LevelId } from './storyLevels';
 
 export interface LevelCounter {
   total: number;
@@ -774,6 +775,83 @@ export const flowCopy = (monthly: readonly number[]): LevelCopy => {
     ],
   };
 };
+
+type UncountedPlace = Exclude<LevelId, 'boot' | 'your-class'>;
+
+const placed = (arrival: string, about: string, payoff: string, after: string): LevelCopy => ({
+  arrival: { headline: [arrival], body: [[about]] },
+  payoff: { headline: [payoff], body: [[after]] },
+});
+
+const UNCOUNTED: Record<UncountedPlace, LevelCopy> = {
+  'first-commit': {
+    arrival: { headline: ['Your year began here'], body: [['Every road through it starts with a first step.']] },
+  },
+  boardwalk: placed(
+    'A boardwalk across the water',
+    'Walk it end to end.',
+    'Across the water',
+    'Behind you, the way is lit.',
+  ),
+  'glow-water': placed(
+    'The glow water',
+    'It lights for the days you work in the open.',
+    'The water glows',
+    'Every light here keeps a day for you.',
+  ),
+  'first-light': placed(
+    'The clock at first light',
+    'Its stones light for the hours you work in the open.',
+    'First light',
+    'The day is yours to fill.',
+  ),
+  'duo-bay': placed(
+    'Duo works the bay',
+    'Duo can read your work first. You still have the final say.',
+    'Duo stands ready',
+    'Ask for its review, and it reads first.',
+  ),
+  'stilt-village': placed(
+    'A village on stilts',
+    'Its windows light for the people you work with in the open.',
+    'The village by the water',
+    'Every house here stands ready for a teammate.',
+  ),
+  camp: placed('You made camp', 'Light the fire and rest a while.', 'Camp is made', 'The fire is yours.'),
+  beacons: placed(
+    'Beacons on the ridge',
+    'They light for each project you work on beyond your camp.',
+    'The ridge',
+    'Every beacon here stands ready for the next project.',
+  ),
+  'big-climb': placed(
+    'The big climb',
+    'Twelve stones, one for each month of the year.',
+    'The top of the climb',
+    'You climbed it all the same.',
+  ),
+  complex: placed(
+    'The complex',
+    'Its lines link the projects and people you work with in the open.',
+    'One network',
+    'Every line here waits to be drawn.',
+  ),
+  canal: placed(
+    'The canal',
+    'Its pipes fill with the work you do in the open.',
+    'Every pipe open',
+    'The water runs the same way.',
+  ),
+  achievements: placed(
+    'The workshop',
+    'Its reactors light for the awards you earn.',
+    'The workshop is ready',
+    'The reactors stand ready for the next award.',
+  ),
+  studio: placed('The studio', 'Its easels hang the designs you put up.', 'The studio', 'Every easel stands ready.'),
+};
+
+export const uncountedCopy = (place: UncountedPlace): LevelCopy => UNCOUNTED[place];
 
 export const privateClassCopy = (type: Archetype): LevelCopy => ({
   arrival: { headline: [], body: [] },

@@ -72,7 +72,7 @@ describe('Stilt village', () => {
     }).toEqual({ houses: 15, counted: 465, done: true, beamedOut: true });
   });
 
-  it('counts every exchange of each fixture that shows Stilt village', () => {
+  it('counts every exchange of each fixture whose Stilt village counts any', () => {
     const fixtures: Record<string, StoryFigures> = {
       ...Object.fromEntries(Object.entries(FIXTURES).map(([name, { figures }]) => [name, figures])),
       nothingMerged: EDGE_CASES.nothingMerged,
@@ -80,7 +80,7 @@ describe('Stilt village', () => {
     };
     const played = Object.entries(fixtures).flatMap(([name, figures]) => {
       const story = runPlan(figures, STORY_CONTEXT).levels.find(({ id }) => id === 'stilt-village');
-      if (!story) return [];
+      if (!story?.copy.counter) return [];
       const level = stiltVillage(story);
       playLevel(level, stiltVillageRoute(), 40);
       return [[name, level.counted === story.copy.counter?.total] as const];

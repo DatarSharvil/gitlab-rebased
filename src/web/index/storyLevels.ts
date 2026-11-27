@@ -45,6 +45,7 @@ import {
   type Tallied,
   type TallyNouns,
   totalExchanges,
+  uncountedCopy,
   yourClassCopy,
 } from './levelCopy';
 import {
@@ -177,8 +178,10 @@ interface LevelSpec<K extends keyof StoryFigures> {
   objective: string;
   about: Said<K>;
   reads: readonly K[];
-  shown?: (figures: Pick<StoryFigures, K>) => boolean;
+  has?: (figures: Pick<StoryFigures, K>) => boolean;
+  optional?: true;
   code?: (figures: Pick<StoryFigures, K>) => string;
+  idle?: string;
   copy: (figures: Pick<StoryFigures, K>, run: RunInfo) => LevelCopy;
   visitorCopy?: (figures: Pick<StoryFigures, K>, copy: LevelCopy) => LevelCopy;
   objects?: (figures: Pick<StoryFigures, K>, run: RunInfo) => Counted;
@@ -229,12 +232,14 @@ const said = <K extends keyof StoryFigures>(line: Said<K>, figures: Pick<StoryFi
   typeof line === 'string' ? line : line(figures);
 
 const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder => ({
-  shown: (figures) => spec.shown?.(read(figures, spec.reads)) ?? true,
+  shown: (figures) => !spec.optional || (spec.has?.(read(figures, spec.reads)) ?? true),
   build: (figures, run) => {
     const own = read(figures, spec.reads);
+    const has = spec.has?.(own) ?? true;
     const counted = spec.objects?.(own, run);
     const signHref = spec.signHref?.(own, run);
-    const copy = spec.copy(own, run);
+    const copy = has || spec.id === 'boot' ? spec.copy(own, run) : uncountedCopy(spec.id);
+    const code = has ? spec.code?.(own) : spec.idle;
     const place = spec.place?.(own, counted?.objects, run);
     const noun = spec.noun?.(own);
     return {
@@ -242,9 +247,9 @@ const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder =
       name: said(spec.name, own),
       objective: spec.objective,
       about: said(spec.about, own),
-      ...(spec.code && { code: spec.code(own) }),
+      ...(code && { code }),
       copy: counted ? bundled(copy, counted) : copy,
-      ...(spec.visitorCopy && { visitorCopy: spec.visitorCopy(own, copy) }),
+      ...(has && spec.visitorCopy && { visitorCopy: spec.visitorCopy(own, copy) }),
       ...(counted && { objects: counted.objects }),
       ...(spec.hours && { hours: spec.hours(own) }),
       ...(spec.stone && { stone: spec.stone(own) }),
@@ -415,9 +420,13 @@ const firstCommit = level({
   id: 'first-commit',
   name: (figures) => (merging(figures) ? 'First commit' : 'First contribution'),
   objective: 'Trace the first signal',
-  about: (figures) => (merging(figures) ? 'the first change you merged' : 'your first contribution'),
+  about: (figures) => {
+    if (merging(figures)) return 'the first change you merged';
+    return figures.firstContribution ? 'your first contribution' : 'where your year began';
+  },
   reads: ['firstMergedOn', 'firstMergedTitle', 'firstMergedUrl', 'totalMergedMRs', 'firstContribution'],
-  shown: (figures) => firstSignalOn(figures) !== null,
+  has: (figures) => firstSignalOn(figures) !== null,
+  idle: 'EVT/START',
   code: (figures) => `EVT/DAY-${padded(dayOfYear(firstSignalOn(figures) ?? ''))}`,
   copy: (figures, { context }) => {
     const { firstMergedOn, firstMergedTitle, firstMergedUrl, firstContribution } = figures;
@@ -440,13 +449,19 @@ const planksOf = (figures: Planked): { count: number; monthly: readonly number[]
     ? { count: figures.totalMergedMRs, monthly: figures.monthlyMerges, each: CHANGES }
     : { count: commentsOf(figures), monthly: figures.monthlyComments, each: noun('comment') };
 
+const UNCOUNTED = { planks: 12, houses: 5 } as const;
+
 const boardwalk = level({
   id: 'boardwalk',
   name: 'Boardwalk',
   objective: 'Lay the boardwalk',
-  about: (figures) => (merging(figures) ? 'the changes you merged' : 'the comments you left'),
+  about: (figures) => {
+    if (merging(figures)) return 'the changes you merged';
+    return commentsOf(figures) > 0 ? 'the comments you left' : 'your way across the water';
+  },
   reads: ['totalMergedMRs', 'monthlyMerges', 'longestRoad', 'contributionsBy', 'monthlyComments'],
-  shown: (figures) => planksOf(figures).count > 0,
+  has: (figures) => planksOf(figures).count > 0,
+  idle: 'WALK/OPEN',
   code: (figures) => `${merging(figures) ? 'MR' : 'CMT'}/${padded(planksOf(figures).count)}`,
   copy: (figures) =>
     merging(figures)
@@ -454,6 +469,8 @@ const boardwalk = level({
       : commentsCopy(planksOf(figures).count),
   objects: (figures) => {
     const { count, monthly, each } = planksOf(figures);
+    if (count === 0)
+      return { objects: { planks: { per: 1, count: UNCOUNTED.planks, monthLines: [], monthLabels: [] } }, bundles: [] };
     const planks = objectsWithin('plank', count);
     return {
       objects: { planks: { ...planks, ...monthLinesOf(monthly, planks, each) } },
@@ -469,7 +486,8 @@ const studio = level({
   objective: 'Sign it off',
   about: 'your approvals and designs',
   reads: ['contributionsBy'],
-  shown: ({ contributionsBy: { approved = 0, design = 0 } }) => approved > 0 || design > 0,
+  has: ({ contributionsBy: { approved = 0, design = 0 } }) => approved > 0 || design > 0,
+  optional: true,
   code: ({ contributionsBy: { approved = 0, design = 0 } }) =>
     design > 0 ? `DSN/${padded(design)}` : `APR/${padded(approved)}`,
   copy: ({ contributionsBy: { approved = 0, design = 0 } }) => studioCopy(approved, design),
@@ -490,7 +508,8 @@ const glowWater = level({
   objective: 'Light the glow water',
   about: 'the days you were active',
   reads: ['contributions', 'activeDays', 'longestStreak', 'dailyContributions'],
-  shown: ({ contributions, activeDays }) => contributions > 0 && activeDays > 0,
+  has: ({ contributions, activeDays }) => contributions > 0 && activeDays > 0,
+  idle: 'CTB/WAIT',
   code: ({ contributions }) => `CTB/${padded(contributions)}`,
   copy: (figures) => glowWaterCopy(figures, objectsOf('light', figures.activeDays).per),
   objects: ({ activeDays }) => {
@@ -509,9 +528,11 @@ const duoBay = level({
   id: 'duo-bay',
   name: 'Duo bay',
   objective: 'Watch Duo work',
-  about: 'your changes reviewed with Duo',
+  about: ({ duoReviewedMRs }) =>
+    duoReviewedMRs > 0 ? 'your changes reviewed with Duo' : 'Duo reading your work first',
   reads: ['duoReviewedMRs'],
-  shown: ({ duoReviewedMRs }) => duoReviewedMRs >= 1,
+  has: ({ duoReviewedMRs }) => duoReviewedMRs >= 1,
+  idle: 'DUO/READY',
   code: ({ duoReviewedMRs }) => `DUO/${padded(duoReviewedMRs)}`,
   copy: ({ duoReviewedMRs }) => duoBayCopy(duoReviewedMRs),
   objects: ({ duoReviewedMRs }) => {
@@ -526,7 +547,8 @@ const firstLight = level({
   objective: 'Read the clock',
   about: 'the hours you were busiest',
   reads: ['hourly'],
-  shown: ({ hourly }) => busiestSpanOf(hourly) !== undefined,
+  has: ({ hourly }) => busiestSpanOf(hourly) !== undefined,
+  idle: 'CLK/DAWN',
   code: ({ hourly }) => `CLK/${(busiestSpanOf(hourly)?.from ?? 0) + BUSIEST_SPAN / 2 < 12 ? 'AM' : 'PM'}`,
   copy: ({ hourly }) => {
     const span = busiestSpanOf(hourly) ?? { from: 6, to: 6 + BUSIEST_SPAN };
@@ -591,7 +613,8 @@ const camp = level({
   objective: 'Make camp',
   about: (figures) => (merging(figures) ? 'where you merged the most' : 'where you worked the most'),
   reads: PROJECTS,
-  shown: (figures) => (projectsOf(figures).rows[0]?.count ?? 0) > 0,
+  has: (figures) => (projectsOf(figures).rows[0]?.count ?? 0) > 0,
+  idle: 'BASE/OPEN',
   code: (figures) => `BASE/${padded(projectsOf(figures).rows[0]?.count ?? 0)}`,
   copy: (figures, { context }) => {
     const { rows, all, measure } = projectsOf(figures);
@@ -617,7 +640,8 @@ const beacons = level({
   objective: 'Light the beacons',
   about: (figures) => (merging(figures) ? 'other projects you merged into' : 'other projects you worked on'),
   reads: PROJECTS,
-  shown: (figures) => projectsOf(figures).rows.length > 1,
+  has: (figures) => projectsOf(figures).rows.length > 1,
+  idle: 'PRJ/READY',
   code: (figures) => `PRJ/${padded(projectsOf(figures).rows.length - 1)}`,
   copy: (figures, { context }) => {
     const { rows, measure } = projectsOf(figures);
@@ -630,11 +654,12 @@ const beacons = level({
   },
   objects: (figures, { context }) => {
     const worked = projectsOf(figures);
-    const pillars = objectsOf('pillar', worked.rows.length - 1);
+    const others = Math.max(0, worked.rows.length - 1);
+    const pillars = objectsOf('pillar', others);
     return {
       objects: { pillars, beacons: beaconsOf(linkedRows(context, worked, 1), pillars.per) },
       bundles: [{ per: pillars.per, object: 'beacon' }],
-      unit: plural(worked.rows.length - 1, 'project'),
+      unit: plural(others, 'project'),
     };
   },
   noun: measuredIn,
@@ -651,7 +676,8 @@ const bigClimb = level({
   objective: 'Find the peak month',
   about: 'your busiest month',
   reads: ['totalMergedMRs', 'monthlyMerges', 'monthlyContributions', 'pipelineMarathon'],
-  shown: (figures) => monthsOf(figures).some((count) => count > 0),
+  has: (figures) => monthsOf(figures).some((count) => count > 0),
+  idle: 'PK/OPEN',
   code: (figures) => {
     const months = monthsOf(figures);
     return `PK/${padded(months.indexOf(Math.max(...months)) + 1, 2)}`;
@@ -664,17 +690,32 @@ const bigClimb = level({
   noun: (figures) => (merging(figures) ? undefined : CONTRIBUTIONS),
 });
 
+const villaged = ({
+  uniqueCollaborators,
+  topCollaborators,
+}: Pick<StoryFigures, 'uniqueCollaborators' | 'topCollaborators'>): boolean =>
+  uniqueCollaborators > 0 && totalExchanges(topCollaborators) > 0;
+
 const stiltVillage = level({
   id: 'stilt-village',
   name: 'Stilt village',
   objective: 'Light the village',
   about: 'who you worked with most',
   reads: ['uniqueCollaborators', 'topCollaborators', 'mostDiscussed'],
-  shown: ({ uniqueCollaborators, topCollaborators }) => uniqueCollaborators > 0 && totalExchanges(topCollaborators) > 0,
+  has: villaged,
+  idle: 'RV/OPEN',
   code: ({ topCollaborators }) => `RV/${padded(totalExchanges(topCollaborators))}`,
   copy: (figures, { context }) =>
     stiltVillageCopy(figures, pageOn(context.instanceUrl, figures.topCollaborators[0]?.username)),
-  objects: ({ topCollaborators }, { context }) => {
+  objects: (figures, { context }) => {
+    const { topCollaborators } = figures;
+    if (!villaged(figures)) {
+      const houses = { per: 1, count: UNCOUNTED.houses };
+      return {
+        objects: { houses, teammates: [], windows: { per: 1, counts: Array(houses.count).fill(0) } },
+        bundles: [],
+      };
+    }
     const houses = objectsOf('house', topCollaborators.length);
     const lit = Array.from({ length: houses.count }, (_, i) =>
       totalExchanges(topCollaborators.slice(i * houses.per, (i + 1) * houses.per)),
@@ -705,7 +746,8 @@ const complex = level({
   objective: 'Light the network',
   about: 'your projects and people',
   reads: [...PROJECTS, 'uniqueCollaborators', 'issueCount', 'commentCount', 'contributionsBy', 'stillOpen'],
-  shown: (figures) => projectsOf(figures).rows.length > 0,
+  has: (figures) => projectsOf(figures).rows.length > 0,
+  idle: 'NET/OPEN',
   code: (figures) => `NET/${padded(projectsOf(figures).rows.length + figures.uniqueCollaborators)}`,
   copy: (figures, { context }) => {
     const { rows } = projectsOf(figures);
@@ -718,7 +760,7 @@ const complex = level({
     const worked = projectsOf(figures);
     return {
       network: {
-        towers: worked.rows.length - 1,
+        towers: Math.max(0, worked.rows.length - 1),
         people: figures.uniqueCollaborators,
         named: towersOf(linkedRows(context, worked, 1)),
       },
@@ -739,7 +781,8 @@ const canal = level({
   objective: 'Open the pipes',
   about: (figures) => (merging(figures) ? 'how fast your changes merged' : 'the months you were active'),
   reads: ['totalMergedMRs', 'monthlyMerges', 'medianMergeHours', 'monthlyContributions'],
-  shown: (figures) => monthsOf(figures).some((count) => count > 0),
+  has: (figures) => monthsOf(figures).some((count) => count > 0),
+  idle: 'FLOW/OPEN',
   code: (figures) =>
     merging(figures)
       ? 'MAIN/HEAD'
@@ -775,7 +818,7 @@ const workshop = level({
     'contributorLevelHeld',
     'contributorLevelHeldSince',
   ],
-  shown: ({ achievements }) => achievements.length > 0,
+  has: ({ achievements }) => achievements.length > 0,
   copy: (figures) => achievementsCopy(figures),
   objects: ({ achievements }) => ({ objects: { frames: framesOf(achievements) }, bundles: [] }),
   place: ({ contributorLevelAwarded, contributorLevelHeld }) => ({

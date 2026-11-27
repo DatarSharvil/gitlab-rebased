@@ -90,12 +90,14 @@ describe('what each place of main’s journey counts', () => {
       'Boardwalk: the changes you merged',
       'Glow water: the days you were active',
       'First light: the hours you were busiest',
+      'Duo bay: Duo reading your work first',
       'Stilt village: who you worked with most',
       'Camp: where you merged the most',
       'Beacons: other projects you merged into',
       'The big climb: your busiest month',
       'The complex: your projects and people',
       'The canal: how fast your changes merged',
+      'The workshop: the awards you earned',
       'Your class: your type of contributor',
     ]);
   });
@@ -129,6 +131,61 @@ describe('what each place of main’s journey counts', () => {
     const { levels } = planOf(COLLABORATION_CASES.designer);
     expect(levels.find(({ id }) => id === 'camp')?.sign).toBe('lantern-ui');
     expect(levels.find(({ id }) => id === 'beacons')?.objects?.beacons?.[0]?.name).toBe('harbor-docs');
+  });
+});
+
+describe('a place the year has nothing for', () => {
+  const EVERY_PLACE = [
+    'boot',
+    'first-commit',
+    'boardwalk',
+    'glow-water',
+    'first-light',
+    'duo-bay',
+    'stilt-village',
+    'camp',
+    'beacons',
+    'big-climb',
+    'complex',
+    'canal',
+    'achievements',
+    'your-class',
+  ];
+
+  it.each([
+    ['a code year', FIXTURES.guardian],
+    ['a product manager with no merge', ROUTE_CASES.productManager],
+    ['a designer with no merge', COLLABORATION_CASES.designer],
+    ['a year with one public comment', ROUTE_CASES.oneComment],
+    ['a year of over 2,400 contributions', ROUTE_CASES.prolific],
+  ])('is still played: %s plays every place, the HUD and Boot counting fourteen', (_, year) => {
+    const { levels } = planOf(year);
+    expect(levels.map(({ id }) => id)).toEqual(EVERY_PLACE);
+    expect(new Set(levels.map(({ hud }) => hud.total))).toEqual(new Set([14]));
+    expect(read(levels[0]?.copy.arrival)[1]).toMatch(/, in fourteen levels\.$/);
+  });
+
+  const said = (level: StoryLevel) => [
+    level.code ?? '',
+    ...read(level.copy.arrival),
+    ...read(level.copy.payoff),
+    tally(level),
+  ];
+
+  it.each([
+    ['a code year', FIXTURES.guardian, ['duo-bay', 'achievements']],
+    [
+      'a product manager with no merge',
+      ROUTE_CASES.productManager,
+      ['duo-bay', 'stilt-village', 'beacons', 'achievements'],
+    ],
+    ['a year with one public comment', ROUTE_CASES.oneComment, ['duo-bay', 'stilt-village', 'beacons', 'achievements']],
+  ] as const)('cites no figure and no zero in %s, and never calls the year empty', (_, year, ids) => {
+    const places = planOf(year).levels.filter(({ id }) => (ids as readonly string[]).includes(id));
+    expect(places.map(({ id }) => id)).toEqual(ids);
+    expect(places.filter(({ copy }) => copy.counter)).toEqual([]);
+    expect(places.flatMap(said).filter((line) => /\d|\bno\b|empty|nothing/i.test(line))).toEqual([]);
+    expect(places.filter(({ copy }) => read(copy.arrival).length === 0)).toEqual([]);
   });
 });
 
@@ -463,7 +520,7 @@ describe('the sample years a private year is offered', () => {
     const boot = plan.levels.find(({ id }) => id === 'boot');
     expect(read(boot?.copy.arrival)).toEqual([
       'A sample code year',
-      'An invented year, to show what a code year plays like, in twelve levels.',
+      'An invented year, to show what a code year plays like, in fourteen levels.',
       'Reach the end to see its card. Your own card stays yours.',
     ]);
   });

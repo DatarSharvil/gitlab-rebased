@@ -50,7 +50,7 @@ const keyed = (phrases: readonly Phrase[]) =>
   phrases.flatMap((phrase) => (typeof phrase !== 'string' && phrase.key ? [phrase.figure] : []));
 
 describe('the levels of a run', () => {
-  it('runs thirteen levels as two nights that each end in a dawn, then indoors, when every figure is there', () => {
+  it('runs fourteen levels as two nights that each end in a dawn, then indoors', () => {
     expect(levelsOf(duoReviewed).map(({ name }) => name)).toEqual([
       'Boot',
       'First commit',
@@ -64,13 +64,14 @@ describe('the levels of a run', () => {
       'The big climb',
       'The complex',
       'The canal',
+      'The workshop',
       'Your class',
     ]);
   });
 
-  it('numbers the HUD across every level shown', () => {
+  it('numbers the HUD across every level', () => {
     expect(levelsOf(duoReviewed).map(({ hud }) => `${hud.number} / ${hud.total}`)).toEqual(
-      Array.from({ length: 13 }, (_, index) => `${index + 1} / 13`),
+      Array.from({ length: 14 }, (_, index) => `${index + 1} / 14`),
     );
   });
 
@@ -88,6 +89,7 @@ describe('the levels of a run', () => {
       ['Find the peak month', 'PK/03'],
       ['Light the network', 'NET/031'],
       ['Open the pipes', 'MAIN/HEAD'],
+      ['Light the reactors', undefined],
       ['Receive your reading', 'CLS/GRD'],
     ]);
   });
@@ -98,7 +100,7 @@ describe('Boot', () => {
     const boot = levelOf(guardian, 'boot');
     expect(read(boot.copy.arrival)).toEqual([
       'Rebased 2026',
-      '@priya.raman, this is your year on GitLab, in twelve levels.',
+      '@priya.raman, this is your year on GitLab, in fourteen levels.',
       'Reach the end to see what kind of builder you are.',
     ]);
     expect(tally(boot)).toBe('mount runner · ok · link gitlab · ok · load fy26 · 365 days · ok');
@@ -109,24 +111,34 @@ describe('a short run', () => {
   const onTheCodeRoute = (figures: StoryFigures) => storyLevels(figures, context, archetype(figures, 'code'), 'code');
   const run = onTheCodeRoute(EDGE_CASES.nothingMerged);
 
-  it('leaves out a place the year has nothing for even after falling back from merges', () => {
-    expect(run.map(({ id }) => id)).toEqual([
-      'boot',
-      'first-commit',
-      'glow-water',
-      'first-light',
-      'stilt-village',
-      'camp',
-      'big-climb',
-      'complex',
-      'canal',
-      'your-class',
+  it('plays the places it has nothing for, even after falling back from merges, with no figure', () => {
+    const figureless = (copy?: LevelCopyText) => (copy?.headline ?? []).every((phrase) => typeof phrase === 'string');
+    const uncounted = run.filter(({ copy }) => figureless(copy.arrival) && figureless(copy.payoff)).map(({ id }) => id);
+    expect(uncounted).toEqual(['boardwalk', 'duo-bay', 'beacons', 'achievements']);
+    expect(read(run.find(({ id }) => id === 'boardwalk')?.copy.arrival)).toEqual([
+      'A boardwalk across the water',
+      'Walk it end to end.',
     ]);
   });
 
-  it('counts only the levels shown, in the HUD and in Boot’s copy', () => {
-    expect(run.map(({ hud }) => hud.total)).toEqual(Array(10).fill(10));
-    expect(read(run[0]?.copy.arrival)[1]).toMatch(/, in ten levels\.$/);
+  it.each([
+    ['a year with nothing merged', EDGE_CASES.nothingMerged],
+    ['a year with one public comment', ROUTE_CASES.oneComment.figures],
+  ])('toasts and announces no zero in %s', (_, figures) => {
+    const levels = levelsOf(figures);
+    const runKits = runKitsOf(levels, context);
+    const said = levels.flatMap((story) => {
+      const { build, route } = LEVEL_PLANS[story.id];
+      return playLevel(build(story, context), route(), 60, { runKits }).events.flatMap((event) =>
+        event.kind === 'toast' || event.kind === 'announce' ? [event.text] : [],
+      );
+    });
+    expect(said.filter((line) => /\b0\b/.test(line))).toEqual([]);
+  });
+
+  it('counts every level, in the HUD and in Boot’s copy', () => {
+    expect(run.map(({ hud }) => hud.total)).toEqual(Array(14).fill(14));
+    expect(read(run[0]?.copy.arrival)[1]).toMatch(/, in fourteen levels\.$/);
   });
 
   it('never tells a zero in Your class’s counter line', () => {
@@ -154,8 +166,14 @@ describe('a short run', () => {
 });
 
 describe('Duo bay', () => {
-  it('is left out for a reader Duo never reviewed for', () => {
-    expect(levelsOf(guardian).map(({ id }) => id)).not.toContain('duo-bay');
+  it('stands ready, citing no figure, for a reader Duo never reviewed for', () => {
+    const duo = levelOf(guardian, 'duo-bay');
+    expect([duo.code, duo.about, ...read(duo.copy.arrival)]).toEqual([
+      'DUO/READY',
+      'Duo reading your work first',
+      'Duo works the bay',
+      'Duo can read your work first. You still have the final say.',
+    ]);
   });
 
   it('stands after First light once Duo reviewed one change, the singular in its copy', () => {
@@ -204,6 +222,7 @@ describe('the level copy', () => {
       'stilt-village': [['22 teammates'], [244]],
       complex: [['9 projects', '22 people'], ['9 projects']],
       canal: [['22 hours'], ['main']],
+      achievements: [[], []],
       'your-class': [[], ['the Guardian']],
     });
   });
@@ -351,9 +370,11 @@ describe('the level copy', () => {
     ]);
   });
 
-  it('leaves Beacons out for a reader with one project, and keeps The complex as theirs', () => {
-    const run = levelsOf(FIXTURES.minimum.figures);
-    expect(run.map(({ id }) => id)).not.toContain('beacons');
+  it('lights no beacon for a reader with one project, and keeps The complex as theirs', () => {
+    expect(read(levelOf(FIXTURES.minimum.figures, 'beacons').copy.arrival)).toEqual([
+      'Beacons on the ridge',
+      'They light for each project you work on beyond your camp.',
+    ]);
     expect(read(levelOf(FIXTURES.minimum.figures, 'complex').copy.payoff)).toEqual([
       'One project, all of it yours.',
       '1 person lit in the windows.',
@@ -654,6 +675,7 @@ describe('the objects a counting level draws', () => {
       camp: { blocks: { per: 50, count: 28, lit: 12 } },
       beacons: expect.objectContaining({ pillars: { per: 5, count: 12 } }),
       'stilt-village': expect.objectContaining({ houses: { per: 1, count: 9 } }),
+      achievements: { frames: [] },
     });
   });
 
@@ -858,6 +880,7 @@ describe('a year with no merge', () => {
       'Boardwalk',
       'Glow water',
       'First light',
+      'Duo bay',
       'Stilt village',
       'Camp',
       'Beacons',
@@ -913,7 +936,7 @@ describe('a year with no merge', () => {
   it('boots a collaborator, not a builder', () => {
     expect(read(placeOf(designer, 'boot').copy.arrival)).toEqual([
       'Rebased 2026',
-      '@mira.castellanos, this is your year on GitLab, in thirteen levels.',
+      '@mira.castellanos, this is your year on GitLab, in fourteen levels.',
       'Reach the end to see what kind of collaborator you are.',
     ]);
   });
