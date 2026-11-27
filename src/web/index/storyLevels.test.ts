@@ -1293,7 +1293,7 @@ describe('what a level is about', () => {
   });
 
   it('keeps the line short enough for one line on a phone, in the second person and with no figure', () => {
-    const lines = [...new Set(played.map(({ about }) => about))];
+    const lines = [...new Set(played.filter(({ hud }) => !hud.sample).map(({ about }) => about))];
     expect(lines.filter((about) => about.length > 30)).toEqual([]);
     expect(lines.filter((about) => !/\byour?\b/.test(about))).toEqual([]);
     expect(lines.filter((about) => /\d/.test(about))).toEqual([]);
@@ -1301,5 +1301,69 @@ describe('what a level is about', () => {
 
   it('says the same about a level to its owner and to a visitor', () => {
     expect(played.map((level) => seenBy(level, true).about)).toEqual(played.map(({ about }) => about));
+  });
+});
+
+describe('the sample places of a private year', () => {
+  const YOU = /\byou(r|rs|’re|'re)?\b/i;
+  const years = [ROUTE_CASES.private, ROUTE_CASES.privateAwarded];
+  const sampleOf = ({ subject, figures }: StoryFixture) =>
+    runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }).levels.filter(({ hud }) => hud.sample);
+  const everyLine = (level: StoryLevel): string[] =>
+    [level, seenBy(level, true)].flatMap(({ about, objective, copy }) => [
+      about,
+      objective,
+      ...read(copy.arrival),
+      ...read(copy.payoff),
+      tally(level),
+      copy.counter ? spoken(counterLine(copy.counter, 0)) : '',
+    ]);
+
+  it.each(years.map((year) => [year.subject.username, year] as const))(
+    'speak about the sample and never to the reader, for %s',
+    (_, year) => {
+      const places = sampleOf(year);
+      expect(places.length).toBeGreaterThan(9);
+      expect(places.flatMap(everyLine).filter((line) => YOU.test(line))).toEqual([]);
+    },
+  );
+
+  it('toast and announce nothing to the reader', () => {
+    const { subject, figures } = ROUTE_CASES.private;
+    const plan = runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR });
+    const runKits = runKitsOf(plan.levels, plan.context);
+    const said = plan.levels
+      .filter(({ hud }) => hud.sample)
+      .flatMap((story) => {
+        const { build, route } = LEVEL_PLANS[story.id];
+        return playLevel(build(story, plan.context), route(), 60, { runKits }).events.flatMap((event) =>
+          event.kind === 'toast' || event.kind === 'announce' ? [event.text] : [],
+        );
+      });
+    expect(said.length).toBeGreaterThan(20);
+    expect(said.filter((line) => YOU.test(line))).toEqual([]);
+  });
+
+  it('lay the Boardwalk as the sample year’s, naming it once and then as it', () => {
+    const [boardwalk] = sampleOf(ROUTE_CASES.private);
+    expect([boardwalk?.about, ...read(boardwalk?.copy.arrival), ...read(boardwalk?.copy.payoff)]).toEqual([
+      'the changes it merged',
+      'This sample year shipped 12 changes',
+      'Each one went through review and landed.',
+      'One plank each, all the way across.',
+      'This sample year shipped 12 changes',
+      'Every one of them merged.',
+      'Behind the runner, the way is lit.',
+      'The longest plank, “Split the importer into steps”, took 41 days to lay.',
+    ]);
+  });
+
+  it('keep the reader’s own Day one and Your class speaking to them', () => {
+    const levels = runPlan(ROUTE_CASES.private.figures, {
+      reader: ROUTE_CASES.private.subject,
+      gitlabYear: FIXTURE_YEAR,
+    }).levels.filter(({ hud }) => !hud.sample);
+    expect(levels.map(({ id }) => id)).toEqual(['boot', 'first-commit', 'your-class']);
+    expect(levels.flatMap(everyLine).some((line) => YOU.test(line))).toBe(true);
   });
 });

@@ -192,7 +192,7 @@ describe('arrivalAnnouncement', () => {
     );
     if (!boardwalk) throw new Error('the sample has no Boardwalk');
     expect(arrivalAnnouncement(boardwalk)).toMatch(
-      /^Level 3 of the sample year, Boardwalk\. You shipped /,
+      /^Level 3 of the sample year, Boardwalk\. This sample year shipped /,
     );
   });
 });

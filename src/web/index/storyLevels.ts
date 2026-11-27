@@ -59,6 +59,7 @@ import {
 } from './levelObjects';
 import { inWords, type LevelCopyText, type Phrase, plural } from './phrases';
 import type { PrivateYearFacts } from './privateYear';
+import { inTheSampleVoice } from './sampleVoice';
 import { SAMPLE_YEAR, type SampleYear } from './sampleYears';
 import type { StoryFigures } from './storyFigures';
 
@@ -831,7 +832,8 @@ interface Placed {
 const numbered = (placed: readonly Placed[], archetype: Archetype, privateYear: boolean): StoryLevel[] => {
   const total = placed.length;
   return placed.map(({ builder, figures, context, sample }, index) => {
-    const built = builder.build(figures, { context, archetype, privateYear, total });
+    const own = builder.build(figures, { context, archetype, privateYear, total });
+    const built = sample ? inTheSampleVoice(own) : own;
     const hud = { number: index + 1, total, ...(sample && { sample: SAMPLE_YEAR }) };
     return { ...built, copy: levelCopyShown(built.copy), hud } as StoryLevel;
   });

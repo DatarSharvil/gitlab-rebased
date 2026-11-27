@@ -109,7 +109,9 @@ const standingOn = (play: Play, x: number, w: number, y: number) => {
   return !ch.air && Math.abs(ch.y - y) < 1 && ch.x > x - 6 && ch.x < x + w + 6;
 };
 
-export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'noun'>): Declared<BigClimbLevel> => {
+export const bigClimb = (
+  story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'noun'> & Partial<Pick<StoryLevel, 'hud'>>,
+): Declared<BigClimbLevel> => {
   const monthly = story.months ?? [];
   const changes = (count: number) => `${count} ${nounOf(count, story.noun ?? CHANGES)}`;
   const monthSaid = (i: number, said: (count: number) => string) => {
@@ -439,7 +441,7 @@ export const bigClimb = (story: Pick<StoryLevel, 'id' | 'name' | 'months' | 'nou
             play,
             markOf(
               pk,
-              monthSaid(pk.i, () => 'your peak'),
+              monthSaid(pk.i, () => (story.hud?.sample ? 'its peak' : 'your peak')),
             ),
           );
           sound(play, BIG_CLIMB_SOUNDS.peak);
