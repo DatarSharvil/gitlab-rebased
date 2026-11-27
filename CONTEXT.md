@@ -146,11 +146,11 @@ _Avoid_: contact, connection, network
 **Chrome** — what is drawn around a view: the layout, the action bar, the footer. None of it reads a report or an
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
 
-**Branded moment** — what every page is, the run's look being the only one: the levels, the dashboard and its
-charts, each service page and every control, in GitLab Sans and GitLab Mono at the run's type scale, on square tiles,
-in the chart gallery's ramps. It comes from `src/web/styles/kit.css`, the tiles in `src/web/styles/theme.css` and the
-chart theme in `src/web/components/charts.ts`. Pajamas stays as plumbing, its tokens and `gl-*` utilities, text
-colours such as `gl-text-subtle` among them, and sets how nothing looks.
+**Branded moment** — what every page is, the run's look being the only one: the levels, the dashboard and its charts,
+each service page and every control, in GitLab Sans and GitLab Mono at the run's type scale, on square tiles or, for the
+dashboard's panels, hairlines, in the chart gallery's ramps. It comes from `src/web/styles/kit.css`, the tiles in
+`src/web/styles/theme.css` and the chart theme in `src/web/components/charts.ts`. Pajamas stays as plumbing, its tokens
+and `gl-*` utilities, text colours such as `gl-text-subtle` among them, and sets how nothing looks.
 _Avoid_: hero, custom section, off-system
 
 **Level** — one playable place in the run on the homepage, each a module in `src/web/index/game/levels/` handed only
@@ -272,8 +272,9 @@ _Avoid_: CTA, call to action
 
 **Rebased component** — this app's own component, named `Rebased<Name>`: `RebasedButton`. It carries only the props
 and states the app uses, and one look, the run's: a control draws from the `--kit-*` values in
-`src/web/styles/kit.css`, a card or a stat from the tiles in `src/web/styles/theme.css`. No prop chooses another look,
-and none wraps `@gitlab/ui`: a `Gl` name means imported from it, never recreated.
+`src/web/styles/kit.css`, a card or a stat from the tiles in `src/web/styles/theme.css`. A dashboard panel is the one
+exception: its card `unboxed`, its stats `hairline`, both on the tiles' edge. No other prop chooses another look, and
+none wraps `@gitlab/ui`: a `Gl` name means imported from it, never recreated.
 _Avoid_: Gl component, wrapper, design-system component
 
 A page that hands a file to an island without a projection publishes the whole file.

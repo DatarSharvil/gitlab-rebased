@@ -92,7 +92,7 @@ const highlights = computed(() =>
 </script>
 
 <template>
-  <RebasedCard title="Issues and epics">
+  <RebasedCard variant="unboxed" title="Issues and epics">
     <template #filters>
       <RebasedSegmentedControl v-model="itemType" :options="ITEM_TYPES" look="joined" />
       <RebasedSegmentedControl v-if="ofIssues" v-model="chosenView" :options="TREND_VIEWS" />
@@ -106,7 +106,7 @@ const highlights = computed(() =>
 
       <OpenedAndClosed v-if="opened" :figure="opened" :view="view" :noun="itemType" class="gl-mt-5" />
 
-      <RebasedCard v-if="labelTally.length" variant="subtle" class="gl-mt-5">
+      <RebasedCard v-if="labelTally.length" class="gl-mt-5">
         <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-mb-5">Top labels</p>
         <div :class="[PROGRESS_ROWS, 'gl-gap-y-4']" :style="PROGRESS_ROWS_STYLE">
           <div v-for="[ label, count ] in labelTally" :key="label" :class="PROGRESS_ROW">

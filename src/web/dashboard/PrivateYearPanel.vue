@@ -15,43 +15,42 @@ const { userInfo, yourYear, gitlabYear } = defineProps<{
 </script>
 
 <template>
-  <RebasedCard :title="`Your ${gitlabYear}`" :description="`Your ${yourYear.ordinal} year on GitLab`">
-    <div class="gl-grid gl-grid-cols-1 gl-gap-7 lg:gl-grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+  <RebasedCard variant="unboxed" :title="`Your ${gitlabYear}`" :description="`Your ${yourYear.ordinal} year on GitLab`">
+    <div class="gl-grid gl-grid-cols-1 gl-gap-7 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div class="gl-flex gl-items-center gl-gap-5">
         <RebasedAvatar :entity-name="userInfo.name" :src="userInfo.avatarUrl" :size="64" />
         <div class="gl-min-w-0">
           <p class="gl-m-0 gl-text-lg gl-leading-24 gl-font-bold gl-text-strong">{{ userInfo.name }}</p>
-          <p class="gl-m-0 gl-font-monospace gl-text-sm gl-text-subtle">@{{ userInfo.username }}</p>
+          <p class="game-lede gl-m-0 gl-text-subtle">@{{ userInfo.username }}</p>
           <p class="gl-mt-2 gl-mb-0 gl-text-base gl-leading-20 gl-text-default">
             On GitLab since {{ yourYear.joinedOn }}
           </p>
         </div>
       </div>
 
-      <dl class="gl-m-0 gl-grid gl-grid-cols-1 gl-gap-5 sm:gl-grid-cols-3">
-        <div v-for="fact in yourYear.facts" :key="fact.label" class="gl-flex gl-flex-col-reverse">
-          <dt class="gl-font-monospace gl-text-sm gl-font-normal gl-text-subtle">{{ fact.label }}</dt>
-          <dd class="gl-m-0 gl-text-size-h2 gl-leading-28 gl-font-semibold gl-text-strong">{{ fact.value }}</dd>
+      <dl class="hairline-grid gl-m-0 gl-grid gl-grid-cols-1 sm:gl-grid-cols-3">
+        <div
+          v-for="fact in yourYear.facts"
+          :key="fact.label"
+          class="hairline-cell gl-flex gl-min-w-0 gl-flex-col-reverse gl-p-5"
+        >
+          <dt class="game-eyebrow gl-text-subtle">{{ fact.label }}</dt>
+          <dd class="game-figure gl-m-0 gl-mb-3 gl-text-size-h2 gl-leading-28 gl-text-strong">{{ fact.value }}</dd>
         </div>
       </dl>
     </div>
 
-    <RebasedCard
-      v-if="yourYear.award"
-      variant="subtle"
-      padding="compact"
-      class="gl-mt-7 gl-flex gl-items-start gl-gap-3"
-    >
+    <RebasedCard v-if="yourYear.award" padding="compact" class="gl-mt-7 gl-flex gl-items-start gl-gap-3">
       <RebasedAvatar :entity-name="yourYear.award.name" :src="yourYear.award.avatarUrl" :size="48" />
       <div class="gl-min-w-0">
         <span class="gl-text-base gl-leading-20 gl-font-semibold gl-text-strong">{{ yourYear.award.name }}</span>
-        <p class="gl-mt-1 gl-mb-0 gl-text-sm gl-leading-16 gl-text-subtle">
+        <p class="game-lede gl-mt-1 gl-mb-0 gl-text-subtle">
           Awarded {{ formatDay(yourYear.award.awardedAt) }} by {{ yourYear.award.groupFullPath }}
         </p>
       </div>
     </RebasedCard>
 
-    <p class="gl-mt-7 gl-mb-0 gl-border-t gl-border-t-default gl-pt-5 gl-text-base gl-leading-20 gl-text-subtle">
+    <p class="game-lede gl-mt-7 gl-mb-0 border-t border-tile-edge gl-pt-5 gl-text-subtle">
       {{ FORK_LINE.before }}<code>{{ FORK_LINE.setting }}</code>{{ FORK_LINE.after }}
       <a :href="FORK_LINE.href" target="_blank" rel="noopener noreferrer" class="kit-link">
         {{ FORK_LINE.link }} <RebasedIcon name="external-link" :size="12" />

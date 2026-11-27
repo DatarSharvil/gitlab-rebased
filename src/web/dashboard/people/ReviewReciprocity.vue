@@ -70,7 +70,7 @@ const option = computed<EChartsOption>(() => ({
 </script>
 
 <template>
-  <RebasedCard v-if="ranked.length" title="Review reciprocity">
+  <RebasedCard v-if="ranked.length" variant="unboxed" title="Review reciprocity">
     <div class="gl-h-48">
       <VChart :theme="theme" :option="option" autoresize class="gl-w-full gl-h-full" />
     </div>

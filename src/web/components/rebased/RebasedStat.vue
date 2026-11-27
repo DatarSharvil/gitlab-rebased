@@ -4,7 +4,7 @@ import { useReducedMotion } from '../composables/useReducedMotion';
 import CountUp from '../countup/CountUp.vue';
 import { formatFigure } from '../figureFormat';
 import RebasedCard from './RebasedCard.vue';
-import { attachesToFigure } from './stat';
+import { attachesToFigure, type StatVariant, statClasses } from './stat';
 
 const {
   title = undefined,
@@ -13,6 +13,7 @@ const {
   description = undefined,
   countUp = false,
   decimalPlaces = 0,
+  variant = 'tile',
 } = defineProps<{
   title?: string;
   value: number | string;
@@ -20,6 +21,7 @@ const {
   description?: string;
   countUp?: boolean;
   decimalPlaces?: number;
+  variant?: StatVariant;
 }>();
 
 const reducedMotion = useReducedMotion();
@@ -28,13 +30,15 @@ const counting = computed(() => countUp && typeof value === 'number' && !reduced
 
 const figure = computed(() => (typeof value === 'number' ? formatFigure(value, { decimalPlaces }) : value));
 
+const classes = computed(() => statClasses(variant));
+
 const UNIT = 'gl-ml-2 gl-text-base gl-leading-20 gl-font-normal gl-text-subtle';
 </script>
 
 <template>
-  <RebasedCard variant="subtle">
-    <p v-if="title" class="tile-label gl-mb-4 gl-text-subtle">{{ title }}</p>
-    <div class="tile-figure gl-flex gl-flex-wrap gl-items-baseline gl-text-strong">
+  <component :is="variant === 'hairline' ? 'div' : RebasedCard" :class="classes.cell">
+    <p v-if="title" :class="classes.title">{{ title }}</p>
+    <div :class="classes.figure">
       <CountUp v-if="counting" :end-val="value" :duration="2" :decimal-places="decimalPlaces" />
       <span v-else :class="{ 'gl-text-subtle': typeof value === 'string' }">{{ figure }}</span>
       <template v-if="unit">
@@ -47,5 +51,5 @@ const UNIT = 'gl-ml-2 gl-text-base gl-leading-20 gl-font-normal gl-text-subtle';
       <slot name="description">{{ description }}</slot>
     </div>
     <slot />
-  </RebasedCard>
+  </component>
 </template>

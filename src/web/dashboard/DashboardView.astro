@@ -1,6 +1,8 @@
 ---
 import PageShell from '../components/PageShell.astro';
 import type { PageView } from '../components/pageView';
+import ArchetypeEmblem from '../components/readerCard/ArchetypeEmblem.vue';
+import ArchetypeTiles from '../components/readerCard/ArchetypeTiles.vue';
 import RebasedDashboardHero from '../components/rebased/RebasedDashboardHero.vue';
 import type { dashboardData } from '../projections/dashboardSources';
 import ContributionHeatmap from './activity/ContributionHeatmap.vue';
@@ -10,40 +12,37 @@ import TimePatterns from './activity/TimePatterns.vue';
 import WeekdayHeatmap from './activity/WeekdayHeatmap.vue';
 import GitLabCIStats from './code/GitLabCIStats.vue';
 import GitLabDiffAnalytics from './code/GitLabDiffAnalytics.vue';
-import { DASHBOARD_HEADLINE, dashboardLayout } from './dashboardLayout';
+import { dashboardLayout, PANEL_PAIR } from './dashboardLayout';
 import GateBackdrop from './GateBackdrop.astro';
 import IssueEpicStats from './issues/IssueEpicStats.vue';
+import LiveEmblem from './LiveEmblem.vue';
 import MergeRequestStats from './mergeRequests/MergeRequestStats.vue';
 import ReviewSpeedGauge from './mergeRequests/ReviewSpeedGauge.vue';
 import PrivateYearPanel from './PrivateYearPanel.vue';
 import GitLabAchievements from './people/GitLabAchievements.vue';
 import GitLabMRCollaborators from './people/GitLabMRCollaborators.vue';
 import GitLabSocialNetwork from './people/GitLabSocialNetwork.vue';
+import SectionShell from './SectionShell.vue';
 
 type Props = PageView<typeof dashboardData>;
 
 const { data, year, years, instanceUrl, lastUpdated, base } = Astro.props;
 
-const { sections, yourYear } = dashboardLayout(data, year);
+const { sections, yourYear, archetypes } = dashboardLayout(data, year);
 ---
 
 <PageShell currentPage="dashboard" base={base} year={year} years={years} userInfo={data.userInfo}>
   {Astro.slots.has('controls') && <slot name="controls" slot="controls" />}
   <GateBackdrop />
-  <RebasedDashboardHero
-    userInfo={data.userInfo}
-    capabilities={data.capabilities}
-    story={data.story}
-    gitlabYear={year}
-  />
+  <RebasedDashboardHero userInfo={data.userInfo} capabilities={data.capabilities} story={data.story} gitlabYear={year}>
+    <LiveEmblem slot="emblem" client:only="vue" archetype={archetypes.yours}>
+      <ArchetypeEmblem slot="fallback" archetype={archetypes.yours} class="gl-block gl-w-full" />
+    </LiveEmblem>
+  </RebasedDashboardHero>
 
-  <header>
-    <h2 class={DASHBOARD_HEADLINE}>Your year <span class="gl-text-brand-orange-02p">at a glance</span></h2>
-  </header>
-
-  <div class="gl-flex gl-flex-col gl-gap-5">
-    {sections.map((section) => (
-      <Fragment>
+  <div class="gl-pb-11">
+    {sections.map((section, index) => (
+      <SectionShell section={section} index={index}>
         {section === 'yourYear' && yourYear && (
           <PrivateYearPanel userInfo={data.userInfo} yourYear={yourYear} gitlabYear={year} />
         )}
@@ -57,7 +56,7 @@ const { sections, yourYear } = dashboardLayout(data, year);
               gitlabYear={year}
             />
 
-            <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+            <div class={PANEL_PAIR}>
               <ProductivityStreak client:only="vue" {...data.activity} gitlabYear={year} lastUpdated={lastUpdated} />
               <TimePatterns client:only="vue" {...data.activity} gitlabYear={year} />
               <WeekdayHeatmap client:only="vue" {...data.activity} gitlabYear={year} />
@@ -79,7 +78,7 @@ const { sections, yourYear } = dashboardLayout(data, year);
         )}
 
         {section === 'code' && (
-          <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+          <div class={PANEL_PAIR}>
             <GitLabCIStats client:only="vue" {...data.ci} />
             <GitLabDiffAnalytics client:only="vue" {...data.diffs} capabilities={data.capabilities} />
           </div>
@@ -87,7 +86,7 @@ const { sections, yourYear } = dashboardLayout(data, year);
 
         {section === 'people' && (
           <Fragment>
-            <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+            <div class={PANEL_PAIR}>
               <GitLabSocialNetwork
                 client:only="vue"
                 currentUser={data.userInfo.username}
@@ -112,7 +111,17 @@ const { sections, yourYear } = dashboardLayout(data, year);
             />
           </Fragment>
         )}
-      </Fragment>
+
+        {section === 'archetypes' && (
+          <ArchetypeTiles
+            client:only="vue"
+            yours={archetypes.yours}
+            how={archetypes.how}
+            figures={archetypes.figures}
+            workings={archetypes.workings}
+          />
+        )}
+      </SectionShell>
     ))}
   </div>
 </PageShell>

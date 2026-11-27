@@ -11,12 +11,19 @@ defineProps<{
 </script>
 
 <template>
-  <div :class="statGridClasses(kpis.length > 5 ? 7 : 5)">
+  <div :class="statGridClasses(kpis.length > 5 ? 7 : 5, 'hairline')">
     <template v-for="kpi in kpis" :key="kpi.title">
-      <RebasedStat v-if="kpi.needs && !capabilities[kpi.needs]" :title="kpi.title" value="—">
+      <RebasedStat v-if="kpi.needs && !capabilities[kpi.needs]" variant="hairline" :title="kpi.title" value="—">
         <template #description><CapabilityNotice :capability="kpi.needs" layout="inline" /></template>
       </RebasedStat>
-      <RebasedStat v-else :title="kpi.title" :value="kpi.value" :description="kpi.description" count-up />
+      <RebasedStat
+        v-else
+        variant="hairline"
+        :title="kpi.title"
+        :value="kpi.value"
+        :description="kpi.description"
+        count-up
+      />
     </template>
   </div>
 </template>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import { useCountUp } from '../components/countup/useCountUp';
 import EnterBar from '../components/EnterBar.vue';
 import { formatFigure } from '../components/figureFormat';
 import { type MOMENTS, measure as measured } from '../components/measure';
+import ArchetypeTiles from '../components/readerCard/ArchetypeTiles.vue';
+import { artDrawing, canvasOf } from '../components/readerCard/emblemFrames';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import { ARCHETYPE_EMBLEM } from '../layouts/sharedElements';
@@ -12,12 +14,11 @@ import type { ArchetypeFigures, ArchetypeKey } from './archetype';
 import { archetypePanel } from './archetypeCopy';
 import CaptionPhrases from './CaptionPhrases.vue';
 import { handOffLanding } from './cardLanding';
-import { LOOKS } from './game/end/archetypeLooks';
+import type { LOOKS } from './game/end/archetypeLooks';
 import { bento } from './game/end/bento';
 import { ART_WINDOW, artChips, cardDrawing, cardLabel } from './game/end/cardDrawing';
 import { buildAt, CARD_MOTION, cardMoves, frameDue } from './game/end/cardMotion';
-import type { Drawing } from './game/end/drawList';
-import { emblemArt } from './game/end/emblemArt';
+import '../components/readerCard/emblemMotion.css';
 import { type EndAction, endActionsOf } from './game/end/endActions';
 import { type EndCardSources, type StatKey, sampleCard, togglePick } from './game/end/endCard';
 import { paintEndField } from './game/end/endField';
@@ -87,7 +88,6 @@ const COUNT = { from: 830, each: 60, for: 600 } as const;
 const FOCUS_AFTER = { full: 450, still: 50 } as const;
 const FONTS = ['600 92px "GitLab Sans"', '500 110px "GitLab Sans"', '400 20px "GitLab Sans"', '500 16px "GitLab Mono"'];
 
-const root = useTemplateRef<HTMLElement>('root');
 const field = useTemplateRef<HTMLCanvasElement>('field');
 const cardCanvas = useTemplateRef<HTMLCanvasElement>('cardCanvas');
 const headline = useTemplateRef<HTMLElement>('headline');
@@ -180,14 +180,10 @@ const pressedPointer = (event: Event) => {
 };
 let ready = false;
 let animating = 0;
-let thumbing = 0;
 let introducing = 0;
 let introduced = false;
 let onScreen = true;
 let watcher: IntersectionObserver | undefined;
-
-const canvasOf = (width: number, height: number) =>
-  Object.assign(document.createElement('canvas'), { width: Math.max(1, width | 0), height: Math.max(1, height | 0) });
 
 const measurer = canvasMeasure(canvasOf(1, 1).getContext('2d') as CanvasRenderingContext2D);
 
@@ -204,12 +200,6 @@ const cardImage = () => {
   paintDrawing(canvas, cardDrawing(shown.value, picks.value, measurer, 2), canvasOf);
   return new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
 };
-
-const artDrawing = (key: (typeof LOOKS)[number]['key'], size: number, t: number, build?: number): Drawing => ({
-  width: size,
-  height: size,
-  ops: [{ kind: 'raster', raster: emblemArt(key, size, t, build), x: 0, y: 0, w: size, h: size }],
-});
 
 /** One frame of the live layer: the art moving over the card's art window, its chips redrawn on top. */
 const liveFrame = (canvas: HTMLCanvasElement, key: (typeof LOOKS)[number]['key'], t: number, build?: number) => {
@@ -260,14 +250,6 @@ const intro = (first: boolean) => {
   if (first) introducing = window.setTimeout(run, CARD_MOTION.delay);
   else run();
 };
-
-const thumbs = () => [...(root.value?.querySelectorAll<HTMLCanvasElement>('.archrow canvas') ?? [])];
-
-const paintThumbs = (t: number) =>
-  thumbs().forEach((element, index) => {
-    const look = LOOKS[index];
-    if (look) paintDrawing(element, artDrawing(look.key, CARD_MOTION.thumbSize, t), canvasOf);
-  });
 
 const sampleCopy = (sample: NonNullable<RunPlan['sample']>) => ({
   eyebrow: played ? `${SAMPLE_NAMES[sample]} · run complete` : SAMPLE_NAMES[sample],
@@ -431,23 +413,7 @@ watch(reduced, (still) => {
   if (!still) return;
   left();
   stopLive();
-  cancelAnimationFrame(thumbing);
   stage.value = 'still';
-});
-watch(archOpen, async (open) => {
-  cancelAnimationFrame(thumbing);
-  if (!open) return;
-  await nextTick();
-  paintThumbs(1);
-  if (reduced.value) return;
-  let last = Number.NEGATIVE_INFINITY;
-  const tick = (now: number) => {
-    thumbing = requestAnimationFrame(tick);
-    if (!frameDue({ now, last, hidden: document.hidden, onScreen: true, every: CARD_MOTION.thumbFrame })) return;
-    last = now;
-    paintThumbs(now / 1000 + 1);
-  };
-  thumbing = requestAnimationFrame(tick);
 });
 
 /** The card shimmers in once it is at least 45% on screen; the live layer pauses whenever it is off. */
@@ -504,14 +470,12 @@ onUnmounted(() => {
   clearTimeout(focusing);
   window.removeEventListener('resize', paintField);
   stopLive();
-  cancelAnimationFrame(thumbing);
   watcher?.disconnect();
 });
 </script>
 
 <template>
   <section
-    ref="root"
     :class="['end', 'game-tokens', { arrive, on, leaving }]"
     :style="{ '--collapse': `${COLLAPSE}s` }"
     :inert="leaving"
@@ -602,7 +566,7 @@ onUnmounted(() => {
           @pointerleave="left"
           @pointerup="lifted"
         >
-          <div :class="['tilt', stage]" :style="{ transform: tilt }">
+          <div :class="['tilt', 'emblem-shimmer', stage]" :style="{ transform: tilt }">
             <canvas ref="cardCanvas" width="900" height="1240" role="img" :aria-label="copy.label" />
             <canvas
               ref="live"
@@ -613,7 +577,7 @@ onUnmounted(() => {
               :hidden="!liveOn"
               :style="[CARD_MOTION.livePosition, { viewTransitionName: ARCHETYPE_EMBLEM }]"
             />
-            <div class="foil" aria-hidden="true" :style="{ '--fx': foil.x, '--fy': foil.y }" />
+            <div class="emblem-foil" aria-hidden="true" :style="{ '--fx': foil.x, '--fy': foil.y }" />
           </div>
         </div>
         <p v-if="privateYear" class="forknote">
@@ -695,20 +659,14 @@ onUnmounted(() => {
             <RebasedButton v-if="shown.sample" category="tertiary" @click="view(null)"> Back to mine </RebasedButton>
           </div>
           <p class="archnote">Each year gets the archetype it stands out on most.</p>
-          <ul class="archrow">
-            <li v-for="look in LOOKS" :key="look.key">
-              <RebasedButton :aria-pressed="look.key === shown.archetype" @click="view(look.key)">
-                <canvas :width="CARD_MOTION.thumbSize" :height="CARD_MOTION.thumbSize" aria-hidden="true" />
-                <span>{{ look.role }}{{ look.key === card.archetype ? ' (you)' : '' }}</span>
-                <small class="archhow">{{ panel.how[look.key] }}</small>
-                <small v-if="panel.figures[look.key]" class="archfig">{{ panel.figures[look.key] }}</small>
-              </RebasedButton>
-            </li>
-          </ul>
-          <details class="archwhy">
-            <summary>How does this work?</summary>
-            <p v-for="working in panel.workings" :key="working">{{ working }}</p>
-          </details>
+          <ArchetypeTiles
+            :yours="card.archetype"
+            :pressed="shown.archetype"
+            :how="panel.how"
+            :figures="panel.figures"
+            :workings="panel.workings"
+            @view="view"
+          />
         </div>
       </div>
     </div>
@@ -810,36 +768,6 @@ onUnmounted(() => {
   border-radius: 4% / 2.9032%;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
 }
-.tilt.pre {
-  opacity: 0;
-}
-.tilt::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 60%;
-  pointer-events: none;
-  opacity: 0;
-  z-index: 3;
-  mix-blend-mode: screen;
-  background: linear-gradient(
-    105deg,
-    transparent 0,
-    rgba(255, 255, 255, 0) 18%,
-    rgba(255, 255, 255, 0.55) 46%,
-    rgba(201, 190, 255, 0.5) 54%,
-    transparent 82%
-  );
-  transform: translateX(-112%);
-}
-.tilt.sweep {
-  animation: cmask 1.1s cubic-bezier(0.45, 0.05, 0.2, 1) backwards;
-}
-.tilt.sweep::after {
-  animation: cband 1.1s cubic-bezier(0.45, 0.05, 0.2, 1) backwards;
-}
 .tilt canvas.live {
   position: absolute;
   height: auto;
@@ -867,48 +795,13 @@ onUnmounted(() => {
     filter: brightness(4);
   }
 }
-@keyframes cmask {
-  from {
-    mask: linear-gradient(105deg, #000 40%, transparent 60%) 100% 0 / 250% 100% no-repeat;
-  }
-  to {
-    mask: linear-gradient(105deg, #000 40%, transparent 60%) 0 0 / 250% 100% no-repeat;
-  }
-}
-@keyframes cband {
-  from {
-    opacity: 1;
-    transform: translateX(-112%);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(138%);
-  }
-}
 .tilt canvas {
   display: block;
   width: 100%;
   height: auto;
 }
-.foil {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  opacity: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 30%,
-    rgba(110, 116, 216, 0.35) 44%,
-    rgba(201, 122, 168, 0.35) 50%,
-    rgba(240, 176, 80, 0.3) 56%,
-    transparent 70%
-  );
-  background-size: 220% 220%;
-  background-position: var(--fx, 50%) var(--fy, 50%);
-}
-.cardwrap:hover .foil,
-.cardwrap.touch .foil {
+.cardwrap:hover .emblem-foil,
+.cardwrap.touch .emblem-foil {
   opacity: 1;
 }
 .eyb {
@@ -1175,80 +1068,10 @@ small {
   color: var(--fg2);
   margin-left: auto;
 }
-.archrow {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-}
-.archrow li > * {
-  width: 100%;
-  display: block;
-  min-height: 0;
-  height: auto;
-  background: transparent;
-  border: 1px solid rgba(247, 247, 245, 0.14);
-  padding: 6px;
-  border-radius: 0;
-  color: var(--fg);
-  font: 500 12px / 1.3 var(--f-sans);
-  white-space: normal;
-  cursor: pointer;
-  text-align: left;
-}
-.archrow li > *:hover {
-  background: transparent;
-  color: var(--fg);
-}
-.archrow canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-bottom: 6px;
-}
-.archrow li > [aria-pressed="true"] {
-  border-color: var(--fg);
-}
 .archnote {
   margin: 0 0 12px;
   font: 400 12px / 1.4 var(--f-sans);
   color: var(--fg2);
-}
-.archhow {
-  display: block;
-  margin-top: 4px;
-  font: 400 11px / 1.3 var(--f-sans);
-  color: var(--fg2);
-}
-.archfig {
-  display: block;
-  margin-top: 4px;
-  font: 500 10px / 1.3 var(--f-mono);
-  color: var(--fg);
-}
-.archwhy {
-  margin-top: 12px;
-  font: 400 12px / 1.5 var(--f-sans);
-  color: var(--fg2);
-}
-.archwhy summary {
-  cursor: pointer;
-  font: 500 11px / 1 var(--f-mono);
-  letter-spacing: 0.08em;
-  color: var(--fg);
-}
-.archwhy summary:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 2px;
-}
-.archwhy p {
-  margin: 8px 0 0;
-}
-.archrow li > *:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 2px;
 }
 .end.arrive .eyb {
   animation: ecut 0.01s steps(1, end) 0.12s backwards;
@@ -1392,9 +1215,6 @@ small {
   .endchrome {
     left: max(16px, var(--sl));
     right: max(16px, var(--sr));
-  }
-  .archrow {
-    grid-template-columns: repeat(3, 1fr);
   }
   .ex {
     width: 100%;

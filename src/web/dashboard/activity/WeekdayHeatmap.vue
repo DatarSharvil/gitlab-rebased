@@ -83,6 +83,7 @@ const chartOption = computed(() => ({
 
 <template>
   <RebasedCard
+    variant="unboxed"
     title="Weekly activity pattern"
     description="When you work during the week, in UTC"
     class="gl-h-full gl-flex gl-flex-col"

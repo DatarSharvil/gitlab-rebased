@@ -1,0 +1,69 @@
+.emblem-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.emblem-shimmer.pre {
+  opacity: 0;
+}
+.emblem-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 60%;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 3;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    105deg,
+    transparent 0,
+    rgba(255, 255, 255, 0) 18%,
+    rgba(255, 255, 255, 0.55) 46%,
+    rgba(201, 190, 255, 0.5) 54%,
+    transparent 82%
+  );
+  transform: translateX(-112%);
+}
+.emblem-shimmer.sweep {
+  animation: emblem-mask 1.1s cubic-bezier(0.45, 0.05, 0.2, 1) backwards;
+}
+.emblem-shimmer.sweep::after {
+  animation: emblem-band 1.1s cubic-bezier(0.45, 0.05, 0.2, 1) backwards;
+}
+@keyframes emblem-mask {
+  from {
+    mask: linear-gradient(105deg, #000 40%, transparent 60%) 100% 0 / 250% 100% no-repeat;
+  }
+  to {
+    mask: linear-gradient(105deg, #000 40%, transparent 60%) 0 0 / 250% 100% no-repeat;
+  }
+}
+@keyframes emblem-band {
+  from {
+    opacity: 1;
+    transform: translateX(-112%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(138%);
+  }
+}
+.emblem-foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(110, 116, 216, 0.35) 44%,
+    rgba(201, 122, 168, 0.35) 50%,
+    rgba(240, 176, 80, 0.3) 56%,
+    transparent 70%
+  );
+  background-size: 220% 220%;
+  background-position: var(--fx, 50%) var(--fy, 50%);
+}

@@ -23,7 +23,7 @@ src/web/
 ├── components/          # What more than one page reads that is not a figure
 │   ├── composables/     # Page-wide state: dark mode, reduced motion
 │   ├── countup/         # Counting a figure up
-│   ├── readerCard/      # The dashboard's card of the reader's year, and the emblems it draws
+│   ├── readerCard/      # The reader's card, its emblems and the archetype tiles, and how an emblem moves
 │   └── rebased/         # Rebased components, and the share card
 ├── dashboard/, data/    # One per page: its view, its islands, the figures only it reads
 ├── index/               # The homepage's run, and the year it reads, which the dashboard and share card read too

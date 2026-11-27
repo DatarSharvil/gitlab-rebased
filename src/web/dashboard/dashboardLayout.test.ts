@@ -3,7 +3,7 @@ import { publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/cli/published_
 import type { PublishedData } from '~/cli/published_files';
 import { AWARDS } from '../figures/achievementFixtures';
 import { dashboardData } from '../projections/dashboardSources';
-import { dashboardLayout } from './dashboardLayout';
+import { dashboardLayout, sectionHeading } from './dashboardLayout';
 
 describe('the dashboard of a year', () => {
   const year = String(YEAR);
@@ -23,15 +23,27 @@ describe('the dashboard of a year', () => {
     awards,
   });
 
-  it('opens a year of code on activity, then merge requests, issues and epics, code and people', () => {
-    expect(layoutOf(corpus)).toEqual({
-      sections: ['activity', 'mergeRequests', 'issues', 'code', 'people'],
+  it('opens a year of code on activity, then merge requests, issues and epics, code and people, and closes on the archetypes', () => {
+    expect(layoutOf(corpus)).toMatchObject({
+      sections: ['activity', 'mergeRequests', 'issues', 'code', 'people', 'archetypes'],
       yourYear: null,
     });
   });
 
+  it('hands the archetypes section the reader’s own archetype, each one’s how and figure, and the workings', () => {
+    const { archetypes } = layoutOf(corpus);
+
+    expect(Object.keys(archetypes.how)).toHaveLength(6);
+    expect(archetypes.workings.length).toBeGreaterThan(0);
+    expect(archetypes.how[archetypes.yours]).toBeTruthy();
+  });
+
+  it('never shows the archetypes section on a year with nothing public', () => {
+    expect(layoutOf(nothingPublic(undefined)).sections).not.toContain('archetypes');
+  });
+
   it('opens a year with nothing merged on the same sections as a year of code', () => {
-    expect(layoutOf(nothingMerged)).toEqual(layoutOf(corpus));
+    expect(layoutOf(nothingMerged).sections).toEqual(layoutOf(corpus).sections);
   });
 
   it('gives a year with nothing public its own panel and no section of cards', () => {
@@ -59,6 +71,16 @@ describe('the dashboard of a year', () => {
       name: 'Fast review!',
       groupFullPath: 'acme/recognition',
       awardedAt: '2026-10-21T08:45:00Z',
+    });
+  });
+});
+
+describe('a dashboard section heading', () => {
+  it('numbers the section from one in its eyebrow, in sentence case, over its label', () => {
+    expect(sectionHeading('activity', 0)).toEqual({ eyebrow: '01 · Activity', title: 'Activity' });
+    expect(sectionHeading('archetypes', 5)).toEqual({
+      eyebrow: '06 · All six archetypes',
+      title: 'All six archetypes',
     });
   });
 });

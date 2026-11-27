@@ -127,7 +127,7 @@ const row = 'gl-border-t-1 gl-border-default';
 ---
 
 <div class="gl-flex gl-flex-col gl-gap-5">
-  <RebasedCard title="Not available from a single run">
+  <RebasedCard title="Not available from a single run" headingLevel={2}>
     <ul class="gl-list-disc gl-pl-5 gl-text-base gl-leading-20">
       {UNAVAILABLE.map((item) => <li>{item}</li>)}
     </ul>
@@ -136,6 +136,7 @@ const row = 'gl-border-t-1 gl-border-default';
   <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
     <RebasedCard
       title="What the sample run cost"
+      headingLevel={2}
       description={`${census.total} API requests in all. This report's own run is not recorded in what it published.`}
     >
       <table class="gl-w-full gl-text-left gl-text-sm gl-leading-16 gl-text-default">
@@ -159,7 +160,11 @@ const row = 'gl-border-t-1 gl-border-default';
         </tbody>
       </table>
     </RebasedCard>
-    <RebasedCard title="Cost classes" description="What one field adds to the requests of the file it is in.">
+    <RebasedCard
+      title="Cost classes"
+      headingLevel={2}
+      description="What one field adds to the requests of the file it is in."
+    >
       <table class="gl-w-full gl-text-left gl-text-sm gl-leading-16 gl-text-default">
         <tbody>
           {Object.entries(COST_CLASSES).map(([cost, means]) => (

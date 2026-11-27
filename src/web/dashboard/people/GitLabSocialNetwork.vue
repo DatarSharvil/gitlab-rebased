@@ -156,7 +156,7 @@ const barChartOption = computed<EChartsOption>(() => ({
 </script>
 
 <template>
-  <RebasedCard title="Top interactions">
+  <RebasedCard variant="unboxed" title="Top interactions">
     <template #filters>
       <RebasedFormSelect
         v-model="selectedActivity"
@@ -210,7 +210,7 @@ const barChartOption = computed<EChartsOption>(() => ({
       :figures="figuresOf(person.username)"
     >
       <li v-for="item in person.items" :key="item.webUrl">
-        <RebasedCard variant="subtle" padding="compact">
+        <RebasedCard padding="compact">
           <a
             :href="item.webUrl"
             target="_blank"
