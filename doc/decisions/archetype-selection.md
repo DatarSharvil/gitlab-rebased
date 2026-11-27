@@ -5,8 +5,9 @@
 **DRI:** @dmeister93
 **Issue:** [#575](https://gitlab.com/gitlab-org/gitlab-rebased/-/issues/575); amended by
 [#615](https://gitlab.com/gitlab-org/gitlab-rebased/-/issues/615),
-[#618](https://gitlab.com/gitlab-org/gitlab-rebased/-/issues/618) and
-[#613](https://gitlab.com/gitlab-org/gitlab-rebased/-/issues/613)
+[#618](https://gitlab.com/gitlab-org/gitlab-rebased/-/issues/618),
+[#613](https://gitlab.com/gitlab-org/gitlab-rebased/-/issues/613) and
+[#652](https://gitlab.com/gitlab-org/gitlab-rebased/-/issues/652)
 
 ## Context
 
@@ -42,8 +43,8 @@ The stored reports were out of reach for calibration, so the rule had to stand o
 4. Withheld line counts leave the three signals that need none: the strongest of Guardian, Mentor and Engine, under
    the same rule.
 
-`runPlan()` in `src/web/index/runPlan.ts` reads the archetype once, on the signals the year leans towards, and keeps it
-on every route the year plays; every card and level takes it from there. A year with a merge and no more than 40
+`runPlan()` in `src/web/index/runPlan.ts` reads the archetype once, on the signals the year leans towards; every card
+and level takes it from there. A year with a merge and no more than 40
 comments, approvals, issues opened or closed and design changes per merge reads the signals above. Any other year, and
 a private year, reads six signals from the year's contributions, under the same lean and the same rule:
 

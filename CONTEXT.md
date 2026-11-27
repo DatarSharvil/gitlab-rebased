@@ -153,12 +153,12 @@ dashboard's panels, hairlines, in the chart gallery's ramps. It comes from `src/
 and `gl-*` utilities, text colours such as `gl-text-subtle` among them, and sets how nothing looks.
 _Avoid_: hero, custom section, off-system
 
-**Level** — one playable place in the run on the homepage, each a module in `src/web/index/game/levels/` handed only
-its own figures. `storyLevels()` in `src/web/index/storyLevels.ts` decides which are shown: Boot and Your class always,
-any other only where its figure is present and not zero. Its list is the order played: two nights that each end in a
-dawn, then four levels indoors. A level's `kitId` is the kit's number for it, not its place in the run. The run opens
-on Boot and closes on the card. A level's Storybook stories are `Levels/<name>`; a Storybook story is always called
-that in full, never a story.
+**Level** — one playable place in the run on the homepage, each a module in `src/web/index/game/levels/` handed only its
+own figures. `storyLevels()` in `src/web/index/storyLevels.ts` plays every one in every year, in one run. A level the
+year has nothing for is still played, its scene and sound the same and its copy citing no figure. Its list is the order
+played: two nights that each end in a dawn, then four levels indoors. A level's `kitId` is the kit's number for it, not
+its place in the run. The run opens on Boot and closes on the card. A level's Storybook stories are `Levels/<name>`; a
+Storybook story is always called that in full, never a story.
 _Avoid_: frame, slide, chapter, room, scene, Storybook "story" unqualified, contributor level
 
 **Contributor level** — GitLab's Level 1 to 5 award for contributing to GitLab itself, on gitlab.com only. Always in
@@ -176,17 +176,13 @@ _Avoid_: frame copy, slide text, blurb, fact
 
 **Start screen** — the menu the run opens on and pauses on, over the gate field, in `StartScreen.vue`: Start and
 Dashboard, and once the reader is a visitor or has reached the card in this browser, Level select, the card and Bug run.
-Where the run plan offers another journey, Other journeys, after Start or after Continue and Restart, opens them: the
-collaboration route or the code route, keeping the archetype, and after Continue starting that route from Boot; or,
-headed Sample years, the sample years by their route's name and the way back from one. It is hidden in a paused level
-of the reader's own year. Start and a picked level fly the field into the runner, the card's option streams it into the
-card, Bug run plays over it, and the end screen's Main menu and R stream it back. Menu or Esc in a level closes the field onto the runner and opens the start
-screen over the paused level, Continue and Restart first; Continue flies back in. An owner who left a level past Boot
-gets them too on coming back in the same tab, Continue opening that level on the route it was left on, until they reach
-the card. A link with a hash (`#card`, `#big-climb`) goes past it, onto the collaboration route for a place only that
-one shows where the year is offered it, and so does `#from-loader`, the loader's Start, which opens straight onto Boot
-and then leaves the address, so Back and a reload come to the start screen. On the service, Bug run first opens its own
-menu, Start to play and Leaderboard for the board's page, and Esc steps back one menu at a time.
+Start and a picked level fly the field into the runner, the card's option streams it into the card, Bug run plays over
+it, and the end screen's Main menu and R stream it back. Menu or Esc in a level closes the field onto the runner and
+opens the start screen over the paused level, Continue and Restart first; Continue flies back in. An owner who left a
+level past Boot gets them too on coming back in the same tab, Continue opening that level, until they reach the card. A
+link with a hash (`#card`, `#big-climb`) goes past it, and so does `#from-loader`, the loader's Start, which opens
+straight onto Boot and then leaves the address, so Back and a reload come to the start screen. On the service, Bug run
+first opens its own menu, Start to play and Leaderboard for the board's page, and Esc steps back one menu at a time.
 _Avoid_: title screen, landing
 
 **Runner** — the reader's character: beams in on a pad, runs, jumps, double jumps and glides through a level, and beams
@@ -213,13 +209,16 @@ _Avoid_: high scores, ranking, scoreboard
 gather is queued, running or just whole: then the page is the loader, its field filling as the record sets arrive.
 _Avoid_: opening frame, ground, service ground, theme
 
-**HUD** — a run's figures around the edge of the screen: in a level, its number among the levels shown (`04 / 09`), its
-objective and the collectibles carried; on a service page, `QUEUE 03`, `FETCHING 04 / 08`, `HELD 04 / 08`,
-`GATHERED 08 / 08`, and on the leaderboard `PAGE 02 / 07`.
+**HUD** — a run's figures around the edge of the screen: in a level, its number in the run (`04 / 14`), its objective,
+the collectibles carried and, on a private year's sample places, Sample year; on a service page, `QUEUE 03`, `FETCHING
+04 / 08`, `HELD 04 / 08`, `GATHERED 08 / 08`, and on the leaderboard `PAGE 02 / 07`.
 _Avoid_: status bar
 
 **Place** — what a level is dressed as: a boardwalk, glow water, a camp, beacons, a climb, a stilt village, a canal.
-Its things count what the level copy says, each plank or bud or window standing for a stated number.
+Its things count what the level copy says, each plank or bud or window standing for a stated number. A place reads
+merges where the year has any; a year with none falls back to the work it has: First commit's place to the first
+contribution, Boardwalk to comments, Camp, Beacons and The complex to projects by public contributions, The complex's
+lines to issues opened and approvals, The big climb and The canal to contributions per month.
 _Avoid_: biome, location, theme
 
 **Archetype** — the one of six kinds a reader's year is read as: Guardian, Mentor, Engine, Pioneer, Refactorer,
@@ -227,26 +226,20 @@ Artisan. Each reads one signal of the year against a typical one: reviews per ch
 touched, merges per active day, lines added per line removed, the share of changes that remove more than they add, and
 lines per change. A year with no merge, or more than 40 comments, approvals, issues opened or closed and design changes
 per merge, and a private year, read the year's contributions instead: approvals per thing opened, people per comment or
-approval, contributions per active day, and the shares that open, close or are design changes. Read once, it is kept on
-every route the year plays. The furthest lean decides; a year that leans nowhere is the Artisan, and a run that
+approval, contributions per active day, and the shares that open, close or are design changes. Read once, every level
+and the card take it from there. The furthest lean decides; a year that leans nowhere is the Artisan, and a run that
 withheld line counts picks from the three signals that need none. Every year has one.
 _Avoid_: personality, code personality, Machine, Builder
 
-**Code route** — the run every year the run can count plays first, merges or none. `runPlan()` in
-`src/web/index/runPlan.ts` plans it, and offers the collaboration route beside it where the year has a comment, an
-approval, an issue opened or closed or a design change.
-
-**Collaboration route** — the run a year with one of those can choose instead, never the one it starts on. It plays
-the code route's places fed by the first contribution, comments, public contributions per project and contributions
-per month, with The studio, for approvals and designs, indoors in the day between the two nights.
-
 **Private year** — a year with no merge and nothing else the run can count, its work all in projects Rebased cannot
-read. Never an empty year to a reader.
+read. It plays the run on a sample year, and Boot says so: Day one, the join date and which year on GitLab this is,
+takes First commit's place, and Your class and the card of three facts are the reader's own. Never an empty year to a
+reader.
 _Avoid_: empty year, zero year
 
-**Sample year** — an invented year a private year is offered to play, one on each route: `sampleYear()` in
-`src/web/index/sampleYears.ts`. The HUD, Boot and the card say it is a sample, its card has no Share and no Save image,
-and nothing of it is kept as the reader's: no finished run, no saved place.
+**Sample year** — the invented year a private year's places between Day one and Your class play: `sampleYear()` in
+`src/web/index/sampleYears.ts`, built in its own context so it names and links nothing of the reader. Nothing of it is
+stored as the reader's.
 _Avoid_: demo year, example year, sample card
 
 **Emblem** — an archetype's shape, one per archetype, drawn three ways: flat at the top of the dashboard, as the relic
@@ -256,9 +249,8 @@ _Avoid_: symbol, relic, builder's scene, icon, badge
 
 **Card** — the reader's year as a card, closing the run: their handle, their archetype, the three numbers of their year
 they pick, and an art panel drawn in their archetype's look. Its tag, months and first picks follow the signals the
-archetype was read on, whichever route is played. Their link's preview and the image they share show the same
-card. What the reader reads calls the card of another archetype, previewed under All archetypes, an imprint, the kit's
-word.
+archetype was read on. Their link's preview and the image they share show the same card. What the reader reads calls the
+card of another archetype, previewed under All archetypes, an imprint, the kit's word.
 _Avoid_: imprint, badge, avatar, trading card
 
 **Foil** — the card's iridescent frame, in its archetype's colours.
