@@ -22,3 +22,4 @@ export const Refactorer: Story = levelStory(FIXTURES.refactorer.figures);
 export const Artisan: Story = levelStory(FIXTURES.artisan.figures);
 
 export const NoMerge: Story = levelStory(COLLABORATION_CASES.designer.figures);
+export const NothingToCount: Story = levelStory(FIXTURES.minimum.figures);

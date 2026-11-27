@@ -27,3 +27,4 @@ export const NothingMerged: Story = levelStory(EDGE_CASES.nothingMerged);
 
 export const Duo: Story = levelStory(DUO_CASES.reviewed);
 export const Moment: Story = levelStory(MOMENT_CASES.public);
+export const NothingToCount: Story = levelStory(FIXTURES.sparse.figures);

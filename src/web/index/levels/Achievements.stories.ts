@@ -57,3 +57,4 @@ const uncapped = (moment: Moment): Story => ({
 
 export const Uncapped: Story = uncapped('payoff');
 export const UncappedPlayable: Story = { ...uncapped('playable'), tags: ['live'] };
+export const NothingToCount: Story = levelStory(FIXTURES.guardian.figures);

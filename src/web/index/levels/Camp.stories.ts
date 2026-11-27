@@ -1,5 +1,5 @@
 import type { StoryObj } from '@storybook/vue3-vite';
-import { COLLABORATION_CASES, FIXTURES } from '../figureFixtures';
+import { COLLABORATION_CASES, FIXTURES, ROUTE_CASES } from '../figureFixtures';
 import { levelMeta, levelStory } from '../levelStorybook';
 
 const meta = { title: 'Levels/Camp', ...levelMeta('camp') };
@@ -22,3 +22,4 @@ export const Refactorer: Story = levelStory(FIXTURES.refactorer.figures);
 export const Artisan: Story = levelStory(FIXTURES.artisan.figures);
 
 export const NoMerge: Story = levelStory(COLLABORATION_CASES.designer.figures);
+export const OverTwoThousandFourHundred: Story = levelStory(ROUTE_CASES.prolific.figures);
