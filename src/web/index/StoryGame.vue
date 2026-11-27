@@ -168,18 +168,9 @@ const captionBox = (element: HTMLElement) => {
   return caption && within(element.getBoundingClientRect(), caption.getBoundingClientRect());
 };
 
-const captionLines = (element: HTMLElement): Box[] => {
-  const caption = shownCaption(element);
-  if (!caption) return [];
-  const frame = element.getBoundingClientRect();
-  if (caption.classList.contains('band')) return [within(frame, caption.getBoundingClientRect())];
-  const range = document.createRange();
-  return [...caption.children].flatMap((line) => {
-    range.selectNodeContents(line);
-    return [...range.getClientRects()]
-      .filter(({ width, height }) => width > 0 && height > 0)
-      .map((rect) => within(frame, rect));
-  });
+const captionBoxes = (element: HTMLElement): Box[] => {
+  const box = captionBox(element);
+  return box ? [box] : [];
 };
 
 const toastFrame = (element: HTMLElement): Box => {
@@ -217,7 +208,7 @@ const placeToast = (now: Play) => {
   const { left, top } = nearRunner(
     { width: shown.offsetWidth, height: shown.offsetHeight },
     toastAnchor,
-    captionLines(element),
+    captionBoxes(element),
     toastFrame(element),
     sideways?.matches ?? false,
   );
@@ -277,7 +268,7 @@ const placeLabels = (now: Play) => {
   const runner = runnerBox(now, element);
   const placed = pinnedLabels(
     seen,
-    [...captionLines(element), runner, ...boxOf(element, toastShown ? '.hud .toast.placed, .tips .tip' : '.tips .tip')],
+    [...captionBoxes(element), runner, ...boxOf(element, toastShown ? '.hud .toast.placed, .tips .tip' : '.tips .tip')],
     toastFrame(element),
     (runner.left + runner.right) / 2,
   );
@@ -615,15 +606,7 @@ onUnmounted(() => {
         {{ label.text }}
       </div>
     </div>
-    <LevelCaption
-      :key="story.id"
-      :class="{ dim: held }"
-      :story="story"
-      :done="done"
-      :counted="counted"
-      :read="read"
-      :band="level.captionBand"
-    />
+    <LevelCaption :key="story.id" :class="{ dim: held }" :story="story" :done="done" :counted="counted" :read="read" />
     <div class="reveal" :class="{ on: revealing }" aria-hidden="true">
       <p :style="{ '--lift': `${encoded.height ? encoded.height + encoded.gap : 0}px` }">
         <canvas

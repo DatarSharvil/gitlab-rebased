@@ -89,7 +89,6 @@ export const boardwalk = (story: BoardwalkStory): Declared<BoardwalkLevel> => {
     name: story.name,
     moteN: 0.5,
     ambient: BOARDWALK_SOUNDS.ambient,
-    captionBand: true,
     planks: [],
     lamps: [],
     ledge: { x: 0, w: 0, h: 0 },

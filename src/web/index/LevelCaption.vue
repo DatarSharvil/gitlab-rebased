@@ -9,8 +9,7 @@ const {
   done,
   counted = undefined,
   read = [],
-  band = false,
-} = defineProps<{ story: StoryLevel; done: boolean; counted?: number; read?: readonly ReadLine[]; band?: boolean }>();
+} = defineProps<{ story: StoryLevel; done: boolean; counted?: number; read?: readonly ReadLine[] }>();
 
 const FLIGHT = { duration: 600, easing: 'steps(10, end)' } as const;
 const MANY = 6;
@@ -58,7 +57,7 @@ const flashed = computed(() => (headlineLands(story) ? landed.value : 0));
 </script>
 
 <template>
-  <div class="caption" :class="{ band, listed: moment.length > 0 }">
+  <div class="caption" :class="{ listed: moment.length > 0 }">
     <p class="eyebrow">
       <i>{{ padded(story.hud.number) }}</i><span>{{ captionTitle(story) }}</span><small>{{ story.about }}</small
       ><em v-if="story.code">{{ story.code }}</em>
@@ -84,12 +83,11 @@ const flashed = computed(() => (headlineLands(story) ? landed.value : 0));
   z-index: 4;
   left: max(28px, 5vw);
   top: calc(15vh + var(--st));
-  width: min(44vw, 640px);
+  width: fit-content;
+  max-width: min(44vw, 640px);
   pointer-events: none;
   color: var(--fg);
   animation: caption-in 0.32s steps(4) both;
-}
-.caption.band {
   margin: -12px 0 0 -14px;
   padding: 12px 14px 14px;
   background: rgba(11, 12, 34, 0.8);
@@ -168,7 +166,6 @@ p.counter {
   list-style: none;
   font: 500 13px / 1.5 var(--f-mono);
   letter-spacing: 0.02em;
-  color: var(--fg2);
   text-shadow:
     0 1px 0 rgba(11, 12, 34, 0.6),
     0 0 10px rgba(11, 12, 34, 0.6);
@@ -249,7 +246,7 @@ p.counter.step :deep(b) {
   .caption {
     left: 20px;
     right: 20px;
-    width: auto;
+    max-width: none;
     top: calc(84px + var(--st));
   }
   .eyebrow {
@@ -282,7 +279,7 @@ p.counter.step :deep(b) {
     left: max(18px, var(--sl));
     right: auto;
     top: calc(42px + var(--st));
-    width: min(48vw, 420px);
+    max-width: min(48vw, 420px);
   }
   .eyebrow {
     margin-bottom: 6px;
