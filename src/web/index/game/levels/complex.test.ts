@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { STORY_CONTEXT, storyOf } from '../../../testing/storyOf';
 import { toasts } from '../../../testing/toasts';
 import { archetype } from '../../archetype';
-import { COMPLEX_CASES, EDGE_CASES, FIXTURES } from '../../figureFixtures';
+import { COMPLEX_CASES, EDGE_CASES, FIXTURE_INSTANCE, FIXTURE_YEAR, FIXTURES } from '../../figureFixtures';
 import type { StoryFigures } from '../../storyFigures';
 import { storyLevels } from '../../storyLevels';
-import { createPlay } from '../engine';
+import { createPlay, type Play } from '../engine';
+import { listed, type ReadLine } from '../levelText';
 import { driven, playLevel } from '../playLevel';
 import { type ComplexLevel, complex } from './complex';
 import { walkRoute } from './walkRoute';
@@ -31,7 +32,7 @@ describe('The complex', () => {
   it.each([
     ['sparse', FIXTURES.sparse.figures, 3, 3],
     ['guardian', FIXTURES.guardian.figures, 8, 8],
-    ['maximum', FIXTURES.maximum.figures, 12, 59],
+    ['maximum', FIXTURES.maximum.figures, 14, 14],
   ] as const)(
     'links every tower of a %s year to home on a scripted run, then beams out',
     (_, figures, towers, counted) => {
@@ -58,14 +59,65 @@ describe('The complex', () => {
     },
   );
 
-  it('names each tower for its project as it is linked, bundled as the beacons are', () => {
-    const play = playLevel(levelOf(FIXTURES.maximum.figures), walkRoute(), 40);
-
-    expect(play.labels.map(({ text }) => text).sort()).toEqual(
-      storyOf('beacons', FIXTURES.maximum.figures)
-        .objects?.beacons?.map(({ name, merged, projects }) => `${name} and ${projects - 1} more · ${merged} changes`)
-        .sort(),
+  const crowdedPlay = () =>
+    playLevel(
+      complex(storyOf('complex', COMPLEX_CASES.crowded, { ...STORY_CONTEXT, instanceUrl: FIXTURE_INSTANCE })),
+      walkRoute(),
+      40,
     );
+  const readList = (play: Play) =>
+    play.labels.reduce<ReadLine[]>((read, mark) => {
+      const line = listed(read, mark);
+      if (line) read.push(line);
+      return read;
+    }, []);
+  const merged = (path: string) =>
+    `${FIXTURE_INSTANCE}/${path}/-/merge_requests?state=merged&author_username=priya.raman&merged_after=${FIXTURE_YEAR}-01-01&merged_before=${Number(FIXTURE_YEAR) + 1}-01-01`;
+
+  it('names one project on each tower of a year of forty-two, the two sharing a name by their paths', () => {
+    const texts = crowdedPlay().labels.map(({ text }) => text);
+
+    expect(texts).toHaveLength(14);
+    expect(new Set(texts).size).toBe(14);
+    expect(texts.filter((text) => text.includes('more'))).toEqual([]);
+    expect(texts.filter((text) => text.includes('toolkit')).sort()).toEqual([
+      'harbor/toolkit · 32 changes',
+      'orbit/toolkit · 39 changes',
+    ]);
+  });
+
+  it('links every tower of a year of forty-two to its project', () => {
+    const marks = crowdedPlay().labels;
+
+    expect(marks.find(({ text }) => text.startsWith('service-1 '))?.href).toBe(merged('atlas/service-1'));
+    expect(marks.find(({ text }) => text.startsWith('orbit/toolkit'))?.href).toBe(merged('orbit/toolkit'));
+    expect(marks.filter(({ href }) => !href)).toEqual([]);
+  });
+
+  it('keeps the read list to the five projects with the most work after the one every line leads back to', () => {
+    expect(
+      readList(crowdedPlay())
+        .map(({ text }) => text)
+        .sort(),
+    ).toEqual([
+      'orbit/toolkit · 39 changes',
+      'service-1 · 41 changes',
+      'service-2 · 40 changes',
+      'service-4 · 38 changes',
+      'service-5 · 37 changes',
+    ]);
+  });
+
+  it('lights the network of a year of forty-two to the count its tally names', () => {
+    const story = storyOf('complex', COMPLEX_CASES.crowded);
+    const level = complex(story);
+    const play = playLevel(level, walkRoute(), 40);
+
+    expect({ counted: level.counted, total: story.copy.counter?.total, done: play.level.done }).toEqual({
+      counted: 14,
+      total: 14,
+      done: true,
+    });
   });
 
   it('lights the network at once for a reader with one project: no towers, nothing to count', () => {

@@ -58,6 +58,7 @@ const shares = (others: number, n: number) =>
 /** How much of the network's hum runs before any tower is linked: the home tower alone. */
 const IDLE = 0.2;
 const ROOF = 12;
+const READ_LIST = 5;
 
 export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place' | 'noun'>): Declared<ComplexLevel> => {
   const others = Math.max(0, story.place?.network?.towers ?? 0);
@@ -183,6 +184,7 @@ export const complex = (story: Pick<StoryLevel, 'id' | 'name' | 'place' | 'noun'
               top: PY - t.h - ROOF,
               reach: t.w / 2 + 4,
               ...(t.href && { href: t.href }),
+              ...(t.i >= READ_LIST && { unlisted: true }),
             });
         }
         if (t.on) {
