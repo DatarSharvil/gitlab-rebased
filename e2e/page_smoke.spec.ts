@@ -417,25 +417,22 @@ test.describe('every published page', () => {
     test.describe('on a screen shorter than Level select', () => {
       test.use({ viewport: { width: 1280, height: 600 } });
 
-      test('scrolls the list on its own, and neither the menu nor the page past its end', async ({ page }) => {
+      test('shows the last row and scrolls neither the list nor the page past its end', async ({ page }) => {
         await page.goto('/index.html#card', { waitUntil: 'load' });
         await footBelowTheStory(page);
         await page.getByRole('button', { name: 'Main menu' }).click();
         await menu(page).getByRole('button', { name: 'Level select' }).click();
         const list = page.locator('.gmenu-list');
-        const screen = page.locator('.start-screen');
-        const scrolled = (scroller: typeof list) => scroller.evaluate((element) => element.scrollTop);
 
         await page.keyboard.press('End');
-        expect(await scrolled(list), 'the list scrolled to its last row').toBeGreaterThan(0);
+        await expect(list.getByRole('button').last(), 'the last row is on screen').toBeInViewport({ ratio: 1 });
+        expect(await list.evaluate((element) => element.scrollTop), 'the list scrolled').toBe(0);
         expect(await documentScroll(page), 'the page scrolled to the last row').toBe(0);
 
         const box = (await list.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
-        const menuAt = await scrolled(screen);
         await wheelAt(page, box.x + box.width / 2, box.y + box.height / 2);
         await wheelAt(page, box.x + box.width / 2, box.y + box.height / 2);
-        expect(await scrolled(screen), 'the menu scrolled past the list’s end').toBe(menuAt);
-        expect(await documentScroll(page), 'the page scrolled past the list’s end').toBe(0);
+        expect(await documentScroll(page), 'the page scrolled past the menu’s end').toBe(0);
 
         await wheelAt(page, 40, 300);
         await wheelAt(page, 40, 300);
@@ -573,7 +570,7 @@ test.describe('every published page', () => {
       expect(await finished(), 'a link to the card plays nothing to finish').toEqual([]);
     });
 
-    test('names what a level is about in its row in level select, the line under the selected row', async ({
+    test('names what the selected level is about in its row and on the one line under level select', async ({
       page,
     }) => {
       await page.goto('/index.html#card', { waitUntil: 'load' });
@@ -582,17 +579,18 @@ test.describe('every published page', () => {
       const levelSelect = page.getByRole('navigation', { name: 'Level select' });
 
       const row = (number: string) => levelSelect.getByRole('button', { name: new RegExp(`^${number}`) });
-      const lineHeight = async (number: string) => (await row(number).locator('.about').boundingBox())?.height ?? 0;
+      const line = levelSelect.locator('.gmenu-about');
+      const listAt = async () => (await levelSelect.locator('ol').boundingBox())?.y;
+      const before = await listAt();
 
       for (const number of ['01', '02']) {
         await expect(row(number)).toBeFocused();
-        const about = (await row(number).locator('.about').textContent()) ?? '';
+        const about = (await line.textContent()) ?? '';
         expect(about).not.toBe('');
         await expect(row(number)).toHaveAccessibleName(new RegExp(`${about.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
-        expect(await lineHeight(number), 'the selected row shows its line').toBeGreaterThan(1);
         await page.keyboard.press('ArrowDown');
       }
-      expect(await lineHeight('01'), 'a row no longer selected hides its line').toBeLessThanOrEqual(1);
+      expect(await listAt(), 'the list stays where it was as the line changes').toBe(before);
     });
 
     test('plays on into Boot, announced, with no loader', async ({ page }) => {

@@ -35,10 +35,13 @@ export const letGoOfPointer = (event: Pick<MouseEvent, 'detail' | 'currentTarget
   if (event.detail > 0) (event.currentTarget as { blur?: () => void } | null)?.blur?.();
 };
 
+export const withModifier = (event: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'altKey'>) =>
+  event.ctrlKey || event.metaKey || event.altKey;
+
 export const controlFor = (
   event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'target'>,
 ): Control | undefined => {
-  if (event.ctrlKey || event.metaKey || event.altKey) return undefined;
+  if (withModifier(event)) return undefined;
   if (event.key === ' ' && ownsKeys(event.target)) return undefined;
   const control = controlOf(event.key);
   return (control === 'skip' || control === 'sound') && takesText(event.target) ? undefined : control;
@@ -48,7 +51,7 @@ const SCROLLING = new Set(['ArrowDown', 'PageDown', 'PageUp', 'Home', 'End']);
 
 export const scrollsThePage = (
   event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'target'>,
-): boolean => !(event.ctrlKey || event.metaKey || event.altKey) && SCROLLING.has(event.key) && !takesText(event.target);
+): boolean => !withModifier(event) && SCROLLING.has(event.key) && !takesText(event.target);
 
 export const PORTRAIT_TOUCH = '(orientation: portrait) and (pointer: coarse)';
 
