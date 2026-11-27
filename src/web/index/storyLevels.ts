@@ -41,7 +41,6 @@ import {
   privateClassCopy,
   STREAK_NAMED,
   stiltVillageCopy,
-  studioCopy,
   type Tallied,
   type TallyNouns,
   totalExchanges,
@@ -60,7 +59,6 @@ import {
 } from './levelObjects';
 import { inWords, type LevelCopyText, type Phrase, plural } from './phrases';
 import type { PrivateYearFacts } from './privateYear';
-import type { PlayedRoute, Route } from './runPlan';
 import { SAMPLE_YEAR, type SampleYear } from './sampleYears';
 import type { StoryFigures } from './storyFigures';
 
@@ -78,7 +76,6 @@ export type LevelId =
   | 'complex'
   | 'canal'
   | 'achievements'
-  | 'studio'
   | 'your-class';
 
 interface LevelBase {
@@ -165,7 +162,7 @@ export type StoryLevel = LevelBase &
 interface RunInfo {
   context: StoryContext;
   archetype: Archetype;
-  route: Route;
+  privateYear: boolean;
   total: number;
 }
 
@@ -178,7 +175,6 @@ interface LevelSpec<K extends keyof StoryFigures> {
   about: Said<K>;
   reads: readonly K[];
   has?: (figures: Pick<StoryFigures, K>) => boolean;
-  optional?: true;
   code?: (figures: Pick<StoryFigures, K>) => string;
   idle?: string;
   copy: (figures: Pick<StoryFigures, K>, run: RunInfo) => LevelCopy;
@@ -217,7 +213,6 @@ const bundled = (copy: LevelCopy, { bundles, unit }: Counted): LevelCopy => {
 };
 
 interface LevelBuilder {
-  shown: (figures: StoryFigures) => boolean;
   build: (figures: StoryFigures, run: RunInfo) => Omit<StoryLevel, 'hud'>;
 }
 
@@ -231,7 +226,6 @@ const said = <K extends keyof StoryFigures>(line: Said<K>, figures: Pick<StoryFi
   typeof line === 'string' ? line : line(figures);
 
 const level = <K extends keyof StoryFigures>(spec: LevelSpec<K>): LevelBuilder => ({
-  shown: (figures) => !spec.optional || (spec.has?.(read(figures, spec.reads)) ?? true),
   build: (figures, run) => {
     const own = read(figures, spec.reads);
     const has = spec.has?.(own) ?? true;
@@ -339,7 +333,6 @@ const talliesOf = (figures: ArchetypeFigures, { key, readOn }: Archetype): reado
 const CLASS_ABOUT = 'your type of contributor';
 
 const yourClass: LevelBuilder = {
-  shown: () => true,
   build: (figures, { archetype }) => {
     const own = read(figures, ARCHETYPE_READS);
     const tallies = talliesOf(own, archetype);
@@ -371,14 +364,13 @@ const boot = level({
   copy: (figures, run) => {
     const { context, total } = run;
     const profile = pageOn(context.instanceUrl, context.reader.username);
-    return run.route === 'private'
+    return run.privateYear
       ? privateBootCopy(context.reader.username, context.gitlabYear, total, profile)
       : bootCopy(context.reader.username, context.gitlabYear, total, bootClose(figures, run), profile);
   },
 });
 
 const dayOne = (facts: PrivateYearFacts): LevelBuilder => ({
-  shown: () => true,
   build: (_, { context }) => ({
     id: 'first-commit',
     name: 'Day one',
@@ -391,7 +383,6 @@ const dayOne = (facts: PrivateYearFacts): LevelBuilder => ({
 });
 
 const privateClass: LevelBuilder = {
-  shown: () => true,
   build: (_, { archetype }) => ({
     id: 'your-class',
     name: 'Your class',
@@ -468,28 +459,6 @@ const boardwalk = level({
       objects: { planks: { ...planks, ...monthLinesOf(monthly, planks, each) } },
       bundles: [{ per: planks.per, object: 'plank' }],
       unit: nounOf(count, each),
-    };
-  },
-});
-
-const studio = level({
-  id: 'studio',
-  name: 'The studio',
-  objective: 'Sign it off',
-  about: 'your approvals and designs',
-  reads: ['contributionsBy'],
-  has: ({ contributionsBy: { approved = 0, design = 0 } }) => approved > 0 || design > 0,
-  optional: true,
-  code: ({ contributionsBy: { approved = 0, design = 0 } }) =>
-    design > 0 ? `DSN/${padded(design)}` : `APR/${padded(approved)}`,
-  copy: ({ contributionsBy: { approved = 0, design = 0 } }) => studioCopy(approved, design),
-  objects: ({ contributionsBy: { approved = 0, design = 0 } }) => {
-    const stamps = objectsOf('stamp', approved);
-    const easels = objectsOf('easel', design);
-    return {
-      objects: { stamps, easels },
-      bundles: [design > 0 ? { per: easels.per, object: 'easel' } : { per: stamps.per, object: 'stamp' }],
-      unit: design > 0 ? plural(design, 'design') : plural(approved, 'approval'),
     };
   },
 });
@@ -835,10 +804,7 @@ const PLACES: readonly LevelBuilder[] = [
   workshop,
 ];
 
-const ROUTES: Record<PlayedRoute, readonly LevelBuilder[]> = {
-  code: [boot, firstCommit, ...PLACES, yourClass],
-  collaboration: [boot, firstCommit, boardwalk, glowWater, firstLight, duoBay, studio, ...PLACES.slice(4), yourClass],
-};
+const ROUTE: readonly LevelBuilder[] = [boot, firstCommit, ...PLACES, yourClass];
 
 const shownClause = (clause: readonly Phrase[]): boolean =>
   clause.every((phrase) => typeof phrase === 'string' || phrase.figure !== undefined);
@@ -863,25 +829,20 @@ interface Placed {
   sample?: true;
 }
 
-const numbered = (placed: readonly Placed[], archetype: Archetype, route: Route): StoryLevel[] => {
+const numbered = (placed: readonly Placed[], archetype: Archetype, privateYear: boolean): StoryLevel[] => {
   const total = placed.length;
   return placed.map(({ builder, figures, context, sample }, index) => {
-    const built = builder.build(figures, { context, archetype, route, total });
+    const built = builder.build(figures, { context, archetype, privateYear, total });
     const hud = { number: index + 1, total, ...(sample && { sample: SAMPLE_YEAR }) };
     return { ...built, copy: levelCopyShown(built.copy), hud } as StoryLevel;
   });
 };
 
-export const storyLevels = (
-  figures: StoryFigures,
-  context: StoryContext,
-  archetype: Archetype,
-  route: PlayedRoute,
-): StoryLevel[] =>
+export const storyLevels = (figures: StoryFigures, context: StoryContext, archetype: Archetype): StoryLevel[] =>
   numbered(
-    ROUTES[route].filter((builder) => builder.shown(figures)).map((builder) => ({ builder, figures, context })),
+    ROUTE.map((builder) => ({ builder, figures, context })),
     archetype,
-    route,
+    false,
   );
 
 export const privateYearLevels = (
@@ -899,5 +860,5 @@ export const privateYearLevels = (
       { builder: privateClass, figures, context },
     ],
     archetype,
-    'private',
+    true,
   );

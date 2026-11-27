@@ -140,14 +140,9 @@ describe('Beacons', () => {
     expect(storyOf('beacons', EDGE_CASES.nothingMerged).objects?.beacons).toEqual([]);
   });
 
-  it('labels each beacon of a collaboration year with the contributions made there', () => {
+  it('labels each beacon of a year with no merge with the contributions made there', () => {
     const { designer } = COLLABORATION_CASES;
-    const story = storyOf(
-      'beacons',
-      designer.figures,
-      { reader: designer.subject, gitlabYear: FIXTURE_YEAR },
-      'collaboration',
-    );
+    const story = storyOf('beacons', designer.figures, { reader: designer.subject, gitlabYear: FIXTURE_YEAR });
     const play = playLevel(beacons(story), walkRoute(), 60);
 
     expect(toasts(play)).toEqual(

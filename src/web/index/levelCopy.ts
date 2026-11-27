@@ -230,38 +230,6 @@ export const commentsCopy = (comments: number): LevelCopy => ({
   counter: { total: comments, unit: 'planks laid' },
 });
 
-const STAMPS = 'A stamp on the sheet for every approval you gave.';
-
-const EASELS = 'An easel for every design you put up.';
-
-export const studioCopy = (approvals: number, designs: number): LevelCopy => {
-  const approved = { figure: counted(approvals, 'approval') };
-  const designed = { figure: counted(designs, 'design') };
-  if (designs === 0)
-    return {
-      arrival: { headline: [{ ...approved, key: true }], body: [[STAMPS]] },
-      payoff: {
-        headline: [{ figure: approvals, key: true }, ` ${plural(approvals, 'sign-off')}`],
-        body: [[approvals === 1 ? 'It carries your yes.' : 'Every one of them carries your yes.']],
-      },
-      counter: { total: approvals, unit: 'stamped' },
-    };
-  return {
-    arrival: {
-      headline: [{ ...designed, key: true }, ...(approvals > 0 ? [', ', approved] : [])],
-      body: [[EASELS], ...(approvals > 0 ? [[STAMPS]] : [])],
-    },
-    payoff: {
-      headline: [{ figure: designs, key: true }, ` ${plural(designs, 'design')}, all hung`],
-      body: [
-        [designs === 1 ? 'Out where people could see it.' : 'Every one of them out where people could see it.'],
-        ...(approvals > 0 ? [[approved, ' stamped beside them.']] : []),
-      ],
-    },
-    counter: { total: designs, unit: 'hung' },
-  };
-};
-
 export const STREAK_NAMED = 3;
 
 const article = (count: number): string => (/^(8|11$|18$)/.test(String(count)) ? 'an' : 'a');
@@ -849,7 +817,6 @@ const UNCOUNTED: Record<UncountedPlace, LevelCopy> = {
     'The workshop is ready',
     'The reactors stand ready for the next award.',
   ),
-  studio: placed('The studio', 'Its easels hang the designs you put up.', 'The studio', 'Every easel stands ready.'),
 };
 
 export const uncountedCopy = (place: UncountedPlace): LevelCopy => UNCOUNTED[place];

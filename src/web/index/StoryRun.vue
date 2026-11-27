@@ -5,7 +5,7 @@ import { measure } from '../components/measure';
 import { pageHref } from '../components/sitePages';
 import type { YearAt } from '../components/yearMenu';
 import { useBoard } from '../sideQuest/bugRun/board';
-import { type DeepLink, deepLinkAcross, fromLoader } from './deepLink';
+import { type DeepLink, deepLinkOf, fromLoader } from './deepLink';
 import EndScreen from './EndScreen.vue';
 import { finishedRun } from './finishedRun';
 import './game/gameTokens.css';
@@ -28,7 +28,6 @@ import {
   beamedOut,
   createRun,
   flight,
-  leaveLevel,
   openMenu,
   pickLevel,
   type Run,
@@ -55,8 +54,8 @@ import {
 } from './game/wipe';
 import { useInvitation, useOwning } from './invitation';
 import LevelCard from './LevelCard.vue';
-import { leftLevel, levelKept, resumedAcross } from './leftLevel';
-import { type Journey, type RunPlan, routePlans, runPlan } from './runPlan';
+import { leftLevel, levelKept } from './leftLevel';
+import { runPlan } from './runPlan';
 import StartScreen from './StartScreen.vue';
 import StoryGame from './StoryGame.vue';
 import { soundSwitch } from './soundSwitch';
@@ -110,8 +109,7 @@ const stories = shallowRef<StoryLevel[]>([]);
 const skipped = ref(false);
 const finished = ref(false);
 
-const journey = ref<Journey>();
-const yearPlan = computed(() => runPlan(figures, context, journey.value));
+const yearPlan = computed(() => runPlan(figures, context));
 const reduced = useReducedMotion();
 
 const sounds = runnerSounds();
@@ -174,7 +172,7 @@ const arrivalAt = (index: number) => {
 
 const reached = (level: StoryLevel | undefined, index: number) => {
   const kept = level && levelKept(level.id, index, invitation.value !== undefined);
-  if (kept) leftHere.value.set(yearPlan.value.route, kept);
+  if (kept) leftHere.value.set(kept);
   else leftHere.value.remove();
 };
 
@@ -419,49 +417,19 @@ const keyDown = (event: KeyboardEvent) => {
   }
 };
 
-const load = () => {
+onMounted(() => {
   levels = yearPlan.value.levels;
   total.value = levels.length;
   runKits.value = runKitsOf(levels, yearPlan.value.context);
   stories.value = levels;
-  if (run) run.levels = levels.length;
-};
-
-const switchJourney = (to: Journey) => {
-  if (run?.phase !== 'start') return;
-  const resuming = leftAt.value !== undefined;
-  journey.value = to;
-  load();
-  if (run.held) handle(leaveLevel(run));
-  if (!resuming) return;
-  leftHere.value.remove();
-  leftAt.value = undefined;
-  pick(0);
-};
-
-const shownOn = (plan: RunPlan) => plan.levels.map(({ id }) => id);
-
-const linkOf = (hash: string): DeepLink | undefined => {
-  const routes = routePlans(figures, context);
-  const linked = deepLinkAcross(hash, routes.map(shownOn));
-  journey.value = linked && routes[linked.on]?.journey;
-  return linked?.to;
-};
-
-const resumedOn = (routes: readonly RunPlan[]) =>
-  resumedAcross(
-    leftHere.value.get(),
-    routes.map((plan) => ({ route: plan.route, shown: shownOn(plan) })),
+  linkedTo = deepLinkOf(
+    window.location.hash,
+    stories.value.map(({ id }) => id),
   );
-
-onMounted(() => {
-  linkedTo = linkOf(window.location.hash);
-  const routes = routePlans(figures, context);
-  const resumed = resumedOn(routes);
-  if (resumed && linkedTo === undefined) journey.value = routes[resumed.on]?.journey;
-  load();
   finished.value = finishedHere.value.has();
-  if (resumed && routes[resumed.on]?.journey === yearPlan.value.journey) leftAt.value = resumed.at;
+  const leftId = leftHere.value.get();
+  const left = stories.value.findIndex(({ id }) => id === leftId);
+  if (left >= 0) leftAt.value = left;
   const spent = fromLoader(window.location);
   if (spent !== undefined) history.replaceState(history.state, '', spent);
   const straightIn = spent !== undefined;
@@ -542,10 +510,7 @@ onUnmounted(() => {
       :left="leftAt !== undefined"
       :years="years"
       :board="board"
-      :journey="yearPlan.journey"
-      :journeys="yearPlan.journeys"
       @play="pick(0)"
-      @journey="switchJourney"
       @card="toCard"
       @level="pick"
       @resume="carryOn"

@@ -83,67 +83,6 @@ describe('the menu inside a level', () => {
   });
 });
 
-describe('Other journeys on the start screen', () => {
-  const journeysOf = (reader: Parameters<typeof menuOf>[0]) =>
-    menuOf(reader)
-      .find(({ choice }) => choice === 'journeys')
-      ?.submenu?.map(({ label }) => label);
-
-  it('follows Start, a single line whatever it opens', () => {
-    expect(labels({ visitor: false, finished: false, journeys: ['collaboration'] })).toEqual([
-      'Start',
-      'Other journeys',
-      'Dashboard',
-    ]);
-    expect(labels({ visitor: true, finished: false, journeys: ['collaboration'] })).toEqual([
-      'Start',
-      'Other journeys',
-      'Level select',
-      'Show the card',
-      'Bug run',
-      'Dashboard',
-    ]);
-  });
-
-  it.each([
-    ['the collaboration route, on the code route', ['collaboration'], ['Collaboration route']],
-    ['the code route, on the collaboration route', ['code'], ['Code route']],
-  ] as const)('opens %s', (_, journeys, opened) => {
-    expect(journeysOf({ visitor: false, finished: false, journeys })).toEqual(opened);
-  });
-
-  it.each([['the other route', ['collaboration'], 'Other journeys']] as const)('heads %s', (_, journeys, heading) => {
-    const opener = menuOf({ visitor: false, finished: false, journeys }).find(({ choice }) => choice === 'journeys');
-    expect(opener).toMatchObject({ label: 'Other journeys', heading });
-  });
-
-  it('is left out where it would open nothing', () => {
-    expect(labels({ visitor: false, finished: true, journeys: [] })).toEqual(
-      labels({ visitor: false, finished: true }),
-    );
-  });
-
-  it('follows Restart while a level waits to be continued, so a reader with a saved place still sees it', () => {
-    expect(labels({ visitor: false, finished: false, left: true, journeys: ['code'] })).toEqual([
-      'Continue',
-      'Restart',
-      'Other journeys',
-      'Dashboard',
-    ]);
-  });
-
-  it('is hidden while a level of the reader’s own year is paused', () => {
-    expect(labels({ visitor: false, finished: true, fromLevel: true, journeys: ['collaboration'] })).toEqual([
-      'Continue',
-      'Restart',
-      'Level select',
-      'Show your card',
-      'Bug run',
-      'Dashboard',
-    ]);
-  });
-});
-
 describe('the menu cursor', () => {
   it('moves down and up, and wraps around at either end', () => {
     expect([cursorAfter('ArrowDown', 0, 4), cursorAfter('ArrowDown', 3, 4)]).toEqual([1, 0]);

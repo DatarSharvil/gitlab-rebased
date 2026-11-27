@@ -1,23 +1,9 @@
-import { JOURNEY_NAMES, type Journey, type PlayedRoute } from './runPlan';
-
-export type MenuChoice =
-  | 'resume'
-  | 'play'
-  | 'journeys'
-  | 'journey'
-  | 'levels'
-  | 'card'
-  | 'bugRun'
-  | 'dashboard'
-  | 'startBugRun'
-  | 'leaderboard';
+export type MenuChoice = 'resume' | 'play' | 'levels' | 'card' | 'bugRun' | 'dashboard' | 'startBugRun' | 'leaderboard';
 
 export interface MenuItem {
   choice: MenuChoice;
   label: string;
-  heading?: string;
   submenu?: readonly MenuItem[];
-  journey?: Journey;
 }
 
 export interface MenuFor {
@@ -26,7 +12,6 @@ export interface MenuFor {
   fromLevel?: boolean;
   left?: boolean;
   board?: boolean;
-  journeys?: readonly Journey[];
 }
 
 const MOVES: Record<string, (at: number, last: number) => number> = {
@@ -51,41 +36,16 @@ const BUG_RUN_WITH_A_BOARD: readonly MenuItem[] = [
   { choice: 'leaderboard', label: 'Leaderboard' },
 ];
 
-const RESUMING: readonly MenuItem[] = [
-  { choice: 'resume', label: 'Continue' },
-  { choice: 'play', label: 'Restart' },
-];
+const leadOf = (resumes: boolean): MenuItem[] =>
+  resumes
+    ? [
+        { choice: 'resume', label: 'Continue' },
+        { choice: 'play', label: 'Restart' },
+      ]
+    : [{ choice: 'play', label: 'Start' }];
 
-const STARTING: readonly MenuItem[] = [{ choice: 'play', label: 'Start' }];
-
-const journeyNamed = (journey: PlayedRoute): string => JOURNEY_NAMES[journey];
-
-const otherJourneys = (journeys: readonly Journey[]): MenuItem[] => {
-  const routes = journeys.filter((journey): journey is PlayedRoute => journey !== 'private');
-  return routes.length === 0
-    ? []
-    : [
-        {
-          choice: 'journeys',
-          label: 'Other journeys',
-          heading: 'Other journeys',
-          submenu: routes.map((journey) => ({ choice: 'journey', label: journeyNamed(journey), journey })),
-        },
-      ];
-};
-
-export const menuOf = ({
-  visitor,
-  finished,
-  fromLevel = false,
-  left = false,
-  board = false,
-  journeys = [],
-}: MenuFor): MenuItem[] => {
-  const lead = [
-    ...(fromLevel || (left && !visitor) ? RESUMING : STARTING),
-    ...otherJourneys(fromLevel ? [] : journeys),
-  ];
+export const menuOf = ({ visitor, finished, fromLevel = false, left = false, board = false }: MenuFor): MenuItem[] => {
+  const lead = leadOf(fromLevel || (left && !visitor));
   return visitor || finished
     ? [
         ...lead,

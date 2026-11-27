@@ -68,7 +68,7 @@ const {
   profileHref = undefined,
 } = defineProps<{
   figures: EndCardSources & NextContributorLevelSources & ArchetypeFigures;
-  plan: Pick<RunPlan, 'route' | 'card' | 'picks' | 'archetype'>;
+  plan: Pick<RunPlan, 'privateYear' | 'card' | 'picks' | 'archetype'>;
   username: string;
   year: string;
   got?: number;
@@ -124,7 +124,7 @@ const tiles = computed(() =>
     collectibles,
   }),
 );
-const privateYear = computed(() => plan.route === 'private');
+const privateYear = computed(() => plan.privateYear);
 const actions = computed(() => endActionsOf(plan, invitation !== undefined));
 const offers = (action: EndAction) => actions.value.includes(action);
 const archOpen = ref(false);

@@ -24,7 +24,7 @@ export const levelMeta = (id: LevelId): Meta<LevelArgs> => ({
       gitlabYear: FIXTURE_YEAR,
       instanceUrl: FIXTURE_INSTANCE,
     };
-    const plan = runPlan(figures, context, parameters.journey);
+    const plan = runPlan(figures, context);
     const found = plan.levels.find((each) => each.id === id);
     if (!found) throw new Error(`these figures leave the ${id} level out of the run`);
     const story = seenBy(found, parameters.invitation !== undefined);
@@ -44,11 +44,6 @@ export const levelMeta = (id: LevelId): Meta<LevelArgs> => ({
 export const levelStory = (figures: StoryFigures, moment: Moment = 'payoff'): StoryObj<Meta<LevelArgs>> => ({
   args: { moment },
   parameters: { figures },
-});
-
-export const collaborationStory = (figures: StoryFigures, moment: Moment = 'payoff'): StoryObj<Meta<LevelArgs>> => ({
-  args: { moment },
-  parameters: { figures, journey: 'collaboration' },
 });
 
 export const readerStory = (

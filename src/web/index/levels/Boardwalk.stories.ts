@@ -1,6 +1,6 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { COLLABORATION_CASES, FIXTURES, MOMENT_CASES } from '../figureFixtures';
-import { collaborationStory, levelMeta, levelStory, visitorStory } from '../levelStorybook';
+import { levelMeta, levelStory, visitorStory } from '../levelStorybook';
 
 const meta = { title: 'Levels/Boardwalk', ...levelMeta('boardwalk') };
 
@@ -25,4 +25,4 @@ export const Visitor: Story = visitorStory(FIXTURES.guardian.figures);
 export const Moment: Story = levelStory(MOMENT_CASES.public);
 export const PrivateMoment: Story = levelStory(MOMENT_CASES.private);
 
-export const Collaboration: Story = collaborationStory(COLLABORATION_CASES.designer.figures);
+export const NoMerge: Story = levelStory(COLLABORATION_CASES.designer.figures);

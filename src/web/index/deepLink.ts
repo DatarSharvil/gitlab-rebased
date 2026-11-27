@@ -18,14 +18,3 @@ export const deepLinkOf = (hash: string, shown: readonly LevelId[]): DeepLink | 
   const index = shown.indexOf(id as LevelId);
   return index < 0 ? undefined : index;
 };
-
-export const deepLinkAcross = (
-  hash: string,
-  routes: readonly (readonly LevelId[])[],
-): { on: number; to: DeepLink } | undefined => {
-  for (const [on, shown] of routes.entries()) {
-    const to = deepLinkOf(hash, shown);
-    if (to !== undefined) return { on, to };
-  }
-  return undefined;
-};

@@ -1,6 +1,6 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { COLLABORATION_CASES, COMPLEX_CASES, FIXTURES, MOMENT_CASES } from '../figureFixtures';
-import { collaborationStory, levelMeta, levelStory } from '../levelStorybook';
+import { levelMeta, levelStory } from '../levelStorybook';
 
 const meta = { title: 'Levels/The complex', ...levelMeta('complex') };
 
@@ -24,4 +24,4 @@ export const IssuesAndComments: Story = levelStory(COMPLEX_CASES.linked);
 export const Moment: Story = levelStory(MOMENT_CASES.public);
 export const PrivateMoment: Story = levelStory(MOMENT_CASES.private);
 
-export const Collaboration: Story = collaborationStory(COLLABORATION_CASES.designer.figures);
+export const NoMerge: Story = levelStory(COLLABORATION_CASES.designer.figures);

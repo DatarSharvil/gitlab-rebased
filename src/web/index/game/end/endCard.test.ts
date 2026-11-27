@@ -91,12 +91,10 @@ describe('endCard', () => {
     expect(endCard(year(merged), GUARDIAN, 'reader', '2026', 'collaboration').tag).toBe('Steady hand');
   });
 
-  it('calls a reviewer with no merge and no streak on the collaboration route no quiet hand', () => {
+  it('calls a reviewer with no merge and no streak no quiet hand', () => {
     const { subject, figures } = COLLABORATION_CASES.approver;
     const unbroken = { ...figures, longestStreak: null };
-    expect(runPlan(unbroken, { reader: subject, gitlabYear: FIXTURE_YEAR }, 'collaboration').card.tag).toBe(
-      'Wide ranger',
-    );
+    expect(runPlan(unbroken, { reader: subject, gitlabYear: FIXTURE_YEAR }).card.tag).toBe('Wide ranger');
   });
 
   it('counts a collaboration year’s projects by its contributions, the projects Wide ranger is earned on', () => {

@@ -140,7 +140,7 @@ describe('The big climb', () => {
 
   it('raises the stones by contributions in a year with nothing merged', () => {
     const figures = EDGE_CASES.nothingMerged;
-    const levels = storyLevels(figures, STORY_CONTEXT, archetype(figures, 'code'), 'code');
+    const levels = storyLevels(figures, STORY_CONTEXT, archetype(figures, 'code'));
     expect(levels.find(({ id }) => id === 'big-climb')?.months).toEqual(figures.monthlyContributions);
   });
 
@@ -180,14 +180,9 @@ describe('The big climb', () => {
     expect(lift.cur).toBeLessThan(play.camY + H);
   });
 
-  it('reads each month of a collaboration year in contributions as the lift passes it', () => {
+  it('reads each month of a year with no merge in contributions as the lift passes it', () => {
     const { designer } = COLLABORATION_CASES;
-    const story = storyOf(
-      'big-climb',
-      designer.figures,
-      { reader: designer.subject, gitlabYear: FIXTURE_YEAR },
-      'collaboration',
-    );
+    const story = storyOf('big-climb', designer.figures, { reader: designer.subject, gitlabYear: FIXTURE_YEAR });
     const play = playLevel(bigClimb(story), liftRoute(), 40);
 
     expect(toasts(play)).toEqual(expect.arrayContaining(['Jan · 39 contributions', 'Sep · your peak']));

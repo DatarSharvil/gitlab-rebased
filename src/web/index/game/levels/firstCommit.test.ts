@@ -57,7 +57,7 @@ describe('First commit', () => {
 
   it('traces the first contribution of a year with nothing merged', () => {
     const figures = EDGE_CASES.nothingMerged;
-    const levels = storyLevels(figures, STORY_CONTEXT, archetype(figures, 'code'), 'code');
+    const levels = storyLevels(figures, STORY_CONTEXT, archetype(figures, 'code'));
     expect(levels.find(({ id }) => id === 'first-commit')?.name).toBe('First contribution');
   });
 });

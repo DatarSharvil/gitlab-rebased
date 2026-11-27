@@ -22,7 +22,6 @@ import { glowWater } from './levels/glowWater';
 import { glowWaterRoute } from './levels/glowWaterRoute';
 import { stiltVillage } from './levels/stiltVillage';
 import { stiltVillageRoute } from './levels/stiltVillageRoute';
-import { studio } from './levels/studio';
 import { walkRoute } from './levels/walkRoute';
 import { workshop } from './levels/workshop';
 import { yourClass } from './levels/yourClass';
@@ -38,7 +37,6 @@ export const LEVEL_PLANS: Record<LevelId, LevelPlan> = {
   boot: { build: boot, route: bootRoute },
   'first-commit': { build: firstCommit, route: firstCommitRoute },
   boardwalk: { build: boardwalk, route: boardwalkRoute },
-  studio: { build: studio, route: walkRoute },
   'glow-water': { build: glowWater, route: glowWaterRoute },
   'duo-bay': { build: duoBay, route: duoBayRoute },
   'first-light': { build: firstLight, route: firstLightRoute },

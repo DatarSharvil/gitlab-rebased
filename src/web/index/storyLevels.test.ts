@@ -18,7 +18,7 @@ import { LEVEL_PLANS, runKitsOf } from './game/levelPlans';
 import { playLevel } from './game/playLevel';
 import { counterLine } from './levelCopy';
 import { type LevelCopyText, linkRuns, type Phrase, shownCopy, spoken } from './phrases';
-import { onRoute, routePlans, runPlan } from './runPlan';
+import { runPlan } from './runPlan';
 import { type StoryFigures, storyFigures } from './storyFigures';
 import { type LevelId, type StoryLevel, seenBy, storyLevels } from './storyLevels';
 import { storyYear } from './storyYear';
@@ -108,7 +108,7 @@ describe('Boot', () => {
 });
 
 describe('a short run', () => {
-  const onTheCodeRoute = (figures: StoryFigures) => storyLevels(figures, context, archetype(figures, 'code'), 'code');
+  const onTheCodeRoute = (figures: StoryFigures) => storyLevels(figures, context, archetype(figures, 'code'));
   const run = onTheCodeRoute(EDGE_CASES.nothingMerged);
 
   it('plays the places it has nothing for, even after falling back from merges, with no figure', () => {
@@ -833,7 +833,7 @@ describe('Glow water’s buds', () => {
 });
 
 describe('a year with no merge', () => {
-  const { designer, approver } = COLLABORATION_CASES;
+  const { designer } = COLLABORATION_CASES;
 
   const planOf = ({ subject, figures }: StoryFixture) =>
     runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR });
@@ -841,14 +841,6 @@ describe('a year with no merge', () => {
   const placeOf = (year: StoryFixture, id: LevelId): StoryLevel => {
     const found = planOf(year).levels.find((level) => level.id === id);
     if (!found) throw new Error(`${id} is not in the run`);
-    return found;
-  };
-
-  const studioOf = ({ subject, figures }: StoryFixture): StoryLevel => {
-    const found = runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }, 'collaboration').levels.find(
-      (level) => level.id === 'studio',
-    );
-    if (!found) throw new Error('studio is not in the run');
     return found;
   };
 
@@ -892,21 +884,6 @@ describe('a year with no merge', () => {
       'The canal',
       'The workshop',
       'Your class',
-    ]);
-  });
-
-  it('keeps Duo bay straight after First light, The studio after it, in a collaboration year Duo reviewed', () => {
-    const reviewed = { ...designer, figures: { ...designer.figures, duoReviewedMRs: 3 } };
-    const ids = runPlan(
-      reviewed.figures,
-      { reader: reviewed.subject, gitlabYear: FIXTURE_YEAR },
-      'collaboration',
-    ).levels.map(({ id }) => id);
-    expect(ids.slice(ids.indexOf('first-light'), ids.indexOf('first-light') + 4)).toEqual([
-      'first-light',
-      'duo-bay',
-      'studio',
-      'stilt-village',
     ]);
   });
 
@@ -966,35 +943,6 @@ describe('a year with no merge', () => {
       planks: expect.objectContaining({ per: 10, count: 50, monthLines: [4, 7, 13, 17, 21, 25, 26, 29, 36, 41, 46] }),
     });
     expect(spoken(counterLine(boardwalk.copy.counter, 120))).toBe('120 of 500 comments, ten per plank');
-  });
-
-  it('leads The studio with designs where there are any, the approvals stamped beside them', () => {
-    const studio = studioOf(designer);
-    expect(studio.code).toBe('DSN/040');
-    expect(read(studio.copy.arrival)).toEqual([
-      '40 designs, 80 approvals',
-      'An easel for every design you put up.',
-      'A stamp on the sheet for every approval you gave.',
-    ]);
-    expect(read(studio.copy.payoff)).toEqual([
-      '40 designs, all hung',
-      'Every one of them out where people could see it.',
-      '80 approvals stamped beside them.',
-    ]);
-    expect(studio.objects).toEqual({ stamps: { per: 2, count: 40 }, easels: { per: 5, count: 8 } });
-    expect(studio.copy.counter).toEqual({ total: 40, unit: 'designs', per: 'five per easel' });
-  });
-
-  it('leads The studio with approvals in a year with no design', () => {
-    const studio = studioOf(approver);
-    expect(studio.code).toBe('APR/080');
-    expect(read(studio.copy.arrival)).toEqual(['80 approvals', 'A stamp on the sheet for every approval you gave.']);
-    expect(read(studio.copy.payoff)).toEqual(['80 sign-offs', 'Every one of them carries your yes.']);
-    expect(spoken(counterLine(studio.copy.counter, 20))).toBe('20 of 80 approvals, two per stamp');
-  });
-
-  it('leaves The studio out of a year with neither approvals nor designs', () => {
-    expect(() => studioOf(ROUTE_CASES.oneComment)).toThrow();
   });
 
   it('makes camp in the project with the most contributions', () => {
@@ -1100,12 +1048,7 @@ describe('a year with no merge', () => {
     ['artisan', 'designs', 'contributions'],
   ] as const)('tallies a %s by the two figures its collaboration signal was read from', (key, over, under) => {
     const reading = { key, title: 'The One', readOn: 'collaboration' } as const;
-    const { levels } = onRoute(
-      'collaboration',
-      designer.figures,
-      { reader: designer.subject, gitlabYear: FIXTURE_YEAR },
-      reading,
-    );
+    const levels = storyLevels(designer.figures, { reader: designer.subject, gitlabYear: FIXTURE_YEAR }, reading);
     const level = levels.find(({ id }) => id === 'your-class');
     expect(level?.id === 'your-class' && level.tallies?.map(({ noun }) => noun.many)).toEqual([over, under]);
   });
@@ -1119,12 +1062,7 @@ describe('a year with no merge', () => {
 
   const shareTally = (figures: StoryFigures, key: ArchetypeKey) => {
     const reading = { key, title: 'The One', readOn: 'collaboration' } as const;
-    const { levels } = onRoute(
-      'collaboration',
-      figures,
-      { reader: designer.subject, gitlabYear: FIXTURE_YEAR },
-      reading,
-    );
+    const levels = storyLevels(figures, { reader: designer.subject, gitlabYear: FIXTURE_YEAR }, reading);
     const level = levels.find(({ id }) => id === 'your-class');
     return level ? tally(level) : '';
   };
@@ -1339,18 +1277,17 @@ describe('what a level is about', () => {
     complex: true,
     canal: true,
     achievements: true,
-    studio: true,
     'your-class': true,
   };
   const years: StoryFixture[] = [
     ...[FIXTURES, ROUTE_CASES, COLLABORATION_CASES].flatMap(Object.values),
     ...[DUO_CASES, ACHIEVEMENT_CASES].flatMap(Object.values).map((figures) => ({ ...FIXTURES.guardian, figures })),
   ];
-  const played = years.flatMap(({ subject, figures }) =>
-    routePlans(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }).flatMap(({ levels }) => levels),
+  const played = years.flatMap(
+    ({ subject, figures }) => runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }).levels,
   );
 
-  it('says what every level is about, on both routes and in a private year', () => {
+  it('says what every level is about, in every year and in a private year', () => {
     expect(new Set(played.map(({ id }) => id))).toEqual(new Set(Object.keys(EVERY_LEVEL)));
     expect(played.filter(({ about }) => about.trim() === '').map(({ name }) => name)).toEqual([]);
   });

@@ -136,7 +136,7 @@ describe('The complex', () => {
 
   it('links the projects of a year with nothing merged by its contributions', () => {
     const figures = EDGE_CASES.nothingMerged;
-    const levels = storyLevels(figures, STORY_CONTEXT, archetype(figures, 'code'), 'code');
+    const levels = storyLevels(figures, STORY_CONTEXT, archetype(figures, 'code'));
     expect(levels.find(({ id }) => id === 'complex')?.noun).toEqual(expect.objectContaining({ one: 'contribution' }));
   });
 });

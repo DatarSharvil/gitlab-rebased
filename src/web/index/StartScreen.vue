@@ -15,7 +15,6 @@ import { padded } from './game/levelText';
 import { type Invitation, pillOf } from './invitation';
 import PlayYourOwn from './PlayYourOwn.vue';
 import { pageSound } from './pageSound';
-import { JOURNEY_NAMES, type Journey } from './runPlan';
 import { cursorAfter, focusAfter, type MenuChoice, menuOf } from './startMenu';
 import type { StoryLevel } from './storyLevels';
 
@@ -31,8 +30,6 @@ const {
   left = false,
   years = undefined,
   board = undefined,
-  journey = undefined,
-  journeys = [],
 } = defineProps<{
   levels: readonly StoryLevel[];
   dashboardHref: string;
@@ -45,30 +42,14 @@ const {
   left?: boolean;
   years?: readonly YearAt[];
   board?: Board;
-  journey?: Journey;
-  journeys?: readonly Journey[];
 }>();
 
-const emit = defineEmits<{ play: []; journey: [journey: Journey]; card: []; level: [index: number]; resume: [] }>();
+const emit = defineEmits<{ play: []; card: []; level: [index: number]; resume: [] }>();
 
 const menu = computed(() =>
-  menuOf({
-    visitor: invitation !== undefined,
-    finished,
-    fromLevel,
-    left,
-    board: board !== undefined,
-    journeys,
-  }),
+  menuOf({ visitor: invitation !== undefined, finished, fromLevel, left, board: board !== undefined }),
 );
-const routeNamed = computed(() =>
-  journey && journey !== 'private' && journeys.length > 0 ? JOURNEY_NAMES[journey].toLowerCase() : undefined,
-);
-const routeTag = computed(() => (routeNamed.value ? ` · ${routeNamed.value}` : ''));
-const routeSaid = computed(() => (routeNamed.value ? ` on the ${routeNamed.value}` : ''));
 const bugRunMenu = computed(() => menu.value.find(({ choice }) => choice === 'bugRun')?.submenu);
-const journeysItem = computed(() => menu.value.find(({ choice }) => choice === 'journeys'));
-const journeysMenu = computed(() => journeysItem.value?.submenu);
 const pill = computed(() => pillOf(invitation, 'start'));
 const yearMenu = computed(() => years && yearMenuOf(years, year, { gatherAnother: owned }));
 const hrefs = computed(
@@ -78,7 +59,7 @@ const hrefs = computed(
   }),
 );
 
-const view = ref<'menu' | 'levels' | 'bugRunMenu' | 'journeysMenu' | 'bugRun'>('menu');
+const view = ref<'menu' | 'levels' | 'bugRunMenu' | 'bugRun'>('menu');
 
 const sound = pageSound();
 /** The gate's track plays under the menus. Bug run, opened from here, has its own track and its own sound control. */
@@ -132,8 +113,6 @@ const pick = (index: number) => {
 const CHOSEN: Record<MenuChoice, () => unknown> = {
   resume: () => emit('resume'),
   play,
-  journeys: () => showing('journeysMenu', FIRST_ROW),
-  journey: () => undefined,
   levels: () => showing('levels', FIRST_ROW),
   card: () => {
     measure('story_start', { from: 'card' });
@@ -145,17 +124,11 @@ const CHOSEN: Record<MenuChoice, () => unknown> = {
   leaderboard: () => undefined,
 };
 
-const OPENS: ReadonlySet<MenuChoice> = new Set(['levels', 'bugRun', 'journeys']);
+const OPENS: ReadonlySet<MenuChoice> = new Set(['levels', 'bugRun']);
 
 const choose = (choice: MenuChoice) => {
   sound.play(OPENS.has(choice) && (choice !== 'bugRun' || bugRunMenu.value) ? GATE.opened : GATE.enter);
   void CHOSEN[choice]();
-};
-
-const takeJourney = (to: Journey) => {
-  sound.play(GATE.enter);
-  emit('journey', to);
-  void backTo('journeys');
 };
 
 interface Row {
@@ -186,14 +159,6 @@ const submenu = computed((): { title: string; from: MenuChoice; rows: Row[] } | 
       chosen: () => choose(choice),
     }));
     return { title: 'Bug run', from: 'bugRun', rows };
-  }
-  if (view.value === 'journeysMenu') {
-    const rows = (journeysMenu.value ?? []).map(({ label, journey: to }) => ({
-      key: label,
-      label,
-      chosen: () => to && takeJourney(to),
-    }));
-    return { title: journeysItem.value?.heading ?? 'Other journeys', from: 'journeys', rows };
   }
   return undefined;
 });
@@ -263,10 +228,10 @@ onUnmounted(() => sound.leave());
 
       <div class="stage">
         <p class="tags" aria-hidden="true">
-          <span>RB{{ year.slice(-2) }} · {{ levels.length }} levels{{ routeTag }}</span><span>@{{ username }}</span>
+          <span>RB{{ year.slice(-2) }} · {{ levels.length }} levels</span><span>@{{ username }}</span>
         </p>
         <h1 id="starth" class="word"><i class="chip" aria-hidden="true"></i>Rebased</h1>
-        <p class="gl-sr-only">@{{ username }}'s {{ year }}, {{ levels.length }} levels{{ routeSaid }}</p>
+        <p class="gl-sr-only">@{{ username }}'s {{ year }}, {{ levels.length }} levels</p>
 
         <nav ref="nav" class="gmenu" :aria-label="submenu?.title ?? 'Main menu'" @keydown="moved">
           <template v-if="!submenu">

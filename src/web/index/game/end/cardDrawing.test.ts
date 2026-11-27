@@ -52,10 +52,10 @@ describe('bannerDrawing', () => {
     expect(written).toContain('people you built with');
   });
 
-  it('draws a collaboration card’s comments, approvals and the people the reader worked with', () => {
+  it('draws the card of a year with no merge by its comments, approvals and the people the reader worked with', () => {
     const designer = COLLABORATION_CASES.designer;
     const context = { reader: designer.subject, gitlabYear: FIXTURE_YEAR };
-    const { card: worked, picks } = runPlan(designer.figures, context, 'collaboration');
+    const { card: worked, picks } = runPlan(designer.figures, context);
     const banner = texts(bannerDrawing(worked, picks, measure).ops).join('|');
     const drawn = texts(cardDrawing(worked, picks, measure).ops).join('|');
 

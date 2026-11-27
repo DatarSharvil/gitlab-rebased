@@ -56,9 +56,9 @@ export const dashboardLayout = (
   const sources = { ...story, username: userInfo.username, joinedAt: userInfo.joinedAt };
   const figures = storyFigures(storyYear(sources, year, capabilities));
   const context = { reader: userInfo, gitlabYear: year };
-  const { route, card, archetype } = runPlan(figures, context);
+  const { privateYear, card, archetype } = runPlan(figures, context);
   const archetypes = { ...archetypePanel(figures, archetype.readOn), yours: archetype.key };
-  if (route !== 'private') return { sections: SECTIONS, yourYear: null, archetypes };
+  if (!privateYear) return { sections: SECTIONS, yourYear: null, archetypes };
 
   const { joined, yearOnGitLab, award } = privateYearFacts(figures, context);
   const awarded = achievements ? achievementsOf(itemised(awardsOfTheYear(achievements, year))) : [];

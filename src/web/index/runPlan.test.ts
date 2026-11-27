@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { deepLinkAcross } from './deepLink';
 import {
   COLLABORATION_CASES,
   FIXTURE_INSTANCE,
@@ -10,11 +9,10 @@ import {
   type StoryFixture,
 } from './figureFixtures';
 import { type LevelCopyText, shownCopy, spoken } from './phrases';
-import { type Journey, routePlans, runPlan } from './runPlan';
+import { runPlan } from './runPlan';
 import type { StoryLevel } from './storyLevels';
 
-const planOf = ({ subject, figures }: StoryFixture, journey?: Journey) =>
-  runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }, journey);
+const planOf = ({ subject, figures }: StoryFixture) => runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR });
 
 const read = (copy: LevelCopyText | undefined): string[] => {
   if (!copy) return [];
@@ -25,7 +23,7 @@ const read = (copy: LevelCopyText | undefined): string[] => {
 const tally = (level: StoryLevel): string =>
   (level.copy.tally ?? []).map((clause) => spoken(shownCopy({ headline: clause, body: [] }).headline)).join(' · ');
 
-describe('the route a year takes', () => {
+describe('the year a run plays', () => {
   it.each([
     ['a designer with two typo-fix merges', ROUTE_CASES.designer],
     ['a product manager with no merge', ROUTE_CASES.productManager],
@@ -35,48 +33,15 @@ describe('the route a year takes', () => {
     ['a newcomer with 1 merge, 40 comments and an issue', ROUTE_CASES.newcomer],
     ['a year with one public comment', ROUTE_CASES.oneComment],
     ['a designer with no merge', COLLABORATION_CASES.designer],
-  ])('plays main’s journey, the code route, for %s', (_, year) => {
-    expect(planOf(year).route).toBe('code');
+  ])('is the reader’s own for %s', (_, year) => {
+    expect(planOf(year)).toMatchObject({ privateYear: false, context: { reader: year.subject } });
   });
 
   it.each([
     ['a year with nothing public', ROUTE_CASES.private],
     ['a year with nothing public but an award', ROUTE_CASES.privateAwarded],
-  ])('plays the private year for %s', (_, year) => {
-    expect(planOf(year).route).toBe('private');
-  });
-
-  it.each([
-    ['a designer with two typo-fix merges', ROUTE_CASES.designer],
-    ['a product manager with no merge', ROUTE_CASES.productManager],
-    ['a maintainer with 10 merges and 500 comments', ROUTE_CASES.reviewer],
-    ['an engineer half code and half comments', ROUTE_CASES.halfAndHalf],
-    ['a community contributor with 3 merges', ROUTE_CASES.community],
-    ['a newcomer with 1 merge, 40 comments and an issue', ROUTE_CASES.newcomer],
-    ['a year with one public comment', ROUTE_CASES.oneComment],
-  ])('offers %s the collaboration route, having a collaboration', (_, year) => {
-    expect(planOf(year).journeys).toEqual(['collaboration']);
-  });
-
-  it.each([
-    ['a code year with no collaboration', FIXTURES.guardian],
-    ['a year with nothing public', ROUTE_CASES.private],
-  ])('offers %s no collaboration route', (_, year) => {
-    expect(planOf(year).journeys).not.toContain('collaboration');
-  });
-
-  it('plays the collaboration route where it is asked for, offering the code route back', () => {
-    const year = ROUTE_CASES.productManager;
-    expect(planOf(year, 'collaboration')).toMatchObject({ route: 'collaboration', journeys: ['code'] });
-    expect(planOf(year, 'code')).toEqual(planOf(year));
-  });
-
-  it.each([
-    ['a code year with no collaboration', FIXTURES.guardian, 'collaboration'],
-    ['a year with nothing public', ROUTE_CASES.private, 'collaboration'],
-    ['a year with public work', ROUTE_CASES.designer, 'private'],
-  ] as const)('plays %s its own default where asked for a journey it is not offered', (_, year, journey) => {
-    expect(planOf(year, journey)).toEqual(planOf(year));
+  ])('is the private year for %s', (_, year) => {
+    expect(planOf(year).privateYear).toBe(true);
   });
 });
 
@@ -214,18 +179,6 @@ describe('the archetype a year reads as', () => {
     expect(planOf(year).archetype.readOn).toBe('code');
   });
 
-  it.each([
-    ['a maintainer with 10 merges, 160 approvals and 500 comments', ROUTE_CASES.reviewer],
-    ['an engineer half code and half comments', ROUTE_CASES.halfAndHalf],
-  ])('keeps the archetype of %s on the collaboration route, in Your class and on the card', (_, year) => {
-    const { archetype } = planOf(year);
-    const other = planOf(year, 'collaboration');
-
-    expect(other.archetype).toEqual(archetype);
-    expect(other.levels.find(({ id }) => id === 'your-class')).toMatchObject({ archetype });
-    expect(other.card.archetype).toBe(archetype.key);
-  });
-
   it('reads a code year that leans below typical on every signal as the Artisan, not its least negative lean', () => {
     const slowAndLarge = {
       ...FIXTURES.guardian,
@@ -241,7 +194,7 @@ describe('the archetype a year reads as', () => {
         activeDays: 300,
       },
     };
-    expect(planOf(slowAndLarge)).toMatchObject({ route: 'code', archetype: { title: 'The Artisan' } });
+    expect(planOf(slowAndLarge)).toMatchObject({ privateYear: false, archetype: { title: 'The Artisan' } });
   });
 
   it.each([
@@ -263,12 +216,12 @@ describe('the archetype a year reads as', () => {
   });
 });
 
-describe('the card a route draws', () => {
-  it('puts comments, approvals and people on the card of a collaboration route by default', () => {
-    expect(planOf(COLLABORATION_CASES.designer, 'collaboration').picks).toEqual(['comments', 'approvals', 'people']);
+describe('the card a year draws', () => {
+  it('puts comments, approvals and people on the card of a year read on collaboration signals by default', () => {
+    expect(planOf(COLLABORATION_CASES.designer).picks).toEqual(['comments', 'approvals', 'people']);
   });
 
-  it('puts merge requests, reviews and people on the card of a code route by default', () => {
+  it('puts merge requests, reviews and people on the card of a year read on code signals by default', () => {
     expect(planOf(FIXTURES.guardian).picks).toEqual(['mrs', 'reviews', 'people']);
   });
 
@@ -286,29 +239,18 @@ describe('the card a route draws', () => {
   it.each([
     ['a product manager with no merge', ROUTE_CASES.productManager, ['comments', 'approvals', 'contrib']],
     ['a year of 700 comments and no merge', ROUTE_CASES.commenter, ['comments', 'approvals', 'people']],
-  ] as const)(
-    'draws the card of %s, read on collaboration signals, by them on main’s journey too',
-    (_, year, picks) => {
-      const plan = planOf(year);
-      expect(plan).toMatchObject({ route: 'code', archetype: { readOn: 'collaboration' } });
-      expect(plan.picks).toEqual(picks);
-      expect(plan.card.monthly).toEqual({ of: 'contributions', counts: year.figures.monthlyContributions });
-      expect(plan.card.stats.projects).toBe(year.figures.projectContributions.length);
-    },
-  );
+  ] as const)('draws the card of %s by the collaboration signals it is read on', (_, year, picks) => {
+    const plan = planOf(year);
+    expect(plan).toMatchObject({ privateYear: false, archetype: { readOn: 'collaboration' } });
+    expect(plan.picks).toEqual(picks);
+    expect(plan.card.monthly).toEqual({ of: 'contributions', counts: year.figures.monthlyContributions });
+    expect(plan.card.stats.projects).toBe(year.figures.projectContributions.length);
+  });
 
   it('tags a year of 700 comments, many approvals and no merge for its approvals, calling it no quiet hand', () => {
     const { subject, figures } = ROUTE_CASES.commenter;
     const unbroken = { ...figures, longestStreak: null };
     expect(runPlan(unbroken, { reader: subject, gitlabYear: FIXTURE_YEAR }).card.tag).toBe('Trusted approver');
-  });
-
-  it.each([
-    ['read on collaboration signals', ROUTE_CASES.productManager],
-    ['read on code signals', ROUTE_CASES.halfAndHalf],
-  ])('draws the same card for a year %s on either route', (_, year) => {
-    expect(planOf(year, 'collaboration').card).toEqual(planOf(year).card);
-    expect(planOf(year, 'collaboration').picks).toEqual(planOf(year).picks);
   });
 
   it('keeps main’s card for a year read on code signals', () => {
@@ -325,27 +267,11 @@ describe('the card a route draws', () => {
     expect(planOf(year).card.stats).toMatchObject(counts);
   });
 
-  it('charts a collaboration route’s card by its contributions each month', () => {
-    const { card } = planOf(COLLABORATION_CASES.designer, 'collaboration');
+  it('charts the card of a year read on collaboration signals by its contributions each month', () => {
+    const { card } = planOf(COLLABORATION_CASES.designer);
     expect(card.readOn).toBe('collaboration');
     expect(card.monthly?.of).toBe('contributions');
     expect(card.monthly?.counts.reduce((sum, count) => sum + count, 0)).toBe(654);
-  });
-});
-
-describe('the two routes of the same year', () => {
-  it('plays a designer’s year by default on the code route’s places', () => {
-    const plan = planOf(ROUTE_CASES.designer);
-
-    expect(plan.levels.map(({ name }) => name)).toContain('First commit');
-    expect(plan.levels.map(({ id }) => id)).not.toContain('studio');
-    expect(plan.picks).toEqual(['comments', 'approvals', 'contrib']);
-  });
-
-  it('plays the collaboration route on its own places', () => {
-    const plan = planOf(ROUTE_CASES.designer, 'collaboration');
-
-    expect(plan.levels.map(({ id }) => id)).toContain('studio');
   });
 });
 
@@ -480,28 +406,5 @@ describe('a private year', () => {
     ['a collaboration year', ROUTE_CASES.productManager],
   ])('puts no facts on the card of %s', (_, year) => {
     expect(planOf(year).card.facts).toBeUndefined();
-  });
-});
-
-describe('the routes a year can be linked to or resumed on', () => {
-  const routesOf = ({ subject, figures }: StoryFixture) =>
-    routePlans(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }).map(({ journey }) => journey);
-
-  it.each([
-    ['a year offered the collaboration route', ROUTE_CASES.halfAndHalf, ['code', 'collaboration']],
-    ['a code year with no collaboration', FIXTURES.guardian, ['code']],
-    ['a private year, its samples left out', ROUTE_CASES.private, ['private']],
-  ] as const)('are the default and the other route of %s', (_, year, journeys) => {
-    expect(routesOf(year)).toEqual(journeys);
-  });
-
-  it.each([
-    ['onto the collaboration route of a year offered it', ROUTE_CASES.designer, 1],
-    ['nowhere for a year not offered it', FIXTURES.guardian, undefined],
-    ['nowhere for a private year, its samples having no place to link to', ROUTE_CASES.private, undefined],
-  ] as const)('link The studio %s', (_, { subject, figures }, on) => {
-    const routes = routePlans(figures, { reader: subject, gitlabYear: FIXTURE_YEAR });
-    const shown = routes.map(({ levels }) => levels.map(({ id }) => id));
-    expect(deepLinkAcross('#studio', shown)?.on).toBe(on);
   });
 });
