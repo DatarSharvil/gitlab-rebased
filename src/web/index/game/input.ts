@@ -44,6 +44,12 @@ export const controlFor = (
   return (control === 'skip' || control === 'sound') && takesText(event.target) ? undefined : control;
 };
 
+const SCROLLING = new Set(['ArrowDown', 'PageDown', 'PageUp', 'Home', 'End']);
+
+export const scrollsThePage = (
+  event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'target'>,
+): boolean => !(event.ctrlKey || event.metaKey || event.altKey) && SCROLLING.has(event.key) && !takesText(event.target);
+
 export const PORTRAIT_TOUCH = '(orientation: portrait) and (pointer: coarse)';
 
 export const COARSE = '(pointer: coarse)';

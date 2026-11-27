@@ -682,6 +682,7 @@ onUnmounted(() => {
   place-items: center;
   align-items: start;
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 5vh 24px;
   background: #050408;
   opacity: 0;

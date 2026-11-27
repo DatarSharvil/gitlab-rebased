@@ -404,6 +404,78 @@ test.describe('every published page', () => {
       }).toPass({ timeout: 20_000 });
     };
 
+    const documentScroll = (page: Page) =>
+      page.evaluate(() => Math.max(document.scrollingElement?.scrollTop ?? 0, document.body.scrollTop));
+
+    // The service's cookie preferences button is in the foot slot, which a published page leaves empty.
+    const footBelowTheStory = (page: Page) =>
+      page.evaluate(() =>
+        document.body.append(Object.assign(document.createElement('div'), { style: 'height: 40px' })),
+      );
+
+    const wheelAt = async (page: Page, x: number, y: number) => {
+      await page.mouse.move(x, y);
+      await page.mouse.wheel(0, 3_000);
+      await page.waitForTimeout(200);
+    };
+
+    test.describe('on a screen shorter than Level select', () => {
+      test.use({ viewport: { width: 1280, height: 600 } });
+
+      test('scrolls the list on its own, and neither the menu nor the page past its end', async ({ page }) => {
+        await page.goto('/index.html#card', { waitUntil: 'load' });
+        await footBelowTheStory(page);
+        await page.getByRole('button', { name: 'Main menu' }).click();
+        await menu(page).getByRole('button', { name: 'Level select' }).click();
+        const list = page.locator('.gmenu-list');
+        const screen = page.locator('.start-screen');
+        const scrolled = (scroller: typeof list) => scroller.evaluate((element) => element.scrollTop);
+
+        await page.keyboard.press('End');
+        expect(await scrolled(list), 'the list scrolled to its last row').toBeGreaterThan(0);
+        expect(await documentScroll(page), 'the page scrolled to the last row').toBe(0);
+
+        const box = (await list.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+        const menuAt = await scrolled(screen);
+        await wheelAt(page, box.x + box.width / 2, box.y + box.height / 2);
+        await wheelAt(page, box.x + box.width / 2, box.y + box.height / 2);
+        expect(await scrolled(screen), 'the menu scrolled past the list’s end').toBe(menuAt);
+        expect(await documentScroll(page), 'the page scrolled past the list’s end').toBe(0);
+
+        await wheelAt(page, 40, 300);
+        await wheelAt(page, 40, 300);
+        await page.keyboard.press('PageDown');
+        expect(await documentScroll(page), 'the page scrolled beside the list').toBe(0);
+        expect((await page.locator('.story-run').boundingBox())?.y, 'the story moved up the screen').toBe(0);
+      });
+    });
+
+    test('keeps the page still on the main menu and the card, whatever scrolls them', async ({ page }) => {
+      await page.goto('/index.html#card', { waitUntil: 'load' });
+      await footBelowTheStory(page);
+      await expect(page.getByRole('button', { name: 'Main menu' })).toBeVisible();
+
+      await wheelAt(page, 640, 360);
+      await page.keyboard.press('End');
+      expect(await documentScroll(page), 'the card scrolled the page').toBe(0);
+
+      await page.getByRole('button', { name: 'Main menu' }).click();
+      await wheelAt(page, 640, 360);
+      await wheelAt(page, 40, 360);
+      expect(await documentScroll(page), 'the main menu scrolled the page').toBe(0);
+    });
+
+    test('moves only the game on ↓, the paging keys and the wheel during a level', async ({ page }) => {
+      await started(page);
+      await footBelowTheStory(page);
+      await page.mouse.click(640, 200);
+
+      for (const key of ['ArrowDown', 'PageDown', 'End', 'Space']) await page.keyboard.press(key);
+      await wheelAt(page, 640, 360);
+
+      expect(await documentScroll(page)).toBe(0);
+    });
+
     test('opens on a start screen with Start focused, and only the dashboard beside it before the card', async ({
       page,
     }) => {
@@ -643,6 +715,10 @@ test.describe('every published page', () => {
 
       await expect(page).toHaveURL(/dashboard/);
       await expect(viewport).not.toHaveAttribute('content', /viewport-fit=cover/);
+      await expect(filterButtons(page)).toHaveCount(6);
+      await page.mouse.move(640, 400);
+      await page.mouse.wheel(0, 600);
+      await expect.poll(() => page.evaluate(() => document.body.scrollTop), 'the dashboard scrolls').toBeGreaterThan(0);
     });
   });
 
@@ -659,6 +735,40 @@ test.describe('every published page', () => {
       await expect(page.locator('.end.leaving')).toBeAttached();
       expect(await page.locator('.end.leaving .fol').count(), 'the end screen claims a run complete').toBe(0);
       await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeFocused();
+    });
+
+    test('holds the level to the top of the screen through a wipe, and the page still', async ({ page }) => {
+      await page.goto('/index.html', { waitUntil: 'load' });
+      await page.getByRole('button', { name: 'Start', exact: true }).press('Enter');
+      const skip = page.getByRole('button', { name: 'Skip level', exact: true });
+      await expect(skip).toBeVisible();
+      await page.evaluate(() => {
+        const worst = { scrolled: 0, top: 0, below: 0, wiped: false };
+        Reflect.set(window, 'worst', worst);
+        const watch = () => {
+          const run = document.querySelector('.story-run');
+          worst.wiped ||= run?.classList.contains('wiping') ?? false;
+          worst.scrolled = Math.max(worst.scrolled, document.scrollingElement?.scrollTop ?? 0, document.body.scrollTop);
+          worst.top = Math.max(worst.top, Math.abs(run?.getBoundingClientRect().top ?? 0));
+          worst.below = Math.max(worst.below, document.body.scrollHeight - innerHeight);
+          requestAnimationFrame(watch);
+        };
+        watch();
+      });
+
+      const level = page.locator('.caption .eyebrow i');
+      await expect(async () => {
+        if ((await level.textContent()) !== '02') await skip.click({ timeout: 1_000 });
+        await expect(level).toHaveText('02', { timeout: 1_000 });
+      }).toPass({ timeout: 20_000 });
+      await expect(page.locator('.story-run')).not.toContainClass('wiping');
+
+      expect(await page.evaluate(() => Reflect.get(window, 'worst'))).toEqual({
+        scrolled: 0,
+        top: 0,
+        below: 0,
+        wiped: true,
+      });
     });
   });
 

@@ -22,6 +22,9 @@ const props = defineProps<{
   years?: readonly YearAt[];
 }>();
 
+// Astro hands a component its page's style scope, whose `.spread` would then match the run's own.
+defineOptions({ inheritAttrs: false });
+
 const figures = computed(() => {
   const sources = { ...props, username: props.reader.username, joinedAt: props.reader.joinedAt };
   return storyFigures(storyYear(sources, props.gitlabYear, props.capabilities), readerTimeZone());

@@ -57,6 +57,7 @@
 .gmenu-list {
   max-height: min(42vh, 400px);
   overflow: auto;
+  overscroll-behavior: contain;
   margin: 4px 24px 0;
   padding: 0;
   border-top: 1px solid var(--fg3);

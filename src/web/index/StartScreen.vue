@@ -347,6 +347,7 @@ onUnmounted(() => sound.leave());
   inset: 0;
   z-index: 13;
   overflow: auto;
+  overscroll-behavior: contain;
   background: #0f0e13;
   color: var(--fg);
   font-family: var(--f-mono);

@@ -1,3 +1,23 @@
 <button type="button" id="ot-sdk-btn" class="ot-sdk-show-settings" transition:persist="ot-sdk-btn">
   Cookie Settings
 </button>
+
+<style>
+  :global(html.edge-to-edge) #ot-sdk-btn.ot-sdk-show-settings {
+    display: block;
+    margin: 0;
+    padding: 4px 6px;
+    border: 0;
+    background: rgba(15, 14, 19, 0.8);
+    color: rgba(247, 247, 245, 0.62);
+    font:
+      500 11px / 1 "GitLab Mono",
+      ui-monospace,
+      monospace;
+    letter-spacing: 0.06em;
+  }
+
+  :global(html.edge-to-edge) #ot-sdk-btn.ot-sdk-show-settings:hover {
+    color: #f7f7f5;
+  }
+</style>

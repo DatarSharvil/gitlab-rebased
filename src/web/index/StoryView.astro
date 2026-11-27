@@ -114,7 +114,8 @@ const { left, top, width } = CARD_MOTION.livePosition;
     }
   }
 
-  :global(#container:has(.story-run.in-level) .bleed-controls) {
+  :global(#container:has(.story-run.in-level) .bleed-controls),
+  :global(body:has(.story-run.in-level) #page-foot) {
     visibility: hidden;
   }
 </style>
