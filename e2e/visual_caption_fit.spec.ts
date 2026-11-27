@@ -36,10 +36,12 @@ for (const { name, use } of VIEWPORTS) {
     test.use({ ...use, reducedMotion: 'reduce' });
 
     for (const id of stories) {
-      test(`${id} keeps the caption's list off the runner, its collectible, landmarks and toast`, async ({ page }) => {
+      test(`${id} keeps the caption's list off the runner, its collectible, toast, tips and shown labels`, async ({
+        page,
+      }) => {
         await page.goto(`/after/storybook/iframe.html?id=${id}&viewMode=story`);
         await page.locator('.caption').waitFor({ state: 'attached' });
-        const { plates, clear } = await page.evaluate(async (key) => {
+        const { plates, clear, labels } = await page.evaluate(async (key) => {
           await Promise.all([...document.fonts].map((face) => face.load()));
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
           const frame = document.querySelector('.story-game')?.getBoundingClientRect();
@@ -57,14 +59,17 @@ for (const { name, use } of VIEWPORTS) {
           const kept: () => Box[] = Reflect.get(window, key);
           return {
             plates: boxes('.caption:not(.dim) .read li:not(.cut)'),
-            clear: [...kept(), ...boxes('.labels .label.shown, .hud .toast, .tips .tip')],
+            clear: [...kept(), ...boxes('.hud .toast, .tips .tip')],
+            labels: boxes('.labels .label.shown'),
           };
         }, KEPT_CLEAR);
 
-        const covered = plates.flatMap((plate) =>
-          clear.filter((box) => meets(plate, box)).map((box) => ({ plate, box })),
+        const under = (boxes: Box[]) =>
+          plates.flatMap((plate) => boxes.filter((box) => meets(plate, box)).map((box) => ({ plate, box })));
+        expect(under(clear), 'a line of the list sits over the runner, its collectible, the toast or a tip').toEqual(
+          [],
         );
-        expect(covered, 'a line of the list sits over something the runner needs to see').toEqual([]);
+        expect(under(labels), 'a label shows under a line of the list instead of moving or hiding').toEqual([]);
       });
     }
   });

@@ -3,15 +3,15 @@ import { shownLines } from './listCut';
 
 const line = (row: number, left = 64, right = 240) => ({ left, right, top: 386 + row * 20, bottom: 406 + row * 20 });
 const runner = { left: 488, right: 588, top: 364, bottom: 438 };
-const lamp = { left: 96, right: 160, top: 460, bottom: 520 };
+const collectible = { left: 96, right: 160, top: 460, bottom: 520 };
 
 describe('the lines a caption’s list shows', () => {
   it('shows every line when none comes near what the runner needs clear', () => {
     expect(shownLines([line(0), line(1), line(2)], [runner])).toBe(3);
   });
 
-  it('ends the list above the first line that would cover a landmark, and shows none after it', () => {
-    expect(shownLines([line(0), line(1), line(2), line(3), line(0, 330, 420)], [lamp])).toBe(3);
+  it('ends the list above the first line that would cover the collectible, and shows none after it', () => {
+    expect(shownLines([line(0), line(1), line(2), line(3), line(0, 330, 420)], [collectible])).toBe(3);
   });
 
   it('keeps a line off what it would only graze, so its plate never touches the runner', () => {

@@ -248,19 +248,11 @@ const keptClear = (now: Play, element: HTMLElement): Box[] => {
   const origin = worldOrigin(element);
   const x = (world: number) => origin.left + (world - Math.round(now.cam)) * view.S;
   const y = (world: number) => origin.top + (world - Math.round(now.camY)) * view.S;
-  const landmarks = now.labels.flatMap((mark) => {
-    const label = element.querySelector<HTMLElement>(`.labels .label[data-id="${CSS.escape(mark.id)}"]`);
-    if (!label) return [];
-    const half = label.offsetWidth / 2;
-    return [
-      { left: x(mark.x) - half, right: x(mark.x) + half, top: y(mark.top) - label.offsetHeight, bottom: y(mark.y) },
-    ];
-  });
   const art = now.level.geometry.collectible;
   const collectible =
     art && !art.got ? [{ left: x(art.x - 8), right: x(art.x + 8), top: y(art.y - 10), bottom: y(art.ledgeY) }] : [];
   const runner = now.runner.hidden ? [] : [runnerBox(now, element)];
-  return [...runner, ...collectible, ...landmarks, ...toastSpot(now, element)];
+  return [...runner, ...collectible, ...toastSpot(now, element)];
 };
 
 const placeList = (now: Play) => {
