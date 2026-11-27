@@ -71,6 +71,7 @@ export interface Landmark {
   top: number;
   reach?: number;
   href?: string;
+  unlisted?: boolean;
 }
 
 export interface Pinned extends Landmark {

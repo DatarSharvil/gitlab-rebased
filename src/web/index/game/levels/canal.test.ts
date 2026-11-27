@@ -5,12 +5,14 @@ import { COLLABORATION_CASES, FIXTURE_YEAR, FIXTURES } from '../../figureFixture
 import { mergeSpan } from '../../levelCopy';
 import { spoken } from '../../phrases';
 import { createPlay, resizePlay } from '../engine';
-import { captionOf } from '../levelText';
+import { captionOf, listed, type ReadLine } from '../levelText';
 import { driven, playLevel } from '../playLevel';
 import { canal } from './canal';
 import { canalRoute } from './canalRoute';
 
 const route = canalRoute();
+
+const LABELS = ['6 changes merged', '7 changes merged', '7 changes merged', '7 changes merged', '7 changes merged'];
 
 const SHOWN = Object.entries(FIXTURES).map(([name, { figures }]) => [name, figures] as const);
 
@@ -73,6 +75,22 @@ describe('The canal', () => {
     expect({ rise: level.rise >= rise, counted: level.counted }).toEqual({ rise: true, counted: 13 });
     expect(toasts(play)).toEqual(['6 changes merged', '7 changes merged']);
     expect(play.labels.map(({ text }) => text)).toEqual(['6 changes merged', '7 changes merged']);
+  });
+
+  it('keeps each pipe’s label at its pipe, out of the list under the title', () => {
+    const level = canal(storyOf('canal', FIXTURES.guardian.figures));
+    const play = playLevel(level, route(), 60);
+    const read = play.events.reduce<ReadLine[]>((lines, event) => {
+      const mark = event.kind === 'toast' && play.labels.find(({ id }) => id === event.mark);
+      const line = mark && listed(lines, mark);
+      return line ? [...lines, line] : lines;
+    }, []);
+
+    expect(level.branches.every((branch) => branch.open)).toBe(true);
+    expect(read).toEqual([]);
+    expect(play.labels.map(({ text, x }) => ({ text, x }))).toEqual(
+      level.branches.map(({ x }, i) => ({ text: LABELS[i], x })),
+    );
   });
 
   it('stays merged to main through a resize once the lever is thrown', () => {
