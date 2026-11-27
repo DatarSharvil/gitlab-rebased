@@ -361,12 +361,17 @@ export const gitlabDouble = (
   const events = world.events
     .map(({ project, ...event }, at) => ({ id: at + 1, ...event, project_id: project?.id ?? null }))
     .sort((one, other) => other.created_at.localeCompare(one.created_at));
+  const eventsWithin = new Map<string, typeof events>();
 
   // GitLab drops what the reader may not see after it pages, so a page comes back short and the walk goes on.
   const eventsPage = ({ searchParams }: URL, heard: Heard | undefined) => {
     const [page, perPage] = [Number(searchParams.get('page')), Number(searchParams.get('per_page'))];
     const [after, before] = [searchParams.get('after') ?? '', searchParams.get('before') ?? ''];
-    const within = events.filter(({ created_at: at }) => at.slice(0, 10) > after && at.slice(0, 10) < before);
+    const span = `${after}..${before}`;
+    const within =
+      eventsWithin.get(span) ??
+      events.filter(({ created_at: at }) => at.slice(0, 10) > after && at.slice(0, 10) < before);
+    eventsWithin.set(span, within);
     const more = page * perPage < within.length && page < LAST_NEXT_PAGE;
 
     // GitLab counts before it drops what the reader may not see, and sends no X-Total from 10,000 on.
