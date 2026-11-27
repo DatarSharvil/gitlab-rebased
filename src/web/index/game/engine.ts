@@ -1,4 +1,5 @@
 import { rng } from '~/shared/seededRandom';
+import type { Band } from './captionBand';
 import { clamp, heatAt, lerp, TAU } from './kitPalette';
 import {
   COLLECTIBLES,
@@ -145,6 +146,7 @@ export interface Play {
   random: () => number;
   events: GameEvent[];
   labels: Pinned[];
+  band: Band | null;
 }
 
 export type Level = LevelPlay<Play>;
@@ -328,6 +330,7 @@ export const createPlay = (
     random: rng(seed),
     events: [],
     labels: [],
+    band: null,
   };
   arrive(play);
   return play;

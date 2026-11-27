@@ -21,7 +21,7 @@ const SHOT_PAGES = [
 
 export const LIVE = 'live';
 
-export const KEPT_CLEAR = '__keptClear';
+export const GAME_PROBE = '__game';
 
 export const visualShots = (...indices: readonly StorybookIndex[]): string[] =>
   [

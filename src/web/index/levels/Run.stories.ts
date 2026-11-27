@@ -11,6 +11,7 @@ import {
   type StoryFixture,
 } from '../figureFixtures';
 import { meet } from '../invitation';
+import { probedRun } from '../levelStorybook';
 import StoryRun from '../StoryRun.vue';
 
 const meta = {
@@ -19,7 +20,7 @@ const meta = {
   render: (_args, { parameters }) => {
     const fixture: StoryFixture = parameters.fixture ?? FIXTURES.guardian;
     const context = { reader: fixture.subject, gitlabYear: FIXTURE_YEAR, instanceUrl: FIXTURE_INSTANCE };
-    return () => h(StoryRun, { figures: fixture.figures, context });
+    return () => h(StoryRun, { ref: probedRun, figures: fixture.figures, context });
   },
 } satisfies Meta;
 

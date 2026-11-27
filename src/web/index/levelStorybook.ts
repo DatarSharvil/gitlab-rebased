@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
-import { KEPT_CLEAR } from '../testing/visualShots';
+import { GAME_PROBE } from '../testing/visualShots';
 import { FIXTURE_INSTANCE, FIXTURE_YEAR, FIXTURES, type StoryFixture } from './figureFixtures';
 import { LEVEL_PLANS } from './game/levelPlans';
 import { MOMENTS, type Moment } from './game/playLevel';
@@ -14,8 +14,17 @@ export interface LevelArgs {
   moment: Moment;
 }
 
-export const keptClearOf = (game: unknown) => {
-  if (game) Reflect.set(window, KEPT_CLEAR, () => (game as { keptClear: () => unknown }).keptClear());
+export const probedGame = (game: unknown) => {
+  if (game) Reflect.set(window, GAME_PROBE, game);
+};
+
+export const probedRun = (run: unknown) => {
+  if (!run) return;
+  const game = () => (run as { game?: { band: () => unknown; redrawn: (drawn: object) => void } }).game;
+  Reflect.set(window, GAME_PROBE, {
+    band: () => game()?.band() ?? null,
+    redrawn: (drawn: object) => game()?.redrawn(drawn),
+  });
 };
 
 export const levelMeta = (id: LevelId): Meta<LevelArgs> => ({
@@ -36,7 +45,7 @@ export const levelMeta = (id: LevelId): Meta<LevelArgs> => ({
     const { build, route } = LEVEL_PLANS[id];
     return () =>
       h(StoryGame, {
-        ref: keptClearOf,
+        ref: probedGame,
         key: args.moment,
         story,
         level: build(story, plan.context),
