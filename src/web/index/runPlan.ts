@@ -1,11 +1,9 @@
-import { type Archetype, archetype } from './archetype';
+import { type Archetype, archetype, type ReadOn } from './archetype';
 import { type EndCard, endCard, firstPicks, type StatKey } from './game/end/endCard';
 import { privateYearCard, privateYearFacts } from './privateYear';
 import { sampleYear } from './sampleYears';
 import type { StoryFigures } from './storyFigures';
 import { privateYearLevels, type StoryContext, type StoryLevel, storyLevels } from './storyLevels';
-
-export type PlayedRoute = 'code' | 'collaboration';
 
 export interface RunPlan {
   privateYear: boolean;
@@ -23,7 +21,7 @@ const collaborationsOf = ({ contributionsBy: by }: StoryFigures): number =>
 
 const isPrivate = (figures: StoryFigures): boolean => figures.totalMergedMRs === 0 && figures.contributions === 0;
 
-const leansTowards = (figures: StoryFigures): PlayedRoute =>
+const leansTowards = (figures: StoryFigures): ReadOn =>
   isPrivate(figures) || collaborationsOf(figures) > COLLABORATIONS_PER_MERGE * figures.totalMergedMRs
     ? 'collaboration'
     : 'code';

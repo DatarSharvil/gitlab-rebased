@@ -1,5 +1,4 @@
 import type { ContributionAction } from '~/cli/contributions/contribution_bucketing';
-import type { PlayedRoute } from './runPlan';
 import type { StoryFigures } from './storyFigures';
 
 export const ARCHETYPE_READS = [
@@ -20,10 +19,12 @@ export const ARCHETYPE_KEYS = ['guardian', 'mentor', 'engine', 'pioneer', 'refac
 
 export type ArchetypeKey = (typeof ARCHETYPE_KEYS)[number];
 
+export type ReadOn = 'code' | 'collaboration';
+
 export interface Archetype {
   key: ArchetypeKey;
   title: string;
-  readOn: PlayedRoute;
+  readOn: ReadOn;
 }
 
 export const ARCHETYPE_TITLES: Record<ArchetypeKey, string> = {
@@ -181,7 +182,7 @@ const COLLABORATION_SIGNALS: Record<ArchetypeKey, Signal> = {
 
 type Lean = Omit<Signal, 'numerator' | 'denominator'>;
 
-const SIGNALS: Record<PlayedRoute, Record<ArchetypeKey, Lean>> = {
+const SIGNALS: Record<ReadOn, Record<ArchetypeKey, Lean>> = {
   code: { ...CODE_SIGNALS, ...LINED_SIGNALS },
   collaboration: COLLABORATION_SIGNALS,
 };
@@ -207,7 +208,7 @@ const termsEach = <Key extends ArchetypeKey, Read>(signals: Record<Key, Signal<R
 const withLines = (figures: ArchetypeFigures): figures is WithLines =>
   figures.totalLinesAdded !== null && figures.totalLinesDeleted !== null && figures.shrinkingMRs !== null;
 
-const readable = (figures: ArchetypeFigures, on: PlayedRoute): Partial<Record<ArchetypeKey, Terms>> => {
+const readable = (figures: ArchetypeFigures, on: ReadOn): Partial<Record<ArchetypeKey, Terms>> => {
   if (on === 'collaboration') return termsEach(COLLABORATION_SIGNALS, figures);
   const plain = termsEach(CODE_SIGNALS, figures);
   return withLines(figures) ? { ...plain, ...termsEach(LINED_SIGNALS, figures) } : plain;
@@ -216,12 +217,12 @@ const readable = (figures: ArchetypeFigures, on: PlayedRoute): Partial<Record<Ar
 const leanOf = ({ typical, spread, pseudoCount, leans }: Lean, { numerator, denominator }: Terms): number =>
   (leans * Math.log((numerator / typical + pseudoCount) / (denominator + pseudoCount))) / Math.log(spread);
 
-export const ARCHETYPE_HOW: Record<PlayedRoute, Record<ArchetypeKey, string>> = {
+export const ARCHETYPE_HOW: Record<ReadOn, Record<ArchetypeKey, string>> = {
   code: byKey((key) => SIGNALS.code[key].how),
   collaboration: byKey((key) => SIGNALS.collaboration[key].how),
 };
 
-export const signalsOf = (figures: ArchetypeFigures, on: PlayedRoute): Record<ArchetypeKey, number | null> => {
+export const signalsOf = (figures: ArchetypeFigures, on: ReadOn): Record<ArchetypeKey, number | null> => {
   const read = readable(figures, on);
   return byKey((key) => {
     const terms = read[key];
@@ -232,7 +233,7 @@ export const signalsOf = (figures: ArchetypeFigures, on: PlayedRoute): Record<Ar
 export const collaborationTermsOf = (figures: ArchetypeFigures): Record<ArchetypeKey, Terms> =>
   termsEach(COLLABORATION_SIGNALS, figures);
 
-const archetypeKey = (figures: ArchetypeFigures, on: PlayedRoute): ArchetypeKey => {
+const archetypeKey = (figures: ArchetypeFigures, on: ReadOn): ArchetypeKey => {
   const read = readable(figures, on);
   let strongest: ArchetypeKey = 'artisan';
   let most = 0;
@@ -244,7 +245,7 @@ const archetypeKey = (figures: ArchetypeFigures, on: PlayedRoute): ArchetypeKey 
   return strongest;
 };
 
-export const archetype = (figures: ArchetypeFigures, on: PlayedRoute): Archetype => {
+export const archetype = (figures: ArchetypeFigures, on: ReadOn): Archetype => {
   const key = archetypeKey(figures, on);
   return { key, title: ARCHETYPE_TITLES[key], readOn: on };
 };

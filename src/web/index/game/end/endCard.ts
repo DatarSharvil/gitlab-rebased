@@ -2,8 +2,7 @@
 import { formatFigure } from '../../../components/figureFormat';
 import { MONTH_ABBREVIATIONS, peakOf } from '../../../components/months';
 import type { JourneyTag } from '../../../figures/achievements';
-import type { Archetype, ArchetypeKey } from '../../archetype';
-import type { PlayedRoute } from '../../runPlan';
+import type { Archetype, ArchetypeKey, ReadOn } from '../../archetype';
 import type { StoryFigures } from '../../storyFigures';
 import { type ArchetypeLook, lookOf } from './archetypeLooks';
 
@@ -54,7 +53,7 @@ const STAT_LABELS: Record<StatKey, string> = {
   contributorLevel: 'contributor level',
 };
 
-const WITH_PEOPLE: Record<PlayedRoute, string> = { code: 'built', collaboration: 'worked' };
+const WITH_PEOPLE: Record<ReadOn, string> = { code: 'built', collaboration: 'worked' };
 
 export const labelsOf = (
   { readOn }: Pick<EndCard, 'readOn'>,
@@ -72,7 +71,7 @@ export const pickedStats = (card: EndCard, picks: readonly StatKey[]) =>
     return value === undefined ? [] : [{ key, value }];
   });
 
-const PICK_ORDER: Record<PlayedRoute, readonly StatKey[]> = {
+const PICK_ORDER: Record<ReadOn, readonly StatKey[]> = {
   code: [
     'mrs',
     'reviews',
@@ -99,7 +98,7 @@ const PICK_ORDER: Record<PlayedRoute, readonly StatKey[]> = {
   ],
 };
 
-export const firstPicks = (card: EndCard, readOn: PlayedRoute): StatKey[] =>
+export const firstPicks = (card: EndCard, readOn: ReadOn): StatKey[] =>
   PICK_ORDER[readOn].filter((key) => (card.stats[key] ?? 0) > 0).slice(0, 3);
 
 export interface CardFact {
@@ -109,7 +108,7 @@ export interface CardFact {
 }
 
 export interface EndCard {
-  readOn: PlayedRoute;
+  readOn: ReadOn;
   year: string;
   handle: string;
   archetype: ArchetypeKey;
@@ -163,12 +162,12 @@ const collaborationTags = ({ contributionsBy: by, ...sources }: EndCardSources):
   ];
 };
 
-const TAGS: Record<PlayedRoute, { earned: (sources: EndCardSources) => [boolean, string][]; otherwise: string }> = {
+const TAGS: Record<ReadOn, { earned: (sources: EndCardSources) => [boolean, string][]; otherwise: string }> = {
   code: { earned: codeTags, otherwise: 'Long-haul finisher' },
   collaboration: { earned: collaborationTags, otherwise: 'Steady hand' },
 };
 
-const tagOf = (sources: EndCardSources, readOn: PlayedRoute) => {
+const tagOf = (sources: EndCardSources, readOn: ReadOn) => {
   if (sources.contributorJourneyTag) return JOURNEY_TAG_TEXT[sources.contributorJourneyTag];
   const { earned, otherwise } = TAGS[readOn];
   const tags: [boolean, string][] = [[(sources.longestStreak?.days ?? 0) >= 14, 'Streak keeper'], ...earned(sources)];
@@ -182,7 +181,7 @@ const sinceOf = ({ firstMergedOn, activeDays }: EndCardSources) => {
   return [`since ${short((month ?? 1) - 1)} ${day}`, ...days].join(' · ');
 };
 
-const monthlyOf = (sources: EndCardSources, readOn: PlayedRoute): EndCard['monthly'] => {
+const monthlyOf = (sources: EndCardSources, readOn: ReadOn): EndCard['monthly'] => {
   const merges: NonNullable<EndCard['monthly']> = { of: 'merges', counts: [...sources.monthlyMerges] };
   const contributions: NonNullable<EndCard['monthly']> = {
     of: 'contributions',
@@ -197,7 +196,7 @@ export const endCard = (
   { key }: Archetype,
   username: string,
   year: string,
-  readOn: PlayedRoute,
+  readOn: ReadOn,
 ): EndCard => {
   const handle = `@${username}`;
   const contributorLevel = sources.contributorLevelAwarded;
