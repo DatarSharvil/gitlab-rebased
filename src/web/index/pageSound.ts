@@ -15,6 +15,11 @@ const slot = () => ({
 const slots = { track: slot(), layer: slot() };
 let awake = false;
 let listening = 0;
+let navigating = false;
+let followed = false;
+let handingOver: ReturnType<typeof setTimeout> | undefined;
+/** Astro's client router unmounts the page it leaves before it mounts the page it opens. */
+const HANDOVER = 2000;
 
 const settle = () => {
   if (!awake) return;
@@ -36,6 +41,24 @@ const pressed = (event: Event) => {
   sounds.wake();
   settle();
   if (!yielder && event instanceof KeyboardEvent && !event.repeat && controlFor(event) === 'sound') toggle();
+};
+
+const follow = () => {
+  if (followed) return;
+  followed = true;
+  document.addEventListener('astro:before-swap', () => {
+    navigating = true;
+  });
+  document.addEventListener('astro:page-load', () => {
+    navigating = false;
+  });
+};
+
+const retire = () => {
+  sounds.retire();
+  awake = false;
+  slots.track.playing = undefined;
+  slots.layer.playing = undefined;
 };
 
 /** The sound of a page that is not a level: one track under it, one-off sounds over it, and whether it is on. */
@@ -63,6 +86,8 @@ export const pageSound = () => {
     },
     listen: () => {
       if (listening++ > 0) return;
+      follow();
+      clearTimeout(handingOver);
       sync();
       awake = navigator.userActivation?.hasBeenActive === true;
       settle();
@@ -78,10 +103,8 @@ export const pageSound = () => {
       if (--listening > 0) return settle();
       removeEventListener('pointerdown', pressed, true);
       removeEventListener('keydown', pressed, true);
-      sounds.retire();
-      awake = false;
-      slots.track.playing = undefined;
-      slots.layer.playing = undefined;
+      if (navigating) handingOver = setTimeout(retire, HANDOVER);
+      else retire();
     },
   };
 };

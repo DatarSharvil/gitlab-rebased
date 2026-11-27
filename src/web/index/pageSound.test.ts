@@ -27,13 +27,61 @@ class Pressed {
 }
 const key = (name: string) => new Pressed(name) as unknown as Event;
 
+const navigation = new Map<string, () => void>();
+const navigated = (event: 'astro:before-swap' | 'astro:page-load') => navigation.get(event)?.();
+
 describe('the sound of a page that is not a level', () => {
   beforeEach(() => {
     vi.stubGlobal('navigator', { userActivation: { hasBeenActive: true, isActive: true } });
     vi.stubGlobal('KeyboardEvent', Pressed);
     vi.stubGlobal('addEventListener', (type: string, handler: (event: Event) => void) => handlers.set(type, handler));
     vi.stubGlobal('removeEventListener', (type: string) => handlers.delete(type));
+    vi.stubGlobal('document', {
+      addEventListener: (type: string, handler: () => void) => navigation.set(type, handler),
+    });
     for (const spy of Object.values(player)) spy.mockClear();
+  });
+
+  it('hands its track to the page a navigation opens in its place, which plays it on without starting it again', () => {
+    const menu = pageSound();
+    menu.stand(TRACK);
+    menu.listen();
+    navigated('astro:before-swap');
+    menu.leave();
+
+    const dashboard = pageSound();
+    dashboard.stand(TRACK);
+    dashboard.listen();
+    navigated('astro:page-load');
+
+    expect(player.retire).not.toHaveBeenCalled();
+    expect(player.stop).not.toHaveBeenCalled();
+    dashboard.leave();
+  });
+
+  it('lets the track go a moment after a navigation that opened no page to take it up', () => {
+    vi.useFakeTimers();
+    const menu = pageSound();
+    menu.stand(TRACK);
+    menu.listen();
+    navigated('astro:before-swap');
+    menu.leave();
+    navigated('astro:page-load');
+
+    vi.advanceTimersByTime(1000);
+    expect(player.retire).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1000);
+    expect(player.retire).toHaveBeenCalledOnce();
+    vi.useRealTimers();
+  });
+
+  it('stops the track at once when the page leaves without a navigation, as when the run starts a level', () => {
+    const menu = pageSound();
+    menu.stand(TRACK);
+    menu.listen();
+    menu.leave();
+
+    expect(player.retire).toHaveBeenCalledOnce();
   });
 
   it('takes a layer it asked for with it, so the next page starts on its own track alone', () => {
