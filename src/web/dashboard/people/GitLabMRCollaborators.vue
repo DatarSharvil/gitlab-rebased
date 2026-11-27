@@ -25,7 +25,7 @@ import { usePickedPerson } from './usePickedPerson';
 
 const props = defineProps<Props>();
 
-const { colors, theme } = useChart([BarChart, TitleComponent, TooltipComponent, GridComponent]);
+const { chart, theme } = useChart([BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
 const isMobile = useIsMobile();
 
@@ -99,7 +99,6 @@ const barChartOption = computed<EChartsOption>(() => {
   };
 
   return {
-    color: [colors.value.hue.blue],
     title: { text: CHART_TITLES[role.value], left: 'center', textStyle: { fontSize: 18 } },
     tooltip: {
       trigger: 'axis',
@@ -116,7 +115,10 @@ const barChartOption = computed<EChartsOption>(() => {
       {
         name: 'Commits',
         type: 'bar' as const,
-        itemStyle: { borderRadius: 4 },
+        itemStyle: {
+          ...chart.value.seriesFill(chart.value.role(role.value)),
+          borderRadius: isMobile.value ? [0, 3, 3, 0] : [2, 2, 0, 0],
+        },
         data: ranked.value.map((c) => c.commitCount),
       },
     ],
@@ -165,7 +167,7 @@ const barChartOption = computed<EChartsOption>(() => {
             :href="mr.webUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="gl-text-base gl-leading-20 gl-text-link hover:gl-underline gl-wrap-break-word gl-font-semibold"
+            class="gl-text-base gl-leading-20 kit-link gl-wrap-break-word gl-font-semibold"
           >
             {{ mr.title }}
           </a>

@@ -238,7 +238,7 @@ test.describe('signing in with GitLab', () => {
   test.describe('on a machine that asks for dark', () => {
     test.use({ colorScheme: 'dark' });
 
-    test('renders the pages that have no layout dark, not only the ones that do', async ({ page }) => {
+    test('renders the landing page dark, and the page for a year nobody holds', async ({ page }) => {
       const background = async (where: string): Promise<string> => {
         await page.goto(where);
         return page.evaluate(() => getComputedStyle(document.body).backgroundColor);

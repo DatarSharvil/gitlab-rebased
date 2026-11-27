@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { action } from 'storybook/actions';
 import { h } from 'vue';
 import RoundOver from './RoundOver.vue';
-import '../../index/game/gameButtons.css';
 import '../../index/game/gameTokens.css';
 
 const LEADERBOARD = '/bug-run/leaderboard';

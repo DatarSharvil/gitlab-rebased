@@ -22,8 +22,8 @@ describe('the game', () => {
   it('names brand orange once, in kitPalette.ts, and hands it out only where the kit draws it', () => {
     expect(
       naming(/#fb8017/i, game),
-      'Name the orange once in kitPalette.ts, and the HUD marker’s --acc once in gameTokens.css.',
-    ).toEqual([`${GAME}gameTokens.css`, `${GAME}kitPalette.ts`]);
+      'Name the orange once in kitPalette.ts; the HUD marker’s --acc in gameTokens.css reads --kit-acc from kit.css.',
+    ).toEqual([`${GAME}kitPalette.ts`]);
     expect(
       naming(/\bORANGE\b/, game),
       'The runner draws in ORANGE; the world reads the kit’s B.o500 or its fires.',

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
+import { GATE_FIELD } from '../layouts/sharedElements';
 import { drawGate, type GateLogin, gateLogin } from './game/gate';
 import { type CanvasOf, contextOf } from './game/kitDither';
 import { cssSize, fitView as fitted } from './game/view';
@@ -60,7 +61,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="root" class="gate-canvas" aria-hidden="true">
+  <div ref="root" class="gate-canvas" :style="{ viewTransitionName: GATE_FIELD }" aria-hidden="true">
     <canvas ref="canvas" :style="size" />
   </div>
 </template>

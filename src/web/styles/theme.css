@@ -5,6 +5,7 @@
 @import "@gitlab/ui/src/tokens/build/css/tokens.dark.css";
 @import "../../../tmp/gl-utilities.css";
 @import "./fonts.css";
+@import "./kit.css";
 
 /* Tailwind emits only the utilities its sources name; this goes once a page names a gl- one. */
 @source inline("gl-p-5 gl-bg-subtle");
@@ -58,7 +59,42 @@
   }
 }
 
+@utility tile-label {
+  font: 500 11px / 1.3 var(--default-mono-font-family);
+  letter-spacing: 0.06em;
+}
+
+@utility kit-link {
+  color: var(--kit-fg2);
+  text-decoration-line: underline;
+  text-underline-offset: 3px;
+  &:hover {
+    color: var(--kit-fg);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--kit-acc);
+    outline-offset: 2px;
+  }
+}
+
+@utility tile-figure {
+  font: 600 28px / 1 var(--default-font-family);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gl-dark {
+  --color-page: #050408;
+  --color-tile: #0c0b10;
+  --color-tile-raised: #131218;
+  --color-tile-edge: rgb(247 247 245 / 0.14);
+}
+
 @theme {
+  --color-page: #f7f7f5;
+  --color-tile: #fff;
+  --color-tile-raised: #f7f7f5;
+  --color-tile-edge: #dcdbd9;
   --animate-bounce-slow: bounce-slow 2s ease-in-out infinite;
   --default-font-family:
     "GitLab Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Ubuntu, Cantarell,

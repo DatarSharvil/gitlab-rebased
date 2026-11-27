@@ -4,9 +4,9 @@ import DarkModeToggle from './DarkModeToggle.astro';
 import type { Subject } from './pageView';
 import RebasedAvatar from './rebased/RebasedAvatar.vue';
 import RebasedButton from './rebased/RebasedButton.vue';
-import RebasedDisclosureDropdown from './rebased/RebasedDisclosureDropdown.vue';
 import { NAVIGATED_PAGES, pageHref } from './sitePages';
-import { type YearAt, yearMenuOf } from './yearMenu';
+import YearMenu from './YearMenu.vue';
+import type { YearAt } from './yearMenu';
 
 interface Props {
   currentPage: PagePath;
@@ -17,19 +17,16 @@ interface Props {
 }
 
 const { currentPage, base, year, years, userInfo } = Astro.props;
-
-const yearMenu = years && yearMenuOf(years, year);
 ---
 
 <nav
   id="action-bar"
   aria-label="Main"
-  class="rebased-action-bar gl-fixed gl-inset-x-0 gl-mx-auto gl-w-fit gl-z-200 gl-flex gl-items-center gl-gap-2 gl-p-2 gl-rounded-full gl-border-1 gl-border-subtle gl-shadow-lg"
+  class="rebased-action-bar gl-fixed gl-inset-x-0 gl-mx-auto gl-w-fit gl-z-200 gl-flex gl-items-center gl-gap-2 gl-p-2 gl-border-1 border-(--kit-line)"
 >
   {NAVIGATED_PAGES.map(({ path, label, icon }) => (
     <RebasedButton
       href={pageHref(base, path)}
-      size="circle"
       category="tertiary"
       icon={icon}
       selected={currentPage === path}
@@ -43,7 +40,6 @@ const yearMenu = years && yearMenuOf(years, year);
     href={userInfo.webUrl}
     target="_blank"
     rel="noopener noreferrer"
-    size="circle"
     category="tertiary"
     aria-label={`${userInfo.name} on GitLab`}
   >
@@ -51,18 +47,8 @@ const yearMenu = years && yearMenuOf(years, year);
   </RebasedButton>
   {years && (
     <>
-      <span class="gl-mx-1 gl-h-5 gl-w-px gl-shrink-0 bg-(--gl-border-color-default)" aria-hidden="true"></span>
-      {yearMenu ? (
-        <RebasedDisclosureDropdown
-          client:load
-          toggleText={year}
-          items={yearMenu}
-          placement="bottom-end"
-          toggleClass="gl-rounded-full"
-        />
-      ) : (
-        <span class="gl-px-4 gl-text-base gl-leading-20 gl-font-semibold">{year}</span>
-      )}
+      <span class="gl-mx-1 gl-h-5 gl-w-px gl-shrink-0 bg-(--kit-line)" aria-hidden="true"></span>
+      <YearMenu client:load years={years} year={year} />
     </>
   )}
 </nav>
@@ -70,13 +56,13 @@ const yearMenu = years && yearMenuOf(years, year);
 <style>
   .rebased-action-bar {
     top: calc(var(--gl-spacing-scale-5) + env(safe-area-inset-top, 0px));
-    background-color: color-mix(in srgb, var(--gl-application-chrome-background-color) 70%, transparent);
+    background-color: color-mix(in srgb, var(--kit-panel) 70%, transparent);
     backdrop-filter: blur(20px) saturate(180%);
   }
 
   @media (prefers-reduced-transparency: reduce) {
     .rebased-action-bar {
-      background-color: var(--gl-application-chrome-background-color);
+      background-color: var(--kit-panel);
       backdrop-filter: none;
     }
   }

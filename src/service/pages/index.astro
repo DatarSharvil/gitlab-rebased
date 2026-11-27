@@ -1,39 +1,31 @@
 ---
-import '~/web/styles/theme.css';
-import ThemeClass from '~/web/components/ThemeClass.astro';
+import Layout from '~/web/layouts/Layout.astro';
 import { allowAvatarsFrom } from '../authorising/instancePolicy';
 import { applicationOffered } from '../authorising/registration';
 import SignInCard from '../index/SignInCard.vue';
 import CookiePreferences from '../measuring/CookiePreferences.astro';
 import MeasurementTags from '../measuring/MeasurementTags.astro';
 import { measured } from '../measuring/measurement';
+import { allowImagesDrawnHere } from '../securing/drawnImages';
+import { recorded } from '../securing/pagePolicy';
 
 const application = applicationOffered();
+const policy = recorded(Astro.csp);
 
-allowAvatarsFrom(Astro.csp, application?.instanceUrl);
+allowAvatarsFrom(policy, application?.instanceUrl);
+allowImagesDrawnHere(policy);
 
-const measurement = measured(Astro.csp);
+const measurement = measured(policy);
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-    <title>GitLab Rebased</title>
-    <ThemeClass />
-    {measurement && <MeasurementTags measured={measurement} />}
-    <meta name="description" content="Your year at GitLab, rebased." />
-  </head>
-  <body class="gl-bg-application-chrome">
-    <main class="gl-relative">
-      <SignInCard client:only="vue" application={application} />
-      {measurement && (
-        <div class="gl-dark-scope gl-absolute gl-inset-x-0 gl-bottom-0 gl-z-1">
-          <CookiePreferences />
-        </div>
-      )}
-    </main>
-  </body>
-</html>
+<Layout policy={policy.record}>
+  {measurement && <MeasurementTags slot="head" measured={measurement} />}
+  <main class="gl-relative">
+    <SignInCard client:only="vue" application={application} />
+    {measurement && (
+      <div class="gl-dark-scope gl-absolute gl-inset-x-0 gl-bottom-0 gl-z-1">
+        <CookiePreferences />
+      </div>
+    )}
+  </main>
+</Layout>

@@ -1,1 +1,1 @@
-export type BadgeVariant = 'neutral' | 'info' | 'success' | 'danger' | 'tier';
+export type BadgeVariant = 'neutral' | 'info' | 'success' | 'danger' | 'tier' | 'accent';

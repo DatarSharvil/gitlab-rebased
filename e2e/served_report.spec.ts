@@ -4,7 +4,9 @@ import { PASSWORD_FIELD } from '~/service/operator/gate';
 import { OPERATOR_PATH, UNLOCK_PATH } from '~/service/operator/operating';
 import { databaseUrl, type ReportAddress } from '~/service/serving/store';
 import { NAVIGATED_PAGES, pageHref } from '~/web/components/sitePages';
+import { ARCHETYPE_EMBLEM, GATE_FIELD } from '~/web/layouts/sharedElements';
 import type { PagePath } from '~/web/projections/pageData';
+import { markLoaded, nextHop, notReloaded } from './hops';
 import { GATE_PASSWORD } from './operator';
 import { privateRecordsIn, serialisedProps } from './page_source';
 import { paintedIslands, subject, year } from './served_pages';
@@ -221,6 +223,28 @@ test.describe('a report served at a URL', () => {
       `/${username}/${newest}`,
     );
     await expect(page.getByRole('link', { name: newest, exact: true })).not.toHaveAttribute('aria-current');
+  });
+
+  test('switches year from the action bar through the router, the gate field and the emblem carried across', async ({
+    page,
+  }) => {
+    const { username, years } = SOMEBODY_WITH_TWO_YEARS;
+    const [newest, older] = years;
+    const actionBar = page.locator('#action-bar');
+    await page.goto(`/${username}/${older}/dashboard`, { waitUntil: 'load' });
+    await markLoaded(page);
+
+    await actionBar.getByRole('button', { name: older, exact: true }).click();
+    const hop = nextHop(page);
+    await actionBar.getByRole('link', { name: newest, exact: true }).click();
+
+    expect(await hop).toMatchObject({
+      left: expect.arrayContaining([GATE_FIELD, ARCHETYPE_EMBLEM]),
+      arrived: expect.arrayContaining([GATE_FIELD, ARCHETYPE_EMBLEM]),
+      animated: expect.arrayContaining([`::view-transition-group(${ARCHETYPE_EMBLEM})`]),
+    });
+    await expect(page).toHaveURL(new RegExp(`/${username}/${newest}/dashboard$`));
+    expect(await notReloaded(page)).toBe(true);
   });
 
   test('sends an address carrying only a person to the newest year it holds of them', async ({ request }) => {

@@ -80,6 +80,7 @@ const THUMBS = {
   background: rgba(11, 12, 34, 0.5);
   color: var(--fg);
   font: 500 18px var(--f-mono);
+  letter-spacing: normal;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;

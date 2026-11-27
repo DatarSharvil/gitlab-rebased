@@ -1,41 +1,47 @@
-import type { ChartColors, Hue, Step } from '../../components/charts';
+import type { ChartTheme, Hue } from '../../components/charts';
 
-type Paint = (colors: ChartColors) => string;
+type Paint = (theme: ChartTheme) => string;
 
 const shade =
-  (hue: Hue, step: Step): Paint =>
-  (colors) =>
-    colors.palette[hue][step];
+  (name: Hue, shift = 0): Paint =>
+  ({ hue }) =>
+    hue(name, shift);
 
 type SpeedTier = { label: string; score: number; paint: Paint };
 
 /** Fastest first: a median merge time under `below` hours earns the tier. */
 export const SPEED_TIERS = [
-  { below: 4, label: 'Lightning', score: 95, paint: shade('green', 500) },
-  { below: 12, label: 'Fast', score: 80, paint: shade('blue', 500) },
-  { below: 24, label: 'Quick', score: 65, paint: shade('purple', 500) },
-  { below: 48, label: 'Steady', score: 50, paint: shade('orange', 300) },
-  { below: 96, label: 'Moderate', score: 35, paint: shade('orange', 500) },
-  { below: Number.POSITIVE_INFINITY, label: 'Thorough', score: 20, paint: shade('red', 500) },
+  { below: 4, label: 'Lightning', score: 95, paint: shade('green') },
+  { below: 12, label: 'Fast', score: 80, paint: shade('blue') },
+  { below: 24, label: 'Quick', score: 65, paint: shade('purple') },
+  { below: 48, label: 'Steady', score: 50, paint: shade('orange', -1) },
+  { below: 96, label: 'Moderate', score: 35, paint: shade('orange') },
+  { below: Number.POSITIVE_INFINITY, label: 'Thorough', score: 20, paint: shade('red') },
 ] as const satisfies readonly (SpeedTier & { below: number })[];
 
-const UNRATED: SpeedTier = { label: 'N/A', score: 0, paint: (colors) => colors.statusNeutral };
+const UNRATED: SpeedTier = { label: 'N/A', score: 0, paint: ({ tokens }) => tokens.muted };
 
-export const speedTier = (hours: number): SpeedTier =>
-  hours === 0 ? UNRATED : (SPEED_TIERS.find((tier) => hours < tier.below) ?? SPEED_TIERS[SPEED_TIERS.length - 1]);
+const tierOf = (hours: number) => SPEED_TIERS.find((tier) => hours < tier.below) ?? SPEED_TIERS[SPEED_TIERS.length - 1];
+
+export const speedTier = (hours: number): SpeedTier => (hours === 0 ? UNRATED : tierOf(hours));
+
+export const mergeTimeBins = (hours: readonly number[]) =>
+  hours.length === 0
+    ? []
+    : SPEED_TIERS.map((tier) => ({ ...tier, count: hours.filter((time) => tierOf(time) === tier).length }));
 
 /** ECharts' gauge `axisLine` stops, slowest first. */
-export const gaugeBands = ({ palette }: ChartColors): [number, string][] => [
-  [0.2, palette.red[500]],
-  [0.4, palette.orange[500]],
-  [0.6, palette.orange[300]],
-  [0.8, palette.blue[500]],
-  [1, palette.green[500]],
+export const gaugeBands = ({ hue }: ChartTheme): [number, string][] => [
+  [0.2, hue('red')],
+  [0.4, hue('orange')],
+  [0.6, hue('orange', -1)],
+  [0.8, hue('blue')],
+  [1, hue('green')],
 ];
 
-export const breakdownColors = ({ palette }: ChartColors) => ({
-  fastest: palette.green[500],
-  median: palette.blue[500],
-  average: palette.purple[500],
-  slowest: palette.orange[500],
+export const breakdownColors = ({ hue }: ChartTheme) => ({
+  fastest: hue('green'),
+  median: hue('blue'),
+  average: hue('purple'),
+  slowest: hue('orange'),
 });

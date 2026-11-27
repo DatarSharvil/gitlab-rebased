@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { Pool } from 'pg';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
@@ -10,8 +10,11 @@ import type { RunState } from '~/service/running/queue';
 import { databaseUrl, openStore } from '~/service/serving/store';
 import { accountIn } from '~/service/serving/viewing';
 import { EVERY_RUN } from '~/service/testing/memoryStore';
+import { GATE_FIELD } from '~/web/layouts/sharedElements';
+import { markLoaded, notReloaded } from './hops';
 import { instanceUrl, SERVICE_ACCOUNT_PER_MINUTE, SERVICE_ACCOUNT_TOKEN } from './instance';
 import { aSession, signedIn } from './signed_in';
+import { aSeededReport, storedAs } from './stored_reports';
 
 const run = promisify(execFile);
 
@@ -163,5 +166,123 @@ test.describe('a run a signed-in subject asks for', () => {
     await page.getByRole('link', { name: 'Start', exact: true }).click({ timeout: 50_000 });
 
     await expect(page).toHaveTitle(`GitLab Rebased ${YEAR} - @${THE_SUBJECT.username}`);
+  });
+});
+
+const GATHERED_HERE = { account: 8_100_025, username: 'rebased-gathered-here' };
+
+test.describe('Start on the loader', () => {
+  let report = '';
+
+  test.beforeAll(async () => {
+    const seeded = await aSeededReport();
+
+    await storedAs(seeded, {
+      ...GATHERED_HERE,
+      years: [seeded.year],
+      provenance: { ...seeded.provenance, instanceUrl: instanceUrl() },
+    });
+    report = `/${GATHERED_HERE.username}/${seeded.year}`;
+  });
+
+  test.beforeEach(async ({ page, context, baseURL }) => {
+    await signedIn(context, baseURL ?? '', THE_SUBJECT, AN_HOUR_MS);
+    await page.route('**/runs', (route) =>
+      route.fulfill({
+        json:
+          route.request().method() === 'POST'
+            ? { state: 'running', sets: 1, of: 2 }
+            : { state: 'stored', at: report, of: 2 },
+      }),
+    );
+    await page.goto('/');
+    await markLoaded(page);
+  });
+
+  const startLink = (page: Page) => page.getByRole('link', { name: 'Start', exact: true });
+
+  const gathered = async (page: Page): Promise<void> => {
+    await page.getByRole('button', { name: /^Gather my/ }).click();
+    await expect(startLink(page)).toBeVisible();
+  };
+
+  const theHopsAnimations = (page: Page) =>
+    page.evaluate(
+      () =>
+        new Promise<{ on: string; ms: number }[]>((resolve) => {
+          document.addEventListener(
+            'astro:before-swap',
+            (event) => {
+              const { viewTransition } = event as Event & { viewTransition: ViewTransition };
+
+              void viewTransition.ready.then(() =>
+                resolve(
+                  document.getAnimations().flatMap(({ effect }) => {
+                    const on = (effect as KeyframeEffect | null)?.pseudoElement ?? '';
+
+                    return on.startsWith('::view-transition') ? [{ on, ms: Number(effect?.getTiming().duration) }] : [];
+                  }),
+                ),
+              );
+            },
+            { once: true },
+          );
+        }),
+    );
+
+  const skipLevel = (page: Page) => page.getByRole('button', { name: 'Skip level', exact: true });
+
+  test('goes straight into the year through the router, the page never reloading', async ({ page }) => {
+    await gathered(page);
+    await startLink(page).click();
+
+    await expect(skipLevel(page)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${report}$`));
+    expect(await notReloaded(page)).toBe(true);
+  });
+
+  test('carries the gate field across, morphing it on both sides of the hop', async ({ page }) => {
+    await gathered(page);
+    const animations = theHopsAnimations(page);
+    await startLink(page).click();
+
+    const field = (await animations).filter(({ on }) => on.endsWith(`(${GATE_FIELD})`));
+    expect(field.map(({ on }) => on)).toEqual(
+      expect.arrayContaining([`::view-transition-old(${GATE_FIELD})`, `::view-transition-new(${GATE_FIELD})`]),
+    );
+    for (const { on, ms } of field) {
+      expect(ms, on).toBeGreaterThanOrEqual(250);
+      expect(ms, on).toBeLessThanOrEqual(300);
+    }
+  });
+
+  test('leaves the loader usable after Back, and the year after Forward', async ({ page }) => {
+    await gathered(page);
+    await startLink(page).click();
+    await expect(skipLevel(page)).toBeVisible();
+
+    await page.goBack();
+    await gathered(page);
+    await page.goForward();
+
+    await expect(page).toHaveURL(new RegExp(`${report}$`));
+    await page.goBack();
+    await gathered(page);
+    await startLink(page).click();
+    await expect(skipLevel(page)).toBeVisible();
+  });
+
+  test.describe('for a reader who asks for reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
+
+    test('hops at once, nothing in the transition moving', async ({ page }) => {
+      await gathered(page);
+      const animations = theHopsAnimations(page);
+      await startLink(page).click();
+
+      expect(await animations).toEqual([]);
+      await expect(skipLevel(page)).toBeVisible();
+      expect(await notReloaded(page)).toBe(true);
+    });
   });
 });

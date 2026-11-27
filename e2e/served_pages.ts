@@ -13,7 +13,7 @@ export const year = (): string => {
   return found;
 };
 
-// Runs in the browser, so it stands alone — it cannot call anything defined out here.
+// A function handed to page.evaluate runs in the browser: it cannot call anything defined in Node.
 export function paintedIslands(): number {
   return [...document.querySelectorAll('astro-island')].filter((island) =>
     [...island.children].some((child) => {

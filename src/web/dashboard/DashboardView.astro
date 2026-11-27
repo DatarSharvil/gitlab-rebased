@@ -10,7 +10,8 @@ import TimePatterns from './activity/TimePatterns.vue';
 import WeekdayHeatmap from './activity/WeekdayHeatmap.vue';
 import GitLabCIStats from './code/GitLabCIStats.vue';
 import GitLabDiffAnalytics from './code/GitLabDiffAnalytics.vue';
-import { dashboardLayout } from './dashboardLayout';
+import { DASHBOARD_HEADLINE, dashboardLayout } from './dashboardLayout';
+import GateBackdrop from './GateBackdrop.astro';
 import IssueEpicStats from './issues/IssueEpicStats.vue';
 import MergeRequestStats from './mergeRequests/MergeRequestStats.vue';
 import ReviewSpeedGauge from './mergeRequests/ReviewSpeedGauge.vue';
@@ -28,6 +29,7 @@ const { sections, yourYear } = dashboardLayout(data, year);
 
 <PageShell currentPage="dashboard" base={base} year={year} years={years} userInfo={data.userInfo}>
   {Astro.slots.has('controls') && <slot name="controls" slot="controls" />}
+  <GateBackdrop />
   <RebasedDashboardHero
     userInfo={data.userInfo}
     capabilities={data.capabilities}
@@ -35,8 +37,8 @@ const { sections, yourYear } = dashboardLayout(data, year);
     gitlabYear={year}
   />
 
-  <header class="gl-pb-5">
-    <h2 class="gl-heading-display gl-mb-0">Your year <span class="gl-text-brand-orange-02p">at a glance</span></h2>
+  <header>
+    <h2 class={DASHBOARD_HEADLINE}>Your year <span class="gl-text-brand-orange-02p">at a glance</span></h2>
   </header>
 
   <div class="gl-flex gl-flex-col gl-gap-5">

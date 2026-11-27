@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import { LineChart } from 'echarts/charts';
-import {
-  DataZoomComponent,
-  GridComponent,
-  LegendComponent,
-  ToolboxComponent,
-  TooltipComponent,
-} from 'echarts/components';
+import { DataZoomComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import { lineTrend } from '../components/charts';
@@ -21,14 +15,7 @@ const props = defineProps<{
   unit?: string;
 }>();
 
-const { colors, theme } = useChart([
-  LineChart,
-  TooltipComponent,
-  GridComponent,
-  LegendComponent,
-  DataZoomComponent,
-  ToolboxComponent,
-]);
+const { chart, theme } = useChart([LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent]);
 
 const ROLE_NAMES = { authored: 'Authored', reviewed: 'Reviewed', assigned: 'Assigned' } as const;
 
@@ -41,7 +28,7 @@ const option = computed(() =>
     rotate: props.view === 'milestone',
     series: (Object.entries(props.trend.data) as [Role, number[]][]).map(([role, data]) => ({
       name: ROLE_NAMES[role],
-      color: colors.value.series[role],
+      color: chart.value.role(role),
       data,
     })),
   }),

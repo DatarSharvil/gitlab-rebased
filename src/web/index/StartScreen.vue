@@ -26,6 +26,7 @@ const {
   username,
   finished,
   invitation = undefined,
+  owned = false,
   fromLevel = false,
   left = false,
   years = undefined,
@@ -39,6 +40,7 @@ const {
   username: string;
   finished: boolean;
   invitation?: Invitation;
+  owned?: boolean;
   fromLevel?: boolean;
   left?: boolean;
   years?: readonly YearAt[];
@@ -70,7 +72,7 @@ const bugRunMenu = computed(() => menu.value.find(({ choice }) => choice === 'bu
 const journeysItem = computed(() => menu.value.find(({ choice }) => choice === 'journeys'));
 const journeysMenu = computed(() => journeysItem.value?.submenu);
 const pill = computed(() => pillOf(invitation, 'start'));
-const yearMenu = computed(() => years && yearMenuOf(years, year));
+const yearMenu = computed(() => years && yearMenuOf(years, year, { gatherAnother: owned }));
 const hrefs = computed(
   (): Partial<Record<MenuChoice, string>> => ({
     dashboard: dashboardHref,
@@ -324,6 +326,7 @@ onUnmounted(() => sound.leave());
       <RebasedButton
         class="gsound"
         category="tertiary"
+        size="small"
         :aria-pressed="sound.on.value"
         aria-keyshortcuts="M"
         @click="sound.toggle"
@@ -379,33 +382,17 @@ onUnmounted(() => sound.leave());
 }
 .gname :deep(.gname-toggle) {
   position: relative;
-  gap: 6px;
-  min-width: 0;
   min-height: 0;
-  height: auto;
   margin: -6px;
   padding: 6px;
-  border: 1px solid var(--fg3);
-  border-radius: 0;
-  background: rgba(15, 14, 19, 0.8);
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
-}
-.gname :deep(.gname-toggle:hover),
-.gname :deep(.gname-toggle[aria-expanded="true"]) {
-  border-color: var(--fg2);
-  background: rgba(15, 14, 19, 0.8);
-  color: var(--fg);
 }
 .gname :deep(.gname-toggle::after) {
   content: "";
   position: absolute;
   inset: -10px -4px;
-}
-.gname :deep(.gname-toggle svg) {
-  width: 12px;
-  height: 12px;
 }
 .stage {
   position: relative;
@@ -509,21 +496,9 @@ onUnmounted(() => sound.leave());
   z-index: 1;
   min-height: 0;
   padding: 4px 6px;
-  border: 0;
-  border-radius: 0;
   background: rgba(15, 14, 19, 0.8);
-  color: var(--fg2);
-  font: 500 11px / 1 var(--f-mono);
   letter-spacing: 0.06em;
-}
-.gsound:hover {
-  background: rgba(15, 14, 19, 0.8);
-  color: var(--fg);
-}
-.gsound:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 2px;
-  box-shadow: none;
+  text-decoration: none;
 }
 .gsound .state {
   display: inline-block;

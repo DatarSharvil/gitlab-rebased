@@ -22,7 +22,12 @@ const config: StorybookConfig = {
     // The fork's Astro build writes the published site to public/, which Vite would otherwise copy in.
     return mergeConfig(vite, {
       publicDir: false,
-      resolve: { alias: { '~': fileURLToPath(new URL('../src', import.meta.url)) } },
+      resolve: {
+        alias: {
+          '~': fileURLToPath(new URL('../src', import.meta.url)),
+          'astro:transitions/client': fileURLToPath(new URL('./transitionsClient.ts', import.meta.url)),
+        },
+      },
       plugins: [vue(), tailwindcss()],
     });
   },

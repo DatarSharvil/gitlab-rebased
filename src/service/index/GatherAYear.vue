@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { navigate } from 'astro:transitions/client';
 import { computed, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useReducedMotion } from '~/web/components/composables/useReducedMotion';
 import EnterBar from '~/web/components/EnterBar.vue';
@@ -128,7 +129,7 @@ const start = (): void => {
   const at = run.value.at + FROM_LOADER;
 
   if (reduced.value) {
-    location.assign(at);
+    void navigate(at);
     return;
   }
   leaving.value = true;
@@ -140,7 +141,7 @@ const start = (): void => {
     },
     { once: true },
   );
-  setTimeout(() => location.assign(at), OUT_BEATS_MS);
+  setTimeout(() => void navigate(at), OUT_BEATS_MS);
 };
 
 const startClicked = (event: MouseEvent): void => {
@@ -170,7 +171,7 @@ const invitation = computed(() => {
       <EnterBar ref="startBar" :href="run.at + FROM_LOADER" :class="['start', { leaving }]" @click="startClicked"
         >Start</EnterBar
       >
-      <RebasedButton v-if="!leaving" class="glink" category="tertiary" @click="run = undefined">Back</RebasedButton>
+      <RebasedButton v-if="!leaving" class="back" category="tertiary" @click="run = undefined">Back</RebasedButton>
     </template>
     <div v-if="!run || run.state === 'stopped'" class="gl-mt-7 gl-flex gl-flex-wrap gl-items-center gl-gap-3">
       <RebasedFormSelect v-model="chosenYear" label="Year to gather" :options="yearChoices" />
@@ -187,29 +188,9 @@ div > .start {
   max-width: 100%;
   padding: 0 48px 0 0;
 }
-.glink {
+.back {
   align-self: center;
   width: auto;
-  min-height: 0;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--fg2);
-  font: 500 11px / 1 var(--f-mono);
-  letter-spacing: 0.04em;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.glink:hover {
-  background: none;
-  color: var(--fg);
-}
-.glink:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: 3px;
-  box-shadow: none;
 }
 @keyframes ready {
   from {
@@ -258,11 +239,6 @@ div > .start {
   }
   .leaving > :deep(span) {
     visibility: hidden;
-  }
-}
-@media (pointer: coarse) {
-  .glink {
-    min-height: 44px;
   }
 }
 </style>

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import { FROM_LOADER } from '../deepLink';
 import { DUO_CASES, EDGE_CASES, FIXTURE_INSTANCE, FIXTURE_YEAR, FIXTURES, type StoryFixture } from '../figureFixtures';
-import { invite } from '../invitation';
+import { meet } from '../invitation';
 import StoryRun from '../StoryRun.vue';
 
 const meta = {
@@ -48,7 +48,7 @@ export const Visitor: Story = {
   ...opening(FIXTURES.maximum),
   tags: ['live'],
   beforeEach: () => {
-    invite({ href: '/' });
-    return () => invite(undefined);
+    meet('visitor');
+    return () => meet(undefined);
   },
 };

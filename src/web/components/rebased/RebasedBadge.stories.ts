@@ -3,7 +3,7 @@ import { h } from 'vue';
 import type { BadgeVariant } from './badge';
 import RebasedBadge from './RebasedBadge.vue';
 
-const VARIANTS: BadgeVariant[] = ['neutral', 'info', 'success', 'danger', 'tier'];
+const VARIANTS: BadgeVariant[] = ['neutral', 'info', 'success', 'danger', 'tier', 'accent'];
 
 const meta = {
   component: RebasedBadge,

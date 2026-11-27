@@ -5,6 +5,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { MEASURED, type Measured } from '~/web/components/measure';
 import { JOURNEY_NAMES } from '~/web/index/runPlan';
+import { ARCHETYPE_EMBLEM, GATE_FIELD } from '~/web/layouts/sharedElements';
+import { markLoaded, nextHop, notReloaded } from './hops';
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -31,6 +33,10 @@ const publishedPages = findPublishedPages();
 
 const actionBar = (page: Page) => page.locator('#action-bar');
 
+const backdrop = (page: Page) => page.locator('#gate-backdrop');
+
+const HOME_PAGE_LINKS = ['Your years', 'Gather another year…', 'Gather your own year'];
+
 // The dashboard cards are client:only islands, which mount after load.
 const filterButtons = (page: Page) => page.getByRole('button', { name: 'Filter', exact: true });
 
@@ -41,7 +47,6 @@ interface Island {
   painted: boolean;
 }
 
-// Runs in the browser, so it stands alone — it cannot call anything defined out here.
 function surveyIslands(): Island[] {
   return [...document.querySelectorAll('astro-island')].map((island) => ({
     name: island.getAttribute('component-url')?.split('/').pop()?.split('.')[0] ?? '(unnamed)',
@@ -109,10 +114,13 @@ function probeGlUtilities() {
 
   const utility = styled('gl-p-5 gl-bg-subtle', '');
   const token = styled('', 'padding: var(--gl-spacing-scale-5); background-color: var(--gl-background-color-subtle)');
+  const { classList } = document.documentElement;
+  const wasDark = classList.contains('gl-dark');
+  classList.remove('gl-dark');
   const lightToken = defaultBackground();
-  document.documentElement.classList.add('gl-dark');
+  classList.add('gl-dark');
   const darkToken = defaultBackground();
-  document.documentElement.classList.remove('gl-dark');
+  classList.toggle('gl-dark', wasDark);
 
   return { utility, token, lightToken, darkToken };
 }
@@ -177,6 +185,14 @@ test.describe('every published page', () => {
       expect.soft(unpainted, 'client:only islands with no painted area').toEqual([]);
       expect(problems, `browser errors on ${file}`).toEqual([]);
     });
+
+    test(`${file} offers none of the links to the home page, which only the service serves`, async ({ page }) => {
+      await page.goto(`/${file}`, { waitUntil: 'load' });
+      await expect.poll(async () => unsettled(await page.evaluate(surveyIslands)).length).toBe(0);
+
+      for (const name of HOME_PAGE_LINKS)
+        await expect(page.getByRole('link', { name, includeHidden: true })).toHaveCount(0);
+    });
   }
 
   test('styles a gl- utility with the value of the GitLab token it names, light and dark', async ({ page }) => {
@@ -206,31 +222,56 @@ test.describe('every published page', () => {
       page,
     }) => {
       await page.goto('/dashboard.html', { waitUntil: 'load' });
-      const light = await defaultBackground(page);
+      const dark = await defaultBackground(page);
 
       await toggle(page).click();
-      expect(await glDark(page), 'gl-dark once toggled').toBe(true);
-      expect(await defaultBackground(page), '--gl-background-color-default once toggled').not.toBe(light);
+      expect(await glDark(page), 'gl-dark once toggled').toBe(false);
+      expect(await defaultBackground(page), '--gl-background-color-default once toggled').not.toBe(dark);
 
       await page.reload({ waitUntil: 'load' });
-      expect(await glDark(page), 'gl-dark after a reload').toBe(true);
+      expect(await glDark(page), 'gl-dark after a reload').toBe(false);
 
       await toggle(page).click();
-      expect(await glDark(page), 'gl-dark once toggled back').toBe(false);
-      expect(await defaultBackground(page), '--gl-background-color-default once toggled back').toBe(light);
+      expect(await glDark(page), 'gl-dark once toggled back').toBe(true);
+      expect(await defaultBackground(page), '--gl-background-color-default once toggled back').toBe(dark);
 
       await page.reload({ waitUntil: 'load' });
-      expect(await glDark(page), 'gl-dark after the second reload').toBe(false);
+      expect(await glDark(page), 'gl-dark after the second reload').toBe(true);
+    });
+
+    test('stands the dashboard on a still of the gate field, drawn as an image', async ({ page }) => {
+      await page.goto('/dashboard.html', { waitUntil: 'load' });
+
+      await expect(backdrop(page)).toBeVisible();
+      await expect(backdrop(page)).toHaveCSS('background-image', /^url\("blob:/);
+    });
+
+    test('draws no backdrop in light mode', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('theme', 'light'));
+      await page.goto('/dashboard.html', { waitUntil: 'load' });
+
+      await expect(backdrop(page)).toBeHidden();
+    });
+
+    test.describe('with forced colours', () => {
+      test.use({ forcedColors: 'active' });
+
+      test('draws no backdrop', async ({ page }) => {
+        await page.goto('/dashboard.html', { waitUntil: 'load' });
+
+        expect(await glDark(page)).toBe(true);
+        await expect(backdrop(page)).toBeHidden();
+      });
     });
 
     for (const colorScheme of ['light', 'dark'] as const) {
       test.describe(`on a machine that asks for ${colorScheme}`, () => {
         test.use({ colorScheme });
 
-        test('follows the system setting, no choice being stored', async ({ page }) => {
+        test('opens dark, no choice being stored, as the run does', async ({ page }) => {
           await page.goto('/dashboard.html', { waitUntil: 'load' });
 
-          expect(await glDark(page), `gl-dark on a machine asking for ${colorScheme}`).toBe(colorScheme === 'dark');
+          expect(await glDark(page), `gl-dark on a machine asking for ${colorScheme}`).toBe(true);
         });
 
         test('paints no canvas behind the title, only the charts’ own', async ({ page }) => {
@@ -597,6 +638,123 @@ test.describe('every published page', () => {
       await expect(page.locator('.end.leaving')).toBeAttached();
       expect(await page.locator('.end.leaving .fol').count(), 'the end screen claims a run complete').toBe(0);
       await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeFocused();
+    });
+  });
+
+  test.describe('the hop between the run and the dashboard', () => {
+    test.use({ reducedMotion: 'no-preference' });
+
+    const startScreen = async (page: Page) => {
+      await page.goto('/index.html', { waitUntil: 'load' });
+      await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+      await markLoaded(page);
+    };
+
+    const toTheDashboard = (page: Page) =>
+      page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Dashboard' }).click();
+
+    test('keeps the gate field in place from the start screen to the dashboard’s backdrop, and back', async ({
+      page,
+    }) => {
+      await startScreen(page);
+
+      const there = nextHop(page);
+      await toTheDashboard(page);
+      expect(await there).toMatchObject({
+        left: expect.arrayContaining([GATE_FIELD]),
+        arrived: expect.arrayContaining([GATE_FIELD]),
+        animated: expect.arrayContaining([`::view-transition-group(${GATE_FIELD})`]),
+      });
+      await expect(backdrop(page)).toBeVisible();
+
+      const back = nextHop(page);
+      await page.goBack();
+      expect(await back).toMatchObject({
+        left: expect.arrayContaining([GATE_FIELD]),
+        arrived: expect.arrayContaining([GATE_FIELD]),
+        animated: expect.arrayContaining([`::view-transition-group(${GATE_FIELD})`]),
+      });
+      expect(await notReloaded(page)).toBe(true);
+    });
+
+    test('morphs the card’s emblem into the dashboard hero’s, and back', async ({ page }) => {
+      await page.goto('/index.html#card', { waitUntil: 'load' });
+      await expect(page.locator('.tilt canvas.live')).toBeVisible({ timeout: 10_000 });
+      await markLoaded(page);
+
+      const there = nextHop(page);
+      await page.getByRole('link', { name: 'Dashboard' }).click();
+
+      expect(await there).toMatchObject({
+        left: expect.arrayContaining([ARCHETYPE_EMBLEM]),
+        arrived: expect.arrayContaining([ARCHETYPE_EMBLEM]),
+        animated: expect.arrayContaining([`::view-transition-group(${ARCHETYPE_EMBLEM})`]),
+      });
+
+      const back = nextHop(page);
+      await page.goBack();
+
+      expect(await back).toMatchObject({
+        left: expect.arrayContaining([ARCHETYPE_EMBLEM]),
+        arrived: expect.arrayContaining([ARCHETYPE_EMBLEM]),
+        animated: expect.arrayContaining([`::view-transition-group(${ARCHETYPE_EMBLEM})`]),
+      });
+      await expect(page.locator('.tilt canvas.live')).toBeVisible({ timeout: 10_000 });
+      await expect(page.locator('[data-card-landing]')).toHaveCount(0);
+      expect(await notReloaded(page)).toBe(true);
+    });
+
+    test('carries no emblem back to the start screen', async ({ page }) => {
+      await page.goto('/index.html', { waitUntil: 'load' });
+      await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+      await page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Dashboard' }).click();
+      await expect(backdrop(page)).toBeVisible();
+
+      const back = nextHop(page);
+      await page.goBack();
+
+      expect((await back).arrived).not.toContain(ARCHETYPE_EMBLEM);
+    });
+
+    test.describe('for a reader who asks for reduced motion', () => {
+      test.use({ reducedMotion: 'reduce' });
+
+      test('moves nothing, the named elements included', async ({ page }) => {
+        await startScreen(page);
+
+        const there = nextHop(page);
+        await toTheDashboard(page);
+
+        expect(await there).toMatchObject({ arrived: expect.arrayContaining([GATE_FIELD]), animated: [] });
+      });
+    });
+
+    test.describe('on a browser without view transitions', () => {
+      test.beforeEach(({ page }) =>
+        page.addInitScript(() => Reflect.deleteProperty(Document.prototype, 'startViewTransition')),
+      );
+
+      const fadesSeen = () => {
+        const seen = new Set<string>();
+        Reflect.set(window, 'fadesSeen', seen);
+        new MutationObserver(() => {
+          const phase = document.documentElement.getAttribute('data-astro-transition-fallback');
+          if (phase) seen.add(`${phase}: ${getComputedStyle(document.body).animationName}`);
+        }).observe(document.documentElement, { attributeFilter: ['data-astro-transition-fallback'] });
+      };
+
+      test('fades the start screen out and the dashboard in', async ({ page }) => {
+        await startScreen(page);
+        await page.evaluate(fadesSeen);
+
+        await toTheDashboard(page);
+        await expect(backdrop(page)).toBeVisible();
+
+        expect(await page.evaluate(() => [...(Reflect.get(window, 'fadesSeen') as Set<string>)])).toEqual(
+          expect.arrayContaining(['old: fade-out', 'new: fade-in']),
+        );
+        expect(await notReloaded(page)).toBe(true);
+      });
     });
   });
 

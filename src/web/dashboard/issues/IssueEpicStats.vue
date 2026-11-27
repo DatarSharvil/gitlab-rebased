@@ -25,6 +25,7 @@ import {
   issueEpicHighlights,
   issueEpicTrend,
   itemTotals,
+  openedAndClosed,
   type PrivateStatsEpic,
   type PrivateStatsIssue,
   type PublicStatsEpic,
@@ -32,6 +33,7 @@ import {
   type StatsItem,
   topLabels,
 } from './issueEpicStats';
+import OpenedAndClosed from './OpenedAndClosed.vue';
 
 const props = defineProps<{
   issues: IssueBuckets<PublicStatsIssue, PrivateStatsIssue>;
@@ -82,6 +84,8 @@ const labelTally = computed(() => topLabels(items.value));
 
 const trend = computed(() => issueEpicTrend(items.value, view.value, !assignedMissing.value));
 
+const opened = computed(() => openedAndClosed(items.value, view.value));
+
 const highlights = computed(() =>
   issueEpicHighlights(population<StatsItem, StatsItem>(family.value), ofIssues.value ? 'issue' : 'epic'),
 );
@@ -99,6 +103,8 @@ const highlights = computed(() =>
     <template v-else>
       <KpiStrip :kpis="kpis" :capabilities="capabilities" class="gl-mb-5" />
       <TrendChart :trend="trend" :view="view" :value-axis="`Number of ${itemType}`" />
+
+      <OpenedAndClosed v-if="opened" :figure="opened" :view="view" :noun="itemType" class="gl-mt-5" />
 
       <RebasedCard v-if="labelTally.length" variant="subtle" class="gl-mt-5">
         <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-mb-5">Top labels</p>

@@ -146,10 +146,11 @@ _Avoid_: contact, connection, network
 **Chrome** — what is drawn around a view: the layout, the action bar, the footer. None of it reads a report or an
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
 
-**Branded moment** — a large display element styled outside the design system on purpose: a level, its HUD and
-caption, a view's title, the leaderboard page. Anything a reader reads a figure off — a chart, a dashboard card — is
-not one, and follows Pajamas. A control follows Pajamas too, except on the start screen, the end screen, the gate bar,
-the leaderboard page and in the HUD, where it is a `RebasedButton` drawn in the kit's style.
+**Branded moment** — what every page is, the run's look being the only one: the levels, the dashboard and its
+charts, each service page and every control, in GitLab Sans and GitLab Mono at the run's type scale, on square tiles,
+in the chart gallery's ramps. It comes from `src/web/styles/kit.css`, the tiles in `src/web/styles/theme.css` and the
+chart theme in `src/web/components/charts.ts`. Pajamas stays as plumbing, its tokens and `gl-*` utilities, text
+colours such as `gl-text-subtle` among them, and sets how nothing looks.
 _Avoid_: hero, custom section, off-system
 
 **Level** — one playable place in the run on the homepage, each a module in `src/web/index/game/levels/` handed only
@@ -264,13 +265,15 @@ _Avoid_: imprint, badge, avatar, trading card
 _Avoid_: border, holo, rim
 
 **Invitation** — what a page offers a reader whose page it is not: "Play your own", a pill on the
-start screen and on each level, and the end screen's main action, from `invitationFor()` in
-`src/web/index/invitation.ts`. The service's `ViewerMenu` decides it, so a fork, having no service, invites no one.
+start screen and on each level, and the end screen's main action, from `useInvitation()` in
+`src/web/index/invitation.ts`. The service's `ViewerMenu` meets the reader as owner or visitor, and only a visitor is
+invited, so a fork, having no service, invites no one.
 _Avoid_: CTA, call to action
 
-**Rebased component** — this app's recreation of a Pajamas component, named `Rebased<Name>`: `RebasedButton`. It
-carries only the props and states the app uses today, copied from `@gitlab/ui` where one fits. A `Gl` name means
-imported from `@gitlab/ui`, never recreated.
+**Rebased component** — this app's own component, named `Rebased<Name>`: `RebasedButton`. It carries only the props
+and states the app uses, and one look, the run's: a control draws from the `--kit-*` values in
+`src/web/styles/kit.css`, a card or a stat from the tiles in `src/web/styles/theme.css`. No prop chooses another look,
+and none wraps `@gitlab/ui`: a `Gl` name means imported from it, never recreated.
 _Avoid_: Gl component, wrapper, design-system component
 
 A page that hands a file to an island without a projection publishes the whole file.
@@ -346,6 +349,11 @@ finished record set once the service is shutting down; `gatherAsAsked` beside it
 
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
 `doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else.
+
+**Home page** — `/`, where a signed-in reader gathers a year or opens one they hold: `SignInCard` in
+`src/service/index/`. Reached from "Your years" in `ViewerMenu`, from "Gather another year…" last in a year menu
+of the reader's own, and from the no-report page. Signing in passes it by for a reader holding a year. A fork has none.
+_Avoid_: landing page, index, dashboard
 
 **Gate** — what stands in front of `/operator`: a signed-in username `REBASED_OPERATORS` lists, then the password
 `REBASED_GATE_PASSWORD` sets, given once at `/operator/unlock`. `src/service/operator/operating.ts` admits through it,

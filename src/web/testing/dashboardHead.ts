@@ -6,6 +6,7 @@ import MonthlyMomentum from '../dashboard/activity/MonthlyMomentum.vue';
 import ProductivityStreak from '../dashboard/activity/ProductivityStreak.vue';
 import TimePatterns from '../dashboard/activity/TimePatterns.vue';
 import WeekdayHeatmap from '../dashboard/activity/WeekdayHeatmap.vue';
+import { DASHBOARD_HEADLINE } from '../dashboard/dashboardLayout';
 import type { ActivitySources } from '../figures/activity';
 
 const YEAR = '2026';
@@ -29,8 +30,8 @@ const ACTIVITY: ActivitySources = {
 
 export const DashboardHead = () =>
   h('div', { class: `gl-min-h-screen gl-pt-11 ${PAGE_CONTAINER}` }, [
-    h('header', { class: 'gl-pb-5' }, [
-      h('h1', { class: 'gl-heading-display gl-mb-0' }, [
+    h('header', null, [
+      h('h1', { class: DASHBOARD_HEADLINE }, [
         'Your year ',
         h('span', { class: 'gl-text-brand-orange-02p' }, 'at a glance'),
       ]),

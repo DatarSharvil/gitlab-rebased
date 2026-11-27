@@ -1,5 +1,6 @@
 // ART3 from the 2026-11-20 handoff; its camera faces front, so only square front faces are drawn.
 import type { ArchetypeKey } from '../../archetype';
+import { bayerRank } from '../kitDither';
 import type { Raster } from './drawList';
 
 const TAU = Math.PI * 2;
@@ -190,14 +191,6 @@ const hs = (x: number, y: number, z: number) => {
   h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 };
-
-const BAY = [
-  [0, 8, 2, 10],
-  [12, 4, 14, 6],
-  [3, 11, 1, 9],
-  [15, 7, 13, 5],
-] as const;
-const bayer = (x: number, y: number) => (BAY[y & 3] as readonly number[])[x & 3] as number;
 
 type Background = 'orange' | 'ember' | 'halftone' | 'code' | 'purple' | 'pastel';
 
@@ -430,7 +423,7 @@ const backgroundOf = (size: number, key: ArchetypeKey, shadow = true): Uint8Clam
             0.3 * Y;
           density += 0.15 * Math.sin(Y * 9 + X * 3);
           if (((X - 0.14) / 0.1) ** 2 + ((Y - 0.22) / 0.2) ** 2 < 1) density = 0;
-          if (density > bayer((x / q) | 0, (y / q) | 0) / 16) canvas.rect(x, y, q, q, density > 0.7 ? dark : light);
+          if (density > bayerRank((x / q) | 0, (y / q) | 0) / 16) canvas.rect(x, y, q, q, density > 0.7 ? dark : light);
         }
       }
       break;
@@ -454,7 +447,7 @@ const backgroundOf = (size: number, key: ArchetypeKey, shadow = true): Uint8Clam
   for (let y = sy - size * 0.05; shadow && y < sy + size * 0.05; y += px * 2) {
     for (let x = 0; x < size; x += px * 2) {
       const d = ((x - size / 2) / (size * 0.25)) ** 2 + ((y - sy) / (size * 0.04)) ** 2;
-      if (d < 1 && (1 - d) * 10 > bayer((x / (px * 2)) | 0, (y / (px * 2)) | 0))
+      if (d < 1 && (1 - d) * 10 > bayerRank((x / (px * 2)) | 0, (y / (px * 2)) | 0))
         canvas.rect(x, y, px * 2, px * 2, pal.shadow);
     }
   }
@@ -584,7 +577,7 @@ export const emblemCells = (key: ArchetypeKey, t: number, build?: number): Emble
       g += Math.exp(-((u + v * 0.6 - sweep) ** 2) / 0.012) * 0.35;
       if (pal.chrome) g += 0.16 * Math.sin(v * 17 + u * 5);
       g = Math.min(1, Math.max(0, g));
-      g = Math.floor(g * 5 + bayer(x, y) / 16) / 5;
+      g = Math.floor(g * 5 + bayerRank(x, y) / 16) / 5;
       let colour = tone === 3 ? WHITE : bodyOf(pal, g, u, v, t);
       if (edge && tone !== 3) colour = mix(rimOf(pal, Math.atan2(y - centre, x - centre)), WHITE, v ** 2 * 0.45);
       cells.push({ x, y, grown, colour });

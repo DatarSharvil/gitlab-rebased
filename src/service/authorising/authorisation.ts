@@ -33,8 +33,6 @@ export const failureIn = (cause: unknown): string => (cause instanceof Error ? c
 /** Where the instance sends a browser back to. A registered application names it exactly, so it is fixed. */
 export const RETURN_PATH = '/authorised';
 
-export const LANDING_PATH = '/';
-
 const AUTHORIZE = '/oauth/authorize';
 const TOKEN = '/oauth/token';
 const REVOKE = '/oauth/revoke';

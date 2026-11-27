@@ -9,10 +9,11 @@ import { useChart } from '../../components/composables/useChart';
 import { MONTH_ABBREVIATIONS } from '../../components/months';
 import RebasedCard from '../../components/rebased/RebasedCard.vue';
 import { type ActivitySources, type MonthlyFigures, monthlyFigures } from '../../figures/activity';
+import ContributionMix from './ContributionMix.vue';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
-const { colors, theme } = useChart([LineChart, TooltipComponent, GridComponent, LegendComponent]);
+const { chart, theme } = useChart([LineChart, TooltipComponent, GridComponent, LegendComponent]);
 
 const isLoading = ref(true);
 
@@ -20,19 +21,21 @@ const TREND_EMOJI: Record<MonthlyFigures['trend'], string> = { up: '📈', down:
 
 const figures = computed(() => monthlyFigures(props, props.gitlabYear));
 
-const chartOption = computed(() =>
-  lineTrend({
+const chartOption = computed(() => {
+  const lines = [
+    { name: 'Merge requests merged', data: figures.value.mergeRequestsMerged },
+    { name: 'Issues closed', data: figures.value.issuesClosed },
+    ...(figures.value.epicsClosed.some((count) => count > 0)
+      ? [{ name: 'Epics closed', data: figures.value.epicsClosed }]
+      : []),
+  ];
+  const colors = chart.value.categorical(lines.length);
+  return lineTrend({
     categories: MONTH_ABBREVIATIONS,
     zoom: false,
-    series: [
-      { name: 'Merge requests merged', color: colors.value.hue.orange, data: figures.value.mergeRequestsMerged },
-      { name: 'Issues closed', color: colors.value.hue.purple, data: figures.value.issuesClosed },
-      ...(figures.value.epicsClosed.some((count) => count > 0)
-        ? [{ name: 'Epics closed', color: colors.value.hue.green, data: figures.value.epicsClosed }]
-        : []),
-    ],
-  }),
-);
+    series: lines.map((line, i) => ({ ...line, color: colors[i] })),
+  });
+});
 
 onMounted(() => {
   setTimeout(() => {
@@ -78,4 +81,6 @@ onMounted(() => {
       <VChart v-else :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
     </div>
   </RebasedCard>
+
+  <ContributionMix v-bind="props" class="lg:gl-col-span-2" />
 </template>

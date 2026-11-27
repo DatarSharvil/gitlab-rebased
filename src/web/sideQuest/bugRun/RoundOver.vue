@@ -44,12 +44,10 @@ const note = computed(() => {
     <p class="note">{{ note }}</p>
     <EnterBar @click="emit('again')">Play again</EnterBar>
     <div v-if="context === 'play'" class="links">
-      <RebasedButton class="glink" category="tertiary" @click="emit('leave')">Main menu</RebasedButton>
-      <RebasedButton v-if="leaderboard" class="glink" category="tertiary" :href="leaderboard"
-        >Leaderboard</RebasedButton
-      >
+      <RebasedButton category="tertiary" @click="emit('leave')">Main menu</RebasedButton>
+      <RebasedButton v-if="leaderboard" category="tertiary" :href="leaderboard">Leaderboard</RebasedButton>
     </div>
-    <RebasedButton v-else class="glink" category="tertiary" @click="emit('how-to-play')">How to play</RebasedButton>
+    <RebasedButton v-else category="tertiary" @click="emit('how-to-play')">How to play</RebasedButton>
   </PanelCard>
 </template>
 

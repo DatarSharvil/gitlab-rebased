@@ -1,10 +1,10 @@
 .game-tokens {
   --bg: #1d2153;
   --ink: #0b0c22;
-  --fg: #f7f7f5;
-  --fg2: rgba(247, 247, 245, 0.62);
-  --fg3: rgba(247, 247, 245, 0.22);
-  --acc: #fb8017;
+  --fg: var(--kit-fg);
+  --fg2: var(--kit-fg2);
+  --fg3: var(--kit-fg3);
+  --acc: var(--kit-acc);
   --f-sans: "GitLab Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   --f-mono: "GitLab Mono", "JetBrains Mono", ui-monospace, monospace;
   --st: env(safe-area-inset-top, 0px);

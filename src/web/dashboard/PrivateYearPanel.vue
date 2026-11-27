@@ -36,7 +36,12 @@ const { userInfo, yourYear, gitlabYear } = defineProps<{
       </dl>
     </div>
 
-    <div v-if="yourYear.award" class="gl-mt-7 gl-flex gl-items-start gl-gap-3 gl-rounded-base gl-bg-subtle gl-p-4">
+    <RebasedCard
+      v-if="yourYear.award"
+      variant="subtle"
+      padding="compact"
+      class="gl-mt-7 gl-flex gl-items-start gl-gap-3"
+    >
       <RebasedAvatar :entity-name="yourYear.award.name" :src="yourYear.award.avatarUrl" :size="48" />
       <div class="gl-min-w-0">
         <span class="gl-text-base gl-leading-20 gl-font-semibold gl-text-strong">{{ yourYear.award.name }}</span>
@@ -44,11 +49,11 @@ const { userInfo, yourYear, gitlabYear } = defineProps<{
           Awarded {{ formatDay(yourYear.award.awardedAt) }} by {{ yourYear.award.groupFullPath }}
         </p>
       </div>
-    </div>
+    </RebasedCard>
 
     <p class="gl-mt-7 gl-mb-0 gl-border-t gl-border-t-default gl-pt-5 gl-text-base gl-leading-20 gl-text-subtle">
       {{ FORK_LINE.before }}<code>{{ FORK_LINE.setting }}</code>{{ FORK_LINE.after }}
-      <a :href="FORK_LINE.href" target="_blank" rel="noopener noreferrer" class="gl-text-link hover:gl-underline">
+      <a :href="FORK_LINE.href" target="_blank" rel="noopener noreferrer" class="kit-link">
         {{ FORK_LINE.link }} <RebasedIcon name="external-link" :size="12" />
       </a>
     </p>

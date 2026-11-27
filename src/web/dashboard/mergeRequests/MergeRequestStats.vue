@@ -18,7 +18,9 @@ import {
   type PrivateReviewedMergeRequest,
   type PublicAuthoredMergeRequest,
   type PublicReviewedMergeRequest,
+  sizeAgainstTime,
 } from './mergeRequestStats';
+import SizeAgainstTime from './SizeAgainstTime.vue';
 
 const props = defineProps<{
   authoredMergeRequests: MergeRequestBuckets<PublicAuthoredMergeRequest, PrivateAuthoredMergeRequest>;
@@ -60,6 +62,8 @@ const kpis = computed(() => {
 
 const trend = computed(() => mergeRequestTrend(authored.value, reviewed.value, view.value, metric.value));
 
+const sizes = computed(() => sizeAgainstTime(authored.value, props.capabilities.diffStats));
+
 const highlights = computed(() =>
   mergeRequestHighlights(
     population(props.authoredMergeRequests),
@@ -84,6 +88,7 @@ const highlights = computed(() =>
       :value-axis="metric === 'count' ? 'Number of merge requests' : 'Lines changed'"
       :unit="metric === 'count' ? undefined : 'lines'"
     />
+    <SizeAgainstTime :points="sizes" :diff-stats="capabilities.diffStats" />
     <HighlightList :highlights="highlights" />
   </RebasedCard>
 </template>

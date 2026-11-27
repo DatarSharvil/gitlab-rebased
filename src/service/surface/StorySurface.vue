@@ -140,7 +140,7 @@ watch(
       @start-run="startRun"
       @leave="playing = false"
     >
-      <RebasedButton class="switch" category="tertiary" @click="playing = false">Back to loading</RebasedButton>
+      <RebasedButton class="switch" size="small" @click="playing = false">Back to loading</RebasedButton>
     </component>
     <GatherLoader v-else-if="run" :gathering="run" :year="year" :handle="handle" :leaving="leaving" />
     <GateCanvas v-else />
@@ -149,13 +149,13 @@ watch(
         <GameLockup /><span class="gl-sr-only">GitLab</span>
         <span v-if="greets" class="gname" aria-hidden="true">Rebased {{ thisYear }}</span>
       </p>
-      <RebasedButton v-if="run" class="switch" category="tertiary" @click="startPlaying"
+      <RebasedButton v-if="run" class="switch" size="small" @click="startPlaying"
         ><span class="cue" aria-hidden="true">▶</span>Play Bug run</RebasedButton
       >
       <p v-if="hud" class="readout" aria-hidden="true" data-hud>{{ hud }}</p>
       <RebasedButton
         :class="['sound', { under: hud }]"
-        category="tertiary"
+        size="small"
         :aria-pressed="sound.on.value"
         aria-keyshortcuts="M"
         @click="sound.toggle"
@@ -188,10 +188,10 @@ watch(
 
 <style scoped>
 .surface {
-  --fg: #f7f7f5;
-  --fg2: rgba(247, 247, 245, 0.62);
-  --fg3: rgba(247, 247, 245, 0.22);
-  --acc: #fb8017;
+  --fg: var(--kit-fg);
+  --fg2: var(--kit-fg2);
+  --fg3: var(--kit-fg3);
+  --acc: var(--kit-acc);
   --gate-focus: var(--acc);
   --st: env(safe-area-inset-top, 0px);
   --sl: env(safe-area-inset-left, 0px);
@@ -236,62 +236,22 @@ watch(
   white-space: nowrap;
 }
 .switch {
-  min-height: 0;
-  padding: 4px 8px;
-  border: 1px solid var(--fg3);
-  border-radius: 0;
-  background: rgba(15, 14, 19, 0.8);
-  color: var(--fg2);
-  font: 500 11px / 1 var(--f-mono);
-  letter-spacing: 0.08em;
   pointer-events: auto;
-}
-.switch:hover {
-  border-color: var(--fg2);
-  background: rgba(15, 14, 19, 0.8);
-  color: var(--fg);
-}
-.switch:focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-  box-shadow: none;
 }
 .hud .switch {
   position: absolute;
   left: 50%;
   top: calc(24px + var(--st));
-  border-color: var(--fg2);
-  color: var(--fg);
   transform: translateX(-50%);
-}
-.hud .switch:hover {
-  border-color: var(--fg);
 }
 .sound {
   position: absolute;
   right: max(18px, calc(var(--sr) - 6px));
   top: calc(20px + var(--st));
-  min-height: 0;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 0;
-  background: rgba(15, 14, 19, 0.8);
-  color: var(--fg2);
-  font: 500 11px / 1 var(--f-mono);
-  letter-spacing: 0.08em;
   pointer-events: auto;
 }
 .sound.under {
   top: calc(52px + var(--st));
-}
-.sound:hover {
-  background: rgba(15, 14, 19, 0.8);
-  color: var(--fg);
-}
-.sound:focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-  box-shadow: none;
 }
 .sound .state {
   display: inline-block;

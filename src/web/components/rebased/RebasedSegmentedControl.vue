@@ -16,7 +16,7 @@ const chosen = defineModel<Choice>({ required: true });
   <div
     :class="
       props.look === 'joined'
-        ? 'gl-flex [&>*]:gl-flex-1 sm:[&>*]:gl-flex-none [&>*:not(:first-child)]:-gl-ml-px [&>*:not(:first-child)]:gl-rounded-l-none [&>*:not(:last-child)]:gl-rounded-r-none'
+        ? 'gl-flex [&>*]:gl-flex-1 sm:[&>*]:gl-flex-none [&>*:not(:first-child)]:-gl-ml-px [&>[aria-pressed=true]]:gl-z-1'
         : props.look === 'compact'
           ? 'gl-flex gl-gap-2'
           : 'gl-flex gl-gap-3'

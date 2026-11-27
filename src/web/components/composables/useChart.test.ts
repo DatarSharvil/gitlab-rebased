@@ -16,13 +16,6 @@ class FakeMutationObserver {
   }
 }
 
-const AXIS_TEXT = { light: '#737278', dark: '#a4a3a8' };
-
-const styles = {
-  getPropertyValue: (token: string) =>
-    token === '--gl-chart-axis-text-color' ? AXIS_TEXT[dark ? 'dark' : 'light'] : '',
-};
-
 function setTheme(next: boolean) {
   dark = next;
   for (const observer of [...connected]) observer.callback();
@@ -36,7 +29,6 @@ beforeEach(() => {
   vi.stubGlobal('document', {
     documentElement: { classList: { contains: (name: string) => name === 'gl-dark' && dark } },
   });
-  vi.stubGlobal('getComputedStyle', () => styles);
   vi.stubGlobal('MutationObserver', FakeMutationObserver);
 });
 
@@ -46,22 +38,31 @@ afterEach(() => {
 });
 
 describe('useChart', () => {
-  it('reads the tokens and the theme again when gl-dark comes or goes, for a chart already on screen', async () => {
+  it('recolours a chart already on screen when gl-dark comes or goes', async () => {
     const scope = effectScope();
     scopes.push(scope);
-    const chart = scope.run(() => useChart([BarChart]));
-    if (!chart) throw new Error('the scope refused to run');
-    const { colors, theme } = chart;
-    expect(colors.value.axisText).toBe(AXIS_TEXT.light);
+    const used = scope.run(() => useChart([BarChart]));
+    if (!used) throw new Error('the scope refused to run');
+    const { chart, theme } = used;
+    expect(chart.value.role('authored')).toBe('#c74816');
 
     setTheme(true);
     await nextTick();
-    expect(colors.value.axisText).toBe(AXIS_TEXT.dark);
-    expect(theme.value.legend.textStyle.color).toBe(AXIS_TEXT.dark);
+    expect(chart.value.role('authored')).toBe('#fb8017');
+    expect(theme.value.textStyle.color).toBe('#dcdbd9');
 
     setTheme(false);
     await nextTick();
-    expect(colors.value.axisText).toBe(AXIS_TEXT.light);
+    expect(chart.value.role('authored')).toBe('#c74816');
+  });
+
+  it('reads no colour from the page’s custom properties', () => {
+    const getComputedStyle = vi.fn();
+    vi.stubGlobal('getComputedStyle', getComputedStyle);
+    const scope = effectScope();
+    scopes.push(scope);
+    scope.run(() => useChart([BarChart]).theme.value);
+    expect(getComputedStyle).not.toHaveBeenCalled();
   });
 
   it('watches the root element through the one observer gl-dark already has', () => {

@@ -17,7 +17,7 @@ defineProps<{ highlights: Highlight[] }>();
           :href="highlight.webUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="gl-text-link gl-font-semibold"
+          class="kit-link gl-font-semibold"
           >{{
             highlight.named
           }}</a

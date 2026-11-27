@@ -22,15 +22,17 @@ import {
   interactionPaths,
   interactions,
   RANKED_INTERACTIONS,
+  reciprocity,
   together,
 } from './interactions';
 import PersonChips from './PersonChips.vue';
 import PersonPanel from './PersonPanel.vue';
+import ReviewReciprocity from './ReviewReciprocity.vue';
 import { usePickedPerson } from './usePickedPerson';
 
 const props = defineProps<Props>();
 
-const { colors, theme } = useChart([BarChart, TitleComponent, TooltipComponent, GridComponent]);
+const { chart, theme } = useChart([BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
 interface Props extends InteractionSources {
   currentUser: string;
@@ -96,6 +98,8 @@ const chartStats = computed(() => interactionStats.value.slice(0, RANKED_INTERAC
 
 const { picked, person, pick } = usePickedPerson(() => interactionStats.value);
 
+const reciprocal = computed(() => reciprocity(props, props.currentUser));
+
 const figuresOf = (username: string) => {
   const tally = together(props, filter.value, props.currentUser, username);
 
@@ -106,6 +110,8 @@ const figuresOf = (username: string) => {
     { label: 'Conversations', value: tally.conversations },
   ];
 };
+
+const blues = computed(() => chart.value.ramp(5, 'blue'));
 
 const barChartOption = computed<EChartsOption>(() => ({
   title: {
@@ -142,10 +148,7 @@ const barChartOption = computed<EChartsOption>(() => ({
       type: 'bar' as const,
       data: chartStats.value.map((stat, index) => ({
         value: stat.count,
-        itemStyle: {
-          color: colors.value.sequential.blue[index % colors.value.sequential.blue.length],
-          borderRadius: 4,
-        },
+        itemStyle: { ...chart.value.seriesFill(blues.value[index % blues.value.length]), borderRadius: [0, 3, 3, 0] },
       })),
     },
   ],
@@ -212,7 +215,7 @@ const barChartOption = computed<EChartsOption>(() => ({
             :href="item.webUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="gl-text-base gl-leading-20 gl-text-link hover:gl-underline gl-wrap-break-word gl-font-semibold"
+            class="gl-text-base gl-leading-20 kit-link gl-wrap-break-word gl-font-semibold"
           >
             {{ item.title }}
           </a>
@@ -224,4 +227,5 @@ const barChartOption = computed<EChartsOption>(() => ({
       </li>
     </PersonPanel>
   </RebasedCard>
+  <ReviewReciprocity :people="reciprocal" />
 </template>

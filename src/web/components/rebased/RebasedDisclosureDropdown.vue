@@ -77,7 +77,6 @@ onBeforeUnmount(() => document.removeEventListener('click', closeUnlessWithin));
 <template>
   <div ref="root" class="gl-relative gl-inline-flex">
     <RebasedButton
-      category="tertiary"
       :class="toggleClass"
       :aria-expanded="open"
       :aria-controls="id"
@@ -85,7 +84,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeUnlessWithin));
       @keydown="keyed"
     >
       {{ toggleText }}
-      <RebasedIcon name="chevron-down" />
+      <RebasedIcon name="chevron-down" :size="12" />
     </RebasedButton>
     <ul v-show="open" :id="id" :class="[DISCLOSURE_PANEL, PLACEMENTS[placement]]">
       <li v-for="item in items" :key="item.href">

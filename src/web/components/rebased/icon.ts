@@ -11,13 +11,11 @@ export const ICONS = [
   'filter',
   'heart',
   'home',
-  'leave',
   'moon',
   'remove',
   'spinner',
   'sun',
   'tanuki',
-  'user',
 ] as const;
 
 export type IconName = (typeof ICONS)[number];
