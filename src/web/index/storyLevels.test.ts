@@ -3,6 +3,7 @@ import { type ArchetypeKey, archetype } from './archetype';
 import {
   ACHIEVEMENT_CASES,
   COLLABORATION_CASES,
+  COMPLEX_CASES,
   DUO_CASES,
   EDGE_CASES,
   FIXTURE_INSTANCE,
@@ -455,19 +456,26 @@ describe('the level copy', () => {
   });
 
   it('counts The complex’s other projects as they link, and counts nothing for a single project', () => {
-    expect(levelOf(guardian, 'complex').copy.counter).toEqual({ total: 8, unit: 'projects linked' });
+    expect(levelOf(guardian, 'complex').copy.counter).toEqual({
+      total: 8,
+      unit: 'other projects linked to gitlab-rebased',
+    });
+    expect(levelOf(COMPLEX_CASES.crowded, 'complex').copy.counter).toEqual({
+      total: 14,
+      unit: 'busiest projects linked to lighthouse',
+    });
     expect(levelOf(FIXTURES.minimum.figures, 'complex').copy.counter).toBeUndefined();
   });
 
-  it('hands The complex its towers, named and bundled as the beacons are, and its people', () => {
+  it('hands The complex its towers, one project each, and its people', () => {
     const { network } = levelOf(guardian, 'complex').place ?? {};
     expect(network).toMatchObject({ towers: 8, people: 22 });
     expect(network?.named).toEqual(levelOf(guardian, 'beacons').objects?.beacons);
     expect(levelOf(FIXTURES.minimum.figures, 'complex').place).toEqual({
       network: { towers: 0, people: 1, named: [] },
     });
-    const maximum = FIXTURES.maximum.figures;
-    expect(levelOf(maximum, 'complex').place?.network?.named).toEqual(levelOf(maximum, 'beacons').objects?.beacons);
+    const named = levelOf(FIXTURES.maximum.figures, 'complex').place?.network?.named ?? [];
+    expect(named.map(({ projects }) => projects)).toEqual(Array(14).fill(1));
   });
 
   it('says The canal’s merge time on arrival and again on main, and counts no branches', () => {
@@ -1191,7 +1199,7 @@ describe('the links of a run', () => {
     ]);
   });
 
-  it('links no private project along the way, and no project or teammate an object bundles with others', () => {
+  it('links no private project along the way, no project or teammate an object bundles with others, and every tower', () => {
     expect(along(linkedRun(named)).camp).toBeUndefined();
     const privateBeacon = {
       ...guardian,
@@ -1209,7 +1217,8 @@ describe('the links of a run', () => {
 
     const crowd = Array.from({ length: 30 }, (_, index) => ({ username: `p${index}`, exchanges: 30 - index }));
     const bundled = along(linkedRun({ ...FIXTURES.maximum.figures, topCollaborators: crowd }));
-    expect([bundled.beacons, bundled.complex, bundled['stilt-village']]).toEqual([undefined, undefined, undefined]);
+    expect([bundled.beacons, bundled['stilt-village']]).toEqual([undefined, undefined]);
+    expect(bundled.complex).toHaveLength(14);
   });
 
   it('links nothing along the way without an instance to link to', () => {

@@ -51,6 +51,8 @@ import {
   type Beacon,
   type Bundle,
   beaconsOf,
+  CEILINGS,
+  distinctlyNamed,
   framesOf,
   type LevelObjects,
   objectsOf,
@@ -566,8 +568,8 @@ const linkedRows = (context: StoryContext, { rows, linked }: ProjectsWorked, fro
     return { name: project.name, merged: project.count, ...(href && { href }) };
   });
 
-const towersOf = (rows: ReturnType<typeof linkedRows>): Beacon[] =>
-  beaconsOf(rows, objectsOf('pillar', rows.length).per);
+const towersOf = (context: StoryContext, worked: ProjectsWorked): Beacon[] =>
+  beaconsOf(linkedRows(context, { ...worked, rows: distinctlyNamed(worked.rows.slice(0, CEILINGS.pillar + 1)) }, 1), 1);
 
 const camp = level({
   id: 'camp',
@@ -724,7 +726,7 @@ const complex = level({
       network: {
         towers: Math.max(0, worked.rows.length - 1),
         people: figures.uniqueCollaborators,
-        named: towersOf(linkedRows(context, worked, 1)),
+        named: towersOf(context, worked),
       },
     };
   },

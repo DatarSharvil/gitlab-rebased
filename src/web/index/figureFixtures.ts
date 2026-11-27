@@ -88,16 +88,22 @@ const commentsBy = (comments: Record<string, number>) =>
 
 const DUO = 'gitlabduo';
 
-const publicProject = (name: string) => ({
-  projectId: name,
-  projectName: name,
-  projectFullPath: `gitlab-org/${name}`,
-  title: `Ship the next piece of ${name}`,
-  webUrl: `${FIXTURE_INSTANCE}/gitlab-org/${name}/-/merge_requests/1`,
-  reviewerUsernames: [],
-  commitCounts: [],
-  commentCounts: [],
-});
+const projectAt = (key: string) => {
+  const path = key.includes('/') ? key : `gitlab-org/${key}`;
+  return { projectId: key, projectName: path.slice(path.lastIndexOf('/') + 1), projectFullPath: path };
+};
+
+const publicProject = (key: string) => {
+  const project = projectAt(key);
+  return {
+    ...project,
+    title: `Ship the next piece of ${project.projectName}`,
+    webUrl: `${FIXTURE_INSTANCE}/${project.projectFullPath}/-/merge_requests/1`,
+    reviewerUsernames: [],
+    commitCounts: [],
+    commentCounts: [],
+  };
+};
 
 const ISSUE = { createdAt: `${FIXTURE_YEAR}-05-12T12:00:00Z`, closedAt: null, state: 'opened', commentCount: 0 };
 
@@ -184,9 +190,7 @@ const sourcesOf = (year: ReadersYear): Sources => {
       publicContributions: activeDays(year.streak, year.otherActiveDays).map((day) => ({
         createdAt: `${day}T12:00:00Z`,
         action: 'pushed',
-        projectId: Object.keys(year.merged)[0] ?? 'handbook',
-        projectName: Object.keys(year.merged)[0] ?? 'handbook',
-        projectFullPath: `gitlab-org/${Object.keys(year.merged)[0] ?? 'handbook'}`,
+        ...projectAt(Object.keys(year.merged)[0] ?? 'handbook'),
       })),
       privateContributions: repeated(year.commented ?? 0, {
         createdAt: `${year.streak.from}T15:00:00Z`,
@@ -584,8 +588,19 @@ export const DUO_CASES = {
   }),
 } satisfies Record<string, StoryFigures>;
 
+const CROWD_GROUPS = ['atlas', 'harbor', 'orbit', 'quarry'] as const;
+
+const CROWDED = Object.fromEntries([
+  ['atlas/lighthouse', 60],
+  ...Array.from({ length: 41 }, (_, i) => [
+    `${CROWD_GROUPS[i % CROWD_GROUPS.length]}/${i === 2 || i === 9 ? 'toolkit' : `service-${i + 1}`}`,
+    41 - i,
+  ]),
+]);
+
 export const COMPLEX_CASES = {
   linked: guardianWith({ issues: 84, commented: 54 }),
+  crowded: guardianWith({ merged: CROWDED, mergedByMonth: [...repeated(9, 77), ...repeated(3, 76)] }),
 } satisfies Record<string, StoryFigures>;
 
 export const MOMENT_CASES = {

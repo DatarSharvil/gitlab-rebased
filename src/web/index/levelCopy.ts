@@ -540,7 +540,12 @@ const networkCopy = (
             body: [litInWindows, ['Every line leads back to ', ...linked(page, top ?? 'your top project'), '.']],
             ...moment,
           },
-    ...(others > 0 && { counter: { total: others, unit: 'projects linked' } }),
+    ...(others > 0 && {
+      counter: {
+        total: Math.min(others, CEILINGS.pillar),
+        unit: `${others > CEILINGS.pillar ? 'busiest' : 'other'} projects linked to ${top ?? 'your top project'}`,
+      },
+    }),
   };
 };
 

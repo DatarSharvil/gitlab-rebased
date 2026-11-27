@@ -84,6 +84,17 @@ export const beaconsOf = (
     };
   });
 
+export const distinctlyNamed = <Row extends { name: string | null; path: string | null }>(
+  rows: readonly Row[],
+): Row[] => {
+  const names = rows.map(({ name }) => name);
+  return rows.map((row) =>
+    row.name !== null && names.indexOf(row.name) !== names.lastIndexOf(row.name)
+      ? { ...row, name: row.path ?? row.name }
+      : row,
+  );
+};
+
 export const teammatesOf = (
   people: readonly { username: string; exchanges: number; href?: string }[],
   per: number,
