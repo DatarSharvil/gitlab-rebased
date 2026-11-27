@@ -181,15 +181,15 @@ const escaped = (event: KeyboardEvent) => {
 const drawnRows = (rows: readonly HTMLElement[]) =>
   rows.filter(({ offsetLeft }) => offsetLeft === rows[0]?.offsetLeft).length;
 
-const across = (key: string) => {
+const across = (event: KeyboardEvent) => {
   if (!levelSelect.value || at.value === 0) return undefined;
   const [, ...rows] = items();
-  const to = acrossAfter(key, at.value - 1, rows.length, drawnRows(rows));
+  const to = acrossAfter(event, at.value - 1, rows.length, drawnRows(rows));
   return to === undefined ? undefined : to + 1;
 };
 
 const moved = (event: KeyboardEvent) => {
-  const to = across(event.key) ?? cursorAfter(event.key, at.value, items().length);
+  const to = across(event) ?? cursorAfter(event.key, at.value, items().length);
   if (to === undefined) return;
   event.preventDefault();
   if (to !== at.value) sound.play(GATE.moved);

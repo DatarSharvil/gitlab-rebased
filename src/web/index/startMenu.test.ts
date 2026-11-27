@@ -99,24 +99,48 @@ describe('the menu cursor', () => {
 });
 
 describe('the cursor across the columns of level select', () => {
+  const press = (key: string, held: Partial<Record<'ctrlKey' | 'metaKey' | 'altKey', boolean>> = {}) => ({
+    key,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    ...held,
+  });
+
   it('moves to the same row of the other column', () => {
-    expect([acrossAfter('ArrowRight', 2, 14, 7), acrossAfter('ArrowLeft', 9, 14, 7)]).toEqual([9, 2]);
+    expect([acrossAfter(press('ArrowRight'), 2, 14, 7), acrossAfter(press('ArrowLeft'), 9, 14, 7)]).toEqual([9, 2]);
   });
 
   it('lands on the last level from a row the right column is too short for', () => {
-    expect(acrossAfter('ArrowRight', 6, 12, 7)).toBe(11);
+    expect(acrossAfter(press('ArrowRight'), 6, 12, 7)).toBe(11);
   });
 
-  it('stays put at the outer edge of either column', () => {
-    expect([acrossAfter('ArrowLeft', 3, 14, 7), acrossAfter('ArrowRight', 10, 14, 7)]).toEqual([3, 10]);
+  it('leaves the key to the browser at the outer edge of either column', () => {
+    expect([acrossAfter(press('ArrowLeft'), 3, 14, 7), acrossAfter(press('ArrowRight'), 10, 14, 7)]).toEqual([
+      undefined,
+      undefined,
+    ]);
   });
 
-  it('stays put in a single column', () => {
-    expect([acrossAfter('ArrowRight', 2, 14, 14), acrossAfter('ArrowLeft', 2, 5, 7)]).toEqual([2, 2]);
+  it('leaves the key to the browser in a single column', () => {
+    expect([acrossAfter(press('ArrowRight'), 2, 14, 14), acrossAfter(press('ArrowLeft'), 2, 5, 7)]).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it.each(['ctrlKey', 'metaKey', 'altKey'] as const)('leaves a key held with %s to the browser', (modifier) => {
+    const held = { [modifier]: true };
+    expect([acrossAfter(press('ArrowRight', held), 2, 14, 7), acrossAfter(press('ArrowLeft', held), 9, 14, 7)]).toEqual(
+      [undefined, undefined],
+    );
   });
 
   it('leaves every other key to the menu cursor', () => {
-    expect([acrossAfter('ArrowDown', 2, 14, 7), acrossAfter('Enter', 2, 14, 7)]).toEqual([undefined, undefined]);
+    expect([acrossAfter(press('ArrowDown'), 2, 14, 7), acrossAfter(press('Enter'), 2, 14, 7)]).toEqual([
+      undefined,
+      undefined,
+    ]);
   });
 });
 

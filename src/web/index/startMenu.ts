@@ -1,3 +1,5 @@
+import { withModifier } from './game/input';
+
 export type MenuChoice = 'resume' | 'play' | 'levels' | 'card' | 'bugRun' | 'dashboard' | 'startBugRun' | 'leaderboard';
 
 export interface MenuItem {
@@ -26,13 +28,19 @@ export const cursorAfter = (key: string, at: number, count: number): number | un
 
 export const LEVEL_ROWS = 7;
 
-const ACROSS: Record<string, (at: number, last: number, rows: number) => number> = {
-  ArrowRight: (at, last, rows) => (Math.floor(at / rows) < Math.floor(last / rows) ? Math.min(at + rows, last) : at),
-  ArrowLeft: (at, _, rows) => (at >= rows ? at - rows : at),
+const ACROSS: Record<string, (at: number, last: number, rows: number) => number | undefined> = {
+  ArrowRight: (at, last, rows) =>
+    Math.floor(at / rows) < Math.floor(last / rows) ? Math.min(at + rows, last) : undefined,
+  ArrowLeft: (at, _, rows) => (at >= rows ? at - rows : undefined),
 };
 
-export const acrossAfter = (key: string, at: number, count: number, rows: number): number | undefined =>
-  Object.hasOwn(ACROSS, key) ? ACROSS[key]?.(at, count - 1, rows) : undefined;
+export const acrossAfter = (
+  event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>,
+  at: number,
+  count: number,
+  rows: number,
+): number | undefined =>
+  !withModifier(event) && Object.hasOwn(ACROSS, event.key) ? ACROSS[event.key]?.(at, count - 1, rows) : undefined;
 
 export const lineUnder = (levels: readonly { about?: string }[], at: number): string =>
   (at > 0 && levels[at - 1]?.about) || '';
