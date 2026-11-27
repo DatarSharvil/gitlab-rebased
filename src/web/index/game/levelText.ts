@@ -55,6 +55,9 @@ export const captionOf = ({ copy }: Pick<StoryLevel, 'copy'>, done: boolean, cou
   };
 };
 
+export const captionTitle = ({ name, hud }: Pick<StoryLevel, 'name' | 'hud'>): string =>
+  hud.sample ? `${hud.sample} · ${name}` : name;
+
 export const headlineLands = ({ copy }: Pick<StoryLevel, 'copy'>): boolean =>
   copy.payoff !== undefined &&
   JSON.stringify(shownCopy(copy.payoff).headline) !== JSON.stringify(shownCopy(copy.arrival).headline);
