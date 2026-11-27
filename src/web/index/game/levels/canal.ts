@@ -607,6 +607,7 @@ export const canal = (story: Pick<StoryLevel, 'id' | 'name' | 'place'>): Declare
         y: level.geometry.PY,
         top: level.mouth - MOUTH_CLEAR,
         reach: b.w / 2,
+        unlisted: true,
       });
       if (level.relaid) {
         level.relaid = false;
