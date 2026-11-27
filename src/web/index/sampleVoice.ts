@@ -17,8 +17,14 @@ const THIRD_PERSON: Readonly<Record<string, string>> = {
 
 const FIXED: readonly [RegExp, string][] = [
   [/\bBehind you\b/g, 'Behind the runner'],
+  [/\bYou still had the final say\b/g, 'The sample year’s author still had the final say'],
+  [/\bis where you did most of the year’s work\b/g, 'is where most of the sample year’s work happened'],
+  [/\byour time\b/g, 'the sample year’s time'],
   [/\bso are you\b/g, 'so is it'],
-  [/\bof your year\b/g, 'of the sample year'],
+  [/\bof your year\b/g, 'of the sample year’s work'],
+  [/\byou walked into this year\b/g, 'the sample year reached'],
+  [/\bthe work you left in it\b/g, 'the work left in it'],
+  [/\bmerge request of yours\b/g, 'merge request in the sample year'],
 ];
 
 const SECOND_PERSON = /\b(yours|your|you)\b(\s+)?(still\s+)?([a-z]+)?/gi;
@@ -36,7 +42,8 @@ const nounFor = (word: string, object: boolean, naming: Naming): string => {
   if (said === 'yours') return 'the sample year’s';
   if (said === 'your') return first ? 'the sample year’s' : 'its';
   if (object) return first ? 'the sample year’s author' : 'its author';
-  return first ? 'this sample year' : 'it';
+  if (!first) return 'it';
+  return word === 'You' ? 'this sample year' : 'the sample year';
 };
 
 const voiced = (text: string, naming: Naming): string =>

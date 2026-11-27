@@ -1358,6 +1358,15 @@ describe('the sample places of a private year', () => {
     ]);
   });
 
+  it.each([
+    ['beacons', 'payoff', 'Every project the sample year reached, burning as tall as the work left in it.'],
+    ['first-light', 'payoff', '39% of the sample year’s work happened in these three hours.'],
+    ['canal', 'arrival', 'That’s how long a typical merge request in the sample year stays open.'],
+  ] as const)('say of the sample in %s’s %s: %s', (id, moment, line) => {
+    const place = sampleOf(ROUTE_CASES.private).find((level) => level.id === id);
+    expect(read(place?.copy[moment])).toContain(line);
+  });
+
   it('keep the reader’s own Day one and Your class speaking to them', () => {
     const levels = runPlan(ROUTE_CASES.private.figures, {
       reader: ROUTE_CASES.private.subject,
