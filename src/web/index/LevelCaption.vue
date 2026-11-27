@@ -164,6 +164,7 @@ p.counter {
   list-style: none;
   font: 500 13px / 1.5 var(--f-mono);
   letter-spacing: 0.02em;
+  color: var(--fg2);
 }
 .read.many {
   max-width: none;
