@@ -27,7 +27,6 @@ export interface MenuFor {
   left?: boolean;
   board?: boolean;
   journeys?: readonly Journey[];
-  sample?: boolean;
 }
 
 const MOVES: Record<string, (at: number, last: number) => number> = {
@@ -59,29 +58,21 @@ const RESUMING: readonly MenuItem[] = [
 
 const STARTING: readonly MenuItem[] = [{ choice: 'play', label: 'Start' }];
 
-const ROUTE_OF: Record<Exclude<Journey, 'private'>, PlayedRoute> = {
-  code: 'code',
-  collaboration: 'collaboration',
-  'sample-code': 'code',
-  'sample-collaboration': 'collaboration',
-};
+const journeyNamed = (journey: PlayedRoute): string => JOURNEY_NAMES[journey];
 
-const journeyNamed = (journey: Journey, visitor: boolean): string =>
-  journey === 'private' ? (visitor ? 'Their year' : 'Your year') : JOURNEY_NAMES[ROUTE_OF[journey]];
-
-const otherJourneys = (journeys: readonly Journey[], visitor: boolean): MenuItem[] =>
-  journeys.length === 0
+const otherJourneys = (journeys: readonly Journey[]): MenuItem[] => {
+  const routes = journeys.filter((journey): journey is PlayedRoute => journey !== 'private');
+  return routes.length === 0
     ? []
     : [
         {
           choice: 'journeys',
           label: 'Other journeys',
-          heading: journeys.every((journey) => journey === 'code' || journey === 'collaboration')
-            ? 'Other journeys'
-            : 'Sample years',
-          submenu: journeys.map((journey) => ({ choice: 'journey', label: journeyNamed(journey, visitor), journey })),
+          heading: 'Other journeys',
+          submenu: routes.map((journey) => ({ choice: 'journey', label: journeyNamed(journey), journey })),
         },
       ];
+};
 
 export const menuOf = ({
   visitor,
@@ -90,17 +81,16 @@ export const menuOf = ({
   left = false,
   board = false,
   journeys = [],
-  sample = false,
 }: MenuFor): MenuItem[] => {
   const lead = [
     ...(fromLevel || (left && !visitor) ? RESUMING : STARTING),
-    ...otherJourneys(fromLevel && !sample ? [] : journeys, visitor),
+    ...otherJourneys(fromLevel ? [] : journeys),
   ];
   return visitor || finished
     ? [
         ...lead,
         { choice: 'levels', label: 'Level select' },
-        ...(sample ? [] : [{ choice: 'card', label: visitor ? 'Show the card' : 'Show your card' } as const]),
+        { choice: 'card', label: visitor ? 'Show the card' : 'Show your card' },
         { choice: 'bugRun', label: 'Bug run', ...(board && { submenu: BUG_RUN_WITH_A_BOARD }) },
         DASHBOARD,
       ]

@@ -1,7 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import { FROM_LOADER } from '../deepLink';
-import { DUO_CASES, EDGE_CASES, FIXTURE_INSTANCE, FIXTURE_YEAR, FIXTURES, type StoryFixture } from '../figureFixtures';
+import {
+  DUO_CASES,
+  EDGE_CASES,
+  FIXTURE_INSTANCE,
+  FIXTURE_YEAR,
+  FIXTURES,
+  ROUTE_CASES,
+  type StoryFixture,
+} from '../figureFixtures';
 import { meet } from '../invitation';
 import StoryRun from '../StoryRun.vue';
 
@@ -40,6 +48,7 @@ export const NothingMerged: Story = {
   ...opening({ ...FIXTURES.guardian, figures: EDGE_CASES.nothingMerged }),
   tags: ['live'],
 };
+export const PrivateYear: Story = { ...opening(ROUTE_CASES.private), tags: ['live'] };
 export const DuoReviews: Story = {
   ...opening({ ...FIXTURES.guardian, figures: DUO_CASES.reviewed }),
   tags: ['live'],

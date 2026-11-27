@@ -1,6 +1,6 @@
 import type { StoryObj } from '@storybook/vue3-vite';
 import { EDGE_CASES, FIXTURES, ROUTE_CASES } from '../figureFixtures';
-import { levelMeta, levelStory, visitorStory } from '../levelStorybook';
+import { levelMeta, levelStory, readerStory, visitorStory } from '../levelStorybook';
 
 const meta = { title: 'Levels/Boot', ...levelMeta('boot') };
 
@@ -23,10 +23,7 @@ export const Artisan: Story = levelStory(FIXTURES.artisan.figures);
 
 export const NothingMerged: Story = levelStory(EDGE_CASES.nothingMerged);
 
-export const SampleCodeYear: Story = {
-  args: { moment: 'arrival' },
-  parameters: { figures: ROUTE_CASES.private.figures, reader: ROUTE_CASES.private.subject, journey: 'sample-code' },
-};
+export const PrivateYear: Story = readerStory(ROUTE_CASES.private, 'arrival');
 
 export const RotatePrompt: Story = levelStory(FIXTURES.guardian.figures);
 

@@ -1,7 +1,7 @@
 import { type Archetype, archetype } from './archetype';
 import { type EndCard, endCard, firstPicks, type StatKey } from './game/end/endCard';
 import { privateYearCard, privateYearFacts } from './privateYear';
-import { SAMPLE_NAMES, sampleYear, sampleYearCard } from './sampleYears';
+import { sampleYear } from './sampleYears';
 import type { StoryFigures } from './storyFigures';
 import { privateYearLevels, type StoryContext, type StoryLevel, storyLevels } from './storyLevels';
 
@@ -9,14 +9,12 @@ export type PlayedRoute = 'code' | 'collaboration';
 
 export type Route = PlayedRoute | 'private';
 
-export type Journey = Route | `sample-${PlayedRoute}`;
+export type Journey = Route;
 
 export interface RunPlan {
   journey: Journey;
   route: Route;
-  sample: PlayedRoute | null;
   journeys: readonly Journey[];
-  figures: StoryFigures;
   context: StoryContext;
   archetype: Archetype;
   levels: StoryLevel[];
@@ -24,11 +22,9 @@ export interface RunPlan {
   picks: readonly StatKey[];
 }
 
-export const JOURNEY_NAMES: Record<Exclude<Journey, 'private'>, string> = {
+export const JOURNEY_NAMES: Record<PlayedRoute, string> = {
   code: 'Code route',
   collaboration: 'Collaboration route',
-  'sample-code': SAMPLE_NAMES.code,
-  'sample-collaboration': SAMPLE_NAMES.collaboration,
 };
 
 const COLLABORATIONS_PER_MERGE = 40;
@@ -44,13 +40,8 @@ const leansTowards = (figures: StoryFigures): PlayedRoute =>
     : 'code';
 
 const journeysOf = (figures: StoryFigures): readonly Journey[] => {
-  if (isPrivate(figures)) return ['private', 'sample-code', 'sample-collaboration'];
+  if (isPrivate(figures)) return ['private'];
   return collaborationsOf(figures) > 0 ? ['code', 'collaboration'] : ['code'];
-};
-
-const SAMPLES: Record<`sample-${PlayedRoute}`, PlayedRoute> = {
-  'sample-code': 'code',
-  'sample-collaboration': 'collaboration',
 };
 
 export const onRoute = (
@@ -58,51 +49,41 @@ export const onRoute = (
   figures: StoryFigures,
   context: StoryContext,
   reading: Archetype,
-): Pick<RunPlan, 'levels' | 'card' | 'picks'> => {
+): Pick<RunPlan, 'context' | 'levels' | 'card' | 'picks'> => {
   const card = endCard(figures, reading, context.reader.username, context.gitlabYear, reading.readOn);
   if (route === 'private') {
     const facts = privateYearFacts(figures, context);
+    const sample = sampleYear(context);
     return {
-      levels: privateYearLevels(figures, context, reading, facts),
+      context: sample.context,
+      levels: privateYearLevels(figures, context, reading, facts, sample),
       card: privateYearCard(card, facts),
       picks: [],
     };
   }
   return {
+    context,
     levels: storyLevels(figures, context, reading, route),
-    card: context.sample ? sampleYearCard(card, context.sample) : card,
+    card,
     picks: firstPicks(card, reading.readOn),
   };
-};
-
-const played = (
-  journey: Journey,
-  figures: StoryFigures,
-  context: StoryContext,
-): Pick<RunPlan, 'route' | 'sample' | 'figures' | 'context'> => {
-  if (journey !== 'sample-code' && journey !== 'sample-collaboration')
-    return { route: journey, sample: null, figures, context };
-  const sample = SAMPLES[journey];
-  return { route: sample, sample, ...sampleYear(sample, context) };
 };
 
 export const runPlan = (figures: StoryFigures, context: StoryContext, asked?: Journey): RunPlan => {
   const offered = journeysOf(figures);
   const [own = 'code'] = offered;
   const journey = asked && offered.includes(asked) ? asked : own;
-  const year = played(journey, figures, context);
-  const reading = archetype(year.figures, leansTowards(year.figures));
+  const reading = archetype(figures, leansTowards(figures));
   return {
     journey,
-    ...year,
+    route: journey,
     journeys: offered.filter((each) => each !== journey),
     archetype: reading,
-    ...onRoute(year.route, year.figures, year.context, reading),
+    ...onRoute(journey, figures, context, reading),
   };
 };
 
 export const routePlans = (figures: StoryFigures, context: StoryContext): RunPlan[] => {
   const plan = runPlan(figures, context);
-  const routes = plan.journeys.filter((each) => each === 'code' || each === 'collaboration');
-  return [plan, ...routes.map((route) => runPlan(figures, context, route))];
+  return [plan, ...plan.journeys.map((route) => runPlan(figures, context, route))];
 };

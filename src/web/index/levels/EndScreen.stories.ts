@@ -29,7 +29,7 @@ const meta = {
     return () =>
       h('div', { style: 'position: relative; height: 100vh' }, [
         h(EndScreen, {
-          figures: plan.figures,
+          figures: fixture.figures,
           plan,
           username: fixture.subject.username,
           year: FIXTURE_YEAR,
@@ -74,17 +74,5 @@ export const TopContributorLevel: Story = ending(
 export const ContributorJourneySelfManaged: Story = ending(
   withAwards(FIXTURES.guardian, AWARDS.contributor, SELF_MANAGED),
 );
-export const PrivateYear: Story = {
-  args: { got: 2 },
-  parameters: { fixture: ROUTE_CASES.private, levels: 3, collectibles: 2 },
-};
-export const PrivateYearAwarded: Story = {
-  args: { got: 2 },
-  parameters: { fixture: ROUTE_CASES.privateAwarded, levels: 3, collectibles: 2 },
-};
-export const SampleCodeYear: Story = {
-  parameters: { fixture: ROUTE_CASES.private, journey: 'sample-code', levels: 12 },
-};
-export const SampleCollaborationYearVisitor: Story = {
-  parameters: { fixture: ROUTE_CASES.private, journey: 'sample-collaboration', levels: 13, invitation: { href: '/' } },
-};
+export const PrivateYear: Story = { parameters: { fixture: ROUTE_CASES.private, levels: 14 } };
+export const PrivateYearAwarded: Story = { parameters: { fixture: ROUTE_CASES.privateAwarded, levels: 14 } };

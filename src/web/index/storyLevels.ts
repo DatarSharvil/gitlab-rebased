@@ -37,9 +37,9 @@ import {
   type Measure,
   type Noun,
   nounOf,
+  privateBootCopy,
   privateClassCopy,
   STREAK_NAMED,
-  sampleBootCopy,
   stiltVillageCopy,
   studioCopy,
   type Tallied,
@@ -61,7 +61,7 @@ import {
 import { inWords, type LevelCopyText, type Phrase, plural } from './phrases';
 import type { PrivateYearFacts } from './privateYear';
 import type { PlayedRoute, Route } from './runPlan';
-import { SAMPLE_NAMES } from './sampleYears';
+import { SAMPLE_YEAR, type SampleYear } from './sampleYears';
 import type { StoryFigures } from './storyFigures';
 
 export type LevelId =
@@ -130,7 +130,6 @@ export interface StoryContext {
   gitlabYear: string;
   base?: string;
   instanceUrl?: string;
-  sample?: PlayedRoute;
 }
 
 export const pageOn = (instanceUrl: string | undefined, path: string | null | undefined): string | undefined =>
@@ -359,10 +358,8 @@ const yourClass: LevelBuilder = {
 
 const merging = ({ totalMergedMRs }: Pick<StoryFigures, 'totalMergedMRs'>): boolean => totalMergedMRs > 0;
 
-const bootClose = (figures: Pick<StoryFigures, 'totalMergedMRs'>, { archetype, route }: RunInfo): BootClose => {
-  if (route === 'private') return 'class';
-  return merging(figures) && archetype.readOn === 'code' ? 'builder' : 'collaborator';
-};
+const bootClose = (figures: Pick<StoryFigures, 'totalMergedMRs'>, { archetype }: RunInfo): BootClose =>
+  merging(figures) && archetype.readOn === 'code' ? 'builder' : 'collaborator';
 
 const boot = level({
   id: 'boot',
@@ -373,15 +370,10 @@ const boot = level({
   code: () => 'SYS/BOOT',
   copy: (figures, run) => {
     const { context, total } = run;
-    return context.sample
-      ? sampleBootCopy(context.gitlabYear, total, context.sample)
-      : bootCopy(
-          context.reader.username,
-          context.gitlabYear,
-          total,
-          bootClose(figures, run),
-          pageOn(context.instanceUrl, context.reader.username),
-        );
+    const profile = pageOn(context.instanceUrl, context.reader.username);
+    return run.route === 'private'
+      ? privateBootCopy(context.reader.username, context.gitlabYear, total, profile)
+      : bootCopy(context.reader.username, context.gitlabYear, total, bootClose(figures, run), profile);
   },
 });
 
@@ -829,40 +821,23 @@ const workshop = level({
   }),
 });
 
+const PLACES: readonly LevelBuilder[] = [
+  boardwalk,
+  glowWater,
+  firstLight,
+  duoBay,
+  stiltVillage,
+  camp,
+  beacons,
+  bigClimb,
+  complex,
+  canal,
+  workshop,
+];
+
 const ROUTES: Record<PlayedRoute, readonly LevelBuilder[]> = {
-  code: [
-    boot,
-    firstCommit,
-    boardwalk,
-    glowWater,
-    firstLight,
-    duoBay,
-    stiltVillage,
-    camp,
-    beacons,
-    bigClimb,
-    complex,
-    canal,
-    workshop,
-    yourClass,
-  ],
-  collaboration: [
-    boot,
-    firstCommit,
-    boardwalk,
-    glowWater,
-    firstLight,
-    duoBay,
-    studio,
-    stiltVillage,
-    camp,
-    beacons,
-    bigClimb,
-    complex,
-    canal,
-    workshop,
-    yourClass,
-  ],
+  code: [boot, firstCommit, ...PLACES, yourClass],
+  collaboration: [boot, firstCommit, boardwalk, glowWater, firstLight, duoBay, studio, ...PLACES.slice(4), yourClass],
 };
 
 const shownClause = (clause: readonly Phrase[]): boolean =>
@@ -881,17 +856,18 @@ const levelCopyShown = ({ arrival, payoff, tally, ...rest }: LevelCopy): LevelCo
   ...(tally && { tally: tally.filter(shownClause) }),
 });
 
-const numbered = (
-  builders: readonly LevelBuilder[],
-  figures: StoryFigures,
-  context: StoryContext,
-  archetype: Archetype,
-  route: Route,
-): StoryLevel[] => {
-  const total = builders.length;
-  return builders.map((builder, index) => {
+interface Placed {
+  builder: LevelBuilder;
+  figures: StoryFigures;
+  context: StoryContext;
+  sample?: true;
+}
+
+const numbered = (placed: readonly Placed[], archetype: Archetype, route: Route): StoryLevel[] => {
+  const total = placed.length;
+  return placed.map(({ builder, figures, context, sample }, index) => {
     const built = builder.build(figures, { context, archetype, route, total });
-    const hud = { number: index + 1, total, ...(context.sample && { sample: SAMPLE_NAMES[context.sample] }) };
+    const hud = { number: index + 1, total, ...(sample && { sample: SAMPLE_YEAR }) };
     return { ...built, copy: levelCopyShown(built.copy), hud } as StoryLevel;
   });
 };
@@ -903,9 +879,7 @@ export const storyLevels = (
   route: PlayedRoute,
 ): StoryLevel[] =>
   numbered(
-    ROUTES[route].filter((builder) => builder.shown(figures)),
-    figures,
-    context,
+    ROUTES[route].filter((builder) => builder.shown(figures)).map((builder) => ({ builder, figures, context })),
     archetype,
     route,
   );
@@ -915,4 +889,15 @@ export const privateYearLevels = (
   context: StoryContext,
   archetype: Archetype,
   facts: PrivateYearFacts,
-): StoryLevel[] => numbered([boot, dayOne(facts), privateClass], figures, context, archetype, 'private');
+  sample: SampleYear,
+): StoryLevel[] =>
+  numbered(
+    [
+      { builder: boot, figures, context },
+      { builder: dayOne(facts), figures, context },
+      ...PLACES.map((builder) => ({ builder, ...sample, sample: true as const })),
+      { builder: privateClass, figures, context },
+    ],
+    archetype,
+    'private',
+  );

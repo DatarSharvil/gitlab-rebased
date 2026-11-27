@@ -106,7 +106,7 @@ describe('Camp', () => {
 
 describe('the collectibles of a run', () => {
   it.each([
-    ['a private year', ROUTE_CASES.private.figures, 2],
+    ['a private year', ROUTE_CASES.private.figures, 8],
     ['a code year', FIXTURES.guardian.figures, 8],
   ])('give the HUD one artifact slot for each level of %s holding one', (_, figures, slots) => {
     const levels = runPlan(figures, STORY_CONTEXT).levels;

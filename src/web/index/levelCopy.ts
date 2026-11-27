@@ -19,7 +19,6 @@ import {
   type ShownPhrase,
 } from './phrases';
 import type { PrivateYearFacts } from './privateYear';
-import type { PlayedRoute } from './runPlan';
 import type { FirstContribution, StoryFigures } from './storyFigures';
 import type { LevelId } from './storyLevels';
 
@@ -73,12 +72,11 @@ export const CHANGES: Measure = { one: 'change', many: 'changes', made: 'you mer
 
 export const CONTRIBUTIONS: Measure = { one: 'contribution', many: 'contributions', made: 'you made' };
 
-export type BootClose = 'builder' | 'collaborator' | 'class';
+export type BootClose = 'builder' | 'collaborator';
 
 const BOOT_CLOSE: Record<BootClose, string> = {
   builder: 'Reach the end to see what kind of builder you are.',
   collaborator: 'Reach the end to see what kind of collaborator you are.',
-  class: 'Reach the end to see your class.',
 };
 
 const bootTally = (gitlabYear: string): NonNullable<LevelCopy['tally']> => [
@@ -108,12 +106,15 @@ export const bootCopy = (
   tally: bootTally(gitlabYear),
 });
 
-export const sampleBootCopy = (gitlabYear: string, levels: number, route: PlayedRoute): LevelCopy => ({
+export const privateBootCopy = (username: string, gitlabYear: string, levels: number, profile?: string): LevelCopy => ({
   arrival: {
-    headline: ['A ', { figure: 'sample', key: true }, ` ${route} year`],
+    headline: ['Rebased ', { figure: gitlabYear, key: true }],
     body: [
-      [`An invented year, to show what a ${route} year plays like, in ${inWords(levels)} levels.`],
-      ['Reach the end to see its card. Your own card stays yours.'],
+      [
+        ...linked(profile, `@${username}`),
+        `, Rebased can’t see your work, so this is a sample year, in ${inWords(levels)} levels.`,
+      ],
+      ['Day one, your class and your card are yours.'],
     ],
   },
   tally: bootTally(gitlabYear),

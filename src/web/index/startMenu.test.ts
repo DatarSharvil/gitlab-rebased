@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { JOURNEY_NAMES } from './runPlan';
 import { cursorAfter, focusAfter, menuOf } from './startMenu';
 
 const labels = (reader: Parameters<typeof menuOf>[0]) => menuOf(reader).map(({ label }) => label);
@@ -96,7 +95,7 @@ describe('Other journeys on the start screen', () => {
       'Other journeys',
       'Dashboard',
     ]);
-    expect(labels({ visitor: true, finished: false, journeys: ['sample-code', 'sample-collaboration'] })).toEqual([
+    expect(labels({ visitor: true, finished: false, journeys: ['collaboration'] })).toEqual([
       'Start',
       'Other journeys',
       'Level select',
@@ -109,32 +108,11 @@ describe('Other journeys on the start screen', () => {
   it.each([
     ['the collaboration route, on the code route', ['collaboration'], ['Collaboration route']],
     ['the code route, on the collaboration route', ['code'], ['Code route']],
-    [
-      'the two sample years by their routes’ names, in a private year',
-      ['sample-code', 'sample-collaboration'],
-      [JOURNEY_NAMES.code, JOURNEY_NAMES.collaboration],
-    ],
   ] as const)('opens %s', (_, journeys, opened) => {
     expect(journeysOf({ visitor: false, finished: false, journeys })).toEqual(opened);
   });
 
-  it('opens the way back to the year and the other sample, on a sample', () => {
-    const journeys = ['private', 'sample-collaboration'] as const;
-    expect(journeysOf({ visitor: false, finished: false, sample: true, journeys })).toEqual([
-      'Your year',
-      JOURNEY_NAMES.collaboration,
-    ]);
-    expect(journeysOf({ visitor: true, finished: false, sample: true, journeys })).toEqual([
-      'Their year',
-      JOURNEY_NAMES.collaboration,
-    ]);
-  });
-
-  it.each([
-    ['the other route', ['collaboration'], 'Other journeys'],
-    ['the sample years, in a private year', ['sample-code', 'sample-collaboration'], 'Sample years'],
-    ['the way back from a sample', ['private', 'sample-collaboration'], 'Sample years'],
-  ] as const)('heads %s', (_, journeys, heading) => {
+  it.each([['the other route', ['collaboration'], 'Other journeys']] as const)('heads %s', (_, journeys, heading) => {
     const opener = menuOf({ visitor: false, finished: false, journeys }).find(({ choice }) => choice === 'journeys');
     expect(opener).toMatchObject({ label: 'Other journeys', heading });
   });
@@ -160,27 +138,6 @@ describe('Other journeys on the start screen', () => {
       'Restart',
       'Level select',
       'Show your card',
-      'Bug run',
-      'Dashboard',
-    ]);
-  });
-
-  it('stays while a level of a sample is paused, the way back to the reader’s own year', () => {
-    const journeys = ['private', 'sample-collaboration'] as const;
-    expect(labels({ visitor: false, finished: false, fromLevel: true, sample: true, journeys })).toEqual([
-      'Continue',
-      'Restart',
-      'Other journeys',
-      'Dashboard',
-    ]);
-  });
-
-  it('leaves out the card on a sample, the card shown being the sample’s and not the reader’s', () => {
-    const journeys = ['private', 'sample-collaboration'] as const;
-    expect(labels({ visitor: false, finished: true, sample: true, journeys })).toEqual([
-      'Start',
-      'Other journeys',
-      'Level select',
       'Bug run',
       'Dashboard',
     ]);

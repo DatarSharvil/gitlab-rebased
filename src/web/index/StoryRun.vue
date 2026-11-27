@@ -7,6 +7,7 @@ import type { YearAt } from '../components/yearMenu';
 import { useBoard } from '../sideQuest/bugRun/board';
 import { type DeepLink, deepLinkAcross, fromLoader } from './deepLink';
 import EndScreen from './EndScreen.vue';
+import { finishedRun } from './finishedRun';
 import './game/gameTokens.css';
 import { CARD_SOUNDS } from './game/cardSound';
 import type { Declared } from './game/engine';
@@ -54,8 +55,7 @@ import {
 } from './game/wipe';
 import { useInvitation, useOwning } from './invitation';
 import LevelCard from './LevelCard.vue';
-import { levelKept, resumedAcross } from './leftLevel';
-import { runMemory } from './runMemory';
+import { leftLevel, levelKept, resumedAcross } from './leftLevel';
 import { type Journey, type RunPlan, routePlans, runPlan } from './runPlan';
 import StartScreen from './StartScreen.vue';
 import StoryGame from './StoryGame.vue';
@@ -120,7 +120,8 @@ watch(soundOn, (now) => sounds.mute(!now), { immediate: true });
 const invitation = useInvitation();
 const owning = useOwning();
 const board = useBoard();
-const memory = computed(() => runMemory(context.reader.username, context.gitlabYear)(yearPlan.value));
+const finishedHere = computed(() => finishedRun(context.reader.username, context.gitlabYear));
+const leftHere = computed(() => leftLevel(context.reader.username, context.gitlabYear));
 const leftAt = ref<number>();
 let run: Run | undefined;
 
@@ -173,8 +174,8 @@ const arrivalAt = (index: number) => {
 
 const reached = (level: StoryLevel | undefined, index: number) => {
   const kept = level && levelKept(level.id, index, invitation.value !== undefined);
-  if (kept) memory.value.left.set(yearPlan.value.route, kept);
-  else memory.value.left.remove();
+  if (kept) leftHere.value.set(yearPlan.value.route, kept);
+  else leftHere.value.remove();
 };
 
 const handle = (events: RunEvent[]) => {
@@ -397,13 +398,6 @@ const toMenu = () => {
   sync();
 };
 
-let backToOwn = false;
-
-const toOwnYear = () => {
-  backToOwn = true;
-  toMenu();
-};
-
 const followLink = () => {
   if (!run || linkedTo === undefined || (linkedTo !== 'card' && run.phase !== 'start')) return;
   const to = linkedTo;
@@ -435,12 +429,12 @@ const load = () => {
 
 const switchJourney = (to: Journey) => {
   if (run?.phase !== 'start') return;
-  const resuming = leftAt.value !== undefined && !yearPlan.value.sample;
+  const resuming = leftAt.value !== undefined;
   journey.value = to;
   load();
   if (run.held) handle(leaveLevel(run));
-  if (!resuming || yearPlan.value.sample) return;
-  memory.value.left.remove();
+  if (!resuming) return;
+  leftHere.value.remove();
   leftAt.value = undefined;
   pick(0);
 };
@@ -456,7 +450,7 @@ const linkOf = (hash: string): DeepLink | undefined => {
 
 const resumedOn = (routes: readonly RunPlan[]) =>
   resumedAcross(
-    memory.value.left.get(),
+    leftHere.value.get(),
     routes.map((plan) => ({ route: plan.route, shown: shownOn(plan) })),
   );
 
@@ -466,7 +460,7 @@ onMounted(() => {
   const resumed = resumedOn(routes);
   if (resumed && linkedTo === undefined) journey.value = routes[resumed.on]?.journey;
   load();
-  finished.value = memory.value.finished.has();
+  finished.value = finishedHere.value.has();
   if (resumed && routes[resumed.on]?.journey === yearPlan.value.journey) leftAt.value = resumed.at;
   const spent = fromLoader(window.location);
   if (spent !== undefined) history.replaceState(history.state, '', spent);
@@ -485,15 +479,9 @@ watch(reduced, (still) => {
 });
 
 watch(phase, (now) => {
-  if (now === 'start' && backToOwn) {
-    backToOwn = false;
-    journey.value = undefined;
-    load();
-  }
   if (now !== 'ended') return;
-  memory.value.finished.mark();
-  memory.value.left.remove();
-  if (yearPlan.value.sample) return;
+  finishedHere.value.mark();
+  leftHere.value.remove();
   finished.value = true;
   leftAt.value = undefined;
   if (!skipped.value) measure('story_complete', { content_type: 'story' });
@@ -551,7 +539,7 @@ onUnmounted(() => {
       :invitation="invitation"
       :owned="owning"
       :from-level="held"
-      :left="leftAt !== undefined && !yearPlan.sample"
+      :left="leftAt !== undefined"
       :years="years"
       :board="board"
       :journey="yearPlan.journey"
@@ -565,7 +553,7 @@ onUnmounted(() => {
     <EndScreen
       v-if="phase === 'ended' || phase === 'collapsing'"
       ref="endScreen"
-      :figures="yearPlan.figures"
+      :figures="figures"
       :plan="yearPlan"
       :username="context.reader.username"
       :year="context.gitlabYear"
@@ -578,7 +566,6 @@ onUnmounted(() => {
       :profile-href="pageOn(context.instanceUrl, context.reader.username)"
       :leaving="phase === 'collapsing'"
       @menu="toMenu"
-      @own="toOwnYear"
     />
   </div>
 </template>

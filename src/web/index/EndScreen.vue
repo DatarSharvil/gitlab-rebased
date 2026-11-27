@@ -51,7 +51,6 @@ import type { Invitation } from './invitation';
 import { linked, shownCopy } from './phrases';
 import { FORK_LINE } from './privateYear';
 import type { RunPlan } from './runPlan';
-import { SAMPLE_NAMES } from './sampleYears';
 import { soundSwitch } from './soundSwitch';
 
 const {
@@ -69,7 +68,7 @@ const {
   profileHref = undefined,
 } = defineProps<{
   figures: EndCardSources & NextContributorLevelSources & ArchetypeFigures;
-  plan: Pick<RunPlan, 'route' | 'sample' | 'card' | 'picks' | 'archetype'>;
+  plan: Pick<RunPlan, 'route' | 'card' | 'picks' | 'archetype'>;
   username: string;
   year: string;
   got?: number;
@@ -82,7 +81,7 @@ const {
   profileHref?: string;
 }>();
 
-const emit = defineEmits<{ menu: []; own: [] }>();
+const emit = defineEmits<{ menu: [] }>();
 
 const COUNT = { from: 830, each: 60, for: 600 } as const;
 const FOCUS_AFTER = { full: 450, still: 50 } as const;
@@ -251,16 +250,8 @@ const intro = (first: boolean) => {
   else run();
 };
 
-const sampleCopy = (sample: NonNullable<RunPlan['sample']>) => ({
-  eyebrow: played ? `${SAMPLE_NAMES[sample]} · run complete` : SAMPLE_NAMES[sample],
-  headline: 'The sample year’s card.',
-  body: [`An invented year, to show what a ${sample} year plays like. Nothing from it is kept as yours.`],
-  label: `The ${SAMPLE_NAMES[sample].toLowerCase()}’s card: ${cardLabel(shown.value, picks.value)}`,
-});
-
-const copy = computed(() => {
-  if (plan.sample) return sampleCopy(plan.sample);
-  return shown.value.sample
+const copy = computed(() =>
+  shown.value.sample
     ? {
         eyebrow: 'Sample imprint',
         headline: `A sample ${shown.value.role} card.`,
@@ -277,8 +268,8 @@ const copy = computed(() => {
             }).headline
           : ['This card is your year in one place. Share it with your team and show them what you grew.'],
         label: `${invitation ? `@${username}'s` : 'Your'} Rebased ${year} card: ${cardLabel(shown.value, picks.value)}`,
-      };
-});
+      },
+);
 
 const shownValue = (index: number, value: number | string | undefined) =>
   typeof value === 'number' ? formatFigure(Math.round(counted.value[index] ?? value)) : value;
@@ -498,7 +489,7 @@ onUnmounted(() => {
         <span v-if="played" aria-hidden="true">{{ levels }}<i> / {{ levels }}</i> · run complete</span>
       </span>
     </div>
-    <div :class="['ex', { forked: privateYear, sampled: plan.sample !== null }]">
+    <div :class="['ex', { forked: privateYear }]">
       <div class="infocol">
         <p class="eyb">{{ copy.eyebrow }}</p>
         <h2 id="endh" ref="headline" tabindex="-1">{{ copy.headline }}</h2>
@@ -520,11 +511,7 @@ onUnmounted(() => {
             <dd>{{ fact.value }}</dd>
           </div>
         </dl>
-        <fieldset
-          v-else
-          class="bento"
-          :aria-label="`${plan.sample ? 'The sample year' : 'Your year'} in numbers. Tap a tile to put it on the card.`"
-        >
+        <fieldset v-else class="bento" aria-label="Your year in numbers. Tap a tile to put it on the card.">
           <template v-for="(tile, index) in tiles" :key="tile.label">
             <div v-if="tile.months" class="wide m" :style="{ '--i': index, '--heat': tile.heat }">
               <span class="lb">{{ tile.label }}</span>
@@ -586,11 +573,8 @@ onUnmounted(() => {
         </p>
       </div>
       <div class="actbar">
-        <EnterBar v-if="offers('ownYear')" class="actmain" @click="emit('own')">
-          {{ invitation ? 'Back to their year' : 'Back to your year' }}
-        </EnterBar>
         <EnterBar
-          v-else-if="invitation && offers('playYourOwn')"
+          v-if="invitation && offers('playYourOwn')"
           class="actmain"
           :href="invitation.href"
           @click="measured('create_own', { placement: 'end' })"
@@ -1186,15 +1170,6 @@ small {
   }
   .actbar {
     padding-top: 20px;
-  }
-  .sampled .bento {
-    grid-auto-rows: minmax(72px, auto);
-  }
-  .sampled .bento > * {
-    padding: 8px 12px 6px;
-  }
-  .sampled .bento b {
-    margin: 8px 0 6px;
   }
 }
 @media (min-width: 861px) and (max-height: 780px) {

@@ -146,7 +146,7 @@ describe('a short run', () => {
     expect(yourClass && tally(yourClass)).toBe('103 reviews');
   });
 
-  it('plays a year with nothing public in it as a private year, Day one between Boot and Your class', () => {
+  it('plays a year with nothing public in it as a private year, Day one after Boot, the rest a sample', () => {
     const empty: StoryFigures = {
       ...EDGE_CASES.nothingMerged,
       contributions: 0,
@@ -157,10 +157,13 @@ describe('a short run', () => {
       uniqueCollaborators: 0,
       topCollaborators: [],
     };
-    expect(levelsOf(empty).map(({ id, hud }) => [id, hud.number, hud.total])).toEqual([
-      ['boot', 1, 3],
-      ['first-commit', 2, 3],
-      ['your-class', 3, 3],
+    const levels = levelsOf(empty);
+    expect(levels.map(({ name }) => name).slice(0, 2)).toEqual(['Boot', 'Day one']);
+    expect(levels.map(({ hud }) => [hud.total, hud.sample !== undefined])).toEqual([
+      [14, false],
+      [14, false],
+      ...Array(11).fill([14, true]),
+      [14, false],
     ]);
   });
 });

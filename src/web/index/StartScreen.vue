@@ -51,7 +51,6 @@ const {
 
 const emit = defineEmits<{ play: []; journey: [journey: Journey]; card: []; level: [index: number]; resume: [] }>();
 
-const sample = computed(() => journey?.startsWith('sample-') ?? false);
 const menu = computed(() =>
   menuOf({
     visitor: invitation !== undefined,
@@ -60,7 +59,6 @@ const menu = computed(() =>
     left,
     board: board !== undefined,
     journeys,
-    sample: sample.value,
   }),
 );
 const routeNamed = computed(() =>

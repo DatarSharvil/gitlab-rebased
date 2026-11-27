@@ -174,9 +174,11 @@ describe('arrivalAnnouncement', () => {
 
   it('says a level is the sample’s, the HUD saying so only to the eye', () => {
     const { subject, figures } = ROUTE_CASES.private;
-    const [boot] = runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }, 'sample-collaboration').levels;
-    if (!boot) throw new Error('the sample has no first level');
-    expect(arrivalAnnouncement(boot)).toMatch(/^Level 1 of the sample collaboration year, Boot\. A sample /);
+    const boardwalk = runPlan(figures, { reader: subject, gitlabYear: FIXTURE_YEAR }).levels.find(
+      ({ id }) => id === 'boardwalk',
+    );
+    if (!boardwalk) throw new Error('the sample has no Boardwalk');
+    expect(arrivalAnnouncement(boardwalk)).toMatch(/^Level 3 of the sample year, Boardwalk\. You shipped /);
   });
 });
 

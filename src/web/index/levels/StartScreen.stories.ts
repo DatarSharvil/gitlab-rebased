@@ -90,12 +90,4 @@ export const OnTheCollaborationRouteLeftMidway: Story = {
 export const OtherJourneysHiddenWhilePaused: Story = {
   parameters: { fixture: ROUTE_CASES.halfAndHalf, finished: true, fromLevel: true },
 };
-export const PrivateYearSamples: Story = { parameters: { fixture: ROUTE_CASES.private } };
-export const PrivateYearSamplesOpen: Story = { parameters: { fixture: ROUTE_CASES.private }, play: openOtherJourneys };
-export const OnASampleYear: Story = {
-  parameters: { fixture: ROUTE_CASES.private, journey: 'sample-code' },
-  play: openOtherJourneys,
-};
-export const OnASampleYearPaused: Story = {
-  parameters: { fixture: ROUTE_CASES.private, journey: 'sample-collaboration', fromLevel: true },
-};
+export const PrivateYear: Story = { parameters: { fixture: ROUTE_CASES.private } };
