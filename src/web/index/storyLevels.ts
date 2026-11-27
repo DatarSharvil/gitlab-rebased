@@ -801,10 +801,9 @@ const PLACES: readonly LevelBuilder[] = [
   bigClimb,
   complex,
   canal,
-  workshop,
 ];
 
-const ROUTE: readonly LevelBuilder[] = [boot, firstCommit, ...PLACES, yourClass];
+const ROUTE: readonly LevelBuilder[] = [boot, firstCommit, ...PLACES, workshop, yourClass];
 
 const shownClause = (clause: readonly Phrase[]): boolean =>
   clause.every((phrase) => typeof phrase === 'string' || phrase.figure !== undefined);
@@ -857,6 +856,9 @@ export const privateYearLevels = (
       { builder: boot, figures, context },
       { builder: dayOne(facts), figures, context },
       ...PLACES.map((builder) => ({ builder, ...sample, sample: true as const })),
+      figures.achievements.length > 0
+        ? { builder: workshop, figures, context }
+        : { builder: workshop, ...sample, sample: true as const },
       { builder: privateClass, figures, context },
     ],
     archetype,

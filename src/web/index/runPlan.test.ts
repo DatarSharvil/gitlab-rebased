@@ -320,8 +320,24 @@ describe('a private year', () => {
   });
 
   it('plays the same sample for every private year, none of the reader’s own figures in it', () => {
-    expect(sampled(ROUTE_CASES.private)).toEqual(sampled(ROUTE_CASES.privateAwarded));
+    const beforeTheWorkshop = (year: StoryFixture) => sampled(year).filter(({ id }) => id !== 'achievements');
+    expect(beforeTheWorkshop(ROUTE_CASES.private)).toEqual(beforeTheWorkshop(ROUTE_CASES.privateAwarded));
     expect(JSON.stringify(sampled(ROUTE_CASES.private))).not.toContain(ROUTE_CASES.private.subject.username);
+  });
+
+  it('lights The workshop with the reader’s own public awards where there are any, as Day one names them', () => {
+    const workshop = levelOf(ROUTE_CASES.privateAwarded, 'achievements');
+    expect(workshop.objects?.frames?.map(({ name }) => name)).toEqual(['Docs hero']);
+    expect(workshop.hud.sample).toBeUndefined();
+    expect(read(levelOf(ROUTE_CASES.privateAwarded, 'first-commit').copy.arrival).at(-1)).toBe(
+      'This year you were awarded Docs hero.',
+    );
+  });
+
+  it('lights The workshop with the sample’s awards, marked as the sample, where the reader has none', () => {
+    const workshop = levelOf(ROUTE_CASES.private, 'achievements');
+    expect(workshop.objects?.frames?.map(({ name }) => name)).toEqual(['Fast review!', 'Docs hero']);
+    expect(workshop.hud.sample).toBe('Sample year');
   });
 
   it('links nothing in the sample, its projects and people being invented', () => {

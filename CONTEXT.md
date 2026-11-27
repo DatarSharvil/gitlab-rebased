@@ -233,11 +233,11 @@ _Avoid_: personality, code personality, Machine, Builder
 
 **Private year** — a year with no merge and nothing else the run can count, its work all in projects Rebased cannot
 read. It plays the run on a sample year, and Boot says so: Day one, the join date and which year on GitLab this is,
-takes First commit's place, and Your class and the card of three facts are the reader's own. Never an empty year to a
-reader.
+takes First commit's place, and Your class and the card of three facts are the reader's own, as is The workshop where
+the reader has a public award. Never an empty year to a reader.
 _Avoid_: empty year, zero year
 
-**Sample year** — the invented year a private year's places between Day one and Your class play: `sampleYear()` in
+**Sample year** — the invented year a private year's other places play: `sampleYear()` in
 `src/web/index/sampleYears.ts`, built in its own context so it names and links nothing of the reader. Nothing of it is
 stored as the reader's.
 _Avoid_: demo year, example year, sample card
