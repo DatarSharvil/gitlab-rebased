@@ -71,6 +71,7 @@ export interface Landmark {
   top: number;
   reach?: number;
   href?: string;
+  key?: boolean;
   unlisted?: boolean;
 }
 

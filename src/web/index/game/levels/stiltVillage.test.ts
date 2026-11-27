@@ -4,7 +4,8 @@ import { toasts } from '../../../testing/toasts';
 import { DUO_CASES, EDGE_CASES, FIXTURE_INSTANCE, FIXTURES } from '../../figureFixtures';
 import { runPlan } from '../../runPlan';
 import type { StoryFigures } from '../../storyFigures';
-import { collected, createPlay } from '../engine';
+import { collected, createPlay, type Play } from '../engine';
+import { listed, type ReadLine } from '../levelText';
 import { driven, playLevel } from '../playLevel';
 import { stiltVillage } from './stiltVillage';
 import { stiltVillageRoute } from './stiltVillageRoute';
@@ -38,30 +39,53 @@ describe('Stilt village', () => {
     ]);
   });
 
-  it('links each house to its teammate’s profile, and a bundled house to no one', () => {
-    const hrefs = (figures: StoryFigures) =>
-      playLevel(
-        stiltVillage(storyOf('stilt-village', figures, { ...STORY_CONTEXT, instanceUrl: FIXTURE_INSTANCE })),
-        stiltVillageRoute(),
-        40,
-      ).labels.map(({ href }) => href);
-    const crowd = Array.from({ length: 30 }, (_, index) => ({ username: `p${index}`, exchanges: 30 - index }));
+  const forty = {
+    ...FIXTURES.guardian.figures,
+    uniqueCollaborators: 40,
+    topCollaborators: Array.from({ length: 40 }, (_, index) => ({
+      username: `teammate${index}`,
+      exchanges: 40 - index,
+    })),
+  };
+  const linkedPlay = (figures: StoryFigures) =>
+    playLevel(
+      stiltVillage(storyOf('stilt-village', figures, { ...STORY_CONTEXT, instanceUrl: FIXTURE_INSTANCE })),
+      stiltVillageRoute(),
+      60,
+    );
+  const readList = (play: Play) =>
+    play.labels.reduce<ReadLine[]>((read, mark) => {
+      const line = listed(read, mark);
+      if (line) read.push(line);
+      return read;
+    }, []);
 
-    expect(hrefs(FIXTURES.guardian.figures).slice(0, 2)).toEqual([
-      'https://gitlab.example/mkhalil',
-      'https://gitlab.example/jbrennan',
+  it('names one teammate on each house of a village of forty, and links every house to their profile', () => {
+    const play = linkedPlay(forty);
+
+    expect(toasts(play).filter((text) => text.startsWith('@'))).toHaveLength(24);
+    expect(toasts(play).some((text) => text.includes('more'))).toBe(false);
+    expect(play.labels.slice(0, 2).map(({ text }) => text)).toEqual([
+      '@teammate0 · 40 exchanges',
+      '@teammate1 · 39 exchanges',
     ]);
-    expect(
-      hrefs({ ...FIXTURES.guardian.figures, uniqueCollaborators: 30, topCollaborators: crowd }).filter(Boolean),
-    ).toEqual([]);
+    expect(play.labels.map(({ href }) => href)).toEqual(
+      Array.from({ length: 24 }, (_, index) => `https://gitlab.example/teammate${index}`),
+    );
   });
 
-  it('lights a bundled village of more than twenty-four teammates to its whole count', () => {
-    const topCollaborators = Array.from({ length: 30 }, (_, index) => ({
-      username: `p${index}`,
-      exchanges: 30 - index,
-    }));
-    const level = levelOf({ ...FIXTURES.guardian.figures, uniqueCollaborators: 30, topCollaborators });
+  it('keeps the read list to the five teammates with the most exchanges, the one the copy names highlighted', () => {
+    expect(readList(linkedPlay(forty))).toEqual([
+      { id: 'house-0', text: '@teammate0 · 40 exchanges', href: 'https://gitlab.example/teammate0', key: true },
+      { id: 'house-1', text: '@teammate1 · 39 exchanges', href: 'https://gitlab.example/teammate1' },
+      { id: 'house-2', text: '@teammate2 · 38 exchanges', href: 'https://gitlab.example/teammate2' },
+      { id: 'house-3', text: '@teammate3 · 37 exchanges', href: 'https://gitlab.example/teammate3' },
+      { id: 'house-4', text: '@teammate4 · 36 exchanges', href: 'https://gitlab.example/teammate4' },
+    ]);
+  });
+
+  it('lights a village of forty teammates, their twenty-four closest housed, to the count its caption names', () => {
+    const level = levelOf(forty);
     const play = playLevel(level, stiltVillageRoute(), 60);
 
     expect({
@@ -69,7 +93,11 @@ describe('Stilt village', () => {
       counted: level.counted,
       done: play.level.done,
       beamedOut: play.beamedOut,
-    }).toEqual({ houses: 15, counted: 465, done: true, beamedOut: true });
+    }).toEqual({ houses: 24, counted: 684, done: true, beamedOut: true });
+  });
+
+  it('sets its caption on the band, so it reads over the lit houses', () => {
+    expect(levelOf(FIXTURES.guardian.figures).captionBand).toBe(true);
   });
 
   it('counts every exchange of each fixture whose Stilt village counts any', () => {

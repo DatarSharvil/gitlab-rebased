@@ -7,7 +7,7 @@ import type { DayPart } from '../figures/activity';
 import type { Archetype, ArchetypeFigures } from './archetype';
 import { builderTypeCopy, PRIVATE_YEAR_WHY } from './archetypeCopy';
 import { CONTRIBUTOR_PLATFORM } from './game/end/nextContributorLevel';
-import { CEILINGS, inTheRow } from './levelObjects';
+import { CEILINGS, housedOf, inTheRow } from './levelObjects';
 import {
   counted,
   type Figure,
@@ -470,14 +470,22 @@ export const stiltVillageCopy = (
   }: Pick<StoryFigures, 'uniqueCollaborators' | 'topCollaborators' | 'mostDiscussed'>,
   profile?: string,
 ): LevelCopy => {
-  const exchanges = totalExchanges(topCollaborators);
+  const housed = housedOf(topCollaborators);
+  const exchanges = totalExchanges(housed);
   const closest = topCollaborators[0];
   const brightest = closest && `@${closest.username}`;
+  const among: Phrase[] =
+    housed.length < topCollaborators.length ? [' with the ', { figure: housed.length }, ' closest'] : [];
   return {
     arrival: {
       headline: ['You worked with ', { figure: counted(people, 'teammate'), key: true }],
       body: [
-        [{ figure: present(exchanges) }, ` ${plural(exchanges, 'exchange')}, each one a light in a window.`],
+        [
+          { figure: present(exchanges) },
+          ` ${plural(exchanges, 'exchange')}`,
+          ...among,
+          ', each one a light in a window.',
+        ],
         [...linked(profile, { figure: brightest }), ' got ', { figure: closest?.exchanges }, ' of them.'],
       ],
     },

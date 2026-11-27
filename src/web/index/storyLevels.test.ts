@@ -716,32 +716,36 @@ describe('the objects a counting level draws', () => {
     expect(spoken(counterLine(village.copy.counter, 9))).toBe('9 of 59 exchanges lit, five per window');
   });
 
-  it('bundles the houses past twenty-four, so every teammate’s exchanges still light a window', () => {
-    const topCollaborators = Array.from({ length: 30 }, (_, index) => ({
-      username: `p${index}`,
-      exchanges: 30 - index,
-    }));
-    const village = levelOf({ ...guardian, uniqueCollaborators: 30, topCollaborators }, 'stilt-village');
+  const forty = Array.from({ length: 40 }, (_, index) => ({ username: `teammate${index}`, exchanges: 40 - index }));
+
+  it('houses the twenty-four closest of forty teammates, one to a house, and counts the exchanges it lights', () => {
+    const village = levelOf({ ...guardian, uniqueCollaborators: 40, topCollaborators: forty }, 'stilt-village');
     expect(village.objects).toMatchObject({
-      houses: { per: 2, count: 15 },
-      windows: { per: 5, counts: [12, 11, 11, 10, 9, 8, 7, 7, 6, 5, 4, 3, 3, 2, 1] },
+      houses: { per: 1, count: 24 },
+      windows: { per: 5, counts: [8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 4, 4, 4, 4] },
     });
-    expect(village.code).toBe('RV/465');
-    expect(spoken(counterLine(village.copy.counter, 0))).toBe(
-      '0 of 465 exchanges lit, five per window, two teammates per house',
-    );
+    expect(village.code).toBe('RV/684');
+    expect(read(village.copy.arrival)).toEqual([
+      'You worked with 40 teammates',
+      '684 exchanges with the 24 closest, each one a light in a window.',
+      '@teammate0 got 40 of them.',
+    ]);
+    expect(read(village.copy.payoff)[0]).toBe('684 exchanges, every window lit');
+    expect(spoken(counterLine(village.copy.counter, 0))).toBe('0 of 684 exchanges lit, five per window');
   });
 
-  it('names each house for its teammate, a bundled house for the first and how many more', () => {
-    const topCollaborators = Array.from({ length: 30 }, (_, index) => ({
-      username: `p${index}`,
-      exchanges: 30 - index,
-    }));
-    const village = levelOf({ ...guardian, uniqueCollaborators: 30, topCollaborators }, 'stilt-village');
-    expect(village.objects?.teammates?.slice(0, 2)).toEqual([
-      { username: 'p0', exchanges: 59, others: 1 },
-      { username: 'p2', exchanges: 55, others: 1 },
+  it('names each house for one teammate and links their profile, the twenty-fifth closest on no house', () => {
+    const village = runPlan(
+      { ...guardian, uniqueCollaborators: 40, topCollaborators: forty },
+      { ...context, instanceUrl: FIXTURE_INSTANCE },
+    ).levels.find(({ id }) => id === 'stilt-village');
+    const teammates = village?.objects?.teammates ?? [];
+    expect(teammates).toHaveLength(24);
+    expect(teammates.slice(0, 2)).toEqual([
+      { username: 'teammate0', exchanges: 40, href: 'https://gitlab.example/teammate0' },
+      { username: 'teammate1', exchanges: 39, href: 'https://gitlab.example/teammate1' },
     ]);
+    expect(teammates.map(({ username }) => username)).not.toContain('teammate24');
   });
 
   it('labels each month line of the Boardwalk for the month that ends there, on a bundled year too', () => {
@@ -1199,7 +1203,7 @@ describe('the links of a run', () => {
     ]);
   });
 
-  it('links no private project along the way, no project or teammate an object bundles with others, and every tower', () => {
+  it('links no private project along the way, no project an object bundles with others, and every tower', () => {
     expect(along(linkedRun(named)).camp).toBeUndefined();
     const privateBeacon = {
       ...guardian,
@@ -1215,9 +1219,8 @@ describe('the links of a run', () => {
     expect(along(run).beacons).toHaveLength(8);
     expect(run.find(({ id }) => id === 'complex')?.place?.network?.named?.[0]).toEqual(beacons?.[0]);
 
-    const crowd = Array.from({ length: 30 }, (_, index) => ({ username: `p${index}`, exchanges: 30 - index }));
-    const bundled = along(linkedRun({ ...FIXTURES.maximum.figures, topCollaborators: crowd }));
-    expect([bundled.beacons, bundled['stilt-village']]).toEqual([undefined, undefined]);
+    const bundled = along(linkedRun(FIXTURES.maximum.figures));
+    expect(bundled.beacons).toBeUndefined();
     expect(bundled.complex).toHaveLength(14);
   });
 
