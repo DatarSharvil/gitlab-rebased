@@ -34,6 +34,7 @@ export default defineConfig({
     { name: 'portrait phone', grep: UPRIGHT, use: { viewport: { width: 393, height: 852 }, ...PHONE } },
     { name: 'cards', grep: CARDS },
     { name: 'fit', testMatch: /visual_end_screen_fit\.spec\.ts/ },
+    { name: 'caption fit', testMatch: /visual_caption_fit\.spec\.ts/ },
   ],
   webServer: {
     command: `pnpm exec vite preview --outDir ${VISUAL_COMPARE} --port ${VISUAL_PORT} --strictPort`,

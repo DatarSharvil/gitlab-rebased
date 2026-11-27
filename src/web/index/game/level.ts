@@ -133,7 +133,6 @@ export interface LevelPlay<P> extends LevelState {
   readonly kitId: number;
   readonly name: string;
   readonly moteN: number;
-  readonly captionBand?: boolean;
   /** The loop that plays under the level for as long as the reader is in it. */
   readonly ambient?: RunnerSound;
   /** How much of its volume the ambient loop plays at, from 0 to 1, where a level pulls its music back. */

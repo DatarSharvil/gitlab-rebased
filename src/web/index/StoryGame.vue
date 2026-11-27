@@ -34,6 +34,7 @@ import { encodeName } from './game/wipe';
 import { type Invitation, pillOf } from './invitation';
 import LevelCaption from './LevelCaption.vue';
 import { pinnedLabels } from './labelPlacement';
+import { bandHeight, shownLines } from './listCut';
 import PlayYourOwn from './PlayYourOwn.vue';
 import { soundSwitch } from './soundSwitch';
 import type { StoryLevel } from './storyLevels';
@@ -99,6 +100,9 @@ const spokenText = ref('');
 const tip = shallowRef<{ id: string; key: string; text: string; x: number; y: number; stem: number } | null>(null);
 const tipBox = ref<HTMLElement>();
 const read = shallowRef<ReadLine[]>([]);
+const shown = ref(Number.POSITIVE_INFINITY);
+const band = ref<number>();
+const onBand = shallowRef<boolean[]>([]);
 const labels = shallowRef<{ id: string; text: string; left: number; top: number; shown: boolean }[]>([]);
 const canvasSize = ref({ width: '0px', height: '0px' });
 
@@ -131,6 +135,7 @@ let toastAnchor: Box | undefined;
 let toastUntil = 0;
 let toastMark: string | undefined;
 let flying: ReadLine | undefined;
+let momentInBody = false;
 let speaking = 0;
 let coarse: MediaQueryList | undefined;
 let portrait: MediaQueryList | undefined;
@@ -172,14 +177,23 @@ const captionLines = (element: HTMLElement): Box[] => {
   const caption = shownCaption(element);
   if (!caption) return [];
   const frame = element.getBoundingClientRect();
-  if (caption.classList.contains('band')) return [within(frame, caption.getBoundingClientRect())];
   const range = document.createRange();
   return [...caption.children].flatMap((line) => {
     range.selectNodeContents(line);
-    return [...range.getClientRects()]
-      .filter(({ width, height }) => width > 0 && height > 0)
-      .map((rect) => within(frame, rect));
+    const rects = line.classList.contains('read')
+      ? [...line.querySelectorAll('li:not(.cut)')].map((item) => item.getBoundingClientRect())
+      : line.classList.contains('band')
+        ? [line.getBoundingClientRect()]
+        : [...range.getClientRects()];
+    return rects.filter(({ width, height }) => width > 0 && height > 0).map((rect) => within(frame, rect));
   });
+};
+
+const listLines = (element: HTMLElement): Box[] => {
+  const frame = element.getBoundingClientRect();
+  return [...(shownCaption(element)?.querySelectorAll('.read li') ?? [])].map((item) =>
+    within(frame, item.getBoundingClientRect()),
+  );
 };
 
 const toastFrame = (element: HTMLElement): Box => {
@@ -223,6 +237,46 @@ const placeToast = (now: Play) => {
   );
   const placed = { left: Math.round(left), top: Math.round(top) };
   if (toastAt.value?.left !== placed.left || toastAt.value?.top !== placed.top) toastAt.value = placed;
+};
+
+const toastSpot = (now: Play, element: HTMLElement): Box[] => {
+  const shown = element.querySelector<HTMLElement>('.hud .toast');
+  if (!shown || (!reduced.value && performance.now() > toastUntil)) return [];
+  const size = { width: shown.offsetWidth, height: shown.offsetHeight };
+  const anchor = toastAnchor ?? runnerBox(now, element);
+  const { left, top } = nearRunner(size, anchor, [], toastFrame(element), sideways?.matches ?? false);
+  return [{ left, top, right: left + size.width, bottom: top + size.height }];
+};
+
+const keptClear = (now: Play, element: HTMLElement): Box[] => {
+  const origin = worldOrigin(element);
+  const x = (world: number) => origin.left + (world - Math.round(now.cam)) * view.S;
+  const y = (world: number) => origin.top + (world - Math.round(now.camY)) * view.S;
+  const art = now.level.geometry.collectible;
+  const collectible =
+    art && !art.got ? [{ left: x(art.x - 8), right: x(art.x + 8), top: y(art.y - 10), bottom: y(art.ledgeY) }] : [];
+  const runner = now.runner.hidden ? [] : [runnerBox(now, element)];
+  return [...runner, ...collectible, ...toastSpot(now, element)];
+};
+
+const placeList = (now: Play) => {
+  const element = root.value;
+  if (!element) return;
+  const lines = listLines(element);
+  const clear = keptClear(now, element);
+  const moment = read.value.length;
+  let fits = shownLines(lines, clear);
+  if (lines.length > moment && fits <= moment) momentInBody = true;
+  if (momentInBody) fits = Math.min(fits, moment);
+  if (fits !== shown.value) shown.value = fits;
+  const caption = captionBox(element);
+  if (!caption) return;
+  const height = bandHeight(caption, clear);
+  if (height !== band.value) band.value = height;
+  const bottom = caption.top + (height ?? caption.bottom - caption.top);
+  const banded = lines.map((line) => line.bottom <= bottom);
+  if (banded.some((each, i) => each !== onBand.value[i]) || banded.length !== onBand.value.length)
+    onBand.value = banded;
 };
 
 const placeTip = (now: Play) => {
@@ -344,6 +398,7 @@ const sync = (now: Play, live: boolean) => {
       toast.value = null;
       flying = undefined;
       read.value = [];
+      momentInBody = false;
       if (live) speak(arrivalAnnouncement(story));
     } else if (live && event.kind === 'announce') speak(event.text);
     else if (live && event.kind === 'sound') sounds.play(event.sound, event.pitch);
@@ -359,6 +414,7 @@ const sync = (now: Play, live: boolean) => {
   else sounds.stop(RUNNER_SOUNDS.glide);
   under('ambient', live ? now.level.ambient : undefined, now.level.ambientShare);
   under('layer', live ? now.level.layer : undefined, now.level.layerShare);
+  placeList(now);
   placeTip(now);
   placeToast(now);
   placeLabels(now);
@@ -410,6 +466,15 @@ const encodeReveal = () => {
 };
 
 watch(reveal, () => nextTick(encodeReveal));
+
+const placeAroundCaption = () => {
+  if (!play) return;
+  placeList(play);
+  placeToast(play);
+  placeLabels(play);
+};
+
+watch([read, shown, band, onBand], () => nextTick(placeAroundCaption));
 
 const draw = () => {
   if (!play || !surface) return;
@@ -546,6 +611,8 @@ watch(
 
 const orientationChanged = () => window.setTimeout(refit, 350);
 
+defineExpose({ keptClear: () => (play && root.value ? keptClear(play, root.value) : []) });
+
 onMounted(() => {
   coarse = window.matchMedia(COARSE);
   portrait = window.matchMedia(PORTRAIT_TOUCH);
@@ -556,6 +623,7 @@ onMounted(() => {
   window.addEventListener('blur', letGo);
   window.addEventListener('resize', refit);
   window.addEventListener('orientationchange', orientationChanged);
+  document.fonts?.addEventListener('loadingdone', placeAroundCaption);
 });
 
 onUnmounted(() => {
@@ -567,6 +635,7 @@ onUnmounted(() => {
   window.removeEventListener('blur', letGo);
   window.removeEventListener('resize', refit);
   window.removeEventListener('orientationchange', orientationChanged);
+  document.fonts?.removeEventListener('loadingdone', placeAroundCaption);
 });
 </script>
 
@@ -622,7 +691,9 @@ onUnmounted(() => {
       :done="done"
       :counted="counted"
       :read="read"
-      :band="level.captionBand"
+      :shown="shown"
+      :band="band"
+      :on-band="onBand"
     />
     <div class="reveal" :class="{ on: revealing }" aria-hidden="true">
       <p :style="{ '--lift': `${encoded.height ? encoded.height + encoded.gap : 0}px` }">

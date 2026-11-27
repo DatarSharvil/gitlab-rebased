@@ -96,10 +96,6 @@ describe('Stilt village', () => {
     }).toEqual({ houses: 24, counted: 684, done: true, beamedOut: true });
   });
 
-  it('sets its caption on the band, so it reads over the lit houses', () => {
-    expect(levelOf(FIXTURES.guardian.figures).captionBand).toBe(true);
-  });
-
   it('counts every exchange of each fixture whose Stilt village counts any', () => {
     const fixtures: Record<string, StoryFigures> = {
       ...Object.fromEntries(Object.entries(FIXTURES).map(([name, { figures }]) => [name, figures])),

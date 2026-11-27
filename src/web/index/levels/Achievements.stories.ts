@@ -5,7 +5,7 @@ import { LEVEL_PLANS } from '../game/levelPlans';
 import type { Moment } from '../game/playLevel';
 import { achievementsCopy } from '../levelCopy';
 import { framesOf } from '../levelObjects';
-import { levelMeta, levelStory } from '../levelStorybook';
+import { keptClearOf, levelMeta, levelStory } from '../levelStorybook';
 import { runPlan } from '../runPlan';
 import StoryGame from '../StoryGame.vue';
 
@@ -51,7 +51,14 @@ const uncapped = (moment: Moment): Story => ({
     };
     const { build, route } = LEVEL_PLANS.achievements;
     return () =>
-      h(StoryGame, { key: args.moment, story, level: build(story, context), moment: args.moment, route: route() });
+      h(StoryGame, {
+        ref: keptClearOf,
+        key: args.moment,
+        story,
+        level: build(story, context),
+        moment: args.moment,
+        route: route(),
+      });
   },
 });
 

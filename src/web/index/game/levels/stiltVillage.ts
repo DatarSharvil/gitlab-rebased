@@ -98,7 +98,6 @@ export const stiltVillage = (
     name: story.name,
     moteN: 0.5,
     ambient: STILT_VILLAGE_SOUNDS.ambient,
-    captionBand: true,
     houses: [],
     term: { x: 0, y: 0, w: 0, h: 0 },
     lit: 0,

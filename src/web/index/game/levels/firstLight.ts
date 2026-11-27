@@ -157,7 +157,6 @@ export const firstLight = (story: Pick<StoryLevel, 'id' | 'name'> & { hours?: Ho
     kitId: 6,
     name: story.name,
     moteN: 0.8,
-    captionBand: true,
     ambient: FIRST_LIGHT_SOUNDS.ambient,
     hours,
     dial: { x: 0, r: 0, sweep: 0 },
