@@ -706,7 +706,7 @@ const stiltVillage = level({
   reads: ['uniqueCollaborators', 'topCollaborators', 'mostDiscussed'],
   has: villaged,
   idle: 'RV/OPEN',
-  code: ({ topCollaborators }) => `RV/${padded(totalExchanges(housedOf(topCollaborators)))}`,
+  code: ({ topCollaborators }) => `RV/${padded(totalExchanges(topCollaborators))}`,
   copy: (figures, { context }) =>
     stiltVillageCopy(figures, pageOn(context.instanceUrl, figures.topCollaborators[0]?.username)),
   objects: (figures, { context }) => {

@@ -76,10 +76,11 @@ const textVoiced = ({ headline, body, moment }: LevelCopyText): LevelCopyText =>
   };
 };
 
-const copyVoiced = ({ arrival, payoff, tally, ...rest }: LevelCopy): LevelCopy => ({
+const copyVoiced = ({ arrival, payoff, tally, counter, ...rest }: LevelCopy): LevelCopy => ({
   ...rest,
   arrival: textVoiced(arrival),
   ...(payoff && { payoff: textVoiced(payoff) }),
+  ...(counter && { counter: { ...counter, unit: voiced(counter.unit, { named: false }) } }),
   ...(tally && { tally: tally.map((clause) => clauseVoiced(clause, { named: true })) }),
 });
 

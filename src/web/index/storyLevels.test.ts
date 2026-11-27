@@ -20,6 +20,7 @@ import { playLevel } from './game/playLevel';
 import { counterLine } from './levelCopy';
 import { type LevelCopyText, linkRuns, type Phrase, shownCopy, spoken } from './phrases';
 import { runPlan } from './runPlan';
+import { inTheSampleVoice } from './sampleVoice';
 import { type StoryFigures, type StorySources, storyFigures } from './storyFigures';
 import { type LevelId, type StoryLevel, seenBy, storyLevels } from './storyLevels';
 import { storyYear } from './storyYear';
@@ -718,16 +719,33 @@ describe('the objects a counting level draws', () => {
 
   const forty = Array.from({ length: 40 }, (_, index) => ({ username: `teammate${index}`, exchanges: 40 - index }));
 
-  it('houses the twenty-four closest of forty teammates, one to a house, and counts the exchanges it lights', () => {
+  it('names the year’s exchanges with forty teammates, and counts the lights of the twenty-four it houses', () => {
     const village = levelOf({ ...guardian, uniqueCollaborators: 40, topCollaborators: forty }, 'stilt-village');
     expect(village.objects).toMatchObject({
       houses: { per: 1, count: 24 },
       windows: { per: 5, counts: [8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 4, 4, 4, 4] },
     });
-    expect(village.code).toBe('RV/684');
+    expect(village.code).toBe('RV/820');
     expect(read(village.copy.arrival)).toEqual([
       'You worked with 40 teammates',
-      '684 exchanges with the 24 closest, each one a light in a window.',
+      '820 exchanges, the 24 you worked with most each in a house.',
+      '@teammate0 got 40 of them.',
+    ]);
+    expect(read(village.copy.payoff)[0]).toBe('820 exchanges, your 24 closest lit');
+    expect(spoken(counterLine(village.copy.counter, 0))).toBe(
+      '0 of 684 exchanges with your 24 closest lit, five per window',
+    );
+  });
+
+  it('reads a village of exactly twenty-four teammates as one that houses them all', () => {
+    const village = levelOf(
+      { ...guardian, uniqueCollaborators: 24, topCollaborators: forty.slice(0, 24) },
+      'stilt-village',
+    );
+    expect(village.code).toBe('RV/684');
+    expect(read(village.copy.arrival)).toEqual([
+      'You worked with 24 teammates',
+      '684 exchanges, each one a light in a window.',
       '@teammate0 got 40 of them.',
     ]);
     expect(read(village.copy.payoff)[0]).toBe('684 exchanges, every window lit');
@@ -1452,6 +1470,20 @@ describe('the sample places of a private year', () => {
   ] as const)('say of the sample in %s’s %s: %s', (id, moment, line) => {
     const place = sampleOf(ROUTE_CASES.private).find((level) => level.id === id);
     expect(read(place?.copy[moment])).toContain(line);
+  });
+
+  it('name a sample village of forty teammates as the sample year’s, its counter too', () => {
+    const forty = Array.from({ length: 40 }, (_, index) => ({ username: `teammate${index}`, exchanges: 40 - index }));
+    const { copy } = inTheSampleVoice(
+      levelOf({ ...guardian, uniqueCollaborators: 40, topCollaborators: forty }, 'stilt-village'),
+    );
+    expect([...read(copy.arrival), read(copy.payoff)[0], spoken(counterLine(copy.counter, 0))]).toEqual([
+      'This sample year worked with 40 teammates',
+      '820 exchanges, the 24 it worked with most each in a house.',
+      '@teammate0 got 40 of them.',
+      '820 exchanges, the sample year’s 24 closest lit',
+      '0 of 684 exchanges with the sample year’s 24 closest lit, five per window',
+    ]);
   });
 
   it('keep the reader’s own Day one and Your class speaking to them', () => {
