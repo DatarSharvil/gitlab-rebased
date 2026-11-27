@@ -49,6 +49,13 @@ describe('The big climb', () => {
     );
   });
 
+  it('names a month with nothing in it by the month alone, never a zero', () => {
+    const play = playLevel(levelOf(FIXTURES.minimum.figures), liftRoute(), 40);
+
+    expect(toasts(play)).toEqual(expect.arrayContaining(['Jan', 'Oct · your peak']));
+    expect(toasts(play).filter((said) => /\b0\b/.test(said))).toEqual([]);
+  });
+
   it.each(SHOWN)('climbs every stone of the %s year, takes the Summit flag and lifts the peak month', (_, figures) => {
     const level = levelOf(figures);
     const play = playLevel(level, bigClimbRoute(), 60);
