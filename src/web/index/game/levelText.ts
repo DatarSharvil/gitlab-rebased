@@ -18,8 +18,9 @@ export interface ReadLine {
 
 export const listed = (
   read: readonly ReadLine[],
-  { id, text, href }: Pick<ReadLine, 'id' | 'text' | 'href'>,
-): ReadLine | undefined => (read.some((line) => line.id === id) ? undefined : { id, text, ...(href ? { href } : {}) });
+  { id, text, href, unlisted }: Pick<ReadLine, 'id' | 'text' | 'href'> & { unlisted?: boolean },
+): ReadLine | undefined =>
+  unlisted || read.some((line) => line.id === id) ? undefined : { id, text, ...(href ? { href } : {}) };
 
 export const unflown = (flown: Set<string>, lines: readonly ReadLine[]): ReadLine[] => {
   if (lines.length === 0) flown.clear();
