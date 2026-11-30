@@ -157,10 +157,11 @@ export interface LevelPlay<P> extends LevelState {
 export const COLLECTIBLES = [
   { name: 'Boot chip', seed: 13, kitId: 1 },
   { name: 'Issue stub', seed: 21, kitId: 2 },
-  { name: 'Loose plank', seed: 34, kitId: 3 },
   { name: 'Glow lily', seed: 47, kitId: 4 },
+  { name: 'Tape reel', seed: 56, kitId: 5 },
   { name: 'Heart', seed: 104, kitId: 10 },
   { name: 'Camp key', seed: 72, kitId: 7 },
+  { name: 'Waylight', seed: 34, kitId: 8 },
   { name: 'Summit flag', seed: 91, kitId: 9 },
   { name: 'Canal drop', seed: 126, kitId: 12 },
 ] as const;

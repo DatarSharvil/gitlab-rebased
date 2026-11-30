@@ -68,7 +68,7 @@ describe('The big climb', () => {
       beamedOut: play.beamedOut,
       lift: level.lift.state,
     }).toEqual({ collected: true, lifted: 1, done: true, counted: 12, beamedOut: true, lift: 'idle' });
-    expect(toasts(play)).toContain('Summit flag · 1 of 8');
+    expect(toasts(play)).toContain('Summit flag · 1 of 9');
   });
 
   it('brings the service lift back down for a second ride, without repeating its toasts', () => {

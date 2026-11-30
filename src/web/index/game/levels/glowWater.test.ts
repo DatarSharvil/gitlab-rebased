@@ -32,7 +32,7 @@ describe('Glow water', () => {
         beamedOut: true,
       });
       const streak = story.place?.glow?.streak;
-      expect(toasts(play).sort()).toEqual([...(streak ? [streak] : []), 'Glow lily · 1 of 8', 'Glow water lit'].sort());
+      expect(toasts(play).sort()).toEqual([...(streak ? [streak] : []), 'Glow lily · 1 of 9', 'Glow water lit'].sort());
     },
   );
 

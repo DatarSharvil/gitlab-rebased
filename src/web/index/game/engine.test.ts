@@ -160,7 +160,7 @@ describe('the collectibles found so far', () => {
     driven(play, () => ({}), 1);
 
     expect({ collected: collected(play), stage: visorStage(play) }).toEqual({ collected: 2, stage: 1 });
-    expect(play.events).toContainEqual({ kind: 'toast', text: 'Summit flag · 2 of 8' });
+    expect(play.events).toContainEqual({ kind: 'toast', text: 'Summit flag · 2 of 9' });
   });
 
   it('count out of the collectibles the run’s levels hold, one HUD slot each', () => {

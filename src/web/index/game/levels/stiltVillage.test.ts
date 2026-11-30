@@ -35,7 +35,7 @@ describe('Stilt village', () => {
       '@fdubois · 8 exchanges',
       '@olarsen · 5 exchanges',
       'Village lit',
-      'Heart · 1 of 8',
+      'Heart · 1 of 9',
     ]);
   });
 

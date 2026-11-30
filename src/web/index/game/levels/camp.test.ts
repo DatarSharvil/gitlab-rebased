@@ -40,7 +40,7 @@ describe('Camp', () => {
         done: play.level.done,
         beamedOut: play.beamedOut,
       }).toEqual({ fire: true, lit: shape.objects?.blocks?.lit, collected: true, done: true, beamedOut: true });
-      expect(toasts(play)).toEqual([...(shape.sign ? [shape.sign] : []), 'Camp made', 'Camp key · 1 of 8']);
+      expect(toasts(play)).toEqual([...(shape.sign ? [shape.sign] : []), 'Camp made', 'Camp key · 1 of 9']);
     },
   );
 

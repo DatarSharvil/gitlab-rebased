@@ -26,7 +26,7 @@ describe('First commit', () => {
       done: play.level.done,
       beamedOut: play.beamedOut,
     }).toEqual({ collected: true, traced: true, lit: 1, done: true, beamedOut: true });
-    expect(toasts(play)).toEqual(['Issue stub · 1 of 8', 'First signal traced']);
+    expect(toasts(play)).toEqual(['Issue stub · 1 of 9', 'First signal traced']);
   });
 
   it('cuts the first merge’s date into the stone', () => {

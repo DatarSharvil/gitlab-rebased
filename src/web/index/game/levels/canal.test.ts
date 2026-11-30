@@ -39,7 +39,7 @@ describe('The canal', () => {
         done: true,
         beamedOut: true,
       });
-      expect(toasts(play)).toEqual(expect.arrayContaining(['Merged to main', 'Canal drop · 1 of 8']));
+      expect(toasts(play)).toEqual(expect.arrayContaining(['Merged to main', 'Canal drop · 1 of 9']));
     },
   );
 

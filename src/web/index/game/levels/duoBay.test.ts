@@ -18,7 +18,7 @@ describe('Duo bay', () => {
     ['reviewed', DUO_CASES.reviewed, 12, 12],
     ['heavy', DUO_CASES.heavy, 28, 140],
   ] as const)(
-    'prints every letter of a %s Duo year onto the tape on a scripted run, then beams out',
+    'prints every letter of a %s Duo year onto the tape on a scripted run, jumps for the Tape reel, then beams out',
     (_, figures, letters, counted) => {
       const level = levelOf(figures);
       const play = playLevel(level, duoBayRoute(), 30);
@@ -28,10 +28,10 @@ describe('Duo bay', () => {
         punched: level.punched,
         counted: level.counted,
         done: play.level.done,
-        collectible: play.level.geometry.collectible,
+        collected: play.level.geometry.collectible?.got,
         beamedOut: play.beamedOut,
-      }).toEqual({ tape: letters, punched: letters, counted, done: true, collectible: null, beamedOut: true });
-      expect(toasts(play)).toEqual(['Chorus read']);
+      }).toEqual({ tape: letters, punched: letters, counted, done: true, collected: true, beamedOut: true });
+      expect(toasts(play).sort()).toEqual(['Chorus read', 'Tape reel · 1 of 9']);
     },
   );
 
