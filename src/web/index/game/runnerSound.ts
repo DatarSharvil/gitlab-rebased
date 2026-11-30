@@ -330,9 +330,22 @@ const RETIRE = 3000;
 
 let shared: AudioContext | undefined;
 
+/** Safari on iOS 16.4 and later, and every other iOS browser since they all run on it. */
+interface SessionNavigator {
+  audioSession?: { type: string };
+}
+
+/** iPhone mutes web audio on its silent switch; asking for playback, as a video does, plays through it. */
+export const playThroughSilentSwitch = (
+  on: SessionNavigator | undefined = globalThis.navigator as SessionNavigator,
+) => {
+  if (on?.audioSession) on.audioSession.type = 'playback';
+};
+
 /** The page's one audio system. A browser allows only a few and refuses the next: then no sound, and no error. */
 const pageSpeaker = (): Speaker | undefined => {
   try {
+    if (!shared) playThroughSilentSwitch();
     shared ??= new AudioContext();
     return shared;
   } catch {

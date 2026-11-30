@@ -4,6 +4,7 @@ import { STRIDE } from './engine';
 import {
   collectedPitch,
   note,
+  playThroughSilentSwitch,
   progressPitch,
   RUNNER_SOUNDS,
   renderSound,
@@ -102,6 +103,20 @@ describe('renderSound', () => {
     expect(soundSeconds(RUNNER_SOUNDS.beamIn)).toBeLessThan(1.3);
     expect(soundSeconds(RUNNER_SOUNDS.beamOut)).toBeLessThan(1);
     expect(soundSeconds(RUNNER_SOUNDS.finalBeamOut)).toBeLessThan(1.8);
+  });
+});
+
+describe('playThroughSilentSwitch', () => {
+  it('asks an iPhone to play through its silent switch', () => {
+    const audioSession = { type: 'auto' };
+    playThroughSilentSwitch({ audioSession });
+
+    expect(audioSession.type).toBe('playback');
+  });
+
+  it('leaves a browser without an audio session alone', () => {
+    expect(() => playThroughSilentSwitch({})).not.toThrow();
+    expect(() => playThroughSilentSwitch(undefined)).not.toThrow();
   });
 });
 
