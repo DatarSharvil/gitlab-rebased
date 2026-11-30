@@ -1,6 +1,7 @@
 import type { LevelId, StoryContext, StoryLevel } from '../storyLevels';
 import type { Declared } from './engine';
 import { beacons } from './levels/beacons';
+import { beaconsRoute } from './levels/beaconsRoute';
 import { bigClimb } from './levels/bigClimb';
 import { bigClimbRoute } from './levels/bigClimbRoute';
 import { boardwalk } from './levels/boardwalk';
@@ -41,7 +42,7 @@ export const LEVEL_PLANS: Record<LevelId, LevelPlan> = {
   'duo-bay': { build: duoBay, route: duoBayRoute },
   'first-light': { build: firstLight, route: firstLightRoute },
   camp: { build: camp, route: campRoute },
-  beacons: { build: beacons, route: walkRoute },
+  beacons: { build: beacons, route: beaconsRoute },
   'big-climb': { build: bigClimb, route: bigClimbRoute },
   'stilt-village': { build: stiltVillage, route: stiltVillageRoute },
   complex: { build: complex, route: walkRoute },

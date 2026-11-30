@@ -5,7 +5,9 @@ import { BEACON_CASES, COLLABORATION_CASES, EDGE_CASES, FIXTURE_YEAR, FIXTURES }
 import type { StoryFigures } from '../../storyFigures';
 import { createPlay } from '../engine';
 import { driven, playLevel } from '../playLevel';
+import { RUNNER_SOUNDS } from '../runnerSound';
 import { type BeaconsLevel, beacons } from './beacons';
+import { beaconsRoute } from './beaconsRoute';
 import { walkRoute } from './walkRoute';
 
 const levelOf = (figures: StoryFigures) => beacons(storyOf('beacons', figures));
@@ -25,6 +27,67 @@ const SHOWN = {
 };
 
 describe('Beacons', () => {
+  it('stops a runner who only walks at the stones, so the Waylight takes the climb', () => {
+    const play = playLevel(levelOf(FIXTURES.maximum.figures), walkRoute(), 30);
+
+    expect({ got: play.level.geometry.collectible?.got, beamedOut: play.beamedOut }).toEqual({
+      got: false,
+      beamedOut: false,
+    });
+  });
+
+  it('lights each stump’s vine from the roots up once the runner lands on it, and not before', () => {
+    const level = levelOf(FIXTURES.maximum.figures);
+    const play = createPlay(level);
+    let litUnlanded = false;
+    const watch = () => {
+      litUnlanded ||= level.stumps.some(({ on, lit }) => !on && lit > 0);
+    };
+    driven(play, beaconsRoute(), 20, () => {
+      watch();
+      return level.perch.on;
+    });
+    driven(play, () => ({}), 0.4);
+    const climbing = level.perch.lit;
+    driven(play, beaconsRoute(), 30, (now) => {
+      watch();
+      return now.beamedOut;
+    });
+
+    expect({ litUnlanded, climbing: climbing > 0 && climbing < 1, lit: level.stumps.map(({ lit }) => lit) }).toEqual({
+      litUnlanded: false,
+      climbing: true,
+      lit: [1, 1, 1, 1],
+    });
+  });
+
+  it('leaves every stump dark for a runner who never lands on one', () => {
+    const level = levelOf(FIXTURES.maximum.figures);
+    playLevel(level, walkRoute(), 30);
+
+    expect(level.stumps.map(({ lit }) => lit)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('climbs each stump a single jump at a time: between the first two beacons, the pair midway, and near the end', () => {
+    const level = levelOf(FIXTURES.maximum.figures);
+    const play = playLevel(level, beaconsRoute(), 40);
+    const jumps = play.events.filter((event) => event.kind === 'sound' && event.sound === RUNNER_SOUNDS.jump);
+    const xs = level.beacons.map(({ x }) => x);
+    const between = (x: number, a: number, b: number) => (xs[a] ?? 0) < x && x < (xs[b] ?? 0);
+    const [first, low, perch, end] = level.stumps.map(({ x }) => x);
+    const n = xs.length;
+
+    expect({
+      got: play.level.geometry.collectible?.got,
+      jumps: jumps.length,
+      doubled: play.djumped,
+      beamedOut: play.beamedOut,
+      first: between(first ?? 0, 0, 1),
+      pair: between(low ?? 0, n / 2 - 1, n / 2) && between(perch ?? 0, n / 2 - 1, n / 2),
+      end: between(end ?? 0, n - 3, n - 2),
+    }).toEqual({ got: true, jumps: 4, doubled: false, beamedOut: true, first: true, pair: true, end: true });
+  });
+
   it.each([
     ['single', BEACON_CASES.single, 1, 1],
     ['sparse', FIXTURES.sparse.figures, 3, 3],
@@ -32,31 +95,36 @@ describe('Beacons', () => {
     ['engine', FIXTURES.engine.figures, 10, 20],
     ['maximum', FIXTURES.maximum.figures, 12, 59],
   ] as const)(
-    'lights every beacon of a %s year in turn on a scripted run, then beams out',
+    'lights every beacon of a %s year in turn on a scripted run, jumps for the Waylight, then beams out',
     (_, figures, pillars, counted) => {
       const level = levelOf(figures);
-      const play = playLevel(level, walkRoute(), 30);
+      const play = playLevel(level, beaconsRoute(), 30);
 
       expect({
         pillars: level.beacons.length,
         lit: level.beacons.filter(({ on }) => on).length,
         counted: level.counted,
         done: play.level.done,
-        collectible: play.level.geometry.collectible,
+        collected: play.level.geometry.collectible?.got,
         beamedOut: play.beamedOut,
-      }).toEqual({ pillars, lit: pillars, counted, done: true, collectible: null, beamedOut: true });
+      }).toEqual({ pillars, lit: pillars, counted, done: true, collected: true, beamedOut: true });
     },
   );
 
   it('names each project and its changes as its beacon lights, private ones by their place in the row', () => {
-    const play = playLevel(levelOf(FIXTURES.sparse.figures), walkRoute(), 30);
+    const play = playLevel(levelOf(FIXTURES.sparse.figures), beaconsRoute(), 30);
 
-    expect(toasts(play)).toEqual(['project 1 · 5 changes', 'gitlab · 4 changes', 'project 3 · 4 changes']);
+    expect(toasts(play)).toEqual([
+      'project 1 · 5 changes',
+      'gitlab · 4 changes',
+      'Waylight · 1 of 9',
+      'project 3 · 4 changes',
+    ]);
   });
 
   it('keeps each lit beacon’s name pinned above its flame', () => {
     const level = levelOf(FIXTURES.sparse.figures);
-    const play = playLevel(level, walkRoute(), 30);
+    const play = playLevel(level, beaconsRoute(), 30);
 
     expect(play.labels.map(({ text, x }) => ({ text, x }))).toEqual(
       level.beacons.map(({ label, x }) => ({ text: label, x })),
@@ -64,35 +132,29 @@ describe('Beacons', () => {
     expect(play.labels.every(({ top }, i) => top < play.level.geometry.PY - (level.beacons[i]?.h ?? 0))).toBe(true);
   });
 
-  it('names each beacon again as the runner walks back past it', () => {
+  it('names a beacon again as the runner walks back past it', () => {
     const level = levelOf(FIXTURES.sparse.figures);
     const play = createPlay(level);
-    const xs = () => level.beacons.map(({ x }) => x);
-    driven(
-      play,
-      () => ({ right: true }),
-      20,
-      (now) => now.runner.x > Math.max(...xs()) + 80,
-    );
+    const last = () => Math.max(...level.beacons.map(({ x }) => x));
+    driven(play, beaconsRoute(), 20, (now) => now.runner.x > last() + 80);
     driven(
       play,
       () => ({ left: true }),
       20,
-      (now) => now.runner.x < Math.min(...xs()) - 80,
+      (now) => now.runner.x < last() - 10,
     );
 
     expect(toasts(play)).toEqual([
       'project 1 · 5 changes',
       'gitlab · 4 changes',
+      'Waylight · 1 of 9',
       'project 3 · 4 changes',
       'project 3 · 4 changes',
-      'gitlab · 4 changes',
-      'project 1 · 5 changes',
     ]);
   });
 
   it('names a bundled beacon for its busiest project and the others it stands for', () => {
-    const said = toasts(playLevel(levelOf(FIXTURES.maximum.figures), walkRoute(), 30));
+    const said = toasts(playLevel(levelOf(FIXTURES.maximum.figures), beaconsRoute(), 30));
 
     expect(said[0]).toBe('gitlab and 4 more · 483 changes');
     expect(said.at(-1)).toBe('secret-detection and 3 more · 4 changes');
@@ -100,12 +162,7 @@ describe('Beacons', () => {
 
   it('lights beacons as the runner walks the road, counting the projects they stand for', () => {
     const level = levelOf(FIXTURES.maximum.figures);
-    const play = driven(
-      createPlay(level),
-      () => ({ right: true }),
-      20,
-      (now) => now.runner.x > now.level.geometry.LW * 0.47,
-    );
+    const play = driven(createPlay(level), beaconsRoute(), 20, (now) => now.runner.x > now.level.geometry.LW * 0.47);
     const lit = level.beacons.filter(({ on }) => on).length;
 
     expect(lit).toBeGreaterThan(3);
@@ -143,7 +200,7 @@ describe('Beacons', () => {
   it('labels each beacon of a year with no merge with the contributions made there', () => {
     const { designer } = COLLABORATION_CASES;
     const story = storyOf('beacons', designer.figures, { reader: designer.subject, gitlabYear: FIXTURE_YEAR });
-    const play = playLevel(beacons(story), walkRoute(), 60);
+    const play = playLevel(beacons(story), beaconsRoute(), 60);
 
     expect(toasts(play)).toEqual(
       expect.arrayContaining(['harbor-docs · 192 contributions', 'signal-garden · 8 contributions']),

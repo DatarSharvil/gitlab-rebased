@@ -6,10 +6,10 @@ import { BOARDWALK_SOUNDS } from '../boardwalkSound';
 import { type Declared, declared, glitch, type Level, landmark, type Play, sound, toast } from '../engine';
 import { bush } from '../foliage';
 import { contextOf } from '../kitDither';
-import { AMB, B, eback, eo, GROUND, lerp, mixc, NIGHT_V, rgba, SKY_N2, TRK_N, Vb, WOOD } from '../kitPalette';
+import { AMB, B, eback, eo, lerp, mixc, NIGHT_V, rgba, SKY_N2, TRK_N, Vb, WOOD } from '../kitPalette';
 import type { Frame, Plat } from '../level';
 import { SPLASH } from '../levelSound';
-import { flame, hazard, lantern, PLATE, padDraw, plating, rock, slab } from '../materials';
+import { flame, lantern, padDraw, rock, slab } from '../materials';
 import { type G2, rect } from '../paint';
 import { stepPitch } from '../runnerSound';
 import {
@@ -49,14 +49,11 @@ interface PlankPlat extends Plat {
 export interface BoardwalkLevel extends Level {
   planks: Plank[];
   lamps: Plank[];
-  ledge: { x: number; w: number; h: number };
   laid: number;
 }
 
 const X0 = 96;
 const GAP = 34;
-const LEDGE_AT = 18;
-const LEDGE_WIDEST = 22;
 const RISE_AHEAD = 46;
 const LAMP_TOP = 30;
 
@@ -91,7 +88,6 @@ export const boardwalk = (story: BoardwalkStory): Declared<BoardwalkLevel> => {
     ambient: BOARDWALK_SOUNDS.ambient,
     planks: [],
     lamps: [],
-    ledge: { x: 0, w: 0, h: 0 },
     laid: 0,
     layout(H) {
       const LW = Math.round(RW * 2.3);
@@ -123,11 +119,6 @@ export const boardwalk = (story: BoardwalkStory): Declared<BoardwalkLevel> => {
         { x: xEnd - 4, w: LW - 60 - (xEnd - 4), y: PY, g: true },
         ...planks.map((plank) => ({ x: plank.x, w: plank.w, y: PY, plank })),
       ];
-      const lp = planks[count > LEDGE_AT ? LEDGE_AT : Math.floor(count / 2)] ?? { x: X0, w: pw };
-      const lw = Math.min(lp.w, LEDGE_WIDEST);
-      level.ledge = { x: lp.x + (lp.w - lw) / 2 - 4, w: lw + 8, h: 36 };
-      const ld = level.ledge;
-      plats.push({ x: ld.x, w: ld.w, y: PY - ld.h });
       return {
         LW,
         LH: H,
@@ -137,7 +128,7 @@ export const boardwalk = (story: BoardwalkStory): Declared<BoardwalkLevel> => {
         pad,
         padRun: { x0: (plats[1]?.x ?? 0) + 6, x1: pad.x, y: PY },
         plats,
-        collectible: { x: ld.x + ld.w / 2, y: PY - ld.h - 13, ledgeY: PY - ld.h, seed: 0, got: false, seen: 0, i: 0 },
+        collectible: null,
         emit: [
           ...level.lamps.map((p) => ({ x: p.x + p.w - 4, y: PY - 22, r: 8, rate: 0.5, c: AMB.b })),
           { x: pad.x + 15, y: PY - 6, r: 12, rate: 1.1, c: Vb[10] },
@@ -192,11 +183,6 @@ export const boardwalk = (story: BoardwalkStory): Declared<BoardwalkLevel> => {
         rect(g, x + 1, cy + 3, 2, 1, x % 340 ? Vb[8] : AMB.a);
       }
       for (const p of level.lamps) lantern(g, p.x + p.w - 4, PY, false);
-      const ld = level.ledge;
-      plating(g, ld.x + ld.w / 2 - 5, PY - ld.h + 6, 10, ld.h - 6, 88, PLATE);
-      slab(g, ld.x, PY - ld.h, ld.w, 6, 2, 0, AMB, GROUND);
-      rect(g, ld.x, PY - ld.h, ld.w, 1, Vb[9]);
-      hazard(g, ld.x + ld.w / 2 - 5, PY - ld.h + 7, 10, 2, Vb[4], Vb[1]);
       padDraw(g, pad.x, PY, pad.w);
       const built = { mid, stacks, under, horizon: sky.horizon, wash: sky.wash };
       washAll(built);

@@ -46,7 +46,7 @@ describe('Boot', () => {
       done: true,
       beamedOut: true,
     });
-    expect(toasts(play)).toEqual(['Boot chip · 1 of 8', 'Runner online']);
+    expect(toasts(play)).toEqual(['Boot chip · 1 of 9', 'Runner online']);
   });
 
   it('shows its in-world tips in the order the level teaches them, each gone once the move is made', () => {

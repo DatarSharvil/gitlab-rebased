@@ -21,28 +21,23 @@ const SHAPES = {
 };
 
 describe('Boardwalk', () => {
-  it.each(Object.entries(SHAPES))(
-    'lays every plank, takes the Loose plank and beams out from the pad, for %s',
-    (_, story) => {
-      const level = boardwalk(story);
-      const play = playLevel(level, boardwalkRoute(), 40);
+  it.each(Object.entries(SHAPES))('lays every plank and beams out from the pad, for %s', (_, story) => {
+    const level = boardwalk(story);
+    const play = playLevel(level, boardwalkRoute(), 40);
 
-      expect({
-        laid: level.planks.filter((plank) => plank.t >= 1).length,
-        counted: level.counted,
-        collected: play.level.geometry.collectible?.got,
-        done: play.level.done,
-        beamedOut: play.beamedOut,
-      }).toEqual({
-        laid: story.objects?.planks?.count,
-        counted: story.copy.counter?.total,
-        collected: true,
-        done: true,
-        beamedOut: true,
-      });
-      expect(toasts(play).sort()).toEqual(['Boardwalk laid', 'Loose plank · 1 of 8']);
-    },
-  );
+    expect({
+      laid: level.planks.filter((plank) => plank.t >= 1).length,
+      counted: level.counted,
+      done: play.level.done,
+      beamedOut: play.beamedOut,
+    }).toEqual({
+      laid: story.objects?.planks?.count,
+      counted: story.copy.counter?.total,
+      done: true,
+      beamedOut: true,
+    });
+    expect(toasts(play)).toEqual(['Boardwalk laid']);
+  });
 
   it('raises each plank out of the water just ahead of the runner, and counts the changes as they rise', () => {
     const level = boardwalk(SHAPES['the maximum year']);

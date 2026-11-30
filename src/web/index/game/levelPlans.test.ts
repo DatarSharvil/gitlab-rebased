@@ -14,6 +14,7 @@ import {
 import { runPlan } from '../runPlan';
 import { createPlay, slotsFilled } from './engine';
 import { LEVEL_PLANS, runKitsOf } from './levelPlans';
+import { walkRoute } from './levels/walkRoute';
 import { atMoment, playLevel } from './playLevel';
 
 const YEARS = {
@@ -107,9 +108,19 @@ describe('Camp', () => {
 });
 
 describe('the collectibles of a run', () => {
+  it.each(['duo-bay', 'beacons'] as const)('keep the %s artifact out of reach of a runner who never jumps', (id) => {
+    const play = playLevel(
+      LEVEL_PLANS[id].build(storyOf(id, FIXTURES.maximum.figures), STORY_CONTEXT),
+      walkRoute(),
+      30,
+    );
+
+    expect(play.level.geometry.collectible?.got).toBe(false);
+  });
+
   it.each([
-    ['a private year', ROUTE_CASES.private.figures, 8],
-    ['a code year', FIXTURES.guardian.figures, 8],
+    ['a private year', ROUTE_CASES.private.figures, 9],
+    ['a code year', FIXTURES.guardian.figures, 9],
   ])('give the HUD one artifact slot for each level of %s holding one', (_, figures, slots) => {
     const levels = runPlan(figures, STORY_CONTEXT).levels;
     const [first] = levels;
