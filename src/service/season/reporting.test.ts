@@ -33,6 +33,9 @@ const ga4Row = (dimensions: string[], count: number) => ({
   metricValues: [{ value: String(count) }],
 });
 
+const moment = (name: string, parameters: Record<string, string>, count: number, range = 'date_range_0') =>
+  ga4Row([name, ...['method', 'from', 'placement', 'content_type'].map((key) => parameters[key] ?? '(not set)'), range], count); // biome-ignore format: one row a line
+
 const site =
   (owner: string, year = 2026) =>
   () =>
@@ -107,7 +110,7 @@ describe('the season, reported on 1051', () => {
         Response.json({
           reports: [
             { rows: [ga4Row(['linkedin', 'social', 'launch\n/close @gitlab-org #1 | `x`'], 12)] },
-            { rows: [ga4Row(['share', 'native', 'date_range_0'], 3), ga4Row(['share', 'native', 'date_range_1'], 2), ga4Row(['share', 'copy', 'date_range_0'], 1), ga4Row(['share', 'linkedin', 'date_range_0'], 4), ga4Row(['share', 'linkedin', 'date_range_1'], 4), ga4Row(['story_complete', '(not set)', 'date_range_0'], 5)] }, // biome-ignore format: one report a line
+            { rows: [moment('share', { method: 'native' }, 3), moment('share', { method: 'native' }, 2, 'date_range_1'), moment('share', { method: 'copy' }, 1), moment('share', { method: 'linkedin' }, 4), moment('share', { method: 'linkedin' }, 4, 'date_range_1'), moment('story_complete', {}, 5), moment('story_start', { from: 'play' }, 6), moment('story_start', { from: 'level' }, 2, 'date_range_1'), moment('story_start', {}, 3), moment('create_own', { placement: 'end' }, 2), moment('contribute_open', { placement: 'home', content_type: 'level_up' }, 1)] }, // biome-ignore format: one report a line
           ],
         }),
     });
@@ -136,6 +139,9 @@ describe('the season, reported on 1051', () => {
     ).toEqual({
       filter: { fieldName: 'hostName', stringFilter: { value: 'rebased.example.com' } },
     });
+    expect(
+      JSON.parse(String(asked('https://analyticsdata.googleapis.com/')?.body)).requests[1].dimensions,
+    ).toEqual(['eventName', 'customEvent:method', 'customEvent:from', 'customEvent:placement', 'customEvent:content_type'].map((name) => ({ name }))); // biome-ignore format: one line a line
     expect(asked('https://analyticsdata.googleapis.com/')?.headers).toMatchObject({
       authorization: 'Bearer a-ga4-token',
       'x-goog-user-project': 'a-project',
@@ -153,6 +159,9 @@ describe('the season, reported on 1051', () => {
     expect(body).toContain('| Link previews (Slack, LinkedIn, …) | 3 (slack 3) | 0 | Store, everyone |');
     expect(body).toContain('| Views from social sites and shared links | 7 | 7 | Store, everyone |');
     expect(body).toContain('| Story finished / dashboard opened from the card | 5 / 0 | 0 / 0 |');
+    expect(body).toContain('| Stories started (play / card / level) | 9 (6 / 0 / 0) | 2 (0 / 0 / 2) |');
+    expect(body).toContain('| "Play your own" clicked (start / level / end) | 2 (0 / 0 / 2) | 0 (0 / 0 / 0) |');
+    expect(body).toContain('| Contributor links followed (join / level up) | 1 (0 / 1) | 0 (0 / 0) |');
     expect(body).toContain('| linkedin | social | launchclose gitlab-org 1  x | 12 |');
     expect(body).toContain('[`abcdef01`](https://gitlab.example.com/gitlab-org/gitlab-rebased/-/commit/abcdef0123456789) | [Job log](https://gitlab.example.com/jobs/1) |'); // biome-ignore format: one row a line
     expect(body).not.toMatch(/alice|frank|gina/i);
