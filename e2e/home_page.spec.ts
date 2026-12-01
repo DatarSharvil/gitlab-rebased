@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './forwarded';
+import { meta } from './page_source';
 import { type Account, signedIn } from './signed_in';
 import { aSeededReport, storedAs } from './stored_reports';
 
@@ -94,5 +95,19 @@ test.describe('the home page', () => {
     await page.getByRole('link', { name: 'Gather your own year' }).click();
 
     await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('previews as GitLab Rebased, at an address a crawler can fetch', async ({ request, baseURL }) => {
+    const source = await (await request.get('/')).text();
+    const image = meta(source, 'property', 'og:image') ?? '';
+    const preview = await request.get(image);
+
+    expect(meta(source, 'name', 'twitter:card')).toBe('summary_large_image');
+    expect(meta(source, 'name', 'twitter:image')).toBe(image);
+    expect(meta(source, 'property', 'og:image:alt')).toBe(meta(source, 'name', 'twitter:image:alt'));
+    expect(meta(source, 'property', 'og:image:alt')).toContain('tanuki');
+    expect(image).toMatch(new RegExp(`^${baseURL}/_astro/preview\\.[\\w-]+\\.png$`));
+    expect(preview.status()).toBe(200);
+    expect(preview.headers()['content-type']).toBe('image/png');
   });
 });

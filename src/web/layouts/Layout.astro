@@ -10,11 +10,12 @@ interface AYear {
 
 type Props = (AYear | { [Each in keyof AYear]?: undefined }) & {
   previewImage?: string;
+  previewAlt?: string;
   edgeToEdge?: boolean;
   policy?: string;
 };
 
-const { username, year, instanceUrl, previewImage, edgeToEdge = false, policy } = Astro.props;
+const { username, year, instanceUrl, previewImage, previewAlt, edgeToEdge = false, policy } = Astro.props;
 const title = username === undefined ? 'GitLab Rebased' : `GitLab Rebased ${year} - @${username}`;
 const description =
   username === undefined
@@ -50,6 +51,7 @@ const description =
         <meta property="og:image" content={previewImage} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
+        {previewAlt && <meta property="og:image:alt" content={previewAlt} />}
       </>
     )}
 
@@ -57,6 +59,7 @@ const description =
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     {previewImage && <meta name="twitter:image" content={previewImage} />}
+    {previewImage && previewAlt && <meta name="twitter:image:alt" content={previewAlt} />}
 
     <ThemeClass />
     <slot name="head" />

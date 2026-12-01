@@ -81,7 +81,7 @@ export interface Arrived {
 }
 
 // Astro trusts a Host only where it is configured to, so behind a proxy its own url is localhost.
-const siteOf = ({ url, headers }: Arrived): string => {
+export const siteOf = ({ url, headers }: Arrived): string => {
   const host = headers.get('host');
 
   return host === null || host === url.host ? url.origin : `https://${host}`;
