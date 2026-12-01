@@ -101,6 +101,8 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </template>
-    <RebasedButton v-else variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
+    <RebasedButton v-else variant="confirm" icon="tanuki" class="gl-gap-3" @click="signIn"
+      >Sign in with GitLab</RebasedButton
+    >
   </div>
 </template>

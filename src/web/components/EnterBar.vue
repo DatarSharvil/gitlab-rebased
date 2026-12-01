@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import type { IconName } from './rebased/icon';
 import RebasedButton from './rebased/RebasedButton.vue';
+import RebasedIcon from './rebased/RebasedIcon.vue';
 
-const { prompt = false } = defineProps<{ prompt?: boolean }>();
+const { prompt = false, icon = undefined } = defineProps<{ prompt?: boolean; icon?: IconName }>();
 </script>
 
 <template>
   <RebasedButton :class="['enter', { prompt }]">
     <span v-if="prompt" class="caret" aria-hidden="true"></span>
+    <RebasedIcon v-if="icon" :name="icon" />
     <span class="label"><slot /></span>
     <span class="key">
       <svg
