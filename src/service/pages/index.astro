@@ -2,10 +2,12 @@
 import Layout from '~/web/layouts/Layout.astro';
 import { allowAvatarsFrom } from '../authorising/instancePolicy';
 import { applicationOffered } from '../authorising/registration';
+import preview from '../index/preview.png';
 import SignInCard from '../index/SignInCard.vue';
 import CookiePreferences from '../measuring/CookiePreferences.astro';
 import MeasurementTags from '../measuring/MeasurementTags.astro';
 import { measured } from '../measuring/measurement';
+import { siteOf } from '../report/answering';
 import { allowImagesDrawnHere } from '../securing/drawnImages';
 import { recorded } from '../securing/pagePolicy';
 
@@ -16,9 +18,14 @@ allowAvatarsFrom(policy, application?.instanceUrl);
 allowImagesDrawnHere(policy);
 
 const measurement = measured(policy);
+const previewImage = new URL(preview.src, siteOf({ url: Astro.url, headers: Astro.request.headers })).href;
 ---
 
-<Layout policy={policy.record}>
+<Layout
+  policy={policy.record}
+  previewImage={previewImage}
+  previewAlt="A tanuki in an orange cloak runs through a field of pixels toward the GitLab Rebased wordmark."
+>
   {measurement && <MeasurementTags slot="head" measured={measurement} />}
   <main class="gl-relative">
     <SignInCard client:only="vue" application={application} />

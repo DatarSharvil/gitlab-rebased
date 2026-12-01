@@ -1,3 +1,6 @@
+export const meta = (source: string, attribute: string, name: string): string | undefined =>
+  new RegExp(`<meta ${attribute}="${name}" content="([^"]*)"`).exec(source)?.[1];
+
 export const serialisedProps = (source: string): string[] =>
   [...source.matchAll(/<astro-island\b[^>]*\bprops="([^"]*)"/g)].map(([, props]) =>
     props.replaceAll('&quot;', '"').replaceAll('&amp;', '&'),

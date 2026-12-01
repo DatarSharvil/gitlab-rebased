@@ -8,7 +8,7 @@ import { ARCHETYPE_EMBLEM, GATE_FIELD } from '~/web/layouts/sharedElements';
 import type { PagePath } from '~/web/projections/pageData';
 import { markLoaded, nextHop, notReloaded } from './hops';
 import { GATE_PASSWORD } from './operator';
-import { privateRecordsIn, serialisedProps } from './page_source';
+import { meta, privateRecordsIn, serialisedProps } from './page_source';
 import { paintedIslands, subject, year } from './served_pages';
 import { anOperatorsSession, unlocked } from './signed_in';
 import { aSeededReport, storedAs, theLastLoaded } from './stored_reports';
@@ -53,9 +53,6 @@ test.beforeAll(async () => {
   await storedAs(await aSeededReport(), SOMEBODY_WITH_TWO_YEARS);
   await storedAs(loaded, { ...SOMEBODY_ELSE, years: [loaded.year] });
 });
-
-const meta = (source: string, attribute: string, name: string): string | undefined =>
-  new RegExp(`<meta ${attribute}="${name}" content="([^"]*)"`).exec(source)?.[1];
 
 const actionBar = (source: string): string => {
   const from = source.indexOf('<nav id="action-bar"');
