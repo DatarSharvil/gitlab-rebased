@@ -28,7 +28,16 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const NOT_SHARED = new Set(['internal', 'none', 'search', 'other']);
 
-const MOMENTS = ['share', 'story_complete', 'select_content'];
+const MOMENTS = ['share', 'story_complete', 'select_content', 'story_start', 'create_own', 'contribute_open'];
+
+const PARAMETERS = ['method', 'from', 'placement', 'content_type'];
+
+const SPLIT_BY: Record<string, string> = {
+  share: 'method',
+  story_start: 'from',
+  create_own: 'placement',
+  contribute_open: 'content_type',
+};
 
 const SHARES = ['linkedin', 'x', 'native', 'link', 'copy', 'download'].map((method) => `share ${method}`);
 
@@ -172,7 +181,10 @@ const ga4Of = async (season: number, { send, ga4, service }: Reporting): Promise
           },
           {
             dateRanges: [seasonRange, { startDate: '8daysAgo', endDate: '2daysAgo' }],
-            dimensions: [{ name: 'eventName' }, { name: 'customEvent:method' }],
+            dimensions: [
+              { name: 'eventName' },
+              ...PARAMETERS.map((parameter) => ({ name: `customEvent:${parameter}` })),
+            ],
             metrics: [{ name: 'eventCount' }],
             dimensionFilter: { andGroup: { expressions: [host, moments] } },
           },
@@ -189,8 +201,14 @@ const ga4Of = async (season: number, { send, ga4, service }: Reporting): Promise
   const told: Ga4 = { sessions, season: {}, week: {} };
 
   // GA4 adds a `dateRange` dimension, last, to a report over more than one range.
-  for (const [name, method, range, count] of events) {
-    add(range === 'date_range_1' ? told.week : told.season, name === 'share' ? `share ${method}` : String(name), Number(count)); // biome-ignore format: one row a line
+  for (const row of events) {
+    const [name, ...values] = row.slice(0, -2).map(String);
+    const [range, count] = [String(row.at(-2)), Number(row.at(-1))];
+    const tally = range === 'date_range_1' ? told.week : told.season;
+    const by = SPLIT_BY[name];
+
+    add(tally, name, count);
+    if (by !== undefined) add(tally, `${name} ${values[PARAMETERS.indexOf(by)]}`, count);
   }
   return told;
 };
@@ -320,6 +338,13 @@ export const reportSeason = async (reporting: Reporting): Promise<string> => {
   const told = (key: string, at: 'season' | 'week') => (ga4 === undefined ? '–' : (ga4[at][key] ?? 0));
   const both = (one: string, other: string, at: 'season' | 'week') => `${told(one, at)} / ${told(other, at)}`;
   const each = (keys: readonly string[], at: 'season' | 'week') => keys.map((key) => told(key, at)).join(' / ');
+  const splits = (name: string, values: readonly string[]) => {
+    const keys = values.map((value) => `${name} ${value}`);
+
+    return (['season', 'week'] as const).map((at) =>
+      ga4 === undefined ? '–' : `${told(name, at)} (${each(keys, at)})`,
+    );
+  };
   const previews = (tally: Tally) => (sum(tally) === 0 ? 'none yet' : `${sum(tally)} (${listed(tally)})`);
   const ga4Day = dayOf(now - TWO_DAYS, 'America/Los_Angeles');
   const sources = Object.keys(ours.visits).length;
@@ -376,6 +401,16 @@ export const reportSeason = async (reporting: Reporting): Promise<string> => {
         ['Card image fetched by a platform', previews(ours.cardFetches), inWeek(({ cardFetches }) => cardFetches), 'Store, everyone'], // biome-ignore format: one row a line
         ['Views from social sites and shared links', sum(shared(ours.visits)), inWeek(({ visits }) => shared(visits)), 'Store, everyone'], // biome-ignore format: one row a line
         ['Story finished / dashboard opened from the card', both('story_complete', 'select_content', 'season'), both('story_complete', 'select_content', 'week'), 'GA4, consenting visitors only'], // biome-ignore format: one row a line
+      ],
+      [0, 3],
+    ),
+    '### On a page',
+    table(
+      ['Measure', 'Season', 'Last 7 days', 'Source'],
+      [
+        ['Stories started (play / card / level)', ...splits('story_start', ['play', 'card', 'level']), 'GA4, consenting visitors only'], // biome-ignore format: one row a line
+        ['"Play your own" clicked (start / level / end)', ...splits('create_own', ['start', 'level', 'end']), 'GA4, consenting visitors only'], // biome-ignore format: one row a line
+        ['Contributor links followed (join / level up)', ...splits('contribute_open', ['join', 'level_up']), 'GA4, consenting visitors only'], // biome-ignore format: one row a line
       ],
       [0, 3],
     ),
