@@ -143,7 +143,7 @@ const LEDE = 'view-lede max-w-[30ch] text-(--mute)';
     <p v-if="failure" class="gl-mt-5 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
 
     <template v-if="phase === 'signed-out'" #bar>
-      <EnterBar prompt @click="startSignIn">Sign in with GitLab</EnterBar>
+      <EnterBar prompt icon="tanuki" @click="startSignIn">Sign in with GitLab</EnterBar>
     </template>
   </StorySurface>
 </template>

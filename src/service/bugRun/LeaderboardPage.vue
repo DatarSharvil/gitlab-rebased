@@ -162,7 +162,7 @@ onMounted(() => {
     <p v-if="failure" class="failure" role="alert">{{ failure }}</p>
 
     <template v-if="signedIn === false" #bar>
-      <EnterBar prompt @click="signIn">Sign in to join</EnterBar>
+      <EnterBar prompt icon="tanuki" @click="signIn">Sign in to join</EnterBar>
     </template>
   </StorySurface>
 </template>

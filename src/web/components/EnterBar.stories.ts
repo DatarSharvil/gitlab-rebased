@@ -20,4 +20,4 @@ type Story = StoryObj<typeof meta>;
 
 export const White: Story = {};
 
-export const Prompt: Story = { args: { prompt: true, default: 'Sign in with GitLab' } };
+export const Prompt: Story = { args: { prompt: true, icon: 'tanuki', default: 'Sign in with GitLab' } };
