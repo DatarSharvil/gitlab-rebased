@@ -20,4 +20,4 @@ const dated = (day: number): string => dayAt(day).toISOString().slice(0, 10);
 
 // The Events API's `after` and `before` each exclude the day they name (gitlab.com, 2026-10-20).
 export const eventsUrl = ({ instanceUrl, username }: ETLConfig, from: number, to: number): string =>
-  `${instanceUrl}/api/v4/users/${encodeURIComponent(username)}/events?after=${dated(from - 1)}&before=${dated(to)}&per_page=100`;
+  `${instanceUrl}/api/v4/users/${encodeURIComponent(username).replaceAll('.', '%2E')}/events?after=${dated(from - 1)}&before=${dated(to)}&per_page=100`;
