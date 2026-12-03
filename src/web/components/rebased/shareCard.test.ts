@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type ShareCardFigures, shareCardOf } from '../../figures/shareCard';
 import { FIXTURE_YEAR, FIXTURES, linesWithheld, type StoryFixture } from '../../index/figureFixtures';
-import { renderCardImage, renderShareCard, shareCardAssets } from './renderShareCard';
+import { renderCardImage, renderCardSvg, renderShareCard, shareCardAssets } from './renderShareCard';
 import { cardImageSvg, SHARE_CARD_HEIGHT, SHARE_CARD_WIDTH, shareCardSvg } from './shareCard';
 
 const cardOf = ({ subject, figures }: StoryFixture): ShareCardFigures => shareCardOf(figures, subject, FIXTURE_YEAR);
@@ -33,6 +33,14 @@ describe('shareCard', () => {
 
   it('renders the link preview as an image 1200 by 630', async () => {
     expect(sizeOf(await renderShareCard(cardOf(FIXTURES.maximum)))).toEqual([1200, 630]);
+  });
+
+  it('serves the shared card as an SVG that asks for nothing outside itself', async () => {
+    const svg = await renderCardSvg(GUARDIAN);
+
+    expect(svg).toMatch(/^<svg\b/);
+    expect(svg).not.toMatch(/(?:href|src)="(?!data:|#)/);
+    expect(svg).not.toContain('@font-face');
   });
 
   it('renders the shared card at twice its size, 1800 by 2480', async () => {

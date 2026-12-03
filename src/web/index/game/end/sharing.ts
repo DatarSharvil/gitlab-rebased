@@ -1,4 +1,5 @@
 // Ported from kit 2026-11-08: share and save the card (game.js 1294-1312).
+import { CARD_SVG, pageHref } from '../../../components/sitePages';
 import { type EndCard, labelsOf, pickedStats, type StatKey, statPhrase } from './endCard';
 
 export interface ShareDevice {
@@ -108,6 +109,14 @@ const copied = (device: ShareDevice, text: string) =>
 export const copyLink = async (device: ShareDevice, shared: SharedCard): Promise<Shared> =>
   (await copied(device, sharedLink(shared.href, shared.card.year, 'share')))
     ? { note: 'Copied the link.', method: 'link' }
+    : { note: 'Copying did not work here.' };
+
+export const embedMarkdown = (origin: string, base: string, year: string): string =>
+  `[![Rebased ${year}](${origin}${pageHref(base, CARD_SVG)})](${origin}${base})`;
+
+export const copyEmbed = async (device: ShareDevice, origin: string, base: string, year: string): Promise<Shared> =>
+  (await copied(device, embedMarkdown(origin, base, year)))
+    ? { note: 'Copied the Markdown for a profile README.' }
     : { note: 'Copying did not work here.' };
 
 export const shareCard = async ({ device, image, year, text, url }: ShareRequest): Promise<Shared> => {

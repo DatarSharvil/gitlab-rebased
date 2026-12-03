@@ -533,6 +533,7 @@ onUnmounted(() => {
       :played="!skipped"
       :invitation="invitation"
       :dashboard-href="dashboardHref"
+      :embed-base="context.base || undefined"
       :profile-href="pageOn(context.instanceUrl, context.reader.username)"
       :leaving="phase === 'collapsing'"
       @menu="toMenu"

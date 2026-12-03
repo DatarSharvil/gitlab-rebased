@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CORPUS_YEAR, publicCorpus as corpus } from '~/cli/published_data_double';
-import { pageHref, SHARE_CARD } from '~/web/components/sitePages';
+import { CARD_SVG, pageHref, SHARE_CARD } from '~/web/components/sitePages';
 import { dashboardData } from '~/web/projections/dashboardSources';
 import { storyData } from '~/web/projections/storySources';
 import { publicReport } from '../serving/publicReport';
@@ -66,6 +66,8 @@ describe('what the rest of an address asked for', () => {
     ['a year and a page of it', '2025/dashboard', { year: '2025', page: 'dashboard' }],
     ['a year with nothing after the separator', '2025/', { year: '2025', page: '' }],
     ['a page with nothing after it', '2025/dashboard/', { year: '2025', page: 'dashboard' }],
+    ['the share card', `2025/${SHARE_CARD}`, { year: '2025', page: '', card: SHARE_CARD }],
+    ['the embeddable card', `2025/${CARD_SVG}`, { year: '2025', page: '', card: CARD_SVG }],
   ])('is %s', (_case, rest, expected) => {
     expect(askedFor(rest)).toEqual(expected);
   });
@@ -165,6 +167,18 @@ describe('what the service answers at a subject’s address', () => {
     expect(answer.kind === 'page' && answer.served.data).toEqual(storyData(publicCorpus));
   });
 
+  it('answers the embeddable card’s address with its story, and sends another spelling of it to one', async () => {
+    const card = `${YEAR}/${CARD_SVG}`;
+    const store = asAnyone(await storeOf(YEAR));
+    const answer = await answering(`/${SUBJECT}/${card}`, card, store);
+
+    expect(answer.kind === 'page' && answer.served.data).toEqual(storyData(publicCorpus));
+    expect(await answering(`/${SUBJECT.toUpperCase()}/${card}`, card, store)).toEqual({
+      kind: 'elsewhere',
+      at: `/${SUBJECT}/${card}`,
+    });
+  });
+
   it('previews the page on the host it was asked at, behind a proxy', async () => {
     const behindAProxy = new URL(`http://localhost:4321/${SUBJECT}/${YEAR}`);
     const headers = new Headers({ host: 'rebased.example.com' });
@@ -179,6 +193,7 @@ describe('what the service answers at a subject’s address', () => {
     ['the person alone', `/${SUBJECT}`, undefined],
     ['the year', `/${SUBJECT}/${YEAR}`, YEAR],
     ['its share card', `/${SUBJECT}/${YEAR}/${SHARE_CARD}`, `${YEAR}/${SHARE_CARD}`],
+    ['its embeddable card', `/${SUBJECT}/${YEAR}/${CARD_SVG}`, `${YEAR}/${CARD_SVG}`],
   ])('answers %s of a year its subject has not asked for as it would were none held', async (_case, path, rest) => {
     const unasked = aStore();
 
@@ -315,6 +330,14 @@ describe('what a reader’s browser revalidates a page it holds against', () => 
 
   it('answers the share card it carries the tag of as unchanged', async () => {
     const card = `${YEAR}/${SHARE_CARD}`;
+    const store = await storeOf(YEAR);
+    const answer = await answering(`/${SUBJECT}/${card}`, card, deployed(store), holding(await tagOf(store)));
+
+    expect(answer.kind).toBe('unchanged');
+  });
+
+  it('answers the embeddable card it carries the tag of as unchanged', async () => {
+    const card = `${YEAR}/${CARD_SVG}`;
     const store = await storeOf(YEAR);
     const answer = await answering(`/${SUBJECT}/${card}`, card, deployed(store), holding(await tagOf(store)));
 

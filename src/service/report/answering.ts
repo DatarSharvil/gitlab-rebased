@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { type GatheredYear, isYear } from '~/shared/years';
-import { pageHref, previewImageAt, SHARE_CARD, SITE_PAGES } from '~/web/components/sitePages';
+import { CARD_SVG, type CardFile, pageHref, previewImageAt, SHARE_CARD, SITE_PAGES } from '~/web/components/sitePages';
 import type { YearAt } from '~/web/components/yearMenu';
 import type { PagePath } from '~/web/projections/pageData';
 import { aPathHere } from '../authorising/authorisation';
@@ -10,19 +10,19 @@ import type { Stamp } from '../serving/store';
 export interface Asked {
   readonly year?: string;
   readonly page: PagePath;
-  readonly card?: true;
+  readonly card?: CardFile;
 }
 
 export const askedFor = (rest: string | undefined): Asked => {
   const [year, page = '', ...beyond] = (rest ?? '').replace(/\/$/, '').split('/');
 
   if (beyond.length > 0 || !isYear(year)) return { page: '' };
-  if (page === SHARE_CARD) return { year, page: '', card: true };
+  if (page === SHARE_CARD || page === CARD_SVG) return { year, page: '', card: page };
   if (!Object.hasOwn(SITE_PAGES, page)) return { page: '' };
   return { year, page: page as PagePath };
 };
 
-const addressOf = (base: string, { page, card }: Asked): string => pageHref(base, card ? SHARE_CARD : page);
+const addressOf = (base: string, { page, card }: Asked): string => pageHref(base, card ?? page);
 
 const yearsAt = (username: string, years: readonly GatheredYear[], page: PagePath): YearAt[] =>
   years.map(({ year }) => ({ year, at: pageHref(reportAt({ username, year }), page) }));

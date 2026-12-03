@@ -3,7 +3,9 @@ import { lookOf } from './archetypeLooks';
 import type { EndCard } from './endCard';
 import {
   cardFileName,
+  copyEmbed,
   copyLink,
+  embedMarkdown,
   postAddress,
   postText,
   type SaveDevice,
@@ -256,5 +258,23 @@ describe('saveCard', () => {
 
   it('says to screenshot when no picture could be drawn', async () => {
     expect(await saveCard(saver(false), async () => null, 'card.png')).toMatch(/Screenshot/);
+  });
+});
+
+describe('embedMarkdown', () => {
+  it('links the live card image to the page it is drawn off', () => {
+    expect(embedMarkdown('https://rebased.example', '/reader/2026', '2026')).toBe(
+      '[![Rebased 2026](https://rebased.example/reader/2026/card.svg)](https://rebased.example/reader/2026)',
+    );
+  });
+
+  it('copies it, and says so where the clipboard refuses', async () => {
+    const writeText = vi.fn(async () => {});
+
+    expect(await copyEmbed({ writeText }, 'https://rebased.example', '/reader/2026', '2026')).toEqual({
+      note: 'Copied the Markdown for a profile README.',
+    });
+    expect(writeText).toHaveBeenCalledWith(embedMarkdown('https://rebased.example', '/reader/2026', '2026'));
+    expect(await copyEmbed({}, 'https://rebased.example', '/reader/2026', '2026')).toEqual({ note: 'Copying did not work here.' }); // biome-ignore format: one case a line
   });
 });

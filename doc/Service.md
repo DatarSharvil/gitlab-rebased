@@ -82,6 +82,10 @@ that subject does have. `/<subject>` redirects to the newest, query string and a
 A page previews as its subject's share card, `/<subject>/<year>/rebased.png` on the host it was
 asked at, over `https` unless that host is the server's own.
 
+`/<subject>/<year>/card.svg` is the portrait card as an SVG with no external fonts or images, for a profile
+README: `[![Rebased 2026](https://<host>/<subject>/2026/card.svg)](https://<host>/<subject>/2026)`. The
+card page copies that line. It is answered, tagged and counted as the share card is.
+
 A build compresses every text answer, `br` or `gzip` as the request accepts, and tags a page: a
 browser that holds it is answered 304 until the year is gathered again, a year is added or taken
 down, or the service restarts. `pnpm service:dev` does neither.

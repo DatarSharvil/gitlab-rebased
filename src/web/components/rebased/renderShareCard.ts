@@ -22,5 +22,8 @@ export const shareCardAssets = async (): Promise<ShareCardAssets> => ({
 export const renderShareCard = async (figures: ShareCardFigures): Promise<Buffer> =>
   new Resvg(shareCardSvg(figures, await shareCardAssets())).render().asPng();
 
+export const renderCardSvg = async (figures: ShareCardFigures): Promise<string> =>
+  cardImageSvg(figures, await shareCardAssets());
+
 export const renderCardImage = async (figures: ShareCardFigures): Promise<Buffer> =>
   new Resvg(cardImageSvg(figures, await shareCardAssets())).render().asPng();

@@ -1,6 +1,6 @@
 import type { APIContext } from 'astro';
 import { usernameKey } from '~/shared/usernames';
-import { SHARE_CARD } from '~/web/components/sitePages';
+import { CARD_SVG, SHARE_CARD } from '~/web/components/sitePages';
 import { theStoreHealth } from '../logging/health';
 import { type Arrived, askedFor } from '../report/answering';
 import type { Seen, Store } from '../serving/store';
@@ -64,7 +64,7 @@ export interface Counting extends Signing {
 
 const PAGE = '/[subject]/[...year]';
 
-const CARD = `/[subject]/[year]/${SHARE_CARD}`;
+const CARDS = new Set([`/[subject]/[year]/${SHARE_CARD}`, `/[subject]/[year]/${CARD_SVG}`]);
 
 const COUNTED = new Set([200, 304]);
 
@@ -75,7 +75,7 @@ export const countedVisit = async (
   status: number,
   countingNow: () => Counting,
 ): Promise<void> => {
-  const card = routePattern === CARD;
+  const card = CARDS.has(routePattern);
   const { subject } = params;
   const { year } = askedFor(params.year);
 

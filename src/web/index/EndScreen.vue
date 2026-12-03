@@ -29,6 +29,7 @@ import {
   browserSaveDevice,
   browserShareDevice,
   cardFileName,
+  copyEmbed,
   copyLink,
   type Platform,
   postAddress,
@@ -65,6 +66,7 @@ const {
   leaving = false,
   invitation = undefined,
   dashboardHref = undefined,
+  embedBase = undefined,
   profileHref = undefined,
 } = defineProps<{
   figures: EndCardSources & NextContributorLevelSources & ArchetypeFigures;
@@ -78,6 +80,7 @@ const {
   leaving?: boolean;
   invitation?: Invitation;
   dashboardHref?: string;
+  embedBase?: string;
   profileHref?: string;
 }>();
 
@@ -355,6 +358,9 @@ const share = () => {
 };
 
 const copyTheLink = () => say(() => noted(copyLink(browserShareDevice(), sharedCard())));
+
+const copyTheEmbed = () =>
+  say(() => noted(copyEmbed(browserShareDevice(), window.location.origin, embedBase ?? '', year)));
 
 const save = () => {
   countShare('download');
@@ -635,6 +641,9 @@ onUnmounted(() => {
             {{ post.label }}
           </RebasedButton>
           <RebasedButton category="tertiary" :disabled="busy" @click="copyTheLink">Copy link</RebasedButton>
+          <RebasedButton v-if="embedBase" category="tertiary" :disabled="busy" @click="copyTheEmbed">
+            Copy for README
+          </RebasedButton>
           <small>To tag GitLab on LinkedIn, type @GitLab and pick it from the list.</small>
         </fieldset>
         <div v-if="archOpen" class="archpanel">

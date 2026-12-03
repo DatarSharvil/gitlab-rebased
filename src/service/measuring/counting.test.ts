@@ -68,6 +68,7 @@ describe('counting a request once it is answered', () => {
   const NOW = Date.parse('2027-01-02T03:04:05.000Z');
   const PAGE = '/[subject]/[...year]';
   const CARD = '/[subject]/[year]/rebased.png';
+  const EMBED = '/[subject]/[year]/card.svg';
 
   let store: Store;
 
@@ -102,6 +103,7 @@ describe('counting a request once it is answered', () => {
     ['a page', PAGE, '2026/dashboard', 200],
     ['a page the reader holds unchanged', PAGE, '2026', 304],
     ['a preview image', CARD, '2026', 200],
+    ['an embedded card', EMBED, '2026', 304],
   ])('counts a visit to %s against its year, on the day it arrived', async (_case, route, year, status) => {
     await answered(status, { route, year });
 
