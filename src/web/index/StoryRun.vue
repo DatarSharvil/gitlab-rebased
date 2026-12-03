@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { onGitLabCom } from '../../shared/gitlabCom';
 import { useReducedMotion } from '../components/composables/useReducedMotion';
 import { measure } from '../components/measure';
 import { pageHref } from '../components/sitePages';
@@ -534,6 +535,7 @@ onUnmounted(() => {
       :invitation="invitation"
       :dashboard-href="dashboardHref"
       :profile-href="pageOn(context.instanceUrl, context.reader.username)"
+      :embeds="context.base && owning ? { onGitLabCom: onGitLabCom(context.instanceUrl) } : undefined"
       :leaving="phase === 'collapsing'"
       @menu="toMenu"
     />

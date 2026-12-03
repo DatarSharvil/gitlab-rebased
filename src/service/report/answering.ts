@@ -1,6 +1,15 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { type GatheredYear, isYear } from '~/shared/years';
-import { pageHref, previewImageAt, SHARE_CARD, SITE_PAGES } from '~/web/components/sitePages';
+import {
+  CARDS_EMBED,
+  type Embed,
+  isEmbed,
+  isYearEmbed,
+  pageHref,
+  previewImageAt,
+  SHARE_CARD,
+  SITE_PAGES,
+} from '~/web/components/sitePages';
 import type { YearAt } from '~/web/components/yearMenu';
 import type { PagePath } from '~/web/projections/pageData';
 import { aPathHere } from '../authorising/authorisation';
@@ -11,18 +20,22 @@ export interface Asked {
   readonly year?: string;
   readonly page: PagePath;
   readonly card?: true;
+  readonly embed?: Embed;
 }
 
 export const askedFor = (rest: string | undefined): Asked => {
   const [year, page = '', ...beyond] = (rest ?? '').replace(/\/$/, '').split('/');
 
+  if (page === '' && beyond.length === 0 && isEmbed(year)) return { page: '', embed: year };
   if (beyond.length > 0 || !isYear(year)) return { page: '' };
   if (page === SHARE_CARD) return { year, page: '', card: true };
+  if (isYearEmbed(page)) return { year, page: '', embed: page };
   if (!Object.hasOwn(SITE_PAGES, page)) return { page: '' };
   return { year, page: page as PagePath };
 };
 
-const addressOf = (base: string, { page, card }: Asked): string => pageHref(base, card ? SHARE_CARD : page);
+const addressOf = (base: string, { page, card, embed }: Asked): string =>
+  pageHref(base, embed ?? (card ? SHARE_CARD : page));
 
 const yearsAt = (username: string, years: readonly GatheredYear[], page: PagePath): YearAt[] =>
   years.map(({ year }) => ({ year, at: pageHref(reportAt({ username, year }), page) }));
@@ -65,6 +78,7 @@ export type Answer =
       readonly years: readonly YearAt[];
       readonly headers: Headers;
     }
+  | { readonly kind: 'embed'; readonly embed: Embed; readonly served: readonly Served[]; readonly headers: Headers }
   | {
       readonly kind: 'page';
       readonly page: PagePath;
@@ -116,6 +130,24 @@ export const answerFor = async (
 
   const years = await reports.yearsFor(subject);
   const [newest] = years;
+
+  if (asked.embed !== undefined) {
+    const { embed } = asked;
+    const wanted = embed === CARDS_EMBED ? years : years.filter(({ year }) => year === (asked.year ?? newest?.year));
+    const found = await Promise.all(wanted.map(({ year }) => reports.pageFor({ subject, year, page: '' })));
+    const served = found.filter((one): one is Served => one !== undefined);
+    const [first] = served;
+
+    if (first === undefined) return { kind: 'nothing', subject, year: asked.year, years: [], headers: headersFor() };
+    const username = first.data.userInfo.username;
+    const itsAddress = addressOf(asked.year === undefined ? `/${username}` : `/${username}/${asked.year}`, asked);
+
+    if (itsAddress !== pathname) return elsewhere(itsAddress);
+    const etag = tagOf({ gatheredAt: first.provenance.gatheredAt, years }, deploy);
+
+    if (carries(ifNoneMatch, etag)) return { kind: 'unchanged', headers: headersFor(etag) };
+    return { kind: 'embed', embed, served, headers: headersFor(etag) };
+  }
 
   if (rest === undefined && newest !== undefined) {
     return elsewhere(reportAt({ username: subject, year: newest.year }));

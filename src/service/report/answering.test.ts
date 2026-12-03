@@ -66,6 +66,9 @@ describe('what the rest of an address asked for', () => {
     ['a year and a page of it', '2025/dashboard', { year: '2025', page: 'dashboard' }],
     ['a year with nothing after the separator', '2025/', { year: '2025', page: '' }],
     ['a page with nothing after it', '2025/dashboard/', { year: '2025', page: 'dashboard' }],
+    ['an embed of a year', '2025/strip.svg', { year: '2025', page: '', embed: 'strip.svg' }],
+    ['an embed of the newest year', 'badge.svg', { page: '', embed: 'badge.svg' }],
+    ['every card held', 'cards.svg', { page: '', embed: 'cards.svg' }],
   ])('is %s', (_case, rest, expected) => {
     expect(askedFor(rest)).toEqual(expected);
   });
@@ -77,6 +80,8 @@ describe('what the rest of an address asked for', () => {
     ['a page of no year', 'dashboard'],
     ['a page this site does not have', '2025/bio'],
     ['more path than a page of a year', '2025/dashboard/2024'],
+    ['every card held, of one year', '2025/cards.svg'],
+    ['an embed this site does not draw', 'banner.svg'],
   ])('is no year and no page, given %s', (_case, rest) => {
     expect(askedFor(rest)).toEqual({ page: '' });
   });
@@ -195,6 +200,65 @@ describe('what the service answers at a subject’s address', () => {
       kind: 'elsewhere',
       at: `/${SUBJECT}/${YEAR}`,
     });
+  });
+});
+
+describe('what the service answers at an embed’s address', () => {
+  it('answers an embed of the newest year with that year’s story, at the address it was asked at', async () => {
+    const answer = await answering(
+      `/${SUBJECT}/strip.svg`,
+      'strip.svg',
+      asAnyone(await storeOf(A_FINISHED_YEAR, YEAR)),
+    );
+
+    expect(answer.kind === 'embed' && answer.embed).toBe('strip.svg');
+    expect(answer.kind === 'embed' && answer.served.map(({ year }) => year)).toEqual([YEAR]);
+    expect(answer.kind === 'embed' && answer.served[0]?.data).toEqual(storyData(publicCorpus));
+  });
+
+  it('answers an embed of a year with that year, and every card held with every year, newest first', async () => {
+    const store = await storeOf(A_FINISHED_YEAR, YEAR);
+    const ofAYear = await answering(
+      `/${SUBJECT}/${A_FINISHED_YEAR}/mini.svg`,
+      `${A_FINISHED_YEAR}/mini.svg`,
+      asAnyone(store),
+    );
+    const every = await answering(`/${SUBJECT}/cards.svg`, 'cards.svg', asAnyone(store));
+
+    expect(ofAYear.kind === 'embed' && ofAYear.served.map(({ year }) => year)).toEqual([A_FINISHED_YEAR]);
+    expect(every.kind === 'embed' && every.served.map(({ year }) => year)).toEqual([YEAR, A_FINISHED_YEAR]);
+  });
+
+  it.each([
+    ['nobody it holds', '/someone-else/strip.svg', 'strip.svg', [YEAR]],
+    ['a year it holds none of', `/${SUBJECT}/2019/badge.svg`, '2019/badge.svg', [YEAR]],
+    ['a person it holds no year of', `/${SUBJECT}/cards.svg`, 'cards.svg', []],
+  ])('holds nothing for %s, offering no years', async (_case, path, rest, held) => {
+    const answer = await answering(path, rest, asAnyone(await storeOf(...held)));
+
+    expect(answer).toMatchObject({ kind: 'nothing', years: [] });
+  });
+
+  it('sends another spelling of the person to theirs rather than answer it', async () => {
+    const answer = await answering(`/${SUBJECT.toUpperCase()}/card.svg`, 'card.svg', asAnyone(await storeOf(YEAR)));
+
+    expect(answer).toEqual({ kind: 'elsewhere', at: `/${SUBJECT}/card.svg` });
+  });
+
+  it('tags an embed as it tags the page, and answers one it carries the tag of as unchanged', async () => {
+    const deployed = { reports: reportsIn(await storeOf(YEAR)), deploy: 'a-deploy' };
+    const first = await answering(`/${SUBJECT}/strip.svg`, 'strip.svg', deployed);
+    const etag = first.kind === 'embed' ? (first.headers.get('etag') ?? '') : '';
+    const again = await answering(
+      `/${SUBJECT}/strip.svg`,
+      'strip.svg',
+      deployed,
+      new Headers({ 'if-none-match': etag }),
+    );
+
+    expect(etag).toMatch(/^W\/"[^"]+"$/);
+    expect(first.kind === 'embed' && first.headers.get('cache-control')).toBe(CACHING);
+    expect(again.kind).toBe('unchanged');
   });
 });
 

@@ -13,7 +13,7 @@ export const GET: APIRoute = async ({ url, request, params, redirect }) => {
 
   if (answer.kind === 'elsewhere') return redirect(answer.at, 302);
   if (answer.kind === 'unchanged') return new Response(null, { status: 304, headers: answer.headers });
-  if (answer.kind === 'nothing') return new Response(null, { status: 404, headers: answer.headers });
+  if (answer.kind !== 'page') return new Response(null, { status: 404, headers: answer.headers });
 
   const png = await renderShareCard(
     shareCardFigures(answer.served.data as ShareCardSources, answer.served.year, answer.served.provenance.instanceUrl),

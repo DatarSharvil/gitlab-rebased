@@ -369,9 +369,13 @@ report page or a processor, never a subject or a path: the series budget is shar
 `src/rules/runway_manifests.test.ts` holds the manifests to the port and path it serves.
 
 **Answer** — what the service answers at a subject's address, from `answerFor` in
-`src/service/report/answering.ts`: another address to go to, the years it holds and no report, a page of one, or that
-the page the reader holds is unchanged. It decides which, and a route applies it. The address a redirect names is a
+`src/service/report/answering.ts`: another address to go to, the years it holds and no report, a page of one, an
+**embed** of their cards, or that the page the reader holds is unchanged. It decides which, and a route applies it. The address a redirect names is a
 path on this origin, through `aPathHere`.
+
+**Embed** — an image of a subject's cards that another page shows by its address, for a profile README or the
+Contributor Platform's banner: `YEAR_EMBEDS` and `CARDS_EMBED` in `src/web/components/sitePages.ts`, drawn by
+`src/service/report/embeds.ts`. It reads only what the share card does.
 
 **Caching licence** — how long an answer at a subject's address may be kept: `CACHING` in
 `src/service/serving/reports.ts`, the same hour for every year and for a miss. A page's `ETag` is when its report and

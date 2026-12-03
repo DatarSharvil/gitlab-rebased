@@ -2,8 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { lookOf } from './archetypeLooks';
 import type { EndCard } from './endCard';
 import {
+  bannerMarkdown,
   cardFileName,
+  cardsMarkdown,
   copyLink,
+  copyMarkdown,
   postAddress,
   postText,
   type SaveDevice,
@@ -219,6 +222,30 @@ describe('copyLink', () => {
 
   it('says so where the clipboard refuses', async () => {
     expect(await copyLink({ writeText: async () => Promise.reject(new Error('denied')) }, { ...shared, visitor: false })).toEqual({ note: 'Copying did not work here.' }); // biome-ignore format: one case a line
+  });
+});
+
+describe('the Markdown a profile README embeds', () => {
+  it('links the contributor banner, with the card where the reader picked, to their contributor profile', () => {
+    expect(bannerMarkdown('reader', 'slotted')).toBe(
+      '[![GitLab contributor banner](https://contributors.gitlab.com/users/reader/banner.svg?rebased=slotted)](https://contributors.gitlab.com/users/reader)',
+    );
+  });
+
+  it('links every card the reader holds to their newest year here', () => {
+    expect(cardsMarkdown('https://rebased.example', 'reader')).toBe(
+      '[![Rebased cards](https://rebased.example/reader/cards.svg)](https://rebased.example/reader)',
+    );
+  });
+
+  it('copies it, and says so where the clipboard refuses', async () => {
+    const writeText = vi.fn(async () => {});
+
+    expect(await copyMarkdown({ writeText }, 'the line')).toEqual({
+      note: 'Copied the Markdown for your profile README.',
+    });
+    expect(writeText).toHaveBeenCalledWith('the line');
+    expect(await copyMarkdown({}, 'the line')).toEqual({ note: 'Copying did not work here.' });
   });
 });
 

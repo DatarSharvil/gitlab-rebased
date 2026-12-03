@@ -26,10 +26,15 @@ import { END_SOUNDS } from './game/end/endSound';
 import { type NextContributorLevelSources, nextContributorLevel } from './game/end/nextContributorLevel';
 import { canvasMeasure, paintDrawing } from './game/end/paintCard';
 import {
+  BANNER_LAYOUTS,
+  type BannerLayout,
+  bannerMarkdown,
   browserSaveDevice,
   browserShareDevice,
   cardFileName,
+  cardsMarkdown,
   copyLink,
+  copyMarkdown,
   type Platform,
   postAddress,
   postText,
@@ -66,6 +71,7 @@ const {
   invitation = undefined,
   dashboardHref = undefined,
   profileHref = undefined,
+  embeds = undefined,
 } = defineProps<{
   figures: EndCardSources & NextContributorLevelSources & ArchetypeFigures;
   plan: Pick<RunPlan, 'privateYear' | 'card' | 'picks' | 'archetype'>;
@@ -79,6 +85,7 @@ const {
   invitation?: Invitation;
   dashboardHref?: string;
   profileHref?: string;
+  embeds?: { onGitLabCom: boolean };
 }>();
 
 const emit = defineEmits<{ menu: [] }>();
@@ -355,6 +362,13 @@ const share = () => {
 };
 
 const copyTheLink = () => say(() => noted(copyLink(browserShareDevice(), sharedCard())));
+
+const bannerOpen = ref(false);
+const embedAt = (image: string) => `/${encodeURIComponent(username)}/${image}`;
+const copyTheCards = () =>
+  say(() => noted(copyMarkdown(browserShareDevice(), cardsMarkdown(window.location.origin, username))));
+const copyTheBanner = (layout: BannerLayout) =>
+  say(() => noted(copyMarkdown(browserShareDevice(), bannerMarkdown(username, layout))));
 
 const save = () => {
   countShare('download');
@@ -635,8 +649,33 @@ onUnmounted(() => {
             {{ post.label }}
           </RebasedButton>
           <RebasedButton category="tertiary" :disabled="busy" @click="copyTheLink">Copy link</RebasedButton>
+          <template v-if="embeds">
+            <RebasedButton category="tertiary" :disabled="busy" @click="copyTheCards"
+              >Embed my Rebased cards</RebasedButton
+            >
+            <RebasedButton
+              v-if="embeds.onGitLabCom"
+              category="tertiary"
+              :aria-expanded="bannerOpen"
+              @click="bannerOpen = !bannerOpen"
+            >
+              Add to my contributor banner
+            </RebasedButton>
+          </template>
           <small>To tag GitLab on LinkedIn, type @GitLab and pick it from the list.</small>
         </fieldset>
+        <div v-if="posts.length && bannerOpen && embeds?.onGitLabCom" class="archpanel">
+          <div class="archhead"><b>Your contributor banner, with your newest card</b></div>
+          <p class="archnote">Copies a line for your profile README. Pick where the card sits.</p>
+          <div class="layouts">
+            <figure v-for="choice in BANNER_LAYOUTS" :key="choice.layout" class="layout">
+              <img :src="embedAt(choice.image)" alt="" />
+              <RebasedButton category="tertiary" :disabled="busy" @click="copyTheBanner(choice.layout)">
+                {{ choice.label }}
+              </RebasedButton>
+            </figure>
+          </div>
+        </div>
         <div v-if="archOpen" class="archpanel">
           <div class="archhead">
             <b>All six archetypes</b><span>{{ shown.sample ? 'previewing a sample card' : 'your card' }}</span>
@@ -1029,6 +1068,23 @@ small {
 }
 .sharepanel small {
   flex-basis: 100%;
+}
+.layouts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+.layout {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin: 0;
+}
+.layout img {
+  display: block;
+  max-height: 120px;
+  max-width: 320px;
 }
 .archpanel {
   flex-basis: 100%;

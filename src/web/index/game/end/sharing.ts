@@ -1,5 +1,7 @@
 // Ported from kit 2026-11-08: share and save the card (game.js 1294-1312).
+import { CARDS_EMBED, type YearEmbed } from '../../../components/sitePages';
 import { type EndCard, labelsOf, pickedStats, type StatKey, statPhrase } from './endCard';
+import { CONTRIBUTOR_PLATFORM } from './nextContributorLevel';
 
 export interface ShareDevice {
   canShare?: (data: ShareData) => boolean;
@@ -108,6 +110,28 @@ const copied = (device: ShareDevice, text: string) =>
 export const copyLink = async (device: ShareDevice, shared: SharedCard): Promise<Shared> =>
   (await copied(device, sharedLink(shared.href, shared.card.year, 'share')))
     ? { note: 'Copied the link.', method: 'link' }
+    : { note: 'Copying did not work here.' };
+
+export type BannerLayout = 'stacked' | 'slotted';
+
+export const BANNER_LAYOUTS: readonly { layout: BannerLayout; label: string; image: YearEmbed }[] = [
+  { layout: 'stacked', label: 'Under the banner', image: 'strip.svg' },
+  { layout: 'slotted', label: 'Beside the banner', image: 'mini.svg' },
+];
+
+export const bannerMarkdown = (username: string, layout: BannerLayout): string => {
+  const profile = `${CONTRIBUTOR_PLATFORM}/users/${encodeURIComponent(username)}`;
+  return `[![GitLab contributor banner](${profile}/banner.svg?rebased=${layout})](${profile})`;
+};
+
+export const cardsMarkdown = (origin: string, username: string): string => {
+  const subject = `${origin}/${encodeURIComponent(username)}`;
+  return `[![Rebased cards](${subject}/${CARDS_EMBED})](${subject})`;
+};
+
+export const copyMarkdown = async (device: ShareDevice, markdown: string): Promise<Shared> =>
+  (await copied(device, markdown))
+    ? { note: 'Copied the Markdown for your profile README.' }
     : { note: 'Copying did not work here.' };
 
 export const shareCard = async ({ device, image, year, text, url }: ShareRequest): Promise<Shared> => {

@@ -82,6 +82,13 @@ that subject does have. `/<subject>` redirects to the newest, query string and a
 A page previews as its subject's share card, `/<subject>/<year>/rebased.png` on the host it was
 asked at, over `https` unless that host is the server's own.
 
+A profile README can show a subject's newest card: `/<subject>/strip.svg`, `mini.svg`, `card.svg` or
+`badge.svg`, and `/<subject>/<year>/…` for one year; `/<subject>/cards.svg` shows every year. Each is
+a self-contained SVG under the page's caching, stops moving within five seconds, and is no visit. An
+address without a card draws the same "Get your Rebased card" for anybody and says
+`Rebased-Card: none`. The end screen copies the Markdown, and the Contributor Platform's banner
+fetches one.
+
 A build compresses every text answer, `br` or `gzip` as the request accepts, and tags a page: a
 browser that holds it is answered 304 until the year is gathered again, a year is added or taken
 down, or the service restarts. `pnpm service:dev` does neither.

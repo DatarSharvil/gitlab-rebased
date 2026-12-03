@@ -38,6 +38,10 @@ if (answer.kind === 'unchanged') {
   return new Response(null, { status: 304, headers: answer.headers });
 }
 
+if (answer.kind === 'embed') {
+  return new Response(null, { status: 404, headers: answer.headers });
+}
+
 for (const [name, value] of answer.headers) {
   Astro.response.headers.set(name, value);
 }

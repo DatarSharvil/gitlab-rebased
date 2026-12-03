@@ -113,6 +113,8 @@ describe('counting a request once it is answered', () => {
   it.each([
     ['missing', PAGE, '2026', 404],
     ['to another route', '/years', '2026', 200],
+    ['for an embed of a year', '/[subject]/[year]/[embed].svg', '2026', 200],
+    ['for an embed of the newest year', '/[subject]/[embed].svg', undefined, 200],
   ])('counts nothing of a request %s', async (_case, route, year, status) => {
     await answered(status, { route, year });
 

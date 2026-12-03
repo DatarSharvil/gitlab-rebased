@@ -132,7 +132,7 @@ const foilRaster = (look: ArchetypeLook): Raster => {
   return raster;
 };
 
-const METAL = [
+export const METAL = [
   [0, '#ffffff'],
   [0.3, '#b4bccd'],
   [0.5, '#f2f4fa'],
@@ -196,7 +196,7 @@ export const artChips = (card: EndCard, measure: Measure, ax: number, ay: number
   ];
 };
 
-const statRow = (card: EndCard, picks: readonly StatKey[]): readonly CardFact[] =>
+export const statRow = (card: EndCard, picks: readonly StatKey[]): readonly CardFact[] =>
   card.facts ??
   pickedStats(card, picks).map(({ key, value }) => ({
     value: formatFigure(value),
