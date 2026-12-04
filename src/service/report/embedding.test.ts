@@ -49,6 +49,16 @@ describe('an embed’s answer', () => {
     expect(await answer.text()).toContain('Get your Rebased card at rebased.example.com');
   });
 
+  it.each([
+    ['an embed this site does not draw', 'banner.svg'],
+    ['every card held, of one year', `${YEAR}/cards.svg`],
+  ])('is a 404 for %s, so a mistyped address is not taken for a missing card', async (_case, rest) => {
+    const answer = await asking(`/${SUBJECT}/${rest}`, rest, YEAR);
+
+    expect(answer.status).toBe(404);
+    expect(answer.headers.get(CARD_HEADER)).toBeNull();
+  });
+
   it('is a redirect to the subject’s own spelling, which a banner fetching it does not follow', async () => {
     const answer = await asking(`/${SUBJECT.toUpperCase()}/${YEAR}/mini.svg`, `${YEAR}/mini.svg`, YEAR);
 

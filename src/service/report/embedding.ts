@@ -1,7 +1,7 @@
 import { shareCardAssets } from '~/web/components/rebased/renderShareCard';
 import type { ShareCardAssets } from '~/web/components/rebased/shareCard';
 import { type ShareCardSources, shareCardFigures } from '~/web/figures/shareCard';
-import { type Answering, type Arrived, answerFor, siteOf } from './answering';
+import { type Answering, type Arrived, answerFor, askedFor, siteOf } from './answering';
 import { embedSvg, noCardSvg } from './embeds';
 
 let assets: Promise<ShareCardAssets> | undefined;
@@ -21,6 +21,7 @@ export const embedded = async (
   rest: string,
   answering: Answering & { assets?: ShareCardAssets } = {},
 ): Promise<Response> => {
+  if (askedFor(rest).embed === undefined) return new Response(null, { status: 404 });
   const answer = await answerFor(arrived, subject, rest, answering);
   const fonts = answering.assets ?? (await theAssets());
 
